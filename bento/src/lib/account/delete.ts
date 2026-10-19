@@ -6,7 +6,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  *     project-wide spending cap sums them, and deleting an account must
  *     not hand the budget back. They keep the cost and lose the person.
  *  2. Analytics linked to the account are deleted in PostHog, when this
- *     deployment has a PostHog personal API key (see postHogDeleter).
+ *     deployment has a PostHog personal API key (see postHogDeleter). If
+ *     that fails, a service-role queue keeps the deletion for later retry.
  *  3. The auth user is deleted; every user table cascades from it: trips
  *     (and their days, items, bookings, chat, dismissals), preferences,
  *     rate limits and admin access.
@@ -21,14 +22,25 @@ export async function deleteAccountData(
   if (unlink.error) throw new Error(`api_usage: ${unlink.error.message}`);
 
   // Analytics never blocks the deletion: a PostHog outage must not keep
-  // someone's account alive. A failure is logged for a manual follow-up.
+  // someone's account alive. The queue has no auth.users foreign key, so it
+  // can survive the account deletion that follows.
   let analyticsDeleted = false;
   if (deleteAnalytics) {
     try {
       await deleteAnalytics(userId);
       analyticsDeleted = true;
     } catch (e) {
-      console.error(`PostHog deletion failed for a deleted account (${userId}); delete it by hand.`, e instanceof Error ? e.message : e);
+      try {
+        const queued = await admin.from("analytics_deletions").insert({
+          user_id: userId,
+          // Keep this fixed because adapter errors can contain personal data.
+          last_error: "PostHog deletion failed",
+        });
+        if (queued.error) throw new Error(queued.error.message);
+      } catch (queueError) {
+        console.error("Could not queue analytics deletion.", queueError instanceof Error ? queueError.message : queueError);
+      }
+      console.error(`PostHog deletion failed for account ${userId}.`, e instanceof Error ? e.message : e);
     }
   }
 

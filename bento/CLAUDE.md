@@ -52,8 +52,12 @@ Practically:
   `on delete cascade` too. `api_usage` is the exception: it is unlinked
   (user_id = null) first, because the global spending cap sums it. PostHog
   data is deleted too when `POSTHOG_PERSONAL_API_KEY` and
-  `POSTHOG_PROJECT_ID` are set; the privacy page says which. Admins can't
-  delete themselves from the UI.
+  `POSTHOG_PROJECT_ID` are set; if those deletion attempts fail, a
+  service-only `analytics_deletions` row (with no auth foreign key) is
+  queued before the auth user is deleted and retried daily, up to ten cron
+  attempts. A queue insert failure never blocks account deletion. Set
+  `CRON_SECRET` in Vercel for the retry route. Admins can't delete
+  themselves from the UI.
 - **RLS on every user table.** Never reach for the service-role client to work
   around a policy — if a query needs it, the policy is wrong.
 - **Costs are stored in JPY.** Conversion happens on read, so a stale rate can
