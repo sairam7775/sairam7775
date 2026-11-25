@@ -14,7 +14,7 @@ import { PREF_COLUMNS, prefsFromRow } from "./prefs-row";
 import { clock, ProposalSchema, type DatesDiff, type DayBaseItem, type Proposal } from "./diff";
 import { shiftConflicts, shiftRefusal } from "./shift";
 import { customStopKey, isCustomStop } from "./custom-stop";
-import { DEFAULT_PREFS, OutcomeUnknownError, StaleDayError, planDateChange, type ChatTurn, type DayRow, type Prefs, type PrefsPatch, type TripMeta, type TripPatch, type TripState, type TripStore } from "./store";
+import { DEFAULT_PREFS, OutcomeUnknownError, StaleDayError, planDateChange, type ChatTurn, type DayRow, type Prefs, type PrefsPatch, type SwapWrite, type TripMeta, type TripPatch, type TripState, type TripStore } from "./store";
 import type { TicketLike } from "@/lib/vault/match";
 import { loadBackgrounds, type PlaceBackground } from "@/lib/places/backgrounds";
 import { copy } from "@/copy";
@@ -339,11 +339,14 @@ export class SupabaseStore implements TripStore {
 
   async bookings(): Promise<TicketLike[]> {
     // RLS scopes bookings to the owner. The reference is not selected.
-    const { data, error } = await this.db.from("bookings").select("type, title, starts_at, place_id").eq("trip_id", this.tripId);
+    const { data, error } = await this.db.from("bookings").select("id, type, title, starts_at, starts_time_known, planned_on, place_id").eq("trip_id", this.tripId);
     if (error) throw error;
     // starts_at is the wall time at the place stored as UTC, so its date
     // part is the local date (see vault/actions.ts stamp).
-    return (data ?? []).map((b) => ({ type: b.type, title: b.title, startsOn: b.starts_at ? String(b.starts_at).slice(0, 10) : null, placeId: b.place_id }));
+    return (data ?? []).map((b) => ({
+      id: b.id, type: b.type, title: b.title, startsOn: b.starts_at ? String(b.starts_at).slice(0, 10) : null, placeId: b.place_id,
+      startsAt: b.starts_at ? String(b.starts_at) : null, startTimeKnown: b.starts_time_known !== false, plannedOn: b.planned_on ?? null,
+    }));
   }
 
   graph(): Promise<Graph> {
@@ -468,6 +471,24 @@ export class SupabaseStore implements TripStore {
     this.stateCache = null;
     if (data === "stale_day") throw new StaleDayError(copy.day.addPlace.errors.dayChanged);
     // Anything else but "applied": it may or may not have been written.
+    if (data !== "applied") throw this.unknownOutcome(copy.day.saveUnknown);
+  }
+
+  async swapDays(days: [SwapWrite, SwapWrite]): Promise<void> {
+    const { data, error } = await this.db.rpc("swap_day_plans", {
+      p_trip: this.tripId,
+      p_days: days.map((w) => ({
+        date: w.day.date,
+        city_id: w.day.cityId ?? "",
+        was_city: w.wasCity ?? "",
+        base: w.base,
+        items: w.day.items.map((it, i) => dayItemRow(it, i)),
+      })),
+    });
+    // A write that timed out may have committed after the app gave up.
+    if (error) throw isSupabaseTimeout(error) ? this.unknownOutcome(copy.day.saveUnknown) : error;
+    this.stateCache = null;
+    if (data === "stale_day") throw new StaleDayError(copy.day.swap.errors.changed);
     if (data !== "applied") throw this.unknownOutcome(copy.day.saveUnknown);
   }
 

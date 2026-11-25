@@ -177,6 +177,19 @@ export interface TripStore {
    *  happens only if the day is still that, under the trip lock, and throws
    *  `StaleDayError` otherwise (0036 `replace_day_items_checked`). */
   saveDay(day: DayRow, expect?: DayBaseItem[]): Promise<void>;
+  /** Two days' plans trading dates ("Swap with another day"), already
+   *  re-timed: both written in one call under the trip lock, and only if
+   *  each day is still `base` (its `dayBase`) in `wasCity` (its saved city,
+   *  null when nothing is saved for it). Otherwise `StaleDayError` and
+   *  nothing written (0037 `swap_day_plans`). */
+  swapDays(days: [SwapWrite, SwapWrite]): Promise<void>;
+}
+
+/** One side of a swap as the store writes it. */
+export interface SwapWrite {
+  day: DayRow;
+  base: DayBaseItem[];
+  wasCity: string | null;
 }
 
 /** Nights between two ISO dates, or null. */
