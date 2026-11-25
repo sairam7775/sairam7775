@@ -90,6 +90,8 @@ export interface SwapSide {
   /** The plan's date now, and the date it moves to. */
   from: string;
   to: string;
+  /** The day's city on `from` now (the saved day's, else the route's). */
+  fromCityId: string;
   /** The plan's city on its new date. */
   cityId: string;
   /** Its stops, re-timed for the new date. */
@@ -213,7 +215,7 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
     const why: string[] = [];
     const after: string[] = [];
     if (!plan.items.length) {
-      return { from: plan.date, to, cityId, items, why, after, dayTrip: null, tooFar: false, budgetMin: timed.budgetMin, overBy: 0 };
+      return { from: plan.date, to, fromCityId: plan.cityId ?? beds.get(plan.date)!, cityId, items, why, after, dayTrip: null, tooFar: false, budgetMin: timed.budgetMin, overBy: 0 };
     }
 
     // ---- why it is where it is
@@ -254,7 +256,7 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
     if (timed.overBy > 0) after.push(s.over(dur(timed.overBy), dur(timed.budgetMin)));
     if (!after.length) after.push(s.fits);
 
-    return { from: plan.date, to, cityId, items, why, after, dayTrip: dst.dayTrip, tooFar, budgetMin: timed.budgetMin, overBy: timed.overBy };
+    return { from: plan.date, to, fromCityId: plan.cityId ?? beds.get(plan.date)!, cityId, items, why, after, dayTrip: dst.dayTrip, tooFar, budgetMin: timed.budgetMin, overBy: timed.overBy };
   }
 
   function placeOf(it: ItemRow): PlaceInput | undefined {
