@@ -47,6 +47,7 @@ export interface Gap {
    *  date its stop is planned on now. */
   bookingId?: string;
   movedTo?: string;
+  stopName?: string;
 }
 
 export interface BookingRow {
@@ -324,6 +325,7 @@ export function detectGaps(input: GapInput): GapReport {
         actions: [{ label: copy.plan.gaps.askBentoMan, kind: "ask_bento_man", hint: copy.plan.gaps.askBookingMoved(b.title, longDate(when), p.name, longDate(p.date)) }],
         bookingId: b.id,
         movedTo: p.date,
+        stopName: p.name,
       });
     }
   }
@@ -353,4 +355,18 @@ export function detectGaps(input: GapInput): GapReport {
     coveredNights: nights.filter((n) => n.covered).length,
     totalNights: nights.length,
   };
+}
+
+/** What the day box (and the Bookings list) says beside a booking whose
+ *  stop is now planned on another date, by booking id: with `date`, only
+ *  for the booking's date and the stop's new one. Dismissed gaps count
+ *  too; the fact is still true. */
+export function movedBookingNotes(gaps: Gap[], date?: string): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const g of gaps) {
+    if (!g.bookingId || !g.movedTo || !g.stopName || !g.date) continue;
+    if (date && g.date !== date && g.movedTo !== date) continue;
+    out.set(g.bookingId, copy.bookings.notMatching(shortDate(g.date), g.stopName, shortDate(g.movedTo)));
+  }
+  return out;
 }

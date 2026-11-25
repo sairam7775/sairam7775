@@ -3,7 +3,7 @@
  *  never stored, so it goes once the plan matches the booking again. */
 import { describe, expect, it } from "vitest";
 import { copy } from "@/copy";
-import { detectGaps, type BookingRow, type GapInput, type GapPlace } from "../gaps";
+import { detectGaps, movedBookingNotes, type BookingRow, type GapInput, type GapPlace } from "../gaps";
 
 const g = copy.plan.gaps;
 const longDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(copy.locale, { day: "numeric", month: "long", timeZone: "UTC" });
@@ -38,6 +38,7 @@ describe("a booking that no longer matches the plan", () => {
       date: "2026-11-24",
       bookingId: "bk-1",
       movedTo: "2026-11-26",
+      stopName: "Kiyomizu-dera",
     });
     expect(gap.actions).toEqual([{ label: g.askBentoMan, kind: "ask_bento_man", hint: g.askBookingMoved("Kiyomizu-dera evening ticket", longDate("2026-11-24"), "Kiyomizu-dera", longDate("2026-11-26")) }]);
   });
@@ -73,5 +74,15 @@ describe("a booking that no longer matches the plan", () => {
     expect(moved(detectGaps(base({ bookings: [ticket({ startsOn: null })], places: [kiyomizu("2026-11-26")] })))).toEqual([]);
     expect(moved(detectGaps(base({ bookings: [ticket({ type: "accommodation", title: "Kiyomizu-dera inn", endsOn: "2026-11-25" })], places: [kiyomizu("2026-11-26")] })))).toEqual([]);
     expect(moved(detectGaps(base({ bookings: [ticket({ title: "Gion dinner" })], places: [kiyomizu("2026-11-26")] })))).toEqual([]);
+  });
+});
+
+describe("movedBookingNotes: the day box's note", () => {
+  it("on the booking's date and on the stop's new date, keyed by booking", () => {
+    const r = detectGaps(base({ bookings: [ticket()], places: [kiyomizu("2026-11-26")] }));
+    const note = copy.bookings.notMatching("24 Nov", "Kiyomizu-dera", "26 Nov");
+    expect(movedBookingNotes([...r.gaps, ...r.dismissed], "2026-11-24")).toEqual(new Map([["bk-1", note]]));
+    expect(movedBookingNotes([...r.gaps, ...r.dismissed], "2026-11-26")).toEqual(new Map([["bk-1", note]]));
+    expect(movedBookingNotes([...r.gaps, ...r.dismissed], "2026-11-25")).toEqual(new Map());
   });
 });

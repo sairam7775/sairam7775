@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppHeader } from "@/components/app-header";
 import { bookingRowOfVault, GAP_CITY_COLUMNS, gapCityOf, gapsFrom, loadBookings, type VaultBooking } from "@/lib/vault/store";
+import { movedBookingNotes } from "@/lib/vault/gaps";
 import { canEncrypt } from "@/lib/vault/crypto";
 import { vaultTotal, type VaultTotal } from "@/lib/vault/money";
 import { ErrorNote, Notice } from "@/app/(auth)/ui";
@@ -91,6 +92,8 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
     bookings: bookings.map(bookingRowOfVault),
     dismissed: (dismissals.data ?? []).map((d) => d.gap_key),
   }, today);
+  // Bookings whose stop is now on another date: marked in the list too.
+  const moved = movedBookingNotes([...report.gaps, ...report.dismissed]);
   if ("error" in chatRead) throw chatRead.error;
   const chat = chatRead.value;
   // A gap's "Ask Bento Man" (or a question on his card) puts its question
@@ -216,6 +219,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
                           <p className="mono mt-0.5 text-[0.74rem] leading-relaxed text-ink-2">
                             {[b.provider, when(b), money(b)].filter(Boolean).join(" · ") || t.noDates}
                           </p>
+                          {moved.has(b.id) && <p className="mt-1 text-[0.84rem] font-medium text-ume">{moved.get(b.id)}</p>}
                           {b.notes && <p className="mt-1 text-[0.84rem] text-ink-2">{b.notes}</p>}
                           {(b.reference || b.referenceMasked) && (
                             <p className="mt-2 flex flex-wrap items-center gap-2 text-[0.8rem] text-ink-2">

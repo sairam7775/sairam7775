@@ -16,6 +16,7 @@ import { journeyMapUrl } from "@/lib/maps/links";
 import { travelDayParts } from "@/lib/trips/travel-days";
 import type { RouteLegAssessment } from "@/lib/engine/route";
 import { bookingRowOf, gapSourceOf, gapsFrom } from "@/lib/vault/store";
+import { movedBookingNotes } from "@/lib/vault/gaps";
 import { loadBackgrounds, withBackgrounds } from "@/lib/places/backgrounds";
 import { savedStopWarnings, stopWarningPlaces } from "@/lib/trips/stop-warnings";
 import { ErrorNote } from "@/app/(auth)/ui";
@@ -26,6 +27,7 @@ import { ShareExpiryField } from "./share-expiry-field";
 import { shareIsActive } from "@/lib/trips/share-expiry";
 import { TripActions } from "./trip-actions";
 import { DayStrip } from "./day-strip";
+import { SwapDays, SwapWithButton } from "./swap-days";
 import { TripChat } from "./trip-chat";
 import { UseSeason } from "@/components/seasonal/background";
 import { seasonOf } from "@/components/seasonal/season";
@@ -119,10 +121,17 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
         return { date, label: city ? copy.review.hardDay(i + 1, dayWord(date), city) : copy.review.hardDayNoCity(i + 1, dayWord(date)) };
       })
     : dayList.map(([date, meta], i) => ({ date, label: copy.review.hardDay(i + 1, dayWord(date), meta.cityName) }));
+  // A booking whose stop is now on another date (two days swapped): said
+  // on the booking's date and on the stop's new one, from the gap report.
+  const moved = gaps && selected ? movedBookingNotes([...gaps.gaps, ...gaps.dismissed], selected) : new Map<string, string>();
   const bookings: PlanBooking[] = (bookingRows ?? []).map((b) => ({
     id: b.id, type: b.type, title: b.title, startsAt: b.starts_at, endsAt: b.ends_at, plannedOn: b.planned_on,
     startTimeKnown: b.starts_time_known !== false, endTimeKnown: b.ends_time_known !== false,
+    notMatching: b.planned_on === selected ? moved.get(b.id) ?? null : null,
   }));
+  // The rest of them (not planned into this day) go above the box.
+  const movedHere = [...moved].filter(([bid]) => !bookings.some((b) => b.id === bid && b.notMatching)).map(([, note]) => note);
+  const swapOptions = dayList.map(([date, meta], i) => ({ date, label: copy.day.swap.option(i + 1, fmt(date, { weekday: "short", day: "numeric", month: "short" }), meta.cityName) }));
   const shareUrl = share ? `${siteOrigin(await headers())}/shared/${share.token}` : null;
   const shareActive = shareIsActive(share, state.trip.endDate, new Date());
   const shareDay = (at: string) => new Intl.DateTimeFormat(copy.locale, { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(at));
@@ -195,6 +204,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
 
       <div className="mt-6 grid lg:items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(380px,34%)]">
         <section aria-label={t.planLabel} className="min-w-0">
+          <SwapDays tripId={id} days={swapOptions}>
           <header className="settle" style={{ animationDelay: ".05s" }}>
             <h1 className="text-[2.4rem] font-extrabold leading-none sm:text-[3rem]">{state.trip.title ?? copy.trips.untitled}</h1>
             {/* On a phone the dates leave the header, which has no room for them. */}
@@ -304,7 +314,8 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
                       <Link
                         href={`/trips/${id}?day=${date}`}
                         aria-current={active ? "page" : undefined}
-                        className={`lift flex w-[7.2rem] flex-col gap-1.5 rounded-tile px-3 py-2.5 shadow-tile ${active ? "bg-lacquer text-rice" : "bg-surface text-ink"}`}
+                        data-swap-day={date}
+                        className={`lift flex w-[7.2rem] select-none flex-col gap-1.5 rounded-tile px-3 py-2.5 shadow-tile [-webkit-touch-callout:none] data-[swap=lifted]:ring-2 data-[swap=lifted]:ring-accent motion-safe:data-[swap=lifted]:scale-105 data-[swap=target]:outline-2 data-[swap=target]:outline-offset-2 data-[swap=target]:outline-dashed data-[swap=target]:outline-accent-ink ${active ? "bg-lacquer text-rice" : "bg-surface text-ink"}`}
                       >
                         <span className="mono text-[0.62rem] uppercase tracking-[0.1em] opacity-70">{t.dayTab(i + 1, fmt(date, { weekday: "short" }))}</span>
                         <span className="disp text-[0.95rem] font-bold leading-tight">
@@ -335,6 +346,17 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
                   <span className="mono text-[0.72rem] text-ink-3">{t.dayStats(selectedDay.items.length, dur(stats.activeMin))}</span>
                 )}
               </div>
+              {dayList.length > 1 && (
+                <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 px-1">
+                  <SwapWithButton date={selected} />
+                  <span className="text-[0.8rem] text-ink-2 [@media(any-pointer:fine)]:hidden">{copy.day.swap.holdHint}</span>
+                </div>
+              )}
+              {movedHere.length > 0 && (
+                <ul className="mb-3 flex flex-col gap-1 rounded-xl bg-tamago-soft px-4 py-3 text-[0.88rem] leading-snug text-ink">
+                  {movedHere.map((note) => <li key={note}>{note}</li>)}
+                </ul>
+              )}
               {trains && trains.there.length > 0 && (
                 <section aria-label={t.travelDay.label} className="tile up mb-3 px-5 py-4">
                   <p className="mono text-[0.62rem] uppercase tracking-[0.1em] text-ink-3">{t.travelDay.label}</p>
@@ -394,6 +416,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
               </div>
             </div>
           )}
+          </SwapDays>
         </section>
 
         <TripChat>

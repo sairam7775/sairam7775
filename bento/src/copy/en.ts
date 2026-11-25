@@ -646,6 +646,7 @@ export const en = {
       intro: "The route stays as it is: each night keeps its bed and each travel day its train. Only the two days' plans trade places.",
       holdHint: "On a phone, hold a day and drop it on another to swap them.",
       pickLabel: "Swap this day with",
+      option: (n: number, date: string, city: string) => `Day ${n} · ${date} · ${city}`,
       check: "Check the swap",
       checking: "Checking both days…",
       dayHeading: (date: string, city: string) => `${date} · ${city}`,

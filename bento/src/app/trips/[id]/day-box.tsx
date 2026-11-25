@@ -687,6 +687,7 @@ function BookingBlock({ b, startMin, endMin, part, busy, onRemove }: {
           {length != null && <span className="mono ml-auto text-[0.7rem] text-ink-3">{dur(length)}</span>}
         </div>
         <p className="disp mt-1 text-[1.05rem] font-bold leading-tight">{b.title}</p>
+        {b.notMatching && <p className="mt-1 text-[0.86rem] leading-snug text-ume">{b.notMatching}</p>}
         <div className="mt-2 flex">
           <button type="button" disabled={busy} onClick={() => onRemove(b)} className="ml-auto min-h-9 rounded-full px-3 text-[0.78rem] text-ink-3 hover:bg-ume-soft hover:text-ume disabled:opacity-50" aria-label={bk.takeOutLabel(b.title)}>
             {bk.takeOut}
