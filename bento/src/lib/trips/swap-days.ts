@@ -1,0 +1,317 @@
+/** Swapping two days' plans ("Swap with another day", or a held day tab
+ *  dropped on another). Pure: the trip's dates, route, days, places,
+ *  trains and bookings in; both plans re-timed for their new dates, and
+ *  the sheet's sentences, out. No network, no model.
+ *
+ *  The route never changes. Each date keeps its bed (the stay whose dates
+ *  hold it, as `allocateDates` lays the route out) and its move (a travel
+ *  day stays a travel day, `travelDayOrigins`). Only the two dates' plans,
+ *  the day's city and its stops, trade places:
+ *
+ *  - Same city: each stop is re-timed for its new date (`retimeDay`), and
+ *    the date's rules are checked again by `savedDayProblems` (closed that
+ *    weekday, date or every year, many shops closed, a ticket held that
+ *    day, a hike's daylight, an evening place, the day's end).
+ *  - Another city: the plan becomes a day trip from that date's bed. The
+ *    train there and back (`trainMinutes`, the route legs' own figure) is
+ *    taken out of the day like a travel day's move, and the day starts after
+ *    the train there. Unknown train: said, and nothing counted.
+ *  - Onto a travel day: the move comes out of the day, as the box measures
+ *    it, so a whole day's plan usually runs over, by a figure it says.
+ *
+ *  Nothing new is decided here: the rules and their words are the
+ *  planner's. The sentences say why each day is where it is (a travel day,
+ *  a day trip, a pin, an evening stop, a booking, a stop's rule on the
+ *  other date) and what the move does to it. Bookings are never changed: a
+ *  ticket for a stop that would move, or a booking planned into a day whose
+ *  plan would move, is listed so the traveller can double check. */
+import { copy } from "@/copy";
+import { savedDayProblems } from "@/lib/engine/fit";
+import { retimeDay, type RetimeItem } from "@/lib/engine/retime";
+import { allocateDates, type RouteCityInput } from "@/lib/engine/route";
+import { eveningFrom } from "@/lib/engine/schedule";
+import { toFive, travelDayMoves, travelDayOrigins, travelDayStart, travelMove } from "@/lib/engine/travel-day";
+import type { PlaceInput, TravelFn, TravelMove, TravellerInput } from "@/lib/engine/types";
+import { bookedPlaceIds, bookingHoldsPlace, type TicketLike } from "@/lib/vault/match";
+import { DAY_BUDGET_MINUTES } from "@/lib/types";
+import { isCustomStop } from "@/lib/bento-man/custom-stop";
+import type { ItemRow } from "@/lib/bento-man/store";
+
+const s = copy.day.swap;
+const dur = copy.time.duration;
+const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+/** As `shift.ts` writes a date. */
+export const swapDateWord = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(copy.locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+
+/** Trains there and back taking more than this share of the day's time
+ *  (the pace's `DAY_BUDGET_MINUTES`) is too long for a day trip: half an
+ *  8-hour day is four hours on trains. A planning line, not a rule the
+ *  swap enforces; the traveller decides. */
+export const DAY_TRIP_MAX_SHARE = 0.5;
+
+/** Bookings about the route, not a day's plan: a stay, a flight, a train.
+ *  The route doesn't change, so they never tie a day to its date. */
+const ROUTE_KINDS = new Set(["accommodation", "flight", "transport"]);
+
+export interface SwapBooking extends TicketLike {
+  id: string;
+  /** The booked time, wall-clock at the place stored as if UTC. */
+  startsAt: string | null;
+  startTimeKnown: boolean;
+  plannedOn: string | null;
+}
+
+export interface SwapDayInput {
+  date: string;
+  cityId: string | null;
+  items: ItemRow[];
+}
+
+export interface SwapInput {
+  a: string;
+  b: string;
+  trip: { startDate: string | null; endDate: string | null };
+  /** The accepted route, in travel order. */
+  route: RouteCityInput[];
+  /** The trip's saved days (others are ignored). */
+  days: SwapDayInput[];
+  /** Every place the two plans' stops refer to. */
+  places: Map<string, PlaceInput>;
+  traveller: TravellerInput;
+  usualStartMin: number;
+  travel: TravelFn;
+  /** Hub-to-hub train minutes between two cities, or null (`cityTrainMinutes`). */
+  trainMinutes: (from: string, to: string) => number | null;
+  bookings: SwapBooking[];
+  cityName: (cityId: string) => string;
+}
+
+export interface SwapSide {
+  /** The plan's date now, and the date it moves to. */
+  from: string;
+  to: string;
+  /** The plan's city on its new date. */
+  cityId: string;
+  /** Its stops, re-timed for the new date. */
+  items: ItemRow[];
+  /** Why it is on `from`. */
+  why: string[];
+  /** What moving to `to` does to it. */
+  after: string[];
+  dayTrip: { from: string; thereMin: number | null; backMin: number | null } | null;
+  tooFar: boolean;
+  /** The time the new date leaves for the plan, and how far over it runs. */
+  budgetMin: number;
+  overBy: number;
+}
+
+export interface SwapPlan {
+  /** [the first date's plan moved to the second, the second's moved to the first] */
+  sides: [SwapSide, SwapSide];
+  /** Nothing ties either day to its date. */
+  free: boolean;
+  /** Bookings to double check: a swap never changes them. */
+  bookings: string[];
+}
+
+export type SwapRefusal = { error: "same" | "not-a-day" | "nothing" };
+
+interface DayContext {
+  bed: string;
+  /** Where the traveller slept the night before a travel day. */
+  origin: string | null;
+  move: TravelMove | null;
+  /** The day starts after this many minutes of travel. */
+  pushMin: number;
+  /** Minutes of travel taken out of the day's time. */
+  outMin: number;
+  dayTrip: SwapSide["dayTrip"];
+  onWay: boolean;
+}
+
+export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
+  const { a, b, trip, route } = input;
+  if (a === b) return { error: "same" };
+  const beds = new Map<string, string>();
+  for (const c of allocateDates(trip.startDate, route, trip.endDate)) for (const d of c.dates) beds.set(d, c.cityId);
+  const inTrip = (d: string) => beds.has(d) && (!trip.startDate || d >= trip.startDate) && (!trip.endDate || d <= trip.endDate);
+  if (!inTrip(a) || !inTrip(b)) return { error: "not-a-day" };
+
+  const origins = travelDayOrigins(trip.startDate, route, trip.endDate);
+  const moveOn = travelDayMoves(trip.startDate, trip.endDate, route, input.trainMinutes);
+  const pace = input.traveller.pace;
+  const fullDay = DAY_BUDGET_MINUTES[pace];
+
+  const context = (date: string, cityId: string): DayContext => {
+    const bed = beds.get(date)!;
+    const origin = origins.get(date) ?? null;
+    // The planner's move: into the stay arriving that date, or on the way.
+    let move: TravelMove | null = moveOn(date, cityId) ?? null;
+    const startsAfterMove = move != null;
+    const onWay = move != null && cityId !== bed;
+    // A day spent where they slept still moves on that evening: the move
+    // still comes out of the day, after its stops.
+    if (!move && origin) move = travelMove(origin, input.trainMinutes(origin, bed));
+    const dayTrip = cityId !== bed && cityId !== origin && !onWay
+      ? { from: bed, thereMin: input.trainMinutes(bed, cityId), backMin: input.trainMinutes(cityId, bed) }
+      : null;
+    const tripKnown = dayTrip != null && dayTrip.thereMin != null && dayTrip.backMin != null;
+    return {
+      bed,
+      origin,
+      move,
+      pushMin: (startsAfterMove ? move!.minutes : 0) + (tripKnown ? dayTrip!.thereMin! : 0),
+      outMin: (move?.minutes ?? 0) + (tripKnown ? dayTrip!.thereMin! + dayTrip!.backMin! : 0),
+      dayTrip,
+      onWay,
+    };
+  };
+
+  const planOf = (date: string): SwapDayInput => {
+    const saved = input.days.find((d) => d.date === date);
+    const items = [...(saved?.items ?? [])].sort((x, y) => x.sortOrder - y.sortOrder);
+    return { date, cityId: saved?.cityId ?? beds.get(date)!, items };
+  };
+  const pa = planOf(a);
+  const pb = planOf(b);
+  if (!pa.items.length && !pb.items.length) return { error: "nothing" };
+
+  const sideA = moveSide(pa, b);
+  const sideB = moveSide(pb, a);
+  const bookings = [...doubleCheck(pa, b), ...doubleCheck(pb, a)];
+  return {
+    sides: [sideA, sideB],
+    free: !sideA.why.length && !sideB.why.length && !bookings.length,
+    bookings,
+  };
+
+  function moveSide(plan: SwapDayInput, to: string): SwapSide {
+    // An empty plan takes nothing with it: the date gets its own city.
+    const cityId = plan.items.length ? plan.cityId ?? beds.get(plan.date)! : beds.get(to)!;
+    const src = context(plan.date, cityId);
+    const dst = context(to, cityId);
+    const starts = plan.items.map((i) => i.startMin).filter((m): m is number => m != null);
+    // A start the day kept, unless it was set by a train that day had.
+    const kept = starts.length && src.pushMin === 0 ? Math.min(...starts) : null;
+    const dayStartMin = dst.pushMin > 0
+      ? travelDayStart(kept, input.usualStartMin, { fromCityId: dst.bed, trainMin: null, minutes: dst.pushMin })
+      : kept ?? input.usualStartMin;
+    const timed = retimeDay({ items: retimeItems(plan.items, input.places), places: input.places, travel: input.travel, pace, dayStartMin, moveMin: dst.outMin });
+    const items: ItemRow[] = timed.items.map((t, idx) => {
+      const row = plan.items[idx];
+      return {
+        ...row,
+        sortOrder: idx,
+        startMin: t.startMin,
+        durationMin: t.durationMin,
+        arriveMode: t.arriveBy?.mode ?? null,
+        arriveMinutes: t.arriveBy?.minutes ?? null,
+        arriveDetail: t.arriveBy?.detail ?? null,
+      };
+    });
+
+    const why: string[] = [];
+    const after: string[] = [];
+    if (!plan.items.length) {
+      return { from: plan.date, to, cityId, items, why, after, dayTrip: null, tooFar: false, budgetMin: timed.budgetMin, overBy: 0 };
+    }
+
+    // ---- why it is where it is
+    if (src.origin) why.push(s.travelDay(input.cityName(src.origin), input.cityName(src.bed)));
+    if (src.dayTrip) why.push(s.dayTrip(input.cityName(cityId), input.cityName(src.bed)));
+    for (const it of plan.items) {
+      if (it.locked) why.push(s.pinned(it.name, it.startMin != null ? clock(it.startMin) : null));
+      const p = placeOf(it);
+      const evening = p ? eveningFrom(p) : null;
+      if (evening != null) why.push(s.evening(p!.name, clock(evening)));
+    }
+    for (const bk of tiedBookings(plan)) why.push(s.booking(bk.b.title, bookingWhen(bk.b)));
+    // The other date's rules, in the planner's words: only what is new there.
+    const before = problems(plan.date, plan.items, src.outMin);
+    const there = problems(to, items, dst.outMin);
+    items.forEach((it, i) => {
+      for (const text of there[i]) if (!before[i]?.includes(text)) why.push(s.stopOnOther(swapDateWord(to), it.name, text));
+    });
+
+    // ---- what the move does
+    let tooFar = false;
+    if (dst.dayTrip && !(src.dayTrip && src.dayTrip.from === dst.dayTrip.from)) {
+      const { thereMin, backMin } = dst.dayTrip;
+      if (thereMin != null && backMin != null) {
+        after.push(s.becomesDayTrip(input.cityName(cityId), input.cityName(dst.bed), dur(thereMin), dur(backMin)));
+      } else after.push(s.dayTripNoTrain(input.cityName(cityId), input.cityName(dst.bed)));
+    }
+    if (dst.dayTrip && dst.dayTrip.thereMin != null && dst.dayTrip.backMin != null) {
+      const total = dst.dayTrip.thereMin + dst.dayTrip.backMin;
+      tooFar = total > fullDay * DAY_TRIP_MAX_SHARE;
+      if (tooFar) after.push(s.tooFar(dur(total), dur(fullDay)));
+    }
+    if (dst.origin && dst.move && !src.origin) {
+      after.push(dst.move.trainMin != null
+        ? s.ontoTravelDay(input.cityName(dst.origin), input.cityName(dst.bed), dur(toFive(dst.move.minutes)))
+        : s.ontoTravelDayNoTrain(input.cityName(dst.origin), input.cityName(dst.bed)));
+    }
+    if (timed.overBy > 0) after.push(s.over(dur(timed.overBy), dur(timed.budgetMin)));
+    if (!after.length) after.push(s.fits);
+
+    return { from: plan.date, to, cityId, items, why, after, dayTrip: dst.dayTrip, tooFar, budgetMin: timed.budgetMin, overBy: timed.overBy };
+  }
+
+  function placeOf(it: ItemRow): PlaceInput | undefined {
+    return isCustomStop(it.placeId) ? undefined : input.places.get(it.placeId);
+  }
+
+  /** What is off about each stop on `date`, by `savedDayProblems`. */
+  function problems(date: string, items: ItemRow[], moveMin: number): string[][] {
+    const onDay = items.map(placeOf).filter((p): p is PlaceInput => p != null);
+    return savedDayProblems({
+      date,
+      items: items.map((i) => ({ placeId: i.placeId, startMin: i.startMin, durationMin: i.durationMin, unchecked: isCustomStop(i.placeId) })),
+      places: input.places,
+      traveller: input.traveller,
+      bookedPlaceIds: bookedPlaceIds(input.bookings, onDay, date),
+      moveMin,
+    });
+  }
+
+  /** Bookings that tie a plan to its date: a ticket for one of its stops
+   *  that day, or a booking planned into that day (not a stay, a flight or
+   *  a train: the route doesn't move). */
+  function tiedBookings(plan: SwapDayInput): { b: SwapBooking; stop: string | null }[] {
+    const out: { b: SwapBooking; stop: string | null }[] = [];
+    for (const bk of input.bookings) {
+      if (!bk.startsOn && !bk.plannedOn) continue;
+      const held = bk.startsOn
+        ? plan.items.map(placeOf).find((p) => p != null && bookingHoldsPlace(bk, p, plan.date) && bk.startsOn === plan.date)
+        : undefined;
+      if (held) out.push({ b: bk, stop: held.name });
+      else if (bk.plannedOn === plan.date && !ROUTE_KINDS.has(bk.type)) out.push({ b: bk, stop: null });
+    }
+    return out;
+  }
+
+  function doubleCheck(plan: SwapDayInput, to: string): string[] {
+    if (!plan.items.length) return [];
+    return tiedBookings(plan).map(({ b: bk, stop }) => (stop
+      ? s.bookingMoves(bk.title, swapDateWord(bk.startsOn!), stop, swapDateWord(to))
+      : s.bookingStays(bk.title, swapDateWord(plan.date), swapDateWord(to))));
+  }
+}
+
+/** A booking's date, and its time when one was given. */
+function bookingWhen(b: SwapBooking): string {
+  const day = swapDateWord((b.startsOn ?? b.plannedOn)!);
+  return b.startTimeKnown && b.startsAt ? `${day}, ${b.startsAt.slice(11, 16)}` : day;
+}
+
+/** A day's stops as the re-timer takes them: a pin keeps its time. */
+function retimeItems(items: ItemRow[], places: Map<string, PlaceInput>): RetimeItem[] {
+  return items.map((i) => ({
+    placeId: i.placeId,
+    name: i.name,
+    durationMin: i.durationMin ?? places.get(i.placeId)?.durationTypicalMin ?? 60,
+    locked: i.locked,
+    startMin: i.locked ? i.startMin : null,
+    unchecked: isCustomStop(i.placeId),
+  }));
+}
