@@ -43,6 +43,10 @@ export interface Gap {
   actions: GapAction[];
   /** Days until a booking window closes, for "closing". */
   daysLeft?: number;
+  /** For a booking that no longer matches the plan: the booking, and the
+   *  date its stop is planned on now. */
+  bookingId?: string;
+  movedTo?: string;
 }
 
 export interface BookingRow {
@@ -298,7 +302,33 @@ export function detectGaps(input: GapInput): GapReport {
     }
   }
 
-  // --------------------------------------------------- 4. getting in and out
+  // ------------------------------- 4. a booking whose stop is on another day
+  // A ticket for a stop that is now planned on another date (two days
+  // swapped, a stop moved): the booking is a real reservation, so it never
+  // moves with the plan. Worked out from the data each time, never stored,
+  // so it goes once the stop is back on the booking's date. The same match
+  // as everywhere (`bookingHoldsPlace`), asked on the booking's own date.
+  for (const b of bookings) {
+    if (!b.startsOn || b.type === "accommodation") continue;
+    const when = b.startsOn;
+    const holds = places.filter((p) => bookingHoldsPlace(b, { id: p.placeId, name: p.name }, when));
+    if (!holds.length || holds.some((p) => p.date === when)) continue;
+    for (const p of holds) {
+      all.push({
+        key: `booking-moved:${b.id}:${p.placeId}:${p.date}`,
+        severity: p.bookingReq === "required" ? "blocking" : "worth_knowing",
+        title: copy.plan.gaps.bookingMoved(b.title, longDate(when), p.name, longDate(p.date)),
+        detail: copy.plan.gaps.bookingMovedDetail,
+        date: when,
+        bookingType: b.type,
+        actions: [{ label: copy.plan.gaps.askBentoMan, kind: "ask_bento_man", hint: copy.plan.gaps.askBookingMoved(b.title, longDate(when), p.name, longDate(p.date)) }],
+        bookingId: b.id,
+        movedTo: p.date,
+      });
+    }
+  }
+
+  // --------------------------------------------------- 5. getting in and out
   if (input.startDate && !bookings.some((b) => b.type === "flight")) {
     all.push({
       key: "flight:none",
