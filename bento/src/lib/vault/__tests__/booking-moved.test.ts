@@ -48,9 +48,31 @@ describe("a booking that no longer matches the plan", () => {
     expect(moved(r).map((x) => x.key)).toEqual(["booking-moved:bk-1:kyt-kiyomizu:2026-11-26"]);
   });
 
-  it("is blocking when the place needs its ticket: the visit fails without it", () => {
+  // Codex finding 6: one blocking card per problem. A place that needs its
+  // ticket and has none for the new date already gets the blocking "needs a
+  // ticket" card; this one says why, and never blocks on its own.
+  it("leaves the blocking to the ticket card when the moved visit has no ticket", () => {
     const r = detectGaps(base({ bookings: [ticket()], places: [kiyomizu("2026-11-26", "required")] }));
-    expect(moved(r)[0].severity).toBe("blocking");
+    expect(moved(r)[0].severity).toBe("worth_knowing");
+    const blocking = r.gaps.filter((x) => x.severity === "blocking" && x.date === "2026-11-26");
+    expect(blocking.map((x) => x.key)).toEqual(["ticket:kyt-kiyomizu:2026-11-26"]);
+  });
+
+  it("blocks nothing when a replacement ticket covers the new date", () => {
+    const replacement = ticket({ id: "bk-2", startsOn: "2026-11-26" });
+    const r = detectGaps(base({ bookings: [ticket(), replacement], places: [kiyomizu("2026-11-26", "required")] }));
+    expect(moved(r).map((x) => [x.key, x.severity])).toEqual([["booking-moved:bk-1:kyt-kiyomizu:2026-11-26", "worth_knowing"]]);
+    // (The test trip has no stay booked, so its "nowhere to sleep" card blocks.)
+    expect(r.gaps.filter((x) => x.severity === "blocking").map((x) => x.key.split(":")[0])).not.toContain("ticket");
+    expect(r.gaps.filter((x) => x.severity === "blocking").map((x) => x.key.split(":")[0])).not.toContain("booking-moved");
+  });
+
+  // Codex finding 5: a title matching two places, one still on the booking's date.
+  it("judges each place a booking matches on its own", () => {
+    const both = ticket({ title: "Kiyomizu-dera and Kodai-ji pass" });
+    const kodaiji: GapPlace = { placeId: "kyt-kodaiji", name: "Kodai-ji", date: "2026-11-24", bookingReq: "none", bookingLeadDays: null };
+    const r = detectGaps(base({ bookings: [both], places: [kiyomizu("2026-11-26"), kodaiji] }));
+    expect(moved(r).map((x) => x.key)).toEqual(["booking-moved:bk-1:kyt-kiyomizu:2026-11-26"]);
   });
 
   it("keeps its key across runs, so a dismissal sticks", () => {

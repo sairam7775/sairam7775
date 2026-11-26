@@ -114,6 +114,9 @@ export function DayStrip({ label, selected, children }: { label: string; selecte
     timer.current = null;
     frame.current = null;
     hold.current = IDLE;
+    // However a hold ends (a drop, a cancel, a refresh), the one click its
+    // release may make is eaten, and no later one.
+    if (suppressClick.current) window.setTimeout(() => { suppressClick.current = false; }, 400);
     const el = strip.current;
     if (el && s.phase !== "idle" && el.hasPointerCapture(s.pointerId)) {
       try {
@@ -197,8 +200,6 @@ export function DayStrip({ label, selected, children }: { label: string; selecte
     const { swap: pair } = release(hold.current, e.pointerId, tabs().dates);
     clearHold();
     if (pair) swap?.open(pair.a, pair.b);
-    // The click a lifted tab's release makes is eaten once; if none comes, forget it.
-    if (suppressClick.current) window.setTimeout(() => { suppressClick.current = false; }, 400);
   }
 
   function onPointerCancel(e: PointerEvent<HTMLElement>) {

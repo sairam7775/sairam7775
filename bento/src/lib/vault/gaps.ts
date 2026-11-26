@@ -313,11 +313,17 @@ export function detectGaps(input: GapInput): GapReport {
     if (!b.startsOn || b.type === "accommodation") continue;
     const when = b.startsOn;
     const holds = places.filter((p) => bookingHoldsPlace(b, { id: p.placeId, name: p.name }, when));
-    if (!holds.length || holds.some((p) => p.date === when)) continue;
+    // Each place on its own: one still on the booking's date doesn't excuse
+    // another that left it.
+    const stays = new Set(holds.filter((p) => p.date === when).map((p) => p.placeId));
     for (const p of holds) {
+      if (stays.has(p.placeId)) continue;
       all.push({
         key: `booking-moved:${b.id}:${p.placeId}:${p.date}`,
-        severity: p.bookingReq === "required" ? "blocking" : "worth_knowing",
+        // Never blocking: a visit with no ticket on its new date already has
+        // the blocking "needs a ticket" card (section 3), and one a new
+        // ticket covers isn't blocked at all.
+        severity: "worth_knowing",
         title: copy.plan.gaps.bookingMoved(b.title, longDate(when), p.name, longDate(p.date)),
         detail: copy.plan.gaps.bookingMovedDetail,
         date: when,
