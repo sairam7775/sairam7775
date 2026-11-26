@@ -302,3 +302,18 @@ describe("planSwap: what a travel day takes, before and after the sightseeing", 
     expect(side.budgetMin).toBe(480 - 120 - 100);
   });
 });
+
+describe("planSwap: a pin the new date can't reach in time", () => {
+  it("keeps the pin's own time and says the day reaches it late", () => {
+    const r = plan(input([
+      { date: "2026-11-26", cityId: "kyoto-city", items: [stop("kyt-sanjusangendo", { locked: true, startMin: 540 }), stop("kyt-kiyomizu")] },
+      { date: "2026-11-25", cityId: "kyoto-city", items: [] },
+    ], { a: "2026-11-26", b: "2026-11-25" }));
+    const side = r.sides[0];
+    // Onto the travel day the day only starts at 10:30, after the move.
+    expect(side.items[0]).toMatchObject({ placeId: "kyt-sanjusangendo", locked: true, startMin: 540 });
+    expect(side.after).toContain(s.pinLate("Sanjusangen-do", "09:00", "10:30"));
+    // The stops after it follow the day as it really runs.
+    expect(side.items[1].startMin!).toBeGreaterThan(630);
+  });
+});

@@ -194,7 +194,9 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
       return {
         ...row,
         sortOrder: idx,
-        startMin: t.startMin,
+        // A pin keeps the time the traveller gave it, even when the new
+        // date reaches it later: the sheet says so (never moved silently).
+        startMin: row.locked && row.startMin != null ? row.startMin : t.startMin,
         durationMin: t.durationMin,
         arriveMode: t.arriveBy?.mode ?? null,
         arriveMinutes: t.arriveBy?.minutes ?? null,
@@ -245,6 +247,10 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
       else if (dst.via) after.push(s.ontoTravelDayVia(from, bed, input.cityName(cityId), dur(toFive(dst.outMin))));
       else after.push(s.ontoTravelDay(from, bed, dur(toFive(dst.outMin))));
     }
+    timed.items.forEach((t, idx) => {
+      const row = plan.items[idx];
+      if (row.locked && row.startMin != null && t.pinShortMin > 0) after.push(s.pinLate(row.name, clock(row.startMin), clock(row.startMin + t.pinShortMin)));
+    });
     if (timed.overBy > 0) after.push(s.over(dur(timed.overBy), dur(timed.budgetMin)));
     if (!after.length) after.push(s.fits);
 

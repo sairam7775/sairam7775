@@ -675,6 +675,7 @@ export const en = {
       ontoTravelDayVia: (from: string, to: string, city: string, about: string) => `That's a travel day, from ${from} to ${to}, with ${city} on the way: the trains and the move take about ${about} of it.`,
       ontoTravelDayNoTrain: (from: string, to: string) => `That's a travel day, from ${from} to ${to}. Bento has no train time for the move, so the plan allows a cautious guess.`,
       over: (over: string, budget: string) => `It would run ${over} over the ${budget} that day has for it.`,
+      pinLate: (name: string, pinned: string, reached: string) => `${name} is pinned for ${pinned}, but that day only reaches it by ${reached}. The pin keeps its time.`,
       fits: "It fits that day.",
       // Bookings: never changed by a swap; shown before it.
       bookingsLabel: "Double check these bookings. Swapping doesn't change them:",
