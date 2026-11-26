@@ -8,7 +8,10 @@
 --      (FOR UPDATE on the trip row, as replace_day_items and apply_proposal
 --      take it), and only if each day is still what the swap was worked out
 --      from: its stops as day_base (0036) reads them, and its saved city.
---      Otherwise 'stale_day' and nothing written. A date outside the trip's
+--      The route must also still be the one the swap was worked out from
+--      (the trip's dates and every stay: city, nights, order, arrive and
+--      depart), since each date's bed and move come from it. Otherwise
+--      'stale_day' and nothing written. A date outside the trip's
 --      dates, two days that aren't two different dates, or another
 --      traveller's trip raise, and write nothing.
 --
@@ -27,7 +30,7 @@
 -- the swap fails ("Couldn't swap the days. Nothing changed") and nothing
 -- else is affected.
 
-create or replace function swap_day_plans(p_trip uuid, p_days jsonb)
+create or replace function swap_day_plans(p_trip uuid, p_days jsonb, p_route jsonb)
 returns text
 language plpgsql
 security invoker
@@ -58,6 +61,17 @@ begin
     end if;
   end loop;
 
+  -- The route the beds and moves came from (store.ts swapRouteOf).
+  if jsonb_build_object(
+       'start', v_trip.start_date, 'end', v_trip.end_date,
+       'cities', coalesce((
+         select jsonb_agg(jsonb_build_object('city_id', c.city_id, 'nights', c.nights, 'sort_order', c.sort_order,
+                                             'arrive_date', c.arrive_date, 'depart_date', c.depart_date) order by c.sort_order)
+         from trip_cities c where c.trip_id = p_trip), '[]'::jsonb))
+     is distinct from p_route then
+    return 'stale_day';
+  end if;
+
   -- Both checks before either write: a stale day writes neither.
   for v_day in select * from jsonb_array_elements(p_days) loop
     v_date := (v_day->>'date')::date;
@@ -75,5 +89,5 @@ begin
 end;
 $$;
 
-revoke all on function swap_day_plans(uuid, jsonb) from public, anon;
-grant execute on function swap_day_plans(uuid, jsonb) to authenticated, service_role;
+revoke all on function swap_day_plans(uuid, jsonb, jsonb) from public, anon;
+grant execute on function swap_day_plans(uuid, jsonb, jsonb) to authenticated, service_role;

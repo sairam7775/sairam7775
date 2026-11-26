@@ -14,7 +14,7 @@ import { PREF_COLUMNS, prefsFromRow } from "./prefs-row";
 import { clock, ProposalSchema, type DatesDiff, type DayBaseItem, type Proposal } from "./diff";
 import { shiftConflicts, shiftRefusal } from "./shift";
 import { customStopKey, isCustomStop } from "./custom-stop";
-import { DEFAULT_PREFS, OutcomeUnknownError, StaleDayError, planDateChange, type ChatTurn, type DayRow, type Prefs, type PrefsPatch, type SwapWrite, type TripMeta, type TripPatch, type TripState, type TripStore } from "./store";
+import { DEFAULT_PREFS, OutcomeUnknownError, StaleDayError, planDateChange, type ChatTurn, type DayRow, type Prefs, type PrefsPatch, type SwapRoute, type SwapWrite, type TripMeta, type TripPatch, type TripState, type TripStore } from "./store";
 import type { TicketLike } from "@/lib/vault/match";
 import { loadBackgrounds, type PlaceBackground } from "@/lib/places/backgrounds";
 import { copy } from "@/copy";
@@ -474,9 +474,10 @@ export class SupabaseStore implements TripStore {
     if (data !== "applied") throw this.unknownOutcome(copy.day.saveUnknown);
   }
 
-  async swapDays(days: [SwapWrite, SwapWrite]): Promise<void> {
+  async swapDays(days: [SwapWrite, SwapWrite], route: SwapRoute): Promise<void> {
     const { data, error } = await this.db.rpc("swap_day_plans", {
       p_trip: this.tripId,
+      p_route: route,
       p_days: days.map((w) => ({
         date: w.day.date,
         city_id: w.day.cityId ?? "",

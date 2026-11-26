@@ -6,7 +6,7 @@ import { z } from "zod";
 import { copy } from "@/copy";
 import { createClient } from "@/lib/supabase/server";
 import { SupabaseStore } from "@/lib/bento-man/store.supabase";
-import { OutcomeUnknownError, StaleDayError, type SwapWrite, type TripStore } from "@/lib/bento-man/store";
+import { OutcomeUnknownError, StaleDayError, swapRouteOf, type SwapRoute, type SwapWrite, type TripStore } from "@/lib/bento-man/store";
 import { dayBase } from "@/lib/bento-man/diff";
 import { travellerFor } from "@/lib/bento-man/tools";
 import { usualDayStart } from "@/lib/engine/schedule";
@@ -79,7 +79,7 @@ export async function swapDays(input: { tripId: string; a: string; b: string; to
     if ("error" in read) return { status: "error", error: read.error };
     // Not what the sheet showed: the days, the route or the trains moved.
     if (read.token !== token) return { status: "error", error: e.changed };
-    await signedIn.store.swapDays(read.writes);
+    await signedIn.store.swapDays(read.writes, read.route);
     revalidatePath(`/trips/${tripId}`);
     revalidatePath(`/trips/${tripId}/vault`);
     return { status: "swapped" };
@@ -97,6 +97,7 @@ interface SwapRead {
   plan: SwapPlan;
   cityName: (id: string) => string;
   writes: [SwapWrite, SwapWrite];
+  route: SwapRoute;
   token: string;
 }
 
@@ -143,8 +144,11 @@ async function readSwap(store: TripStore, a: string, b: string): Promise<SwapRea
   // What the sheet was worked out from and what would be written: a swap
   // is refused unless both are the same when the traveller says Swap.
   // Hashed, so no day's stops go to the browser.
-  const token = createHash("sha256").update(JSON.stringify({ a, b, writes })).digest("hex");
-  return { plan, cityName, writes, token };
+  // The sheet's own words come from `plan`: a new booking or closure that
+  // changes them, with no day changed, still refuses the swap.
+  const beds = swapRouteOf(state);
+  const token = createHash("sha256").update(JSON.stringify({ a, b, writes, plan, route: beds })).digest("hex");
+  return { plan, cityName, writes, route: beds, token };
 }
 
 /** The signed-in traveller's store for their own trip. */

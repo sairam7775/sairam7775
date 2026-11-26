@@ -182,7 +182,28 @@ export interface TripStore {
    *  each day is still `base` (its `dayBase`) in `wasCity` (its saved city,
    *  null when nothing is saved for it). Otherwise `StaleDayError` and
    *  nothing written (0037 `swap_day_plans`). */
-  swapDays(days: [SwapWrite, SwapWrite]): Promise<void>;
+  swapDays(days: [SwapWrite, SwapWrite], route: SwapRoute): Promise<void>;
+}
+
+/** The route a swap was worked out from, as swap_day_plans (0037)
+ *  compares it under the trip lock: the trip's dates and each stay in
+ *  order. A route that changed since means the beds and moves the sheet
+ *  showed may not hold. */
+export interface SwapRoute {
+  start: string | null;
+  end: string | null;
+  cities: { city_id: string; nights: number; sort_order: number; arrive_date: string | null; depart_date: string | null }[];
+}
+
+/** The route of `state` as a swap compares it. */
+export function swapRouteOf(state: Pick<TripState, "trip" | "cities">): SwapRoute {
+  return {
+    start: state.trip.startDate,
+    end: state.trip.endDate,
+    cities: [...state.cities]
+      .sort((x, y) => x.sortOrder - y.sortOrder)
+      .map((c) => ({ city_id: c.cityId, nights: c.nights, sort_order: c.sortOrder, arrive_date: c.arriveDate, depart_date: c.departDate })),
+  };
 }
 
 /** One side of a swap as the store writes it. */

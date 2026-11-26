@@ -155,10 +155,10 @@ describe("swapDays: the write", () => {
     mocks.store = store;
     const { token } = await checked(store, KYOTO_A, KYOTO_B);
     const real = store.swapDays.bind(store);
-    vi.spyOn(store, "swapDays").mockImplementation(async (w) => {
+    vi.spyOn(store, "swapDays").mockImplementation(async (w, route) => {
       const day = (await dayOf(store, KYOTO_A))!;
       await store.saveDay({ ...day, items: [] });
-      return real(w);
+      return real(w, route);
     });
     expect(await swapDays({ tripId: TRIP, a: KYOTO_A, b: KYOTO_B, token })).toEqual({ status: "error", error: e.changed });
   });
@@ -169,5 +169,38 @@ describe("swapDays: the write", () => {
     const { token } = await checked(store, KYOTO_A, KYOTO_B);
     vi.spyOn(store, "swapDays").mockRejectedValue(new OutcomeUnknownError(copy.day.saveUnknown));
     expect(await swapDays({ tripId: TRIP, a: KYOTO_A, b: KYOTO_B, token })).toEqual({ status: "error", error: copy.day.saveUnknown });
+  });
+});
+
+describe("swapDays: only what the sheet showed", () => {
+  it("a new booking that changes the sheet's warnings, with no day changed: refused", async () => {
+    const store = trip();
+    const { token } = await checked(store, KYOTO_A, KYOTO_B);
+    store.ticketRows.push({ id: "bk-new", type: "activity", title: "Nanzen-ji tea ceremony", startsOn: KYOTO_A, placeId: "kyt-nanzenji", startsAt: `${KYOTO_A}T10:00:00Z`, startTimeKnown: true, plannedOn: null });
+    const write = vi.spyOn(store, "swapDays");
+    expect(await swapDays({ tripId: TRIP, a: KYOTO_A, b: KYOTO_B, token })).toEqual({ status: "error", error: e.changed });
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("the route changing between the read and the write: the database refuses it", async () => {
+    const store = trip();
+    const { token } = await checked(store, KYOTO_A, KYOTO_B);
+    const real = store.swapDays.bind(store);
+    const write = vi.spyOn(store, "swapDays").mockImplementation(async (w, route) => {
+      store.tripCities[2] = { ...store.tripCities[2], nights: 1 };
+      return real(w, route);
+    });
+    const before = JSON.stringify((await store.state()).days);
+    expect(await swapDays({ tripId: TRIP, a: KYOTO_A, b: KYOTO_B, token })).toEqual({ status: "error", error: e.changed });
+    // It was given the route the swap was worked out from.
+    expect(write.mock.calls[0][1]).toEqual({
+      start: "2026-11-20", end: "2026-11-29",
+      cities: [
+        { city_id: "osaka-city", nights: 2, sort_order: 0, arrive_date: "2026-11-20", depart_date: "2026-11-22" },
+        { city_id: "kyoto-city", nights: 5, sort_order: 1, arrive_date: "2026-11-22", depart_date: "2026-11-27" },
+        { city_id: "hiroshima-city", nights: 2, sort_order: 2, arrive_date: "2026-11-27", depart_date: "2026-11-29" },
+      ],
+    });
+    expect(JSON.stringify((await store.state()).days)).toBe(before);
   });
 });

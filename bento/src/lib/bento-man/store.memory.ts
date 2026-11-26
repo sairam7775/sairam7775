@@ -17,7 +17,7 @@ import { baseMatches, type DayBaseItem, type Proposal } from "./diff";
 import { isCustomStop } from "./custom-stop";
 import { copy } from "@/copy";
 import { allocateDates } from "@/lib/engine/route";
-import { DEFAULT_PREFS, nightsBetween, planDateChange, shiftDate, StaleDayError, type ChatTurn, type SwapWrite, type DayRow, type Prefs, type PrefsPatch, type TripCityRow, type TripMeta, type TripPatch, type TripState, type TripStore } from "./store";
+import { DEFAULT_PREFS, nightsBetween, planDateChange, shiftDate, StaleDayError, type ChatTurn, type SwapRoute, type SwapWrite, type DayRow, type Prefs, type PrefsPatch, type TripCityRow, type TripMeta, type TripPatch, type TripState, type TripStore, swapRouteOf } from "./store";
 import type { TicketLike } from "@/lib/vault/match";
 import type { PlaceBackground } from "@/lib/places/backgrounds";
 import { shiftConflicts, shiftRefusal, staleDayDates } from "./shift";
@@ -239,8 +239,9 @@ export class MemoryStore implements TripStore {
     } else this.days.push({ date: day.date, cityId: day.cityId, items });
   }
 
-  async swapDays(days: [SwapWrite, SwapWrite]): Promise<void> {
-    // As swap_day_plans (0037): both days checked, then both written.
+  async swapDays(days: [SwapWrite, SwapWrite], route: SwapRoute): Promise<void> {
+    // As swap_day_plans (0037): the route and both days checked, then both written.
+    if (JSON.stringify(swapRouteOf(await this.state())) !== JSON.stringify(route)) throw new StaleDayError(copy.day.swap.errors.changed);
     for (const w of days) {
       const existing = this.days.find((x) => x.date === w.day.date);
       if (!baseMatches(w.base, existing?.items ?? []) || (existing?.cityId ?? null) !== w.wasCity) throw new StaleDayError(copy.day.swap.errors.changed);
