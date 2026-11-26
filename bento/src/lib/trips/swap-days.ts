@@ -30,8 +30,8 @@ import { savedDayProblems } from "@/lib/engine/fit";
 import { retimeDay, type RetimeItem } from "@/lib/engine/retime";
 import { allocateDates, type RouteCityInput } from "@/lib/engine/route";
 import { eveningFrom } from "@/lib/engine/schedule";
-import { toFive, travelDayMoves, travelDayOrigins, travelDayStart, travelMove } from "@/lib/engine/travel-day";
-import type { PlaceInput, TravelFn, TravelMove, TravellerInput } from "@/lib/engine/types";
+import { dayTravel, toFive, travelDayStart } from "@/lib/engine/travel-day";
+import type { PlaceInput, TravelFn, TravellerInput } from "@/lib/engine/types";
 import { bookedPlaceIds, bookingHoldsPlace, type TicketLike } from "@/lib/vault/match";
 import { DAY_BUDGET_MINUTES } from "@/lib/types";
 import { isCustomStop } from "@/lib/bento-man/custom-stop";
@@ -122,13 +122,15 @@ interface DayContext {
   bed: string;
   /** Where the traveller slept the night before a travel day. */
   origin: string | null;
-  move: TravelMove | null;
   /** The day starts after this many minutes of travel. */
   pushMin: number;
-  /** Minutes of travel taken out of the day's time. */
+  /** Minutes of travel taken out of the day's time, before and after. */
   outMin: number;
   dayTrip: SwapSide["dayTrip"];
-  onWay: boolean;
+  /** A travel day's train was guessed. */
+  guessed: boolean;
+  /** A travel day spent in a third city, between the two stays. */
+  via: boolean;
 }
 
 export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
@@ -139,33 +141,21 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
   const inTrip = (d: string) => beds.has(d) && (!trip.startDate || d >= trip.startDate) && (!trip.endDate || d <= trip.endDate);
   if (!inTrip(a) || !inTrip(b)) return { error: "not-a-day" };
 
-  const origins = travelDayOrigins(trip.startDate, route, trip.endDate);
-  const moveOn = travelDayMoves(trip.startDate, trip.endDate, route, input.trainMinutes);
   const pace = input.traveller.pace;
   const fullDay = DAY_BUDGET_MINUTES[pace];
 
+  // Travel before the sightseeing (from where they woke) and after it (on
+  // to the night's bed): `dayTravel`, so no case leaves a leg out.
   const context = (date: string, cityId: string): DayContext => {
-    const bed = beds.get(date)!;
-    const origin = origins.get(date) ?? null;
-    // The planner's move: into the stay arriving that date, or on the way.
-    let move: TravelMove | null = moveOn(date, cityId) ?? null;
-    const startsAfterMove = move != null;
-    const onWay = move != null && cityId !== bed;
-    // A day spent where they slept still moves on that evening: the move
-    // still comes out of the day, after its stops.
-    if (!move && origin) move = travelMove(origin, input.trainMinutes(origin, bed));
-    const dayTrip = cityId !== bed && cityId !== origin && !onWay
-      ? { from: bed, thereMin: input.trainMinutes(bed, cityId), backMin: input.trainMinutes(cityId, bed) }
-      : null;
-    const tripKnown = dayTrip != null && dayTrip.thereMin != null && dayTrip.backMin != null;
+    const d = dayTravel({ startDate: trip.startDate, endDate: trip.endDate, route, date, cityId, trainMinutes: input.trainMinutes })!;
     return {
-      bed,
-      origin,
-      move,
-      pushMin: (startsAfterMove ? move!.minutes : 0) + (tripKnown ? dayTrip!.thereMin! : 0),
-      outMin: (move?.minutes ?? 0) + (tripKnown ? dayTrip!.thereMin! + dayTrip!.backMin! : 0),
-      dayTrip,
-      onWay,
+      bed: d.bed,
+      origin: d.origin,
+      pushMin: d.beforeMin,
+      outMin: d.beforeMin + d.afterMin,
+      dayTrip: d.dayTrip ? { from: d.bed, thereMin: d.thereMin, backMin: d.backMin } : null,
+      guessed: d.guessed,
+      via: d.origin != null && cityId !== d.bed && cityId !== d.origin,
     };
   };
 
@@ -248,10 +238,12 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
       tooFar = total > fullDay * DAY_TRIP_MAX_SHARE;
       if (tooFar) after.push(s.tooFar(dur(total), dur(fullDay)));
     }
-    if (dst.origin && dst.move && !src.origin) {
-      after.push(dst.move.trainMin != null
-        ? s.ontoTravelDay(input.cityName(dst.origin), input.cityName(dst.bed), dur(toFive(dst.move.minutes)))
-        : s.ontoTravelDayNoTrain(input.cityName(dst.origin), input.cityName(dst.bed)));
+    if (dst.origin && !(src.origin === dst.origin && src.bed === dst.bed)) {
+      const from = input.cityName(dst.origin);
+      const bed = input.cityName(dst.bed);
+      if (dst.guessed) after.push(s.ontoTravelDayNoTrain(from, bed));
+      else if (dst.via) after.push(s.ontoTravelDayVia(from, bed, input.cityName(cityId), dur(toFive(dst.outMin))));
+      else after.push(s.ontoTravelDay(from, bed, dur(toFive(dst.outMin))));
     }
     if (timed.overBy > 0) after.push(s.over(dur(timed.overBy), dur(timed.budgetMin)));
     if (!after.length) after.push(s.fits);

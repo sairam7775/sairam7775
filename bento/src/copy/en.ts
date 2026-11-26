@@ -672,6 +672,7 @@ export const en = {
         `It becomes a day trip to ${city} from ${from}. Bento has no train between them, so the time there and back isn't counted.`,
       tooFar: (total: string, budget: string) => `${total} on trains there and back is too long for one day of ${budget}.`,
       ontoTravelDay: (from: string, to: string, about: string) => `That's a travel day, from ${from} to ${to}: the move takes about ${about} of it.`,
+      ontoTravelDayVia: (from: string, to: string, city: string, about: string) => `That's a travel day, from ${from} to ${to}, with ${city} on the way: the trains and the move take about ${about} of it.`,
       ontoTravelDayNoTrain: (from: string, to: string) => `That's a travel day, from ${from} to ${to}. Bento has no train time for the move, so the plan allows a cautious guess.`,
       over: (over: string, budget: string) => `It would run ${over} over the ${budget} that day has for it.`,
       fits: "It fits that day.",

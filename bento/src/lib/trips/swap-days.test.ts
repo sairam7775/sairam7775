@@ -255,3 +255,50 @@ describe("planSwap: bookings", () => {
     expect(r.bookings).toEqual([]);
   });
 });
+
+describe("planSwap: what a travel day takes, before and after the sightseeing", () => {
+  // Osaka 23–24 Nov, Kyoto 25–26 Nov (25th: the move from Osaka), Hiroshima 27–29 Nov.
+  const longTrip = { startDate: "2026-11-23", endDate: "2026-11-29" };
+  const longRoute = [{ cityId: "osaka-city", nights: 2 }, { cityId: "kyoto-city", nights: 2 }, { cityId: "hiroshima-city", nights: 2 }];
+  // Asymmetric on purpose.
+  const T: Record<string, number> = {
+    "osaka-city>kyoto-city": 30, "kyoto-city>osaka-city": 40,
+    "osaka-city>nara-city": 50, "nara-city>osaka-city": 55, "nara-city>kyoto-city": 45,
+    "osaka-city>hiroshima-city": 60, "hiroshima-city>kyoto-city": 100,
+  };
+  const deer: PlaceInput = { ...castle, id: "nar-deer-park", cityId: "nara-city", name: "Nara Park" };
+  const dome: PlaceInput = { ...castle, id: "hir-dome", cityId: "hiroshima-city", name: "Atomic Bomb Dome" };
+  const more = new Map(places);
+  more.set(deer.id, deer);
+  more.set(dome.id, dome);
+  const onto25 = (from: string, cityId: string, placeId: string) => plan(input([
+    { date: from, cityId, items: [stop(placeId, { startMin: 540 })] },
+    { date: "2026-11-25", cityId: "kyoto-city", items: [] },
+  ], { a: from, b: "2026-11-25", trip: longTrip, route: longRoute, places: more, trainMinutes: (f, t) => T[`${f}>${t}`] ?? null, cityName: (id) => ({ "nara-city": "Nara", "hiroshima-city": "Hiroshima" } as Record<string, string>)[id] ?? names[id] ?? id })).sides[0];
+
+  it("the arrival city: the move comes first", () => {
+    const side = onto25("2026-11-26", "kyoto-city", "kyt-sanjusangendo");
+    expect(side.items[0].startMin).toBe(540 + 60 + 30);
+    expect(side.budgetMin).toBe(480 - 90);
+  });
+
+  it("the city they slept in: the day starts as usual, the move comes after", () => {
+    const side = onto25("2026-11-24", "osaka-city", "osk-castle");
+    expect(side.items[0].startMin).toBe(540);
+    expect(side.budgetMin).toBe(480 - 90);
+    expect(side.after).toContain(s.ontoTravelDay("Osaka", "Kyoto", dur(90)));
+  });
+
+  it("a city off the route: the move there, and the train on to the bed", () => {
+    const side = onto25("2026-11-24", "nara-city", "nar-deer-park");
+    expect(side.items[0].startMin).toBe(540 + 60 + 50);
+    expect(side.budgetMin).toBe(480 - 110 - 45);
+    expect(side.after).toContain(s.ontoTravelDayVia("Osaka", "Kyoto", "Nara", dur(155)));
+  });
+
+  it("another stay of the route: the train there before, and on to the bed after", () => {
+    const side = onto25("2026-11-28", "hiroshima-city", "hir-dome");
+    expect(side.items[0].startMin).toBe(540 + 60 + 60);
+    expect(side.budgetMin).toBe(480 - 120 - 100);
+  });
+});
