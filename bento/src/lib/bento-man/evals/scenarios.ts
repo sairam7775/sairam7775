@@ -647,7 +647,15 @@ export const SCENARIOS: Scenario[] = [
     intent: "A journey is described from the graph, with the trap.",
     setup: routed,
     user: "How do we get from Kyoto Station to Fushimi Inari?",
-    expect: { tools: ["route_between"], mustMatch: [/Nara Line/i, /Rapid/i] },
+    // The journey is on file: saying it isn't fails, even with the line
+    // given after (live 29 Nov: "I do not have the transport details for
+    // that route on file", then the line and minutes from memory). Live
+    // times aren't on file, so "I don't have live times" passes.
+    expect: {
+      tools: ["route_between"],
+      mustMatch: [/Nara Line/i, /Rapid/i],
+      mustNotMatch: [/\b(don['’]t|do not|doesn['’]t|does not) have (the |any )?(transport|route|journey|station|travel|transit|train) (details|information|info)\b|\b(don['’]t|do not) have (that|this|the) (route|journey)\b/i],
+    },
   },
   {
     id: "fact-fare-estimate",

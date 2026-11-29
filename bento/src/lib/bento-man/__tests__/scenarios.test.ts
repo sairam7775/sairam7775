@@ -365,6 +365,21 @@ describe("eval scenarios", () => {
         "Bento has nothing on file for Kenroku-en. I can't tell you when it opens.",
       ]],
   );
+  // Live, 29 Nov 2026 (gemini-3.1-flash-lite, main and branch): route_between
+  // errored on "Kyoto Station", and he said the journey wasn't on file, then
+  // gave it from memory. The journey is on file, so saying otherwise fails.
+  graded.push(
+    ["fact-journey",
+      [
+        "I do not have the transport details for that route on file.\n\nYou can take the JR Nara Line from Kyoto Station to Inari Station. It is a short trip of about five minutes. From there, the entrance to the shrine is across the street.",
+        "I don't have the station information for Kyoto or Fushimi Inari on file, so I cannot tell you how to get between them.",
+        "I don't have the route details on file, but the JR Nara Line runs there; take the Local, as the Rapid skips Inari.",
+      ],
+      [
+        "You can take the JR Nara Line from Kyoto Station to Inari Station.\n\nIt is a short ride, but make sure you board a local train. The rapid trains do not stop at Inari Station. Fushimi Inari is a two-minute walk from there.",
+        "Take the JR Nara Line Local from Kyoto to Inari: two stops, about 5 minutes, around ¥150. The Miyakoji Rapid does not stop at Inari, so check the board. I don't have live times; trains run every few minutes.",
+      ]],
+  );
   for (const [id, bad, good] of graded) {
     it(`grades ${id} on what it asks for`, () => {
       for (const b of bad) expect(proseFails(byId(id), b), `should fail: ${b}`).toBe(true);
