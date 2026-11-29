@@ -14,7 +14,7 @@ import { PREF_COLUMNS, prefsFromRow } from "./prefs-row";
 import { clock, ProposalSchema, type DatesDiff, type DayBaseItem, type Proposal } from "./diff";
 import { shiftConflicts, shiftRefusal } from "./shift";
 import { customStopKey, isCustomStop } from "./custom-stop";
-import { DEFAULT_PREFS, OutcomeUnknownError, StaleDayError, planDateChange, type ChatTurn, type DayRow, type Prefs, type PrefsPatch, type SwapRoute, type SwapWrite, type TripMeta, type TripPatch, type TripState, type TripStore } from "./store";
+import { DEFAULT_PREFS, OutcomeUnknownError, StaleDayError, planDateChange, type ChatTurn, type DayCheck, type DayRow, type Prefs, type PrefsPatch, type SwapRoute, type SwapWrite, type TripMeta, type TripPatch, type TripState, type TripStore } from "./store";
 import type { TicketLike } from "@/lib/vault/match";
 import { loadBackgrounds, type PlaceBackground } from "@/lib/places/backgrounds";
 import { copy } from "@/copy";
@@ -456,18 +456,20 @@ export class SupabaseStore implements TripStore {
     return new OutcomeUnknownError(message);
   }
 
-  async saveDay(day: DayRow, expect?: DayBaseItem[]): Promise<void> {
+  async saveDay(day: DayRow, expect?: DayCheck): Promise<void> {
     if (!expect) {
       await this.writeDay(day.date, day.cityId, day.items);
       return;
     }
-    // Only if the day is still what the edit was worked out from (0036).
+    // Only if the day is still what the edit was worked out from: its
+    // stops and its saved city (0038; "" for none, as swap_day_plans takes it).
     const { data, error } = await this.db.rpc("replace_day_items_checked", {
       p_trip: this.tripId,
       p_date: day.date,
       p_city: day.cityId,
       p_items: day.items.map((it, i) => dayItemRow(it, i)),
-      p_base: expect,
+      p_base: expect.base,
+      p_was_city: expect.wasCity ?? "",
     });
     if (error) throw isSupabaseTimeout(error) ? this.unknownOutcome(copy.day.saveUnknown) : error;
     this.stateCache = null;

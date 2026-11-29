@@ -17,7 +17,7 @@ import { baseMatches, type DayBaseItem, type Proposal } from "./diff";
 import { isCustomStop } from "./custom-stop";
 import { copy } from "@/copy";
 import { allocateDates } from "@/lib/engine/route";
-import { DEFAULT_PREFS, nightsBetween, planDateChange, shiftDate, StaleDayError, type ChatTurn, type SwapRoute, type SwapWrite, type DayRow, type Prefs, type PrefsPatch, type TripCityRow, type TripMeta, type TripPatch, type TripState, type TripStore, swapRouteOf } from "./store";
+import { DEFAULT_PREFS, nightsBetween, planDateChange, shiftDate, StaleDayError, type ChatTurn, type SwapRoute, type SwapWrite, type DayCheck, type DayRow, type Prefs, type PrefsPatch, type TripCityRow, type TripMeta, type TripPatch, type TripState, type TripStore, swapRouteOf } from "./store";
 import type { TicketLike } from "@/lib/vault/match";
 import type { PlaceBackground } from "@/lib/places/backgrounds";
 import { shiftConflicts, shiftRefusal, staleDayDates } from "./shift";
@@ -228,11 +228,12 @@ export class MemoryStore implements TripStore {
     return { id };
   }
 
-  async saveDay(day: DayRow, expect?: DayBaseItem[]): Promise<void> {
+  async saveDay(day: DayRow, expect?: DayCheck): Promise<void> {
     const items = day.items.map((i, idx) => ({ ...i, sortOrder: idx }));
     const existing = this.days.find((x) => x.date === day.date);
-    // As replace_day_items_checked (0036): only onto the day the edit read.
-    if (expect && !baseMatches(expect, existing?.items ?? [])) throw new StaleDayError(copy.day.addPlace.errors.dayChanged);
+    // As replace_day_items_checked (0038): only onto the day the edit read,
+    // its stops and its saved city.
+    if (expect && (!baseMatches(expect.base, existing?.items ?? []) || (existing?.cityId ?? null) !== expect.wasCity)) throw new StaleDayError(copy.day.addPlace.errors.dayChanged);
     if (existing) {
       existing.cityId = day.cityId;
       existing.items = items;

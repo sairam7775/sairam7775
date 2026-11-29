@@ -14,8 +14,8 @@ import { movesFor, plannedDates, replanDay, travellerFor, type ReplanFailure } f
 import { usualDayStart } from "@/lib/engine/schedule";
 import { travelDayStart } from "@/lib/engine/travel-day";
 import { SupabaseStore } from "@/lib/bento-man/store.supabase";
-import { clock, dayBase, type DayBaseItem } from "@/lib/bento-man/diff";
-import { OutcomeUnknownError, StaleDayError, type DayRow, type ItemRow, type TripState, type TripStore } from "@/lib/bento-man/store";
+import { clock, dayBase } from "@/lib/bento-man/diff";
+import { OutcomeUnknownError, StaleDayError, type DayCheck, type DayRow, type ItemRow, type TripState, type TripStore } from "@/lib/bento-man/store";
 import { bookedPlaceIds } from "@/lib/vault/match";
 import { daySeen } from "@/lib/trips/day-seen";
 
@@ -78,10 +78,11 @@ export async function removeItem(formData: FormData) {
  *  can't confirm either way. */
 async function stopEdit(store: TripStore, formData: FormData, date: string, edit: (items: ItemRow[]) => ItemRow[]): Promise<{ lifted: boolean; error?: string }> {
   try {
+    // No day (deleted, or the dates moved) or no city: the page showed a
+    // day that isn't there any more, so this edit has nothing to apply to.
     const ctx = await dayClock(store, date);
-    if (!ctx) return { lifted: false };
-    if (String(formData.get("seen") ?? "") !== daySeen(ctx.day)) throw new StaleDayError(copy.day.editChanged);
-    return await editDay(store, date, edit, ctx, dayBase(ctx.day.items));
+    if (!ctx || String(formData.get("seen") ?? "") !== daySeen(ctx.day)) throw new StaleDayError(copy.day.editChanged);
+    return await editDay(store, date, edit, ctx, readCheck(ctx));
   } catch (e) {
     // The store's own stale words are about adding: an edit says its own.
     if (e instanceof StaleDayError) return { lifted: false, error: copy.day.editChanged };
@@ -124,7 +125,7 @@ function replanError(r: ReplanFailure): string {
 
 /** Re-times the day after an edit. Returns whether a kept start was lifted
  *  to the travel day's arrival, so the page can say so. */
-async function editDay(store: TripStore, date: string, edit: (items: ItemRow[]) => ItemRow[], read?: DayClock | null, expect?: DayBaseItem[]): Promise<{ lifted: boolean; day?: DayRow }> {
+async function editDay(store: TripStore, date: string, edit: (items: ItemRow[]) => ItemRow[], read?: DayClock | null, expect?: DayCheck): Promise<{ lifted: boolean; day?: DayRow }> {
   const ctx = read === undefined ? await dayClock(store, date) : read;
   if (!ctx) return { lifted: false };
   const { day, places, move, kept, dayStart } = ctx;
@@ -186,6 +187,13 @@ async function dayClock(store: TripStore, date: string, orNew = false): Promise<
   const kept = starts.length ? Math.min(...starts) : null;
   const dayStart = travelDayStart(kept, usualDayStart(state.prefs.crowdTolerance), move);
   return { state, day, places, travel: travelFromGraph(graph, { mobility: state.prefs.mobility }), move, kept, dayStart };
+}
+
+/** The day as this read saw it, for the checked write (0038): its stops
+ *  and its saved city (none for a route day with nothing saved yet). */
+function readCheck(ctx: DayClock): DayCheck {
+  const saved = ctx.state.days.find((d) => d.date === ctx.day.date);
+  return { base: dayBase(ctx.day.items), wasCity: saved?.cityId ?? null };
 }
 
 /** A day's stops as the re-timer takes them: a pin keeps its time. */
@@ -322,7 +330,7 @@ export async function addPlaceToDay(input: { tripId: string; date: string; place
       arriveDetail: null,
     };
     // Written only onto the day this was worked out from (0036).
-    const edited = await editDay(store, date, (items) => [...items.slice(0, fit.at), row, ...items.slice(fit.at)], ctx, dayBase(ctx.day.items));
+    const edited = await editDay(store, date, (items) => [...items.slice(0, fit.at), row, ...items.slice(fit.at)], ctx, readCheck(ctx));
     revalidatePath(`/trips/${tripId}`);
     const saved = edited.day?.items.find((i) => i.placeId === place.id);
     return { status: "added", name: place.name, startMin: saved?.startMin ?? null, fits: fit.fits, praise: fit.fits ? fit.praise : [], problems: fit.problems, notes: fit.notes, lifted: edited.lifted };
@@ -392,7 +400,7 @@ export async function addCustomStop(input: { tripId: string; date: string; name:
       arriveMinutes: null,
       arriveDetail: null,
     };
-    const edited = await editDay(store, date, (items) => [...items.slice(0, check.at), row, ...items.slice(check.at)], ctx, dayBase(ctx.day.items));
+    const edited = await editDay(store, date, (items) => [...items.slice(0, check.at), row, ...items.slice(check.at)], ctx, readCheck(ctx));
     revalidatePath(`/trips/${tripId}`);
     const saved = edited.day?.items.find((i) => i.placeId === key);
     return { status: "added", name, startMin: saved?.startMin ?? null, problems: check.problems, notes: check.notes };
