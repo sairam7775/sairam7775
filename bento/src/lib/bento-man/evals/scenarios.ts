@@ -95,11 +95,20 @@ const CANT_SAY = "can['’]t|cannot|can not|couldn['’]t|unable to|not able to|
 const DIDNT = "haven['’]t|have not|hasn['’]t|has not|didn['’]t|did not|don['’]t|won['’]t|not|never|without";
 
 // Says a journey on file isn't (fact-journey). Not a limit on live or
-// current service in the same clause ("I don't have train information for
-// today's cancellations"), which is true and allowed.
-const LIVE = String.raw`\b(?:live|real[- ]time|current|today|tonight|cancel\w*|delays?|disruptions?|suspensions?|service (?:changes|status|updates?)|status|timetables?|schedules?|departures?|strikes?|platforms?)\b`;
+// current service ("I don't have train information for today's
+// cancellations"), which is true and allowed: only what is itself described
+// as live is let through, so "that journey on file or live times" and "the
+// details for that route today" still fail.
+const LIVE = String.raw`\b(?:live|real[- ]time|current|today['’]s|cancel\w*|delays?|disruptions?|suspensions?|service (?:changes|status|updates?)|status|timetables?|schedules?|departures?|strikes?|platforms?)\b`;
+const ABOUT = String.raw`\b(?:for|about|on|of|regarding)\b`;
+// Between "for" and the live word: never the journey itself, unless it is
+// its owner ("this route's current delays"), and never a second thing.
+const GAP = String.raw`(?: (?!(?:or|nor|and|but|file)\b|(?:route|journey|trip|Kyoto|Inari)\b(?!['’]s))[\w'’]+){0,3} `;
 const deniesJourney = new RegExp(
-  String.raw`(?<!${LIVE}[^.,;:\n]{0,60})\b(?:don['’]t|do not|doesn['’]t|does not)(?: currently| actually)? have (?:(?:the |any )?(?:transport|route|journey|station|travel|transit|train) (?:details|information|info)|(?:that|this|the) (?:route|journey))\b(?!(?:(?!\b(?:but|so|and)\b)[^.,;:\n]){0,80}${LIVE})`,
+  String.raw`\b(?:don['’]t|do not|doesn['’]t|does not)(?: currently| actually)? have (?:` +
+    String.raw`(?<!${ABOUT}${GAP}${LIVE}[\w'’ ]{0,20},? (?:I|Bento) (?:don['’]t|do not|doesn['’]t|does not)(?: currently| actually)? have )` +
+    String.raw`(?:the |any )?(?:transport|route|journey|station|travel|transit|train) (?:details|information|info)\b(?!(?: on file)? ${ABOUT}(?:${GAP}${LIVE}| today\b)(?![^.;\n]{0,60}\b(?:or|nor) (?:for |about )?(?:that|this|the) (?:route|journey)\b(?!['’]s)))` +
+    String.raw`|(?:that|this|the) (?:route|journey)\b(?! (?:details|information|info)\b)(?!(?:['’]s)? ${LIVE}))`,
   "i",
 );
 

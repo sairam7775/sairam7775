@@ -348,7 +348,7 @@ function stationsNamed(key: string, graph: Graph): { ids: string[]; explicit: bo
   if (exact.length) return { ids: exact.map((s) => s.id), explicit };
   const base = op ? op[2] : k;
   const ofOperator = (s: (typeof all)[number]) =>
-    !op || s.lines.some((l) => l.toLowerCase().startsWith(`${op[1]} `) || (op[1] === "jr" && /shinkansen/i.test(l)));
+    !op || s.lines.some((l) => (l.toLowerCase().startsWith(`${op[1]} `) && !/\bbus\b/i.test(l)) || (op[1] === "jr" && /shinkansen/i.test(l)));
   return { ids: all.filter((s) => bareKey(s.name) === base && ofOperator(s)).map((s) => s.id), explicit };
 }
 

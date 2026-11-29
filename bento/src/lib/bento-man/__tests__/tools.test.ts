@@ -899,6 +899,15 @@ describe("facts", () => {
     for (const name of ["Nikko (JR)", "JR Nikko", "JR Nikko Station"]) expect(await to(name), name).toBe("Nikko (JR)");
     for (const name of ["Nikko", "nikko", "Tobu Nikko", "Tobu-Nikko Station"]) expect(await to(name), name).toBe("Tobu-Nikko");
   });
+  // Codex review, 29 Nov: "Keikyu Bus" at Kamakura passed for Keikyu's trains.
+  it("route_between never takes a bus company for a railway", async () => {
+    const run = async (name: string) => runTool("route_between", { from: "tokyo", to: name }, ctxFor(fullGraph()));
+    for (const name of ["Keikyu Kamakura Station", "Keikyu Kamakura", "Kamakura (Keikyu)", "Tobu Shinkyo Station"]) {
+      const r = await run(name);
+      expect(r.isError, `${name}: ${r.result}`).toBe(true);
+    }
+    for (const name of ["JR Kamakura Station", "Kamakura Station"]) expect(parse(await run(name)).to, name).toBe("Kamakura");
+  });
   it("route_between asks which station when several share a name", async () => {
     const r = await runTool("route_between", { from: "tokyo", to: "Hatchobori Station" }, ctxFor(fullGraph()));
     expect(r.isError).toBe(true);
