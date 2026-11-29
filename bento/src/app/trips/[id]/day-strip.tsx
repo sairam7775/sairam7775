@@ -19,6 +19,7 @@ export function DayStrip({ label, selected, children }: { label: string; selecte
   const frame = useRef<number | null>(null);
   const lastX = useRef(0);
   const suppressClick = useRef(false);
+  const unsuppress = useRef<number | null>(null);
 
   useEffect(() => {
     const el = strip.current;
@@ -116,7 +117,7 @@ export function DayStrip({ label, selected, children }: { label: string; selecte
     hold.current = IDLE;
     // However a hold ends (a drop, a cancel, a refresh), the one click its
     // release may make is eaten, and no later one.
-    if (suppressClick.current) window.setTimeout(() => { suppressClick.current = false; }, 400);
+    if (suppressClick.current) unsuppress.current = window.setTimeout(() => { suppressClick.current = false; unsuppress.current = null; }, 400);
     const el = strip.current;
     if (el && s.phase !== "idle" && el.hasPointerCapture(s.pointerId)) {
       try {
@@ -129,6 +130,11 @@ export function DayStrip({ label, selected, children }: { label: string; selecte
   }
 
   function onPointerDown(e: PointerEvent<HTMLElement>) {
+    // A new touch is a new gesture: the last one's click, if it was coming,
+    // has come, so this one's tap is never eaten.
+    suppressClick.current = false;
+    if (unsuppress.current != null) window.clearTimeout(unsuppress.current);
+    unsuppress.current = null;
     if (!swap || swap.busy) return;
     const date = (e.target as Element).closest<HTMLElement>("[data-swap-day]")?.dataset.swapDay;
     if (!date) return;

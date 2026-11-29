@@ -201,7 +201,9 @@ export function swapRouteOf(state: Pick<TripState, "trip" | "cities">): SwapRout
     start: state.trip.startDate,
     end: state.trip.endDate,
     cities: [...state.cities]
-      .sort((x, y) => x.sortOrder - y.sortOrder)
+      // Two stays may share a position: then by city, as 0037 orders them
+      // (code points, as `collate "C"` there).
+      .sort((x, y) => x.sortOrder - y.sortOrder || (x.cityId < y.cityId ? -1 : x.cityId > y.cityId ? 1 : 0))
       .map((c) => ({ city_id: c.cityId, nights: c.nights, sort_order: c.sortOrder, arrive_date: c.arriveDate, depart_date: c.departDate })),
   };
 }

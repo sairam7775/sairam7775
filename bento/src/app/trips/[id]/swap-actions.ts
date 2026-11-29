@@ -118,7 +118,10 @@ async function readSwap(store: TripStore, a: string, b: string): Promise<SwapRea
   const places = new Map<string, PlaceInput>(lists.flat().map((p) => [p.id, p]));
   const bookings: SwapBooking[] = tickets.map((t, i) => ({
     ...t, id: t.id ?? `booking-${i}`, startsAt: t.startsAt ?? null, startTimeKnown: t.startTimeKnown ?? false, plannedOn: t.plannedOn ?? null,
-  }));
+  }))
+    // The bookings come back in no set order; the sheet's words are hashed
+    // into the token, so they are put in one.
+    .sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
 
   const plan = planSwap({
     a,

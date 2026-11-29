@@ -66,7 +66,8 @@ begin
        'start', v_trip.start_date, 'end', v_trip.end_date,
        'cities', coalesce((
          select jsonb_agg(jsonb_build_object('city_id', c.city_id, 'nights', c.nights, 'sort_order', c.sort_order,
-                                             'arrive_date', c.arrive_date, 'depart_date', c.depart_date) order by c.sort_order)
+                                             'arrive_date', c.arrive_date, 'depart_date', c.depart_date)
+                  order by c.sort_order, c.city_id collate "C")
          from trip_cities c where c.trip_id = p_trip), '[]'::jsonb))
      is distinct from p_route then
     return 'stale_day';

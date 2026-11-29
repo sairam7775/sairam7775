@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/copy";
 import { MemoryStore } from "@/lib/bento-man/store.memory";
-import { OutcomeUnknownError, type DayRow, type ItemRow } from "@/lib/bento-man/store";
+import { OutcomeUnknownError, swapRouteOf, type DayRow, type ItemRow } from "@/lib/bento-man/store";
 
 const mocks = vi.hoisted(() => ({ store: null as unknown, user: { id: "u1" } as { id: string } | null }));
 
@@ -180,6 +180,30 @@ describe("swapDays: only what the sheet showed", () => {
     const write = vi.spyOn(store, "swapDays");
     expect(await swapDays({ tripId: TRIP, a: KYOTO_A, b: KYOTO_B, token })).toEqual({ status: "error", error: e.changed });
     expect(write).not.toHaveBeenCalled();
+  });
+
+  // Codex re-check: the bookings come back in no set order, and the sheet's
+  // words are hashed, so the token must not depend on it.
+  it("the same bookings read back in another order: the swap still goes through", async () => {
+    const store = trip();
+    store.ticketRows.push(
+      { id: "bk-a", type: "activity", title: "Nanzen-ji tea ceremony", startsOn: KYOTO_A, placeId: "kyt-nanzenji", startsAt: `${KYOTO_A}T10:00:00Z`, startTimeKnown: true, plannedOn: null },
+      { id: "bk-b", type: "activity", title: "Gion evening walk", startsOn: KYOTO_A, placeId: "kyt-gion", startsAt: `${KYOTO_A}T18:00:00Z`, startTimeKnown: true, plannedOn: null },
+    );
+    const { token } = await checked(store, KYOTO_A, KYOTO_B);
+    store.ticketRows.reverse();
+    expect(await swapDays({ tripId: TRIP, a: KYOTO_A, b: KYOTO_B, token })).toEqual({ status: "swapped" });
+  });
+
+  // Codex re-check: two stays may share a sort_order; the route must still
+  // read the same way each time (the database orders them the same way).
+  it("two stays with the same position: the route reads the same whichever comes back first", () => {
+    const c = (cityId: string) => ({ cityId, nights: 1, sortOrder: 0, arriveDate: null, departDate: null });
+    const trip = { startDate: "2026-11-20", endDate: "2026-11-22" };
+    const one = swapRouteOf({ trip, cities: [c("osaka-city"), c("kyoto-city")] } as never);
+    const two = swapRouteOf({ trip, cities: [c("kyoto-city"), c("osaka-city")] } as never);
+    expect(one).toEqual(two);
+    expect(one.cities.map((x) => x.city_id)).toEqual(["kyoto-city", "osaka-city"]);
   });
 
   it("the route changing between the read and the write: the database refuses it", async () => {
