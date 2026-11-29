@@ -6,9 +6,11 @@ import { createClient } from "@/lib/supabase/server";
 import { siteOrigin } from "@/lib/site-origin";
 import { SupabaseStore } from "@/lib/bento-man/store.supabase";
 import type { TripState } from "@/lib/bento-man/store";
-import { buildTripView } from "@/lib/bento-man/trip-view";
+import { buildTripView, tripMoves } from "@/lib/bento-man/trip-view";
 import { planDocument, type DocBooking } from "@/lib/trips/plan-document";
 import { shareIsActive } from "@/lib/trips/share-expiry";
+import { tripStopWarningPlaces, tripStopWarnings } from "@/lib/trips/stop-warnings";
+import { bookingRowOf } from "@/lib/vault/store";
 import { AnalyticsUser } from "@/components/analytics/analytics";
 import { SubmitButton } from "@/components/form-controls";
 import { PlanSheet } from "@/components/plan/plan-sheet";
@@ -47,12 +49,17 @@ export default async function PrintPlan({ params }: PageProps<"/trips/[id]/print
   const { dayList } = buildTripView(state, null);
   const cityIds = [...new Set(state.days.map((d) => d.cityId).filter((c): c is string => Boolean(c)))];
   // A plan saved with pieces missing looks complete offline, so a failed
-  // read throws (the error page offers a retry) rather than printing less.
-  const [placeLists, graph, { data: bookingRows, error: bookingsError }, { data: share }] = await Promise.all([
+  // read throws (the error page offers a retry) rather than printing less:
+  // that includes what's off about each stop, read and worked out as the
+  // day box does it for its day (each day's places by id, each travel
+  // day's move).
+  const [placeLists, graph, warnPlaces, moves, { data: bookingRows, error: bookingsError }, { data: share }] = await Promise.all([
     Promise.all(cityIds.map((c) => store.places(c))),
     store.graph(),
-    // Never the reference.
-    db.from("bookings").select("id, type, title, starts_at, ends_at, starts_time_known, ends_time_known, planned_on").eq("trip_id", id),
+    tripStopWarningPlaces(db, state),
+    tripMoves(store, state),
+    // Never the reference. The places and cities are for the warnings' tickets, as on the trip page.
+    db.from("bookings").select("id, type, title, starts_at, ends_at, starts_time_known, ends_time_known, planned_on, city_id, to_city_id, place_id").eq("trip_id", id),
     db.from("trip_shares").select("token, expires_at, until_trip_end").eq("trip_id", id).maybeSingle(),
   ]);
   if (bookingsError || !bookingRows) throw new Error(t.loadFailed);
@@ -61,7 +68,8 @@ export default async function PrintPlan({ params }: PageProps<"/trips/[id]/print
     id: b.id, type: b.type, title: b.title, startsAt: b.starts_at, endsAt: b.ends_at, plannedOn: b.planned_on,
     startTimeKnown: b.starts_time_known !== false, endTimeKnown: b.ends_time_known !== false,
   }));
-  const doc = planDocument(state, dayList, bookings, places, graph.stations);
+  const warnings = tripStopWarnings({ state, places: warnPlaces, bookings: bookingRows.map(bookingRowOf), moves });
+  const doc = planDocument(state, dayList, bookings, places, graph.stations, warnings);
   const today = new Date().toISOString().slice(0, 10);
   // Shared: the companions' link, so the copy they're sent opens for them.
   // Not shared, expired (or unknown): the trip page, which opens only for its owner.

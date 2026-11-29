@@ -141,6 +141,8 @@ function Entry({ e }: { e: DocEntry }) {
         </p>
         {e.clashesWith.length > 0 && <p className="mt-0.5 text-[0.84rem] font-medium text-ume">{copy.day.clashesWith(e.clashesWith.join(", "))}</p>}
         {e.unchecked && <p className="mt-0.5 text-[0.84rem] text-ink-2">{copy.day.unchecked}</p>}
+        {/* What's off about it, as the day box says it. */}
+        {e.problems.map((x) => <p key={x} className="mt-0.5 text-[0.84rem] font-medium text-ume">{x.replace(/^./, (c) => c.toUpperCase())}</p>)}
         {facts.length > 0 && <p className="mt-0.5 text-[0.84rem] text-ink-2">{facts.join(" · ")}</p>}
         {e.crowdNote && <p className="mt-0.5 text-[0.84rem] text-ink-2">{e.crowdNote}</p>}
         {e.tip && <p className="mt-0.5 text-[0.84rem] text-ink-2">{e.tip}</p>}
