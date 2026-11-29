@@ -427,10 +427,12 @@ describe("days", () => {
       // The owner rises early: 07:00.
       if (move) expect(d.after[0].startMin, d.date).toBeGreaterThanOrEqual(7 * 60 + move);
     }
-    // A day trip on a stay's own days is not a move.
+    // A day trip on a stay's own days is not a move, but its trains there
+    // and back come out of the day (the one travel rule, `dayTravel`; it
+    // used to be planned as a whole day).
     const trip = ctxFor(routed());
     await runTool("plan_days", { dates: [{ date: "2026-11-24", city_id: "nara-city" }] }, trip);
-    expect(trip.proposal!.days[0].budgetMin).toBe(DAY_BUDGET_MINUTES.standard);
+    expect(trip.proposal!.days[0].budgetMin).toBe(DAY_BUDGET_MINUTES.standard - train("kyoto-city", "nara-city")! - train("nara-city", "kyoto-city")!);
   });
 
   it("replan_day keeps a travel day's move: the same start and the same shorter day", async () => {
@@ -474,11 +476,14 @@ describe("days", () => {
     expect(r.diff.budgetMin).toBe(DAY_BUDGET_MINUTES.standard - move);
   });
 
-  it("plan_days moves a day trip on an arrival date: from the last stay to the day trip", async () => {
+  it("plan_days moves a day trip on an arrival date: from the last stay to the day trip, then on to the new stay", async () => {
     const store = routed();
     const ctx = ctxFor(store);
     await runTool("plan_days", { dates: [{ date: "2026-11-22", city_id: "nara-city" }] }, ctx);
-    const move = MOVE_ALLOWANCE_MIN + cityTrainMinutes(await store.graph())("osaka-city", "nara-city")!;
+    const train = cityTrainMinutes(await store.graph());
+    // The ride on from Nara to Kyoto's bed after the day comes out of it
+    // too (the one travel rule, `dayTravel`; it used to be left out).
+    const move = MOVE_ALLOWANCE_MIN + train("osaka-city", "nara-city")! + train("nara-city", "kyoto-city")!;
     expect(ctx.proposal!.days[0].budgetMin).toBe(DAY_BUDGET_MINUTES.standard - move);
   });
 

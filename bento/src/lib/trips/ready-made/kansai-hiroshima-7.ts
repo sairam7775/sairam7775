@@ -2,8 +2,8 @@ import type { ReadyMadeTrip } from "./types";
 
 /** A loop from Kansai Airport: Kyoto first, Himeji on the way west, then
  *  back to Osaka to fly home, with Nara as a day trip from Osaka. Day 3 is
- *  planned as a day in Himeji: the ride on to Hiroshima that evening, and
- *  the luggage, aren't planned. */
+ *  planned as a day in Himeji: the ride on to Hiroshima that evening comes
+ *  out of the day; the luggage isn't planned. */
 export const kansaiHiroshima7: ReadyMadeTrip = {
   id: "kansai-hiroshima-7",
   days: 7,

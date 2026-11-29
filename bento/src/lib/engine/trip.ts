@@ -1,5 +1,5 @@
 import { planDay } from "./schedule";
-import { dayShare, travelMove } from "./travel-day";
+import { dayShare, travelAround, travelAsMove } from "./travel-day";
 import type { DayInput, DayPlan, LockedItem, PlaceInput, TravelFn, TravellerInput } from "./types";
 import type { BudgetBand } from "@/lib/types";
 
@@ -9,6 +9,11 @@ export interface TripDay {
   locked?: LockedItem[];
   /** On a travel day, the city the traveller slept in the night before. */
   movingFrom?: string;
+  /** The stay they sleep in that night (the route's city for the date).
+   *  Absent: the day's own city. With a bed, a day in another city is a
+   *  day trip from it, or a day on the way, timed as `travelDayMoves`
+   *  times it. */
+  bed?: string;
 }
 
 export interface TripInput {
@@ -51,7 +56,11 @@ export function planTrip(input: TripInput): TripPlan {
   const pinnedOn = new Map<string, string>();
   for (const d of input.days) for (const l of d.locked ?? []) if (!pinnedOn.has(l.placeId)) pinnedOn.set(l.placeId, d.date);
 
-  const moveOf = (d: TripDay) => (d.movingFrom && d.movingFrom !== d.cityId ? travelMove(d.movingFrom, input.trainMinutes?.(d.movingFrom, d.cityId) ?? null) : undefined);
+  // One rule for a date's travel with the chat's planner and the day box
+  // (`travelAround`, as `travelDayMoves` uses it): a day trip loses its
+  // trains there and back, a day on the way its ride on to the stay.
+  const trains = input.trainMinutes ?? (() => null);
+  const moveOf = (d: TripDay) => travelAsMove(travelAround(d.bed ?? d.cityId, d.movingFrom ?? null, d.cityId, trains), d.cityId, trains);
   for (const [i, d] of input.days.entries()) {
     // The days still to plan in this city, a travel day counted by the
     // time its move leaves.

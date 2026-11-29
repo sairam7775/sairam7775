@@ -24,7 +24,7 @@ export const UNKNOWN_TRAIN_MIN = 150;
 
 /** The move to a city from the stay before, with its train when known. */
 export function travelMove(fromCityId: string, trainMin: number | null): TravelMove {
-  return { fromCityId, trainMin, minutes: MOVE_ALLOWANCE_MIN + (trainMin ?? UNKNOWN_TRAIN_MIN) };
+  return { fromCityId, trainMin, minutes: MOVE_ALLOWANCE_MIN + (trainMin ?? UNKNOWN_TRAIN_MIN), ...(trainMin == null ? { guessed: true as const } : {}) };
 }
 
 /** How much of a whole day a day is, for sharing a city's places across a
@@ -51,51 +51,39 @@ export function travelDayOrigins(startDate: string | null, cities: RouteCityInpu
 }
 
 /** The move for a date planned in a city, from the route: what `plan_days`,
- *  a re-plan and the day box all use, so they never disagree. Undefined
- *  for any day that isn't a travel day.
- *
- *  The day's city must be the stay arriving that date, or a city that is
- *  not a stay of the route (Himeji on the way, a day trip on the arrival
- *  date): the move is from the last stay to it. A day saved for another
- *  stay of the route (planned before the route changed) is not moved. */
+ *  a re-plan, the day box and the ready-made planner (through `travelAsMove`)
+ *  all use, so they never disagree. It is `dayTravel`'s figures as a
+ *  `TravelMove`: `minutes` all of the date's trains (and the allowance on a
+ *  moving date), `beforeMin` the part before the sightseeing when not all of
+ *  it. Undefined for a date with no travel: a day where they sleep on a date
+ *  with no move, a date the route doesn't hold, a day trip whose train Bento
+ *  doesn't know. */
 export function travelDayMoves(
   startDate: string | null,
   endDate: string | null,
   cities: RouteCityInput[],
   trainMinutes: (from: string, to: string) => number | null,
 ): (date: string, cityId: string) => TravelMove | undefined {
-  const origins = travelDayOrigins(startDate, cities, endDate);
-  const stays = new Set(cities.filter((c) => c.nights > 0).map((c) => c.cityId));
-  const arriving = new Map<string, string>();
-  for (const c of allocateDates(startDate, cities, endDate)) if (c.nights > 0 && c.arriveDate && origins.has(c.arriveDate)) arriving.set(c.arriveDate, c.cityId);
   return (date, cityId) => {
-    const from = origins.get(date);
-    if (!from || from === cityId) return undefined;
-    if (stays.has(cityId) && arriving.get(date) !== cityId) return undefined;
-    return travelMove(from, trainMinutes(from, cityId));
+    const d = dayTravel({ startDate, endDate, route: cities, date, cityId, trainMinutes });
+    return d ? travelAsMove(d, cityId, trainMinutes) : undefined;
   };
 }
 
-/** A date's travel around a plan spent in `cityId`: what comes before the
- *  sightseeing (from where they woke) and what comes after it (on to the
- *  night's bed), as the route lays the date out. On a travel day the move's
- *  allowance (`MOVE_ALLOWANCE_MIN`: checking out, bags) is counted once, with
- *  the first train of the day; a train Bento doesn't know on a travel day is
- *  the cautious `UNKNOWN_TRAIN_MIN` guess (`guessed`), since the move happens
- *  anyway. On any other date a plan outside the bed's city is a day trip
- *  there and back; with either train unknown nothing is counted for it and
- *  `thereMin`/`backMin` say so. Null for a date the route doesn't hold.
- *
- *  Used by the day swap (`lib/trips/swap-days.ts`). The planner's own move
- *  (`travelDayMoves`) still counts only the arrival; see engine.md. */
-export function dayTravel(input: {
-  startDate: string | null;
-  endDate: string | null;
-  route: RouteCityInput[];
-  date: string;
-  cityId: string;
-  trainMinutes: (from: string, to: string) => number | null;
-}): {
+/** A date's travel (`travelAround`) for a day in `cityId`, as the planner's
+ *  move. Undefined when nothing is counted. */
+export function travelAsMove(d: DayTravel, cityId: string, trainMinutes: (from: string, to: string) => number | null): TravelMove | undefined {
+  if (d.beforeMin + d.afterMin === 0) return undefined;
+  // The arrival: the move as it always was, all of it before the day.
+  if (d.origin && cityId === d.bed) return travelMove(d.origin, trainMinutes(d.origin, d.bed));
+  // The day's first train, for the card: from
+  // where they woke to the day's city, or (a day kept where they slept on a
+  // moving date) the evening's move on.
+  const first = d.origin ? trainMinutes(d.origin, cityId === d.origin ? d.bed : cityId) : d.thereMin;
+  return { fromCityId: d.origin ?? d.bed, trainMin: first, minutes: d.beforeMin + d.afterMin, beforeMin: d.beforeMin, ...(d.dayTrip ? { dayTrip: true as const } : {}), ...(d.guessed ? { guessed: true as const } : {}) };
+}
+
+export interface DayTravel {
   bed: string;
   /** Where they slept the night before a travel day; null on other dates. */
   origin: string | null;
@@ -107,38 +95,66 @@ export function dayTravel(input: {
   backMin: number | null;
   /** A travel day's train was guessed. */
   guessed: boolean;
-} | null {
+}
+
+/** A date's travel around a plan spent in `cityId`, as the route lays the
+ *  date out: its bed (the stay whose dates hold it) and, on a moving date,
+ *  where they woke (`travelDayOrigins`), then `travelAround`. Null for a
+ *  date the route doesn't hold. Used by the day swap
+ *  (`lib/trips/swap-days.ts`) and, through `travelDayMoves`, by everything
+ *  that plans or measures a day. */
+export function dayTravel(input: {
+  startDate: string | null;
+  endDate: string | null;
+  route: RouteCityInput[];
+  date: string;
+  cityId: string;
+  trainMinutes: (from: string, to: string) => number | null;
+}): DayTravel | null {
   let bed: string | null = null;
   for (const c of allocateDates(input.startDate, input.route, input.endDate)) if (c.dates.includes(input.date)) bed = c.cityId;
   if (!bed) return null;
   const origin = travelDayOrigins(input.startDate, input.route, input.endDate).get(input.date) ?? null;
-  const t = input.trainMinutes;
-  if (!origin) {
-    if (input.cityId === bed) return { bed, origin, beforeMin: 0, afterMin: 0, dayTrip: false, thereMin: null, backMin: null, guessed: false };
-    const thereMin = t(bed, input.cityId);
-    const backMin = t(input.cityId, bed);
+  return travelAround(bed, origin, input.cityId, input.trainMinutes);
+}
+
+/** The travel around a day in `cityId` for a traveller who sleeps in `bed`
+ *  and woke in `origin` (null, or the bed itself: no move that date): what
+ *  comes before the sightseeing and what comes after it. On a travel day
+ *  the move's allowance (`MOVE_ALLOWANCE_MIN`: checking out, bags) is
+ *  counted once, with the first train of the day; a train Bento doesn't
+ *  know on a travel day is the cautious `UNKNOWN_TRAIN_MIN` guess
+ *  (`guessed`), since the move happens anyway. On any other date a plan
+ *  outside the bed's city is a day trip there and back; with either train
+ *  unknown nothing is counted for it and `thereMin`/`backMin` say so. */
+export function travelAround(bed: string, origin: string | null, cityId: string, t: (from: string, to: string) => number | null): DayTravel {
+  const from = origin === bed ? null : origin;
+  if (!from) {
+    if (cityId === bed) return { bed, origin: null, beforeMin: 0, afterMin: 0, dayTrip: false, thereMin: null, backMin: null, guessed: false };
+    const thereMin = t(bed, cityId);
+    const backMin = t(cityId, bed);
     const known = thereMin != null && backMin != null;
-    return { bed, origin, beforeMin: known ? thereMin : 0, afterMin: known ? backMin : 0, dayTrip: true, thereMin, backMin, guessed: false };
+    return { bed, origin: null, beforeMin: known ? thereMin : 0, afterMin: known ? backMin : 0, dayTrip: true, thereMin, backMin, guessed: false };
   }
   let guessed = false;
-  const leg = (from: string, to: string) => {
-    const m = t(from, to);
+  const leg = (a: string, b: string) => {
+    const m = t(a, b);
     if (m == null) guessed = true;
     return m ?? UNKNOWN_TRAIN_MIN;
   };
   let beforeMin: number;
   let afterMin: number;
-  if (input.cityId === bed) {
-    beforeMin = MOVE_ALLOWANCE_MIN + leg(origin, bed);
+  if (cityId === bed) {
+    beforeMin = MOVE_ALLOWANCE_MIN + leg(from, bed);
     afterMin = 0;
-  } else if (input.cityId === origin) {
+  } else if (cityId === from) {
     beforeMin = 0;
-    afterMin = MOVE_ALLOWANCE_MIN + leg(origin, bed);
+    afterMin = MOVE_ALLOWANCE_MIN + leg(from, bed);
   } else {
-    beforeMin = MOVE_ALLOWANCE_MIN + leg(origin, input.cityId);
-    afterMin = leg(input.cityId, bed);
+    beforeMin = MOVE_ALLOWANCE_MIN + leg(from, cityId);
+    afterMin = leg(cityId, bed);
   }
-  return { bed, origin, beforeMin, afterMin, dayTrip: false, thereMin: null, backMin: null, guessed };
+  return { bed, origin: from, beforeMin, afterMin, dayTrip: false, thereMin: null, backMin: null, guessed };
 }
 
 /** A time said to a traveller about the move, to five minutes: it rests on
@@ -153,7 +169,7 @@ export function toFive(min: number): number {
  *  allowed for. A start the traveller names is not this: it is taken as
  *  it is, with a warning (`planDay`). */
 export function travelDayStart(kept: number | null | undefined, usualStart: number, move?: TravelMove): number {
-  const arrive = usualStart + (move?.minutes ?? 0);
+  const arrive = usualStart + (move?.beforeMin ?? move?.minutes ?? 0);
   if (kept == null) return arrive;
   return move ? Math.max(kept, arrive) : kept;
 }

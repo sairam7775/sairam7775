@@ -184,8 +184,12 @@ Explained in `../docs/bento/30-software/engine.md`.
   no pin made late, nothing past closing, no wait of over 20 min for it to
   open (up to two hours when nothing else fits). Evening places follow the
   evening-only rule below. A long stay shares the city's places across its
-  days (`cityDaysLeft`, a travel day counted by what its move leaves, at
-  least 4 a day; `replanDay` counts the stay's unplanned days too). A stop
+  days (`cityDaysLeft`, a day with travel counted by what it leaves, at
+  least 4 a day; `replanDay` counts the stay's unplanned days too). A
+  date's travel is one rule everywhere (`travelDayMoves` / `travelAround`,
+  engine.md "One travel rule for a date"): a day trip loses its trains
+  there and back, a day on the way its ride on; the planner, `plan_days`,
+  `replan_day`, the day box and the swap all read it. A stop
   goes only on the day's way (`strays`: no 1.5 km detour off the line
   between its neighbours, no going back to an area the day left, not across
   town from an opening pin), and a chosen daytime stop ends by 09:00 + the
