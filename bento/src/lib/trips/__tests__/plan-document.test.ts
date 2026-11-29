@@ -108,3 +108,20 @@ describe("planDocument", () => {
     expect(JSON.stringify(doc)).not.toMatch(/reference/i);
   });
 });
+
+// The day box says what's off about each saved stop (`savedStopWarnings`);
+// the download prints the same lines, so it never looks cleaner than the box.
+describe("what's off about a stop, on the sheet", () => {
+  const closed = copy.plan.leftOut.closed("Saturday");
+  const warnings = new Map([["2026-11-21", new Map([["kyt-kodaiji", [closed]]])]]);
+
+  it("gives each stop the lines worked out for its day and key", () => {
+    const d = planDocument(state, dayList, [], places, stations, warnings).days[1];
+    expect(d.entries.map((e) => (e.kind === "stop" ? [e.name, e.problems] : null))).toEqual([["Kiyomizu-dera", []], ["Kodai-ji", [closed]]]);
+  });
+
+  it("gives none without them", () => {
+    const d = planDocument(state, dayList, [], places, stations).days[1];
+    expect(d.entries.flatMap((e) => (e.kind === "stop" ? e.problems : []))).toEqual([]);
+  });
+});

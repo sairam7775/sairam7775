@@ -7,10 +7,16 @@
  *  reads only the places the day's stops refer to (through `places_public`,
  *  in the page's first round of reads), and `savedStopWarnings` works the
  *  lines out from those, the booking rows the page already has (tickets by
- *  `match.ts`) and the day's move. Server only. */
+ *  `match.ts`) and the day's move. Server only.
+ *
+ *  The download prints every day, so it reads every planned day's places
+ *  at once (`tripStopWarningPlaces`) and works each day out the same way
+ *  (`tripStopWarnings`). The shared sheet can't: `shared_trip()` doesn't
+ *  return the facts these rules need. */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { savedDayProblems } from "@/lib/engine/fit";
 import { PLACE_COLUMNS, rowToPlace } from "@/lib/engine/load";
+import { selectAll } from "@/lib/supabase/select-all";
 import type { PlaceInput } from "@/lib/engine/types";
 import { bookedPlaceIds, type TicketLike } from "@/lib/vault/match";
 import { travellerFor } from "@/lib/bento-man/tools";
@@ -22,20 +28,46 @@ function dayOf(state: TripState, date: string | null): DayRow | undefined {
   return day?.cityId && day.items.length ? day : undefined;
 }
 
+/** The day's own city's tier: only "not covered" reads it, and an
+ *  editable day's city is covered. */
+function dayTier(state: TripState, day: DayRow) {
+  return day.city?.tier ?? state.cities.find((c) => c.cityId === day.cityId)?.tier ?? "outline";
+}
+
+/** Ids asked for per request: a whole trip's list in one address could
+ *  pass the URL's limit. */
+export const STOP_PLACE_BATCH = 100;
+
+/** The Bento places the given days' stops refer to: in batches of ids,
+ *  each paged past the API's row cap (`selectAll`). Any failed request
+ *  throws, so no caller gets part of them. */
+async function readStopPlaces(db: SupabaseClient, state: TripState, days: DayRow[]): Promise<Map<string, Map<string, PlaceInput>>> {
+  const ids = [...new Set(days.flatMap((d) => d.items.map((i) => i.placeId)).filter((id) => !isCustomStop(id)))];
+  if (!ids.length) return new Map();
+  const batches = Array.from({ length: Math.ceil(ids.length / STOP_PLACE_BATCH) }, (_, n) => ids.slice(n * STOP_PLACE_BATCH, (n + 1) * STOP_PLACE_BATCH));
+  const rows = (await Promise.all(batches.map((batch) => selectAll((from, to) =>
+    db.from("places_public").select(PLACE_COLUMNS, { count: "exact" }).in("id", batch).order("id").range(from, to))))).flat();
+  return new Map(days.map((day) => {
+    const tier = dayTier(state, day);
+    const mine = new Set(day.items.map((i) => i.placeId));
+    return [day.date, new Map(rows.filter((r) => mine.has(r.id)).map((r) => {
+      const p = rowToPlace(r, tier);
+      return [p.id, p] as const;
+    }))] as const;
+  }));
+}
+
 /** The day's Bento places, by id; none read for a day without any. */
 export async function stopWarningPlaces(db: SupabaseClient, state: TripState, date: string | null): Promise<Map<string, PlaceInput>> {
   const day = dayOf(state, date);
-  const ids = [...new Set((day?.items ?? []).map((i) => i.placeId).filter((id) => !isCustomStop(id)))];
-  if (!day || !ids.length) return new Map();
-  const { data, error } = await db.from("places_public").select(PLACE_COLUMNS).in("id", ids);
-  if (error) throw error;
-  // The day's own city's tier: only "not covered" reads it, and an
-  // editable day's city is covered.
-  const tier = day.city?.tier ?? state.cities.find((c) => c.cityId === day.cityId)?.tier ?? "outline";
-  return new Map((data ?? []).map((r) => {
-    const p = rowToPlace(r, tier);
-    return [p.id, p] as const;
-  }));
+  if (!day) return new Map();
+  return (await readStopPlaces(db, state, [day])).get(day.date) ?? new Map();
+}
+
+/** Every planned day's Bento places, by date then id, in one read. */
+export async function tripStopWarningPlaces(db: SupabaseClient, state: TripState): Promise<Map<string, Map<string, PlaceInput>>> {
+  const days = state.days.filter((d) => dayOf(state, d.date) === d);
+  return readStopPlaces(db, state, days);
 }
 
 /** Each stop's problems by its key on the day; stops with none are left out. */
@@ -61,4 +93,21 @@ export function savedStopWarnings(input: {
     moveMin: input.moveMin,
   });
   return new Map(items.map((it, k) => [it.placeId, problems[k]] as const).filter(([, p]) => p.length > 0));
+}
+
+/** Every planned day's lines, by date then stop key, each day worked out
+ *  as the day box works out its one (`savedStopWarnings`), with that day's
+ *  move. Days with nothing off are left out. */
+export function tripStopWarnings(input: {
+  state: TripState;
+  places: Map<string, Map<string, PlaceInput>>;
+  bookings: TicketLike[];
+  moves?: Map<string, { minutes: number }> | null;
+}): Map<string, Map<string, string[]>> {
+  const out = new Map<string, Map<string, string[]>>();
+  for (const day of input.state.days) {
+    const w = savedStopWarnings({ state: input.state, date: day.date, places: input.places.get(day.date) ?? new Map(), bookings: input.bookings, moveMin: input.moves?.get(day.date)?.minutes });
+    if (w.size) out.set(day.date, w);
+  }
+  return out;
 }

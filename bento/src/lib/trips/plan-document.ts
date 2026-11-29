@@ -47,6 +47,9 @@ export type DocEntry =
       unchecked: boolean;
       /** Planned bookings this stop runs into, as the day box flags them. */
       clashesWith: string[];
+      /** What's off about it as saved, in the day box's words
+       *  (`savedStopWarnings`); none when the caller has none to give. */
+      problems: string[];
     };
 
 export interface DocDay {
@@ -77,6 +80,9 @@ export function planDocument(
   bookings: DocBooking[],
   places: Map<string, PlaceInput>,
   stations: Map<string, { name: string }>,
+  /** What's off about each stop, by date then stop key
+   *  (`tripStopWarnings`). The shared sheet has none to give. */
+  warnings?: Map<string, Map<string, string[]>>,
 ): PlanDocument {
   const planned = new Map(state.days.map((d) => [d.date, d]));
 
@@ -111,6 +117,7 @@ export function planDocument(
           why: it.reason,
           unchecked: isCustomStop(it.placeId),
           clashesWith: clashingBookings(it, bookings, date).map((b) => b.title),
+          problems: warnings?.get(date)?.get(it.placeId) ?? [],
         },
       };
     });

@@ -38,7 +38,10 @@ A traveller can give the people they're travelling with a **link to their trip p
 7. **The downloadable plan** (Print / save as PDF):
    - while the link works, it prints the companions' link;
    - otherwise it prints the trip page's address, which opens only for the traveller;
-   - when the trip has never been shared, the screen above the sheet offers to share it; this part isn't printed.
+   - when the trip has never been shared, the screen above the sheet offers to share it; this part isn't printed;
+   - under each stop it prints what's off about it as saved, in the day box's words (closed that day, a ticket not held, past closing or after dark, before its evening, past the day's end, a stop it can't share a day with), worked out for every day the way the day box does it for one.
+
+   The companions' sheet doesn't print those lines yet: `shared_trip()` doesn't return the facts they're worked out from (Q17). Both sheets say a stop the traveller typed in isn't checked.
 
    Companions can print or save the shared plan as a PDF too.
 
