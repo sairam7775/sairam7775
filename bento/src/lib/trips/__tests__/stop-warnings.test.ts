@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { copy } from "@/copy";
 import { DEFAULT_PREFS, type TripState } from "@/lib/bento-man/store";
 import { kyoto } from "@/lib/engine/__fixtures__/kyoto";
-import { savedStopWarnings, stopWarningPlaces, tripStopWarningPlaces, tripStopWarnings } from "../stop-warnings";
+import { STOP_PLACE_BATCH, savedStopWarnings, stopWarningPlaces, tripStopWarningPlaces, tripStopWarnings } from "../stop-warnings";
 
 const item = (placeId: string, startMin: number, sortOrder: number) => ({ placeId, name: placeId, sortOrder, startMin, durationMin: 60, locked: false, reason: null, reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null });
 const state: TripState = {
@@ -26,6 +26,8 @@ function stubDb(rows: unknown[]) {
     const q = Object.assign(Promise.resolve({ data: rows, error: null }), {
       select: (c: string) => { call.columns = c; return q; },
       in: (_: string, ids: string[]) => { call.ids = ids; return q; },
+      order: () => q,
+      range: () => q,
     });
     return q;
   });
@@ -102,5 +104,72 @@ describe("the whole trip's warnings, for the download", () => {
     const w = tripStopWarnings({ state: late, places, bookings: [], moves: new Map([["2026-11-24", { minutes: 290 }]]) });
     expect(w.get("2026-11-24")?.get("kyt-ninenzaka")).toEqual([copy.plan.leftOut.pastDayEnd("18:10")]);
     expect(tripStopWarnings({ state: late, places, bookings: [] }).size).toBe(0);
+  });
+});
+
+// Review P2: a long trip's places are more than one request can carry (the
+// id list in the address) or answer (the API's row cap, which drops the
+// rest without an error). The read goes in batches, each paged, and any
+// failed request throws rather than printing a cleaner plan.
+describe("a long trip's places, read in batches", () => {
+  const PER_DAY = 10;
+  const DAYS = 25; // 250 places: more than two batches.
+  const date = (n: number) => `2026-12-${String(n + 1).padStart(2, "0")}`;
+  const pid = (d: number, k: number) => `p-${String(d).padStart(2, "0")}-${k}`;
+  // Each place is closed on the date it's planned: one line per stop.
+  const rows = Array.from({ length: DAYS }, (_, d) => Array.from({ length: PER_DAY }, (_, k) => ({
+    id: pid(d, k), city_id: "kyoto-city", name: `Place ${d}-${k}`, category: "temple", verification_status: "verified",
+    duration_taste_min: 60, duration_typical_min: 60, duration_full_min: 60, closed_dates: [date(d)],
+  }))).flat();
+  const long: TripState = {
+    ...state,
+    trip: { ...state.trip, startDate: date(0), endDate: date(DAYS) },
+    days: Array.from({ length: DAYS }, (_, d) => ({
+      date: date(d), cityId: "kyoto-city", city: { name: "Kyoto", tier: "deep" as const },
+      items: Array.from({ length: PER_DAY }, (_, k) => item(pid(d, k), 540 + k * 30, k)),
+    })),
+  };
+
+  /** places_public as the API answers it: at most `cap` rows a response
+   *  with the exact count, a failure for any request holding `failId`. */
+  function cappedDb(cap: number, failId?: string) {
+    const requests: string[][] = [];
+    const from = vi.fn(() => {
+      let ids: string[] = [];
+      let lo = 0, hi = 0;
+      const q = {
+        select: () => q,
+        in: (_: string, v: string[]) => { ids = v; requests.push(v); return q; },
+        order: () => q,
+        range: (a: number, b: number) => { lo = a; hi = b; return q; },
+        then: (ok: (v: unknown) => unknown, bad?: (e: unknown) => unknown) => {
+          const hit = rows.filter((r) => ids.includes(r.id)).sort((x, y) => x.id.localeCompare(y.id));
+          const res = failId && ids.includes(failId)
+            ? { data: null, error: new Error("request failed"), count: null }
+            : { data: hit.slice(lo, Math.min(hi + 1, lo + cap)), error: null, count: hit.length };
+          return Promise.resolve(res).then(ok, bad);
+        },
+      };
+      return q;
+    });
+    return { db: { from } as unknown as SupabaseClient, requests };
+  }
+
+  it("asks for no more than a batch of ids at once, and gets every place past the row cap", async () => {
+    const { db, requests } = cappedDb(30);
+    const places = await tripStopWarningPlaces(db, long);
+    expect(Math.max(...requests.map((r) => r.length))).toBeLessThanOrEqual(STOP_PLACE_BATCH);
+    expect(new Set(requests.flat()).size).toBe(DAYS * PER_DAY);
+    const download = tripStopWarnings({ state: long, places, bookings: [] });
+    for (const d of long.days) {
+      const box = savedStopWarnings({ state: long, date: d.date, places: await stopWarningPlaces(cappedDb(30).db, long, d.date), bookings: [] });
+      expect(box.size).toBe(PER_DAY);
+      expect(download.get(d.date)).toEqual(box);
+    }
+  });
+
+  it("throws when any batch fails, rather than printing less", async () => {
+    const { db } = cappedDb(30, pid(DAYS - 1, 0));
+    await expect(tripStopWarningPlaces(db, long)).rejects.toThrow("request failed");
   });
 });

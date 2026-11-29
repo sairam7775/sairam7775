@@ -16,6 +16,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { savedDayProblems } from "@/lib/engine/fit";
 import { PLACE_COLUMNS, rowToPlace } from "@/lib/engine/load";
+import { selectAll } from "@/lib/supabase/select-all";
 import type { PlaceInput } from "@/lib/engine/types";
 import { bookedPlaceIds, type TicketLike } from "@/lib/vault/match";
 import { travellerFor } from "@/lib/bento-man/tools";
@@ -33,13 +34,19 @@ function dayTier(state: TripState, day: DayRow) {
   return day.city?.tier ?? state.cities.find((c) => c.cityId === day.cityId)?.tier ?? "outline";
 }
 
-/** The Bento places the given days' stops refer to, read in one go. */
+/** Ids asked for per request: a whole trip's list in one address could
+ *  pass the URL's limit. */
+export const STOP_PLACE_BATCH = 100;
+
+/** The Bento places the given days' stops refer to: in batches of ids,
+ *  each paged past the API's row cap (`selectAll`). Any failed request
+ *  throws, so no caller gets part of them. */
 async function readStopPlaces(db: SupabaseClient, state: TripState, days: DayRow[]): Promise<Map<string, Map<string, PlaceInput>>> {
   const ids = [...new Set(days.flatMap((d) => d.items.map((i) => i.placeId)).filter((id) => !isCustomStop(id)))];
   if (!ids.length) return new Map();
-  const { data, error } = await db.from("places_public").select(PLACE_COLUMNS).in("id", ids);
-  if (error) throw error;
-  const rows = data ?? [];
+  const batches = Array.from({ length: Math.ceil(ids.length / STOP_PLACE_BATCH) }, (_, n) => ids.slice(n * STOP_PLACE_BATCH, (n + 1) * STOP_PLACE_BATCH));
+  const rows = (await Promise.all(batches.map((batch) => selectAll((from, to) =>
+    db.from("places_public").select(PLACE_COLUMNS, { count: "exact" }).in("id", batch).order("id").range(from, to))))).flat();
   return new Map(days.map((day) => {
     const tier = dayTier(state, day);
     const mine = new Set(day.items.map((i) => i.placeId));
