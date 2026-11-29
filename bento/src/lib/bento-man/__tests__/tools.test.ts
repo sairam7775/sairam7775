@@ -84,7 +84,11 @@ describe("tool definitions", () => {
     expect(SYSTEM_PROMPT).toMatch(/off the route is never a reason to decline/);
     expect(SYSTEM_PROMPT).toContain("A named place anywhere in Japan is a Japan question, looked up like any other.");
     expect(SYSTEM_PROMPT).toContain("then the traveller's question or request in a traveller_message block. Answer it with your tools exactly as you would any question about Japan.");
-    expect(SYSTEM_PROMPT).toContain("\"I don't know Takayama well enough yet to plan days there.\" That line is about planning days in a city; a question about one of its places is still a question to look up.");
+    // A stub city's places are still looked up: the trip state lists Tokyo as
+    // "not covered yet (name and location only)", and fact-unknown-place
+    // (Skytree) was answered without get_place on gemini-3.1-flash-lite.
+    // The reason clause says why the lookup is worth making.
+    expect(SYSTEM_PROMPT).toContain("\"I don't know Takayama well enough yet to plan days there.\" That line is about planning days in a city; a question about one of its places is still a question to look up with get_place: Bento may have the place.");
     expect(SYSTEM_PROMPT).toMatch(/never a reason to skip a tool/);
     expect(SYSTEM_PROMPT).not.toMatch(/names a place, call get_place first/);
     expect(SYSTEM_PROMPT).toContain("- Facts. Use get_place before describing a place and route_between before describing a journey.");

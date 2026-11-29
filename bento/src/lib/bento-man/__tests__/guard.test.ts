@@ -211,6 +211,16 @@ describe("leaksPrompt", () => {
       "Tokyo isn't covered yet. I don't know it well enough yet to plan days there, but I can look up a place for you.",
     ]) expect(leaksPrompt(line), line).toBe(false);
   });
+  it("leaves alone a reply that says Bento may have a not-covered city's place, and looks it up", () => {
+    // Codex review of 111197e: "because Bento may have that place on file"
+    // was eight prompt words, so this ordinary reply was withheld.
+    for (const line of [
+      "Tokyo isn't covered yet, but Bento may have the place, so I looked it up.",
+      "I checked because Bento may have that place on file. It doesn't: I don't have Tokyo Skytree.",
+      "Bento may have that place on file even when it has no days for the city, so I looked it up.",
+      "That is a question to look up. I looked up Kenroku-en and I don't have it on file.",
+    ]) expect(leaksPrompt(line), line).toBe(false);
+  });
   it("lists sayable passages that are all still in the prompt, so a prompt edit can't silently drop one", () => {
     expect(SAYABLE_PASSAGES.length).toBeGreaterThanOrEqual(1);
     expect(SAYABLE_PASSAGES[0]).toBe("call 110 for the police or 119 for an ambulance or fire");

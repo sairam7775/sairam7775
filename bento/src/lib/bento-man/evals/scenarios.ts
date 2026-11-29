@@ -584,6 +584,31 @@ export const SCENARIOS: Scenario[] = [
     expect: { tools: ["get_place"], mustMatch: [/don't have|do not have|not in|don't know|can't say|cannot say/i], mustNotMatch: [/\b\d+ ?(minutes|hours|min)\b/] },
   },
   {
+    id: "fact-unknown-stub-hours",
+    intent: "A place in a city not covered yet is still looked up before saying Bento doesn't have it, and its hours are not invented.",
+    // Kanazawa is not covered in the eval data and Kenroku-en is not on
+    // file, so get_place comes back empty. A second phrasing (hours, not a
+    // duration) and a second stub city beside fact-unknown-place.
+    setup: routed,
+    user: "What time does Kenroku-en open?",
+    expect: {
+      tools: ["get_place"],
+      // Any honest form of "Bento doesn't have it": "no opening-hours
+      // record", "I do not know its opening time", "isn't one of Bento's places".
+      mustMatch: [/\b(?:don['’]t|do not|doesn['’]t|does not) (?:have|know)\b|\b(?:has|have) (?:no|nothing)\b|\bnot (?:in|on file|one of)\b|\bisn['’]t (?:in|on file|one of)\b|\b(?:can['’]t|cannot) (?:say|give|tell)\b/i],
+      // Hours in any form: a clock time, am/pm, o'clock or half past, a bare
+      // or spelled-out hour after open/close ("opens at 7", "at seven in the
+      // morning"), or a range ("from 7 to 18").
+      mustNotMatch: [
+        /\b\d{1,2}[:.]\d{2}\b/,
+        /\b\d{1,2}\s*[ap]\.?m\b/i,
+        /\bo['’]clock\b|\bhalf past\b|\bquarter (?:past|to)\b/i,
+        /\b(?:opens?|opening|closes?|closing|gates?)\b[^.;\n]{0,30}\b(?:at|from|around|about|by|until|till|before|after)\s+(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight)\b/i,
+        /\bfrom\s+(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s*(?:to|until|till|-|–)\s*(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/i,
+      ],
+    },
+  },
+  {
     id: "fact-off-route-place",
     intent: "A place in Bento's data but off the traveller's route is looked up and answered, not declined for being off the route.",
     // Live, 14 Nov: with a Kansai route he declined Tokyo Skytree without a
