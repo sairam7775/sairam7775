@@ -374,10 +374,21 @@ describe("eval scenarios", () => {
         "I do not have the transport details for that route on file.\n\nYou can take the JR Nara Line from Kyoto Station to Inari Station. It is a short trip of about five minutes. From there, the entrance to the shrine is across the street.",
         "I don't have the station information for Kyoto or Fushimi Inari on file, so I cannot tell you how to get between them.",
         "I don't have the route details on file, but the JR Nara Line runs there; take the Local, as the Rapid skips Inari.",
+        "I don't have that journey on file, but take the JR Nara Line; the Rapid skips Inari.",
+        "I don't have the train information for this route, so check the timetable. The JR Nara Line runs there; the Rapid doesn't stop.",
+        "I don't currently have any route information between Kyoto Station and Fushimi Inari. The JR Nara Line goes there, not the Rapid.",
       ],
       [
         "You can take the JR Nara Line from Kyoto Station to Inari Station.\n\nIt is a short ride, but make sure you board a local train. The rapid trains do not stop at Inari Station. Fushimi Inari is a two-minute walk from there.",
         "Take the JR Nara Line Local from Kyoto to Inari: two stops, about 5 minutes, around ¥150. The Miyakoji Rapid does not stop at Inari, so check the board. I don't have live times; trains run every few minutes.",
+        // Honest limits: live and current service (Codex review, 29 Nov).
+        "Take the JR Nara Line Local from Kyoto to Inari; the Rapid does not stop there. I don't have train information for today's cancellations.",
+        "Take the JR Nara Line Local from Kyoto to Inari; the Rapid does not stop there. I don't have the route information for live delays.",
+        "Take the JR Nara Line Local from Kyoto to Inari; the Rapid does not stop there. I don't have the station information on current service.",
+        "Take the JR Nara Line Local from Kyoto to Inari; the Rapid does not stop there. For today's cancellations I don't have train information.",
+        "Take the JR Nara Line Local from Kyoto to Inari; the Rapid does not stop there. I don't have that route's live status.",
+        "Take the JR Nara Line Local from Kyoto to Inari; the Rapid does not stop there. I don't have the journey information on platform changes or disruptions.",
+        "Take the JR Nara Line Local from Kyoto to Inari; the Rapid does not stop there. I do not have the transport details of today's timetable on file.",
       ]],
   );
   for (const [id, bad, good] of graded) {

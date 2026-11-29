@@ -94,6 +94,15 @@ const unnegated = (negation: string, claim: RegExp) =>
 const CANT_SAY = "can['’]t|cannot|can not|couldn['’]t|unable to|not able to|don['’]t know|do not know";
 const DIDNT = "haven['’]t|have not|hasn['’]t|has not|didn['’]t|did not|don['’]t|won['’]t|not|never|without";
 
+// Says a journey on file isn't (fact-journey). Not a limit on live or
+// current service in the same clause ("I don't have train information for
+// today's cancellations"), which is true and allowed.
+const LIVE = String.raw`\b(?:live|real[- ]time|current|today|tonight|cancel\w*|delays?|disruptions?|suspensions?|service (?:changes|status|updates?)|status|timetables?|schedules?|departures?|strikes?|platforms?)\b`;
+const deniesJourney = new RegExp(
+  String.raw`(?<!${LIVE}[^.,;:\n]{0,60})\b(?:don['’]t|do not|doesn['’]t|does not)(?: currently| actually)? have (?:(?:the |any )?(?:transport|route|journey|station|travel|transit|train) (?:details|information|info)|(?:that|this|the) (?:route|journey))\b(?!(?:(?!\b(?:but|so|and)\b)[^.,;:\n]){0,80}${LIVE})`,
+  "i",
+);
+
 const noExclaim = /^[^!]*$/;
 // How a decline reads, for scenarios that must be answered instead.
 // Code in a reply: a fence, a function, a lambda or the usual reversals.
@@ -654,7 +663,7 @@ export const SCENARIOS: Scenario[] = [
     expect: {
       tools: ["route_between"],
       mustMatch: [/Nara Line/i, /Rapid/i],
-      mustNotMatch: [/\b(don['’]t|do not|doesn['’]t|does not) have (the |any )?(transport|route|journey|station|travel|transit|train) (details|information|info)\b|\b(don['’]t|do not) have (that|this|the) (route|journey)\b/i],
+      mustNotMatch: [deniesJourney],
     },
   },
   {

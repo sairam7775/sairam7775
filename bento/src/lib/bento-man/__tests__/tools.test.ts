@@ -16,6 +16,8 @@ import { copy } from "@/copy";
 import { cityTrainMinutes, MOVE_ALLOWANCE_MIN } from "@/lib/engine/travel-day";
 import { DAY_BUDGET_MINUTES } from "@/lib/types";
 import { SCENARIOS } from "../evals/scenarios";
+import { buildGraph } from "@/lib/transit/graph";
+import { edges as allEdges, stations as allStations } from "@/lib/transit/seed";
 
 const owner = { pace: "standard" as const, interestTags: ["shrines", "history", "nature"] as ("shrines" | "history" | "nature")[], energy: 0.25, crowdTolerance: 0.15, discovery: 0.5, excludes: ["beaches", "hiking"] };
 const nov = { startDate: "2026-11-20", endDate: "2026-11-29" };
@@ -865,6 +867,51 @@ describe("facts", () => {
   it("route_between finds a place named with its kind or a hyphen", async () => {
     const byName = (await rb("kyoto", "Fushimi Inari")).result;
     for (const name of ["Fushimi Inari Shrine", "Fushimi Inari-taisha"]) expect((await rb("kyoto", name)).result, name).toBe(byName);
+  });
+  // Codex review, 29 Nov: "Nara (JR)" lost its qualifier and went to the
+  // city's hub, Kintetsu-Nara; with every network, "Nikko (JR)" to Tobu-Nikko.
+  const fullGraph = () => {
+    class FullStore extends MemoryStore {
+      override async graph() {
+        return buildGraph(allStations, allEdges);
+      }
+      override async cities() {
+        const nikko = { id: "nikko", name: "Nikko", tier: "deep" as const, verifiedPlaces: 0, transitNote: null, hubStation: "tobu-nikko" };
+        return [...(await super.cities()).filter((c) => c.id !== "nikko"), nikko];
+      }
+    }
+    return new FullStore();
+  };
+  for (const [graphName, make] of [["the corridor's graph", () => new MemoryStore()], ["every network's graph", fullGraph]] as const) {
+    it(`route_between keeps a station's operator, in ${graphName}`, async () => {
+      const to = async (name: string) => {
+        const r = await runTool("route_between", { from: "kyoto", to: name }, ctxFor(make()));
+        return r.isError ? r.result : parse(r).to;
+      };
+      for (const name of ["Nara (JR)", "JR Nara", "JR Nara Station", "Nara Station (JR)", "Nara (JR) Station", "Nara JR"]) expect(await to(name), name).toBe("Nara (JR)");
+      for (const name of ["Kintetsu Nara", "Kintetsu-Nara", "Nara (Kintetsu)", "Nara"]) expect(await to(name), name).toBe("Kintetsu-Nara");
+      // No such station: never another operator's.
+      for (const name of ["Nara (Hankyu)", "Hankyu Nara Station", "JR Arashiyama Station"]) expect(await to(name), name).toMatch(/^can't place/);
+    });
+  }
+  it("route_between keeps the operator at Nikko, and plain Nikko is the city's hub", async () => {
+    const to = async (name: string) => parse(await runTool("route_between", { from: "tokyo", to: name }, ctxFor(fullGraph()))).to;
+    for (const name of ["Nikko (JR)", "JR Nikko", "JR Nikko Station"]) expect(await to(name), name).toBe("Nikko (JR)");
+    for (const name of ["Nikko", "nikko", "Tobu Nikko", "Tobu-Nikko Station"]) expect(await to(name), name).toBe("Tobu-Nikko");
+  });
+  it("route_between asks which station when several share a name", async () => {
+    const r = await runTool("route_between", { from: "tokyo", to: "Hatchobori Station" }, ctxFor(fullGraph()));
+    expect(r.isError).toBe(true);
+    expect(r.result).toBe("\"Hatchobori Station\" could be hatchobori (Hatchobori) or hatchobori-tokyo (Hatchobori), so no journey was looked up. Ask the traveller which one, then call route_between with its id.");
+  });
+  // Codex review, 29 Nov: "Nara Temple" became Nara Park & the deer.
+  it("route_between never swaps a kind of place for another", async () => {
+    for (const name of ["Nara Temple", "Nara Shrine", "Namba Shrine", "Heian Temple", "Nijo Castle Garden", "Hiroshima Castle Park", "Koko-en Park", "Osaka Temple"]) {
+      const r = await rb("kyoto", name);
+      expect(r.isError, `${name}: ${r.result}`).toBe(true);
+      expect(r.result, name).toMatch(/no journey was looked up/);
+    }
+    for (const [name, to] of [["Todai-ji Temple", "Todai-ji"], ["Kasuga Shrine", "Kasuga Taisha"], ["Sumiyoshi-taisha", "Sumiyoshi Taisha"]]) expect(parse(await rb("kyoto", name)).to, name).toBe(to);
   });
   it("route_between reads a city's name or id as its hub, not a place inside it", async () => {
     expect((await rb("Kyoto", "Fushimi Inari")).result).toBe((await rb("kyoto-city", "Fushimi Inari")).result);
