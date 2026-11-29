@@ -844,6 +844,54 @@ describe("facts", () => {
     const c = parse(await runTool("route_between", { from: "kyoto-city", to: "hiroshima-city" }, ctxFor(new MemoryStore())));
     expect(c.summary).toMatch(/Kyoto → Hiroshima/);
   });
+  // Live, 29 Nov 2026 (fact-journey, gemini-3.1-flash-lite): "How do we get
+  // from Kyoto Station to Fushimi Inari?" errored, because only station ids
+  // were stations, and he gave the line and minutes from memory. A station's
+  // name finds it; a city's name or id is its hub, not the first place whose
+  // name holds it ("Kyoto" was the Imperial Palace, "Miyajima" the aquarium).
+  const rb = async (from: string, to: string) => runTool("route_between", { from, to }, ctxFor(new MemoryStore()));
+  it("route_between takes a station by its name, with or without 'Station'", async () => {
+    const byId = (await rb("kyoto", "Fushimi Inari")).result;
+    for (const name of ["Kyoto Station", "Kyoto station", "JR Kyoto Station", "Kyoto Sta.", "京都駅"]) {
+      const r = await rb(name, "Fushimi Inari");
+      expect(r.isError, name).toBeFalsy();
+      expect(r.result, name).toBe(byId);
+    }
+    expect((await rb("kyoto", "Inari Station")).result).toBe((await rb("kyoto", "inari")).result);
+    expect((await rb("kyoto", "Nara Station")).result).toBe((await rb("kyoto", "nara")).result);
+    expect((await rb("kyoto", "Kintetsu-Nara")).result).toBe((await rb("kyoto", "kintetsu-nara")).result);
+    expect((await rb("kyoto", "Kintetsu Nara Station")).result).toBe((await rb("kyoto", "kintetsu-nara")).result);
+  });
+  it("route_between finds a place named with its kind or a hyphen", async () => {
+    const byName = (await rb("kyoto", "Fushimi Inari")).result;
+    for (const name of ["Fushimi Inari Shrine", "Fushimi Inari-taisha"]) expect((await rb("kyoto", name)).result, name).toBe(byName);
+  });
+  it("route_between reads a city's name or id as its hub, not a place inside it", async () => {
+    expect((await rb("Kyoto", "Fushimi Inari")).result).toBe((await rb("kyoto-city", "Fushimi Inari")).result);
+    expect(parse(await rb("Osaka", "Kyoto"))).toMatchObject({ from: "Osaka", to: "Kyoto" });
+    expect(parse(await rb("kyoto-city", "miyajima"))).toMatchObject({ to: "Miyajima Pier" });
+    expect(parse(await rb("Miyajima", "Hiroshima"))).toMatchObject({ from: "Miyajima Pier", to: "Hiroshima" });
+  });
+  it("route_between gives the same journey as before for ids and place names", async () => {
+    const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+    const before: [string, string, string][] = [
+      ["kyoto", "kyt-fushimi-inari", "62b2500f445f29e27085d87b1aefd0b4eab596109b2a297215c3f6c737db9e07"],
+      ["kyoto", "Fushimi Inari", "62b2500f445f29e27085d87b1aefd0b4eab596109b2a297215c3f6c737db9e07"],
+      ["kyoto", "Inari", "62b2500f445f29e27085d87b1aefd0b4eab596109b2a297215c3f6c737db9e07"],
+      ["kyoto", "inari", "fa16fdf733266622b1a09a6d9ae19ce46c9f4ec410f475b27bf777a16cdcea12"],
+      ["kyoto-city", "hiroshima-city", "f3658041d9eebe35be811f158ce9978e5379e2a7d9601e8aaba38e4c66ab8fa6"],
+      ["kyoto-city", "Arashiyama", "900a082b33ee5fad9cca946b293380346792dcb660163916b934616d1532cae5"],
+      ["kyoto", "nara", "bca4326119a9ef91a308577eb84a60126b23cb7c070e6254fa3e51f425865d19"],
+      ["osaka-city", "nara-city", "3445a9cf67b0af770e18b7535ac57d335341ce3232bc9498499e32eea05c1593"],
+      ["Kiyomizu", "Fushimi Inari", "b2725bdea4fd8a9a41203a74bc01ade365de02b0595613fcd048e96160ee947a"],
+    ];
+    for (const [from, to, hash] of before) expect(sha((await rb(from, to)).result), `${from} → ${to}`).toBe(hash);
+  });
+  it("route_between that can't place a name says no journey was looked up and gives the working call", async () => {
+    const r = await rb("kyoto", "Aunt Keiko's house");
+    expect(r.isError).toBe(true);
+    expect(r.result).toBe("can't place \"Aunt Keiko's house\": no station, city or Bento place goes by that name, so no journey was looked up. Call get_place with the place's name and pass its id here, or pass a station id or name, such as \"kyoto\" or \"Kyoto Station\".");
+  });
 });
 
 describe("context", () => {

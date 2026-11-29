@@ -317,6 +317,30 @@ const OWN_STOP_NOTE =
 
 type OwnStop = { name: string; date: string; time: string | null };
 
+/** A name compared loosely: case, width, brackets ("Nara (JR)"), hyphens
+ *  and spaces don't count. */
+const placeKey = (s: string) => s.normalize("NFKC").toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[-\s]+/g, " ").trim();
+const STATION_WORD = /\s*(\bstation|\bsta\.?|\beki|駅)\s*$/i;
+
+/** The one station a name means ("Kyoto Station", "JR Kyoto", "京都駅",
+ *  "Kintetsu Nara"), by its name, id or Japanese name; `suffixed` when the
+ *  name said it was a station. Null when none matches or several do
+ *  ("Hatchobori" is in Tokyo and Hiroshima). Live, 29 Nov 2026: only ids
+ *  were stations, so "Kyoto Station" failed and he gave the train from
+ *  memory. */
+function stationNamed(key: string, graph: Graph): { id: string; suffixed: boolean } | null {
+  const raw = key.normalize("NFKC").trim();
+  const suffixed = STATION_WORD.test(raw);
+  const bare = raw.replace(STATION_WORD, "");
+  const k = placeKey(bare).replace(/^jr /, "");
+  if (!k) return null;
+  const ids: string[] = [];
+  for (const s of graph.stations.values()) {
+    if (placeKey(s.name) === k || placeKey(s.id) === k || (s.nameJa && s.nameJa === bare)) ids.push(s.id);
+  }
+  return ids.length === 1 ? { id: ids[0], suffixed } : null;
+}
+
 // Words that start or join many stops' names: alone, they name none.
 const GENERIC = new Set("a an the at in on of to with and for my our dinner lunch breakfast brunch tea coffee drinks meal cafe restaurant bar shop hotel friend friends home".split(" "));
 // Kana and kanji: a Japanese name has no spaces to split on.
@@ -1029,21 +1053,41 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
     case "route_between": {
       const p = RouteBetween.safeParse(rawInput);
       if (!p.success) return fail(`invalid input: ${p.error.issues[0].message}`);
-      const graph = await store.graph();
+      const [graph, cities] = await Promise.all([store.graph(), store.cities()]);
+      const atStation = (id: string) => ({ stationId: id, walkMin: 0, walkKnown: true, label: graph.stations.get(id)!.name });
       // A walk to the station is only counted when it is on record. The
       // journey never contains a number nobody verified.
       const resolve = async (key: string): Promise<{ stationId: string; walkMin: number; walkKnown: boolean; label: string } | null> => {
-        if (graph.stations.has(key)) return { stationId: key, walkMin: 0, walkKnown: true, label: graph.stations.get(key)!.name };
-        const hits = await store.searchPlaces(key, null);
-        const exact = hits.find((h) => h.id === key) ?? hits[0];
-        if (exact?.nearestStation) return { stationId: exact.nearestStation, walkMin: exact.stationWalkMin ?? 0, walkKnown: exact.stationWalkMin != null, label: exact.name };
+        if (graph.stations.has(key)) return atStation(key);
+        // Named as a station ("Kyoto Station", "京都駅"): that station.
+        const named = stationNamed(key, graph);
+        if (named?.suffixed) return atStation(named.id);
+        let hits = await store.searchPlaces(key, null);
+        // "Fushimi Inari Shrine", "Fushimi Inari-taisha": the name without
+        // the kind of place, and with spaces for hyphens.
+        const plain = key.replace(/-/g, " ").replace(/\s+(shrine|temple|castle|garden|park)\s*$/i, "").trim();
+        if (!hits.length && plain && plain !== key) hits = await store.searchPlaces(plain, null);
+        const place =(h: (typeof hits)[number] | undefined) =>
+          h?.nearestStation ? { stationId: h.nearestStation, walkMin: h.stationWalkMin ?? 0, walkKnown: h.stationWalkMin != null, label: h.name } : null;
+        const byId = hits.find((h) => h.id === key);
+        if (byId) return place(byId) ?? (hubFor(key, graph) ? atStation(hubFor(key, graph)!) : null);
+        // A city by its name or id is its hub, not the first place whose
+        // name holds it ("Kyoto" was the Imperial Palace).
+        const city = cities.find((c) => c.id === key || placeKey(c.name) === placeKey(key));
+        const cityHub = city ? hubFor(city.id, graph) : null;
+        if (cityHub) return atStation(cityHub);
+        const first = place(hits[0]);
+        if (first) return first;
+        if (named) return atStation(named.id);
         const hub = hubFor(key, graph);
-        if (hub) return { stationId: hub, walkMin: 0, walkKnown: true, label: graph.stations.get(hub)!.name };
+        if (hub) return atStation(hub);
         return null;
       };
       const [a, b] = await Promise.all([resolve(p.data.from), resolve(p.data.to)]);
-      if (!a) return fail(`can't place "${p.data.from}" — not a station id, place id, or city id in the graph`);
-      if (!b) return fail(`can't place "${p.data.to}" — not a station id, place id, or city id in the graph`);
+      const cantPlace = (key: string) =>
+        `can't place "${key}": no station, city or Bento place goes by that name, so no journey was looked up. Call get_place with the place's name and pass its id here, or pass a station id or name, such as "kyoto" or "Kyoto Station".`;
+      if (!a) return fail(cantPlace(p.data.from));
+      if (!b) return fail(cantPlace(p.data.to));
       const r = a.walkMin || b.walkMin ? placeRoute(graph, a, b) : route(graph, a.stationId, b.stationId);
       if (!r) return { result: j({ route: null, note: `no route in the graph between ${a.label} and ${b.label} — say you can't give the journey yet` }) };
       const d = describeRoute(r);
