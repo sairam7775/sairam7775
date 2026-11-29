@@ -55,6 +55,9 @@ export interface DayBoxProps {
   /** How well the city is covered, in words. */
   tier: string;
   items: DayBoxItem[];
+  /** The day as the page showed it, hashed on the server (`daySeen`): every
+   *  stop edit sends it, and is refused if the day has changed since. */
+  seen: string;
   budgetMin: number;
   /** How full the day is, 0–100 (`fillPercent`, worked out on the server). */
   fillPct: number;
@@ -196,6 +199,7 @@ export function DayBox(p: DayBoxProps) {
     const fd = new FormData();
     fd.set("tripId", p.tripId);
     fd.set("date", p.date);
+    fd.set("seen", p.seen);
     fd.set("order", JSON.stringify(next));
     start(async () => {
       setOrder(next);
@@ -381,6 +385,7 @@ export function DayBox(p: DayBoxProps) {
     <>
       <input type="hidden" name="tripId" value={p.tripId} />
       <input type="hidden" name="date" value={p.date} />
+      <input type="hidden" name="seen" value={p.seen} />
     </>
   );
 

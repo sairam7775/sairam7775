@@ -173,16 +173,23 @@ export interface TripStore {
   /** Replaces one day's stops with the traveller's own edit (reorder, pin,
    *  remove), already re-timed by the engine. The other path by which a
    *  plan changes — and it is the traveller's hand, never the model's.
-   *  With `expect` (the day's `dayBase` as the edit read it), the write
-   *  happens only if the day is still that, under the trip lock, and throws
-   *  `StaleDayError` otherwise (0036 `replace_day_items_checked`). */
-  saveDay(day: DayRow, expect?: DayBaseItem[]): Promise<void>;
+   *  With `expect` (the day as the edit read it: its `dayBase` and its saved
+   *  city, null when nothing is saved for it), the write happens only if
+   *  the day is still that, under the trip lock, and throws `StaleDayError`
+   *  otherwise (0038 `replace_day_items_checked`, six arguments). */
+  saveDay(day: DayRow, expect?: DayCheck): Promise<void>;
   /** Two days' plans trading dates ("Swap with another day"), already
    *  re-timed: both written in one call under the trip lock, and only if
    *  each day is still `base` (its `dayBase`) in `wasCity` (its saved city,
    *  null when nothing is saved for it). Otherwise `StaleDayError` and
    *  nothing written (0037 `swap_day_plans`). */
   swapDays(days: [SwapWrite, SwapWrite], route: SwapRoute): Promise<void>;
+}
+
+/** The day a checked hand edit was worked out from (0038). */
+export interface DayCheck {
+  base: DayBaseItem[];
+  wasCity: string | null;
 }
 
 /** The route a swap was worked out from, as swap_day_plans (0037)

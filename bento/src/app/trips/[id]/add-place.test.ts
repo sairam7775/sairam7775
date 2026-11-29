@@ -310,6 +310,24 @@ describe("two edits at once (review F1)", () => {
     expect((await dayOf(store)).items.map((i) => i.placeId)).toEqual(["kyt-nanzenji", "custom:tea"]);
   });
 
+  it("an add whose day changed city meanwhile, same stops, adds nothing; the new city stays", async () => {
+    const store = await tripWith(["kyt-nanzenji"]);
+    mocks.store = store;
+    raceOnce(store, (d) => ({ ...d, cityId: "osaka-city" }));
+    expect(await addPlaceToDay({ tripId: TRIP, date: DAY, placeId: "kyt-philosophers-path" })).toEqual({ status: "error", error: ad.errors.dayChanged });
+    const now = await dayOf(store);
+    expect(now.cityId).toBe("osaka-city");
+    expect(now.items.map((i) => i.placeId)).toEqual(["kyt-nanzenji"]);
+  });
+
+  it("a free-text stop's day that changed city meanwhile gets nothing either", async () => {
+    const store = await tripWith(["kyt-nanzenji"]);
+    mocks.store = store;
+    raceOnce(store, (d) => ({ ...d, cityId: "osaka-city" }));
+    expect(await addCustomStop({ tripId: TRIP, date: DAY, name: "Ramen", durationMin: 60 })).toEqual({ status: "error", error: ad.errors.dayChanged });
+    expect((await dayOf(store)).cityId).toBe("osaka-city");
+  });
+
   it("a write that timed out says it can't confirm, not that nothing changed", async () => {
     const store = await tripWith(["kyt-nanzenji"]);
     mocks.store = store;

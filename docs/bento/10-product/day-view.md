@@ -67,7 +67,7 @@ The server checks it against the day in the engine, never a model ([engine](../3
 
 - **It fits:** it is added at once and re-timed like any edit. The sheet says what's true about it there, from the engine's own clauses, and no more ("Good call. It's on your way between Nanzen-ji and Gion; matches history & castles. Shoren-in goes in at 11:20."). With nothing true to praise it just says it fits and when.
 - **It doesn't fit:** nothing changes yet. The sheet lists each reason in the planner's words ("closed on Mondays", "the day would run 1h 20m over its 8h", "can't share a day with Fushimi Inari Taisha — they're at opposite ends of the city") and offers **Add anyway** or **Not now**. Added anyway, it goes in at the same spot and the day shows its usual warnings (the over-budget line and marks), and under the stop what's off about it ("Closed on Mondays"), worked out again whenever the page is drawn, so it stays after the sheet closes and goes once it no longer applies (a ticket booked, the stop moved).
-- If the day changed between the check and the write (another tab, an accepted proposal), nothing is added: "This day changed while Bento was checking, so nothing was added. Look at the day and try again." If the save timed out, the sheet says Bento couldn't confirm it, never that nothing changed.
+- If the day changed between the check and the write (another tab, an accepted proposal; its stops or its city), nothing is added: "This day changed while Bento was checking, so nothing was added. Look at the day and try again." If the save timed out, the sheet says Bento couldn't confirm it, never that nothing changed.
 - A leg Bento has no route for is said either way ("No route on record from … — assumed 45 min").
 - A place already on that day can't be added twice. An evening-only place is added pinned at its evening start.
 
@@ -95,10 +95,11 @@ On the day a traveller moves to their next stay, the planned day in the new city
 ## Failure behaviour
 
 - If a day no longer fits after an edit, the box says so (the over-budget line and marks).
+- **A stop edit is written only onto the day the page showed.** Every reorder, up, down, Pin and Remove sends a hash of the day as the page showed it (`daySeen`, worked out on the server; the day itself never goes to the browser). If the day changed since (another tab, an accepted proposal, a swap), is gone (deleted, or the trip's dates moved), or changes between the edit's read and its write (its stops or its city, checked under the trip lock, migration 0038), nothing is written and the page says: "This day changed since the page showed it, so nothing was changed. Look at the day and try again." A write that timed out says Bento couldn't confirm it, never that nothing changed.
 
 ## Code and tests
 
-- The box: `bento/src/app/trips/[id]/day-box.tsx`; the edits: `day-actions.ts`; re-timing: `bento/src/lib/engine/retime.ts`; day stats: `engine/day-stats.ts`.
+- The box: `bento/src/app/trips/[id]/day-box.tsx`; the edits: `day-actions.ts` (tests: `day-actions.test.ts`), the hash they check: `bento/src/lib/trips/day-seen.ts`; the checked write: `replace_day_items_checked` (migrations 0036 and 0038); re-timing: `bento/src/lib/engine/retime.ts`; day stats: `engine/day-stats.ts`.
 - Adding a place: the sheet `add-place.tsx`, the actions `placesForDay`, `addPlaceToDay` and `addCustomStop` in `day-actions.ts`, the free-text key `bento/src/lib/bento-man/custom-stop.ts`, the column `itinerary_items.custom_name` (migration 0036), the check `bento/src/lib/engine/fit.ts`, the search `bento/src/lib/trips/place-search.ts`. Tests: `add-place.test.ts`, `engine/__tests__/fit.test.ts`, `trips/place-search.test.ts`.
 - Swapping two days: the planner `bento/src/lib/trips/swap-days.ts`, the actions `swap-actions.ts` (`checkSwap`, `swapDays`), the sheet `swap-days.tsx`, the hold `hold-to-swap.ts` and the strip `day-strip.tsx`, the database call `swap_day_plans` (migration 0037). Tests: `trips/swap-days.test.ts`, `swap-actions.test.ts`, `hold-to-swap.test.ts`, `db/swap-days.test.ts`.
 - Map links: `bento/src/lib/maps/links.ts`.
