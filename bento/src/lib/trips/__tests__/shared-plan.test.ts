@@ -134,3 +134,30 @@ describe("a free-text stop (0036) on the shared sheet and the download", () => {
     expect(sharedPlanFromJson(json)).not.toBeNull();
   });
 });
+
+// What's off about each stop (`savedDayProblems`) needs facts shared_trip()
+// doesn't return: closed days, ticket rules and the bookings' places, a
+// place's kind, evening hours, conflicts, durations, the city's coverage,
+// the traveller's own limits and a travel day's move. Until a reviewed
+// migration returns them, the companions' sheet says only what it can
+// (a free-text stop is unchecked). Pinned so that change is made on purpose.
+describe("what's off about a stop on the shared sheet, today", () => {
+  // Monday 23 November: the museum is closed that day, and the box says so.
+  const monday = {
+    ...json,
+    trip: { ...json.trip, end_date: "2026-11-24" },
+    days: [{ id: "d1", date: "2026-11-23", city_id: "kyoto-city", items: [
+      { id: "i1", place_id: "kyt-national-museum", sort_order: 0, start_time: "10:00:00", duration_min: 60, reason: null, arrive_mode: null, arrive_minutes: null, arrive_detail: null },
+      { id: "i2", place_id: null, custom_name: "Ramen Ichiran", sort_order: 1, start_time: "12:00:00", duration_min: 60, reason: null, arrive_mode: "estimate", arrive_minutes: 45, arrive_detail: "Travel time unknown — the day allows 45 min" },
+    ] }],
+    places: [{ id: "kyt-national-museum", name: "Kyoto National Museum", nearest_station: null, station_walk_min: null, opens_at: "09:30:00", closes_at: "17:00:00", crowd_note: null, local_tip: null }],
+    stations: [], bookings: [],
+  };
+
+  it("prints no worked-out lines, and still marks the free-text stop unchecked", () => {
+    const plan = sharedPlanFromJson(monday)!;
+    const doc = planDocument(plan.state, buildTripView(plan.state, null).dayList, plan.bookings, plan.places, plan.stations);
+    const stops = doc.days.flatMap((d) => d.entries).filter((e) => e.kind === "stop");
+    expect(stops.map((e) => [e.name, e.unchecked, e.problems])).toEqual([["Kyoto National Museum", false, []], ["Ramen Ichiran", true, []]]);
+  });
+});
