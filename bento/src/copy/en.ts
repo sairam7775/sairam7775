@@ -554,6 +554,9 @@ export const en = {
     clashesWith: (titles: string) => `clashes with ${titles}`,
     // A day write that timed out: it may have been saved after Bento gave up.
     saveUnknown: "Bento couldn't confirm whether the day was saved. Check it before changing it again.",
+    // A stop edit (move, pin, remove) made on a page showing an older day
+    // (another tab, an accepted proposal, a swap): nothing was changed.
+    editChanged: "This day changed since the page showed it, so nothing was changed. Look at the day and try again.",
     // A stop the traveller named that isn't one of Bento's places (0036).
     unchecked: "Not one of Bento's places, so its hours and the travel to it aren't checked.",
     pin: "Pin",

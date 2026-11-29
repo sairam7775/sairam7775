@@ -95,10 +95,11 @@ On the day a traveller moves to their next stay, the planned day in the new city
 ## Failure behaviour
 
 - If a day no longer fits after an edit, the box says so (the over-budget line and marks).
+- **A stop edit is written only onto the day the page showed.** Every reorder, up, down, Pin and Remove sends a hash of the day as the page showed it (`daySeen`, worked out on the server; the day itself never goes to the browser). If the day changed since (another tab, an accepted proposal, a swap), or changes between the edit's read and its write (checked under the trip lock, migration 0036), nothing is written and the page says: "This day changed since the page showed it, so nothing was changed. Look at the day and try again." A write that timed out says Bento couldn't confirm it, never that nothing changed.
 
 ## Code and tests
 
-- The box: `bento/src/app/trips/[id]/day-box.tsx`; the edits: `day-actions.ts`; re-timing: `bento/src/lib/engine/retime.ts`; day stats: `engine/day-stats.ts`.
+- The box: `bento/src/app/trips/[id]/day-box.tsx`; the edits: `day-actions.ts` (tests: `day-actions.test.ts`), the hash they check: `bento/src/lib/trips/day-seen.ts`; re-timing: `bento/src/lib/engine/retime.ts`; day stats: `engine/day-stats.ts`.
 - Adding a place: the sheet `add-place.tsx`, the actions `placesForDay`, `addPlaceToDay` and `addCustomStop` in `day-actions.ts`, the free-text key `bento/src/lib/bento-man/custom-stop.ts`, the column `itinerary_items.custom_name` (migration 0036), the check `bento/src/lib/engine/fit.ts`, the search `bento/src/lib/trips/place-search.ts`. Tests: `add-place.test.ts`, `engine/__tests__/fit.test.ts`, `trips/place-search.test.ts`.
 - Swapping two days: the planner `bento/src/lib/trips/swap-days.ts`, the actions `swap-actions.ts` (`checkSwap`, `swapDays`), the sheet `swap-days.tsx`, the hold `hold-to-swap.ts` and the strip `day-strip.tsx`, the database call `swap_day_plans` (migration 0037). Tests: `trips/swap-days.test.ts`, `swap-actions.test.ts`, `hold-to-swap.test.ts`, `db/swap-days.test.ts`.
 - Map links: `bento/src/lib/maps/links.ts`.

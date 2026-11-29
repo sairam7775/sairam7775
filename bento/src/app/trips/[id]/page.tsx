@@ -34,6 +34,7 @@ import { seasonOf } from "@/components/seasonal/season";
 import { Chat } from "./chat";
 import { readTrip } from "./load-trip";
 import { DayBox } from "./day-box";
+import { daySeen } from "@/lib/trips/day-seen";
 import type { PlanBooking } from "./bookings-column";
 import { copy } from "@/copy";
 import { AnalyticsUser, TrackOnce } from "@/components/analytics/analytics";
@@ -382,6 +383,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
                 cityId={selectedMeta.cityId ?? ""}
                 cityName={selectedMeta.cityName}
                 tier={cover!.words}
+                seen={daySeen(selectedDay)}
                 items={withBackgrounds(dayItems ?? [], backgrounds).map((it) => ({ ...it, problems: stopWarnings?.get(it.placeId) ?? [] }))}
                 budgetMin={stats?.budgetMin ?? 480}
                 fillPct={stats ? fillPercent(stats.activeMin, stats.budgetMin) : 0}

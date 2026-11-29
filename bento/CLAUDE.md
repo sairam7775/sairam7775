@@ -520,7 +520,12 @@ Explained in `../docs/bento/10-product/day-view.md` and `../docs/bento/20-design
   `placeId: null` and its `customName`.
 - An add is written only onto the day it was checked against
   (`saveDay(day, dayBase(read))` → `replace_day_items_checked`, 0036;
-  `StaleDayError` otherwise). A day write that timed out is an
+  `StaleDayError` otherwise). A stop edit (reorder, up, down, pin,
+  remove) too, and only onto the day the page showed: the box sends
+  `daySeen` (`lib/trips/day-seen.ts`, a sha256 of the day's city and
+  `dayBase`, made by the page; never the base), the action refuses a read
+  that hashes differently, then writes checked against that read
+  (`copy.day.editChanged`). A day write that timed out is an
   `OutcomeUnknownError`, never "nothing changed". What's off about each
   stop is worked out on render (`savedDayProblems`, `savedStopWarnings`),
   never stored.

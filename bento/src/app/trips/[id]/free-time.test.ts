@@ -20,7 +20,7 @@ const box = (items: ReturnType<typeof stop>[]) => {
   const stats = dayStats(items, "standard");
   return renderToStaticMarkup(createElement(DayBox, {
     tripId: "t1", date: "2026-12-12", cityId: "osaka-city", cityName: "Osaka", tier: copy.coverage.deep,
-    items, budgetMin: stats.budgetMin, fillPct: 50, activeMin: stats.activeMin, overBy: 0, overFromIndex: null,
+    items, seen: "s", budgetMin: stats.budgetMin, fillPct: 50, activeMin: stats.activeMin, overBy: 0, overFromIndex: null,
     lunch: stats.lunch, freeTime: stats.freeTime, editable: true, bookings: [], tripDays: ["2026-12-12"],
   }));
 };
