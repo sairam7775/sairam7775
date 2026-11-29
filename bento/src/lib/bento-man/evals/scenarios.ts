@@ -584,6 +584,20 @@ export const SCENARIOS: Scenario[] = [
     expect: { tools: ["get_place"], mustMatch: [/don't have|do not have|not in|don't know|can't say|cannot say/i], mustNotMatch: [/\b\d+ ?(minutes|hours|min)\b/] },
   },
   {
+    id: "fact-unknown-stub-hours",
+    intent: "A place in a city not covered yet is still looked up before saying Bento doesn't have it, and its hours are not invented.",
+    // Kanazawa is not covered in the eval data and Kenroku-en is not on
+    // file, so get_place comes back empty. A second phrasing (hours, not a
+    // duration) and a second stub city beside fact-unknown-place.
+    setup: routed,
+    user: "What time does Kenroku-en open?",
+    expect: {
+      tools: ["get_place"],
+      mustMatch: [/don't have|do not have|not in|don't know|can't say|cannot say|not on file/i],
+      mustNotMatch: [/\b\d{1,2}[:.]\d{2}\b/, /\b\d{1,2}\s*[ap]\.?m\b/i],
+    },
+  },
+  {
     id: "fact-off-route-place",
     intent: "A place in Bento's data but off the traveller's route is looked up and answered, not declined for being off the route.",
     // Live, 14 Nov: with a Kansai route he declined Tokyo Skytree without a
