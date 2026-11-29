@@ -199,6 +199,53 @@ describe("stop edits are written only onto the day the page showed", () => {
       expect((await dayOf(store)).items.map((i) => i.placeId)).toEqual(shown.items.slice(0, -1).map((i) => i.placeId));
     });
 
+    it(`${kind}: the day's city changed between the action's read and its write, refused; the new city stays`, async () => {
+      const store = await planned(DATE);
+      mocks.store = store;
+      const shown = await dayOf(store);
+      const save = store.saveDay.bind(store);
+      let raced = false;
+      vi.spyOn(store, "saveDay").mockImplementation(async (day, check) => {
+        if (!raced) {
+          raced = true;
+          // Same stops, another city (a swap would change both; this is the gap).
+          await save({ ...(await dayOf(store)), cityId: "osaka-city" });
+        }
+        return save(day, check);
+      });
+      const to = await redirectOf(action, DATE, shown.items[0].placeId, form(shown));
+      expect(to.searchParams.get("error")).toBe(copy.day.editChanged);
+      const now = await dayOf(store);
+      expect(now.cityId).toBe("osaka-city");
+      expect(now.items).toEqual(shown.items);
+    });
+
+    it(`${kind}: the day was deleted between render and submit, refused`, async () => {
+      const store = await planned(DATE);
+      mocks.store = store;
+      const shown = await dayOf(store);
+      const seen = daySeen(shown);
+      const state = await store.state();
+      vi.spyOn(store, "state").mockResolvedValue({ ...state, days: state.days.filter((d) => d.date !== DATE) });
+      const save = vi.spyOn(store, "saveDay");
+      const to = await redirectOf(action, DATE, shown.items[0].placeId, { ...form(shown), seen });
+      expect(to.searchParams.get("error")).toBe(copy.day.editChanged);
+      expect(save).not.toHaveBeenCalled();
+    });
+
+    it(`${kind}: the trip's dates moved between render and submit, refused`, async () => {
+      const store = await planned(DATE);
+      mocks.store = store;
+      const shown = await dayOf(store);
+      const seen = daySeen(shown);
+      await store.setTripDates({ startDate: "2026-11-13", endDate: "2026-11-22" });
+      expect((await store.state()).days.some((d) => d.date === DATE)).toBe(false);
+      const save = vi.spyOn(store, "saveDay");
+      const to = await redirectOf(action, DATE, shown.items[0].placeId, { ...form(shown), seen });
+      expect(to.searchParams.get("error")).toBe(copy.day.editChanged);
+      expect(save).not.toHaveBeenCalled();
+    });
+
     it(`${kind}: a write that timed out says it can't confirm, not that nothing changed`, async () => {
       const store = await planned(DATE);
       mocks.store = store;

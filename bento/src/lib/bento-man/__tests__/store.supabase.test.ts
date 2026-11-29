@@ -493,20 +493,29 @@ describe("day writes (review)", () => {
   it("F10: so does a checked write that timed out", async () => {
     const { store, rpcErrors } = fixture();
     rpcErrors.replace_day_items_checked = timedOut();
-    await expect(store.saveDay(day, [])).rejects.toBeInstanceOf(OutcomeUnknownError);
+    await expect(store.saveDay(day, { base: [], wasCity: "kyoto-city" })).rejects.toBeInstanceOf(OutcomeUnknownError);
   });
 
   it("F1: with the day as read, writes through the checked function and refuses a stale day", async () => {
     const { store, rpc } = fixture();
     rpc.mockImplementationOnce(async () => ({ data: "stale_day", error: null }));
-    await expect(store.saveDay(day, [])).rejects.toBeInstanceOf(StaleDayError);
+    await expect(store.saveDay(day, { base: [], wasCity: "kyoto-city" })).rejects.toBeInstanceOf(StaleDayError);
     const [name, args] = rpc.mock.calls.at(-1)!;
     expect(name).toBe("replace_day_items_checked");
     expect(args.p_base).toEqual([]);
+    // The saved city too (0038), "" for none, as swap_day_plans takes it.
+    expect(args.p_was_city).toBe("kyoto-city");
     rpc.mockImplementationOnce(async () => ({ data: "applied", error: null }));
-    await expect(store.saveDay(day, [])).resolves.toBeUndefined();
+    await expect(store.saveDay(day, { base: [], wasCity: "kyoto-city" })).resolves.toBeUndefined();
     rpc.mockImplementationOnce(async () => ({ data: "maybe", error: null }));
-    await expect(store.saveDay(day, [])).rejects.toBeInstanceOf(OutcomeUnknownError);
+    await expect(store.saveDay(day, { base: [], wasCity: "kyoto-city" })).rejects.toBeInstanceOf(OutcomeUnknownError);
+  });
+
+  it("0038: a day not saved yet is checked as no city", async () => {
+    const { store, rpc } = fixture();
+    rpc.mockImplementationOnce(async () => ({ data: "applied", error: null }));
+    await store.saveDay(day, { base: [], wasCity: null });
+    expect(rpc.mock.calls.at(-1)![1].p_was_city).toBe("");
   });
 
   it("F1: without one, every other edit writes as before", async () => {
