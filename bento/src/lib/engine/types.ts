@@ -134,6 +134,9 @@ export interface TravelMove {
   beforeMin?: number;
   /** A day trip there and back from where they sleep: no move that date. */
   dayTrip?: true;
+  /** A train in it is Bento's cautious guess (`UNKNOWN_TRAIN_MIN`), the
+   *  first or a later one: the plan warns and the card gives no figure. */
+  guessed?: true;
 }
 
 export interface DayInput {

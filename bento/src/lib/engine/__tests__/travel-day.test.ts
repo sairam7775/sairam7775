@@ -12,6 +12,7 @@ import { travelFromGraph } from "../travel";
 import { cityTrainMinutes, MOVE_ALLOWANCE_MIN, travelDayMoves, travelDayOrigins, travelDayStart, travelMove, UNKNOWN_TRAIN_MIN } from "../travel-day";
 import type { PlaceInput } from "../types";
 import { owner } from "../__fixtures__/kyoto";
+import { travelMoveLine } from "@/lib/bento-man/trip-view";
 
 const graph = buildGraph(stations, edges);
 const travel = travelFromGraph(graph);
@@ -182,6 +183,28 @@ describe("planDay on a travel day", () => {
     const moved = day(move);
     expect(moved.budgetMin).toBe(FULL - move.minutes);
     expect(moved.warnings).toContain(copy.plan.warnings.moveUnknown(move.minutes));
+  });
+});
+
+// Review R2 (Codex, 29 Nov 2026): a guessed train anywhere in the date's
+// travel is said, as the swap says it, not only a guessed first train.
+describe("a day on the way with its ride on unknown", () => {
+  const known = (from: string, to: string) => (from === "kyoto-city" && to === "himeji" ? 40 : null);
+  const moves = travelDayMoves("2026-11-24", "2026-11-28", [
+    { cityId: "kyoto-city", nights: 2 },
+    { cityId: "himeji", nights: 0 },
+    { cityId: "somewhere", nights: 2 },
+  ], known);
+
+  it("counts the guess, keeps the known first train, and marks the move guessed", () => {
+    expect(moves("2026-11-26", "himeji")).toEqual({ fromCityId: "kyoto-city", trainMin: 40, minutes: MOVE_ALLOWANCE_MIN + 40 + UNKNOWN_TRAIN_MIN, beforeMin: MOVE_ALLOWANCE_MIN + 40, guessed: true });
+  });
+
+  it("warns in the plan, and the card gives no figure", () => {
+    const move = moves("2026-11-26", "himeji")!;
+    const plan = planDay({ date: "2026-11-26", cityId: "himeji", places: placesByCity["himeji"], traveller: owner, travel, move });
+    expect(plan.warnings).toContain(copy.plan.warnings.moveUnknown(move.minutes));
+    expect(travelMoveLine(move, "Kyoto")).toBe(copy.trip.travelDay.moveUnknown("Kyoto"));
   });
 });
 

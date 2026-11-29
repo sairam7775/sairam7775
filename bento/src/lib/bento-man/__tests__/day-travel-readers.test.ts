@@ -5,8 +5,8 @@
  *  where the traveller slept on a moving date keeps the evening move. */
 import { describe, expect, it } from "vitest";
 import { MemoryStore } from "../store.memory";
-import { buildTripView, tripMoves } from "../trip-view";
-import { movesFor, replanDay } from "../tools";
+import { buildTripView, tripMoves, tripTravelDays } from "../trip-view";
+import { movesFor, replanDay, runTool, type ToolContext } from "../tools";
 import { cityTrainMinutes, MOVE_ALLOWANCE_MIN } from "@/lib/engine/travel-day";
 import { DAY_BUDGET_MINUTES } from "@/lib/types";
 import type { ItemRow } from "../store";
@@ -78,5 +78,29 @@ describe("the arrival day itself", () => {
     const state = await store.state();
     const move = movesFor(state, await store.graph(), new Map((await store.cities()).map((c) => [c.id, c])))("2026-11-22", "kyoto-city");
     expect(move).toEqual({ fromCityId: "osaka-city", trainMin: there, minutes: MOVE_ALLOWANCE_MIN + there });
+  });
+});
+
+// Review R1 (Codex, 29 Nov 2026): a one-stay trip has no travel days, but a
+// day trip off the route still has its trains, in the box as in plan_days.
+describe("a day trip off a one-stay route", () => {
+  it("the day box measures it as plan_days planned it", async () => {
+    const store = new MemoryStore({
+      trip: { startDate: "2026-11-20", endDate: "2026-11-22" },
+      prefs: { pace: "standard", crowdTolerance: 0.5 },
+      cities: [{ cityId: "kyoto-city", nights: 2 }],
+    });
+    const t = cityTrainMinutes(await store.graph(), new Map((await store.cities()).map((c) => [c.id, c])));
+    const both = t("kyoto-city", "nara-city")! + t("nara-city", "kyoto-city")!;
+    const ctx: ToolContext = { store, today: "2026-09-15", proposal: null };
+    await runTool("plan_days", { dates: [{ date: "2026-11-21", city_id: "nara-city" }] }, ctx);
+    const planned = ctx.proposal!.days[0];
+    expect(planned.budgetMin).toBe(DAY_BUDGET_MINUTES.standard - both);
+    await store.applyProposal(ctx.proposal!);
+    const state = await store.state();
+    const moves = await tripMoves(store, state);
+    expect(buildTripView(state, "2026-11-21", moves).stats?.budgetMin).toBe(planned.budgetMin);
+    // No travel card for a one-stay trip: nobody moves.
+    expect((await tripTravelDays(store, state)).size).toBe(0);
   });
 });

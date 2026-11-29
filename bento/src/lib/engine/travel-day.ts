@@ -24,7 +24,7 @@ export const UNKNOWN_TRAIN_MIN = 150;
 
 /** The move to a city from the stay before, with its train when known. */
 export function travelMove(fromCityId: string, trainMin: number | null): TravelMove {
-  return { fromCityId, trainMin, minutes: MOVE_ALLOWANCE_MIN + (trainMin ?? UNKNOWN_TRAIN_MIN) };
+  return { fromCityId, trainMin, minutes: MOVE_ALLOWANCE_MIN + (trainMin ?? UNKNOWN_TRAIN_MIN), ...(trainMin == null ? { guessed: true as const } : {}) };
 }
 
 /** How much of a whole day a day is, for sharing a city's places across a
@@ -76,11 +76,11 @@ export function travelAsMove(d: DayTravel, cityId: string, trainMinutes: (from: 
   if (d.beforeMin + d.afterMin === 0) return undefined;
   // The arrival: the move as it always was, all of it before the day.
   if (d.origin && cityId === d.bed) return travelMove(d.origin, trainMinutes(d.origin, d.bed));
-  // The day's first train, for the card and the unknown-train warning: from
+  // The day's first train, for the card: from
   // where they woke to the day's city, or (a day kept where they slept on a
   // moving date) the evening's move on.
   const first = d.origin ? trainMinutes(d.origin, cityId === d.origin ? d.bed : cityId) : d.thereMin;
-  return { fromCityId: d.origin ?? d.bed, trainMin: first, minutes: d.beforeMin + d.afterMin, beforeMin: d.beforeMin, ...(d.dayTrip ? { dayTrip: true } : {}) };
+  return { fromCityId: d.origin ?? d.bed, trainMin: first, minutes: d.beforeMin + d.afterMin, beforeMin: d.beforeMin, ...(d.dayTrip ? { dayTrip: true as const } : {}), ...(d.guessed ? { guessed: true as const } : {}) };
 }
 
 export interface DayTravel {

@@ -46,9 +46,11 @@ export async function tripTravelDays(store: Pick<TripStore, "cities" | "graph">,
  *  back), worked out from the accepted route the way the planner does
  *  (`travelDayMoves`), for the day box and its travel card. */
 export async function tripMoves(store: Pick<TripStore, "cities" | "graph">, state: TripState): Promise<Map<string, TravelMove>> {
+  // A one-stay trip too: nobody moves, but a day trip off the route has
+  // its trains there and back (review R1, 29 Nov 2026).
   const out = new Map<string, TravelMove>();
   const sorted = [...state.cities].sort((a, b) => a.sortOrder - b.sortOrder);
-  if (sorted.length < 2) return out;
+  if (!sorted.length) return out;
   const [facts, graph] = await Promise.all([store.cities(), store.graph()]);
   const moveOn = travelDayMoves(state.trip.startDate, state.trip.endDate, sorted, cityTrainMinutes(graph, new Map(facts.map((f) => [f.id, f]))));
   for (const [date, meta] of tripDates(state)) {
@@ -59,11 +61,12 @@ export async function tripMoves(store: Pick<TripStore, "cities" | "graph">, stat
 }
 
 /** The travel-day card's line: the time the plan allows for the move, to
- *  five minutes, since it is an allowance, not a timetable. With no train
- *  time it gives no figure: the train card says there is no train in
+ *  five minutes, since it is an allowance, not a timetable. With a guessed
+ *  train in it (`TravelMove.guessed`, the first or the ride on) it gives no
+ *  figure: the train card says there is no train in
  *  Bento's data, and the plan's warning says the guess, once. */
 export function travelMoveLine(move: TravelMove, fromName: string): string {
-  if (move.trainMin == null) return copy.trip.travelDay.moveUnknown(fromName);
+  if (move.guessed) return copy.trip.travelDay.moveUnknown(fromName);
   return copy.trip.travelDay.move(fromName, copy.time.duration(Math.round((move.beforeMin ?? move.minutes) / 5) * 5));
 }
 

@@ -212,7 +212,7 @@ export function planDay(input: DayInput): DayPlan {
 
   const considered: Rejected[] = [];
   const warnings: string[] = [];
-  if (input.move && input.move.trainMin == null) warnings.push(copy.plan.warnings.moveUnknown(input.move.minutes));
+  if (input.move?.guessed) warnings.push(copy.plan.warnings.moveUnknown(input.move.minutes));
   // A start the traveller named, before the move lets them arrive.
   if (input.move && dayStart < arriveMin) warnings.push((input.move.dayTrip ? copy.plan.warnings.beforeDayTripArrival : copy.plan.warnings.beforeArrival)(clock(dayStart), clock(toFive(arriveMin))));
   const byId = new Map(places.map((p) => [p.id, p]));
