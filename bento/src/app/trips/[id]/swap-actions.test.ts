@@ -195,6 +195,16 @@ describe("swapDays: only what the sheet showed", () => {
     expect(await swapDays({ tripId: TRIP, a: KYOTO_A, b: KYOTO_B, token })).toEqual({ status: "swapped" });
   });
 
+  // Codex re-check: the same tie read back the other way round must plan
+  // the same beds, so the token still matches.
+  it("two stays sharing a position, read back the other way round: the swap still goes through", async () => {
+    const store = trip();
+    store.tripCities[2] = { ...store.tripCities[2], sortOrder: 1 };
+    const { token } = await checked(store, KYOTO_A, KYOTO_B);
+    store.tripCities = [store.tripCities[0], store.tripCities[2], store.tripCities[1]];
+    expect(await swapDays({ tripId: TRIP, a: KYOTO_A, b: KYOTO_B, token })).toEqual({ status: "swapped" });
+  });
+
   // Codex re-check: two stays may share a sort_order; the route must still
   // read the same way each time (the database orders them the same way).
   it("two stays with the same position: the route reads the same whichever comes back first", () => {

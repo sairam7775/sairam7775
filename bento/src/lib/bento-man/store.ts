@@ -195,15 +195,19 @@ export interface SwapRoute {
   cities: { city_id: string; nights: number; sort_order: number; arrive_date: string | null; depart_date: string | null }[];
 }
 
+/** The route's order. Two stays may share a position: then by city, as
+ *  0037 orders them (`collate "C"`; the ids are ASCII, so JS `<` agrees). */
+export function byRouteOrder(x: { sortOrder: number; cityId: string }, y: { sortOrder: number; cityId: string }): number {
+  return x.sortOrder - y.sortOrder || (x.cityId < y.cityId ? -1 : x.cityId > y.cityId ? 1 : 0);
+}
+
 /** The route of `state` as a swap compares it. */
 export function swapRouteOf(state: Pick<TripState, "trip" | "cities">): SwapRoute {
   return {
     start: state.trip.startDate,
     end: state.trip.endDate,
     cities: [...state.cities]
-      // Two stays may share a position: then by city, as 0037 orders them
-      // (code points, as `collate "C"` there).
-      .sort((x, y) => x.sortOrder - y.sortOrder || (x.cityId < y.cityId ? -1 : x.cityId > y.cityId ? 1 : 0))
+      .sort(byRouteOrder)
       .map((c) => ({ city_id: c.cityId, nights: c.nights, sort_order: c.sortOrder, arrive_date: c.arriveDate, depart_date: c.departDate })),
   };
 }

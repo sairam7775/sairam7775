@@ -130,11 +130,15 @@ export function DayStrip({ label, selected, children }: { label: string; selecte
   }
 
   function onPointerDown(e: PointerEvent<HTMLElement>) {
-    // A new touch is a new gesture: the last one's click, if it was coming,
-    // has come, so this one's tap is never eaten.
-    suppressClick.current = false;
-    if (unsuppress.current != null) window.clearTimeout(unsuppress.current);
-    unsuppress.current = null;
+    // A new touch, with no hold going, is a new gesture: the last one's
+    // click, if it was coming, has come, so this tap is never eaten. A second
+    // finger during a hold changes nothing: the holding one's click is still
+    // eaten.
+    if (hold.current.phase === "idle") {
+      suppressClick.current = false;
+      if (unsuppress.current != null) window.clearTimeout(unsuppress.current);
+      unsuppress.current = null;
+    }
     if (!swap || swap.busy) return;
     const date = (e.target as Element).closest<HTMLElement>("[data-swap-day]")?.dataset.swapDay;
     if (!date) return;

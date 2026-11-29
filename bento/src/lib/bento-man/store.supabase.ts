@@ -119,7 +119,9 @@ export class SupabaseStore implements TripStore {
       cityId: d.city_id,
       city: dayCity(d.cities),
       items: [...(d.itinerary_items ?? [])]
-        .sort((a, b) => a.sort_order - b.sort_order)
+        // A tie (never written: each save numbers the stops 0, 1, 2…) is
+        // still read in one order.
+        .sort((a, b) => a.sort_order - b.sort_order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
         .map((i) => ({
           id: i.id,
           // A free-text stop (0036) has no place: its key is its name's.

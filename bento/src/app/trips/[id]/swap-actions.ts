@@ -6,7 +6,7 @@ import { z } from "zod";
 import { copy } from "@/copy";
 import { createClient } from "@/lib/supabase/server";
 import { SupabaseStore } from "@/lib/bento-man/store.supabase";
-import { OutcomeUnknownError, StaleDayError, swapRouteOf, type SwapRoute, type SwapWrite, type TripStore } from "@/lib/bento-man/store";
+import { OutcomeUnknownError, StaleDayError, byRouteOrder, swapRouteOf, type SwapRoute, type SwapWrite, type TripStore } from "@/lib/bento-man/store";
 import { dayBase } from "@/lib/bento-man/diff";
 import { travellerFor } from "@/lib/bento-man/tools";
 import { usualDayStart } from "@/lib/engine/schedule";
@@ -107,7 +107,8 @@ interface SwapRead {
 async function readSwap(store: TripStore, a: string, b: string): Promise<SwapRead | { error: string }> {
   if (a === b) return { error: e.same };
   const [state, facts, graph, tickets] = await Promise.all([store.state(), store.cities(), store.graph(), store.bookings()]);
-  const route = [...state.cities].sort((x, y) => x.sortOrder - y.sortOrder);
+  // In one order however a tie comes back: the beds, and so the token, follow it.
+  const route = [...state.cities].sort(byRouteOrder);
   const saved = (d: string) => state.days.find((x) => x.date === d);
   const names = new Map<string, string>([...facts.map((f) => [f.id, f.name] as const), ...state.cities.map((c) => [c.cityId, c.name] as const)]);
   const cityName = (id: string) => names.get(id) ?? id;
