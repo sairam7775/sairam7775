@@ -18,6 +18,13 @@ export interface TicketLike {
   /** "YYYY-MM-DD" */
   startsOn: string | null;
   placeId: string | null;
+  /** What the swap sheet says about a booking (`lib/trips/swap-days.ts`):
+   *  its id, its stored start (wall time as if UTC), whether that has a
+   *  time, and the date it was planned into. Never the reference. */
+  id?: string;
+  startsAt?: string | null;
+  startTimeKnown?: boolean;
+  plannedOn?: string | null;
 }
 
 /** Lower case, accents and punctuation gone, single spaces. */

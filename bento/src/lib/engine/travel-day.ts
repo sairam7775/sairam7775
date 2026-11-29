@@ -76,6 +76,71 @@ export function travelDayMoves(
   };
 }
 
+/** A date's travel around a plan spent in `cityId`: what comes before the
+ *  sightseeing (from where they woke) and what comes after it (on to the
+ *  night's bed), as the route lays the date out. On a travel day the move's
+ *  allowance (`MOVE_ALLOWANCE_MIN`: checking out, bags) is counted once, with
+ *  the first train of the day; a train Bento doesn't know on a travel day is
+ *  the cautious `UNKNOWN_TRAIN_MIN` guess (`guessed`), since the move happens
+ *  anyway. On any other date a plan outside the bed's city is a day trip
+ *  there and back; with either train unknown nothing is counted for it and
+ *  `thereMin`/`backMin` say so. Null for a date the route doesn't hold.
+ *
+ *  Used by the day swap (`lib/trips/swap-days.ts`). The planner's own move
+ *  (`travelDayMoves`) still counts only the arrival; see engine.md. */
+export function dayTravel(input: {
+  startDate: string | null;
+  endDate: string | null;
+  route: RouteCityInput[];
+  date: string;
+  cityId: string;
+  trainMinutes: (from: string, to: string) => number | null;
+}): {
+  bed: string;
+  /** Where they slept the night before a travel day; null on other dates. */
+  origin: string | null;
+  beforeMin: number;
+  afterMin: number;
+  /** A day trip from the bed (no move that date). */
+  dayTrip: boolean;
+  thereMin: number | null;
+  backMin: number | null;
+  /** A travel day's train was guessed. */
+  guessed: boolean;
+} | null {
+  let bed: string | null = null;
+  for (const c of allocateDates(input.startDate, input.route, input.endDate)) if (c.dates.includes(input.date)) bed = c.cityId;
+  if (!bed) return null;
+  const origin = travelDayOrigins(input.startDate, input.route, input.endDate).get(input.date) ?? null;
+  const t = input.trainMinutes;
+  if (!origin) {
+    if (input.cityId === bed) return { bed, origin, beforeMin: 0, afterMin: 0, dayTrip: false, thereMin: null, backMin: null, guessed: false };
+    const thereMin = t(bed, input.cityId);
+    const backMin = t(input.cityId, bed);
+    const known = thereMin != null && backMin != null;
+    return { bed, origin, beforeMin: known ? thereMin : 0, afterMin: known ? backMin : 0, dayTrip: true, thereMin, backMin, guessed: false };
+  }
+  let guessed = false;
+  const leg = (from: string, to: string) => {
+    const m = t(from, to);
+    if (m == null) guessed = true;
+    return m ?? UNKNOWN_TRAIN_MIN;
+  };
+  let beforeMin: number;
+  let afterMin: number;
+  if (input.cityId === bed) {
+    beforeMin = MOVE_ALLOWANCE_MIN + leg(origin, bed);
+    afterMin = 0;
+  } else if (input.cityId === origin) {
+    beforeMin = 0;
+    afterMin = MOVE_ALLOWANCE_MIN + leg(origin, bed);
+  } else {
+    beforeMin = MOVE_ALLOWANCE_MIN + leg(origin, input.cityId);
+    afterMin = leg(input.cityId, bed);
+  }
+  return { bed, origin, beforeMin, afterMin, dayTrip: false, thereMin: null, backMin: null, guessed };
+}
+
 /** A time said to a traveller about the move, to five minutes: it rests on
  *  an allowance, not a timetable. */
 export function toFive(min: number): number {

@@ -5,7 +5,8 @@ code:
   - bento/src/lib/engine/
   - bento/scripts/plan-day.ts
   - bento/src/lib/trips/ready-made/
-last_reviewed: 2026-11-25
+  - bento/src/lib/trips/swap-days.ts
+last_reviewed: 2026-11-26
 ---
 
 # The engine: recommender and scheduler
@@ -111,6 +112,17 @@ When it fits, the praise is only what's true: "it's on your way between A and B"
 **A stop Bento doesn't know** (a free-text stop, 0036) can't be checked. `fitUnchecked` puts it at the end of the day for the length the traveller gave and reports only the clock's facts about the stops already there (pushed past closing, a pin made late, a daytime stop past the day's end, over the budget); it is never called a fit, and its own end isn't checked (it may be a dinner). `retimeDay` takes it as `unchecked`: no hours, and the legs to and from it are the 45-minute fallback, stored as an `estimate` leg ("Travel time unknown — the day allows 45 min") so the day's sums count them. Before, the stop after an unknown one took the train from the stop before it. A re-plan keeps it (owner decision, 25 Nov 2026): `replanDay` and `plan_days` give `planDay` a stand-in place for it (`bento-man/custom-plan.ts`), pinned at its saved time and length with nothing to score or check, so the planner's stops fit around it and it is never in `removed`. Its legs are the same 45-minute guess, its reason is left empty and its pin is what the traveller saved. A start after it doesn't move it: it stays, with the planner's "pinned for … but the day only reaches it by …" warning. The planner itself moves a pin it reaches late and puts the later of two overlapping pins first, so `restoreCustomStops` (`bento-man/custom-restore.ts`) then puts each one back to its saved interval and places Bento's stops again, in their order, against all of them: one that would sit on top starts after it, journey included, and past the next one if it doesn't fit before it. A chosen stop that then misses its closing, daylight, the day's end or midnight is left out with the planner's own reason; a pin is kept and what's off is said. Legs, sums, lunch and lateness come from that final day (`DayPlan.dayStartMin`, `dayEndMin`). The tool result lists the traveller's own stops with their times (`own_stops`) and asks Bento Man to say they stay. Two free-text stops that overlap both keep their times, and the overlap is said. The same name on another day isn't counted as already planned.
 
 **What's off about a day as saved** (`savedDayProblems`): the box works it out for the selected day on every render, stop by stop, by the same rules and words (the hard rules, conflicts both ways, a visit past closing or a hike past its daylight, an evening place before its evening, a daytime stop ending after the day's end). A pin made late can't be read back: re-timing stores the time the day reaches a pin, not the pin's own time. The page reads only that day's places for it and reuses the booking rows it already has. Nothing is stored, so a stop added anyway keeps saying why after the sheet closes, and stops once it no longer applies.
+
+## Swapping two days (`planSwap`)
+
+"Swap with another day" ([day view](../10-product/day-view.md#swapping-two-days)) trades two dates' plans; `planSwap` (`bento/src/lib/trips/swap-days.ts`, pure) works out both and the sheet's sentences, and adds no rule of its own. The route is fixed: a date's bed is the stay `allocateDates` lays on it, and its move is `travelDayOrigins`'.
+
+- **Where the plan lands:** in its own city. On a date whose bed is that city it is a plain day; on a travel day into that city the planner's move applies (`travelDayMoves`); a day spent where the traveller slept the night before still loses the move, after its stops; anywhere else it is a **day trip from that date's bed**, the train there and back by `cityTrainMinutes` (`routeBetweenCities`, the route legs' figure).
+- **The clock:** `retimeDay` from the plan's kept first start (dropped when its old date had a train before it), never before the train there or the move (`travelDayStart`), with the move and a known day trip's trains taken out of the day (`moveMin`). Pins keep their times; free-text stops keep their names and the 45-minute guess.
+- **Reasons,** from the data only: a travel day, a day trip, each pin, each evening stop (`eveningFrom`), each booking tied to the day (a ticket for one of its stops that day by `bookingHoldsPlace`, or a booking planned into it that isn't a stay, a flight or a train), and each problem `savedDayProblems` finds on the new date that the stop didn't have on its own (closed, many shops shut, a ticket not held, a hike past its daylight, an evening place too early, the day's end). None on either day and no booking to check: "swap freely".
+- **What it does:** a day trip's trains, or "no train on record"; too long when there and back is over `DAY_TRIP_MAX_SHARE` (half) of the pace's day (`DAY_BUDGET_MINUTES`); a travel day's move; time over the day's budget. Nothing is refused for these: the traveller decides.
+
+Tests: `bento/src/lib/trips/swap-days.test.ts`.
 
 ## Ready-made trips
 

@@ -637,6 +637,65 @@ export const en = {
         dayChanged: "This day changed while Bento was checking, so nothing was added. Look at the day and try again.",
       },
     },
+    // Swapping two days' plans (lib/trips/swap-days.ts). The route never
+    // changes: only the two days' plans trade dates. Every reason is a fact
+    // from the trip's own data.
+    swap: {
+      open: "Swap with another day",
+      title: "Swap two days",
+      intro: "The route stays as it is: each night keeps its bed and each travel day its train. Only the two days' plans trade places.",
+      holdHint: "On a phone, hold a day and drop it on another to swap them.",
+      pickLabel: "Swap this day with",
+      option: (n: number, date: string, city: string) => `Day ${n} · ${date} · ${city}`,
+      check: "Check the swap",
+      checking: "Checking both days…",
+      dayHeading: (date: string, city: string) => `${date} · ${city}`,
+      nothingPlanned: "Nothing planned on this day yet.",
+      whyLabel: "Why it's on this day:",
+      afterLabel: (date: string) => `Moved to ${date}:`,
+      free: "Nothing ties either day to its date, so they can swap freely.",
+      // Why a day is where it is.
+      travelDay: (from: string, to: string) => `It's a travel day, from ${from} to ${to}.`,
+      dayTrip: (city: string, from: string) => `It's a day trip to ${city} from ${from}.`,
+      pinned: (name: string, at: string | null) => (at ? `${name} is pinned at ${at}.` : `${name} is pinned.`),
+      evening: (name: string, at: string) => `${name} is an evening stop, from ${at}.`,
+      booking: (title: string, when: string) => `${title} is booked for ${when}.`,
+      // A stop's rule on the other date, in the planner's own words.
+      stopOnOther: (date: string, name: string, problem: string) => {
+        const said = String(problem).replace(/\.$/, "");
+        return said.startsWith(String(name)) ? `On ${date}, ${said}.` : `On ${date}, ${name}: ${said}.`;
+      },
+      // What the move does to the plan on its new date.
+      becomesDayTrip: (city: string, from: string, there: string, back: string) =>
+        `It becomes a day trip to ${city} from ${from}: about ${there} there and ${back} back by train, taken out of the day.`,
+      dayTripNoTrain: (city: string, from: string) =>
+        `It becomes a day trip to ${city} from ${from}. Bento has no train between them, so the time there and back isn't counted.`,
+      tooFar: (total: string, budget: string) => `${total} on trains there and back is too long for one day of ${budget}.`,
+      ontoTravelDay: (from: string, to: string, about: string) => `That's a travel day, from ${from} to ${to}: the move takes about ${about} of it.`,
+      ontoTravelDayVia: (from: string, to: string, city: string, about: string) => `That's a travel day, from ${from} to ${to}, with ${city} on the way: the trains and the move take about ${about} of it.`,
+      ontoTravelDayNoTrain: (from: string, to: string) => `That's a travel day, from ${from} to ${to}. Bento has no train time for the move, so the plan allows a cautious guess.`,
+      over: (over: string, budget: string) => `It would run ${over} over the ${budget} that day has for it.`,
+      pinLate: (name: string, pinned: string, reached: string) => `${name} is pinned for ${pinned}, but that day only reaches it by ${reached}. The pin keeps its time.`,
+      fits: "It fits that day.",
+      // Bookings: never changed by a swap; shown before it.
+      bookingsLabel: "Double check these bookings. Swapping doesn't change them:",
+      bookingMoves: (title: string, booked: string, name: string, to: string) => `${title} is booked for ${booked}, but ${name} would move to ${to}.`,
+      bookingStays: (title: string, on: string, to: string) => `${title} stays on ${on}, but the plan it sits in would move to ${to}.`,
+      swap: "Swap",
+      keep: "Keep as is",
+      swapping: "Swapping…",
+      done: (a: string, b: string) => `Swapped ${a} and ${b}.`,
+      close: "Close",
+      errors: {
+        badInput: "That didn't come through properly. Try again.",
+        signedOut: "Your session ended. Sign in again to change the days.",
+        notADay: "One of those dates isn't a day of this trip any more.",
+        same: "Pick two different days.",
+        nothing: "Neither day has anything planned, so there's nothing to swap.",
+        changed: "The days changed since Bento checked them, so nothing was swapped. Look again.",
+        failed: "Couldn't swap the days. Nothing changed; try again.",
+      },
+    },
     // Why a stop was chosen, as small tags under it.
     reasons: {
       interest_match: "your interests",
@@ -686,6 +745,8 @@ export const en = {
     checkOut: "Check-out",
     ends: "Ends",
     allDay: "All day",
+    // A booking in the box whose stop is now on another date.
+    notMatching: (booked: string, name: string, now: string) => `Booked for ${booked}, but ${name} is now on ${now}.`,
     // Messages after a drop or a tap.
     wrongDay: (title: string, when: string, day: string) => `“${title}” is for ${when}, so it can't go in ${day}.`,
     wrongDayHover: (title: string, when: string) => `Not this day. “${title}” is for ${when}.`,
@@ -1458,6 +1519,11 @@ export const en = {
       daysAway: (n: number) => `${n} day${n === 1 ? "" : "s"} away`,
       noFlights: "No flights recorded.",
       noFlightsDetail: "Bento does not book flights or fetch them from anywhere. Adding them here means the arrival day is planned around the time you actually land, rather than from midnight.",
+      // A booking for a stop that is now planned on another date (two days
+      // swapped, say). The booking itself never changes.
+      bookingMoved: (title: string, booked: string, name: string, now: string) => `${title} is booked for ${booked}, but ${name} is now on ${now}.`,
+      bookingMovedDetail: "The booking hasn't changed. Move the stop back to its day, or change the booking with whoever you made it with.",
+      askBookingMoved: (title: string, booked: string, name: string, now: string) => `${title} is booked for ${booked}, but ${name} is now on ${now}. What should I do?`,
     },
   },
 

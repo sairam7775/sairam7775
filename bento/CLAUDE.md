@@ -524,6 +524,18 @@ Explained in `../docs/bento/10-product/day-view.md` and `../docs/bento/20-design
   `OutcomeUnknownError`, never "nothing changed". What's off about each
   stop is worked out on render (`savedDayProblems`, `savedStopWarnings`),
   never stored.
+- Two days' plans swap ("Swap with another day", or a held day tab
+  dropped on another: `hold-to-swap.ts`, the day box's hold rules on a
+  horizontal strip). The route never changes: each date keeps its bed and
+  its move, and only the plans (city and stops) trade dates, re-timed by
+  `lib/trips/swap-days.ts` `planSwap`. A plan landing on another city's
+  date is a day trip from that date's bed, its trains taken out of the
+  day; too long past `DAY_TRIP_MAX_SHARE` of the day, said, never refused.
+  Reasons come only from data and the planner's rules (`savedDayProblems`).
+  `checkSwap` sends the sheet's words and a hash, never a day's base;
+  `swapDays` re-works the swap, refuses a changed hash, and writes both
+  days in ONE call (`swap_day_plans`, 0037: trip lock, `day_base` and the
+  saved city checked, `StaleDayError` otherwise). Bookings never change.
 - `engine/day-stats.ts` sums what is stored for the view (active time,
   over-budget index, the lunch gap). It must not invent times.
 - Map and Directions links (`lib/maps/links.ts`) are plain Google Maps
@@ -721,6 +733,11 @@ Explained in `../docs/bento/10-product/booking-vault.md`.
   gap detector and the planner (`store.bookings()` → `bookedPlaceIds`) so
   they never disagree: linked `place_id`, or an activity that day whose
   title contains the place's name. Never "any ticket that day".
+- A dated booking that holds a planned stop's ticket (asked on its own
+  date) while that stop is planned only on other dates is the
+  `booking-moved:<booking>:<place>:<date>` gap, worked out on read (no
+  column), and marked in the day box and the Bookings list
+  (`movedBookingNotes`). The booking is never moved or changed.
 - A booking joins the plan when the traveller drags it into one of its
   days (`bookings.planned_on`, 0017), and then sits in every day it covers
   (a stay: check-in, staying, check-out; an overnight flight: both days): a

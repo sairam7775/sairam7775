@@ -43,6 +43,11 @@ export interface Gap {
   actions: GapAction[];
   /** Days until a booking window closes, for "closing". */
   daysLeft?: number;
+  /** For a booking that no longer matches the plan: the booking, and the
+   *  date its stop is planned on now. */
+  bookingId?: string;
+  movedTo?: string;
+  stopName?: string;
 }
 
 export interface BookingRow {
@@ -298,7 +303,40 @@ export function detectGaps(input: GapInput): GapReport {
     }
   }
 
-  // --------------------------------------------------- 4. getting in and out
+  // ------------------------------- 4. a booking whose stop is on another day
+  // A ticket for a stop that is now planned on another date (two days
+  // swapped, a stop moved): the booking is a real reservation, so it never
+  // moves with the plan. Worked out from the data each time, never stored,
+  // so it goes once the stop is back on the booking's date. The same match
+  // as everywhere (`bookingHoldsPlace`), asked on the booking's own date.
+  for (const b of bookings) {
+    if (!b.startsOn || b.type === "accommodation") continue;
+    const when = b.startsOn;
+    const holds = places.filter((p) => bookingHoldsPlace(b, { id: p.placeId, name: p.name }, when));
+    // Each place on its own: one still on the booking's date doesn't excuse
+    // another that left it.
+    const stays = new Set(holds.filter((p) => p.date === when).map((p) => p.placeId));
+    for (const p of holds) {
+      if (stays.has(p.placeId)) continue;
+      all.push({
+        key: `booking-moved:${b.id}:${p.placeId}:${p.date}`,
+        // Never blocking: a visit with no ticket on its new date already has
+        // the blocking "needs a ticket" card (section 3), and one a new
+        // ticket covers isn't blocked at all.
+        severity: "worth_knowing",
+        title: copy.plan.gaps.bookingMoved(b.title, longDate(when), p.name, longDate(p.date)),
+        detail: copy.plan.gaps.bookingMovedDetail,
+        date: when,
+        bookingType: b.type,
+        actions: [{ label: copy.plan.gaps.askBentoMan, kind: "ask_bento_man", hint: copy.plan.gaps.askBookingMoved(b.title, longDate(when), p.name, longDate(p.date)) }],
+        bookingId: b.id,
+        movedTo: p.date,
+        stopName: p.name,
+      });
+    }
+  }
+
+  // --------------------------------------------------- 5. getting in and out
   if (input.startDate && !bookings.some((b) => b.type === "flight")) {
     all.push({
       key: "flight:none",
@@ -323,4 +361,18 @@ export function detectGaps(input: GapInput): GapReport {
     coveredNights: nights.filter((n) => n.covered).length,
     totalNights: nights.length,
   };
+}
+
+/** What the day box (and the Bookings list) says beside a booking whose
+ *  stop is now planned on another date, by booking id: with `date`, only
+ *  for the booking's date and the stop's new one. Dismissed gaps count
+ *  too; the fact is still true. */
+export function movedBookingNotes(gaps: Gap[], date?: string): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const g of gaps) {
+    if (!g.bookingId || !g.movedTo || !g.stopName || !g.date) continue;
+    if (date && g.date !== date && g.movedTo !== date) continue;
+    out.set(g.bookingId, copy.bookings.notMatching(shortDate(g.date), g.stopName, shortDate(g.movedTo)));
+  }
+  return out;
 }

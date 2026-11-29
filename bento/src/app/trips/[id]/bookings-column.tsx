@@ -19,6 +19,8 @@ export interface PlanBooking {
   startTimeKnown: boolean;
   endTimeKnown: boolean;
   plannedOn: string | null;
+  /** Its stop is now planned on another date ("Booked for 1 Dec, but …"). */
+  notMatching?: string | null;
 }
 
 export const BOOKING_DRAG = "application/x-bento-booking";

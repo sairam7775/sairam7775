@@ -177,6 +177,46 @@ export interface TripStore {
    *  happens only if the day is still that, under the trip lock, and throws
    *  `StaleDayError` otherwise (0036 `replace_day_items_checked`). */
   saveDay(day: DayRow, expect?: DayBaseItem[]): Promise<void>;
+  /** Two days' plans trading dates ("Swap with another day"), already
+   *  re-timed: both written in one call under the trip lock, and only if
+   *  each day is still `base` (its `dayBase`) in `wasCity` (its saved city,
+   *  null when nothing is saved for it). Otherwise `StaleDayError` and
+   *  nothing written (0037 `swap_day_plans`). */
+  swapDays(days: [SwapWrite, SwapWrite], route: SwapRoute): Promise<void>;
+}
+
+/** The route a swap was worked out from, as swap_day_plans (0037)
+ *  compares it under the trip lock: the trip's dates and each stay in
+ *  order. A route that changed since means the beds and moves the sheet
+ *  showed may not hold. */
+export interface SwapRoute {
+  start: string | null;
+  end: string | null;
+  cities: { city_id: string; nights: number; sort_order: number; arrive_date: string | null; depart_date: string | null }[];
+}
+
+/** The route's order. Two stays may share a position: then by city, as
+ *  0037 orders them (`collate "C"`; the ids are ASCII, so JS `<` agrees). */
+export function byRouteOrder(x: { sortOrder: number; cityId: string }, y: { sortOrder: number; cityId: string }): number {
+  return x.sortOrder - y.sortOrder || (x.cityId < y.cityId ? -1 : x.cityId > y.cityId ? 1 : 0);
+}
+
+/** The route of `state` as a swap compares it. */
+export function swapRouteOf(state: Pick<TripState, "trip" | "cities">): SwapRoute {
+  return {
+    start: state.trip.startDate,
+    end: state.trip.endDate,
+    cities: [...state.cities]
+      .sort(byRouteOrder)
+      .map((c) => ({ city_id: c.cityId, nights: c.nights, sort_order: c.sortOrder, arrive_date: c.arriveDate, depart_date: c.departDate })),
+  };
+}
+
+/** One side of a swap as the store writes it. */
+export interface SwapWrite {
+  day: DayRow;
+  base: DayBaseItem[];
+  wasCity: string | null;
 }
 
 /** Nights between two ISO dates, or null. */

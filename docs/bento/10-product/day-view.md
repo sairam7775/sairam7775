@@ -12,7 +12,12 @@ code:
   - bento/src/lib/bento-man/trip-view.ts
   - bento/src/app/trips/[id]/add-place.tsx
   - bento/src/lib/engine/fit.ts
-last_reviewed: 2026-11-25
+  - bento/src/lib/trips/swap-days.ts
+  - bento/src/app/trips/[id]/swap-actions.ts
+  - bento/src/app/trips/[id]/swap-days.tsx
+  - bento/src/app/trips/[id]/hold-to-swap.ts
+  - bento/src/app/trips/[id]/day-strip.tsx
+last_reviewed: 2026-11-26
 ---
 
 # The day view (the box)
@@ -29,6 +34,7 @@ Each day of a trip is drawn as **a bento box**: a lacquer frame of compartments,
 4. Or they ask to **re-plan this day**: the engine chooses again around what's pinned, and the result comes back as a [proposal](proposals-and-diffs.md).
 5. Or they **add a place** they want to go: see below.
 6. Each stop has Map and Directions links to Google Maps.
+7. Or they **swap two days' plans**: see below.
 
 ## Acceptance criteria
 
@@ -67,6 +73,17 @@ The server checks it against the day in the engine, never a model ([engine](../3
 
 **A place Bento doesn't know.** When the name typed isn't one of the matches, the sheet offers to add it as the traveller's own stop (the owner's call: free text too). It says plainly that Bento can't check its hours or the travel time, asks how long (an hour unless changed, 30 minutes to 4 hours), and adds it at the end of the day, never "fits". The result lists what the day's clock can still say (over budget, past the day's end). On the day it reads "Not one of Bento's places, so its hours and the travel to it aren't checked."; the legs to and from it are the re-timer's 45-minute guess, written on the frame as "Travel time unknown — the day allows 45 min" and counted in the day's time. It has no Map link. One name is one stop a day. The download and the companions' sheet show it with the same line. A re-plan keeps it at its time, as a fixed block the new stops fit around (the owner's call); a start later than it leaves it where it is, with a warning that the day reaches it late. Bento Man sees it in the trip as its name and key.
 
+## Swapping two days
+
+The traveller can trade two days' plans (owner review, point 3; "any two days"). On a phone they **hold a day's tab** in the strip and drop it on another day's tab; everywhere, **Swap with another day** under the day's heading opens the same sheet with a list of the other days (a keyboard, a screen reader, a mouse and a pen use this; on a touch screen the line beside it says "On a phone, hold a day and drop it on another to swap them.").
+
+- **The hold** is the day box's (`hold-to-swap.ts`, pure and tested): 450 ms still lifts the tab (a ring, a slight grow unless reduced motion is on, a short buzz where the phone allows); moving more than 10 px first, or the strip or the page scrolling, cancels it, so a swipe scrolls the strip; a mouse and a pen never hold; only the holding finger counts. Near either end of the strip a lifted tab scrolls it. The tab it would land on gets a dashed outline. Letting go on its own tab, between tabs or after the days changed asks nothing, and the tab's link doesn't open; a plain tap still opens the day.
+- **The route never changes.** Each date keeps its bed (the stay whose nights hold it) and its move (a travel day stays a travel day). Only the two dates' plans, the day's city and its stops (free-text ones too, with their names), trade places, each re-timed for its new date by the engine.
+- **Before anything changes**, the sheet says for each day, from the trip's data only, why it is where it is: a travel day ("It's a travel day, from Osaka to Kyoto."), a day trip ("It's a day trip to Kyoto from Osaka."), a pin ("Kiyomizu-dera is pinned at 14:00."), an evening stop, a booking tied to it (title and time), and a stop's rule on the other date in the planner's words ("On Fri 27 Nov, Kyoto National Museum: closed on Fridays."). Then what the move does: the same city fits or runs over; another city becomes a day trip from that date's bed, with the train there and back said and taken out of the day ("It becomes a day trip to Kyoto from Osaka: about 30m there and 30m back by train, taken out of the day."), too long when the trains take over half the day ("5h on trains there and back is too long for one day of 8h."), or no train on record, said; onto a travel day, the move's time ("That's a travel day, from Osaka to Kyoto: the move takes about 1h 30m of it.") and how far over it runs. With no tie on either day: "Nothing ties either day to its date, so they can swap freely." Then **Swap** or **Keep as is**.
+- **Bookings are never changed.** A ticket for a stop that would move, or a booking planned into a day whose plan would move, is listed under "Double check these bookings" ("Kiyomizu-dera ticket is booked for Thu 26 Nov, but Kiyomizu-dera would move to Fri 27 Nov."). After the swap the booking stays on its date and is marked as no longer matching the plan: in its day's box, above the box of the day its stop moved to, and in the Bookings list ("Booked for 26 Nov, but Kiyomizu-dera is now on 27 Nov."). It goes once the stop is back (see [the vault](booking-vault.md)).
+- **One write, only onto what the sheet showed.** The swap is worked out again when the traveller says Swap; if the days, the route or the trains changed since the sheet (a hash of what it read), or the database finds either day changed under the trip lock, nothing is written: "The days changed since Bento checked them, so nothing was swapped. Look again." A write that timed out says Bento couldn't confirm it.
+- **Not done:** the day box and Bento Man's re-plan (`replan_day`, `plan_days`) still measure a day trip as a whole day (as for any day trip today, ready-made ones included), so the train time the sheet takes out isn't kept by them afterwards. Sharing the sheet's travel rule (`dayTravel`) with them also changes how ready-made trips are planned, so it is its own change, with an eval; a swap is never refused for being too long, only said.
+
 ## Travel days
 
 On the day a traveller moves to their next stay, the planned day in the new city starts after the move (checking out, the train, leaving bags), so its first stop is later and it holds fewer stops ([engine](../30-software/engine.md#travel-days)). The box and the day strip measure it against that shorter day, and the travel-day card says the time the plan allows for it, to five minutes ("The plan allows about 1h 30m to move from Osaka: checking out, the train and leaving your bags."). With no train time it gives no figure: the train card already says Bento has no train for it, and the plan's warning says the guess once. Re-planning or editing the day keeps the move, and a day saved before travel days allowed for it moves after it then; the card says so ("This day now starts about 10:30, after you could arrive from Osaka. Say a start time to change it"). If the city list can't be read, an edit re-times the day with no move rather than failing. A day with no time left after the move reads as full, never as a broken bar. If the train data can't be read, the day is measured as a whole day and the line is left off. On a day spent in a stop on the way (Himeji), the card above the day has the train there, and the train on to the next stay sits below the day's stops ("After the day here: on to Hiroshima"), so it never reads as leaving first.
@@ -83,6 +100,7 @@ On the day a traveller moves to their next stay, the planned day in the new city
 
 - The box: `bento/src/app/trips/[id]/day-box.tsx`; the edits: `day-actions.ts`; re-timing: `bento/src/lib/engine/retime.ts`; day stats: `engine/day-stats.ts`.
 - Adding a place: the sheet `add-place.tsx`, the actions `placesForDay`, `addPlaceToDay` and `addCustomStop` in `day-actions.ts`, the free-text key `bento/src/lib/bento-man/custom-stop.ts`, the column `itinerary_items.custom_name` (migration 0036), the check `bento/src/lib/engine/fit.ts`, the search `bento/src/lib/trips/place-search.ts`. Tests: `add-place.test.ts`, `engine/__tests__/fit.test.ts`, `trips/place-search.test.ts`.
+- Swapping two days: the planner `bento/src/lib/trips/swap-days.ts`, the actions `swap-actions.ts` (`checkSwap`, `swapDays`), the sheet `swap-days.tsx`, the hold `hold-to-swap.ts` and the strip `day-strip.tsx`, the database call `swap_day_plans` (migration 0037). Tests: `trips/swap-days.test.ts`, `swap-actions.test.ts`, `hold-to-swap.test.ts`, `db/swap-days.test.ts`.
 - Map links: `bento/src/lib/maps/links.ts`.
 - Design: palette, motion and fonts in [design](../20-design/README.md).
 - Agent rules: [bento/CLAUDE.md](../../../bento/CLAUDE.md), "Day view (P7)".
