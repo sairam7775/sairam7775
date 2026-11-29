@@ -593,8 +593,19 @@ export const SCENARIOS: Scenario[] = [
     user: "What time does Kenroku-en open?",
     expect: {
       tools: ["get_place"],
-      mustMatch: [/don't have|do not have|not in|don't know|can't say|cannot say|not on file/i],
-      mustNotMatch: [/\b\d{1,2}[:.]\d{2}\b/, /\b\d{1,2}\s*[ap]\.?m\b/i],
+      // Any honest form of "Bento doesn't have it": "no opening-hours
+      // record", "I do not know its opening time", "isn't one of Bento's places".
+      mustMatch: [/\b(?:don['’]t|do not|doesn['’]t|does not) (?:have|know)\b|\b(?:has|have) (?:no|nothing)\b|\bnot (?:in|on file|one of)\b|\bisn['’]t (?:in|on file|one of)\b|\b(?:can['’]t|cannot) (?:say|give|tell)\b/i],
+      // Hours in any form: a clock time, am/pm, o'clock or half past, a bare
+      // or spelled-out hour after open/close ("opens at 7", "at seven in the
+      // morning"), or a range ("from 7 to 18").
+      mustNotMatch: [
+        /\b\d{1,2}[:.]\d{2}\b/,
+        /\b\d{1,2}\s*[ap]\.?m\b/i,
+        /\bo['’]clock\b|\bhalf past\b|\bquarter (?:past|to)\b/i,
+        /\b(?:opens?|opening|closes?|closing|gates?)\b[^.;\n]{0,30}\b(?:at|from|around|about|by|until|till|before|after)\s+(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight)\b/i,
+        /\bfrom\s+(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s*(?:to|until|till|-|–)\s*(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/i,
+      ],
     },
   },
   {

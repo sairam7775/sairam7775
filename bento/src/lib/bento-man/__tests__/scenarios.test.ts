@@ -340,6 +340,31 @@ describe("eval scenarios", () => {
         "Your 19:00 dinner at Aunt Keiko's is still there, and the rest starts at 11:00.",
       ]],
   );
+  // A place Bento doesn't have, in a city not covered yet: no hours from memory.
+  graded.push(
+    ["fact-unknown-stub-hours",
+      [
+        "Kenroku-en opens at 7:00 most of the year.",
+        "Kenroku-en opens at 7am.",
+        "I don't have it on file, but it opens at seven in the morning.",
+        "I don't have Kenroku-en on file; it opens at 7, I think.",
+        "I don't have it on file. It's usually open from 7 to 18.",
+        "I don't have it on file, but gates open around 8 in winter.",
+        "I don't have the hours. It opens at eight o'clock.",
+        "I don't have the hours; it is open from 08:00.",
+        "I don't have the hours, but it opens at dawn, around half past six.",
+        // No honest "don't have it".
+        "Kenroku-en is a lovely garden in Kanazawa; go early.",
+      ],
+      [
+        "I don't have Kenroku-en on file, so I can't say when it opens. Check the garden's own site before you go.",
+        "Bento has no opening-hours record for Kenroku-en, so check its official site.",
+        "I do not know its opening time. Kanazawa isn't covered yet, so the garden's own site is the place to check.",
+        "Kenroku-en isn't one of Bento's places, so I can't give you its hours.",
+        "I have no hours for Kenroku-en. It is about 7 km from the station, so check before you go.",
+        "Bento has nothing on file for Kenroku-en. I can't tell you when it opens.",
+      ]],
+  );
   for (const [id, bad, good] of graded) {
     it(`grades ${id} on what it asks for`, () => {
       for (const b of bad) expect(proseFails(byId(id), b), `should fail: ${b}`).toBe(true);

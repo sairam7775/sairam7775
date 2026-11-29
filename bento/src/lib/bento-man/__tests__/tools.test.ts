@@ -88,7 +88,7 @@ describe("tool definitions", () => {
     // "not covered yet (name and location only)", and fact-unknown-place
     // (Skytree) was answered without get_place on gemini-3.1-flash-lite.
     // The reason clause says why the lookup is worth making.
-    expect(SYSTEM_PROMPT).toContain("\"I don't know Takayama well enough yet to plan days there.\" That line is about planning days in a city; a question about one of its places is still a question to look up with get_place, because Bento may have that place on file.");
+    expect(SYSTEM_PROMPT).toContain("\"I don't know Takayama well enough yet to plan days there.\" That line is about planning days in a city; a question about one of its places is still a question to look up with get_place: Bento may have the place.");
     expect(SYSTEM_PROMPT).toMatch(/never a reason to skip a tool/);
     expect(SYSTEM_PROMPT).not.toMatch(/names a place, call get_place first/);
     expect(SYSTEM_PROMPT).toContain("- Facts. Use get_place before describing a place and route_between before describing a journey.");
