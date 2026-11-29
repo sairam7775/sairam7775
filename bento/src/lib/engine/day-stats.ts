@@ -28,8 +28,9 @@ const LUNCH_LATEST = 14 * 60;
 /** As the planner's own note (`FREE_TIME_NOTE_MIN`, schedule.ts). */
 const FREE_TIME_MIN = 120;
 
-/** `moveMin`: on a travel day, the move (`travelDayMoves`), which the
- *  planner took out of the day's time; the box measures against the same. */
+/** `moveMin`: the date's travel (`travelDayMoves`: a travel day's move, a
+ *  day trip's trains), which the planner took out of the day's time; the
+ *  box measures against the same. */
 /** How full a day is, 0–100, for a bar or ring. A day with no time left
  *  (a move longer than the day) reads as full once anything is in it. */
 export function fillPercent(activeMin: number, budgetMin: number): number {

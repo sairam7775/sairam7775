@@ -37,13 +37,17 @@ export function readyMadeToPlan(trip: ReadyMadeTrip, startDate: string): ReadyMa
   const reasons: Record<string, string> = copy.readyMade.trips[trip.id].reasons;
   const route = trip.route.map((c) => ({ cityId: c.cityId, nights: c.nights, reason: reasons[c.cityId] }));
 
-  const cityOn = new Map<string, string>();
-  for (const c of allocateDates(startDate, route, endDate)) for (const d of c.dates) cityOn.set(d, c.cityId);
+  // Each date's bed: the stay whose dates hold it.
+  const bedOn = new Map<string, string>();
+  for (const c of allocateDates(startDate, route, endDate)) for (const d of c.dates) bedOn.set(d, c.cityId);
+  const cityOn = new Map(bedOn);
   const dayTrips = trip.dayTrips.map((t) => ({ date: addDays(startDate, t.day - 1), cityId: t.cityId }));
   for (const t of dayTrips) cityOn.set(t.date, t.cityId);
 
   // A travel day keeps the city it was given (Himeji, on the way to
-  // Hiroshima) and starts after the move there from the last stay.
+  // Hiroshima) and starts after the move there from the last stay. Each day
+  // carries its bed, so a day trip is timed with its trains there and back
+  // and a day on the way with its ride on (`planTrip`, `travelAround`).
   const origins = travelDayOrigins(startDate, route, endDate);
   const days: TripDay[] = [];
   for (let i = 0; i < trip.days; i++) {
@@ -51,7 +55,9 @@ export function readyMadeToPlan(trip: ReadyMadeTrip, startDate: string): ReadyMa
     const cityId = cityOn.get(date);
     if (!cityId) throw new Error(`${trip.id}: day ${i + 1} has no city`);
     const movingFrom = origins.get(date);
-    days.push({ date, cityId, locked: (trip.mustSee[i] ?? []).map((placeId) => ({ placeId })), ...(movingFrom ? { movingFrom } : {}) });
+    // No bed: a one-day trip, a single zero-night city with no night.
+    const bed = bedOn.get(date);
+    days.push({ date, cityId, locked: (trip.mustSee[i] ?? []).map((placeId) => ({ placeId })), ...(movingFrom ? { movingFrom } : {}), ...(bed ? { bed } : {}) });
   }
   return { startDate, endDate, route, days, dayTrips };
 }

@@ -116,14 +116,24 @@ export interface Weights {
   travelPerHalfHour: number;
 }
 
-/** The morning of a travel day, spent moving from one stay to the next. */
+/** A date's travel around its sightseeing (`travelDayMoves`): a travel
+ *  day's move from one stay to the next, or a day trip's trains there and
+ *  back. */
 export interface TravelMove {
   /** Where the traveller slept the night before. */
   fromCityId: string;
-  /** Hub to hub; null when Bento has no train between the two. */
+  /** The day's first train, hub to hub; null when Bento has no train
+   *  between the two. */
   trainMin: number | null;
-  /** The whole move: the allowance plus the train, or a cautious guess. */
+  /** All of the date's travel: the allowance plus the trains, or a
+   *  cautious guess. It comes out of the day. */
   minutes: number;
+  /** Of `minutes`, the part before the day's sightseeing, when not all of
+   *  it (a day trip's train there, a day on the way's ride there, a day
+   *  where they slept with the move after it). Absent: all of it first. */
+  beforeMin?: number;
+  /** A day trip there and back from where they sleep: no move that date. */
+  dayTrip?: true;
 }
 
 export interface DayInput {

@@ -630,8 +630,9 @@ export type ReplanFailure =
   | { error: string; reason: "not-a-day" | "unknown-place" | "bad-op" }
   | { error: string; reason: "not-covered"; city: string };
 
-/** Each travel day's move, from the route (`travelDayMoves`), so plan_days,
- *  a re-plan and the day box agree. */
+/** Each date's travel (a travel day's move, a day trip's trains there and
+ *  back), from the route (`travelDayMoves`), so plan_days, a re-plan, the
+ *  day box and the ready-made planner agree. */
 export function movesFor(state: TripState, graph: Graph, facts: Map<string, CityFacts>) {
   const route = [...state.cities].sort((a, b) => a.sortOrder - b.sortOrder);
   return travelDayMoves(state.trip.startDate, state.trip.endDate, route, cityTrainMinutes(graph, facts));

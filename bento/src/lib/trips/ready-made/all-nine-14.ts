@@ -4,7 +4,8 @@ import type { ReadyMadeTrip } from "./types";
  *  the way. It lands in Tokyo and ends in Osaka, for a flight home from
  *  Kansai Airport (the direction note's 14-day trip). Day 12 is planned as
  *  a day in Himeji on the way from Hiroshima (the ride on to Osaka that
- *  evening, and the luggage, aren't planned). Two must-sees a day at most. */
+ *  evening comes out of the day; the luggage isn't planned). Two must-sees
+ *  a day at most. */
 export const allNine14: ReadyMadeTrip = {
   id: "all-nine-14",
   days: 14,

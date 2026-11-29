@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MemoryStore } from "../store.memory";
 import { buildTripView, dayCoverage, startLiftedLine, travelMoveLine, tripMoves, tripTravelDays } from "../trip-view";
-import { cityTrainMinutes, travelMove } from "@/lib/engine/travel-day";
+import { cityTrainMinutes, MOVE_ALLOWANCE_MIN, travelMove } from "@/lib/engine/travel-day";
 import { copy } from "@/copy";
 import { planDocument } from "@/lib/trips/plan-document";
 import type { ItemRow } from "../store";
@@ -64,7 +64,7 @@ describe("tripTravelDays", () => {
     expect(guessed).not.toMatch(/\d/);
   });
 
-  it("measures a travel day saved under a city the route no longer arrives at as a whole day", async () => {
+  it("measures a travel day saved under another stay of the route as a day on the way to the new stay", async () => {
     const store = new MemoryStore({
       trip: { startDate: "2026-11-20", endDate: "2026-11-25" }, prefs: { pace: "relaxed" },
       cities: [{ cityId: "osaka-city", nights: 1 }, { cityId: "kyoto-city", nights: 2 }, { cityId: "hiroshima-city", nights: 2 }],
@@ -72,8 +72,16 @@ describe("tripTravelDays", () => {
       // Hiroshima, another stay, before the route changed.
       days: [{ date: "2026-11-21", cityId: "hiroshima-city", items: [item({ startMin: 600, durationMin: 300 })] }],
     });
-    const moves = await tripMoves(store, await store.state());
-    expect(moves.has("2026-11-21")).toBe(false);
+    // It used to be measured as a whole day. The one travel rule
+    // (`dayTravel`) times it as the traveller would go: Osaka to Hiroshima
+    // before the day, Hiroshima to Kyoto's bed after it.
+    const state = await store.state();
+    const moves = await tripMoves(store, state);
+    const t = cityTrainMinutes(await store.graph());
+    const before = MOVE_ALLOWANCE_MIN + t("osaka-city", "hiroshima-city")!;
+    const after = t("hiroshima-city", "kyoto-city")!;
+    expect(moves.get("2026-11-21")).toEqual({ fromCityId: "osaka-city", trainMin: t("osaka-city", "hiroshima-city"), minutes: before + after, beforeMin: before });
+    expect(buildTripView(state, "2026-11-21", moves).stats?.budgetMin).toBe(Math.max(0, 360 - before - after));
     expect(moves.has("2026-11-23")).toBe(true);
   });
 
@@ -136,16 +144,20 @@ describe("tripTravelDays", () => {
     for (const date of ["2026-11-22", "2026-11-24"]) expect(days.get(date)![0].minutes).toBe(moves.get(date)?.trainMin);
   });
 
-  // Review R3 (Codex, 24 Nov 2026).
-  it("shows no train on a travel date saved for another stay, as the planner allows no move there", async () => {
+  // Review R3 (Codex, 24 Nov 2026): the card and the planner agree. Since
+  // the one travel rule (`dayTravel`) the planner times a travel date saved
+  // for another stay as a day on the way, so the card shows both rides; it
+  // used to show none, as the planner allowed no move there.
+  it("shows the rides there and on for a travel date saved for another stay, as the planner allows for them", async () => {
     const store = new MemoryStore({
       trip: { startDate: "2026-11-20", endDate: "2026-11-26" },
       cities: [{ cityId: "kyoto-city", nights: 2 }, { cityId: "himeji", nights: 0 }, { cityId: "hiroshima-city", nights: 2 }, { cityId: "osaka-city", nights: 2 }],
       days: [{ date: "2026-11-22", cityId: "osaka-city", items: [item({ startMin: 600, durationMin: 120 })] }],
     });
     const state = await store.state();
-    expect((await tripTravelDays(store, state)).has("2026-11-22")).toBe(false);
-    expect((await tripMoves(store, state)).has("2026-11-22")).toBe(false);
+    const legs = (await tripTravelDays(store, state)).get("2026-11-22")!;
+    expect(legs.map((l) => `${l.fromCityId}>${l.toCityId}`)).toEqual(["kyoto-city>osaka-city", "osaka-city>hiroshima-city"]);
+    expect(legs[0].minutes).toBe((await tripMoves(store, state)).get("2026-11-22")?.trainMin);
   });
 
   it("has no travel days with one stop", async () => {

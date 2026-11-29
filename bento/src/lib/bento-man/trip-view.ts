@@ -26,7 +26,6 @@ export async function tripTravelDays(store: Pick<TripStore, "cities" | "graph">,
   const [list, graph] = await Promise.all([store.cities(), store.graph()]);
   const facts = new Map(list.map((f) => [f.id, f]));
   const { startDate, endDate } = state.trip;
-  const stays = new Set(sorted.filter((c) => c.nights > 0).map((c) => c.cityId));
   const arriving = new Map<string, string>();
   for (const c of allocateDates(startDate, sorted, endDate)) if (c.nights > 0 && c.arriveDate) arriving.set(c.arriveDate, c.cityId);
   const savedCity = new Map(state.days.filter((d) => d.cityId).map((d) => [d.date, d.cityId!]));
@@ -34,18 +33,18 @@ export async function tripTravelDays(store: Pick<TripStore, "cities" | "graph">,
     const stay = arriving.get(date);
     if (!stay) continue;
     const day = savedCity.get(date) ?? stay;
-    // A day saved for another stay of the route (planned before the route
-    // changed) has no move in the planner, so no train either. A day kept
-    // in the city slept in has the move after it (`travelDayParts`).
-    if (day !== stay && day !== from && stays.has(day)) continue;
+    // A day in any other city, another stay of the route included, is on
+    // the way, as the planner times it (`dayTravel`). A day kept in the
+    // city slept in has the move after it (`travelDayParts`).
     const via = day !== stay && day !== from ? day : null;
     out.set(date, via ? [cityLeg(from, via, stay, graph, facts), cityLeg(via, stay, stay, graph, facts)] : [cityLeg(from, stay, stay, graph, facts)]);
   }
   return out;
 }
 
-/** Each travel day's move, worked out from the accepted route the way the
- *  planner does (`travelDayMoves`), for the day box and its travel card. */
+/** Each date's travel (a travel day's move, a day trip's trains there and
+ *  back), worked out from the accepted route the way the planner does
+ *  (`travelDayMoves`), for the day box and its travel card. */
 export async function tripMoves(store: Pick<TripStore, "cities" | "graph">, state: TripState): Promise<Map<string, TravelMove>> {
   const out = new Map<string, TravelMove>();
   const sorted = [...state.cities].sort((a, b) => a.sortOrder - b.sortOrder);
@@ -65,7 +64,7 @@ export async function tripMoves(store: Pick<TripStore, "cities" | "graph">, stat
  *  Bento's data, and the plan's warning says the guess, once. */
 export function travelMoveLine(move: TravelMove, fromName: string): string {
   if (move.trainMin == null) return copy.trip.travelDay.moveUnknown(fromName);
-  return copy.trip.travelDay.move(fromName, copy.time.duration(Math.round(move.minutes / 5) * 5));
+  return copy.trip.travelDay.move(fromName, copy.time.duration(Math.round((move.beforeMin ?? move.minutes) / 5) * 5));
 }
 
 /** After an edit lifted a travel day's start to the arrival (the address

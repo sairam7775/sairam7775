@@ -8,7 +8,10 @@ import { travelDayParts, travelDays } from "../travel-days";
 import { planTrip } from "@/lib/engine/trip";
 import { eveningFrom } from "@/lib/engine/schedule";
 import { travelFromGraph } from "@/lib/engine/travel";
-import { cityTrainMinutes } from "@/lib/engine/travel-day";
+import { cityTrainMinutes, MOVE_ALLOWANCE_MIN, travelDayMoves } from "@/lib/engine/travel-day";
+import { dayStats } from "@/lib/engine/day-stats";
+import { usualDayStart } from "@/lib/engine/schedule";
+import { DAY_BUDGET_MINUTES } from "@/lib/types";
 import { parseClock, parseWindow } from "@/lib/engine/filter";
 import { closedYearlyOn } from "@/lib/engine/closures";
 import { closedMustSees } from "../ready-made/closed";
@@ -243,7 +246,14 @@ describe("ready-made trips", () => {
               plan.days.forEach((day, i) => {
                 const at = `${start} ${pace} crowd ${crowdTolerance} day ${i + 1} (${day.date})`;
                 const must = trip.mustSee[i];
-                if (day.items.length < Math.max(2, must.length)) bad.push(`${at}: only ${day.items.length} stops`);
+                // A relaxed day with trains in it (a travel day, or a day
+                // trip there and back since the planner counts its trains,
+                // as the day box and Bento Man do) may hold only its
+                // must-sees: the trains take the time a stop of the
+                // planner's own would have had (engine.md). The relaxed
+                // Yokohama day is Chinatown's four hours and the trains.
+                const relaxedTrains = pace === "relaxed" && (input.days[i].movingFrom != null || (input.days[i].bed != null && input.days[i].cityId !== input.days[i].bed));
+                if (day.items.length < (relaxedTrains ? must.length : Math.max(2, must.length))) bad.push(`${at}: only ${day.items.length} stops`);
                 const weekday = new Date(`${day.date}T00:00:00Z`).getUTCDay();
                 for (const id of must) {
                   const item = day.items.find((x) => x.placeId === id);
@@ -295,11 +305,9 @@ describe("ready-made trips", () => {
                     bad.push(`${at}: "${w}" names ${p.name}, not in the day`);
                   }
                 // A full day has at least one stop the planner chose, and no
-                // chosen stop had to make way for a must-see. A relaxed travel
-                // day may hold only its must-sees: the move takes the time a
-                // stop of the planner's own would have had (engine.md).
-                const relaxedMove = pace === "relaxed" && input.days[i].movingFrom != null;
-                const full = (trip.days === 1 || (i > 0 && i < trip.days - 1)) && !relaxedMove;
+                // chosen stop had to make way for a must-see; a relaxed day
+                // with trains in it may hold only its must-sees (above).
+                const full = (trip.days === 1 || (i > 0 && i < trip.days - 1)) && !relaxedTrains;
                 if (full && !day.items.some((x) => !x.locked)) bad.push(`${at}: nothing chosen around the must-sees`);
                 const madeWay = new Set(must.map((id) => copy.plan.leftOut.makesPinLate(placeById.get(id)!.name)));
                 for (const r of day.considered) if (r.stage === "validate" && madeWay.has(r.detail)) bad.push(`${at}: ${r.placeId} ${r.detail}`);
@@ -347,6 +355,51 @@ describe("readyMadeToPlan", () => {
       ["osaka-city", undefined],
     ]);
   });
+
+  it("gives each day the stay it sleeps in, so a day trip is timed from it", () => {
+    const seven = readyMadeToPlan(readyMadeTrips.find((t) => t.id === "kansai-hiroshima-7")!, "2026-11-24");
+    expect(seven.days.map((d) => d.bed)).toEqual(["kyoto-city", "kyoto-city", "hiroshima-city", "hiroshima-city", "osaka-city", "osaka-city", "osaka-city"]);
+    // A one-day trip has no night anywhere.
+    expect(readyMadeToPlan(readyMadeTrips.find((t) => t.id === "nara-day")!, "2026-11-24").days[0].bed).toBeUndefined();
+  });
+
+  // One travel rule for a date (`travelDayMoves`): the ready-made planner
+  // takes a day trip's trains there and back, and a day on the way's ride
+  // on, out of the day, as the day box and Bento Man do. Before, it planned
+  // the Nara day trip as a whole day from 09:00.
+  it("plans a day trip inside a longer trip within the day its trains leave, starting after the train there", () => {
+    const input = readyMadeToPlan(trip, "2026-11-24");
+    const plan = planTrip({ days: input.days, traveller: { pace: "standard", interestTags: [], energy: 0.5, crowdTolerance: 0.6, discovery: 0.5, excludes: [], mobility: [] }, budgetByCity: {}, placesByCity, travel, trainMinutes });
+    const there = trainMinutes("kyoto-city", "nara-city")!;
+    const back = trainMinutes("nara-city", "kyoto-city")!;
+    const nara = plan.days[1];
+    expect(nara.cityId).toBe("nara-city");
+    expect(nara.budgetMin).toBe(DAY_BUDGET_MINUTES.standard - there - back);
+    expect(nara.startMin).toBeGreaterThanOrEqual(usualDayStart(0.6) + there);
+    expect(nara.activeMin).toBeLessThanOrEqual(nara.budgetMin);
+    // Himeji on the way to Hiroshima: the move there and the ride on.
+    const seven = readyMadeToPlan(readyMadeTrips.find((t) => t.id === "kansai-hiroshima-7")!, "2026-11-24");
+    const himeji = planTrip({ days: seven.days, traveller: { pace: "standard", interestTags: [], energy: 0.5, crowdTolerance: 0.6, discovery: 0.5, excludes: [], mobility: [] }, budgetByCity: {}, placesByCity, travel, trainMinutes }).days[2];
+    expect(himeji.budgetMin).toBe(DAY_BUDGET_MINUTES.standard - MOVE_ALLOWANCE_MIN - trainMinutes("kyoto-city", "himeji")! - trainMinutes("himeji", "hiroshima-city")!);
+  });
+
+  it("leaves no day of a freshly planned trip over its budget in the day box because of trains", () => {
+    const bad: string[] = [];
+    for (const t of readyMadeTrips)
+      for (const pace of PACES) {
+        const input = readyMadeToPlan(t, "2027-05-10");
+        const plan = planTrip({ days: input.days, traveller: { pace, interestTags: [], energy: 0.5, crowdTolerance: 0.6, discovery: 0.5, excludes: [], mobility: [] }, budgetByCity: {}, placesByCity, travel, trainMinutes });
+        // The box's measure, from the route, as `tripMoves` gives it.
+        const moves = travelDayMoves(input.startDate, input.endDate, input.route, trainMinutes);
+        for (const d of plan.days) {
+          const box = dayStats(d.items.map((i) => ({ startMin: i.startMin, durationMin: i.durationMin, arriveMinutes: i.arriveBy?.minutes ?? null })), pace, moves(d.date, d.cityId)?.minutes ?? 0);
+          const at = `${t.id} ${pace} ${d.date} ${d.cityId}`;
+          if (box.budgetMin !== d.budgetMin) bad.push(`${at}: box ${box.budgetMin} min, planned ${d.budgetMin}`);
+          if (box.overBy > Math.max(0, d.activeMin - d.budgetMin)) bad.push(`${at}: over by ${box.overBy}`);
+        }
+      }
+    expect(bad).toEqual([]);
+  }, 30_000);
 
   it("refuses a start that is not a real date", () => {
     expect(() => readyMadeToPlan(trip, "2026-02-30")).toThrow();

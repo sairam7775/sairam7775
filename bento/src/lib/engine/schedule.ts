@@ -194,13 +194,14 @@ export function planDay(input: DayInput): DayPlan {
   const weekday = day.getUTCDay();
 
   // 1 BUDGET
-  // A travel day starts once the traveller is in the new city, and ends
-  // when any day would: the move comes out of the day's time. A start given
-  // as a clock time (a re-plan keeping its start, "start at 10:00") is
-  // taken as it is; the move still comes out of the day.
+  // A day with travel (a move, a day trip: `travelDayMoves`) starts once
+  // the traveller is in the day's city, after the part of it that comes
+  // first (`beforeMin`), and all of it comes out of the day's time. A start
+  // given as a clock time (a re-plan keeping its start, "start at 10:00")
+  // is taken as it is; the travel still comes out of the day.
   const moveMin = input.move?.minutes ?? 0;
   const budgetMin = Math.max(0, DAY_BUDGET_MINUTES[t.pace] - moveMin);
-  const arriveMin = usualDayStart(t.crowdTolerance) + moveMin;
+  const arriveMin = usualDayStart(t.crowdTolerance) + (input.move?.beforeMin ?? moveMin);
   const dayStart = input.dayStartMin ?? arriveMin;
   // The day grows until its time is spent: relaxed holds fewer stops
   // because its visits are the full ones and its budget the shortest. On a
@@ -213,7 +214,7 @@ export function planDay(input: DayInput): DayPlan {
   const warnings: string[] = [];
   if (input.move && input.move.trainMin == null) warnings.push(copy.plan.warnings.moveUnknown(input.move.minutes));
   // A start the traveller named, before the move lets them arrive.
-  if (input.move && dayStart < arriveMin) warnings.push(copy.plan.warnings.beforeArrival(clock(dayStart), clock(toFive(arriveMin))));
+  if (input.move && dayStart < arriveMin) warnings.push((input.move.dayTrip ? copy.plan.warnings.beforeDayTripArrival : copy.plan.warnings.beforeArrival)(clock(dayStart), clock(toFive(arriveMin))));
   const byId = new Map(places.map((p) => [p.id, p]));
 
   // 2 FILTER
@@ -907,10 +908,13 @@ export function planDay(input: DayInput): DayPlan {
           // "Unavoidable" only when no start on this day is in a window:
           // the day can't start before a "before" one (a travel day, or a
           // start the traveller named, is fixed; otherwise, a re-plan's kept
-          // start included, an early start would do), and an "after" one
-          // closes too soon to visit.
-          const fixed = input.move != null || input.startNamed === true;
-          const earliest = Math.max(opens, fixed ? dayStart : Math.min(dayStart, usualDayStart(0)));
+          // start included, an early start would do: on a day trip, an
+          // earlier train there), and an "after" one closes too soon to
+          // visit. A day kept where they slept, with the move after it,
+          // starts as any day does.
+          const travelFirst = input.move?.beforeMin ?? input.move?.minutes ?? 0;
+          const fixed = (input.move != null && !input.move.dayTrip && travelFirst > 0) || input.startNamed === true;
+          const earliest = Math.max(opens, fixed ? dayStart : Math.min(dayStart, usualDayStart(0) + (input.move?.dayTrip ? travelFirst : 0)));
           const reachable = wins.some(({ before, after }) =>
             (before != null && earliest <= before) || (after != null && Math.max(after, opens) + d.durationMin <= closes));
           extra.push(reachable

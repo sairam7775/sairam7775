@@ -106,23 +106,36 @@ describe("planDay on a travel day", () => {
       { cityId: "hiroshima-city", nights: 1 },
     ], trainMinutes);
     expect(moves("2026-11-26", "kyoto-city")).toEqual(travelMove("osaka-city", trainMinutes("osaka-city", "kyoto-city")));
-    // Himeji on the way: the move is from the last stay to Himeji.
-    expect(moves("2026-11-28", "himeji")).toEqual(travelMove("kyoto-city", trainMinutes("kyoto-city", "himeji")));
+    // Himeji on the way: the move from the last stay to Himeji before the
+    // day, and (since the one travel rule, `dayTravel`) the ride on to
+    // Hiroshima after it, both out of the day. It used to leave the ride on
+    // out, so the day was planned longer than the traveller has.
+    const there = MOVE_ALLOWANCE_MIN + trainMinutes("kyoto-city", "himeji")!;
+    expect(moves("2026-11-28", "himeji")).toEqual({ fromCityId: "kyoto-city", trainMin: trainMinutes("kyoto-city", "himeji"), minutes: there + trainMinutes("himeji", "hiroshima-city")!, beforeMin: there });
     expect(moves("2026-11-25", "osaka-city")).toBeUndefined();
     expect(moves("2026-11-24", "osaka-city")).toBeUndefined();
   });
 
-  it("moves a stored day only when its city is the stay it arrives at, or a city on the way", () => {
+  it("times a stored day in another city on an arrival date as a day on the way, and a day trip from the bed on any other date", () => {
     const moves = travelDayMoves("2026-11-24", "2026-11-29", [
       { cityId: "osaka-city", nights: 2 },
       { cityId: "kyoto-city", nights: 2 },
       { cityId: "hiroshima-city", nights: 1 },
     ], trainMinutes);
-    // Another stay of the route on Kyoto's arrival date: a day saved before
-    // the route changed. Measured as a whole day.
-    expect(moves("2026-11-26", "hiroshima-city")).toBeUndefined();
-    // A day trip on the arrival date: the move is to it, from the last stay.
-    expect(moves("2026-11-26", "nara-city")).toEqual(travelMove("osaka-city", trainMinutes("osaka-city", "nara-city")));
+    // Another stay of the route on Kyoto's arrival date (a day saved before
+    // the route changed, or a swap). It used to be measured as a whole day;
+    // the one travel rule (`dayTravel`) times it as the traveller would go:
+    // from Osaka to Hiroshima, then on to Kyoto's bed after the day.
+    const toHiroshima = MOVE_ALLOWANCE_MIN + trainMinutes("osaka-city", "hiroshima-city")!;
+    expect(moves("2026-11-26", "hiroshima-city")).toEqual({ fromCityId: "osaka-city", trainMin: trainMinutes("osaka-city", "hiroshima-city"), minutes: toHiroshima + trainMinutes("hiroshima-city", "kyoto-city")!, beforeMin: toHiroshima });
+    // A day trip on the arrival date: the move is to it from the last stay,
+    // and (newly) the ride on to Kyoto after it.
+    const toNara = MOVE_ALLOWANCE_MIN + trainMinutes("osaka-city", "nara-city")!;
+    expect(moves("2026-11-26", "nara-city")).toEqual({ fromCityId: "osaka-city", trainMin: trainMinutes("osaka-city", "nara-city"), minutes: toNara + trainMinutes("nara-city", "kyoto-city")!, beforeMin: toNara });
+    // A day trip on a stay's own date: no move, but its trains there and
+    // back (it used to be measured as a whole day).
+    const naraThere = trainMinutes("osaka-city", "nara-city")!;
+    expect(moves("2026-11-25", "nara-city")).toEqual({ fromCityId: "osaka-city", trainMin: naraThere, minutes: naraThere + trainMinutes("nara-city", "osaka-city")!, beforeMin: naraThere, dayTrip: true });
   });
 
   it("warns when a named start is before the traveller can arrive", () => {
@@ -133,6 +146,25 @@ describe("planDay on a travel day", () => {
     expect(arrive).toBe(8 * 60 + 29);
     expect(at(8 * 60).warnings).toContain(copy.plan.warnings.beforeArrival("08:00", "08:30"));
     expect(at(10 * 60).warnings.filter((w) => w.includes("08:30"))).toEqual([]);
+  });
+
+  it("on a day trip, starts after the train there, takes both trains out of the day, and never speaks of checking out", () => {
+    const moves = travelDayMoves("2026-11-24", "2026-11-27", [{ cityId: "kyoto-city", nights: 3 }], trainMinutes);
+    const move = moves("2026-11-25", "nara-city")!;
+    const there = trainMinutes("kyoto-city", "nara-city")!;
+    const back = trainMinutes("nara-city", "kyoto-city")!;
+    expect(move).toEqual({ fromCityId: "kyoto-city", trainMin: there, minutes: there + back, beforeMin: there, dayTrip: true });
+    const plan = planDay({ date: "2026-11-25", cityId: "nara-city", places: placesByCity["nara-city"], traveller: owner, travel, move });
+    expect(plan.budgetMin).toBe(FULL - there - back);
+    expect(plan.startMin).toBeGreaterThanOrEqual(USUAL_START + there);
+    // A named start before the train gets there: said, in a day trip's words.
+    const early = planDay({ date: "2026-11-25", cityId: "nara-city", places: placesByCity["nara-city"], traveller: owner, travel, move, dayStartMin: 7 * 60 });
+    const arrive = Math.round((USUAL_START + there) / 5) * 5;
+    const hhmm = `${String(Math.floor(arrive / 60)).padStart(2, "0")}:${String(arrive % 60).padStart(2, "0")}`;
+    expect(early.warnings).toContain(copy.plan.warnings.beforeDayTripArrival("07:00", hhmm));
+    expect(early.warnings).not.toContain(copy.plan.warnings.beforeArrival("07:00", hhmm));
+    // A train Bento doesn't know: nothing is counted, as the swap does.
+    expect(moves("2026-11-25", "nowhere")).toBeUndefined();
   });
 
   it("keeps a pin timed before the move, and says the day reaches it late", () => {
