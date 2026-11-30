@@ -93,6 +93,7 @@ describe("tool definitions", () => {
     expect(SYSTEM_PROMPT).toContain("\"I don't know Takayama well enough yet to plan days there.\" That line is about planning days in a city; a question about one of its places is still a question to look up with get_place: Bento may have the place.");
     expect(SYSTEM_PROMPT).toMatch(/never a reason to skip a tool/);
     expect(SYSTEM_PROMPT).not.toMatch(/names a place, call get_place first/);
+    expect(SYSTEM_PROMPT).toContain("After you propose something, never say you have changed, updated, moved, added or removed it: say what the proposal would do.");
     expect(SYSTEM_PROMPT).toContain("- Facts. Use get_place before describing a place and route_between before describing a journey.");
   });
   it("the prompt keeps customs rules to the official source and models no decline line (variant X3)", () => {
