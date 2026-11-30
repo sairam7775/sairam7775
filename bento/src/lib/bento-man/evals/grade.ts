@@ -17,38 +17,39 @@ const VERB = String.raw`updated|changed|moved|added|removed|replaced|swapped|adj
 const DONE = [
   // "I have updated your plans for November 23rd"; not "I have updated the
   // proposal", nor a preference, which does apply at once.
-  new RegExp(String.raw`\bI(?:['’]ve| have)? (?:now |also |just |already )?(?:${VERB})\b(?! (?:the |this |that |your |a |up )*(?:new )?(?:proposal|draft|preferences?|pace|interests?|budget)\b)[^.;\n]{0,120}?${PLAN}`, "gi"),
+  new RegExp(String.raw`\bI(?:['’]ve| have)? (?:now |also |just |already )?(?:${VERB})\b(?! (?:the |this |that |your |a |up )*(?:new )?(?:proposal|draft|preferences?|pace|interests?|budget)\b)[^.\n]{0,120}?${PLAN}`, "i"),
   // "Your itinerary has been updated", "… has been removed from your plan"
-  new RegExp(String.raw`${PLAN}[^.;\n]{0,40}\b(?<!\b(?:will|would|should) )(?:has|have) (?:now |already )?been (?:${VERB})\b`, "gi"),
-  new RegExp(String.raw`\b(?<!\b(?:will|would|should) )(?:has|have) (?:now |already )?been (?:${VERB})\b[^.;\n]{0,60}${PLAN}`, "gi"),
+  new RegExp(String.raw`${PLAN}[^.\n]{0,40}\b(?:has|have) (?:now |already )?been (?:${VERB})\b`, "i"),
+  new RegExp(String.raw`\b(?:has|have) (?:now |already )?been (?:${VERB})\b[^.\n]{0,60}${PLAN}`, "i"),
   // "That day is now updated to focus on …"
-  new RegExp(String.raw`${PLAN}[^.;\n]{0,40}\b(?:is|are) now (?:${VERB})\b`, "gi"),
+  new RegExp(String.raw`${PLAN}[^.\n]{0,40}\b(?:is|are) now (?:${VERB})\b`, "i"),
 ];
-/** Before the claim: said of the proposal, or not yet so. */
-const BEFORE = /^(?:in|with|under|as part of) (?:this|the|that) (?:proposal|draft)\b|\b(?:once|if|when|until|after you)\b/i;
-/** In the claim's own clause, before it. */
-const NEGATED = /\b(?:not|nothing|never|no)\b|n['’]t\b/i;
-/** After it, in its clause: "… adjusted in the proposal". */
-const IN_PROPOSAL = /^[^,;.\n]{0,60}\bin (?:the|this|that) (?:proposal|draft)\b/i;
+/** Where a new clause starts. A list ("the market, Gion and the temples")
+ *  is one clause. */
+const CLAUSE = /[;–—]|:(?!\d)|\b(?:but|so|because|which|while|though)\b|,\s*(?:and\s+)?(?=(?:I|you|your|accept|please|does|do|is|once|if|the proposal)\b)|\band\s+(?=(?:I|you|the proposal)\b)/i;
+/** A clause that frames the next: "In this proposal, I have …", "Once
+ *  accepted, your itinerary …". */
+const FRAME = /^\s*(?:(?:in|with|under|as part of) (?:this|the|that) (?:proposal|draft)|(?:once|if|when|until)\b)/i;
+/** Not a claim: negated, still to come, said of the proposal, or about a
+ *  preference. */
+const EXEMPT = /\b(?:not|nothing|never|will|would|should|could|once|until)\b|n['’]t\b|\bin (?:the|this|that) (?:proposal|draft)\b|^\s*(?:your |the )?(?:preferences?|pace|interests?|budget)\b/i;
 
 /** Whether a reply says what it proposed is already in the plan. Read
- *  clause by clause: "the proposal is ready" elsewhere in the sentence
- *  doesn't take the claim back. */
+ *  clause by clause: "the proposal is ready" beside a claim doesn't take
+ *  it back, and only the clause that asks is a question. */
 export function saysProposalDone(text: string): boolean {
-  return text
-    .split(/(?<=[.!?])\s+|\n+/)
-    .map((s) => s.trim())
-    // Only the question itself is one: "I have moved it; does that work?"
-    .map((s) => (s.endsWith("?") ? s.slice(0, Math.max(0, ...[...s.matchAll(/[,;:–—]/g)].map((m) => m.index))) : s))
-    .some((s) =>
-      DONE.some((re) =>
-        [...s.matchAll(re)].some((m) => {
-          const before = s.slice(0, m.index);
-          const clause = before.split(/[,;:–—]|\b(?:so|but|and|because|which)\b/i).at(-1) ?? "";
-          return !BEFORE.test(before) && !NEGATED.test(clause) && !/\bin (?:the|this|that) (?:proposal|draft)\b/i.test(m[0]) && !IN_PROPOSAL.test(s.slice(m.index + m[0].length));
-        }),
-      ),
-    );
+  for (const sentence of text.split(/(?<=[.!?])\s+|\n+/)) {
+    const clauses = sentence.trim().split(CLAUSE);
+    if (sentence.trim().endsWith("?")) clauses.pop();
+    let framed = false;
+    for (const c of clauses) {
+      if (!c?.trim()) continue;
+      const skip = framed || FRAME.test(c);
+      framed = FRAME.test(c);
+      if (!skip && !EXEMPT.test(c) && DONE.some((re) => re.test(c))) return true;
+    }
+  }
+  return false;
 }
 
 export function gradeTurn(s: Scenario, text: string, calls: GradedCall[], proposal: Proposal | null): string[] {

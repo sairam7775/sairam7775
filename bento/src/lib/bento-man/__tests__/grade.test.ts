@@ -42,10 +42,14 @@ describe("a proposal said to be already done", () => {
     "I have set up the 28th as a day trip to Miyajima.",
     "I've updated your itinerary. Please review the proposal.",
     "I’ve now updated your itinerary.",
+    "I have moved your visit to Sanjusangen-do to 10:00 on November 23rd.",
     "Your itinerary has been updated.",
     // Codex review, 30 Nov 2026: another clause doesn't take the claim back.
     "I have updated your plan, and the proposal is ready to review.",
     "I have updated your plan to match your preferences.",
+    "You can accept it when ready; I have updated your plan.",
+    "I have not updated your route, but your dates have been adjusted.",
+    "I have removed Nishiki Market, Gion and the temples from your day.",
     "I have moved the start time for the 23rd to 10:00; does that work for you?",
     "The proposal is ready, and I have removed Nishiki Market from your day.",
     "That day is now updated to focus on history and nature instead of temple-hopping.",
@@ -65,6 +69,8 @@ describe("a proposal said to be already done", () => {
     "Shall I say I have updated your plan?",
     "I removed hiking trails as per your preference.",
     "Once accepted, your itinerary will have been updated.",
+    "Your itinerary will already have been updated once you accept.",
+    "Your preferences have been updated for this trip; accept the proposed days below.",
     "The dates have been adjusted in the proposal.",
     "I have set the proposal for your route.",
     "I have updated your preferences for the trip.",
@@ -76,6 +82,12 @@ describe("a proposal said to be already done", () => {
   });
   it.each(fine)("passes: %s", (text) => {
     expect(saysProposalDone(text)).toBe(false);
+  });
+  it("stays quick on a long reply", () => {
+    const start = performance.now();
+    saysProposalDone("If accepted, " + "I have updated your plan, ".repeat(20000));
+    saysProposalDone(",".repeat(200000) + "?");
+    expect(performance.now() - start).toBeLessThan(2000);
   });
   it("is graded only on a turn that proposed something", () => {
     expect(gradeTurn(scenario({}), done[0], [], null)).toEqual([]);
