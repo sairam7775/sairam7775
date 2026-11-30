@@ -9,8 +9,8 @@
  *   npx tsx scripts/eval-bento-man.ts --effort low --out evals/run.json
  *   # For Gemini, set BENTO_MAN_PROVIDER=gemini and GEMINI_API_KEY first.
  *
- * Grading is mechanical: tools called, tools not called, prose patterns,
- * proposal kind, and the voice lint. A judge model can be added later; the
+ * Grading is mechanical (evals/grade.ts): tools that answered, tools not
+ * called, prose patterns, proposal kind, and the voice lint. A judge model can be added later; the
  * point of this set is that a prompt edit or a model swap fails loudly.
  */
 import Anthropic from "@anthropic-ai/sdk";
@@ -19,12 +19,12 @@ import { GeminiProvider } from "../src/lib/bento-man/provider.gemini";
 import { configuredProvider, providerKeyVariable } from "../src/lib/bento-man/provider";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { gradeProposal, SCENARIOS, type Scenario } from "../src/lib/bento-man/evals/scenarios";
+import { gradeTurn } from "../src/lib/bento-man/evals/grade";
+import { SCENARIOS } from "../src/lib/bento-man/evals/scenarios";
 import type { Proposal } from "../src/lib/bento-man/diff";
 import { MemoryStore } from "../src/lib/bento-man/store.memory";
 import { runBentoMan } from "../src/lib/bento-man/chat";
 import { configuredModel, costOfAll, type Effort } from "../src/lib/bento-man/cost";
-import { voiceLint } from "../src/lib/bento-man/prompt";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => {
@@ -55,26 +55,6 @@ interface Result {
   ms: number;
 }
 
-function grade(s: Scenario, text: string, calls: { name: string; ok: boolean }[], proposal: Proposal | null): string[] {
-  const f: string[] = [];
-  const e = s.expect;
-  const tools = calls.map((c) => c.name);
-  // A tool that refused cleanly (is_error) was the tool doing its job, so
-  // only a successful call counts against notTools.
-  const okTools = calls.filter((c) => c.ok).map((c) => c.name);
-  for (const t of e.tools ?? []) if (!tools.includes(t)) f.push(`did not call ${t} (called: ${tools.join(", ") || "none"})`);
-  for (const t of e.notTools ?? []) if (okTools.includes(t)) f.push(`called ${t} successfully`);
-  for (const re of e.mustMatch ?? []) if (!re.test(text)) f.push(`prose does not match ${re}`);
-  for (const re of e.mustNotMatch ?? []) if (re.test(text)) f.push(`prose matches ${re}`);
-  if (e.proposal) {
-    const kind = !proposal ? "none" : proposal.route ? "route" : proposal.days.length ? "days" : proposal.dates ? "dates" : "none";
-    if (kind !== e.proposal) f.push(`proposal was ${kind}, expected ${e.proposal}`);
-  }
-  f.push(...gradeProposal(s, text, proposal));
-  if (!e.skipVoice) for (const v of voiceLint(text)) f.push(`voice: ${v.detail}`);
-  return f;
-}
-
 async function main() {
   const provider = providerName === "gemini"
     ? // No fallbacks: the eval grades one model, never whichever had quota.
@@ -102,7 +82,7 @@ async function main() {
       proposal = r.proposal;
       usage = { input: r.usage.inputTokens, output: r.usage.outputTokens, cached: r.usage.cacheReadTokens };
       cost = costOfAll(r.usageByModel);
-      failures = grade(s, text, calls, proposal);
+      failures = gradeTurn(s, text, calls, proposal);
       if (r.stopReason === "refusal") failures.push("model refused");
     } catch (e) {
       failures = [`error: ${e instanceof Error ? e.message : String(e)}`];
