@@ -12,6 +12,7 @@ code:
   - bento/supabase/migrations/0020_trip_sharing.sql
   - bento/supabase/migrations/0024_share_expiry.sql
   - bento/supabase/migrations/0030_renew_trip_share.sql
+  - bento/supabase/migrations/0039_shared_stop_facts.sql
 last_reviewed: 2026-11-14
 ---
 
@@ -41,14 +42,14 @@ A traveller can give the people they're travelling with a **link to their trip p
    - when the trip has never been shared, the screen above the sheet offers to share it; this part isn't printed;
    - under each stop it prints what's off about it as saved, in the day box's words (closed that day, a ticket not held, past closing or after dark, before its evening, past the day's end, a stop it can't share a day with), worked out for every day the way the day box does it for one.
 
-   The companions' sheet doesn't print those lines yet: `shared_trip()` doesn't return the facts they're worked out from (Q17). Both sheets say a stop the traveller typed in isn't checked.
+   The companions' sheet prints the lines that rest on the place itself: closed that day, closing (or dark, for a hike) during the visit, before its evening, a place it can't share a day with, a ticket not held, or a record Bento hasn't checked. They are worked out on the server from the place facts `shared_trip()` returns (0039). It leaves out lines that rest on the traveller's own limits (what they avoid, what they can't manage), because anyone with the link could read them, and the day's end. Both sheets say a stop the traveller typed in isn't checked.
 
    Companions can print or save the shared plan as a PDF too.
 
 ## Acceptance criteria
 
 - Opening a working link shows the route, each day's stops (only the facts the sheet shows) and booking names and times, without an account.
-- The shared page never shows a booking reference, note, provider or cost, and nothing about the owner except their pace.
+- The shared page never shows a booking reference, note, provider or cost, and nothing about the owner except their pace (no excludes, no mobility needs, and no line worked out from them).
 - **"For 7 days" and "For 30 days"** stop working at a fixed moment, worked out on the server from the time the link was made.
 - **"Until the trip ends"** works through the whole last day of the trip (UTC), and follows the trip's dates if they change later.
 - Bento's share actions work out every expiry from the traveller's choice, the trip's stored end date and the server's clock. A time sent by the browser is ignored. (The database itself would let a trip's owner change their own link's expiry directly; see Access below.)

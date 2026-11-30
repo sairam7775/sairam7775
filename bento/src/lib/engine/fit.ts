@@ -404,11 +404,13 @@ export function savedDayProblems(input: {
   bookedPlaceIds?: Iterable<string>;
   /** A travel day's move, in minutes. */
   moveMin?: number;
+  /** False: no day's end, for a caller that doesn't know the day's move. */
+  dayEnd?: boolean;
 }): string[][] {
   const { places, dark } = daylit(input.places, input.date);
   // The start an edit keeps (the first stored start), as day-actions does.
   const starts = input.items.map((i) => i.startMin).filter((m): m is number => m != null);
-  const dayEnd = starts.length ? dayEndFor(Math.min(...starts), input.traveller.pace, input.moveMin ?? 0) : null;
+  const dayEnd = input.dayEnd !== false && starts.length ? dayEndFor(Math.min(...starts), input.traveller.pace, input.moveMin ?? 0) : null;
   const booked = new Set(input.bookedPlaceIds ?? []);
   const placeOf = (it: { placeId: string; unchecked?: boolean }) => (it.unchecked ? undefined : places.get(it.placeId));
   return input.items.map((it, i) => {

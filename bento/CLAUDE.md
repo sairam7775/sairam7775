@@ -537,7 +537,8 @@ Explained in `../docs/bento/10-product/day-view.md` and `../docs/bento/20-design
   stop is worked out on render (`savedDayProblems`, `savedStopWarnings`),
   never stored. The download prints the same lines for every day
   (`tripStopWarnings`, the box's rule per day with its move); the shared
-  sheet can't yet (Q17: `shared_trip()` lacks the facts).
+  sheet says only what rests on the place itself
+  (`sharedStopWarnings`, 0039), never the traveller's own limits.
 - Two days' plans swap ("Swap with another day", or a held day tab
   dropped on another: `hold-to-swap.ts`, the day box's hold rules on a
   horizontal strip). The route never changes: each date keeps its bed and
@@ -719,11 +720,11 @@ Explained in `../docs/bento/10-product/trip-sharing.md`.
   booking names and times — never a reference, note, provider or cost, and
   nothing about the owner except the pace. Places and stations stay closed
   to anon otherwise. Expired and unknown tokens both return nothing. Add a
-  field there only if the sheet shows it.
+  field there only if the sheet shows it or works a shown line out from it.
 - The shared page is the download's sheet (`components/plan/plan-sheet.tsx`,
   read by `lib/trips/shared-plan.ts`), so the two never differ, except
   that the download also prints what's off about each stop and the shared
-  sheet doesn't yet (Q17). While a trip is shared, the download prints the
+  sheet prints those that rest on the place itself (0039). While a trip is shared, the download prints the
   companions' link.
 - The address is the key, so no analytics start on `/shared/…` (and the
   banner doesn't ask), `pathOnly` replaces the token in any address that

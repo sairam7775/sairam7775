@@ -6,6 +6,7 @@ import { z } from "zod";
 import { DEFAULT_PREFS, type TripState } from "@/lib/bento-man/store";
 import { rowToPlace } from "@/lib/engine/load";
 import type { PlaceInput } from "@/lib/engine/types";
+import type { TicketLike } from "@/lib/vault/match";
 import type { DocBooking } from "./plan-document";
 import { customStopKey } from "@/lib/bento-man/custom-stop";
 
@@ -59,6 +60,23 @@ export const SharedPlanSchema = z.object({
     hours_vary: z.boolean().nullable().optional(),
     crowd_note: text,
     local_tip: text,
+    // What the sheet's warnings are worked out from (0039). A function from
+    // before it sends none, which is told by `verification_status`.
+    category: text.optional(),
+    coords: text.optional(),
+    booking_req: text.optional(),
+    booking_lead_days: count.optional(),
+    closed_weekdays: z.array(z.number().int()).nullable().optional(),
+    closed_dates: z.array(z.string()).nullable().optional(),
+    closed_yearly: z.array(z.string()).nullable().optional(),
+    many_closed_weekdays: z.array(z.number().int()).nullable().optional(),
+    conflicts_with: z.array(z.string()).nullable().optional(),
+    evening_only: z.boolean().nullable().optional(),
+    best_window: z.array(z.string()).nullable().optional(),
+    verification_status: text.optional(),
+    duration_taste_min: count.optional(),
+    duration_typical_min: count.optional(),
+    duration_full_min: count.optional(),
   })),
   stations: z.array(z.object({ id: z.string(), name: z.string() })),
   bookings: z.array(z.object({
@@ -70,6 +88,7 @@ export const SharedPlanSchema = z.object({
     starts_time_known: z.boolean().nullable(),
     ends_time_known: z.boolean().nullable(),
     planned_on: text,
+    place_id: text.optional(),
   })),
 });
 
@@ -78,6 +97,10 @@ export interface SharedPlan {
   bookings: DocBooking[];
   places: Map<string, PlaceInput>;
   stations: Map<string, { name: string }>;
+  /** The places sent with the facts a warning needs (0039), and what the
+   *  bookings hold tickets for (`sharedStopWarnings`). */
+  checkable: Map<string, PlaceInput>;
+  tickets: TicketLike[];
 }
 
 const toMin = (t: string | null): number | null => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : null);
@@ -121,5 +144,8 @@ export function sharedPlanFromJson(v: unknown): SharedPlan | null {
     })),
     places: new Map(s.places.map((p) => [p.id, rowToPlace(p, "stub")])),
     stations: new Map(s.stations.map((st) => [st.id, { name: st.name }])),
+    // Each day's own coverage is put on by `sharedStopWarnings`.
+    checkable: new Map(s.places.filter((p) => p.verification_status != null).map((p) => [p.id, rowToPlace(p, "outline")])),
+    tickets: s.bookings.map((b) => ({ type: b.type, title: b.title, startsOn: b.starts_at?.slice(0, 10) ?? null, placeId: b.place_id ?? null })),
   };
 }

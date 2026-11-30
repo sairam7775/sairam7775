@@ -81,7 +81,7 @@ export function planDocument(
   places: Map<string, PlaceInput>,
   stations: Map<string, { name: string }>,
   /** What's off about each stop, by date then stop key
-   *  (`tripStopWarnings`). The shared sheet has none to give. */
+   *  (`tripStopWarnings`; `sharedStopWarnings` on the shared sheet). */
   warnings?: Map<string, Map<string, string[]>>,
 ): PlanDocument {
   const planned = new Map(state.days.map((d) => [d.date, d]));

@@ -11,8 +11,8 @@
  *
  *  The download prints every day, so it reads every planned day's places
  *  at once (`tripStopWarningPlaces`) and works each day out the same way
- *  (`tripStopWarnings`). The shared sheet can't: `shared_trip()` doesn't
- *  return the facts these rules need. */
+ *  (`tripStopWarnings`). The shared sheet says only what rests on the place
+ *  itself (`sharedStopWarnings`), from the facts `shared_trip()` sends. */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { savedDayProblems } from "@/lib/engine/fit";
 import { PLACE_COLUMNS, rowToPlace } from "@/lib/engine/load";
@@ -22,6 +22,7 @@ import { bookedPlaceIds, type TicketLike } from "@/lib/vault/match";
 import { travellerFor } from "@/lib/bento-man/tools";
 import { isCustomStop } from "@/lib/bento-man/custom-stop";
 import type { DayRow, TripState } from "@/lib/bento-man/store";
+import type { SharedPlan } from "./shared-plan";
 
 function dayOf(state: TripState, date: string | null): DayRow | undefined {
   const day = date ? state.days.find((d) => d.date === date) : undefined;
@@ -77,6 +78,8 @@ export function savedStopWarnings(input: {
   places: Map<string, PlaceInput>;
   bookings: TicketLike[];
   moveMin?: number;
+  /** False: no day's end (`savedDayProblems`). */
+  dayEnd?: boolean;
 }): Map<string, string[]> {
   const day = dayOf(input.state, input.date);
   if (!day) return new Map();
@@ -91,6 +94,7 @@ export function savedStopWarnings(input: {
     traveller: travellerFor(input.state.prefs, input.state.cities.find((c) => c.cityId === day.cityId)?.budgetBand ?? null),
     bookedPlaceIds: bookedPlaceIds(input.bookings, onDay, day.date),
     moveMin: input.moveMin,
+    dayEnd: input.dayEnd,
   });
   return new Map(items.map((it, k) => [it.placeId, problems[k]] as const).filter(([, p]) => p.length > 0));
 }
@@ -107,6 +111,24 @@ export function tripStopWarnings(input: {
   const out = new Map<string, Map<string, string[]>>();
   for (const day of input.state.days) {
     const w = savedStopWarnings({ state: input.state, date: day.date, places: input.places.get(day.date) ?? new Map(), bookings: input.bookings, moveMin: input.moves?.get(day.date)?.minutes });
+    if (w.size) out.set(day.date, w);
+  }
+  return out;
+}
+
+/** A shared plan's lines, by date then stop key: the same rules with the
+ *  place's own facts only. The shared state holds no excludes or mobility
+ *  needs, so nothing of the traveller's shows, and there is no day's end (a
+ *  travel day's move isn't known here). A place sent without its facts
+ *  (shared_trip before 0039) says nothing. */
+export function sharedStopWarnings(plan: SharedPlan): Map<string, Map<string, string[]>> {
+  const out = new Map<string, Map<string, string[]>>();
+  for (const day of plan.state.days) {
+    // A route city's coverage is sent; a day trip's isn't (Q16), and one
+    // with a plan was in a covered city.
+    const tier = plan.state.cities.find((c) => c.cityId === day.cityId)?.tier ?? "outline";
+    const places = new Map([...plan.checkable].map(([id, p]) => [id, { ...p, coverageTier: tier }]));
+    const w = savedStopWarnings({ state: plan.state, date: day.date, places, bookings: plan.tickets, dayEnd: false });
     if (w.size) out.set(day.date, w);
   }
   return out;

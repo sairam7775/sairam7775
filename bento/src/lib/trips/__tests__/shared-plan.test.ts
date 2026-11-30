@@ -3,6 +3,8 @@ import { buildTripView } from "@/lib/bento-man/trip-view";
 import { DEFAULT_PREFS } from "@/lib/bento-man/store";
 import { planDocument } from "../plan-document";
 import { sharedPlanFromJson } from "../shared-plan";
+import { sharedStopWarnings } from "../stop-warnings";
+import { copy } from "@/copy";
 
 // What shared_trip() (0020) returns for a two-night Kyoto trip.
 const json = {
@@ -135,29 +137,94 @@ describe("a free-text stop (0036) on the shared sheet and the download", () => {
   });
 });
 
-// What's off about each stop (`savedDayProblems`) needs facts shared_trip()
-// doesn't return: closed days, ticket rules and the bookings' places, a
-// place's kind, evening hours, conflicts, durations, the city's coverage,
-// the traveller's own limits and a travel day's move. Until a reviewed
-// migration returns them, the companions' sheet says only what it can
-// (a free-text stop is unchecked). Pinned so that change is made on purpose.
-describe("what's off about a stop on the shared sheet, today", () => {
-  // Monday 23 November: the museum is closed that day, and the box says so.
-  const monday = {
-    ...json,
-    trip: { ...json.trip, end_date: "2026-11-24" },
-    days: [{ id: "d1", date: "2026-11-23", city_id: "kyoto-city", items: [
-      { id: "i1", place_id: "kyt-national-museum", sort_order: 0, start_time: "10:00:00", duration_min: 60, reason: null, arrive_mode: null, arrive_minutes: null, arrive_detail: null },
-      { id: "i2", place_id: null, custom_name: "Ramen Ichiran", sort_order: 1, start_time: "12:00:00", duration_min: 60, reason: null, arrive_mode: "estimate", arrive_minutes: 45, arrive_detail: "Travel time unknown — the day allows 45 min" },
-    ] }],
-    places: [{ id: "kyt-national-museum", name: "Kyoto National Museum", nearest_station: null, station_walk_min: null, opens_at: "09:30:00", closes_at: "17:00:00", crowd_note: null, local_tip: null }],
-    stations: [], bookings: [],
+// Q17: 0039's shared_trip() gives each place's own facts, so the sheet says
+// what's off about a stop from those alone. Nothing of the traveller's (an
+// exclude, a mobility need) and no day's end (it needs a travel day's move).
+describe("what's off about a stop on the shared sheet", () => {
+  const at = (id: string, place: string, time: string, n: number) => ({ id, place_id: place, sort_order: n, start_time: time, duration_min: 60, reason: null, arrive_mode: null, arrive_minutes: null, arrive_detail: null });
+  const facts = {
+    category: "museum", coords: null, booking_req: "none", booking_lead_days: null, closed_weekdays: [], closed_dates: [], closed_yearly: [], many_closed_weekdays: [],
+    conflicts_with: [], evening_only: false, best_window: [], verification_status: "verified", duration_taste_min: 45, duration_typical_min: 60, duration_full_min: 90,
   };
+  const bare = (id: string, name: string) => ({ id, name, nearest_station: null, station_walk_min: null, opens_at: "09:30:00", closes_at: "17:00:00", crowd_note: null, local_tip: null });
+  const place = (id: string, name: string, over: object = {}) => ({ ...bare(id, name), ...facts, ...over });
+  const anytime = { opens_at: null, closes_at: null };
+  // Monday 23 November.
+  const monday = (items: object[], places: object[], bookings: object[] = []) => ({
+    ...json, trip: { ...json.trip, end_date: "2026-11-24" },
+    days: [{ id: "d1", date: "2026-11-23", city_id: "kyoto-city", items }], places, stations: [], bookings,
+  });
+  const lines = (shared: unknown) => {
+    const plan = sharedPlanFromJson(shared)!;
+    const doc = planDocument(plan.state, buildTripView(plan.state, null).dayList, plan.bookings, plan.places, plan.stations, sharedStopWarnings(plan));
+    return doc.days.flatMap((d) => d.entries).filter((e) => e.kind === "stop").map((e) => e.problems);
+  };
+  const t = copy.plan;
 
-  it("prints no worked-out lines, and still marks the free-text stop unchecked", () => {
-    const plan = sharedPlanFromJson(monday)!;
-    const doc = planDocument(plan.state, buildTripView(plan.state, null).dayList, plan.bookings, plan.places, plan.stations);
-    const stops = doc.days.flatMap((d) => d.entries).filter((e) => e.kind === "stop");
-    expect(stops.map((e) => [e.name, e.unchecked, e.problems])).toEqual([["Kyoto National Museum", false, []], ["Ramen Ichiran", true, []]]);
+  it("closed that day, closing during the visit, too early for an evening place, and places that clash", () => {
+    expect(lines(monday(
+      [at("i1", "a", "10:00:00", 0), at("i2", "b", "16:30:00", 1), at("i3", "c", "12:00:00", 2), at("i4", "d", "13:00:00", 3), at("i5", "e", "14:00:00", 4)],
+      [
+        place("a", "A", { closed_weekdays: [1] }), place("b", "B"), place("c", "C", { ...anytime, evening_only: true }),
+        place("d", "D", { conflicts_with: ["e"] }), place("e", "E"),
+      ],
+    ))).toEqual([
+      [t.leftOut.closed("Monday")],
+      [t.warnings.closesDuring("B", "17:00", "17:30")],
+      [t.fit.beforeEvening("17:00")],
+      [t.leftOut.clash("E")],
+      [t.leftOut.clash("D")],
+    ]);
+  });
+
+  it("closed on that date, or every year around it", () => {
+    const one = (over: object) => lines(monday([at("i1", "a", "10:00:00", 0)], [place("a", "A", over)]));
+    expect(one({ closed_dates: ["2026-11-23"] })).toEqual([[t.leftOut.closedDate]]);
+    expect(one({ closed_yearly: ["11-20..11-25"] })[0]).toHaveLength(1);
+    expect(one({ closed_yearly: ["12-20..12-25"] })).toEqual([[]]);
+  });
+
+  it("a ticket not held, until a booking for that place on that day holds it", () => {
+    const items = [at("i1", "a", "10:00:00", 0)];
+    const places = [place("a", "A", { booking_req: "required", booking_lead_days: 7 })];
+    const held = (over: object) => [{ id: "b", type: "activity", title: "Tickets", starts_at: "2026-11-23T10:00:00+00:00", ends_at: null, starts_time_known: true, ends_time_known: null, planned_on: null, place_id: "a", ...over }];
+    expect(lines(monday(items, places))).toEqual([[t.leftOut.needsTicket(7)]]);
+    expect(lines(monday(items, places, held({})))).toEqual([[]]);
+    expect(lines(monday(items, places, held({ starts_at: "2026-11-24T10:00:00+00:00" })))).toEqual([[t.leftOut.needsTicket(7)]]);
+  });
+
+  it("a booking for a place off the plan ('-', 0039) holds nothing, whatever its title", () => {
+    const items = [at("i1", "a", "10:00:00", 0)];
+    const places = [place("a", "Alpha Museum", { booking_req: "required", booking_lead_days: 7 })];
+    const booking = (place_id: string | null) => [{ id: "b", type: "activity", title: "Alpha Museum", starts_at: "2026-11-23T10:00:00+00:00", ends_at: null, starts_time_known: true, ends_time_known: null, planned_on: null, place_id }];
+    expect(lines(monday(items, places, booking("-")))).toEqual([[t.leftOut.needsTicket(7)]]);
+    expect(lines(monday(items, places, booking(null)))).toEqual([[]]);
+  });
+
+  it("a route city Bento no longer covers, as the owner's download says it", () => {
+    const shared = { ...monday([at("i1", "a", "10:00:00", 0)], [place("a", "A")]), cities: [{ ...json.cities[0], tier: "stub", nights: 4, depart_date: "2026-11-24" }] };
+    expect(lines(shared)).toEqual([[t.leftOut.notCovered]]);
+  });
+
+  it("a hike past its daylight, from its position", () => {
+    // A point in Kyoto as the database writes it (EWKB hex).
+    const point = Buffer.alloc(16);
+    point.writeDoubleLE(135.77, 0);
+    point.writeDoubleLE(35.0, 8);
+    const coords = "0101000020E6100000" + point.toString("hex");
+    const [[line]] = lines(monday([at("i1", "a", "16:00:00", 0)], [place("a", "Trail", { ...anytime, category: "hike", coords })]));
+    expect(line).toMatch(/daylight|dark/i);
+  });
+
+  it("never says what rests on the traveller's own limits, nor a day's end", () => {
+    const late = monday([at("i1", "a", "08:00:00", 0), at("i2", "b", "22:00:00", 1)], [place("a", "A", anytime), place("b", "B", anytime)]);
+    const plan = sharedPlanFromJson(late)!;
+    expect(plan.state.prefs).toMatchObject({ excludes: [], mobility: [] });
+    expect(lines(late)).toEqual([[], []]);
+  });
+
+  it("says nothing about a place sent without its facts (shared_trip before 0039), nor a free-text stop", () => {
+    const free = { ...at("i2", "x", "16:45:00", 1), place_id: null, custom_name: "Ramen Ichiran" };
+    expect(lines(monday([at("i1", "a", "16:30:00", 0), free], [bare("a", "A")]))).toEqual([[], []]);
   });
 });
