@@ -1103,7 +1103,10 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         };
         const said = named.explicit ? station() : null;
         if (said) return said;
-        const hits = await store.searchPlaces(key, null);
+        // The database's search reads a hyphen as written; a traveller's
+        // "Fushimi-Inari" is "Fushimi Inari" there.
+        let hits = await store.searchPlaces(key, null);
+        if (!hits.length && /[^\s-]-[^\s-]/.test(key)) hits = await store.searchPlaces(key.replace(/-/g, " "), null);
         const place = (h: (typeof hits)[number] | undefined): Placed | null =>
           h?.nearestStation ? { stationId: h.nearestStation, walkMin: h.stationWalkMin ?? 0, walkKnown: h.stationWalkMin != null, label: h.name } : null;
         const hubOf = (cityId: string): Placed | null => {
@@ -1113,10 +1116,24 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         // A city by its name or id is its hub, not the first place whose
         // name holds it ("Kyoto" was the Imperial Palace).
         const byId = hits.find((h) => h.id === key);
+        // Part of a name ("Castle") that fits places in several cities is
+        // the traveller's to settle; the place whose whole name it is wins,
+        // and in one city the best known does ("Arashiyama" is the Bamboo
+        // Grove, named in the result).
+        const oneOf = (found: typeof hits): Placed | { ask: string } | null => {
+          const whole = found.filter((h) => bareKey(h.name) === bareKey(key));
+          // "Hikawa" is the Hikawa Maru, not the letters inside Koishikawa.
+          const words = found.filter((h) => ` ${placeKey(h.name)} `.includes(` ${placeKey(key)} `));
+          const from = whole.length ? whole : words.length ? words : found;
+          if (new Set(from.map((h) => h.cityId)).size <= 1) return place(from[0]);
+          const which = from.map((h) => `${h.id} (${h.name})`).join(" or ");
+          return { ask: `"${key}" could be ${which}, so no journey was looked up. Ask the traveller which one, then call route_between with its id.` };
+        };
         const city = byId ? undefined : cities.find((c) => c.id === key || placeKey(c.name) === placeKey(key));
         return (
           (city ? hubOf(city.id) : null) ??
-          place(byId ?? hits[0]) ??
+          place(byId) ??
+          oneOf(hits) ??
           (hits.length ? null : place(await placeOtherwiseNamed(key, store))) ??
           station() ??
           hubOf(key) ??

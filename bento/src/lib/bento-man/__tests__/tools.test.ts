@@ -943,6 +943,45 @@ describe("facts", () => {
     ];
     for (const [from, to, hash] of before) expect(sha((await rb(from, to)).result), `${from} → ${to}`).toBe(hash);
   });
+  // The live search (store.supabase.ts) matches the name or the whole id,
+  // never part of an id, as MemoryStore does.
+  const live = (make: () => MemoryStore = () => new MemoryStore()) => {
+    const store = make();
+    const search = store.searchPlaces.bind(store);
+    store.searchPlaces = async (q, cityId) => (await search(q, cityId)).filter((p) => p.id === q.trim().toLowerCase() || p.name.toLowerCase().includes(q.trim().toLowerCase()));
+    return store;
+  };
+  it("route_between reads a hyphen in a name as a space, on the live search too", async () => {
+    const to = async (name: string) => parse(await runTool("route_between", { from: "kyoto", to: name }, ctxFor(live()))).to;
+    expect(await to("Fushimi-Inari")).toBe(await to("Fushimi Inari"));
+    expect(await to("Nara-Park")).toBe("Nara Park & the deer");
+    // A place's own hyphen still counts for nothing either way.
+    expect(await to("Kiyomizu-dera")).toBe("Kiyomizu-dera");
+    expect((await runTool("route_between", { from: "kyoto", to: "No-Such-Place" }, ctxFor(live()))).isError).toBe(true);
+  });
+  it("route_between asks when part of a name fits places in several cities", async () => {
+    const r = await runTool("route_between", { from: "kyoto", to: "Castle" }, ctxFor(live()));
+    expect(r.isError).toBe(true);
+    expect(r.result).toMatch(/^"Castle" could be .*Himeji Castle.*so no journey was looked up\. Ask the traveller which one, then call route_between with its id\.$/);
+    expect(r.result).toContain("hmj-castle");
+  });
+  it("route_between takes a whole word of a name over letters inside another's", async () => {
+    const store = live();
+    const maru = { ...(await store.searchPlaces("Himeji Castle", null))[0], name: "NYK Hikawa Maru", cityId: "yokohama" };
+    const garden = { ...(await store.searchPlaces("Nijo Castle", null))[0], name: "Koishikawa Korakuen", cityId: "tokyo" };
+    store.searchPlaces = async () => [garden, maru];
+    expect(parse(await runTool("route_between", { from: "kyoto", to: "Hikawa" }, ctxFor(store))).to).toBe("NYK Hikawa Maru");
+  });
+  it("route_between still takes part of a name when every place it fits is in one city", async () => {
+    expect(parse(await runTool("route_between", { from: "kyoto-city", to: "Arashiyama" }, ctxFor(live()))).to).toBe("Arashiyama Bamboo Grove");
+  });
+  it("route_between prefers the place whose whole name it is", async () => {
+    const store = live();
+    const own = (await store.searchPlaces("Nijo Castle", null))[0];
+    const other = { ...(await store.searchPlaces("Himeji Castle", null))[0], name: "Nijo Castle View", signature: 1 };
+    store.searchPlaces = async () => [other, own];
+    expect(parse(await runTool("route_between", { from: "kyoto", to: "Nijo Castle" }, ctxFor(store))).to).toBe(own.name);
+  });
   it("route_between that can't place a name says no journey was looked up and gives the working call", async () => {
     const r = await rb("kyoto", "Aunt Keiko's house");
     expect(r.isError).toBe(true);
