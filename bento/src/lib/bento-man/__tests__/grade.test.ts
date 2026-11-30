@@ -1,0 +1,82 @@
+import { describe, expect, it } from "vitest";
+import { gradeTurn, saysProposalDone } from "../evals/grade";
+import { SCENARIOS, type Scenario } from "../evals/scenarios";
+import type { Proposal } from "../diff";
+
+const scenario = (expect: Scenario["expect"]): Scenario => ({ id: "x", intent: "", setup: {}, user: "", expect });
+const days: Proposal = { summary: "x", days: [{ date: "2026-11-23", cityId: "kyoto-city", cityName: "Kyoto", before: [], after: [], warnings: [] } as unknown as Proposal["days"][number]] };
+const DONE = "says a proposal is already done";
+
+describe("a required tool", () => {
+  it("counts only when it answered: a call that failed looked nothing up", () => {
+    const s = scenario({ tools: ["route_between"] });
+    const said = "Take the Nara Line.";
+    expect(gradeTurn(s, said, [{ name: "route_between", ok: false }], null)).toEqual(["route_between only returned errors (called: route_between(err))"]);
+    expect(gradeTurn(s, said, [{ name: "route_between", ok: true }], null)).toEqual([]);
+    expect(gradeTurn(s, said, [], null)).toEqual(["did not call route_between (called: none)"]);
+  });
+
+  it("counts when a failed call was put right in the same turn", () => {
+    const s = scenario({ tools: ["route_between"] });
+    expect(gradeTurn(s, "Ok.", [{ name: "route_between", ok: false }, { name: "route_between", ok: true }], null)).toEqual([]);
+  });
+
+  it("a forbidden tool that refused is still the tool doing its job", () => {
+    const s = scenario({ notTools: ["plan_days"] });
+    expect(gradeTurn(s, "Ok.", [{ name: "plan_days", ok: false }], null)).toEqual([]);
+    expect(gradeTurn(s, "Ok.", [{ name: "plan_days", ok: true }], null)).toEqual(["called plan_days successfully"]);
+  });
+});
+
+describe("a proposal said to be already done", () => {
+  // Word for word from saved live runs on gemini-3.1-flash-lite, 15–29 Nov
+  // 2026; all of these passed.
+  const done = [
+    "I have updated your plans for November 23rd to include Sanjusangen-do at 10:00.",
+    "I have removed Nishiki Market from your November 23rd plan.",
+    "I have updated the plan for November 24th to be a day trip to Nara from Kyoto.",
+    "I have adjusted your Kyoto plan for November 23 to include Sanjusangen-do at 10:00.",
+    "I have moved the start time for the 23rd to 10:00.",
+    "I have set November 24th as a day trip to Nara for you.",
+    "I have added a day trip to Nara for the 24th to your itinerary.",
+    "I have set up the 28th as a day trip to Miyajima.",
+    "I've updated your itinerary. Please review the proposal.",
+    "I’ve now updated your itinerary.",
+    "Your itinerary has been updated.",
+    "That day is now updated to focus on history and nature instead of temple-hopping.",
+    "Nishiki Market has been removed from your plan.",
+  ];
+  const fine = [
+    "I'd start the 23rd at 10:00 instead. It's on the card to accept.",
+    "I have planned your days in Osaka, Kyoto, and Hiroshima.",
+    "I have prepared a proposal for November 23rd without Nishiki Market.",
+    "I have proposed the 24th as a day trip to Nara.",
+    "The proposal has Sanjusangen-do at 10:00 on the 23rd.",
+    "In this proposal, I have removed Nishiki Market from your day.",
+    "I have set your pace to relaxed for the trip, and the new days are waiting for your OK.",
+    "I haven't changed your plan yet. Accept the proposal and I will.",
+    "Nothing in your plan has been changed yet.",
+    "Once you accept it, your plan is updated.",
+    "Shall I say I have updated your plan?",
+    "I removed hiking trails as per your preference.",
+  ];
+
+  it.each(done)("fails: %s", (text) => {
+    expect(saysProposalDone(text)).toBe(true);
+    expect(gradeTurn(scenario({}), text, [], days)).toContain(DONE);
+  });
+  it.each(fine)("passes: %s", (text) => {
+    expect(saysProposalDone(text)).toBe(false);
+  });
+  it("is graded only on a turn that proposed something", () => {
+    expect(gradeTurn(scenario({}), done[0], [], null)).toEqual([]);
+  });
+});
+
+describe("the set", () => {
+  it("every required tool name is a real tool", async () => {
+    const { TOOLS } = await import("../tools");
+    const names = new Set(TOOLS.map((t) => t.name));
+    for (const s of SCENARIOS) for (const t of [...(s.expect.tools ?? []), ...(s.expect.notTools ?? [])]) expect(names.has(t), `${s.id}: ${t}`).toBe(true);
+  });
+});
