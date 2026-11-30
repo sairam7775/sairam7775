@@ -699,6 +699,15 @@ export const en = {
         failed: "Couldn't swap the days. Nothing changed; try again.",
       },
     },
+    // Before two days are swapped or a stop is moved, until ticked once.
+    noUndo: {
+      title: "This can't be undone",
+      body: "There's no undo for swapping days or moving stops. Bento sets the times again after each change, and moving things back may not bring back the same times. Please be sure before you go on.",
+      tick: "I understand. Don't show this again.",
+      understood: "Understood",
+      close: "Close",
+      closeHint: "Tick the box to go on. Close cancels the change and leaves your plan as it is.",
+    },
     // Why a stop was chosen, as small tags under it.
     reasons: {
       interest_match: "your interests",
@@ -1755,7 +1764,7 @@ export const en = {
 
   privacy: {
     title: "How Bento uses data",
-    updated: "Last updated 25 November 2026",
+    updated: "Last updated 30 November 2026",
     intro: "Bento is a trip planner. This page says what it keeps about you, who else handles it, and what you can do about it. In short: your plan stays yours, booking references are encrypted, and usage analytics only run if you say yes.",
     // Links shown under a section, by the section's key.
     links: {
@@ -1798,7 +1807,7 @@ export const en = {
       },
       cookies: {
         heading: "Cookies",
-        body: "Bento uses cookies to keep you signed in and to remember your choices: theme, background, the tour, the age check and your analytics answer. These are needed for the site to work.\n\nPostHog sets its own cookie and local storage only after you allow analytics. The cookies page lists each one, what it's for and how long it lasts.",
+        body: "Bento uses cookies to keep you signed in and to remember your choices: theme, background, the tour, the no-undo warning, the age check and your analytics answer. These are needed for the site to work.\n\nPostHog sets its own cookie and local storage only after you allow analytics. The cookies page lists each one, what it's for and how long it lasts.",
       },
       who: {
         heading: "Who else handles your data",
@@ -1900,7 +1909,7 @@ export const en = {
 
   cookies: {
     title: "Cookies",
-    updated: "Last updated 25 November 2026",
+    updated: "Last updated 30 November 2026",
     intro: "Cookies are small files a site keeps in your browser. Bento uses a few, to keep you signed in and to remember your choices. They stay on this device and are never used for advertising.",
     purpose: "What it's for",
     lasts: "How long",
@@ -1918,6 +1927,7 @@ export const en = {
         theme: { name: "bento_theme", purpose: "The theme you chose in Settings.", lasts: "1 year" },
         season: { name: "bento_season", purpose: "The background you chose in Settings.", lasts: "1 year" },
         tour: { name: "bento_tour", purpose: "Which parts of the tour you've seen, so it doesn't start again.", lasts: "1 year" },
+        noUndo: { name: "bento_no_undo", purpose: "Remembers that you understood there's no undo for swapping days or moving stops, so the warning isn't shown again.", lasts: "1 year" },
       },
     },
     analytics: {

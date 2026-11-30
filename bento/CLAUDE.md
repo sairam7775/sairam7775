@@ -550,6 +550,11 @@ Explained in `../docs/bento/10-product/day-view.md` and `../docs/bento/20-design
   `swapDays` re-works the swap, refuses a changed hash, and writes both
   days in ONE call (`swap_day_plans`, 0037: trip lock, `day_base` and the
   saved city checked, `StaleDayError` otherwise). Bookings never change.
+- Swaps have no undo, and say so first: the two-day Swap, a dragged stop
+  and up/down all go through `useSwapWarning` (`swap-warning.tsx`; rules
+  in `swap-warning-gate.ts`). Understood needs the box ticked, then the
+  `bento_no_undo` cookie hides it. A new way to move a stop or swap days
+  goes through it too.
 - `engine/day-stats.ts` sums what is stored for the view (active time,
   over-budget index, the lunch gap). It must not invent times.
 - Map and Directions links (`lib/maps/links.ts`) are plain Google Maps

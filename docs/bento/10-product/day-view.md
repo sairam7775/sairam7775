@@ -17,7 +17,7 @@ code:
   - bento/src/app/trips/[id]/swap-days.tsx
   - bento/src/app/trips/[id]/hold-to-swap.ts
   - bento/src/app/trips/[id]/day-strip.tsx
-last_reviewed: 2026-11-26
+last_reviewed: 2026-11-30
 ---
 
 # The day view (the box)
@@ -45,6 +45,15 @@ Each day of a trip is drawn as **a bento box**: a lacquer frame of compartments,
 - Stats for the day (active time, the over-budget point, the lunch gap, free time) are summed from what's stored; nothing is invented.
 - Map links are plain Google Maps links: the place's name (Japanese when known) and city, or a train journey's two stations. **Nothing reaches Google until the traveller opens one,** and the privacy page says so.
 - A stop has a map link only while its place is still public.
+
+## The no-undo warning
+
+Swapping two days and moving a stop have no undo (the owner's call: a warning instead). Before either change is made (**Swap** on the two-day sheet, a stop dropped by mouse or finger, or the up and down buttons) a pop-up says so: "There's no undo for swapping days or moving stops."
+
+- **Understood** works only once "I understand. Don't show this again." is ticked. Then the change is made, and the warning isn't shown again in that browser (the `bento_no_undo` cookie, 1 year), for days and stops alike.
+- **Close** cancels the change and leaves the plan as it is; it closes the two-day sheet too. Escape does the same. A tap outside the pop-up does nothing.
+- Pin, Remove (which asks on its own), Add a place and a re-plan don't show it.
+- A move held by the warning still carries the day it was made on, so a day that changed meanwhile refuses it.
 
 ## Moving a stop on a phone
 
@@ -102,6 +111,7 @@ On the day a traveller moves to their next stay, the planned day in the new city
 - The box: `bento/src/app/trips/[id]/day-box.tsx`; the edits: `day-actions.ts` (tests: `day-actions.test.ts`), the hash they check: `bento/src/lib/trips/day-seen.ts`; the checked write: `replace_day_items_checked` (migrations 0036 and 0038); re-timing: `bento/src/lib/engine/retime.ts`; day stats: `engine/day-stats.ts`.
 - Adding a place: the sheet `add-place.tsx`, the actions `placesForDay`, `addPlaceToDay` and `addCustomStop` in `day-actions.ts`, the free-text key `bento/src/lib/bento-man/custom-stop.ts`, the column `itinerary_items.custom_name` (migration 0036), the check `bento/src/lib/engine/fit.ts`, the search `bento/src/lib/trips/place-search.ts`. Tests: `add-place.test.ts`, `engine/__tests__/fit.test.ts`, `trips/place-search.test.ts`.
 - Swapping two days: the planner `bento/src/lib/trips/swap-days.ts`, the actions `swap-actions.ts` (`checkSwap`, `swapDays`), the sheet `swap-days.tsx`, the hold `hold-to-swap.ts` and the strip `day-strip.tsx`, the database call `swap_day_plans` (migration 0037). Tests: `trips/swap-days.test.ts`, `swap-actions.test.ts`, `hold-to-swap.test.ts`, `db/swap-days.test.ts`.
+- The no-undo warning: the pop-up `swap-warning.tsx`, its rules `swap-warning-gate.ts`, the cookie `no-undo.ts` and `swap-warning-actions.ts`. Tests: `swap-warning-gate.test.ts`, `swap-warning-actions.test.ts`.
 - Map links: `bento/src/lib/maps/links.ts`.
 - Design: palette, motion and fonts in [design](../20-design/README.md).
 - Agent rules: [bento/CLAUDE.md](../../../bento/CLAUDE.md), "Day view (P7)".

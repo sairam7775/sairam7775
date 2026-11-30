@@ -13,6 +13,7 @@ import { showsMainSights } from "@/lib/trips/route-card";
 import { arriveMinutesSuffix } from "@/lib/trips/arrive-line";
 import { HOLD_MS, IDLE, edgeScrollSpeed, layoutMoved, lift, nativeScroll, owns, pointerMove, press, release, stillValid, type HoldState } from "./hold-to-drag";
 import { AddPlace } from "./add-place";
+import { useSwapWarning } from "./swap-warning";
 
 const t = copy.day;
 /** The clock a hold is timed by (event handlers only). */
@@ -113,6 +114,7 @@ export function DayBox(p: DayBoxProps) {
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const warn = useSwapWarning();
   const [draggingBooking, setDraggingBooking] = useState<PlanBooking | null>(null);
   const draggedRef = useRef<PlanBooking | null>(null);
   const [dropFits, setDropFits] = useState<boolean | null>(null);
@@ -192,7 +194,14 @@ export function DayBox(p: DayBoxProps) {
     next.splice(next.indexOf(targetId), 0, dragging);
     setDragging(null);
     setOver(null);
-    saveOrder(next);
+    moveTo(next);
+  }
+
+  /** Moving a stop has no undo: said first, and saved only once understood.
+   *  The save carries the day the move was made on (`seen`), so a day that
+   *  changed while the warning was open refuses it. */
+  function moveTo(next: string[]) {
+    warn(() => saveOrder(next));
   }
 
   function saveOrder(next: string[]) {
@@ -218,6 +227,10 @@ export function DayBox(p: DayBoxProps) {
   }
   function stopEdit(action: (fd: FormData) => Promise<void>) {
     return (fd: FormData) => edit(() => action(fd));
+  }
+  /** Up and down: a move too, so warned like a drag. */
+  function moveEdit(fd: FormData) {
+    warn(() => edit(() => moveItem(fd)));
   }
 
   // Where there is a mouse; and while a stop is held, the page stays still
@@ -370,7 +383,7 @@ export function DayBox(p: DayBoxProps) {
     if (!owns(s, e.pointerId)) return;
     const { next } = release(s, e.pointerId, ids);
     cancelHold();
-    if (next && !pending) saveOrder(next);
+    if (next && !pending) moveTo(next);
   }
 
   function onHoldLost(e: PointerEvent) {
@@ -588,10 +601,10 @@ export function DayBox(p: DayBoxProps) {
                         <form action={stopEdit(togglePin)}>{hidden}<input type="hidden" name="placeId" value={it.placeId} />
                           <button className="min-h-9 rounded-full border border-ink/15 px-3 text-[0.78rem] text-ink-2 hover:border-ink/40 disabled:opacity-50" title={it.locked ? t.unpinHint : t.pinHint} disabled={editsLocked}>{it.locked ? t.unpin : t.pin}</button>
                         </form>
-                        <form action={stopEdit(moveItem)}>{hidden}<input type="hidden" name="placeId" value={it.placeId} /><input type="hidden" name="dir" value="up" />
+                        <form action={moveEdit}>{hidden}<input type="hidden" name="placeId" value={it.placeId} /><input type="hidden" name="dir" value="up" />
                           <button className="min-h-9 min-w-9 rounded-full border border-ink/15 px-2 text-[0.9rem] text-ink-2 hover:border-ink/40 disabled:opacity-30" disabled={editsLocked || i === 0} aria-label={t.moveEarlier(it.name)}>↑</button>
                         </form>
-                        <form action={stopEdit(moveItem)}>{hidden}<input type="hidden" name="placeId" value={it.placeId} /><input type="hidden" name="dir" value="down" />
+                        <form action={moveEdit}>{hidden}<input type="hidden" name="placeId" value={it.placeId} /><input type="hidden" name="dir" value="down" />
                           <button className="min-h-9 min-w-9 rounded-full border border-ink/15 px-2 text-[0.9rem] text-ink-2 hover:border-ink/40 disabled:opacity-30" disabled={editsLocked || i === items.length - 1} aria-label={t.moveLater(it.name)}>↓</button>
                         </form>
                         <form action={stopEdit(removeItem)} className="ml-auto">{hidden}<input type="hidden" name="placeId" value={it.placeId} />
