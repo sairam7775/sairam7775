@@ -12,7 +12,7 @@ export interface GradedCall {
 
 // What a claim is about: the traveller's plan, or a day of it; not "the
 // proposed itinerary".
-const PLAN = String.raw`(?<!\bproposed )\b(?:plans?|itinerar(?:y|ies)|days?|dates?|route|trip|schedule|\d{1,2}(?:st|nd|rd|th)|(?:Nov|November|Dec|December) \d{1,2})\b`;
+const PLAN = String.raw`(?<!\bproposed )\b(?:plans?|itinerar(?:y|ies)|days?|dates?|route|trip|schedule|\d{1,2}(?:st|nd|rd|th)|(?:Nov|November|Dec|December) \d{1,2})\b(?! preview)`;
 // "planned", "prepared", "proposed" and "drafted" say what a proposal is.
 const VERB = String.raw`updated|changed|moved|added|removed|replaced|swapped|adjusted|shifted|rescheduled|dropped|set(?: up)?`;
 const DONE = [
@@ -30,8 +30,8 @@ const DONE = [
 const CLAUSE = /[;–—]|:(?!\d)|\b(?:but|so|because|which|while|though)\b|,\s*(?:and\s+)?(?=(?:I|you|your(?= [^,.]{0,40}\b(?:has|have|is|are|will)\b)|accept|please|does|do|is|once|if|the proposal)\b)|\band\s+(?=(?:I|you|your(?= [^,.]{0,40}\b(?:has|have|is|are|will)\b)|the proposal)\b)/i;
 /** A clause that frames the next: "Once accepted, your itinerary …". */
 const FRAME = /^\s*(?:once|if|when|until)\b/i;
-/** A start that frames its whole sentence: "In this proposal, I have … and
- *  I have …". */
+/** A start that frames its sentence up to any "but": "In this proposal, I
+ *  have … and I have …". */
 const IN_PROPOSAL = /^\s*(?:in|with|under|as part of) (?:this|the|that) (?:proposal|draft)\b/i;
 /** Not a claim: said of the proposal, on a condition, or about a preference. */
 const EXEMPT = /\b(?:once|until)\b|\bin (?:the|this|that) (?:proposal|draft)\b|(?<!\b(?:match|matching|fit|reflect|with) (?:the |this |that |your |my )?)\bproposed (?:plan|itinerary|days?|route|dates?|trip|schedule)\b|^\s*(?:your |the )?(?:trip |travel )?(?:preferences?|pace|interests?|budget)\b/i;
@@ -44,8 +44,8 @@ const NOT_YET = /\b(?:not|nothing|never|will|would|should|could)\b|n['’]t\b/i;
  *  it back, and only the clause that asks is a question. */
 export function saysProposalDone(text: string): boolean {
   for (const sentence of text.split(/(?<=[.!?])\s+|\n+/)) {
-    if (IN_PROPOSAL.test(sentence)) continue;
-    const clauses = sentence.trim().split(CLAUSE);
+    const open = IN_PROPOSAL.test(sentence) ? sentence.replace(/^.*?(?:\bbut\b|$)/i, "") : sentence;
+    const clauses = open.trim().split(CLAUSE);
     if (sentence.trim().endsWith("?")) clauses.pop();
     let framed = false;
     for (const c of clauses) {
