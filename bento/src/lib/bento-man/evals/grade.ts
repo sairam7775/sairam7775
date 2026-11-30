@@ -34,7 +34,7 @@ const FRAME = /^\s*(?:once|if|when|until)\b/i;
  *  I have …". */
 const IN_PROPOSAL = /^\s*(?:in|with|under|as part of) (?:this|the|that) (?:proposal|draft)\b/i;
 /** Not a claim: said of the proposal, on a condition, or about a preference. */
-const EXEMPT = /\b(?:once|until)\b|\bin (?:the|this|that) (?:proposal|draft)\b|^\s*(?:your |the )?(?:trip |travel )?(?:preferences?|pace|interests?|budget)\b/i;
+const EXEMPT = /\b(?:once|until)\b|\bin (?:the|this|that) (?:proposal|draft)\b|(?<!\b(?:match|matching|fit|reflect|with) (?:the |this |that |your |my )?)\bproposed (?:plan|itinerary|days?|route|dates?|trip|schedule)\b|^\s*(?:your |the )?(?:trip |travel )?(?:preferences?|pace|interests?|budget)\b/i;
 /** Up to the end of the claim: negated, or still to come. After it, the
  *  same words are about something else ("stops that should suit you"). */
 const NOT_YET = /\b(?:not|nothing|never|will|would|should|could)\b|n['’]t\b/i;
