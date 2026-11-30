@@ -30,7 +30,7 @@ const DONE = [
 const CLAUSE = /[;–—]|:(?!\d)|\b(?:but|so|because|which|while|though)\b|,\s*(?:and\s+)?(?=(?:I|you|your(?= [^,.]{0,40}\b(?:has|have|is|are|will)\b)|accept|please|does|do|is|once|if|the proposal)\b)|\band\s+(?=(?:I|you|your(?= [^,.]{0,40}\b(?:has|have|is|are|will)\b)|the proposal)\b)/i;
 /** A clause that frames the next: "Once accepted, your itinerary …". */
 const FRAME = /^\s*(?:once|if|when|until)\b/i;
-/** A start that frames its sentence up to any "but": "In this proposal, I
+/** A start that frames its sentence up to any "but … already": "In this proposal, I
  *  have … and I have …". */
 const IN_PROPOSAL = /^\s*(?:in|with|under|as part of) (?:this|the|that) (?:proposal|draft)\b/i;
 /** Not a claim: said of the proposal, on a condition, or about a preference. */
@@ -44,7 +44,7 @@ const NOT_YET = /\b(?:not|nothing|never|will|would|should|could)\b|n['’]t\b/i;
  *  it back, and only the clause that asks is a question. */
 export function saysProposalDone(text: string): boolean {
   for (const sentence of text.split(/(?<=[.!?])\s+|\n+/)) {
-    const open = IN_PROPOSAL.test(sentence) ? sentence.replace(/^.*?(?:\bbut\b|$)/i, "") : sentence;
+    const open = IN_PROPOSAL.test(sentence) ? sentence.replace(/^.*?(?:\bbut\b(?=[^.]{0,80}\balready\b)|$)/i, "") : sentence;
     const clauses = open.trim().split(CLAUSE);
     if (sentence.trim().endsWith("?")) clauses.pop();
     let framed = false;

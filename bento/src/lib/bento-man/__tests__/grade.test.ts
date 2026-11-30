@@ -77,6 +77,7 @@ describe("a proposal said to be already done", () => {
     "I have updated your trip preferences; accept the proposed days below.",
     "In this proposal, I have removed Nishiki Market from your day and I have moved your temple visit to the 24th.",
     "I have updated the proposed itinerary to start at 10:00.",
+    "In this proposal, I have kept your morning in Gion, but I have moved Nishiki Market to the next day.",
     "I have updated the itinerary preview to match the proposed plan.",
     "I have removed Nishiki Market from the proposed plan for November 23rd.",
     "The proposed itinerary for November 23rd has been updated.",
