@@ -30,9 +30,11 @@ const CLAUSE = /[;–—]|:(?!\d)|\b(?:but|so|because|which|while|though)\b|,\s*
 /** A clause that frames the next: "In this proposal, I have …", "Once
  *  accepted, your itinerary …". */
 const FRAME = /^\s*(?:(?:in|with|under|as part of) (?:this|the|that) (?:proposal|draft)|(?:once|if|when|until)\b)/i;
-/** Not a claim: negated, still to come, said of the proposal, or about a
- *  preference. */
-const EXEMPT = /\b(?:not|nothing|never|will|would|should|could|once|until)\b|n['’]t\b|\bin (?:the|this|that) (?:proposal|draft)\b|^\s*(?:your |the )?(?:preferences?|pace|interests?|budget)\b/i;
+/** Not a claim: said of the proposal, on a condition, or about a preference. */
+const EXEMPT = /\b(?:once|until)\b|\bin (?:the|this|that) (?:proposal|draft)\b|\bproposed (?:plan|itinerary|days?|route|dates?|trip|schedule)\b|^\s*(?:your |the )?(?:trip |travel )?(?:preferences?|pace|interests?|budget)\b/i;
+/** Up to the end of the claim: negated, or still to come. After it, the
+ *  same words are about something else ("stops that should suit you"). */
+const NOT_YET = /\b(?:not|nothing|never|will|would|should|could)\b|n['’]t\b/i;
 
 /** Whether a reply says what it proposed is already in the plan. Read
  *  clause by clause: "the proposal is ready" beside a claim doesn't take
@@ -46,7 +48,11 @@ export function saysProposalDone(text: string): boolean {
       if (!c?.trim()) continue;
       const skip = framed || FRAME.test(c);
       framed = FRAME.test(c);
-      if (!skip && !EXEMPT.test(c) && DONE.some((re) => re.test(c))) return true;
+      if (skip || EXEMPT.test(c)) continue;
+      for (const re of DONE) {
+        const m = c.match(re);
+        if (m && !NOT_YET.test(c.slice(0, m.index! + m[0].length))) return true;
+      }
     }
   }
   return false;

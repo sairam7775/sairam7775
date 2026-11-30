@@ -43,6 +43,7 @@ describe("a proposal said to be already done", () => {
     "I've updated your itinerary. Please review the proposal.",
     "I’ve now updated your itinerary.",
     "I have moved your visit to Sanjusangen-do to 10:00 on November 23rd.",
+    "I have updated your plan with stops that should suit your interests.",
     "Your itinerary has been updated.",
     // Codex review, 30 Nov 2026: another clause doesn't take the claim back.
     "I have updated your plan, and the proposal is ready to review.",
@@ -69,6 +70,8 @@ describe("a proposal said to be already done", () => {
     "Shall I say I have updated your plan?",
     "I removed hiking trails as per your preference.",
     "Once accepted, your itinerary will have been updated.",
+    "I have removed Nishiki Market from the proposed itinerary; accept the card to apply it.",
+    "Your trip preferences have been updated; accept the proposed days below.",
     "Your itinerary will already have been updated once you accept.",
     "Your preferences have been updated for this trip; accept the proposed days below.",
     "The dates have been adjusted in the proposal.",
