@@ -4,6 +4,7 @@ import { createContext, useContext, useId, useRef, useState, useTransition, type
 import { useRouter } from "next/navigation";
 import { copy } from "@/copy";
 import { checkSwap, swapDays, type SwapSheet } from "./swap-actions";
+import { useSwapWarning } from "./swap-warning";
 
 const t = copy.day.swap;
 
@@ -48,6 +49,7 @@ export function SwapDays({ tripId, days, children }: { tripId: string; days: Swa
   const titleId = useId();
   const pickId = useId();
   const router = useRouter();
+  const warn = useSwapWarning();
   const [step, setStep] = useState<Step | null>(null);
   const [pending, start] = useTransition();
   const label = (date: string) => days.find((d) => d.date === date)?.label ?? date;
@@ -120,7 +122,8 @@ export function SwapDays({ tripId, days, children }: { tripId: string; days: Swa
                 <button
                   type="button"
                   disabled={step.kind === "swapping"}
-                  onClick={() => step.kind === "sheet" && swap(step)}
+                  // No undo: said first, and Close there leaves both days as they are.
+                  onClick={() => step.kind === "sheet" && warn(() => swap(step), close)}
                   className="min-h-11 rounded-full bg-accent px-5 text-[0.9rem] font-medium text-on-accent hover:bg-accent-deep disabled:opacity-60"
                 >
                   {step.kind === "swapping" ? t.swapping : t.swap}

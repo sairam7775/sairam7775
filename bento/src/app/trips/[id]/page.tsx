@@ -28,6 +28,8 @@ import { shareIsActive } from "@/lib/trips/share-expiry";
 import { TripActions } from "./trip-actions";
 import { DayStrip } from "./day-strip";
 import { SwapDays, SwapWithButton } from "./swap-days";
+import { SwapWarning } from "./swap-warning";
+import { noUndoUnderstood } from "./no-undo";
 import { TripChat } from "./trip-chat";
 import { UseSeason } from "@/components/seasonal/background";
 import { seasonOf } from "@/components/seasonal/season";
@@ -205,6 +207,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
 
       <div className="mt-6 grid lg:items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(380px,34%)]">
         <section aria-label={t.planLabel} className="min-w-0">
+          <SwapWarning understood={await noUndoUnderstood()}>
           <SwapDays tripId={id} days={swapOptions}>
           <header className="settle" style={{ animationDelay: ".05s" }}>
             <h1 className="text-[2.4rem] font-extrabold leading-none sm:text-[3rem]">{state.trip.title ?? copy.trips.untitled}</h1>
@@ -419,6 +422,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
             </div>
           )}
           </SwapDays>
+          </SwapWarning>
         </section>
 
         <TripChat>
