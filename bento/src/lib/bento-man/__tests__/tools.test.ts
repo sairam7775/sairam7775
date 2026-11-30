@@ -972,6 +972,16 @@ describe("facts", () => {
     store.searchPlaces = async () => [garden, maru];
     expect(parse(await runTool("route_between", { from: "kyoto", to: "Hikawa" }, ctxFor(store))).to).toBe("NYK Hikawa Maru");
   });
+  it("route_between asks when the search came back full, unless the whole name is there", async () => {
+    // The live search stops at 8, in no set order: other cities' may be missing.
+    const store = live();
+    const some = (await store.searchPlaces("Kiyomizu", null))[0];
+    const eight = Array.from({ length: 8 }, (_, i) => ({ ...some, id: `m-${i}`, name: `Museum ${i} of Kyoto` }));
+    store.searchPlaces = async () => eight;
+    expect((await runTool("route_between", { from: "kyoto", to: "Museum" }, ctxFor(store))).isError).toBe(true);
+    store.searchPlaces = async () => [...eight.slice(1), { ...some, name: "Museum" }];
+    expect(parse(await runTool("route_between", { from: "kyoto", to: "Museum" }, ctxFor(store))).to).toBe("Museum");
+  });
   it("route_between still takes part of a name when every place it fits is in one city", async () => {
     expect(parse(await runTool("route_between", { from: "kyoto-city", to: "Arashiyama" }, ctxFor(live()))).to).toBe("Arashiyama Bamboo Grove");
   });

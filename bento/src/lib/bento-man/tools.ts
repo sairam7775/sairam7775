@@ -1125,7 +1125,10 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
           // "Hikawa" is the Hikawa Maru, not the letters inside Koishikawa.
           const words = found.filter((h) => ` ${placeKey(h.name)} `.includes(` ${placeKey(key)} `));
           const from = whole.length ? whole : words.length ? words : found;
-          if (new Set(from.map((h) => h.cityId)).size <= 1) return place(from[0]);
+          // A full search (it stops at 8, in no set order) may have left
+          // other cities' places out: only a whole name is sure then.
+          const partial = !whole.length && found.length >= 8;
+          if (!partial && new Set(from.map((h) => h.cityId)).size <= 1) return place(from[0]);
           const which = from.map((h) => `${h.id} (${h.name})`).join(" or ");
           return { ask: `"${key}" could be ${which}, so no journey was looked up. Ask the traveller which one, then call route_between with its id.` };
         };
