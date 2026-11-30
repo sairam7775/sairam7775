@@ -43,6 +43,11 @@ describe("a proposal said to be already done", () => {
     "I've updated your itinerary. Please review the proposal.",
     "I’ve now updated your itinerary.",
     "Your itinerary has been updated.",
+    // Codex review, 30 Nov 2026: another clause doesn't take the claim back.
+    "I have updated your plan, and the proposal is ready to review.",
+    "I have updated your plan to match your preferences.",
+    "I have moved the start time for the 23rd to 10:00; does that work for you?",
+    "The proposal is ready, and I have removed Nishiki Market from your day.",
     "That day is now updated to focus on history and nature instead of temple-hopping.",
     "Nishiki Market has been removed from your plan.",
   ];
@@ -59,6 +64,10 @@ describe("a proposal said to be already done", () => {
     "Once you accept it, your plan is updated.",
     "Shall I say I have updated your plan?",
     "I removed hiking trails as per your preference.",
+    "Once accepted, your itinerary will have been updated.",
+    "The dates have been adjusted in the proposal.",
+    "I have set the proposal for your route.",
+    "I have updated your preferences for the trip.",
   ];
 
   it.each(done)("fails: %s", (text) => {
