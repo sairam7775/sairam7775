@@ -10,28 +10,31 @@ export interface GradedCall {
   ok: boolean;
 }
 
-// What a claim is about: the traveller's plan, or a day of it.
-const PLAN = String.raw`\b(?:plans?|itinerar(?:y|ies)|days?|dates?|route|trip|schedule|\d{1,2}(?:st|nd|rd|th)|(?:Nov|November|Dec|December) \d{1,2})\b`;
+// What a claim is about: the traveller's plan, or a day of it; not "the
+// proposed itinerary".
+const PLAN = String.raw`(?<!\bproposed )\b(?:plans?|itinerar(?:y|ies)|days?|dates?|route|trip|schedule|\d{1,2}(?:st|nd|rd|th)|(?:Nov|November|Dec|December) \d{1,2})\b`;
 // "planned", "prepared", "proposed" and "drafted" say what a proposal is.
 const VERB = String.raw`updated|changed|moved|added|removed|replaced|swapped|adjusted|shifted|rescheduled|dropped|set(?: up)?`;
 const DONE = [
   // "I have updated your plans for November 23rd"; not "I have updated the
   // proposal", nor a preference, which does apply at once.
-  new RegExp(String.raw`\bI(?:['’]ve| have)? (?:now |also |just |already )?(?:${VERB})\b(?! (?:the |this |that |your |a |up )*(?:new )?(?:proposal|draft|preferences?|pace|interests?|budget)\b)[^.\n]{0,120}?${PLAN}`, "i"),
+  new RegExp(String.raw`\bI(?:['’]ve| have)? (?:now |also |just |already )?(?:${VERB})\b(?! (?:the |this |that |your |a |up )*(?:new |trip |travel )?(?:proposal|draft|proposed|preferences?|pace|interests?|budget)\b)[^.\n]{0,120}?${PLAN}`, "i"),
   // "Your itinerary has been updated", "… has been removed from your plan"
   new RegExp(String.raw`${PLAN}[^.\n]{0,40}\b(?:has|have) (?:now |already )?been (?:${VERB})\b`, "i"),
   new RegExp(String.raw`\b(?:has|have) (?:now |already )?been (?:${VERB})\b[^.\n]{0,60}${PLAN}`, "i"),
   // "That day is now updated to focus on …"
   new RegExp(String.raw`${PLAN}[^.\n]{0,40}\b(?:is|are) now (?:${VERB})\b`, "i"),
 ];
-/** Where a new clause starts. A list ("the market, Gion and the temples")
- *  is one clause. */
-const CLAUSE = /[;–—]|:(?!\d)|\b(?:but|so|because|which|while|though)\b|,\s*(?:and\s+)?(?=(?:I|you|your|accept|please|does|do|is|once|if|the proposal)\b)|\band\s+(?=(?:I|you|the proposal)\b)/i;
-/** A clause that frames the next: "In this proposal, I have …", "Once
- *  accepted, your itinerary …". */
-const FRAME = /^\s*(?:(?:in|with|under|as part of) (?:this|the|that) (?:proposal|draft)|(?:once|if|when|until)\b)/i;
+/** Where a new clause starts. A list ("the market, Gion and your hotel") is
+ *  one clause. */
+const CLAUSE = /[;–—]|:(?!\d)|\b(?:but|so|because|which|while|though)\b|,\s*(?:and\s+)?(?=(?:I|you|your(?= [^,.]{0,40}\b(?:has|have|is|are|will)\b)|accept|please|does|do|is|once|if|the proposal)\b)|\band\s+(?=(?:I|you|your(?= [^,.]{0,40}\b(?:has|have|is|are|will)\b)|the proposal)\b)/i;
+/** A clause that frames the next: "Once accepted, your itinerary …". */
+const FRAME = /^\s*(?:once|if|when|until)\b/i;
+/** A start that frames its whole sentence: "In this proposal, I have … and
+ *  I have …". */
+const IN_PROPOSAL = /^\s*(?:in|with|under|as part of) (?:this|the|that) (?:proposal|draft)\b/i;
 /** Not a claim: said of the proposal, on a condition, or about a preference. */
-const EXEMPT = /\b(?:once|until)\b|\bin (?:the|this|that) (?:proposal|draft)\b|\bproposed (?:plan|itinerary|days?|route|dates?|trip|schedule)\b|^\s*(?:your |the )?(?:trip |travel )?(?:preferences?|pace|interests?|budget)\b/i;
+const EXEMPT = /\b(?:once|until)\b|\bin (?:the|this|that) (?:proposal|draft)\b|^\s*(?:your |the )?(?:trip |travel )?(?:preferences?|pace|interests?|budget)\b/i;
 /** Up to the end of the claim: negated, or still to come. After it, the
  *  same words are about something else ("stops that should suit you"). */
 const NOT_YET = /\b(?:not|nothing|never|will|would|should|could)\b|n['’]t\b/i;
@@ -41,6 +44,7 @@ const NOT_YET = /\b(?:not|nothing|never|will|would|should|could)\b|n['’]t\b/i;
  *  it back, and only the clause that asks is a question. */
 export function saysProposalDone(text: string): boolean {
   for (const sentence of text.split(/(?<=[.!?])\s+|\n+/)) {
+    if (IN_PROPOSAL.test(sentence)) continue;
     const clauses = sentence.trim().split(CLAUSE);
     if (sentence.trim().endsWith("?")) clauses.pop();
     let framed = false;
