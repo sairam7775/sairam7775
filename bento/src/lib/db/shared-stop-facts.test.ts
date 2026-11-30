@@ -25,7 +25,7 @@ describe("0039 shared stop facts", () => {
         + "'many_closed_weekdays', p.many_closed_weekdays, 'conflicts_with', p.conflicts_with, "
         + "'evening_only', p.evening_only, 'best_window', p.best_window, 'verification_status', p.verification_status, "
         + "'duration_taste_min', p.duration_taste_min, 'duration_typical_min', p.duration_typical_min, 'duration_full_min', p.duration_full_min))")
-      .replace("'planned_on', b.planned_on))", "'planned_on', b.planned_on, 'place_id', b.place_id))");
+      .replace("'planned_on', b.planned_on))", "'planned_on', b.planned_on, 'place_id', case when b.place_id is null then null when exists (select 1 from itinerary_items i join itinerary_days d on d.id = i.day_id where d.trip_id = t.id and i.place_id = b.place_id) then b.place_id else '-' end))");
     expect(expected).not.toBe(before);
     expect(squash(fn(sql))).toBe(expected);
   });

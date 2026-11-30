@@ -144,7 +144,7 @@ export function sharedPlanFromJson(v: unknown): SharedPlan | null {
     })),
     places: new Map(s.places.map((p) => [p.id, rowToPlace(p, "stub")])),
     stations: new Map(s.stations.map((st) => [st.id, { name: st.name }])),
-    // A day with a plan is in a city Bento covers; which tier isn't sent.
+    // Each day's own coverage is put on by `sharedStopWarnings`.
     checkable: new Map(s.places.filter((p) => p.verification_status != null).map((p) => [p.id, rowToPlace(p, "outline")])),
     tickets: s.bookings.map((b) => ({ type: b.type, title: b.title, startsOn: b.starts_at?.slice(0, 10) ?? null, placeId: b.place_id ?? null })),
   };

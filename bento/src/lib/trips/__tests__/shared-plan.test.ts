@@ -193,6 +193,19 @@ describe("what's off about a stop on the shared sheet", () => {
     expect(lines(monday(items, places, held({ starts_at: "2026-11-24T10:00:00+00:00" })))).toEqual([[t.leftOut.needsTicket(7)]]);
   });
 
+  it("a booking for a place off the plan ('-', 0039) holds nothing, whatever its title", () => {
+    const items = [at("i1", "a", "10:00:00", 0)];
+    const places = [place("a", "Alpha Museum", { booking_req: "required", booking_lead_days: 7 })];
+    const booking = (place_id: string | null) => [{ id: "b", type: "activity", title: "Alpha Museum", starts_at: "2026-11-23T10:00:00+00:00", ends_at: null, starts_time_known: true, ends_time_known: null, planned_on: null, place_id }];
+    expect(lines(monday(items, places, booking("-")))).toEqual([[t.leftOut.needsTicket(7)]]);
+    expect(lines(monday(items, places, booking(null)))).toEqual([[]]);
+  });
+
+  it("a route city Bento no longer covers, as the owner's download says it", () => {
+    const shared = { ...monday([at("i1", "a", "10:00:00", 0)], [place("a", "A")]), cities: [{ ...json.cities[0], tier: "stub", nights: 4, depart_date: "2026-11-24" }] };
+    expect(lines(shared)).toEqual([[t.leftOut.notCovered]]);
+  });
+
   it("a hike past its daylight, from its position", () => {
     // A point in Kyoto as the database writes it (EWKB hex).
     const point = Buffer.alloc(16);

@@ -3,7 +3,7 @@
 -- shared_trip() is 0036's plus the place facts the day box's lines are
 -- worked out from (closed days, ticket rule, conflicts, evening-only,
 -- durations, verification, a hike's position), all from places_public, for
--- the plan's own places only, and which place a booking is for (so a held
+-- the plan's own places only, and which of them a booking is for (so a held
 -- ticket isn't reported missing).
 --
 -- Never the traveller's own limits (what they avoid, what they can't
@@ -86,7 +86,13 @@ begin
     'bookings', coalesce((
       select jsonb_agg(jsonb_build_object(
         'id', b.id, 'type', b.type, 'title', b.title, 'starts_at', b.starts_at, 'ends_at', b.ends_at,
-        'starts_time_known', b.starts_time_known, 'ends_time_known', b.ends_time_known, 'planned_on', b.planned_on, 'place_id', b.place_id))
+        'starts_time_known', b.starts_time_known, 'ends_time_known', b.ends_time_known, 'planned_on', b.planned_on,
+        -- Which of the plan's places it is for. A place off the plan isn't
+        -- named ('-'): its booking still holds no other place's ticket.
+        'place_id', case
+          when b.place_id is null then null
+          when exists (select 1 from itinerary_items i join itinerary_days d on d.id = i.day_id where d.trip_id = t.id and i.place_id = b.place_id) then b.place_id
+          else '-' end))
       from bookings b
       where b.trip_id = t.id), '[]'::jsonb)
   );

@@ -720,7 +720,7 @@ Explained in `../docs/bento/10-product/trip-sharing.md`.
   booking names and times — never a reference, note, provider or cost, and
   nothing about the owner except the pace. Places and stations stay closed
   to anon otherwise. Expired and unknown tokens both return nothing. Add a
-  field there only if the sheet shows it.
+  field there only if the sheet shows it or works a shown line out from it.
 - The shared page is the download's sheet (`components/plan/plan-sheet.tsx`,
   read by `lib/trips/shared-plan.ts`), so the two never differ, except
   that the download also prints what's off about each stop and the shared
