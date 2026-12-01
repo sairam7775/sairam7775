@@ -236,3 +236,52 @@ describe("a chat turn's deadline", () => {
     expect(call.mock.calls[0][0].signal).toBeUndefined();
   });
 });
+
+describe("a model that stalled, with another to try", () => {
+  const stall = (time: ReturnType<typeof clock>) => async (): Promise<ModelResult> => {
+    time.advance(20_000);
+    throw new ProviderCallError("Gemini call timed out", "gemini-3.8-flash", undefined, undefined, true, true, true);
+  };
+
+  it("tries the next one in the same round, each attempt with a hold of its own", async () => {
+    const time = clock();
+    const t = await turn([stall(time), stall(time), async () => result({ text: "Here you go." })], { time });
+    const out = await t.run;
+    expect(out.text).toBe("Here you go.");
+    expect(t.call).toHaveBeenCalledTimes(3);
+    expect(t.spend.taken()).toBe(3);
+    // A stalled request reached the model: charged as its hold assumed.
+    expect((t.spend.settled as Settled[]).map((s) => [s.model, s.outputTokens])).toEqual([
+      ["gemini-3.8-flash", CHAT_MAX_OUTPUT_TOKENS], ["gemini-3.8-flash", CHAT_MAX_OUTPUT_TOKENS], ["claude-opus-5", 10],
+    ]);
+  });
+
+  it("keeps a later round's work, then carries on", async () => {
+    const time = clock();
+    const t = await turn([async () => uses(PLAN_MIYAJIMA), stall(time), async () => result({ text: "Miyajima it is." })], { time });
+    const out = await t.run;
+    expect(out.text).toContain("Miyajima it is.");
+    expect(t.call).toHaveBeenCalledTimes(3);
+  });
+
+  it("says the budget is used up when the next attempt can't be held, on a first call too", async () => {
+    const settle = vi.fn(async () => {});
+    const hold = vi.fn()
+      .mockResolvedValueOnce({ settle })
+      .mockRejectedValue(Object.assign(new Error("cap"), { name: "SpendCapExceeded" }));
+    const call = vi.fn<ChatProvider["call"]>(stall(clock()));
+    const out = await runBentoMan({ store: routed(), provider: { model: "gemini-3.8-flash", call }, today: "2026-09-15", message: "Hello", spend: { hold } });
+    expect(out.text).toContain("this month's Bento Man budget");
+    expect(call).toHaveBeenCalledTimes(1);
+    expect(settle).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts no attempt without the time for one", async () => {
+    const time = clock();
+    const t = await turn([stall(time), async () => result({ text: "never" })], { time, deadlineIn: 20_000 + MIN_CALL_MS - 1 });
+    const err = await t.run.catch((e: unknown) => e);
+    expect(err).toMatchObject({ timedOut: true, stalled: false });
+    expect(t.call).toHaveBeenCalledTimes(1);
+    expect(t.spend.settled).toHaveLength(1);
+  });
+});
