@@ -60,8 +60,10 @@ export interface ChatProvider {
 export class ProviderCallError extends Error {
   /** `timedOut`: the call hit its time limit, so the turn can say "took too long".
    *  `reachedModel`: false only when no request was out when it stopped (cut
-   *  off before sending, or while waiting to retry), so it costs nothing. */
-  constructor(message: string, readonly model: string, readonly usage?: Usage, readonly status?: number, readonly timedOut = false, readonly reachedModel = true) {
+   *  off before sending, or while waiting to retry), so it costs nothing.
+   *  `stalled`: it was given up on before it started answering, and another
+   *  model can be tried: the same request sent again goes to that one. */
+  constructor(message: string, readonly model: string, readonly usage?: Usage, readonly status?: number, readonly timedOut = false, readonly reachedModel = true, readonly stalled = false) {
     super(message);
     this.name = "ProviderCallError";
   }

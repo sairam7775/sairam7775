@@ -100,6 +100,9 @@ const RETRY_DELAYS_MS = [1_000, 3_000];
 // must not use all of it. Each request also stops when the turn's own
 // deadline does (`request.signal`), whichever comes first.
 const CALL_TIMEOUT_MS = 60_000;
+/** A model that hasn't sent its first chunk by now is given up on while
+ *  another can be tried, so one that hangs doesn't use up the turn. */
+export const START_TIMEOUT_MS = 20_000;
 
 /** A retry's wait, cut short by the turn's signal (it rejects with its reason). */
 function abortableWait(ms: number, signal?: AbortSignal): Promise<void> {
@@ -120,6 +123,9 @@ export class GeminiProvider implements ChatProvider {
   /** Still overloaded after its retries: tried last for the rest of this turn,
    *  so one busy model doesn't cost every tool round its full retry wait. */
   private readonly overloaded = new Set<string>();
+  /** Didn't start answering in time: tried after every other model for the
+   *  rest of this turn, and then given its whole time. */
+  private readonly stalled = new Set<string>();
   readonly model: string;
   readonly fallbacks: string[];
 
@@ -172,6 +178,9 @@ export class GeminiProvider implements ChatProvider {
     // requests (before the first, or waiting to retry after a 5xx, which
     // isn't billed), the call never reached the model.
     let out = false;
+    // Fires when the model being tried hasn't started answering in time.
+    let startTimer: ReturnType<typeof setTimeout> | undefined;
+    let stalled = false;
     try {
       const body = JSON.stringify({
         systemInstruction: { parts: [{ text: request.system }] },
@@ -187,14 +196,24 @@ export class GeminiProvider implements ChatProvider {
       let response: Response | undefined;
       let status = 429;
       const all = [this.model, ...this.fallbacks];
-      const order = [...all.filter((m) => !this.overloaded.has(m)), ...all.filter((m) => this.overloaded.has(m))];
+      const place = (m: string) => (this.stalled.has(m) ? 2 : this.overloaded.has(m) ? 1 : 0);
+      const order = [...all].sort((a, b) => place(a) - place(b));
       models: for (const candidate of order) {
         if (this.exhausted.has(candidate)) continue;
         model = candidate;
         for (let attempt = 0; ; attempt++) {
           // The turn's time ran out during a retry wait: no further request.
           request.signal?.throwIfAborted();
-          const ownLimit = AbortSignal.timeout(CALL_TIMEOUT_MS);
+          const signals = [AbortSignal.timeout(CALL_TIMEOUT_MS), ...(request.signal ? [request.signal] : [])];
+          const another = order.some((m) => m !== candidate && !this.exhausted.has(m) && !this.stalled.has(m));
+          if (another && !this.stalled.has(candidate)) {
+            const start = new AbortController();
+            startTimer = setTimeout(() => {
+              stalled = !request.signal?.aborted;
+              start.abort(new DOMException("The model didn't start answering.", "TimeoutError"));
+            }, START_TIMEOUT_MS);
+            signals.push(start.signal);
+          }
           out = true;
           response = await this.fetcher(
             `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidate)}:streamGenerateContent?alt=sse`,
@@ -202,11 +221,12 @@ export class GeminiProvider implements ChatProvider {
               method: "POST",
               headers: { "Content-Type": "application/json", "x-goog-api-key": this.apiKey },
               // Also covers reading the stream: the body aborts with the request.
-              signal: request.signal ? AbortSignal.any([ownLimit, request.signal]) : ownLimit,
+              signal: AbortSignal.any(signals),
               body,
             },
           );
           if (response.ok) break models;
+          clearTimeout(startTimer);
           // Don't include upstream bodies in errors: they may echo prompts or keys.
           await response.body?.cancel();
           out = false;
@@ -227,6 +247,7 @@ export class GeminiProvider implements ChatProvider {
       if (!response?.ok) throw new ProviderCallError(`Gemini API error (${status})`, model, undefined, status);
       if (!response.body) throw new Error("Gemini returned no stream");
       for await (const chunk of events(response.body)) {
+        clearTimeout(startTimer);
         if (chunk.modelVersion) model = chunk.modelVersion;
         // Streaming usage is cumulative, so replace it rather than summing.
         if (chunk.usageMetadata) {
@@ -261,7 +282,10 @@ export class GeminiProvider implements ChatProvider {
       if (e instanceof ProviderCallError) throw e;
       // Stream/callback errors retain any usage reported before the failure.
       const timedOut = e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
-      throw new ProviderCallError(timedOut ? "Gemini call timed out" : "Gemini stream failed", model, usage, undefined, timedOut, out);
+      if (stalled) this.stalled.add(model);
+      throw new ProviderCallError(timedOut ? "Gemini call timed out" : "Gemini stream failed", model, usage, undefined, timedOut, out, stalled);
+    } finally {
+      clearTimeout(startTimer);
     }
   }
 }
