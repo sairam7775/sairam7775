@@ -1368,7 +1368,7 @@ export const en = {
       noTrainData: (min: number, from: string, to: string) => `About ${min} min — no train data between ${from} and ${to} yet`,
       noStation: (name: string, min: number) => `${name} has no station in Bento's train data yet — legs to it are estimated at ${min} min`,
       noRoute: (from: string, to: string, min: number) => `No route between ${from} and ${to} in Bento's train data yet — estimated at ${min} min`,
-      pinnedMissing: (id: string) => `Pinned place ${id} is not in this city's list`,
+      pinnedMissing: (name: string | null) => `${name ?? "A place you pinned"} isn't among the places Bento has for this day's city, so this pinned stop is left out`,
       eveningMissed: (name: string, from: string, closes: string) => `${name} is at its best after ${from}, but it closes at ${closes}, too soon to visit then — planned by day because you pinned it`,
       // A pinned evening stop the day waits over two hours for.
       freeTime: (until: string, name: string) => `Free time until ${until}, when ${name} is at its best`,

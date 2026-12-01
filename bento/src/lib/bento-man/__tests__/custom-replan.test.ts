@@ -136,6 +136,21 @@ describe("pins and a free-text stop on one day", () => {
   const pin = (placeId: string, name: string, startMin: number | null, durationMin = 45): ItemRow => ({ ...row, placeId, name, sortOrder: 0, startMin, durationMin, locked: true });
   const onDay = (items: ItemRow[]) => trip([{ ...day, items }]);
 
+  it("a pin from another city is named, not given by its id, when the day becomes a day trip", async () => {
+    const store = onDay([pin("kyt-gion", "Gion — Hanamikoji", null)]);
+    const ctx: ToolContext = { store, today: "2026-11-01", proposal: null };
+    const r = await runTool("plan_days", { dates: [{ date: "2026-11-23", city_id: "nara-city" }] }, ctx);
+    const said = copy.plan.warnings.pinnedMissing("Gion — Hanamikoji");
+    expect(JSON.parse(r.result).days[0].warnings).toContain(said);
+    expect(ctx.proposal!.days![0].warnings).toContain(said);
+    expect(ctx.proposal!.days![0].warnings.join(" ")).not.toContain("kyt-");
+  });
+
+  it("a re-plan names a pin its city doesn't have too", async () => {
+    const { result } = await replan(onDay([pin("nra-todaiji", "Todai-ji", null)]), [{ op: "start_at", time: "10:00" }]);
+    expect(result.day.warnings).toContain(copy.plan.warnings.pinnedMissing("Todai-ji"));
+  });
+
   it("a pin during the dinner is planned after it and said to be late, never on top of it", async () => {
     const { result, proposal } = await replan(onDay([pin("kyt-gion", "Gion — Hanamikoji", 19 * 60 + 30), keiko]), [{ op: "start_at", time: "11:00" }]);
     const after = proposal!.days![0].after;

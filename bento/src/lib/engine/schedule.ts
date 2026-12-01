@@ -316,7 +316,9 @@ export function planDay(input: DayInput): DayPlan {
   // evening last.
   for (const l of input.locked ?? []) {
     const p = byId.get(l.placeId);
-    if (!p) { warnings.push(copy.plan.warnings.pinnedMissing(l.placeId)); continue; }
+    // Another city's pin (a day made a day trip), or a place no longer
+    // published. A saved stop Bento has no name for is stored by its id.
+    if (!p) { warnings.push(copy.plan.warnings.pinnedMissing(l.name && l.name !== l.placeId ? l.name : null)); continue; }
     seq.push(draftOf(p, true, l.startMin ?? null));
   }
   seq.sort((a, b) => (a.lockedStart ?? Infinity) - (b.lockedStart ?? Infinity) || Number(isEvening(a)) - Number(isEvening(b)));
