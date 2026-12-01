@@ -35,7 +35,7 @@ async function replan(store: MemoryStore, ops: unknown[]) {
 describe("replan_day keeps a free-text stop", () => {
   it("at its time and length, never removed, with the planner's stops around it", async () => {
     const { result, proposal } = await replan(trip(), [{ op: "start_at", time: "11:00" }]);
-    expect(result.day.removed).not.toContain("Dinner at Aunt Keiko's");
+    expect(result.day.would_drop).not.toContain("Dinner at Aunt Keiko's");
     const stop = result.day.stops.find((s: { name: string }) => s.name === "Dinner at Aunt Keiko's");
     expect(stop).toMatchObject({ time: "19:00–20:30", change: "kept", place_id: "custom:dinner-at-aunt-keiko-s" });
     const after = proposal!.days![0].after;
@@ -57,7 +57,7 @@ describe("replan_day keeps a free-text stop", () => {
 
   it("a start after it can't move it: it stays, and the result says it can't be reached in time", async () => {
     const { result } = await replan(trip(), [{ op: "start_at", time: "20:00" }]);
-    expect(result.day.removed).not.toContain("Dinner at Aunt Keiko's");
+    expect(result.day.would_drop).not.toContain("Dinner at Aunt Keiko's");
     expect(result.day.stops.map((s: { name: string }) => s.name)).toContain("Dinner at Aunt Keiko's");
     expect(result.day.warnings.some((w: string) => /Dinner at Aunt Keiko's/.test(w) && /19:00/.test(w))).toBe(true);
   });

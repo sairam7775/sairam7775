@@ -613,6 +613,11 @@ const mainSights = (tier: CoverageTier) =>
     ? { coverage: coverageWords(tier), coverage_note: `${copy.mainSightsDay} Tell the traveller this, in those words; never call this day complete or full.` }
     : {};
 
+/** Read last before the reply is written, so it says the form as well as
+ *  the rule. */
+const REPLAN_NOTE =
+  "Shown as a proposal; not applied yet: their saved day is still as it was. Say what the proposal would do, with the proposal as the subject: \"The proposal drops the market and keeps Kiyomizu-dera.\" Never \"I have removed\", \"has been removed\", \"I have updated\" or \"is now set\".";
+
 /** The traveller's own stops a re-plan kept (0036), as data, so the reply
  *  says they stay: a live reply said "the original stops were removed" of a
  *  day that had kept one. A day without one gets nothing extra. */
@@ -639,7 +644,9 @@ function dayNarration(d: ReturnType<typeof computeDayDiff>, tier: CoverageTier) 
       reason: it.reason,
       arrive: it.arriveDetail ?? undefined,
     })),
-    removed: d.removed.map((r) => r.name),
+    // Not "removed": live replies read it back as done ("the market has
+    // been removed from the 23rd") of a day still saved as it was.
+    would_drop: d.removed.map((r) => r.name),
     left_out: d.considered.slice(0, 6).map((c) => `${c.name}: ${c.detail}`),
     warnings: d.warnings,
     // A travel day's budget is the day less the move, so not always whole hours.
@@ -1050,7 +1057,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       const r = await replanDay(store, p.data.date, p.data.ops);
       if ("error" in r) return failNotProposed(r.error);
       ctx.proposal = mergeProposals(ctx.proposal, { summary: `${p.data.date} re-planned`, days: [r.diff] });
-      return { result: j({ proposed: true, note: "Shown as a proposal; not applied yet.", day: dayNarration(r.diff, r.tier) }) };
+      return { result: j({ proposed: true, note: REPLAN_NOTE, day: dayNarration(r.diff, r.tier) }) };
     }
 
     case "get_place": {
