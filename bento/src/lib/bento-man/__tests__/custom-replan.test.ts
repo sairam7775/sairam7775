@@ -81,7 +81,7 @@ describe("plan_days keeps a free-text stop on a day that has one", () => {
   it("unpinned, it is kept at its time", async () => {
     const ctx: ToolContext = { store: trip([{ ...day, items: [keiko] }]), today: "2026-11-01", proposal: null };
     const r = JSON.parse((await runTool("plan_days", { dates: [{ date: "2026-11-23" }] }, ctx)).result);
-    expect(r.days[0].removed).not.toContain("Dinner at Aunt Keiko's");
+    expect(r.days[0].would_drop).not.toContain("Dinner at Aunt Keiko's");
     expect(r.days[0].stops.find((s: { name: string }) => s.name === "Dinner at Aunt Keiko's")).toMatchObject({ time: "19:00–20:30" });
   });
 });
