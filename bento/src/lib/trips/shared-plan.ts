@@ -36,6 +36,9 @@ export const SharedPlanSchema = z.object({
     id: z.string(),
     date: z.string(),
     city_id: text,
+    // The day's own city (0040); a function from before it sends neither.
+    city_name: text.optional(),
+    city_tier: z.enum(["deep", "outline", "stub"]).nullable().optional(),
     items: z.array(z.object({
       id: z.string(),
       // Null for a free-text stop (0036), named by custom_name instead.
@@ -126,6 +129,7 @@ export function sharedPlanFromJson(v: unknown): SharedPlan | null {
         id: d.id,
         date: d.date,
         cityId: d.city_id,
+        city: d.city_name && d.city_tier ? { name: d.city_name, tier: d.city_tier } : null,
         items: d.items.map((i) => ({
           id: i.id,
           placeId: i.place_id ?? (i.custom_name ? customStopKey(i.custom_name) : null) ?? i.id,

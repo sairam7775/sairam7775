@@ -32,7 +32,7 @@ describe("0039 shared stop facts", () => {
 
   it("never returns the traveller's own limits, nor a booking's private parts", () => {
     const body = squash(fn(sql));
-    for (const hidden of ["excludes", "mobility", "skip_if", "dietary", "reference", "notes", "cost", "provider"]) expect(body).not.toMatch(new RegExp(`\b${hidden}\b`));
+    for (const hidden of ["excludes", "mobility", "skip_if", "dietary", "reference", "notes", "cost", "provider"]) expect(body).not.toMatch(new RegExp(String.raw`\b${hidden}\b`));
   });
 
   it("changes one function and no grants", () => {

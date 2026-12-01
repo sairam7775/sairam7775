@@ -31,8 +31,7 @@ export function trainRows(legs: Leg[]): TrainRow[] {
 /** Whether a day carries the main-sights line (`copy.mainSightsDay`): it
  *  has stops, in a city Bento knows by its main sights only. Read from the
  *  city's coverage when the day is shown, so the proposal card, the day
- *  box and the download agree and nothing extra is stored. (The shared
- *  sheet knows coverage only for route cities: Q16.) */
+ *  box and the download agree and nothing extra is stored. */
 export function showsMainSights(tier: string | null | undefined, stops: number): boolean {
   return tier === "outline" && stops > 0;
 }
