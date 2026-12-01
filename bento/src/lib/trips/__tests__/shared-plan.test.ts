@@ -74,11 +74,9 @@ describe("seasonal hours on the shared sheet", () => {
   });
 });
 
-// Q16 (open questions): shared_trip() gives coverage only for the route's
-// cities, not for a day's own city, so the companions' sheet labels a
-// main-sights day only when that city is on the route. Pinned here so the
-// fix (shared_trip returning each day's city coverage) changes it on purpose.
-describe("the main-sights line on the shared sheet, today", () => {
+// Q16: 0040's shared_trip() gives each day's own city, so a day trip off the
+// route is named, and labelled, as on the traveller's own sheet.
+describe("a day's own city on the shared sheet", () => {
   const item = (id: string) => ({ id: `i-${id}`, place_id: id, sort_order: 0, start_time: "09:00:00", duration_min: 60, reason: null, arrive_mode: null, arrive_minutes: null, arrive_detail: null });
   const shared = {
     ...json,
@@ -93,8 +91,8 @@ describe("the main-sights line on the shared sheet, today", () => {
     ],
     places: [], stations: [], bookings: [],
   };
-  const doc = () => {
-    const plan = sharedPlanFromJson(shared)!;
+  const doc = (first: object = {}, second: object = {}) => {
+    const plan = sharedPlanFromJson({ ...shared, days: [{ ...shared.days[0], ...first }, { ...shared.days[1], ...second }] })!;
     return planDocument(plan.state, buildTripView(plan.state, null).dayList, plan.bookings, plan.places, plan.stations);
   };
 
@@ -102,8 +100,19 @@ describe("the main-sights line on the shared sheet, today", () => {
     expect(doc().days.find((d) => d.date === "2026-11-22")).toMatchObject({ city: "Miyajima", mainSights: true });
   });
 
-  it("does not yet label an off-route main-sights day trip (Himeji), nor name it", () => {
-    expect(doc().days.find((d) => d.date === "2026-11-21")).toMatchObject({ city: "himeji", mainSights: false });
+  it("names and labels an off-route day trip from the day's own city", () => {
+    expect(doc({ city_name: "Himeji", city_tier: "outline" }).days.find((d) => d.date === "2026-11-21")).toMatchObject({ city: "Himeji", mainSights: true });
+    expect(doc({ city_name: "Nara", city_tier: "deep" }).days.find((d) => d.date === "2026-11-21")).toMatchObject({ city: "Nara", mainSights: false });
+  });
+
+  it("uses the day's own coverage over the route's, as the traveller's sheet does", () => {
+    expect(doc({}, { city_name: "Miyajima", city_tier: "deep" }).days.find((d) => d.date === "2026-11-22")).toMatchObject({ city: "Miyajima", mainSights: false });
+  });
+
+  it("shows the id, unlabelled, when the day's city wasn't sent (shared_trip before 0040) or isn't known", () => {
+    for (const own of [{}, { city_name: null, city_tier: null }]) {
+      expect(doc(own).days.find((d) => d.date === "2026-11-21")).toMatchObject({ city: "himeji", mainSights: false });
+    }
   });
 });
 
@@ -204,6 +213,15 @@ describe("what's off about a stop on the shared sheet", () => {
   it("a route city Bento no longer covers, as the owner's download says it", () => {
     const shared = { ...monday([at("i1", "a", "10:00:00", 0)], [place("a", "A")]), cities: [{ ...json.cities[0], tier: "stub", nights: 4, depart_date: "2026-11-24" }] };
     expect(lines(shared)).toEqual([[t.leftOut.notCovered]]);
+  });
+
+  it("a day trip's city, off the route, that Bento no longer covers", () => {
+    const base = monday([at("i1", "a", "10:00:00", 0)], [place("a", "A")]);
+    const trip = (own: object) => ({ ...base, days: [{ ...base.days[0], city_id: "himeji", ...own }] });
+    expect(lines(trip({ city_name: "Himeji", city_tier: "stub" }))).toEqual([[t.leftOut.notCovered]]);
+    expect(lines(trip({ city_name: "Himeji", city_tier: "outline" }))).toEqual([[]]);
+    // Not sent (before 0040): nothing is claimed about it.
+    expect(lines(trip({}))).toEqual([[]]);
   });
 
   it("a hike past its daylight, from its position", () => {

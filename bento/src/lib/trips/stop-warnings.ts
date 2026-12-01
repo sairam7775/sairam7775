@@ -124,9 +124,9 @@ export function tripStopWarnings(input: {
 export function sharedStopWarnings(plan: SharedPlan): Map<string, Map<string, string[]>> {
   const out = new Map<string, Map<string, string[]>>();
   for (const day of plan.state.days) {
-    // A route city's coverage is sent; a day trip's isn't (Q16), and one
-    // with a plan was in a covered city.
-    const tier = plan.state.cities.find((c) => c.cityId === day.cityId)?.tier ?? "outline";
+    // The day's own city first, as on the trip page. Neither is known for a
+    // day trip from shared_trip before 0040: it had a plan, so it was covered.
+    const tier = day.city?.tier ?? plan.state.cities.find((c) => c.cityId === day.cityId)?.tier ?? "outline";
     const places = new Map([...plan.checkable].map(([id, p]) => [id, { ...p, coverageTier: tier }]));
     const w = savedStopWarnings({ state: plan.state, date: day.date, places, bookings: plan.tickets, dayEnd: false });
     if (w.size) out.set(day.date, w);
