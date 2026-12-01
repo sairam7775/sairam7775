@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { estimateInputTokens } from "../cost";
-import { GeminiProvider } from "../provider.gemini";
+import { GeminiProvider, START_TIMEOUT_MS } from "../provider.gemini";
 import { ProviderCallError, type ModelRequest } from "../provider";
 import { TOOLS } from "../tools";
 
@@ -272,5 +272,95 @@ describe("GeminiProvider", () => {
       { role: "user" as const, content: [{ id: "c1", name: "get_place", content: "{}" }] },
     ] };
     expect(provider.inputTokens(next)).toBeGreaterThanOrEqual(estimateInputTokens(next) + 10_000);
+  });
+});
+
+describe("a model that doesn't start answering", () => {
+  afterEach(() => { vi.useRealTimers(); });
+  const modelOf = (url: unknown) => String(url).split("/models/")[1].split(":")[0];
+  const answer = () => sse([{ candidates: [{ content: { parts: [{ text: "Hi." }] }, finishReason: "STOP" }] }]);
+  const never = (signal?: AbortSignal | null) => new Promise<Response>((_resolve, reject) => {
+    signal?.addEventListener("abort", () => reject(signal.reason));
+  });
+  /** Headers at once; the first chunk after `startsAfter` ms, or never. */
+  const body = (signal: AbortSignal | null | undefined, startsAfter: number, endsAfter = startsAfter) => new Response(new ReadableStream({
+    start(controller) {
+      const send = (chunk: unknown) => controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(chunk)}\n\n`));
+      const timers = Number.isFinite(startsAfter) ? [
+        setTimeout(() => send({ candidates: [{ content: { parts: [{ text: "Slow" }] } }] }), startsAfter),
+        setTimeout(() => { send({ candidates: [{ content: { parts: [{ text: " start." }] }, finishReason: "STOP" }] }); controller.close(); }, endsAfter),
+      ] : [];
+      signal?.addEventListener("abort", () => { timers.forEach(clearTimeout); controller.error(signal.reason); });
+    },
+  }));
+  const outcome = (p: Promise<unknown>) => p.then((value) => ({ value, error: undefined }), (error) => ({ value: undefined, error }));
+  const provider = (fetcher: typeof fetch, fallbacks: string[]) => new GeminiProvider("fake-key", "gemini-3.8-flash", fetcher, vi.fn(async () => {}), fallbacks);
+
+  it.each([["no headers", never], ["headers, then nothing", async (signal?: AbortSignal | null) => body(signal, Infinity)]])("gives up on it early and says another can be tried: %s", async (_name, stall) => {
+    vi.useFakeTimers();
+    const fetcher = vi.fn<typeof fetch>(async (url, init) => modelOf(url) === "gemini-3.8-flash" ? stall(init?.signal) : answer());
+    const p = provider(fetcher, ["gemini-3.6-flash"]);
+    const first = outcome(p.call(request));
+    await vi.advanceTimersByTimeAsync(START_TIMEOUT_MS);
+    const { error } = await first;
+    expect(error).toBeInstanceOf(ProviderCallError);
+    expect(error).toMatchObject({ stalled: true, timedOut: true, reachedModel: true, model: "gemini-3.8-flash" });
+    expect((await p.call(request)).text).toBe("Hi.");
+    expect(fetcher.mock.calls.map(([url]) => modelOf(url))).toEqual(["gemini-3.8-flash", "gemini-3.6-flash"]);
+  }, 2_000);
+
+  it("leaves one that has started alone, however long the rest takes", async () => {
+    vi.useFakeTimers();
+    const fetcher = vi.fn<typeof fetch>(async (_url, init) => body(init?.signal, START_TIMEOUT_MS - 1_000, START_TIMEOUT_MS + 15_000));
+    const done = outcome(provider(fetcher, ["gemini-3.6-flash"]).call(request));
+    await vi.advanceTimersByTimeAsync(START_TIMEOUT_MS + 15_000);
+    expect((await done).value).toMatchObject({ text: "Slow start." });
+  });
+
+  it("lets the only model left take its time", async () => {
+    vi.useFakeTimers();
+    const fetcher = vi.fn<typeof fetch>(async (_url, init) => body(init?.signal, START_TIMEOUT_MS + 5_000));
+    const done = outcome(provider(fetcher, []).call(request));
+    await vi.advanceTimersByTimeAsync(START_TIMEOUT_MS + 5_000);
+    expect((await done).value).toMatchObject({ text: "Slow start." });
+  });
+
+  it("doesn't count a model out of quota as one to move to", async () => {
+    vi.useFakeTimers();
+    let slow = false;
+    const fetcher = vi.fn<typeof fetch>(async (url, init) => modelOf(url) === "gemini-3.8-flash"
+      ? new Response("{}", { status: 429 })
+      : slow ? body(init?.signal, START_TIMEOUT_MS + 5_000) : answer());
+    const p = provider(fetcher, ["gemini-3.6-flash"]);
+    await p.call(request);
+    slow = true;
+    const done = outcome(p.call(request));
+    await vi.advanceTimersByTimeAsync(START_TIMEOUT_MS + 5_000);
+    expect((await done).value).toMatchObject({ text: "Slow start." });
+  });
+
+  it("stalls on each model at most once in a turn, one that was overloaded included", async () => {
+    vi.useFakeTimers();
+    // 3.8 is overloaded at first, then hangs; 3.6 and Flash-Lite hang. The
+    // last model left isn't a stall: its own limit cuts it off, or the turn's.
+    let sent = 0;
+    const fetcher = vi.fn<typeof fetch>(async (url, init) => modelOf(url) === "gemini-3.8-flash" && sent++ < 3 ? new Response("{}", { status: 503 }) : never(init?.signal));
+    const p = provider(fetcher, ["gemini-3.6-flash", "gemini-3.1-flash-lite"]);
+    const stalled: [string, boolean][] = [];
+    for (let i = 0; i < 3; i++) {
+      const turn = new AbortController();
+      const c = outcome(p.call({ ...request, signal: turn.signal }));
+      await vi.advanceTimersByTimeAsync(START_TIMEOUT_MS + 1_000);
+      turn.abort(new DOMException("The operation timed out.", "TimeoutError"));
+      const { error } = await c;
+      stalled.push([error.model, error.stalled]);
+    }
+    expect(stalled).toEqual([["gemini-3.6-flash", true], ["gemini-3.1-flash-lite", true], ["gemini-3.8-flash", false]]);
+  });
+
+  it("is not a stall when the turn's own time ran out", async () => {
+    const fetcher = vi.fn<typeof fetch>((_url, init) => never(init?.signal));
+    const error = await provider(fetcher, ["gemini-3.6-flash"]).call({ ...request, signal: AbortSignal.timeout(20) }).catch((e) => e);
+    expect(error).toMatchObject({ timedOut: true, stalled: false });
   });
 });

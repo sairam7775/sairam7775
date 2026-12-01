@@ -146,6 +146,8 @@ export async function runBentoMan(opts: RunOptions): Promise<RunResult> {
   /** The last tool round ran with no model call left to close the turn:
    *  out of rounds, or out of time. */
   let ranOut = false;
+  /** A stalled call was sent again to another model this turn. */
+  let retried = false;
 
   // A turn that dies after a model call still cost money. The partial
   // usage rides on the error so the caller can record it (E2).
@@ -187,8 +189,9 @@ export async function runBentoMan(opts: RunOptions): Promise<RunResult> {
         hold = await opts.spend.hold(inputEstimate);
       } catch (e) {
         // Out of budget before the first call is the caller's to report;
-        // out of budget between tool rounds just ends the turn here.
-        if (i === 0 || !isSpendCap(e)) throw fail(e);
+        // out of budget between tool rounds, or between a stalled model
+        // and the next one, just ends the turn here.
+        if ((i === 0 && !retried) || !isSpendCap(e)) throw fail(e);
         texts.push("I've reached this month's Bento Man budget, so I'll stop here. Planning still works without me.");
         break;
       }
@@ -224,6 +227,13 @@ export async function runBentoMan(opts: RunOptions): Promise<RunResult> {
         }, hold);
       } else if (e instanceof ProviderCallError && e.usage) await account(e.model, e.usage, hold);
       else await hold?.settle(null);
+      // It never started answering and the provider has another model to
+      // try: the same round again, if there is time, with a hold of its own.
+      if (e instanceof ProviderCallError && e.stalled) {
+        retried = true;
+        i--;
+        continue;
+      }
       // A later call that ran out of time ends the turn as one out of tool
       // rounds, so what earlier rounds proposed is saved, not lost to an
       // error. Its streamed text is dropped (replaced on screen below).
