@@ -684,7 +684,8 @@ async function elsewhere(store: TripStore, cities: CityFacts[], placeId: string,
  *  `error` is written for Bento Man (ids, the call to make instead) and is
  *  never shown to the traveller. */
 export type ReplanFailure =
-  | { error: string; reason: "not-a-day" | "unknown-place" | "bad-op" }
+  | { error: string; reason: "not-a-day" | "bad-op" }
+  | { error: string; reason: "unknown-place"; placeId: string }
   | { error: string; reason: "not-covered"; city: string };
 
 /** Each date's travel (a travel day's move, a day trip's trains there and
@@ -735,7 +736,7 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[])
   for (const op of ops) {
     if (["pin", "unpin", "remove", "add"].includes(op.op)) {
       if (!op.place_id) return { error: `${op.op} needs place_id`, reason: "bad-op" };
-      if (!byId.has(op.place_id)) return { error: await elsewhere(store, cities, op.place_id, date, f), reason: "unknown-place" };
+      if (!byId.has(op.place_id)) return { error: await elsewhere(store, cities, op.place_id, date, f), reason: "unknown-place", placeId: op.place_id };
     }
     switch (op.op) {
       case "pin":

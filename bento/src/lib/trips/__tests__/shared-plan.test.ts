@@ -55,6 +55,11 @@ describe("sharedPlanFromJson", () => {
     expect(doc.days[1].entries[0]).toMatchObject({ station: "Kiyomizu-Gojo", stationWalkMin: 15, clashesWith: ["Tea ceremony"] });
   });
 
+  it("names a place it wasn't sent in words, never by its id", () => {
+    const plan = sharedPlanFromJson({ ...json, places: json.places.filter((p) => p.id !== "kyt-kodaiji") })!;
+    expect(plan.state.days[0].items.map((i) => i.name)).toEqual([copy.plan.day.savedStop, "Kiyomizu-dera"]);
+  });
+
   it("refuses anything that isn't the expected shape, rather than showing part of it", () => {
     expect(sharedPlanFromJson(null)).toBeNull();
     expect(sharedPlanFromJson({ ...json, days: "none" })).toBeNull();
