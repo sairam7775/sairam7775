@@ -4,6 +4,7 @@ import { stations, edges } from "@/lib/transit/seed/kansai-sanyo";
 import { planDay } from "../schedule";
 import { planTrip } from "../trip";
 import { travelFromGraph } from "../travel";
+import { copy } from "@/copy";
 import { kyoto, owner } from "../__fixtures__/kyoto";
 
 const travel = travelFromGraph(buildGraph(stations, edges));
@@ -169,6 +170,17 @@ describe("planDay — pinning", () => {
     const plan = day({ date: MON, locked: [{ placeId: "kyt-national-museum" }] });
     expect(ids(plan)).toContain("kyt-national-museum");
     expect(plan.warnings.some((w) => /pinned but closed on Mondays/.test(w))).toBe(true);
+  });
+
+  // A day moved to another city (a day trip) leaves the old city's pins out.
+  it("names a pin this day's city doesn't have, never by its id", () => {
+    const says = (name?: string) => day({ locked: [{ placeId: "tky-meiji-jingu", name }] }).warnings.filter((w) => /left out/.test(w));
+    expect(says("Meiji Jingu")).toEqual([copy.plan.warnings.pinnedMissing("Meiji Jingu")]);
+    expect(says("Meiji Jingu")[0]).toContain("Meiji Jingu");
+    for (const name of [undefined, "tky-meiji-jingu"]) {
+      expect(says(name)).toEqual([copy.plan.warnings.pinnedMissing(null)]);
+      expect(says(name)[0]).not.toContain("tky-");
+    }
   });
 });
 

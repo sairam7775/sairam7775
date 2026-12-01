@@ -95,6 +95,8 @@ export type TravelFn = (a: PlaceInput, b: PlaceInput) => TravelLeg | null;
 /** Something the traveller pinned. Survives re-planning (§08). */
 export interface LockedItem {
   placeId: string;
+  /** What to call it when this day's city doesn't have it. */
+  name?: string;
   /** Minutes since midnight, when the traveller fixed a time. */
   startMin?: number | null;
 }

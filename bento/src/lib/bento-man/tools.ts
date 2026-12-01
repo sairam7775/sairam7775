@@ -708,7 +708,7 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[])
 
   const all = await store.places(cityId);
   const byId = new Map(all.map((x) => [x.id, x]));
-  const lockedMap = new Map<string, LockedItem>((existing?.items ?? []).filter((i) => i.locked && !isCustomStop(i.placeId)).map((i) => [i.placeId, { placeId: i.placeId, startMin: i.startMin }]));
+  const lockedMap = new Map<string, LockedItem>((existing?.items ?? []).filter((i) => i.locked && !isCustomStop(i.placeId)).map((i) => [i.placeId, { placeId: i.placeId, name: i.name, startMin: i.startMin }]));
   // The traveller's own free-text stops (0036) stay, at their saved times,
   // as fixed blocks the planner's stops fit around (custom-plan.ts).
   const customs = customStopsForPlan(existing?.items ?? [], cityId, f.tier);
@@ -1012,7 +1012,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         const existing = state.days.find((d) => d.date === t.date);
         // Pins, and the traveller's own free-text stops at their saved times.
         const customs = customStopsForPlan(existing?.items ?? [], t.cityId, f.tier);
-        const locked: LockedItem[] = [...(existing?.items ?? []).filter((i) => i.locked && !isCustomStop(i.placeId)).map((i) => ({ placeId: i.placeId, startMin: i.startMin })), ...customs.locked];
+        const locked: LockedItem[] = [...(existing?.items ?? []).filter((i) => i.locked && !isCustomStop(i.placeId)).map((i) => ({ placeId: i.placeId, name: i.name, startMin: i.startMin })), ...customs.locked];
         const budget = state.cities.find((c) => c.cityId === t.cityId)?.budgetBand ?? null;
         const places = [...placesCache.get(t.cityId)!, ...customs.places];
         const traveller = travellerFor(state.prefs, budget);
