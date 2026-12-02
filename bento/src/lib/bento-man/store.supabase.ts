@@ -127,7 +127,7 @@ export class SupabaseStore implements TripStore {
           // A free-text stop (0036) has no place: its key is its name's.
           placeId: i.place_id ?? (i.custom_name ? customStopKey(i.custom_name) : null) ?? `${i.id}`,
           customName: i.custom_name ?? null,
-          name: i.custom_name ?? names.get(i.place_id)?.name ?? i.place_id,
+          name: i.custom_name ?? names.get(i.place_id)?.name ?? copy.plan.day.savedStop,
           mapName: names.get(i.place_id)?.name ?? null,
           nameJa: names.get(i.place_id)?.nameJa ?? null,
           sortOrder: i.sort_order,

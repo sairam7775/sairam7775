@@ -31,7 +31,7 @@ Each day of a trip is drawn as **a bento box**: a lacquer frame of compartments,
 1. On a trip page (`/trips/<id>?day=YYYY-MM-DD`), a strip shows every date of the accepted route, with a bar for how full each day is.
 2. The traveller opens a day and sees its box.
 3. They can drag stops into a new order (on a phone: hold a stop, then drag it), move them up or down, pin, unpin or remove them. These apply at once.
-4. Or they ask to **re-plan this day**: the engine chooses again around what's pinned, and the result comes back as a [proposal](proposals-and-diffs.md).
+4. Or they ask to **re-plan this day**: the engine chooses again around what's pinned, and the result comes back as a [proposal](proposals-and-diffs.md). When a pinned stop can't be planned with any more, the message names it. A saved place whose name Bento can't read shows as "A saved stop", here and on the shared sheet, never as its id.
 5. Or they **add a place** they want to go: see below.
 6. Each stop has Map and Directions links to Google Maps.
 7. Or they **swap two days' plans**: see below.

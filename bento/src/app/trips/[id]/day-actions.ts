@@ -106,19 +106,22 @@ export async function replanDayAction(formData: FormData) {
   const r = await replanDay(store, date, ops);
   // r.error is written for Bento Man (ids, tool calls): the page says why in
   // its own words.
-  if ("error" in r) redirect(`/trips/${tripId}?day=${date}&error=${encodeURIComponent(replanError(r))}`);
+  if ("error" in r) redirect(`/trips/${tripId}?day=${date}&error=${encodeURIComponent(replanError(r, pinned))}`);
   await store.append("assistant", copy.trip.replan.message(fmt(date), pinned.length, r.diff.summary), { summary: copy.trip.replan.summary(fmt(date)), days: [r.diff] });
   done(tripId, date);
 }
 
 // ------------------------------------------------------------------ inner
 
-function replanError(r: ReplanFailure): string {
+function replanError(r: ReplanFailure, pinned: ItemRow[]): string {
   const t = copy.trip.replan.errors;
   switch (r.reason) {
     case "not-a-day": return t.notADay;
     case "not-covered": return t.notCovered(r.city);
-    case "unknown-place": return t.placeGone;
+    case "unknown-place": {
+      const name = pinned.find((i) => i.placeId === r.placeId)?.name;
+      return t.placeGone(name && name !== r.placeId && name !== copy.plan.day.savedStop ? name : null);
+    }
     default: return t.failed;
   }
 }

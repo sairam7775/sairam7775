@@ -144,7 +144,7 @@ describe("request-local SupabaseStore reads", () => {
     const state = await store.state();
     expect(selectCalls).toContainEqual(["places_public", "id, name, name_ja"]);
     expect(state.days[0].items[0]).toMatchObject({ name: "Temple", mapName: "Temple", nameJa: "寺" });
-    expect(state.days[0].items[1]).toMatchObject({ name: "not-public", mapName: null, nameJa: null });
+    expect(state.days[0].items[1]).toMatchObject({ name: copy.plan.day.savedStop, mapName: null, nameJa: null });
   });
 
   it("retries failed reads", async () => {
@@ -455,6 +455,15 @@ describe("free-text stops (0036)", () => {
     expect(items[0]).not.toHaveProperty("custom_name");
     expect(items[0].place_id).toBe("kyt-gion");
     expect(items[1]).toMatchObject({ place_id: "", custom_name: "Ramen Ichiran" });
+  });
+
+  it("names a saved place that is no longer public in words, never by its id", async () => {
+    const { store, rows } = fixture();
+    rows.itinerary_days = [{ id: "d", date: "2026-11-21", city_id: "kyoto-city", itinerary_items: [{ id: "i1", place_id: "kyt-gone", custom_name: null, sort_order: 0, start_time: "09:00:00", duration_min: 60, locked: false, reason: "", reason_terms: [] }] }];
+    rows.places_public = [];
+    const item = (await store.state()).days[0].items[0];
+    expect(item.name).toBe(copy.plan.day.savedStop);
+    expect(item.placeId).toBe("kyt-gone");
   });
 
   it("reads one back by its name, with no map link", async () => {

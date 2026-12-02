@@ -531,7 +531,7 @@ export const en = {
       errors: {
         notADay: "That date isn't a day of this trip any more, so there was nothing to re-plan.",
         notCovered: (city: string) => `Bento doesn't know ${city} well enough yet to re-plan a day there. Your day is as it was.`,
-        placeGone: "A stop you pinned on this day can't be planned with any more. Unpin it, then re-plan the day. Your day is as it was.",
+        placeGone: (name: string | null) => `${name ? `${name}, which you pinned on this day,` : "A stop you pinned on this day"} can't be planned with any more. Unpin it, then re-plan the day. Your day is as it was.`,
         failed: "That day couldn't be re-planned just now. Your day is as it was; try again in a moment.",
       },
     },
@@ -1450,6 +1450,8 @@ export const en = {
       stops: (n: number) => `${n} stop${n === 1 ? "" : "s"}`,
       added: (n: number) => `${n} added`,
       removed: (n: number) => `${n} removed`,
+      // A saved place whose name Bento can't show.
+      savedStop: "A saved stop",
       moved: (n: number) => `${n} moved`,
       noChange: "no change",
       summary: (changes: string, active: string, yen: string, estimate: boolean) => `${changes} · ${active} active · ${estimate ? "~" : ""}¥${yen}`,

@@ -3,6 +3,7 @@
  *  traveller would download. Anything that doesn't match the shape is
  *  refused whole rather than shown in part. */
 import { z } from "zod";
+import { copy } from "@/copy";
 import { DEFAULT_PREFS, type TripState } from "@/lib/bento-man/store";
 import { rowToPlace } from "@/lib/engine/load";
 import type { PlaceInput } from "@/lib/engine/types";
@@ -134,7 +135,7 @@ export function sharedPlanFromJson(v: unknown): SharedPlan | null {
           id: i.id,
           placeId: i.place_id ?? (i.custom_name ? customStopKey(i.custom_name) : null) ?? i.id,
           customName: i.custom_name ?? null,
-          name: i.custom_name ?? (i.place_id ? names.get(i.place_id) ?? i.place_id : ""),
+          name: i.custom_name ?? (i.place_id ? names.get(i.place_id) ?? copy.plan.day.savedStop : ""),
           sortOrder: i.sort_order,
           startMin: toMin(i.start_time), durationMin: i.duration_min, locked: false, reason: i.reason, reasonTerms: [],
           arriveMode: i.arrive_mode, arriveMinutes: i.arrive_minutes, arriveDetail: i.arrive_detail,

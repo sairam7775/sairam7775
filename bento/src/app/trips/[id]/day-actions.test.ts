@@ -123,16 +123,19 @@ describe("re-plan this day, when it can't", () => {
     await store.saveDay({ ...day, items: [{ ...day.items[0], placeId: "miy-itsukushima", locked: true }, ...day.items.slice(1)] });
     mocks.store = store;
     const shown = await errorShown("2026-11-28");
-    expect(shown).toBe(copy.trip.replan.errors.placeGone);
+    expect(shown).toBe(copy.trip.replan.errors.placeGone(day.items[0].name));
+    expect(shown).toContain(day.items[0].name);
     expect(shown).not.toMatch(/plan_days|place_id|Nothing was proposed/);
   });
 
   it("shows the copy line for a pinned stop Bento no longer has", async () => {
     const store = await planned("2026-11-24");
     const day = (await store.state()).days.find((d) => d.date === "2026-11-24")!;
-    await store.saveDay({ ...day, items: [{ ...day.items[0], placeId: "kyt-gone", locked: true }] });
+    await store.saveDay({ ...day, items: [{ ...day.items[0], placeId: "kyt-gone", name: "kyt-gone", locked: true }] });
     mocks.store = store;
-    expect(await errorShown("2026-11-24")).toBe(copy.trip.replan.errors.placeGone);
+    const shown = await errorShown("2026-11-24");
+    expect(shown).toBe(copy.trip.replan.errors.placeGone(null));
+    expect(shown).not.toContain("kyt-gone");
   });
 
   it("shows the copy line for a date that isn't a day of the trip", async () => {
