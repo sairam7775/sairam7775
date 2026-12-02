@@ -196,12 +196,62 @@ describe("stale day proposals", () => {
     });
   });
 
-  it("leaves combined dates and days unchecked until original dates are recorded", async () => {
-    const store = new MemoryStore({ days: [day()] });
-    const p = propose(day());
-    const fields = { startDate: null, endDate: null, title: "Test trip", partySize: 1 };
-    p.dates = { kind: "dates", before: fields, after: fields, summary: "Dates" };
-    await store.saveDay({ ...day(), items: [] });
-    await expect(store.applyProposal(p)).resolves.toBeUndefined();
+  describe("a date change and day plans in the same turn (Q13)", () => {
+    const prefs = { pace: "standard" as const, interestTags: ["art", "nature"] as ("art" | "nature")[], energy: 0.4, crowdTolerance: 0.6, discovery: 0.5, excludes: [] };
+    const OLD = "2026-11-22"; // Kyoto's first day as saved
+    const NEW = "2026-11-24"; // the same day once the trip starts two days later
+    // Turn 1: plan Kyoto's first day and accept it.
+    async function afterTurnOne() {
+      const store = new MemoryStore({
+        trip: { startDate: "2026-11-20", endDate: "2026-11-29" }, prefs,
+        cities: [{ cityId: "osaka-city", nights: 2 }, { cityId: "kyoto-city", nights: 5 }, { cityId: "hiroshima-city", nights: 2 }],
+      });
+      const ctx: ToolContext = { store, today: "2026-09-15", proposal: null };
+      expect((await runTool("plan_days", { dates: [{ date: OLD }] }, ctx)).isError).toBeFalsy();
+      const { id } = await store.append("assistant", "Plan", ctx.proposal!);
+      await store.applyProposal(ctx.proposal!, id);
+      expect((await store.state()).days.find((d) => d.date === OLD)!.items.length).toBeGreaterThan(0);
+      return store;
+    }
+    // Turn 2: start two days later, then re-plan that day on the new dates.
+    async function turnTwo(store: MemoryStore) {
+      const ctx: ToolContext = { store, today: "2026-09-15", proposal: null };
+      expect((await runTool("set_trip_dates", { start_date: "2026-11-22", end_date: "2026-12-01" }, ctx)).isError).toBeFalsy();
+      expect((await runTool("replan_day", { date: NEW, ops: [{ op: "start_at", time: "10:00" }] }, ctx)).isError).toBeFalsy();
+      const p = ctx.proposal!;
+      expect(p.dates).toBeDefined();
+      const { id } = await store.append("assistant", "Dates and a day", p);
+      return { p, id };
+    }
+
+    it("records as base the day saved on its date before the shift", async () => {
+      const store = await afterTurnOne();
+      const saved = (await store.state()).days.find((d) => d.date === OLD)!;
+      const { p } = await turnTwo(store);
+      expect(p.days.find((d) => d.date === NEW)!.base).toEqual(dayBase(saved.items));
+    });
+
+    it("applies the dates and the day when nothing was edited", async () => {
+      const store = await afterTurnOne();
+      const { p, id } = await turnTwo(store);
+      await expect(store.applyProposal(p, id)).resolves.toBeUndefined();
+      const after = await store.state();
+      expect(after.trip.startDate).toBe("2026-11-22");
+      expect(after.days.find((d) => d.date === NEW)!.items[0].startMin).toBe(600);
+      expect(store.messages.find((m) => m.id === id)?.status).toBe("accepted");
+    });
+
+    it("is refused, dates and all, when that day was edited by hand since", async () => {
+      const store = await afterTurnOne();
+      const { p, id } = await turnTwo(store);
+      const saved = (await store.state()).days.find((d) => d.date === OLD)!;
+      await store.saveDay({ ...saved, items: saved.items.slice(1) });
+      const before = await store.state();
+      await expect(store.applyProposal(p, id)).rejects.toThrow(copy.trip.proposals.staleDay);
+      const after = await store.state();
+      expect(after.trip).toEqual(before.trip);
+      expect(after.days).toEqual(before.days);
+      expect(store.messages.find((m) => m.id === id)?.status).toBe("rejected");
+    });
   });
 });

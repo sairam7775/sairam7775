@@ -434,7 +434,7 @@ export class SupabaseStore implements TripStore {
       },
       { route: p.route?.after, keep: messageId },
     );
-    const { error } = await this.db.rpc("apply_proposal_with_dates", {
+    const { data: outcome, error } = await this.db.rpc("apply_proposal_with_dates", {
       p_trip: this.tripId,
       p_message: messageId,
       p_expect_start: before.trip.startDate,
@@ -448,6 +448,12 @@ export class SupabaseStore implements TripStore {
     });
     if (error) throw isSupabaseTimeout(error) ? this.unknownOutcome(copy.trip.proposals.outcomeUnknown) : error;
     this.stateCache = null;
+    // Read as applyProposal reads apply_proposal: no value is the void
+    // function from before 0041, which raises or has applied.
+    if (outcome == null || outcome === "" || outcome === "applied") return;
+    // A day changed since: the proposal is closed and nothing moved (0041).
+    if (outcome === "stale_day") throw new Error(copy.trip.proposals.staleDay);
+    throw new OutcomeUnknownError(copy.trip.proposals.outcomeUnknown);
   }
 
   /** A write timed out: it may have landed, so nothing read before it stands. */

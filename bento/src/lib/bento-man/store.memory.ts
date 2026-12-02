@@ -253,18 +253,20 @@ export class MemoryStore implements TripStore {
   async applyProposal(p: Proposal, messageId?: string): Promise<void> {
     const message = messageId ? this.messages.find((m) => m.id === messageId) : this.messages.find((m) => m.proposal === p && m.status === "proposed");
     if (messageId && message?.status !== "proposed") throw new Error(copy.trip.proposals.answered);
-    // Combined date/day proposals retain their previous behaviour until
-    // every day carries its original date (tools may plan before a shift).
-    if (!p.dates && p.days.some((d) => d.base !== undefined &&
-      !baseMatches(d.base, this.days.find((x) => x.date === d.date)?.items ?? []))) {
+    if (p.dates && (this.trip.startDate !== p.dates.before.startDate || this.trip.endDate !== p.dates.before.endDate)) {
+      throw new Error("the trip dates changed while this was open. Ask again.");
+    }
+    // A date proposal's days are planned on its new dates (set_trip_dates
+    // refuses to come after plan_days in a turn), so each base is the day
+    // saved now on its date before the shift (0041).
+    const shift = p.dates && this.trip.startDate && p.dates.after.startDate ? nightsBetween(this.trip.startDate, p.dates.after.startDate)! : 0;
+    if (p.days.some((d) => d.base !== undefined &&
+      !baseMatches(d.base, this.days.find((x) => x.date === shiftDate(d.date, -shift))?.items ?? []))) {
       if (message) message.status = "rejected";
       throw new Error(copy.trip.proposals.staleDay);
     }
     if (p.dates) {
       const d = p.dates;
-      if (this.trip.startDate !== d.before.startDate || this.trip.endDate !== d.before.endDate) {
-        throw new Error("the trip dates changed while this was open. Ask again.");
-      }
       // In memory there is no transaction: check everything first, so a
       // refusal leaves the trip as it was, the way the database does.
       if (p.route) {

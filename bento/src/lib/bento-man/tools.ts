@@ -874,7 +874,8 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       }
 
       // Days are planned on dates: ones already proposed this turn would sit
-      // on the old calendar.
+      // on the old calendar. The stale check on accept relies on this: it
+      // reads each day's base on its date minus the shift (0041).
       if (ctx.proposal?.days.length) return fail("change the dates before planning days, then plan them on the new dates");
       let after;
       try {

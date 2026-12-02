@@ -222,6 +222,27 @@ describe("date proposals (#6)", () => {
     expect(args.p_reject).not.toContain("message");
   });
 
+  it("reads a date proposal's outcome as apply_proposal's: no value or 'applied' is done, 'stale_day' is refused, anything else unknown (0041)", async () => {
+    const accept = (store: ReturnType<typeof fixture>["store"]) =>
+      store.applyProposal({ summary: "Dates", dates: dates({ startDate: "2026-11-21", endDate: "2026-11-24" }), days: [] }, "message");
+    for (const data of [null, undefined, "", "applied"]) {
+      const { store, db } = fixture();
+      vi.mocked(db.rpc).mockResolvedValueOnce({ data: data as unknown as string, error: null } as never);
+      await expect(accept(store), String(data)).resolves.toBeUndefined();
+    }
+    {
+      const { store, db } = fixture();
+      vi.mocked(db.rpc).mockResolvedValueOnce({ data: "stale_day", error: null } as never);
+      await expect(accept(store)).rejects.toThrow(copy.trip.proposals.staleDay);
+    }
+    for (const data of ["accepted", "stale", 1]) {
+      const { store, db } = fixture();
+      vi.mocked(db.rpc).mockResolvedValueOnce({ data: data as string, error: null } as never);
+      const err = await accept(store).catch((e) => e);
+      expect(err, String(data)).toBeInstanceOf(OutcomeUnknownError);
+    }
+  });
+
   it("tells update_trip_dates which dates it read, so a second change at once is refused", async () => {
     const { store, db } = fixture();
     await store.setTripDates({ startDate: "2026-11-21", endDate: "2026-11-24" });
