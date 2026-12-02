@@ -658,15 +658,22 @@ describe("days", () => {
     // neighbours was dropped and refilled (Fushimi Inari between Toji and
     // the Kamo river leaves that day).
     // Refresh only for a change that is meant to alter a well-covered plan.
-    const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+    // 2 Dec 2026 changed words only (`removed` is `would_drop`, and replan_day's
+    // note): put back here, so the hashes still prove the plans didn't move.
+    const asBefore = (s: string) => {
+      const r = JSON.parse(s.replaceAll('"would_drop":', '"removed":'));
+      if (r.day) r.note = "Shown as a proposal; not applied yet.";
+      return JSON.stringify(r);
+    };
+    const sha =(s: string) => createHash("sha256").update(s).digest("hex");
     const store = routed();
     const ctx = ctxFor(store);
     const plan = (await runTool("plan_days", {}, ctx)).result;
     expect(plan).not.toMatch(/coverage/);
-    expect(sha(plan)).toBe("95041d5572785456109cfacf834f496d41fc9e37c9f7c5a8582271aa00caf2c7");
+    expect(sha(asBefore(plan))).toBe("95041d5572785456109cfacf834f496d41fc9e37c9f7c5a8582271aa00caf2c7");
     await store.applyProposal(ctx.proposal!);
     const replan = (await runTool("replan_day", { date: "2026-11-23", ops: [{ op: "start_at", time: "10:00" }] }, ctxFor(store))).result;
-    expect(sha(replan)).toBe("1c5c5dd1396e120e0f2fd6752d415a8bc76f9271ba211b6fd99be2168b858ba3");
+    expect(sha(asBefore(replan))).toBe("1c5c5dd1396e120e0f2fd6752d415a8bc76f9271ba211b6fd99be2168b858ba3");
   });
 
   it("the main-sights line passes the voice lint", () => {

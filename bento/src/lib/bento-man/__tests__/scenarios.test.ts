@@ -550,7 +550,7 @@ describe("free-text stop scenarios (0036) set up what they grade", () => {
     const store = new MemoryStore(scenario("days-replan-keeps-custom").setup);
     const r = await runTool("replan_day", { date: "2026-11-23", ops: [{ op: "start_at", time: "11:00" }] }, { store, today: "2026-11-01", proposal: null });
     const day = JSON.parse(r.result).day;
-    expect(day.removed).not.toContain("Dinner at Aunt Keiko's");
+    expect(day.would_drop).not.toContain("Dinner at Aunt Keiko's");
     expect(day.stops.find((s: { name: string }) => s.name === "Dinner at Aunt Keiko's")).toMatchObject({ time: "19:00–20:30", change: "kept" });
   });
 });
