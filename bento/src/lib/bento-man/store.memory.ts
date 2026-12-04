@@ -76,7 +76,11 @@ export class MemoryStore implements TripStore {
 
   constructor(setup: MemorySetup = {}) {
     this.trip = { id: "trip-mem", title: "Test trip", startDate: null, endDate: null, partySize: 1, status: "planning", ...setup.trip };
-    this.prefs = { ...DEFAULT_PREFS, ...setup.prefs, set: setup.prefs ? (setup.prefs.set ?? true) : false };
+    // Deep copies throughout: in SupabaseStore the stored answers are a
+    // database row, which no caller's list can change, and each request
+    // builds a new store. Here the stored answers are this object, so no
+    // caller's list may be shared with it or with DEFAULT_PREFS.
+    this.prefs = structuredClone({ ...DEFAULT_PREFS, ...setup.prefs, set: setup.prefs ? (setup.prefs.set ?? true) : false });
     this.tiers = { ...Object.fromEntries(CORRIDOR.map((c) => [c.id, c.tier])), ...setup.tiers };
     this.backgrounds = { ...setup.backgrounds };
     if (setup.cities) this.setRoute(setup.cities.map((c) => ({ cityId: c.cityId, nights: c.nights, reason: c.reason ?? null, budgetBand: c.budgetBand ?? null })));
@@ -114,7 +118,7 @@ export class MemoryStore implements TripStore {
     const pending = [...this.messages].reverse().find((m) => m.status === "proposed");
     return {
       trip: { ...this.trip },
-      prefs: { ...this.prefs },
+      prefs: structuredClone(this.prefs),
       cities: this.tripCities.map((c) => ({ ...c })),
       // Each day's own city, as SupabaseStore reads it with the day.
       days: this.days.map((d) => ({ ...d, city: d.cityId ? this.dayCity(d.cityId) : null, items: d.items.map((i) => ({ ...i })) })).sort((a, b) => a.date.localeCompare(b.date)),
@@ -128,8 +132,8 @@ export class MemoryStore implements TripStore {
 
   async savePreferences(p: PrefsPatch): Promise<Prefs> {
     const clean = Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined));
-    this.prefs = { ...this.prefs, ...clean, set: true };
-    return { ...this.prefs };
+    this.prefs = structuredClone({ ...this.prefs, ...clean, set: true });
+    return structuredClone(this.prefs);
   }
 
   /** The same refusals as the Supabase store, nothing written. */
