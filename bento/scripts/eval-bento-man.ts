@@ -9,11 +9,17 @@
  *   npx tsx scripts/eval-bento-man.ts --effort low --out evals/run.json
  *   # For Gemini, set BENTO_MAN_PROVIDER=gemini and GEMINI_API_KEY first.
  *
+ * Every model call is held against Bento's project-wide monthly spending
+ * cap and recorded in api_usage as kind "eval" (Q14), as the drafting
+ * script's are: a used-up budget stops the run before the model is asked.
+ * So it also needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
+ *
  * Grading is mechanical (evals/grade.ts): tools that answered, tools not
  * called, prose patterns, proposal kind, and the voice lint. A judge model can be added later; the
  * point of this set is that a prompt edit or a model swap fails loudly.
  */
 import Anthropic from "@anthropic-ai/sdk";
+import { createClient } from "@supabase/supabase-js";
 import { AnthropicProvider } from "../src/lib/bento-man/provider.anthropic";
 import { GeminiProvider } from "../src/lib/bento-man/provider.gemini";
 import { configuredProvider, providerKeyVariable } from "../src/lib/bento-man/provider";
@@ -25,6 +31,7 @@ import type { Proposal } from "../src/lib/bento-man/diff";
 import { MemoryStore } from "../src/lib/bento-man/store.memory";
 import { runBentoMan } from "../src/lib/bento-man/chat";
 import { configuredModel, costOfAll, type Effort } from "../src/lib/bento-man/cost";
+import { evalSpend } from "../src/lib/bento-man/evals/spend";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => {
@@ -41,6 +48,12 @@ const today = "2026-09-15";
 const keyVariable = providerKeyVariable(providerName);
 if (!process.env[keyVariable]) {
   console.error(`${keyVariable} is not set. This runs the real model.`);
+  process.exit(2);
+}
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!supabaseUrl || !serviceKey) {
+  console.error("NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set: every call is held against the monthly spending cap.");
   process.exit(2);
 }
 
@@ -60,6 +73,7 @@ async function main() {
     ? // No fallbacks: the eval grades one model, never whichever had quota.
       new GeminiProvider(process.env.GEMINI_API_KEY, model, fetch, undefined, [])
     : new AnthropicProvider(new Anthropic(), model, effort);
+  const spend = evalSpend(createClient(supabaseUrl!, serviceKey!, { auth: { persistSession: false } }), model);
   const list = only ? SCENARIOS.filter((s) => only.includes(s.id)) : SCENARIOS;
   const results: Result[] = [];
   let totalCost = 0;
@@ -76,7 +90,7 @@ async function main() {
     let cost = 0;
     let failures: string[];
     try {
-      const r = await runBentoMan({ store, provider, today, message: s.user, persist: false });
+      const r = await runBentoMan({ store, provider, today, message: s.user, persist: false, spend });
       text = r.text;
       calls = r.toolCalls.map((c) => ({ name: c.name, ok: c.ok }));
       proposal = r.proposal;
@@ -85,6 +99,11 @@ async function main() {
       failures = gradeTurn(s, text, calls, proposal);
       if (r.stopReason === "refusal") failures.push("model refused");
     } catch (e) {
+      // Out of budget: stop the run, as the drafting script does.
+      if (e instanceof Error && e.name === "SpendCapExceeded") {
+        console.log(`Stopped: this month's spending cap is used up. Not run: ${list.slice(list.indexOf(s)).map((x) => x.id).join(", ")}`);
+        break;
+      }
       failures = [`error: ${e instanceof Error ? e.message : String(e)}`];
     }
     totalCost += cost;

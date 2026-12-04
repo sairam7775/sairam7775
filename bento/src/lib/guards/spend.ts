@@ -33,7 +33,7 @@ export function globalMonthlyCapUsd(): number {
   return positiveEnv("BENTO_GLOBAL_MONTHLY_SPEND_CAP_USD", DEFAULT_GLOBAL_CAP_USD);
 }
 
-export type SpendKind = "chat" | "parse" | "draft";
+export type SpendKind = "chat" | "parse" | "draft" | "eval";
 
 export interface SpendStatus {
   spentUsd: number;

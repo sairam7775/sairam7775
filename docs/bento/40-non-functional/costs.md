@@ -6,7 +6,8 @@ code:
   - bento/src/lib/guards/spend.ts
   - bento/src/lib/bento-man/cost.ts
   - bento/supabase/migrations/0014_spend_reservations.sql
-last_reviewed: 2026-11-13
+  - bento/src/lib/bento-man/evals/spend.ts
+last_reviewed: 2026-12-04
 ---
 
 # Costs and caps
@@ -19,7 +20,7 @@ last_reviewed: 2026-11-13
 | C2 | A **spend hold** is taken before every model call, sized to the most that call can cost, and settled with what it really cost |
 | C3 | Holds are taken under a database lock, so parallel requests see each other |
 | C4 | A forgotten check can't spend money: `reserveSpend` throws instead of returning a flag |
-| C5 | Every model call the app or its drafting script makes is recorded in `api_usage` against the caps. **Exception:** the Bento Man evaluation script (`scripts/eval-bento-man.ts`) runs without the spend hook, so its provider costs fall outside `api_usage` and the caps; run it only with the owner's OK |
+| C5 | Every model call the app, its drafting script or the Bento Man evaluation script (`scripts/eval-bento-man.ts`) makes is recorded in `api_usage` against the caps. The two scripts hold against the monthly cap for everyone together (no user), as kind `draft` and `eval`; a used-up budget stops the run before the model is asked. The evaluation still uses the live site's Gemini quota, so run it only with the owner's OK |
 
 Details agents must keep:
 - A request over the usual 40,000-token ceiling gets a hold its own size, never a smaller one.

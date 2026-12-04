@@ -4,7 +4,7 @@ status: accepted
 code:
   - bento/src/lib/bento-man/
   - bento/scripts/eval-bento-man.ts
-last_reviewed: 2026-11-20
+last_reviewed: 2026-12-04
 ---
 
 # Bento Man: how it's built
@@ -78,7 +78,7 @@ The prompt keeps Bento Man on Japan travel ("WHAT YOU TALK ABOUT") and says the 
 - The grader is `evals/grade.ts` (tests: `__tests__/grade.test.ts`). **A required tool counts only when it answered**: a call that returned an error looked nothing up, so it doesn't pass (of 423 saved runs this changes only `fact-journey`, 8 passes from memory). **A turn that proposed something fails if the reply says it is already done** ("I have updated your plan", "Nishiki Market has been removed from your day"): of 219 saved replies to a proposal on `gemini-3.1-flash-lite`, about 4 in 10 said so and passed before. "I have planned …", "put together" and "proposed" are not counted. Pattern-based, so a paraphrase can slip through.
 - **A day result says what it would do.** `plan_days` and `replan_day` list the stops a proposal takes out as `would_drop`, not `removed`, and `replan_day`'s note gives the words for a proposal: replies on 30 Nov 2026 said "has been removed" of a day still saved as it was. On 2 Dec 2026, 4 runs each of the five day-change scenarios on gemini-3.1-flash-lite: 20/20 passed, against 13/20 on main, whose 7 failures all said a proposal was already done.
 - The prompt says never to say a proposal's change is made, only what it would do. Measured 30 Nov 2026 on `gemini-3.1-flash-lite`, 12 scenarios twice each against the same code without the rule: 18 of 24 passed against 12, and 6 replies said it was done against 10. Better, not solved: `change-remove` and `change-no-regenerate` still said it both times, with and without the rule (a small sample).
-- `npx tsx scripts/eval-bento-man.ts` runs the real model against the in-memory store. It costs money, and on Gemini's free tier a full run uses the live site's daily quota, so run a subset (`--only <id>`) and ask the owner first.
+- `npx tsx scripts/eval-bento-man.ts` runs the real model against the in-memory store. It costs money, and on Gemini's free tier a full run uses the live site's daily quota, so run a subset (`--only <id>`) and ask the owner first. Each call is held against the project's monthly cap and recorded in `api_usage` as kind `eval` (C5), so it also needs `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
 - The engine half of each scenario is also a Vitest test and runs offline.
 
 ## Two stores
