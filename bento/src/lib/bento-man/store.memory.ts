@@ -315,6 +315,9 @@ export class MemoryStore implements TripStore {
         existing.items = items;
       } else this.days.push({ date: d.date, cityId: d.cityId, items });
     }
-    for (const m of this.messages) if (m.status === "proposed") m.status = "accepted";
+    // As apply_proposal (0036): this proposal is accepted, and every other
+    // open one described a trip that no longer exists, so it is closed.
+    if (message) message.status = "accepted";
+    for (const m of this.messages) if (m.status === "proposed") m.status = "rejected";
   }
 }
