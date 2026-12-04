@@ -156,7 +156,8 @@ export class MemoryStore implements TripStore {
     };
   }
 
-  async setTripDates(p: TripPatch, route?: { nights: number }[]): Promise<TripMeta> {
+  /** `keep` is a proposal being accepted, never closed here. */
+  async setTripDates(p: TripPatch, route?: { nights: number }[], keep?: string): Promise<TripMeta> {
     const change = await this.checkDates(p, route);
     if (p.partySize !== undefined) this.trip.partySize = p.partySize;
     if (p.title !== undefined) this.trip.title = p.title;
@@ -165,6 +166,16 @@ export class MemoryStore implements TripStore {
     this.trip.endDate = change.endDate;
     if (change.shift) for (const d of this.days) d.date = shiftDate(d.date, change.shift);
     if (this.tripCities.length) this.setRoute(this.tripCities.map((c) => ({ cityId: c.cityId, nights: c.nights, reason: c.reason, budgetBand: c.budgetBand })));
+    // As SupabaseStore's prepareDates: day plans are written against
+    // particular dates, so open ones are closed; an open route stays open
+    // only while it still fits the new dates.
+    const tripNights = nightsBetween(change.startDate, change.endDate);
+    for (const m of this.messages) {
+      if (m.status !== "proposed" || !m.proposal || m.id === keep) continue;
+      const routeNights = m.proposal.route?.after.reduce((s, c) => s + c.nights, 0);
+      const misfit = routeNights !== undefined && tripNights != null && routeNights > tripNights;
+      if (m.proposal.days.length > 0 || misfit) m.status = "rejected";
+    }
     return { ...this.trip };
   }
 
@@ -286,7 +297,7 @@ export class MemoryStore implements TripStore {
       if (message) message.status = "rejected";
       throw new Error(copy.trip.proposals.staleDay);
     }
-    if (datePatch) await this.setTripDates(datePatch, p.route?.after);
+    if (datePatch) await this.setTripDates(datePatch, p.route?.after, message?.id);
     if (p.route) {
       this.setRoute(p.route.after.map((c) => ({ cityId: c.cityId, nights: c.nights, reason: c.reason, budgetBand: c.budgetBand })));
       // Same rule as apply_proposal in the database: a day the new route no
