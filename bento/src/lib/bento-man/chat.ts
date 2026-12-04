@@ -39,8 +39,8 @@ export interface RunOptions {
   persist?: boolean;
   /** Asked for before EVERY model call, with that request's estimated input
    *  tokens. It holds budget for that call and throws when none is left;
-   *  the returned hold is settled with what the call really cost. Absent in
-   *  the eval and the tests. */
+   *  the returned hold is settled with what the call really cost. The eval
+   *  holds against the project's cap (evals/spend.ts); absent in the tests. */
   spend?: { hold(inputTokens: number): Promise<CallHold> };
   /** Epoch ms by which every model call must be over (the route sets it
    *  from the request's start, `TURN_DEADLINE_MS`). No call starts with
