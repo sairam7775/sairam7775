@@ -253,5 +253,24 @@ describe("stale day proposals", () => {
       expect(after.days).toEqual(before.days);
       expect(store.messages.find((m) => m.id === id)?.status).toBe("rejected");
     });
+
+    it("refuses a date move that breaks a stop before it checks the days, as the database store does", async () => {
+      // The Supabase store checks the move (prepareDates) before the RPC
+      // compares the days, so that refusal comes first and the proposal
+      // stays open. The memory store must give the same answer.
+      const store = await afterTurnOne();
+      const { p, id } = await turnTwo(store);
+      const saved = (await store.state()).days.find((d) => d.date === OLD)!;
+      await store.saveDay({ ...saved, items: saved.items.slice(1) });
+      // Monday 23 Nov, two days later a Wednesday: the museum is shut.
+      await store.saveDay({ date: "2026-11-23", cityId: "kyoto-city", items: [{ ...saved.items[0], placeId: "kyt-railway-museum", name: "Kyoto Railway Museum" }] });
+      const before = await store.state();
+      const err = await store.applyProposal(p, id).catch((e: Error) => e);
+      expect(err).toBeInstanceOf(Error);
+      expect((err as Error).message).toContain("Kyoto Railway Museum");
+      expect((err as Error).message).not.toBe(copy.trip.proposals.staleDay);
+      expect((await store.state()).trip).toEqual(before.trip);
+      expect(store.messages.find((m) => m.id === id)?.status).toBe("proposed");
+    });
   });
 });
