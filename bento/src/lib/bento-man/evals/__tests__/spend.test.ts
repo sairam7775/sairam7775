@@ -44,8 +44,32 @@ describe("evalSpend (Q14)", () => {
     expect(settle?.args).toMatchObject({ p_id: 7, p_model: "gemini-3.1-flash-lite", p_input_tokens: 1000, p_output_tokens: 20 });
   });
 
-  it("refuses when the shared budget is used up", async () => {
+  it("refuses when the shared budget is used up, and remembers it", async () => {
     const { admin } = fakeAdmin({ reservation_id: null, refused: "global", user_spent: "0", global_spent: "50" });
-    await expect(evalSpend(admin, "gemini-3.1-flash-lite").hold(5000)).rejects.toBeInstanceOf(SpendCapExceeded);
+    const spend = evalSpend(admin, "gemini-3.1-flash-lite");
+    expect(spend.capped).toBe(false);
+    await expect(spend.hold(5000)).rejects.toBeInstanceOf(SpendCapExceeded);
+    expect(spend.capped).toBe(true);
+  });
+
+  it("remembers a refusal between tool rounds, which the turn absorbs", async () => {
+    // The first hold is granted; the second (after a tool round) is refused.
+    let n = 0;
+    const admin = {
+      rpc: async (fn: string) => {
+        if (fn !== "reserve_spend") return { data: null, error: null };
+        n++;
+        return { data: [n === 1 ? granted : { reservation_id: null, refused: "global", user_spent: "0", global_spent: "50" }], error: null };
+      },
+    } as unknown as SupabaseClient;
+    const spend = evalSpend(admin, "gemini-3.1-flash-lite");
+    const usage = { inputTokens: 1000, outputTokens: 20, cacheReadTokens: 0, cacheWriteTokens: 0 };
+    const provider = {
+      model: "gemini-3.1-flash-lite",
+      call: async () => ({ text: "", toolCalls: [{ id: "t1", name: "get_trip", input: {} }], stopReason: "tool_use" as const, usage, model: "gemini-3.1-flash-lite" }),
+    };
+    const r = await runBentoMan({ store: new MemoryStore({}), provider, today: "2026-09-15", message: "hi", persist: false, spend });
+    expect(r.text).toBeTruthy();
+    expect(spend.capped).toBe(true);
   });
 });

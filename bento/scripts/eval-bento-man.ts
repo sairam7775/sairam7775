@@ -1,7 +1,8 @@
 /**
  * Run the Bento Man eval set (src/lib/bento-man/evals/scenarios.ts) against
- * a model. Needs the selected provider's API key. No database: the
- * in-memory store, drafted corridor as verified, hand-seeded graph.
+ * a model. Needs the selected provider's API key. Plans run on the
+ * in-memory store, drafted corridor as verified, hand-seeded graph; the
+ * database is used only to hold and record spend.
  *
  *   npx tsx scripts/eval-bento-man.ts                          # claude-opus-5
  *   npx tsx scripts/eval-bento-man.ts --model claude-sonnet-5  # the D8 test
@@ -11,7 +12,8 @@
  *
  * Every model call is held against Bento's project-wide monthly spending
  * cap and recorded in api_usage as kind "eval" (Q14), as the drafting
- * script's are: a used-up budget stops the run before the model is asked.
+ * script's are: a used-up budget stops the run, which then counts as failed
+ * and lists the scenarios it didn't run.
  * So it also needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
  *
  * Grading is mechanical (evals/grade.ts): tools that answered, tools not
@@ -77,6 +79,7 @@ async function main() {
   const list = only ? SCENARIOS.filter((s) => only.includes(s.id)) : SCENARIOS;
   const results: Result[] = [];
   let totalCost = 0;
+  let notRun: string[] = [];
 
   console.log(`Bento Man eval · ${list.length} scenarios · ${model} · effort ${effort}\n`);
 
@@ -99,12 +102,15 @@ async function main() {
       failures = gradeTurn(s, text, calls, proposal);
       if (r.stopReason === "refusal") failures.push("model refused");
     } catch (e) {
-      // Out of budget: stop the run, as the drafting script does.
-      if (e instanceof Error && e.name === "SpendCapExceeded") {
-        console.log(`Stopped: this month's spending cap is used up. Not run: ${list.slice(list.indexOf(s)).map((x) => x.id).join(", ")}`);
-        break;
-      }
       failures = [`error: ${e instanceof Error ? e.message : String(e)}`];
+    }
+    // Out of budget, before the turn or between its tool rounds: stop the
+    // run, as the drafting script does. Nothing from this scenario counts.
+    if (spend.capped) {
+      notRun = list.slice(list.indexOf(s)).map((x) => x.id);
+      totalCost += cost;
+      console.log(`Stopped: this month's spending cap is used up. Not run: ${notRun.join(", ")}`);
+      break;
     }
     totalCost += cost;
     const ms = Date.now() - t0;
@@ -116,13 +122,14 @@ async function main() {
 
   const passed = results.filter((r) => r.pass).length;
   console.log(`\n${passed}/${results.length} passed · $${totalCost.toFixed(3)} · cache reads ${results.reduce((s, r) => s + r.usage.cached, 0).toLocaleString("en")} tokens`);
+  if (notRun.length) console.log(`INCOMPLETE: ${notRun.length} of ${list.length} scenarios not run (spending cap).`);
 
   if (out) {
     mkdirSync(dirname(out), { recursive: true });
-    writeFileSync(out, JSON.stringify({ model, effort, today, passed, total: results.length, costUsd: totalCost, results }, null, 2));
+    writeFileSync(out, JSON.stringify({ model, effort, today, passed, total: results.length, costUsd: totalCost, incomplete: notRun.length > 0, notRun, results }, null, 2));
     console.log(`written ${out}`);
   }
-  process.exit(passed === results.length ? 0 : 1);
+  process.exit(passed === results.length && !notRun.length ? 0 : 1);
 }
 
 main().catch((e) => {
