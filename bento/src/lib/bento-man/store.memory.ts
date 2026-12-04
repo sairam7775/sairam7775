@@ -76,8 +76,10 @@ export class MemoryStore implements TripStore {
 
   constructor(setup: MemorySetup = {}) {
     this.trip = { id: "trip-mem", title: "Test trip", startDate: null, endDate: null, partySize: 1, status: "planning", ...setup.trip };
-    // Deep copies throughout: SupabaseStore reads preferences fresh each
-    // time, so no caller's list is ever shared with the stored answers.
+    // Deep copies throughout: in SupabaseStore the stored answers are a
+    // database row, which no caller's list can change, and each request
+    // builds a new store. Here the stored answers are this object, so no
+    // caller's list may be shared with it or with DEFAULT_PREFS.
     this.prefs = structuredClone({ ...DEFAULT_PREFS, ...setup.prefs, set: setup.prefs ? (setup.prefs.set ?? true) : false });
     this.tiers = { ...Object.fromEntries(CORRIDOR.map((c) => [c.id, c.tier])), ...setup.tiers };
     this.backgrounds = { ...setup.backgrounds };

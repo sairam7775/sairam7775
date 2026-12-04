@@ -4,9 +4,9 @@ import { DEFAULT_PREFS } from "../store";
 
 const pristine = structuredClone(DEFAULT_PREFS);
 
-// SupabaseStore reads preferences fresh from the database on every call, so
-// nothing a caller does to a returned list can reach the stored answers or
-// another store. The memory store must behave the same.
+// In SupabaseStore the stored answers are a database row: nothing a caller
+// does to a returned list can change them or reach another request's store.
+// The memory store keeps its answers in memory, so it must copy them.
 describe("memory store preferences are never shared", () => {
   afterEach(() => {
     // Undo any leak so one failure doesn't spread to other tests.
