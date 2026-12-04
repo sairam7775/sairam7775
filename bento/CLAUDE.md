@@ -384,8 +384,11 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   `lib/supabase/timeout.ts`): it may have committed after the app gave up.
   `dayBase` (diff.ts) and 0036's `day_base` (which `apply_proposal` now
   calls) share one total order: change both together. `base` never goes to the browser (`proposalForClient`).
-  Proposals without a base and date proposals with days are unchecked
-  (Q13); the latter need each day's original date before a sound check.
+  A date proposal's days are planned on its new dates (`set_trip_dates`
+  refuses to follow `plan_days` in a turn), so `apply_proposal_with_dates`
+  (0041) compares each base with `day_base` on its date minus `p_shift`,
+  before the dates move, and returns `'stale_day'` the same way. Keep that
+  ordering rule if tools change. Proposals without a base are unchecked (Q13).
   Run on PGlite on one connection; true concurrency not exercised.
   A date change that would put a
   planned stop on a day it is closed, or a ticketed stop on a day with no

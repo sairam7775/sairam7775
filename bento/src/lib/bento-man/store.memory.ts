@@ -253,33 +253,40 @@ export class MemoryStore implements TripStore {
   async applyProposal(p: Proposal, messageId?: string): Promise<void> {
     const message = messageId ? this.messages.find((m) => m.id === messageId) : this.messages.find((m) => m.proposal === p && m.status === "proposed");
     if (messageId && message?.status !== "proposed") throw new Error(copy.trip.proposals.answered);
-    // Combined date/day proposals retain their previous behaviour until
-    // every day carries its original date (tools may plan before a shift).
-    if (!p.dates && p.days.some((d) => d.base !== undefined &&
-      !baseMatches(d.base, this.days.find((x) => x.date === d.date)?.items ?? []))) {
-      if (message) message.status = "rejected";
-      throw new Error(copy.trip.proposals.staleDay);
+    if (p.dates && (this.trip.startDate !== p.dates.before.startDate || this.trip.endDate !== p.dates.before.endDate)) {
+      throw new Error("the trip dates changed while this was open. Ask again.");
     }
-    if (p.dates) {
+    // Only what the proposal changes, as in the database store.
+    const datePatch: TripPatch | null = p.dates ? {
+      startDate: p.dates.after.startDate,
+      endDate: p.dates.after.endDate,
+      ...(p.dates.after.partySize !== p.dates.before.partySize ? { partySize: p.dates.after.partySize } : {}),
+      ...(p.dates.after.title !== p.dates.before.title ? { title: p.dates.after.title } : {}),
+    } : null;
+    if (p.dates && datePatch) {
       const d = p.dates;
-      if (this.trip.startDate !== d.before.startDate || this.trip.endDate !== d.before.endDate) {
-        throw new Error("the trip dates changed while this was open. Ask again.");
-      }
       // In memory there is no transaction: check everything first, so a
-      // refusal leaves the trip as it was, the way the database does.
+      // refusal leaves the trip as it was, the way the database does. The
+      // date move is checked before the days, as the database store checks
+      // it (prepareDates) before the RPC compares them; such a refusal
+      // leaves the proposal open.
       if (p.route) {
         const tripNights = nightsBetween(d.after.startDate, d.after.endDate);
         const routeNights = p.route.after.reduce((s, c) => s + c.nights, 0);
         if (tripNights != null && routeNights > tripNights) throw new Error(`the route is ${routeNights} nights and the trip is now ${tripNights}`);
       }
-      // Only what the proposal changes, as in the database store.
-      await this.setTripDates({
-        startDate: d.after.startDate,
-        endDate: d.after.endDate,
-        ...(d.after.partySize !== d.before.partySize ? { partySize: d.after.partySize } : {}),
-        ...(d.after.title !== d.before.title ? { title: d.after.title } : {}),
-      }, p.route?.after);
+      await this.checkDates(datePatch, p.route?.after);
     }
+    // A date proposal's days are planned on its new dates (set_trip_dates
+    // refuses to come after plan_days in a turn), so each base is the day
+    // saved now on its date before the shift (0041).
+    const shift = p.dates && this.trip.startDate && p.dates.after.startDate ? nightsBetween(this.trip.startDate, p.dates.after.startDate)! : 0;
+    if (p.days.some((d) => d.base !== undefined &&
+      !baseMatches(d.base, this.days.find((x) => x.date === shiftDate(d.date, -shift))?.items ?? []))) {
+      if (message) message.status = "rejected";
+      throw new Error(copy.trip.proposals.staleDay);
+    }
+    if (datePatch) await this.setTripDates(datePatch, p.route?.after);
     if (p.route) {
       this.setRoute(p.route.after.map((c) => ({ cityId: c.cityId, nights: c.nights, reason: c.reason, budgetBand: c.budgetBand })));
       // Same rule as apply_proposal in the database: a day the new route no
