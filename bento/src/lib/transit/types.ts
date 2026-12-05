@@ -45,7 +45,34 @@ export interface RouteLeg {
   stops: number;
   minutes: number;
   fareJpy: number;
+  /** True only when every edge of the leg carried an explicit fare (walks
+   *  too: they cost nothing). False when any part was priced from bands. */
+  fareExact: boolean;
+  /** The band-priced run this leg was charged in (see `Ride.fareRun`);
+   *  null for walks and explicit-fare legs. */
+  fareRun: number | null;
+  /** The leg's run could not be priced (`Route.unpricedRides`). */
+  unpriced: boolean;
   notes: string[];
+}
+
+/** One train (or bus, or ferry) ride of a route, as a rail-pass check needs
+ *  it: who runs it, and what it costs without a pass. */
+export interface Ride {
+  operator: string | null;
+  line: string;
+  fromStationId: string;
+  toStationId: string;
+  fromName: string;
+  toName: string;
+  /** Fare charged on this ride; for a priced run, the whole run's fare sits on its first ride and the rest carry 0. */
+  fareJpy: number;
+  /** False when the ride's run was priced from distance bands, or could not be priced. */
+  fareExact: boolean;
+  /** Rides priced together as one band fare share a run id (unique within one Route); null for exact-fare edges. */
+  fareRun: number | null;
+  /** The ride (or its run) could not be priced. */
+  unpriced: boolean;
 }
 
 export interface Route {

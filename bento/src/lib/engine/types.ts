@@ -1,6 +1,7 @@
 /** The planning engine's contract. Pure data in, pure data out — no
  *  framework, no network, no model (§04). */
 import type { BookingRequirement, BudgetBand, CoverageTier, InterestTag, TravelPace, VerificationStatus } from "@/lib/types";
+import type { Ride } from "@/lib/transit/types";
 
 /** A place as the engine sees it: the places_public row plus its city's tier. */
 export interface PlaceInput {
@@ -84,6 +85,10 @@ export interface TravelLeg {
   fareKind: "exact" | "estimate";
   /** Rides on this leg with no fare Bento can price; not in fareJpy. */
   unpricedRides?: number;
+  /** Each ride, with its operator and fare run, for the rail-pass check.
+   *  Empty for a walk; absent when Bento doesn't know the rides (an
+   *  estimate, or a leg saved before rides were kept). */
+  rides?: Ride[];
   /** One line a traveller can follow. */
   detail: string;
   lines: string[];

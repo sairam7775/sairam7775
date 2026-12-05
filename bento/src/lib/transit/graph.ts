@@ -1,5 +1,5 @@
 import { bandFare } from "./fares";
-import type { Edge, Route, RouteLeg, RouteOptions, Station } from "./types";
+import type { Edge, Ride, Route, RouteLeg, RouteOptions, Station } from "./types";
 
 export interface Graph {
   stations: Map<string, Station>;
@@ -269,6 +269,9 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
         stops: e.stops ?? 1,
         minutes: e.minutes,
         fareJpy: 0,
+        fareExact: true,
+        fareRun: null,
+        unpriced: false,
         notes: e.note ? [e.note] : [],
       });
     }
@@ -280,11 +283,15 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
   // minimums would double-charge a two-stop ride. An edge with an explicit
   // fare is exact and stands alone. A walk ends a run, unless it carries the
   // run's operator: a designated transfer between two of that operator's
-  // stations, charged as one journey.
+  // stations, charged as one journey. Each run gets an id, numbered from 1
+  // within the route, and every leg it spans carries it (`RouteLeg.fareRun`),
+  // so a rail-pass check can tell which rides one band fare paid for. A leg
+  // that two runs touch keeps the first one's id; the seeds have none.
   let fareJpy = 0;
   let allExact = true;
   let unpricedRides = 0;
-  let run: { operator: string; km: number; kmKnown: boolean; leg: number } | null = null;
+  let runs = 0;
+  let run: { id: number; operator: string; km: number; kmKnown: boolean; leg: number } | null = null;
 
   const closeRun = () => {
     if (!run) return;
@@ -293,8 +300,11 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
     // price Bento can stand behind. Count it rather than charge ¥0: a ride
     // must never read as free because the data is missing.
     const fare = run.kmKnown ? bandFare(run.operator, run.km) : null;
-    if (fare == null) unpricedRides++;
-    else {
+    if (fare == null) {
+      unpricedRides++;
+      const id = run.id;
+      for (const l of legs) if (l.fareRun === id) l.unpriced = true;
+    } else {
       legs[run.leg].fareJpy += fare; // attributed to the run's first leg
       fareJpy += fare;
     }
@@ -316,7 +326,9 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
     }
     const operator = e.operator ?? "unknown";
     if (run && run.operator !== operator) closeRun();
-    if (!run) run = { operator, km: 0, kmKnown: true, leg };
+    if (!run) run = { id: ++runs, operator, km: 0, kmKnown: true, leg };
+    legs[leg].fareExact = false;
+    legs[leg].fareRun ??= run.id;
     if (e.km == null) run.kmKnown = false;
     else run.km += e.km;
   });
@@ -334,6 +346,24 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
     unpricedRides,
     transfers: Math.max(0, ridden - 1),
   };
+}
+
+/** The rides of a route, in order: every leg but the walks. */
+export function ridesOf(r: Route): Ride[] {
+  return r.legs
+    .filter((l) => l.mode !== "walk")
+    .map((l) => ({
+      operator: l.operator,
+      line: l.line,
+      fromStationId: l.from.id,
+      toStationId: l.to.id,
+      fromName: l.from.name,
+      toName: l.to.name,
+      fareJpy: l.fareJpy,
+      fareExact: l.fareExact,
+      fareRun: l.fareRun,
+      unpriced: l.unpriced,
+    }));
 }
 
 /** Door to door between two places: walk to the station, ride, walk out. */
