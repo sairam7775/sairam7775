@@ -5,10 +5,9 @@
  *
  *  A ride is counted at the fare Bento charges it without a pass. Rides a
  *  band fare priced together (one `fareRun`) are one unit: covered only when
- *  every ride in it is covered, never split. Pass rides in route order:
- *  a run is consecutive rides with the same date, operator and `fareRun`, and
- *  a ride carrying a fare starts a new one (each route numbers its runs
- *  from 1, so two routes on one day can repeat an id). */
+ *  every ride in it is covered, never split. Each route numbers its runs
+ *  from 1, so the caller gives every route its own `journey` number: rides
+ *  of one journey sharing a non-null `fareRun` are one run. */
 import { copy } from "@/copy";
 import { ESTIMATE_MARGIN, PASS_RECHECK_DAYS, RAIL_PASSES, type RailPass } from "@/lib/transit/passes";
 import type { Ride } from "@/lib/transit/types";
@@ -16,6 +15,9 @@ import type { Ride } from "@/lib/transit/types";
 export interface DatedRide extends Ride {
   /** "YYYY-MM-DD", the trip date it is ridden on. */
   date: string;
+  /** The route this ride came from, unique within one call: `fareRun` ids
+   *  repeat across routes, so runs are told apart by (journey, fareRun). */
+  journey: number;
 }
 
 export type PassVerdict = "pays" | "does-not-pay" | "check";
@@ -56,19 +58,20 @@ function dateOf(day: number): string {
 
 function unitsOf(rides: DatedRide[]): Unit[] {
   const units: Unit[] = [];
-  let open: Unit | null = null;
+  const runs = new Map<string, Unit>();
   for (const r of rides) {
-    const last = open?.rides[open.rides.length - 1];
-    const continues =
-      open != null && last != null && r.fareRun != null && last.fareRun === r.fareRun &&
-      last.date === r.date && last.operator === r.operator && r.fareJpy === 0;
-    if (continues) {
-      open!.rides.push(r);
+    if (r.fareRun == null) {
+      units.push({ date: r.date, rides: [r] });
       continue;
     }
-    open = { date: r.date, rides: [r] };
-    units.push(open);
-    if (r.fareRun == null) open = null;
+    const key = `${r.journey}:${r.fareRun}`;
+    const run = runs.get(key);
+    if (run) run.rides.push(r);
+    else {
+      const unit = { date: r.date, rides: [r] };
+      runs.set(key, unit);
+      units.push(unit);
+    }
   }
   return units;
 }
@@ -183,6 +186,8 @@ export function checkPasses(rides: DatedRide[], tripDates: string[], today: stri
 
     const { t, window } = best;
     const m = ESTIMATE_MARGIN;
+    // Exact uncertain fares count at face value: the margin is only for
+    // estimates (controller ruling R1).
     const high = t.exact + (1 + m) * t.estimated + t.uncertainExact + (1 + m) * t.uncertainEstimated;
     const stale = dayNumber(today) - dayNumber(pass.checkedOn) > PASS_RECHECK_DAYS;
     const coveredJpy = t.exact + t.estimated;

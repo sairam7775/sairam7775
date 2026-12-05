@@ -9,9 +9,8 @@
  *  Other Rail Passes pages) and its old page is gone (404).
  *
  *  Coverage is matched against `Ride.operator`, `Ride.line` and the ride's
- *  station ids from `seed/*.ts`. The Miyajima ferry is covered by both JR
- *  passes below, but its seed edge has no operator, so the check doesn't
- *  count it yet (a small undercount, never an overcount). */
+ *  station ids from `seed/*.ts`. The JR Miyajima ferry's seed edge is
+ *  operator "jr-west", so both JR passes below count it. */
 
 export interface PassCoverage {
   operators: string[];
