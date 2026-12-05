@@ -1,4 +1,4 @@
-import { placeRoute, type Graph } from "@/lib/transit/graph";
+import { placeRoute, ridesOf, type Graph } from "@/lib/transit/graph";
 import { describeLeg } from "@/lib/transit/describe";
 import { HARD_MOBILITY } from "./score";
 import type { PlaceInput, TravelFn, TravelLeg } from "./types";
@@ -82,7 +82,7 @@ export function travelFromGraph(graph: Graph, opts: { mobility?: readonly string
   const memo = new Map<string, TravelLeg | null>();
   const hardNeed = (opts.mobility ?? []).some((m) => HARD_MOBILITY.has(m));
   const onFoot = (minutes: number, straight: boolean): TravelLeg => ({
-    mode: "walk", minutes, fareJpy: 0, fareKind: "exact", lines: [],
+    mode: "walk", minutes, fareJpy: 0, fareKind: "exact", lines: [], rides: [],
     detail: straight ? copy.plan.transit.walkStraight(minutes) : copy.plan.transit.walkOnly(minutes),
   });
   return (a: PlaceInput, b: PlaceInput) => {
@@ -111,6 +111,7 @@ export function travelFromGraph(graph: Graph, opts: { mobility?: readonly string
             fareJpy: r.fareJpy,
             fareKind: r.fareKind,
             unpricedRides: r.unpricedRides,
+            rides: ridesOf(r),
             detail: copy.plan.transit.door(wa, r.from.name, lines.join(copy.plan.transit.legJoin), wb),
             lines,
           };

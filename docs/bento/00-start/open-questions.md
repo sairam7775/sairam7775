@@ -1,7 +1,7 @@
 ---
 type: overview
 status: draft
-last_reviewed: 2026-12-04
+last_reviewed: 2026-12-05
 ---
 
 # Open questions
@@ -23,7 +23,7 @@ Where the original spec, the notes and the code disagree, or where something pla
 | # | What | From | Note |
 |---|---|---|---|
 | Q6 | An offline "today" view | Spec §03 (step 7), §13 (P8) | The plan can be printed or saved as a PDF, and shared; no offline view in the app |
-| Q7 | Logistics verdicts: JR Pass break-even, cash | Spec §03 (step 5), §12 | Not built |
+| Q7 | Logistics verdicts: JR Pass break-even, cash | Spec §03 (step 5), §12 | Built in part: the pass check and its price table are in the engine ([rail passes and cash](../60-direction/rail-passes-and-cash.md)); the trip page card, the cash totals and Bento Man's tool are still to come |
 | Q8 | Luggage rules: reserved seats for big cases, forwarding | Spec §12 | Not built |
 | Q9 | Arrival checklist (IC card), peak-week date check, Kyoto transit preference | Spec §12 | Not built |
 | Q10 | Re-verify queue ordered by usage | Spec §10 | Not confirmed in the code |

@@ -2,7 +2,8 @@
  *  and the traveller needs telling with the arithmetic shown — so the
  *  arithmetic is computed here, in code, and handed to Bento Man as data.
  *  The model narrates a verdict; it never decides one. */
-import { route, type Graph } from "@/lib/transit/graph";
+import { ridesOf, route, type Graph } from "@/lib/transit/graph";
+import type { Ride } from "@/lib/transit/types";
 import { describeRoute } from "@/lib/transit/describe";
 import type { CoverageTier, InterestTag } from "@/lib/types";
 import { copy } from "@/copy";
@@ -34,6 +35,8 @@ export interface RouteLegAssessment {
   fareKind: "exact" | "estimate";
   summary: string;
   lines: string[];
+  /** Each ride, for the rail-pass check; absent when Bento has no route. */
+  rides?: Ride[];
   /** Graph endpoints for a directions link; absent when Bento has no route. */
   fromStation?: { name: string; lat?: number | null; lon?: number | null };
   toStation?: { name: string; lat?: number | null; lon?: number | null };
@@ -166,6 +169,7 @@ export function cityLeg(a: string, b: string, movingTo: string | null, graph: Gr
     fareKind: r.fareKind,
     summary: d.summary,
     lines: d.lines,
+    rides: ridesOf(r),
     fromStation: { name: r.from.name, lat: r.from.lat, lon: r.from.lon },
     toStation: { name: r.to.name, lat: r.to.lat, lon: r.to.lon },
   };

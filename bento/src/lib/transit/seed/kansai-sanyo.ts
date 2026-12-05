@@ -225,6 +225,6 @@ export const edges: Edge[] = [
   ...bothWays(e({ from: "himeji", to: "shosha-ropeway", line: "Shinki Bus · 8", mode: "bus", operator: "shinki-bus", km: 8.0, minutes: 30, stops: 15 })),
   ...bothWays(e({ from: "miyajima-pier", to: "momijidani", line: "walk", mode: "walk", minutes: 20, km: 1.4 })),
   ...bothWays(e({ from: "hiroshima", to: "miyajimaguchi", line: "JR Sanyo Line", operator: "jr-west", km: 20.0, minutes: 26, stops: 8 })),
-  ...bothWays(e({ from: "miyajimaguchi", to: "miyajima-pier", line: "JR Miyajima Ferry", mode: "ferry", operator: null, km: 1.8, minutes: 10, fareJpy: 300,
+  ...bothWays(e({ from: "miyajimaguchi", to: "miyajima-pier", line: "JR Miyajima Ferry", mode: "ferry", operator: "jr-west", km: 1.8, minutes: 10, fareJpy: 300,
     note: "Every 15 minutes. Last ferry back is earlier than people expect — check the board." })),
 ];

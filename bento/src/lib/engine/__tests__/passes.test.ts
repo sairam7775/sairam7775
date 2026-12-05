@@ -1,0 +1,343 @@
+import { describe, expect, it } from "vitest";
+import { checkPasses, type DatedRide } from "@/lib/engine/passes";
+import { ESTIMATE_MARGIN, PASS_RECHECK_DAYS, RAIL_PASSES, type RailPass } from "@/lib/transit/passes";
+import { buildGraph, ridesOf, route } from "@/lib/transit/graph";
+import { edges, stations } from "@/lib/transit/seed";
+
+/** A ride as the engine hands it over, with only what a test needs to say. */
+function ride(date: string, over: Partial<DatedRide>): DatedRide {
+  return {
+    date,
+    journey: 0,
+    operator: "jr-west",
+    line: "JR Kyoto Line · Special Rapid",
+    fromStationId: "kyoto",
+    toStationId: "osaka",
+    fromName: "Kyoto",
+    toName: "Osaka",
+    fareJpy: 0,
+    fareExact: true,
+    fareRun: null,
+    unpriced: false,
+    ...over,
+  };
+}
+
+function pass(over: Partial<RailPass>): RailPass {
+  return {
+    id: "test-area",
+    family: "test-area",
+    name: "Test Area Pass",
+    nameJa: "テストエリアパス",
+    days: 5,
+    priceJpy: 17_000,
+    coverage: { operators: ["jr-west"] },
+    checkedOn: "2026-12-05",
+    source: "https://example.com/pass",
+    eligibility: "Visitors on a foreign passport.",
+    rulesNotModelled: [],
+    ...over,
+  };
+}
+
+/** `n` consecutive dates from 1 March 2027. */
+function days(n: number): string[] {
+  return Array.from({ length: n }, (_, i) => `2027-03-${String(i + 1).padStart(2, "0")}`);
+}
+
+const TODAY = "2026-12-05";
+
+describe("checkPasses", () => {
+  it("says a pass pays when its covered fares beat its price, with the window", () => {
+    const trip = days(5);
+    const rides = [
+      ride(trip[0], { fareJpy: 3640, line: "JR Haruka", fromStationId: "kansai-airport", fromName: "Kansai Airport", toStationId: "kyoto", toName: "Kyoto" }),
+      ride(trip[1], { fareJpy: 10_420, line: "Sanyo Shinkansen · Nozomi", fromStationId: "shin-osaka", fromName: "Shin-Osaka", toStationId: "hiroshima", toName: "Hiroshima" }),
+      ride(trip[4], { fareJpy: 7240, line: "Sanyo Shinkansen · Nozomi", fromStationId: "hiroshima", fromName: "Hiroshima", toStationId: "himeji", toName: "Himeji" }),
+    ];
+    const [r] = checkPasses(rides, trip, TODAY, [pass({})]);
+    expect(r.coveredJpy).toBe(21_300);
+    expect(r.fareKind).toBe("exact");
+    expect(r.saving).toBe(4300);
+    expect(r.verdict).toBe("pays");
+    expect(r.window).toEqual({ from: trip[0], to: trip[4] });
+    expect(r.uncertain).toEqual([]);
+    expect(r.stale).toBe(false);
+  });
+
+  it("leaves the Nozomi out of the national pass, so it doesn't pay", () => {
+    const national = pass({
+      id: "jr-pass-7", family: "jr-pass", days: 7, priceJpy: 50_000,
+      coverage: { operators: ["jr-east", "jr-central", "jr-west"], excludeLines: ["Nozomi", "Mizuho"] },
+    });
+    const trip = days(7);
+    const rides = [
+      ride(trip[0], { operator: "jr-central", line: "Tokaido Shinkansen · Nozomi", fareJpy: 13_320, fromStationId: "tokyo", fromName: "Tokyo", toStationId: "kyoto", toName: "Kyoto" }),
+      ride(trip[2], { line: "Tokaido–Sanyo Shinkansen · Hikari", fareJpy: 4740, fromStationId: "kyoto", fromName: "Kyoto", toStationId: "himeji", toName: "Himeji" }),
+    ];
+    const [r] = checkPasses(rides, trip, TODAY, [national]);
+    expect(r.coveredJpy).toBe(4740);
+    expect(r.verdict).toBe("does-not-pay");
+    expect(r.uncertain).toEqual([]);
+    expect(r.saving).toBe(4740 - 50_000);
+  });
+
+  it("says check when estimated fares could land either side of the price", () => {
+    const trip = days(5);
+    const rides = [
+      ride(trip[0], { fareJpy: 9000, fareExact: false, fareRun: 1 }),
+      ride(trip[1], { fareJpy: 8500, fareExact: false, fareRun: 1 }),
+    ];
+    const [r] = checkPasses(rides, trip, TODAY, [pass({})]);
+    expect(r.coveredJpy).toBe(17_500);
+    expect(r.fareKind).toBe("estimate");
+    // 17,500 × 0.9 = 15,750 ≤ 17,000 < 17,500 × 1.1 = 19,250
+    expect(r.verdict).toBe("check");
+  });
+
+  it("never counts a fare run the pass covers only part of, and names it", () => {
+    const trip = days(5);
+    const rides = [
+      ride(trip[0], { fareJpy: 1520, fareExact: false, fareRun: 1, line: "JR Kyoto Line", fromStationId: "kyoto", fromName: "Kyoto", toStationId: "osaka", toName: "Osaka" }),
+      ride(trip[0], { fareJpy: 0, fareExact: false, fareRun: 1, line: "JR Kobe Line", fromStationId: "osaka", fromName: "Osaka", toStationId: "kobe", toName: "Kobe" }),
+    ];
+    const [r] = checkPasses(rides, trip, TODAY, [pass({ coverage: { operators: ["jr-west"], stations: ["kyoto", "osaka"] } })]);
+    expect(r.coveredJpy).toBe(0);
+    expect(r.uncertain).toHaveLength(1);
+    expect(r.uncertain[0]).toContain("Kyoto");
+    expect(r.uncertain[0]).toContain("Kobe");
+    // Even counted in full, ~¥1,520 can't reach ¥17,000.
+    expect(r.verdict).toBe("does-not-pay");
+  });
+
+  it("never says doesn't pay while a covered ride in the window has no fare", () => {
+    const trip = days(5);
+    const rides = [
+      ride(trip[0], { fareJpy: 2000, line: "JR Nara Line" }),
+      ride(trip[1], { fareJpy: 0, fareExact: false, fareRun: 1, unpriced: true, line: "JR Sanyo Line", fromStationId: "hiroshima", fromName: "Hiroshima", toStationId: "miyajimaguchi", toName: "Miyajimaguchi" }),
+    ];
+    const [r] = checkPasses(rides, trip, TODAY, [pass({})]);
+    expect(r.coveredJpy * (1 - ESTIMATE_MARGIN)).toBeLessThanOrEqual(17_000);
+    expect(r.verdict).toBe("check");
+    expect(r.uncertain).toHaveLength(1);
+    expect(r.uncertain[0]).toContain("Miyajimaguchi");
+  });
+
+  it("lists a ride under a rule Bento doesn't model as uncertain, not covered", () => {
+    const trip = days(5);
+    const rides = [
+      ride(trip[0], { fareJpy: 10_890, line: "Tokaido–Sanyo Shinkansen · Nozomi", fromStationId: "kyoto", fromName: "Kyoto", toStationId: "hiroshima", toName: "Hiroshima" }),
+      ride(trip[1], { fareJpy: 580 }),
+    ];
+    const [r] = checkPasses(rides, trip, TODAY, [pass({ coverage: { operators: ["jr-west"], uncertainLines: ["Tokaido–Sanyo"] } })]);
+    expect(r.coveredJpy).toBe(580);
+    expect(r.uncertain).toHaveLength(1);
+    expect(r.uncertain[0]).toContain("Hiroshima");
+    // 580 + 10,890 (exact, at face value) still under 17,000, but it's a rule Bento hasn't checked:
+    // the verdict rests on the arithmetic, which says it can't pay.
+    expect(r.verdict).toBe("does-not-pay");
+  });
+
+  it("picks the best window of the pass's days, earliest on a tie", () => {
+    const trip = days(10);
+    const rides = [
+      ride(trip[0], { fareJpy: 3000 }),
+      ride(trip[5], { fareJpy: 4000 }),
+      ride(trip[6], { fareJpy: 4000 }),
+      ride(trip[7], { fareJpy: 4000 }),
+    ];
+    const [r] = checkPasses(rides, trip, TODAY, [pass({ days: 3, priceJpy: 10_000 })]);
+    expect(r.window).toEqual({ from: trip[5], to: trip[7] });
+    expect(r.coveredJpy).toBe(12_000);
+    expect(r.verdict).toBe("pays");
+
+    const tie = checkPasses([ride(trip[1], { fareJpy: 500 }), ride(trip[8], { fareJpy: 500 })], trip, TODAY, [pass({ days: 3 })]);
+    expect(tie[0].window).toEqual({ from: trip[0], to: trip[2] });
+  });
+
+  it("returns nothing without rides", () => {
+    expect(checkPasses([], days(5), TODAY, [pass({})])).toEqual([]);
+  });
+
+  it("returns nothing for a pass that covers none of the rides", () => {
+    const trip = days(3);
+    const rides = [ride(trip[0], { operator: "tokyo-metro", line: "Ginza Line", fareJpy: 210 })];
+    expect(checkPasses(rides, trip, TODAY, [pass({})])).toEqual([]);
+  });
+
+  it("takes the whole trip as the window when the trip is shorter than the pass", () => {
+    const trip = days(3);
+    const national = pass({ days: 7, priceJpy: 50_000, coverage: { operators: ["jr-west"] } });
+    const [r] = checkPasses([ride(trip[1], { fareJpy: 4740 })], trip, TODAY, [national]);
+    expect(r.window).toEqual({ from: trip[0], to: trip[2] });
+    expect(r.coveredJpy).toBe(4740);
+    expect(r.verdict).toBe("does-not-pay");
+  });
+
+  it("turns any verdict into check once the price is past its re-check age", () => {
+    const trip = days(5);
+    const rides = [ride(trip[0], { fareJpy: 30_000 })];
+    const checked = "2025-12-04";
+    const fresh = checkPasses(rides, trip, "2026-12-04", [pass({ checkedOn: checked })]);
+    expect(fresh[0].stale).toBe(false);
+    expect(fresh[0].verdict).toBe("pays");
+    const old = checkPasses(rides, trip, "2026-12-05", [pass({ checkedOn: checked })]);
+    expect(old[0].stale).toBe(true);
+    expect(old[0].verdict).toBe("check");
+    expect(PASS_RECHECK_DAYS).toBe(365);
+  });
+
+  it("keeps two routes' runs apart even when their run ids repeat", () => {
+    // Each route numbers its runs from 1, so two legs on one day can both be run 1.
+    const trip = days(5);
+    const rides = [
+      ride(trip[0], { journey: 1, fareJpy: 9000, fareExact: false, fareRun: 1, fromStationId: "kyoto", toStationId: "osaka" }),
+      ride(trip[0], { journey: 2, fareJpy: 9000, fareExact: false, fareRun: 1, fromStationId: "osaka", fromName: "Osaka", toStationId: "kobe", toName: "Kobe" }),
+    ];
+    const [r] = checkPasses(rides, trip, TODAY, [pass({ coverage: { operators: ["jr-west"], stations: ["kyoto", "osaka"] } })]);
+    expect(r.coveredJpy).toBe(9000);
+    expect(r.uncertain).toEqual([]);
+  });
+
+  it("never lets an unpriced route absorb the priced route before it", () => {
+    // Codex F2: both routes number their run 1; the second is unpriced (¥0) and not covered.
+    const trip = days(5);
+    const rides = [
+      ride(trip[0], { journey: 1, fareJpy: 9000, fareExact: false, fareRun: 1 }),
+      ride(trip[0], { journey: 2, fareJpy: 0, fareExact: false, fareRun: 1, unpriced: true, operator: "jr-west", fromStationId: "osaka", fromName: "Osaka", toStationId: "kobe", toName: "Kobe" }),
+    ];
+    const [r] = checkPasses(rides, trip, TODAY, [pass({ priceJpy: 5000, coverage: { operators: ["jr-west"], stations: ["kyoto", "osaka"] } })]);
+    expect(r.coveredJpy).toBe(9000);
+    expect(r.uncertain).toEqual([]);
+    expect(r.verdict).toBe("pays");
+  });
+
+  it("keeps two rides of one run in one journey together, wherever they sit", () => {
+    const trip = days(5);
+    const rides = [
+      ride(trip[0], { journey: 3, fareJpy: 1520, fareExact: false, fareRun: 2, line: "JR Kyoto Line", fromStationId: "kyoto", fromName: "Kyoto", toStationId: "osaka", toName: "Osaka" }),
+      // Another journey's ride, also numbered run 2, sits between the two.
+      ride(trip[0], { journey: 4, fareJpy: 580, fareExact: false, fareRun: 2, line: "JR Kyoto Line", fromStationId: "osaka", fromName: "Osaka", toStationId: "kyoto", toName: "Kyoto" }),
+      ride(trip[0], { journey: 3, fareJpy: 0, fareExact: false, fareRun: 2, line: "JR Kobe Line", fromStationId: "osaka", fromName: "Osaka", toStationId: "kobe", toName: "Kobe" }),
+    ];
+    const [r] = checkPasses(rides, trip, TODAY, [pass({ coverage: { operators: ["jr-west"], stations: ["kyoto", "osaka"] } })]);
+    expect(r.coveredJpy).toBe(580);
+    expect(r.fareKind).toBe("estimate");
+    expect(r.uncertain).toHaveLength(1);
+    expect(r.uncertain[0]).toContain("Kyoto → Kobe");
+  });
+
+  it("orders results pays, then check, then doesn't pay", () => {
+    const trip = days(5);
+    const rides = [ride(trip[0], { fareJpy: 18_000, fareExact: false, fareRun: 1 })];
+    const results = checkPasses(rides, trip, TODAY, [
+      pass({ id: "dear", priceJpy: 50_000 }),
+      pass({ id: "near", priceJpy: 18_500 }),
+      pass({ id: "cheap", priceJpy: 5000 }),
+    ]);
+    expect(results.map((r) => [r.pass.id, r.verdict])).toEqual([
+      ["cheap", "pays"],
+      ["near", "check"],
+      ["dear", "does-not-pay"],
+    ]);
+  });
+});
+
+describe("RAIL_PASSES", () => {
+  const stationIds = new Set(stations.map((s) => s.id));
+
+  it("gives every pass an official source, a date, a price and who may buy it", () => {
+    expect(RAIL_PASSES.length).toBeGreaterThan(0);
+    for (const p of RAIL_PASSES) {
+      expect(p.source, p.id).toMatch(/^https:\/\//);
+      expect(p.checkedOn, p.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(Number.isNaN(Date.parse(`${p.checkedOn}T00:00:00Z`)), p.id).toBe(false);
+      expect(p.priceJpy, p.id).toBeGreaterThan(0);
+      expect(p.days, p.id).toBeGreaterThan(0);
+      expect(p.eligibility.trim(), p.id).not.toBe("");
+      expect(p.coverage.operators.length, p.id).toBeGreaterThan(0);
+    }
+  });
+
+  it("uses unique ids and only station ids the transit seed has", () => {
+    expect(new Set(RAIL_PASSES.map((p) => p.id)).size).toBe(RAIL_PASSES.length);
+    for (const p of RAIL_PASSES) for (const s of p.coverage.stations ?? []) expect(stationIds.has(s), `${p.id}: ${s}`).toBe(true);
+  });
+
+  it("never says doesn't pay when another window holds uncertain rides (real seed routes)", () => {
+    // Codex whole-branch F1: Kyoto → Osaka on 1 March, Kyoto ⇄ Hiroshima on 9–10 March.
+    const g = buildGraph(stations, edges);
+    const trip = days(10);
+    const legs: [string, string, string][] = [["kyoto", "osaka", trip[0]], ["kyoto", "hiroshima", trip[8]], ["hiroshima", "kyoto", trip[9]]];
+    const rides: DatedRide[] = legs.flatMap(([a, b, date], journey) => ridesOf(route(g, a, b)!).map((x) => ({ ...x, date, journey })));
+    const kh = RAIL_PASSES.filter((p) => p.id === "kansai-hiroshima-5");
+    const [r] = checkPasses(rides, trip, TODAY, kh);
+    expect(r.verdict).toBe("check");
+    expect(r.window).toEqual({ from: trip[5], to: trip[9] });
+    expect(r.uncertain).toHaveLength(2);
+    for (const line of r.uncertain) expect(line).toContain("Hiroshima");
+  });
+
+  it("reports a window that holds the unpriced ride when no window's figures reach the price", () => {
+    const trip = days(10);
+    const rides = [
+      ride(trip[0], { journey: 1, fareJpy: 580 }),
+      ride(trip[9], { journey: 2, fareJpy: 0, fareExact: false, fareRun: 1, unpriced: true, line: "JR Sanyo Line", fromStationId: "hiroshima", fromName: "Hiroshima", toStationId: "miyajimaguchi", toName: "Miyajimaguchi" }),
+    ];
+    const [r] = checkPasses(rides, trip, TODAY, [pass({ days: 5 })]);
+    expect(r.verdict).toBe("check");
+    expect(r.window).toEqual({ from: trip[5], to: trip[9] });
+    expect(r.uncertain).toHaveLength(1);
+    expect(r.uncertain[0]).toContain("Miyajimaguchi");
+  });
+
+  it("counts the JR Miyajima ferry for both JR passes that cover it", () => {
+    const g = buildGraph(stations, edges);
+    const r = route(g, "hiroshima", "miyajima-pier");
+    expect(r).not.toBeNull();
+    const trip = days(5);
+    const rides: DatedRide[] = ridesOf(r!).map((x) => ({ ...x, date: trip[0], journey: 1 }));
+    const ferry = rides.find((x) => x.line === "JR Miyajima Ferry");
+    expect(ferry?.operator).toBe("jr-west");
+    const wanted = RAIL_PASSES.filter((p) => p.id === "kansai-hiroshima-5" || p.id === "jr-pass-7");
+    const results = checkPasses(rides, trip, TODAY, wanted);
+    expect(results.map((x) => x.pass.id).sort()).toEqual(["jr-pass-7", "kansai-hiroshima-5"]);
+    // The ferry's ¥300 includes the ¥100 Miyajima visitor tax, paid even with a pass.
+    for (const x of results) expect(x.coveredJpy, x.pass.id).toBe(rides.reduce((s, y) => s + y.fareJpy, 0) - 100);
+  });
+
+  it("counts only the ¥200 passage of the ferry's ¥300, and says why", () => {
+    const trip = days(5);
+    const ferry = ride(trip[0], {
+      journey: 1, operator: "jr-west", line: "JR Miyajima Ferry", fareJpy: 300,
+      fromStationId: "miyajimaguchi", fromName: "Miyajimaguchi", toStationId: "miyajima-pier", toName: "Miyajima Pier",
+    });
+    const wanted = RAIL_PASSES.filter((p) => p.id === "kansai-hiroshima-5" || p.id === "jr-pass-7");
+    const results = checkPasses([ferry], trip, TODAY, wanted);
+    expect(results).toHaveLength(2);
+    for (const x of results) {
+      expect(x.coveredJpy, x.pass.id).toBe(200);
+      expect(x.uncertain, x.pass.id).toEqual([expect.stringContaining("visitor tax")]);
+    }
+    // No ferry in the window, no tax line.
+    const none = checkPasses([ride(trip[0], { fareJpy: 580 })], trip, TODAY, wanted);
+    for (const x of none) expect(x.uncertain, x.pass.id).toEqual([]);
+  });
+
+  it("caps the ferry by the seed edge's exact line name", () => {
+    // A rename of the edge must break this test, not silently drop the cap.
+    const ferry = edges.filter((e) => e.from === "miyajimaguchi" && e.to === "miyajima-pier");
+    expect(ferry.map((e) => e.line)).toEqual(["JR Miyajima Ferry"]);
+    for (const p of RAIL_PASSES.filter((x) => x.id === "kansai-hiroshima-5" || x.family === "jr-pass")) {
+      expect(p.coverage.lineCaps?.map((c) => c.line), p.id).toEqual(["JR Miyajima Ferry"]);
+    }
+  });
+
+  it("never counts the Nozomi for the national pass", () => {
+    const trip = days(7);
+    const national = RAIL_PASSES.filter((p) => p.family === "jr-pass");
+    expect(national.map((p) => p.days).sort((a, b) => a - b)).toEqual([7, 14, 21]);
+    const rides = [ride(trip[0], { operator: "jr-central", line: "Tokaido Shinkansen · Nozomi", fareJpy: 13_320, fromStationId: "tokyo", toStationId: "kyoto" })];
+    expect(checkPasses(rides, trip, TODAY, national)).toEqual([]);
+  });
+});
