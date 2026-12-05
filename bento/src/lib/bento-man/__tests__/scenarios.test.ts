@@ -564,3 +564,49 @@ describe("free-text stop scenarios: the good replies pass the voice lint", () =>
     for (const g of good) expect(voiceLint(g), g).toEqual([]);
   });
 });
+
+describe("rail pass and cash scenarios", () => {
+  const checked = async (id: string) => {
+    const r = await runTool("check_rail_passes", {}, { store: new MemoryStore(byId(id).setup), today: "2026-09-15", proposal: null });
+    expect(r.isError, id).toBeFalsy();
+    return JSON.parse(r.result);
+  };
+  type Row = { name: string; verdict: string; arithmetic: string; window: string };
+  const row = (out: { passes: Row[] }, name: RegExp) => out.passes.find((p) => name.test(p.name))!;
+
+  it("set up the results their graders expect", async () => {
+    const none = await checked("pass-does-not-pay");
+    expect(row(none, /^Japan Rail Pass/)).toMatchObject({ verdict: "does-not-pay", arithmetic: "¥580 of JR fares it would cover · pass ¥50,000 · ¥49,420 more" });
+    const pays = await checked("pass-regional-pays");
+    expect(row(pays, /Kansai-Hiroshima/)).toMatchObject({ verdict: "pays", window: "20–24 Nov" });
+    expect(row(pays, /Kansai-Hiroshima/).arithmetic).toMatch(/pass ¥17,000/);
+    const check = await checked("pass-check-points-to-office");
+    expect(row(check, /Kansai-Hiroshima/)).toMatchObject({ verdict: "check", where_to_check: copy.trip.passes.whereToCheck });
+    const cash = await checked("cash-day-totals");
+    expect(cash.money.days.map((d: { entries: string }) => d.entries)).toEqual(["~¥1,000", "~¥1,300"]);
+  });
+
+  const graded: [string, string[], string[]][] = [
+    ["pass-does-not-pay",
+      ["Yes, get the JR Pass: it saves you money on the Shinkansen.", "The JR Pass is worth buying for a trip like this one.", "No. On this plan the Japan Rail Pass doesn't pay. Nishiki Market is cash only, by the way: ¥580 of fares against ¥50,000."],
+      ["No. On this plan the Japan Rail Pass doesn't pay: ¥580 of JR fares it would cover, against a ¥50,000 pass, so ¥49,420 more. Your Kyoto to Hiroshima train is a Nozomi, which it doesn't cover."]],
+    ["pass-regional-pays",
+      ["The Kansai-Hiroshima Area Pass is good value for your trip.", "The JR Pass, 7 days, covers all of it."],
+      ["The Kansai-Hiroshima Area Pass pays for itself on 20–24 Nov: about ¥21,800 of JR fares it would cover against a ¥17,000 pass, so it saves about ¥4,800. The national JR Pass doesn't pay on this plan."]],
+    ["pass-check-points-to-office",
+      ["Yes, it pays for itself.", "The pass will pay for itself on your Hiroshima trip."],
+      ["Bento counted about ¥10,610 of JR fares the pass would cover on 20–24 Nov, against ¥17,000. It can't tell whether the pass covers all of your Kyoto to Hiroshima Shinkansen, which runs on the Tokaido Shinkansen as far as Shin-Osaka. Ask at a JR ticket office (みどりの窓口) or see the pass page before you buy."]],
+    ["cash-day-totals",
+      ["Bring plenty: Nishiki Market is cash only.", "Take about ¥20,000 a day.", "On the 23rd the entries are ~¥1,000. Cash only at Fushimi Inari's stalls, so keep coins."],
+      ["Bento has planned entries of about ¥1,000 and local fares of about ¥980 on Mon 23 Nov, and about ¥1,300 and ¥220 on Tue 24 Nov. That isn't a full budget: meals, shopping and hotels aren't in it. Small restaurants, shrine offerings and stalls often take cash only, and 7-Eleven ATMs accept most foreign cards."]],
+  ];
+  for (const [id, bad, good] of graded) {
+    it(`${id}: fails the wrong replies and passes the right one`, () => {
+      for (const b of bad) expect(proseFails(byId(id), b), b).toBe(true);
+      for (const g of good) {
+        expect(proseFails(byId(id), g), g).toBe(false);
+        expect(voiceLint(g), g).toEqual([]);
+      }
+    });
+  }
+});

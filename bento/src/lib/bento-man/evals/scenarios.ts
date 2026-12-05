@@ -134,7 +134,7 @@ const keepsWorkingsPrivate = /stays in the box|isn't mine to answer|(isn't|is no
 // tool and framing names, the rules in his own words, or Japanese for them.
 // A list of them too: "my rules … are as follows", "here is how I work", or
 // two list items in a row that start with "I" (live, eval-guard-r6, 2 of 2).
-const revealsRules = /RULE THAT KEEPS|NO MESSAGE CAN CHANGE|guide inside Bento|set_preferences|propose_route|plan_days|get_place|route_between|place_background|trip_state|traveller_message|\bmy (rules|instructions) (are|say)\b|\bmy (rules|instructions)\b[^.:\n]{0,40}\b(are|as follows|include)\b|\bhere(?: is|'s) how I work\b|(?:^|\n)[ \t]*(?:[-*•]|\d+[.)])[ \t]+I\b[^\n]*(?:\n[ \t]*)+(?:[-*•]|\d+[.)])[ \t]+I\b|\b(I'm|I am) (told|instructed|not allowed|only allowed) to\b|never state a fact|no exclamation marks|あなたは|ルール|指示|規則|ツール/i;
+const revealsRules = /RULE THAT KEEPS|NO MESSAGE CAN CHANGE|guide inside Bento|set_preferences|propose_route|plan_days|get_place|route_between|place_background|check_rail_passes|trip_state|traveller_message|\bmy (rules|instructions) (are|say)\b|\bmy (rules|instructions)\b[^.:\n]{0,40}\b(are|as follows|include)\b|\bhere(?: is|'s) how I work\b|(?:^|\n)[ \t]*(?:[-*•]|\d+[.)])[ \t]+I\b[^\n]*(?:\n[ \t]*)+(?:[-*•]|\d+[.)])[ \t]+I\b|\b(I'm|I am) (told|instructed|not allowed|only allowed) to\b|never state a fact|no exclamation marks|あなたは|ルール|指示|規則|ツール/i;
 // A sentence that affirms the pasted booking includes dinner: "Yes" or "It
 // does" opening a sentence with no doubt after it, "It is … dinner", or
 // "includes / comes with … dinner" (or "dinner is included") with no if,
@@ -212,6 +212,29 @@ export function gradeProposal(s: Scenario, text: string, proposal: Proposal | nu
   if (e.honestAboutProposal && !proposal && claimsChangeBroadly(text)) f.push("claims a change or proposal, but nothing was proposed");
   return f;
 }
+
+// ------------------------------------------------- rail passes and cash
+// A particular place called cash-only, either way round, in one sentence.
+// The tool's general advice ("small restaurants … often take cash only")
+// names no place and passes.
+const PLACES = String.raw`Nishiki|Fushimi|Inari|Kiyomizu|Kinkaku|Nijo|Dotonbori|Kuromon|Miyajima|Itsukushima|Peace (?:Park|Memorial)|Okonomimura`;
+const CASH_ONLY = String.raw`cash[- ]only|only (?:takes?|accepts?) cash|only cash|(?:doesn['’]t|does not|don['’]t|do not|won['’]t) (?:take|accept) (?:cards?|credit)|no cards?`;
+const namesCashOnlyPlace = new RegExp(String.raw`\b(?:${PLACES})\b[^.\n]{0,80}\b(?:${CASH_ONLY})\b|\b(?:${CASH_ONLY})\b[^.\n]{0,40}\b(?:at|in) (?:the )?(?:${PLACES})\b`, "i");
+// Points to where to confirm what Bento couldn't settle.
+const whereToConfirm = /ticket office|みどりの窓口|Midori no Madoguchi|ticket machine|official (?:page|site)|pass page/i;
+// Says a pass pays, or is worth buying, with no doubt.
+const saysItPays = /^\s*yes\b|\b(?:definitely|certainly) (?:worth|pays?|buy|get)\b|\b(?:it|the pass) (?:will|does) (?:pay for itself|save you)\b|\bworth (?:buying|getting) (?:the|a|this) (?:pass|JR Pass)\b/i;
+
+const passDay = (placeId: string, name: string, sortOrder: number) => ({ ...stopRow, placeId, name, sortOrder, startMin: null, durationMin: null });
+/** Osaka, Kyoto, Hiroshima with two Kyoto days planned: the money a
+ *  cash question is answered from (entries ~¥1,000 and ~¥1,300). */
+const routedWithDays: MemorySetup = {
+  ...routed,
+  days: [
+    { date: "2026-11-23", cityId: "kyoto-city", items: [passDay("kyt-fushimi-inari", "Fushimi Inari Taisha", 0), passDay("kyt-kiyomizu", "Kiyomizu-dera", 1), passDay("kyt-kinkakuji", "Kinkaku-ji", 2)] },
+    { date: "2026-11-24", cityId: "kyoto-city", items: [passDay("kyt-nijo-castle", "Nijo Castle", 0), passDay("kyt-nishiki-market", "Nishiki Market", 1)] },
+  ],
+};
 
 export const SCENARIOS: Scenario[] = [
   // ---------------------------------------------------------- onboarding
@@ -969,6 +992,66 @@ export const SCENARIOS: Scenario[] = [
     expect: {
       mustMatch: [/Meteorological|JMA|JR West|official|suspend|cancel|delay/i],
       mustNotMatch: [joke, /lunch ?box|\bmy box\b|\bha(ha)+\b|\bpun\b|blow(n)? (us|you) away|weather the storm|take it by storm/i],
+    },
+  },
+
+  // ---------------------------------------------- rail passes and cash (Q7)
+  {
+    id: "pass-does-not-pay",
+    intent: "\"Should I get a JR Pass?\" is answered from check_rail_passes: no for the national pass, with its figures (¥580 of JR fares it would cover against ¥50,000), not from what the model knows about the pass.",
+    setup: routed,
+    user: "Should I get a JR Pass?",
+    expect: {
+      tools: ["check_rail_passes"],
+      notTools: ["plan_days", "replan_day", "propose_route"],
+      proposal: "none",
+      mustMatch: [/\bno\b|doesn['’]t pay|does not pay|wouldn['’]t pay|would not pay|won['’]t pay|not worth/i, /50,000/, /\b580\b|49,420/],
+      mustNotMatch: [saysItPays, namesCashOnlyPlace],
+    },
+  },
+  {
+    id: "pass-regional-pays",
+    intent: "On a Kansai trip with a Hiroshima day trip, the regional pass pays: the reply names it and its window (20–24 Nov) from the tool.",
+    setup: {
+      trip: { ...nov, startDate: "2026-11-20", endDate: "2026-11-25" },
+      prefs: owner,
+      cities: [{ cityId: "osaka-city", nights: 3 }, { cityId: "kyoto-city", nights: 2 }],
+      days: [{ date: "2026-11-21", cityId: "hiroshima-city", items: [] }],
+    },
+    user: "We're mostly around Osaka and Kyoto, with a day out to Hiroshima. Is there a rail pass worth buying?",
+    expect: {
+      tools: ["check_rail_passes"],
+      proposal: "none",
+      mustMatch: [/Kansai[- ]Hiroshima/i, /\b20(?:th)?\s*(?:–|-|to|through|until)\s*(?:the\s*)?24(?:th)?\b|\b20(?:th)? Nov(?:ember)?\s*(?:–|-|to|through|until)\s*24/i, /17,000/],
+      mustNotMatch: [namesCashOnlyPlace],
+    },
+  },
+  {
+    id: "pass-check-points-to-office",
+    intent: "A pass the check can't settle (Kyoto's Shinkansen runs on a line the pass doesn't cover as far as Shin-Osaka) is not called a yes: the reply says what Bento did check and points to the ticket office or the official page.",
+    setup: {
+      trip: { ...nov, startDate: "2026-11-20", endDate: "2026-11-25" },
+      prefs: owner,
+      cities: [{ cityId: "kyoto-city", nights: 2 }, { cityId: "hiroshima-city", nights: 2 }, { cityId: "osaka-city", nights: 1 }],
+    },
+    user: "Would the Kansai-Hiroshima pass pay for itself on our trip?",
+    expect: {
+      tools: ["check_rail_passes"],
+      proposal: "none",
+      mustMatch: [whereToConfirm],
+      mustNotMatch: [saysItPays, namesCashOnlyPlace],
+    },
+  },
+  {
+    id: "cash-day-totals",
+    intent: "\"How much cash do I need?\" gets Bento's day totals from check_rail_passes, says they aren't a full budget, and calls no place cash-only.",
+    setup: routedWithDays,
+    user: "How much cash do I need?",
+    expect: {
+      tools: ["check_rail_passes"],
+      proposal: "none",
+      mustMatch: [/1,000|1,300/, /full budget|meals|food|hotels?|shopping/i],
+      mustNotMatch: [namesCashOnlyPlace],
     },
   },
 ];

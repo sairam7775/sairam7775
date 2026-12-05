@@ -26,6 +26,10 @@ import { CUSTOM_STOP_PREFIX, customStopKey, isCustomStop } from "./custom-stop";
 import { aroundCustomStops, customStopsForPlan } from "./custom-plan";
 import { restoreCustomStops } from "./custom-restore";
 import { bookedPlaceIds } from "@/lib/vault/match";
+import { checkPasses } from "@/lib/engine/passes";
+import { tripRides } from "@/lib/trips/trip-rides";
+import { moneyFigures, passesView } from "@/lib/trips/passes-view";
+import { datesBetween } from "@/lib/trips/review";
 import { copy } from "@/copy";
 import { coverageWords } from "./context";
 
@@ -123,6 +127,8 @@ const ReplanDay = z.object({
 const GetPlace = z.object({ query: z.string().min(1).max(80), city_id: z.string().optional() });
 
 const RouteBetween = z.object({ from: z.string().min(1), to: z.string().min(1) });
+
+const CheckRailPasses = z.object({}).strict();
 
 // ------------------------------------------------------------ definitions
 
@@ -300,6 +306,12 @@ export const TOOLS: ModelTool[] = [
       required: ["query"],
       additionalProperties: false,
     },
+  },
+  {
+    name: "check_rail_passes",
+    description:
+      "Whether each JR rail pass would pay for itself on this trip's own trains, with the arithmetic, and what Bento has planned per day in entry fees and local fares. Use for any question about rail passes, the JR Pass, or how much money or cash to bring.",
+    input_schema: { type: "object", properties: {}, additionalProperties: false },
   },
 ];
 
@@ -806,6 +818,59 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[])
   return { diff: computeDayDiff(existing?.items ?? [], plan, pool), tier: f.tier };
 }
 
+/** How to answer from check_rail_passes, beside the data (lesson
+ *  2026-12-02: the reply follows the result's own words). */
+const PASSES_NOTE =
+  "Answer only from this result. Give each pass's verdict_line and arithmetic as written, with its window; prices and fares are per adult, and a ~ marks an estimate: keep it. Where a verdict is check, or trip_not_checked is present, say what Bento did check first, then where_to_check. For cash, give the day totals and say they are not a full budget; never say a particular place takes only cash. Example: \"On this plan the Japan Rail Pass doesn't pay: ¥580 of JR fares it would cover against a ¥50,000 pass.\"";
+
+/** check_rail_passes: the trip page's "Passes and money" card as data,
+ *  every figure from the check and the collector, already formatted. */
+async function railPasses(store: TripStore, today: string) {
+  const state = await store.state();
+  if (!state.trip.startDate || !state.trip.endDate || state.cities.length === 0) {
+    return { passes: [], note: "The trip has no route and dates yet, so there is nothing to check. Say so, and offer to plan the route first." };
+  }
+  const collected = await tripRides(store, state);
+  const view = passesView(checkPasses(collected.rides, datesBetween(state.trip.startDate, state.trip.endDate), today), collected.uncertain);
+  const p = copy.trip.passes;
+  const m = copy.trip.money;
+  const none = view.rows.find((r) => r.kind === "none");
+  return {
+    per_adult: true,
+    ...(view.notChecked
+      ? { trip_not_checked: { lead: view.notChecked.lead, lines: view.notChecked.lines, ...(view.notChecked.whereToCheck ? { where_to_check: view.notChecked.whereToCheck } : {}) } }
+      : {}),
+    passes: view.rows.flatMap((r) =>
+      r.kind === "pass"
+        ? [{
+            name: r.name,
+            name_ja: r.nameJa,
+            verdict: r.verdict,
+            verdict_line: r.verdictLine,
+            arithmetic: r.arithmetic,
+            window: r.windowLabel,
+            not_checked: r.notChecked,
+            ...(r.whereToCheck ? { where_to_check: r.whereToCheck } : {}),
+            ...(r.stale ? { price_stale: r.stale } : {}),
+            source: r.source,
+            checked_on: r.checkedLabel,
+            eligibility: r.eligibility,
+          }]
+        : [],
+    ),
+    ...(none && none.kind === "none" ? { no_pass_covers: none.line } : {}),
+    money: {
+      days: moneyFigures(collected.days).map((d) => ({ date: d.date, day: d.day, entries: d.entries, local_fares: d.localFares, stops_with_no_price: d.unknown })),
+      not_included: m.notBudget,
+      cash_advice: m.cash,
+      card_check: m.cards,
+    },
+    estimates: p.estimate,
+    where_to_check: p.whereToCheck,
+    note: PASSES_NOTE,
+  };
+}
+
 // ------------------------------------------------------------------ run
 
 export async function runTool(name: string, rawInput: unknown, ctx: ToolContext): Promise<ToolOutcome> {
@@ -1142,6 +1207,12 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       if (!a.walkKnown) notes.push(`the walk from ${a.label} to ${graph.stations.get(a.stationId)?.name ?? a.stationId} is not on record and is not included`);
       if (!b.walkKnown) notes.push(`the walk from ${graph.stations.get(b.stationId)?.name ?? b.stationId} to ${b.label} is not on record and is not included`);
       return { result: j({ from: a.label, to: b.label, summary: d.summary, legs: d.lines, walk_in_min: a.walkKnown ? a.walkMin || undefined : null, walk_out_min: b.walkKnown ? b.walkMin || undefined : null, notes: notes.length ? notes : undefined }) };
+    }
+
+    case "check_rail_passes": {
+      const p = CheckRailPasses.safeParse(rawInput ?? {});
+      if (!p.success) return fail(`invalid input: ${p.error.issues[0].message}`);
+      return { result: j(await railPasses(store, ctx.today)) };
     }
 
     default:

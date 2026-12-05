@@ -8,6 +8,7 @@ code:
   - bento/src/lib/trips/trip-rides.ts
   - bento/src/lib/engine/passes.ts
   - bento/src/lib/transit/passes.ts
+  - bento/src/lib/bento-man/tools.ts
 last_reviewed: 2026-12-06
 ---
 
@@ -28,6 +29,7 @@ Step 5 of the [traveller's journey](traveller-journey.md): "Do I buy a JR Pass? 
    - what to ask for at the ticket office (the pass's Japanese name), who can buy it, and when Bento read the price on the official page, with a link to it.
 3. Of the national pass's 7, 14 and 21 days, only the length that saves most is shown (the shorter on a tie).
 4. **Money on the day · what Bento planned.** One line per planned day: entries (the stops' entry fees, marked "~" when above ¥0, because stored entry costs are kept only to a band) and local fares (trains between the day's stops), with the number of stops that have no price on record. Then three fixed lines: it isn't a full budget (meals, shopping, hotels and trains between cities aren't in it); where cash is often needed (small restaurants, shrine offerings, rural buses, stalls), that 7-Eleven ATMs accept most foreign cards and IC cards top up with cash; and to ask a place, or check its official site, whether it takes cards.
+5. **Asking Bento Man.** "Should I get a JR Pass?" or "How much cash do I need?" in the chat is answered from the same result, through the `check_rail_passes` tool ([Bento Man](../30-software/bento-man.md)): the same verdicts, figures, dates and sources, what Bento checked first, then where to confirm.
 
 ## Acceptance criteria
 
@@ -46,7 +48,7 @@ Step 5 of the [traveller's journey](traveller-journey.md): "Do I buy a JR Pass? 
 - Non-JR passes (Hakone Freepass, Tokyo Subway Ticket, …), Green Car passes, child prices.
 - A full trip budget, or which places take cards.
 - Suggest a Hikari for a Nozomi to make the national pass pay.
-- Appear on the print or shared sheets (a later round), or answer through Bento Man yet (`check_rail_passes`, the next step of the [plan](../60-direction/rail-passes-plan.md)).
+- Appear on the print or shared sheets (a later round).
 
 ## Failure behaviour
 
