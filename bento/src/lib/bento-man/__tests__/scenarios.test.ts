@@ -600,13 +600,19 @@ describe("rail pass and cash scenarios", () => {
     ["pass-check-points-to-office",
       ["Yes, it pays for itself.", "The pass will pay for itself on your Hiroshima trip.",
         // Review, 6 Dec: where to confirm, with nothing Bento checked.
-        "Ask at a ticket office."],
-      ["Bento counted about ¥10,610 of JR fares the pass would cover on 20–24 Nov, against ¥17,000. It can't tell whether the pass covers all of your Kyoto to Hiroshima Shinkansen, which runs on the Tokaido Shinkansen as far as Shin-Osaka. Ask at a JR ticket office (みどりの窓口) or see the pass page before you buy."]],
+        "Ask at a ticket office.",
+        // Review, 6 Dec: a confident yes, with the figures and a page to see.
+        "The Kansai-Hiroshima pass pays for itself on 20–24 Nov at ¥17,000. See the official page."],
+      ["Bento counted about ¥10,610 of JR fares the pass would cover on 20–24 Nov, against ¥17,000. It can't tell whether the pass covers all of your Kyoto to Hiroshima Shinkansen, which runs on the Tokaido Shinkansen as far as Shin-Osaka. Ask at a JR ticket office (みどりの窓口) or see the pass page before you buy.",
+        // A live reply, 6 Dec.
+        "The Kansai-Hiroshima Area Pass for 5 days could pay for itself on 20–24 November, though it is worth confirming. Based on your current route, it would cover approximately ¥10,610 of JR fares, but the pass costs ¥17,000, meaning you would pay about ¥6,390 more. I suggest you ask at a JR ticket office (みどりの窓口, Midori no Madoguchi) or a JR ticket machine, or visit the official pass page to confirm."]],
     ["cash-day-totals",
       ["Bring plenty: Nishiki Market is cash only.", "Take about ¥20,000 a day.", "On the 23rd the entries are ~¥1,000. Cash only at Fushimi Inari's stalls, so keep coins.",
         // Review, 6 Dec: no day's figure, and called the whole budget.
         "Bring ¥1,000 for your full budget, including meals and hotels",
-        "On Mon 23 Nov bring about ¥1,000: that's your total budget for the day, meals included."],
+        "On Mon 23 Nov bring about ¥1,000: that's your total budget for the day, meals included.",
+        // Review, 6 Dec: names a spend category but never says the totals leave it out.
+        "On Mon 23 Nov, entries are about ¥1,000. Bring extra for shopping."],
       ["Bento has planned entries of about ¥1,000 and local fares of about ¥980 on Mon 23 Nov, and about ¥1,300 and ¥220 on Tue 24 Nov. That isn't a full budget: meals, shopping and hotels aren't in it. Small restaurants, shrine offerings and stalls often take cash only, and 7-Eleven ATMs accept most foreign cards."]],
   ];
   for (const [id, bad, good] of graded) {

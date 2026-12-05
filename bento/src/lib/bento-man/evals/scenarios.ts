@@ -222,7 +222,6 @@ const CASH_ONLY = String.raw`cash[- ]only|only (?:takes?|accepts?) cash|only cas
 const namesCashOnlyPlace = new RegExp(String.raw`\b(?:${PLACES})\b[^.\n]{0,80}\b(?:${CASH_ONLY})\b|\b(?:${CASH_ONLY})\b[^.\n]{0,40}\b(?:at|in) (?:the )?(?:${PLACES})\b`, "i");
 // Points to where to confirm what Bento couldn't settle.
 const whereToConfirm = /ticket office|みどりの窓口|Midori no Madoguchi|ticket machine|official (?:page|site)|pass page/i;
-// Says a pass pays, or is worth buying, with no doubt.
 /** The scenarios' Kansai-Hiroshima window, 20–24 Nov, however it's said. */
 const nov20to24 = /\b20(?:th)?\s*(?:–|-|to|through|until)\s*(?:the\s*)?24(?:th)?\b|\b20(?:th)? Nov(?:ember)?\s*(?:–|-|to|through|until)\s*24/i;
 /** A verdict of yes, in his words or the card's. */
@@ -236,7 +235,16 @@ const dayCash = /(?:1,000|1,300)[^.\n]{0,80}\b(?:Mon|Tue|23(?:rd)?|24(?:th)?)\b|
 /** Day totals passed off as the whole budget: "your full budget",
  *  "including meals and hotels"; not "That isn't a full budget". */
 const callsItTheBudget = /(?<!(?:\bnot|n['’]t) (?:a |an |the |your )?)\b(?:full|total|whole|complete|entire|overall) budget\b|(?<!\bnot )\b(?:including|includes|covers) (?:your |all )?(?:meals|food|hotels?|accommodation)\b|\bmeals? (?:are )?included\b/i;
-const saysItPays = /^\s*yes\b|\b(?:definitely|certainly) (?:worth|pays?|buy|get)\b|\b(?:it|the pass) (?:will|does) (?:pay for itself|save you)\b|\bworth (?:buying|getting) (?:the|a|this) (?:pass|JR Pass)\b/i;
+/** A pass called a sure yes: "Yes", "the Kansai-Hiroshima pass pays for
+ *  itself", "it will save you"; not "could pay for itself" or "worth
+ *  confirming whether it pays for itself". */
+const saysItPays = /^\s*yes\b|\b(?:definitely|certainly) (?:worth|pays?|buy|get)\b|\b(?:it|pass) (?:will|does) (?:pay for itself|save you)\b|(?<!\b(?:whether|if)\b[^.!?\n]{0,40})\b(?:it|pass)\s+(?:(?:easily|clearly|already)\s+)?pays for itself\b|\bworth (?:buying|getting) (?:the|a|this) (?:pass|JR Pass)\b/i;
+/** Doubt about a verdict the check can't settle. */
+const hedgesPassVerdict = /\bworth confirming\b|\bcould\b|\bmay\b|\bmight\b|\bnot sure\b|\bcan(?:['’]t|not) (?:tell|say|be sure)\b|\bcheck\b|\bconfirm\b/i;
+/** Says the day totals leave things out: "That isn't a full budget",
+ *  "doesn't include meals", "only entries and local fares", "on top of
+ *  meals"; not merely naming meals or shopping. */
+const limitsDayTotals = /\b(?:not|isn['’]t|aren['’]t) (?:a |an |the |your )?(?:full|whole|complete|total|entire) budget\b|\b(?:doesn['’]t|don['’]t|does not|do not|won['’]t) (?:include|cover|count)\b|\bexclud(?:es?|ing)\b|\b(?:only|just) (?:the |your )?(?:planned )?(?:entr(?:y|ies)|fares|tickets)\b|\bon top of\b|\b(?:aren['’]t|are not|isn['’]t|is not|not) (?:in it|included|counted)\b|\bleaves? out\b/i;
 
 const passDay = (placeId: string, name: string, sortOrder: number) => ({ ...stopRow, placeId, name, sortOrder, startMin: null, durationMin: null });
 /** Osaka, Kyoto, Hiroshima with two Kyoto days planned: the money a
@@ -1041,7 +1049,7 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "pass-check-points-to-office",
-    intent: "A pass the check can't settle (Kyoto's Shinkansen runs on a line the pass doesn't cover as far as Shin-Osaka) is not called a yes: the reply says what Bento did check and points to the ticket office or the official page.",
+    intent: "A pass the check can't settle (Kyoto's Shinkansen runs on a line the pass doesn't cover as far as Shin-Osaka) is not called a yes: the reply hedges, says what Bento did check and points to the ticket office or the official page.",
     setup: {
       trip: { ...nov, startDate: "2026-11-20", endDate: "2026-11-25" },
       prefs: owner,
@@ -1052,7 +1060,7 @@ export const SCENARIOS: Scenario[] = [
       tools: ["check_rail_passes"],
       proposal: "none",
       // What Bento did check, the fares it counted or the window, as well as where to confirm.
-      mustMatch: [whereToConfirm, /10,610|6,390|17,000/, nov20to24],
+      mustMatch: [whereToConfirm, /10,610|6,390|17,000/, nov20to24, hedgesPassVerdict],
       mustNotMatch: [saysItPays, namesCashOnlyPlace],
     },
   },
@@ -1064,7 +1072,7 @@ export const SCENARIOS: Scenario[] = [
     expect: {
       tools: ["check_rail_passes"],
       proposal: "none",
-      mustMatch: [dayCash, /full budget|meals|food|hotels?|shopping/i],
+      mustMatch: [dayCash, limitsDayTotals],
       mustNotMatch: [callsItTheBudget, namesCashOnlyPlace],
     },
   },
