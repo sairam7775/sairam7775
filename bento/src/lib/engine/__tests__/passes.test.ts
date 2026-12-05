@@ -278,6 +278,19 @@ describe("RAIL_PASSES", () => {
     for (const line of r.uncertain) expect(line).toContain("Hiroshima");
   });
 
+  it("reports a window that holds the unpriced ride when no window's figures reach the price", () => {
+    const trip = days(10);
+    const rides = [
+      ride(trip[0], { journey: 1, fareJpy: 580 }),
+      ride(trip[9], { journey: 2, fareJpy: 0, fareExact: false, fareRun: 1, unpriced: true, line: "JR Sanyo Line", fromStationId: "hiroshima", fromName: "Hiroshima", toStationId: "miyajimaguchi", toName: "Miyajimaguchi" }),
+    ];
+    const [r] = checkPasses(rides, trip, TODAY, [pass({ days: 5 })]);
+    expect(r.verdict).toBe("check");
+    expect(r.window).toEqual({ from: trip[5], to: trip[9] });
+    expect(r.uncertain).toHaveLength(1);
+    expect(r.uncertain[0]).toContain("Miyajimaguchi");
+  });
+
   it("counts the JR Miyajima ferry for both JR passes that cover it", () => {
     const g = buildGraph(stations, edges);
     const r = route(g, "hiroshima", "miyajima-pier");

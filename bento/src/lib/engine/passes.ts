@@ -12,7 +12,8 @@
  *  Windows: "pays" when the best window's low bound beats the price;
  *  "does-not-pay" only when no window's high bound reaches it and no window
  *  holds an unpriced ride; otherwise "check", reported on the window with the
- *  highest high bound. */
+ *  highest high bound among those that could beat the price, else among
+ *  those holding an unpriced ride. */
 import { copy } from "@/copy";
 import { ESTIMATE_MARGIN, PASS_RECHECK_DAYS, RAIL_PASSES, type RailPass } from "@/lib/transit/passes";
 import type { Ride } from "@/lib/transit/types";
@@ -209,9 +210,8 @@ export function checkPasses(rides: DatedRide[], tripDates: string[], today: stri
     }));
     if (windows.length === 0) continue;
 
-    // Best by the low bound and by the high bound, earliest on ties.
+    // Best by the low bound, earliest on ties.
     const bestLow = windows.reduce((a, b) => (low(b.t) > low(a.t) ? b : a));
-    const bestHigh = windows.reduce((a, b) => (high(b.t) > high(a.t) ? b : a));
     const stale = dayNumber(today) - dayNumber(pass.checkedOn) > PASS_RECHECK_DAYS;
     // "Doesn't pay" must hold in every window the pass could start in, not
     // only the best-looking one: uncertainty elsewhere could still pay.
@@ -221,9 +221,13 @@ export function checkPasses(rides: DatedRide[], tripDates: string[], today: stri
     if (low(bestLow.t) > pass.priceJpy) verdict = "pays";
     else if (neverPays) verdict = "does-not-pay";
     else {
-      // Report the window that could pay, with what makes it uncertain.
+      // Report the window that could pay, with what makes it uncertain: the
+      // highest high bound among windows whose figures could beat the price,
+      // else among windows holding an unpriced ride (earliest on ties).
       verdict = "check";
-      chosen = bestHigh;
+      const over = windows.filter((w) => high(w.t) > pass.priceJpy);
+      const pool = over.length ? over : windows.filter((w) => w.t.unpriced);
+      chosen = pool.reduce((a, b) => (high(b.t) > high(a.t) ? b : a));
     }
     if (stale) verdict = "check";
 
