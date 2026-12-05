@@ -1,0 +1,210 @@
+/** Would a JR rail pass pay for itself on this plan? (Q7, docs
+ *  `60-direction/rail-passes-and-cash.md`.) Pure: rides and dates in,
+ *  verdicts with the arithmetic out. The verdict is the code's; Bento Man
+ *  and the card only report it.
+ *
+ *  A ride is counted at the fare Bento charges it without a pass. Rides a
+ *  band fare priced together (one `fareRun`) are one unit: covered only when
+ *  every ride in it is covered, never split. Pass rides in route order:
+ *  a run is consecutive rides with the same date, operator and `fareRun`, and
+ *  a ride carrying a fare starts a new one (each route numbers its runs
+ *  from 1, so two routes on one day can repeat an id). */
+import { copy } from "@/copy";
+import { ESTIMATE_MARGIN, PASS_RECHECK_DAYS, RAIL_PASSES, type RailPass } from "@/lib/transit/passes";
+import type { Ride } from "@/lib/transit/types";
+
+export interface DatedRide extends Ride {
+  /** "YYYY-MM-DD", the trip date it is ridden on. */
+  date: string;
+}
+
+export type PassVerdict = "pays" | "does-not-pay" | "check";
+
+export interface PassResult {
+  pass: RailPass;
+  window: { from: string; to: string };
+  /** Fares of the covered rides and runs in the window, at face value. */
+  coveredJpy: number;
+  /** "exact" only when every covered ride had an exact fare. */
+  fareKind: "exact" | "estimate";
+  /** coveredJpy - priceJpy; may be negative. */
+  saving: number;
+  verdict: PassVerdict;
+  /** Plain lines naming each ride or run in the window the check couldn't settle. */
+  uncertain: string[];
+  /** The price is past `PASS_RECHECK_DAYS`: the verdict is "check". */
+  stale: boolean;
+}
+
+/** One fare: a ride priced alone, or a run of rides priced together. */
+interface Unit {
+  date: string;
+  rides: DatedRide[];
+}
+
+type Cover = "covered" | "uncertain" | "none";
+
+const DAY_MS = 86_400_000;
+
+function dayNumber(date: string): number {
+  return Math.floor(Date.parse(`${date}T00:00:00Z`) / DAY_MS);
+}
+
+function dateOf(day: number): string {
+  return new Date(day * DAY_MS).toISOString().slice(0, 10);
+}
+
+function unitsOf(rides: DatedRide[]): Unit[] {
+  const units: Unit[] = [];
+  let open: Unit | null = null;
+  for (const r of rides) {
+    const last = open?.rides[open.rides.length - 1];
+    const continues =
+      open != null && last != null && r.fareRun != null && last.fareRun === r.fareRun &&
+      last.date === r.date && last.operator === r.operator && r.fareJpy === 0;
+    if (continues) {
+      open!.rides.push(r);
+      continue;
+    }
+    open = { date: r.date, rides: [r] };
+    units.push(open);
+    if (r.fareRun == null) open = null;
+  }
+  return units;
+}
+
+function rideCover(r: Ride, pass: RailPass): Cover {
+  const c = pass.coverage;
+  if (c.excludeLines?.some((l) => r.line.includes(l))) return "none";
+  // Before the operator and station checks: a rule not modelled may cover a
+  // ride onto another operator's line (a JR train running through to Tobu).
+  if (c.uncertainLines?.some((l) => r.line.includes(l))) return "uncertain";
+  if (r.operator == null || !c.operators.includes(r.operator)) return "none";
+  if (c.stations && !(c.stations.includes(r.fromStationId) && c.stations.includes(r.toStationId))) return "none";
+  return "covered";
+}
+
+interface Classified {
+  unit: Unit;
+  cover: Cover;
+  /** Why it is uncertain, for the line naming it. */
+  partRun: boolean;
+  fareJpy: number;
+  exact: boolean;
+  unpriced: boolean;
+}
+
+function classify(unit: Unit, pass: RailPass): Classified {
+  const covers = unit.rides.map((r) => rideCover(r, pass));
+  const all = (c: Cover) => covers.every((x) => x === c);
+  const cover: Cover = all("covered") ? "covered" : all("none") ? "none" : "uncertain";
+  return {
+    unit,
+    cover,
+    partRun: cover === "uncertain" && unit.rides.length > 1 && !all("uncertain"),
+    fareJpy: unit.rides.reduce((s, r) => s + r.fareJpy, 0),
+    exact: unit.rides.every((r) => r.fareExact && !r.unpriced),
+    unpriced: unit.rides.some((r) => r.unpriced),
+  };
+}
+
+function describe(c: Classified): string {
+  const t = copy.plan.passes;
+  const first = c.unit.rides[0];
+  const last = c.unit.rides[c.unit.rides.length - 1];
+  const lines = [...new Set(c.unit.rides.map((r) => r.line))].join(t.lineJoin);
+  const ride = t.ride(first.fromName, last.toName, lines);
+  if (c.cover === "covered") return t.unpriced(ride);
+  return c.partRun ? t.partRun(ride) : t.notModelled(ride);
+}
+
+interface Tally {
+  exact: number;
+  estimated: number;
+  uncertainExact: number;
+  uncertainEstimated: number;
+  unpriced: boolean;
+  allExact: boolean;
+  uncertain: string[];
+}
+
+function tally(units: Classified[]): Tally {
+  const t: Tally = { exact: 0, estimated: 0, uncertainExact: 0, uncertainEstimated: 0, unpriced: false, allExact: true, uncertain: [] };
+  for (const c of units) {
+    if (c.cover === "none") continue;
+    if (c.unpriced) t.unpriced = true;
+    if (c.cover === "covered") {
+      if (c.exact) t.exact += c.fareJpy;
+      else {
+        t.estimated += c.fareJpy;
+        t.allExact = false;
+      }
+      if (c.unpriced) t.uncertain.push(describe(c));
+    } else {
+      if (c.exact) t.uncertainExact += c.fareJpy;
+      else t.uncertainEstimated += c.fareJpy;
+      t.uncertain.push(describe(c));
+    }
+  }
+  return t;
+}
+
+const low = (t: Tally) => t.exact + (1 - ESTIMATE_MARGIN) * t.estimated;
+
+/** Candidate windows: each start date whose `days` fit in the trip, or the
+ *  whole trip when it is shorter than the pass. */
+function windowsOf(tripDates: string[], days: number): { from: string; to: string }[] {
+  const sorted = [...new Set(tripDates)].sort();
+  if (sorted.length === 0) return [];
+  const end = dayNumber(sorted[sorted.length - 1]);
+  const out = sorted
+    .filter((d) => dayNumber(d) + days - 1 <= end)
+    .map((d) => ({ from: d, to: dateOf(dayNumber(d) + days - 1) }));
+  return out.length ? out : [{ from: sorted[0], to: sorted[sorted.length - 1] }];
+}
+
+const ORDER: Record<PassVerdict, number> = { pays: 0, check: 1, "does-not-pay": 2 };
+
+export function checkPasses(rides: DatedRide[], tripDates: string[], today: string, passes: RailPass[] = RAIL_PASSES): PassResult[] {
+  const trip = new Set(tripDates);
+  const units = unitsOf(rides.filter((r) => trip.has(r.date)));
+  const results: PassResult[] = [];
+
+  for (const pass of passes) {
+    const classified = units.map((u) => classify(u, pass));
+    if (!classified.some((c) => c.cover !== "none")) continue;
+
+    let best: { window: { from: string; to: string }; t: Tally } | null = null;
+    for (const window of windowsOf(tripDates, pass.days)) {
+      const t = tally(classified.filter((c) => c.unit.date >= window.from && c.unit.date <= window.to));
+      if (!best || low(t) > low(best.t)) best = { window, t };
+    }
+    if (!best) continue;
+
+    const { t, window } = best;
+    const m = ESTIMATE_MARGIN;
+    const high = t.exact + (1 + m) * t.estimated + t.uncertainExact + (1 + m) * t.uncertainEstimated;
+    const stale = dayNumber(today) - dayNumber(pass.checkedOn) > PASS_RECHECK_DAYS;
+    const coveredJpy = t.exact + t.estimated;
+    let verdict: PassVerdict = "check";
+    if (low(t) > pass.priceJpy) verdict = "pays";
+    else if (high <= pass.priceJpy && !t.unpriced) verdict = "does-not-pay";
+    if (stale) verdict = "check";
+
+    results.push({
+      pass,
+      window,
+      coveredJpy,
+      fareKind: t.allExact ? "exact" : "estimate",
+      saving: coveredJpy - pass.priceJpy,
+      verdict,
+      uncertain: t.uncertain,
+      stale,
+    });
+  }
+
+  return results
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => ORDER[a.r.verdict] - ORDER[b.r.verdict] || a.i - b.i)
+    .map(({ r }) => r);
+}

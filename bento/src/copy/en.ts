@@ -1503,6 +1503,14 @@ export const en = {
       door: (walkTo: number, station: string, legs: string, walkFrom: number) => `Walk ${walkTo} min to ${station}, ${legs}, walk ${walkFrom} min`,
       legJoin: ", then ",
     },
+    // What a rail-pass check couldn't settle, one line per ride or fare.
+    passes: {
+      ride: (from: string, to: string, line: string) => `${from} → ${to} (${line})`,
+      lineJoin: ", ",
+      unpriced: (ride: string) => `${ride}: Bento doesn't have this fare yet.`,
+      notModelled: (ride: string) => `${ride}: Bento can't tell whether the pass covers all of this train.`,
+      partRun: (ride: string) => `${ride}: one fare, and the pass covers only part of it.`,
+    },
     // The vault's "what's missing" cards.
     gaps: {
       inCity: (city: string) => ` in ${city}`,
