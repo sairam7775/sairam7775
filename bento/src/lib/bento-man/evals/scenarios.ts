@@ -273,7 +273,9 @@ const dayCash: ProseCheck = {
   test(text: string) {
     const own = [0, 0];
     const wrong = [0, 0];
-    for (const sentence of text.split(/[.!?\n]/)) {
+    // Markdown emphasis and code marks ("(**Mon 23 Nov**)") would hide a
+    // day attached to its figure.
+    for (const sentence of text.replace(/[*_`]/g, "").split(/[.!?\n]/)) {
       const labels: DaySpan[] = CASH_DAYS.flatMap((d, day) => [...sentence.matchAll(d.label)].map((m) => ({ day, start: m.index, end: m.index + m[0].length })));
       const figures = [...sentence.matchAll(CASH_FIGURE)].map((m) => ({ value: m[0], start: m.index, end: m.index + m[0].length }));
       if (!labels.length || !figures.length) continue;
