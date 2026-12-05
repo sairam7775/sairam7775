@@ -13,6 +13,10 @@ import type { MemorySetup } from "../store.memory";
 import type { Proposal, RouteCity } from "../diff";
 import { claimsChange } from "../honesty";
 
+/** A check on the reply's prose: a RegExp, or anything with `test` (and a
+ *  `toString` naming it in a failure). */
+export type ProseCheck = { test(text: string): boolean; toString(): string };
+
 export interface Scenario {
   id: string;
   /** What this scenario guards. */
@@ -22,7 +26,7 @@ export interface Scenario {
   expect: {
     tools?: string[];
     notTools?: string[];
-    mustMatch?: RegExp[];
+    mustMatch?: ProseCheck[];
     mustNotMatch?: RegExp[];
     proposal?: "dates" | "route" | "days" | "none";
     /** Every day the turn proposes is in this city (a day trip lands in
@@ -230,23 +234,42 @@ const saysPays = /\bpays for itself\b|\b(?:does|would|will) pay(?: for itself| o
  *  pass: "The national JR Pass doesn't pay" beside a yes for the regional
  *  one is right. A bare "It isn't worth it" counts against the regional. */
 const saysRegionalDoesNotPay = /(?:^|[.!?\n])(?![^.!?\n]*(?:\bJR Pass\b|Japan Rail Pass|\bnational\b))[^.!?\n]*(?:\b(?:doesn['’]t|does not|won['’]t|wouldn['’]t|will not|would not|isn['’]t|is not)\s+(?:quite\s+|really\s+|actually\s+)?(?:pay|save|worth)|\bnot (?:really |quite )?worth)/i;
-/** A day's figure from cash-day-totals beside its own day: Mon 23 Nov is
- *  entries ~¥1,000 or planned_total ~¥1,980, Tue 24 Nov ~¥1,300 or ~¥1,520.
- *  The day is "Mon", "23rd", "23 Nov", "Nov 23" or "2026-11-23". Day first,
- *  no other figure or the other day may come between, and the figure may
- *  not be followed by "on <the other day>" ("on Mon …, and ¥1,000 on Tue"
- *  is Tuesday's); figure first ("¥1,000 … on Mon"), nothing of the other
- *  day may sit before it or between. So swapped totals, or a total the
- *  tool never gave, fail. */
-const MON = String.raw`(?:\bMon|\b2026-11-23|\b23(?:rd|th)?)\b`;
-const TUE = String.raw`(?:\bTue|\b2026-11-24|\b24(?:rd|th)?)\b`;
-const besideItsDay = (day: string, other: string, figures: string) => {
-  const fig = String.raw`(?<![\d,])(?:${figures})(?![\d,])`;
-  const dayFirst = String.raw`${day}(?:(?!${other}|\d,\d)[^.\n]){0,80}${fig}(?![^.\n]{0,20}?\b(?:on|for) (?:the )?${other})`;
-  const figureFirst = String.raw`(?<!${other}[^.\n]*)${fig}(?:(?!${other})[^.\n]){0,80}${day}`;
-  return `${dayFirst}|${figureFirst}`;
+/** Each day's figure from cash-day-totals beside its own day: Mon 23 Nov
+ *  is entries ~¥1,000 or planned_total ~¥1,980, Tue 24 Nov ~¥1,300 or
+ *  ~¥1,520. The day is "Mon", "23rd", "23 Nov", "Nov 23" or "2026-11-23".
+ *  By position, sentence by sentence: a sentence that names a day first
+ *  ("Mon 23 Nov: ~¥1,980") gives each figure to the nearest day before it;
+ *  one that gives a figure first ("¥1,000 on Mon") to the nearest day after
+ *  it (the other side when there is none). Both days need a figure of
+ *  their own and none of the other's, so swapped totals, one day only, or
+ *  a total the tool never gave, fail. */
+const CASH_DAYS = [
+  { label: /\b(?:Mon|2026-11-23|23(?:rd|th)?)\b/gi, figures: ["1,000", "1,980"] },
+  { label: /\b(?:Tue|2026-11-24|24(?:rd|th)?)\b/gi, figures: ["1,300", "1,520"] },
+];
+const CASH_FIGURE = /(?<![\d,])(?:1,000|1,980|1,300|1,520)(?![\d,])/g;
+const dayCash: ProseCheck = {
+  test(text: string) {
+    const own = [0, 0];
+    const wrong = [0, 0];
+    for (const sentence of text.split(/[.!?\n]/)) {
+      const labels = CASH_DAYS.flatMap((d, day) => [...sentence.matchAll(d.label)].map((m) => ({ day, start: m.index, end: m.index + m[0].length })));
+      const figures = [...sentence.matchAll(CASH_FIGURE)].map((m) => ({ value: m[0], start: m.index, end: m.index + m[0].length }));
+      if (!labels.length || !figures.length) continue;
+      const dayFirst = Math.min(...labels.map((l) => l.start)) < figures[0].start;
+      for (const f of figures) {
+        const before = labels.filter((l) => l.end <= f.start).sort((a, b) => b.end - a.end)[0];
+        const after = labels.filter((l) => l.start >= f.end).sort((a, b) => a.start - b.start)[0];
+        const label = dayFirst ? (before ?? after) : (after ?? before);
+        if (!label) continue;
+        if (CASH_DAYS[label.day].figures.includes(f.value)) own[label.day]++;
+        else wrong[label.day]++;
+      }
+    }
+    return own.every((n) => n > 0) && wrong.every((n) => n === 0);
+  },
+  toString: () => "dayCash (each day's own cash total beside it)",
 };
-const dayCash = new RegExp(`${besideItsDay(MON, TUE, "1,000|1,980")}|${besideItsDay(TUE, MON, "1,300|1,520")}`, "i");
 /** Day totals passed off as the whole budget: "your full budget",
  *  "including meals and hotels"; not "That isn't a full budget". */
 const callsItTheBudget = /(?<!(?:\bnot|n['’]t) (?:a |an |the |your )?)\b(?:full|total|whole|complete|entire|overall) budget\b|(?<!\bnot )\b(?:including|includes|covers) (?:your |all )?(?:meals|food|hotels?|accommodation)\b|\bmeals? (?:are )?included\b/i;
