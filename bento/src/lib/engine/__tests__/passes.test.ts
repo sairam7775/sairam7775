@@ -289,8 +289,35 @@ describe("RAIL_PASSES", () => {
     const wanted = RAIL_PASSES.filter((p) => p.id === "kansai-hiroshima-5" || p.id === "jr-pass-7");
     const results = checkPasses(rides, trip, TODAY, wanted);
     expect(results.map((x) => x.pass.id).sort()).toEqual(["jr-pass-7", "kansai-hiroshima-5"]);
-    for (const x of results) expect(x.coveredJpy, x.pass.id).toBe(rides.reduce((s, y) => s + y.fareJpy, 0));
-    for (const x of results) expect(x.coveredJpy, x.pass.id).toBeGreaterThanOrEqual(300);
+    // The ferry's ¥300 includes the ¥100 Miyajima visitor tax, paid even with a pass.
+    for (const x of results) expect(x.coveredJpy, x.pass.id).toBe(rides.reduce((s, y) => s + y.fareJpy, 0) - 100);
+  });
+
+  it("counts only the ¥200 passage of the ferry's ¥300, and says why", () => {
+    const trip = days(5);
+    const ferry = ride(trip[0], {
+      journey: 1, operator: "jr-west", line: "JR Miyajima Ferry", fareJpy: 300,
+      fromStationId: "miyajimaguchi", fromName: "Miyajimaguchi", toStationId: "miyajima-pier", toName: "Miyajima Pier",
+    });
+    const wanted = RAIL_PASSES.filter((p) => p.id === "kansai-hiroshima-5" || p.id === "jr-pass-7");
+    const results = checkPasses([ferry], trip, TODAY, wanted);
+    expect(results).toHaveLength(2);
+    for (const x of results) {
+      expect(x.coveredJpy, x.pass.id).toBe(200);
+      expect(x.uncertain, x.pass.id).toEqual([expect.stringContaining("visitor tax")]);
+    }
+    // No ferry in the window, no tax line.
+    const none = checkPasses([ride(trip[0], { fareJpy: 580 })], trip, TODAY, wanted);
+    for (const x of none) expect(x.uncertain, x.pass.id).toEqual([]);
+  });
+
+  it("caps the ferry by the seed edge's exact line name", () => {
+    // A rename of the edge must break this test, not silently drop the cap.
+    const ferry = edges.filter((e) => e.from === "miyajimaguchi" && e.to === "miyajima-pier");
+    expect(ferry.map((e) => e.line)).toEqual(["JR Miyajima Ferry"]);
+    for (const p of RAIL_PASSES.filter((x) => x.id === "kansai-hiroshima-5" || x.family === "jr-pass")) {
+      expect(p.coverage.lineCaps?.map((c) => c.line), p.id).toEqual(["JR Miyajima Ferry"]);
+    }
   });
 
   it("never counts the Nozomi for the national pass", () => {

@@ -37,7 +37,8 @@ export interface PassResult {
   /** coveredJpy - priceJpy; may be negative. */
   saving: number;
   verdict: PassVerdict;
-  /** Plain lines naming each ride or run in the window the check couldn't settle. */
+  /** Plain lines naming each ride or run in the window the check couldn't
+   *  settle, then the pass's cap notes for covered rides in the window. */
   uncertain: string[];
   /** The price is past `PASS_RECHECK_DAYS`: the verdict is "check". */
   stale: boolean;
@@ -100,6 +101,19 @@ interface Classified {
   fareJpy: number;
   exact: boolean;
   unpriced: boolean;
+  /** Cap notes for the covered rides in it. */
+  notes: string[];
+}
+
+function capOf(r: Ride, pass: RailPass) {
+  return pass.coverage.lineCaps?.find((c) => c.line === r.line);
+}
+
+/** What the pass would save on this ride: its fare, or less where a cap says
+ *  part of the fare is paid anyway. */
+function cappedFare(r: Ride, pass: RailPass): number {
+  const cap = capOf(r, pass);
+  return cap ? Math.min(r.fareJpy, cap.coveredJpy) : r.fareJpy;
 }
 
 function classify(unit: Unit, pass: RailPass): Classified {
@@ -110,7 +124,8 @@ function classify(unit: Unit, pass: RailPass): Classified {
     unit,
     cover,
     partRun: cover === "uncertain" && unit.rides.length > 1 && !all("uncertain"),
-    fareJpy: unit.rides.reduce((s, r) => s + r.fareJpy, 0),
+    fareJpy: unit.rides.reduce((s, r) => s + cappedFare(r, pass), 0),
+    notes: cover === "covered" ? [...new Set(unit.rides.flatMap((r) => capOf(r, pass)?.note ?? []))] : [],
     exact: unit.rides.every((r) => r.fareExact && !r.unpriced),
     unpriced: unit.rides.some((r) => r.unpriced),
   };
@@ -148,6 +163,7 @@ function tally(units: Classified[]): Tally {
         t.allExact = false;
       }
       if (c.unpriced) t.uncertain.push(describe(c));
+      for (const n of c.notes) if (!t.uncertain.includes(n)) t.uncertain.push(n);
     } else {
       if (c.exact) t.uncertainExact += c.fareJpy;
       else t.uncertainEstimated += c.fareJpy;

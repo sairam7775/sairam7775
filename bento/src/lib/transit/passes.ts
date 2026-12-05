@@ -10,7 +10,18 @@
  *
  *  Coverage is matched against `Ride.operator`, `Ride.line` and the ride's
  *  station ids from `seed/*.ts`. The JR Miyajima ferry's seed edge is
- *  operator "jr-west", so both JR passes below count it. */
+ *  operator "jr-west", so both JR passes below count it, but only its ¥200
+ *  passage: its ¥300 fare includes the ¥100 Miyajima visitor tax, paid on
+ *  entering the island, pass or not (jr-miyajimaferry.co.jp/fare/: adult
+ *  ¥200 one way, 宮島訪問税 ¥100 extra; the Japan Rail Pass scope page and
+ *  the Kansai-Hiroshima pass page both say the tax is still paid; all read
+ *  5 December 2026). `MIYAJIMA_FERRY_CAP` matches the edge's line exactly. */
+
+const MIYAJIMA_FERRY_CAP = {
+  line: "JR Miyajima Ferry",
+  coveredJpy: 200,
+  note: "JR Miyajima Ferry: the ¥100 Miyajima visitor tax is still paid with the pass.",
+};
 
 export interface PassCoverage {
   operators: string[];
@@ -20,6 +31,10 @@ export interface PassCoverage {
   excludeLines?: string[];
   /** A ride whose line contains one of these is uncertain (rule not modelled, e.g. Tobu through trains). */
   uncertainLines?: string[];
+  /** A covered ride whose line equals `line` counts at most `coveredJpy` per
+   *  ride; `note` is shown only when such a ride is in the window. For a part
+   *  of the fare the pass doesn't pay, such as a tax. */
+  lineCaps?: { line: string; coveredJpy: number; note: string }[];
 }
 
 export interface RailPass {
@@ -60,6 +75,7 @@ const JR_PASS_SOURCE = "https://japanrailpass.net/en/purchase/price/";
 const JR_PASS_COVERAGE: PassCoverage = {
   operators: ["jr-east", "jr-central", "jr-west", "tokyo-monorail"],
   excludeLines: ["Nozomi", "Mizuho"],
+  lineCaps: [MIYAJIMA_FERRY_CAP],
 };
 const JR_PASS_ELIGIBILITY = "Visitors from overseas entering Japan as a Temporary Visitor (and some Japanese nationals living abroad), per the official page.";
 const JR_PASS_RULES = [
@@ -113,6 +129,7 @@ export const RAIL_PASSES: RailPass[] = [
       // Shinkansen (not covered) and on into the Sanyo Shinkansen (covered):
       // one fare, partly covered.
       uncertainLines: ["Tokaido–Sanyo Shinkansen"],
+      lineCaps: [MIYAJIMA_FERRY_CAP],
     },
     checkedOn: "2026-12-05",
     source: "https://www.westjr.co.jp/travel-information/en/tickets-passes/jrwest-rail-pass/kansai_hiroshima/",
