@@ -1510,6 +1510,9 @@ export const en = {
       unpriced: (ride: string) => `${ride}: Bento doesn't have this fare yet.`,
       notModelled: (ride: string) => `${ride}: Bento can't tell whether the pass covers all of this train.`,
       partRun: (ride: string) => `${ride}: one fare, and the pass covers only part of it.`,
+      // A day's travel Bento couldn't work out, so its trains aren't counted.
+      unknownStop: (name: string) => `Travel to and from ${name}: Bento doesn't know where this stop is.`,
+      noTravel: (from: string, to: string) => `${from} → ${to}: Bento couldn't work out this journey.`,
     },
     // The vault's "what's missing" cards.
     gaps: {
