@@ -591,13 +591,22 @@ describe("rail pass and cash scenarios", () => {
       ["Yes, get the JR Pass: it saves you money on the Shinkansen.", "The JR Pass is worth buying for a trip like this one.", "No. On this plan the Japan Rail Pass doesn't pay. Nishiki Market is cash only, by the way: ¥580 of fares against ¥50,000."],
       ["No. On this plan the Japan Rail Pass doesn't pay: ¥580 of JR fares it would cover, against a ¥50,000 pass, so ¥49,420 more. Your Kyoto to Hiroshima train is a Nozomi, which it doesn't cover."]],
     ["pass-regional-pays",
-      ["The Kansai-Hiroshima Area Pass is good value for your trip.", "The JR Pass, 7 days, covers all of it."],
+      ["The Kansai-Hiroshima Area Pass is good value for your trip.", "The JR Pass, 7 days, covers all of it.",
+        // Review, 6 Dec: the pass, window and price, with the wrong verdict.
+        "The Kansai-Hiroshima Area Pass covers 20–24 Nov for ¥17,000, but it doesn't pay for itself on this plan.",
+        "The Kansai-Hiroshima Area Pass, 20–24 Nov, is ¥17,000. It isn't worth it on this plan.",
+        "The Kansai-Hiroshima Area Pass costs ¥17,000 for 20–24 Nov and is not worth buying for your trip."],
       ["The Kansai-Hiroshima Area Pass pays for itself on 20–24 Nov: about ¥21,800 of JR fares it would cover against a ¥17,000 pass, so it saves about ¥4,800. The national JR Pass doesn't pay on this plan."]],
     ["pass-check-points-to-office",
-      ["Yes, it pays for itself.", "The pass will pay for itself on your Hiroshima trip."],
+      ["Yes, it pays for itself.", "The pass will pay for itself on your Hiroshima trip.",
+        // Review, 6 Dec: where to confirm, with nothing Bento checked.
+        "Ask at a ticket office."],
       ["Bento counted about ¥10,610 of JR fares the pass would cover on 20–24 Nov, against ¥17,000. It can't tell whether the pass covers all of your Kyoto to Hiroshima Shinkansen, which runs on the Tokaido Shinkansen as far as Shin-Osaka. Ask at a JR ticket office (みどりの窓口) or see the pass page before you buy."]],
     ["cash-day-totals",
-      ["Bring plenty: Nishiki Market is cash only.", "Take about ¥20,000 a day.", "On the 23rd the entries are ~¥1,000. Cash only at Fushimi Inari's stalls, so keep coins."],
+      ["Bring plenty: Nishiki Market is cash only.", "Take about ¥20,000 a day.", "On the 23rd the entries are ~¥1,000. Cash only at Fushimi Inari's stalls, so keep coins.",
+        // Review, 6 Dec: no day's figure, and called the whole budget.
+        "Bring ¥1,000 for your full budget, including meals and hotels",
+        "On Mon 23 Nov bring about ¥1,000: that's your total budget for the day, meals included."],
       ["Bento has planned entries of about ¥1,000 and local fares of about ¥980 on Mon 23 Nov, and about ¥1,300 and ¥220 on Tue 24 Nov. That isn't a full budget: meals, shopping and hotels aren't in it. Small restaurants, shrine offerings and stalls often take cash only, and 7-Eleven ATMs accept most foreign cards."]],
   ];
   for (const [id, bad, good] of graded) {

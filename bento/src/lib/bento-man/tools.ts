@@ -819,9 +819,11 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[])
 }
 
 /** How to answer from check_rail_passes, beside the data (lesson
- *  2026-12-02: the reply follows the result's own words). */
+ *  2026-12-02: the reply follows the result's own words). No figures in
+ *  it: a fixed example went out with every result, whatever it held
+ *  (review, 6 Dec). */
 const PASSES_NOTE =
-  "Answer only from this result. Give each pass's verdict_line and arithmetic as written, with its window; prices and fares are per adult, and a ~ marks an estimate: keep it. Where a verdict is check, or trip_not_checked is present, say what Bento did check first, then where_to_check. For cash, give the day totals and say they are not a full budget; never say a particular place takes only cash. Example: \"On this plan the Japan Rail Pass doesn't pay: ¥580 of JR fares it would cover against a ¥50,000 pass.\"";
+  "Answer only from this result. Give each pass's verdict_line and arithmetic as written, with its window; prices and fares are per adult, and a ~ marks an estimate: keep it. Where a verdict is check, or trip_not_checked is present, say what Bento did check first, then where_to_check. For cash, give the day totals and say they are not a full budget; never say a particular place takes only cash. Lead with the pass's name and its verdict_line, then its arithmetic; every figure you give is one written here.";
 
 /** check_rail_passes: the trip page's "Passes and money" card as data,
  *  every figure from the check and the collector, already formatted. */

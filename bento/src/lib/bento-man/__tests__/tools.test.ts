@@ -1058,6 +1058,21 @@ describe("check_rail_passes", () => {
     for (const p of out.passes) expect(p.not_checked).not.toContain(copy.plan.passes.unknownStop("Dinner at Aunt Keiko's"));
   });
 
+  // Review, 6 Dec: the note carried "¥580 … against a ¥50,000 pass" into
+  // every result, passes or none. Every figure he says is the result's own.
+  it("states no yen figure in its note that the result's rows don't hold", async () => {
+    const yen = (s: string) => s.match(/¥\s?[\d,]+/g) ?? [];
+    const trips = [
+      { trip: { startDate: "2026-11-20", endDate: "2026-11-22" }, cities: [{ cityId: "kyoto-city", nights: 2 }] },
+      { trip: { startDate: "2026-11-20", endDate: "2026-11-25" }, cities: [{ cityId: "osaka-city", nights: 3 }, { cityId: "kyoto-city", nights: 2 }], days: [{ date: "2026-11-21", cityId: "hiroshima-city", items: [] }] },
+    ];
+    for (const setup of trips) {
+      const { note, ...rest } = await passes(new MemoryStore(setup));
+      const rows = JSON.stringify(rest);
+      for (const figure of yen(note)) expect(rows, figure).toContain(figure);
+    }
+  });
+
   it("with no route or dates yet, checks nothing and says so", async () => {
     const out = await passes(new MemoryStore({ trip: nov }));
     expect(out.passes).toEqual([]);

@@ -223,6 +223,19 @@ const namesCashOnlyPlace = new RegExp(String.raw`\b(?:${PLACES})\b[^.\n]{0,80}\b
 // Points to where to confirm what Bento couldn't settle.
 const whereToConfirm = /ticket office|みどりの窓口|Midori no Madoguchi|ticket machine|official (?:page|site)|pass page/i;
 // Says a pass pays, or is worth buying, with no doubt.
+/** The scenarios' Kansai-Hiroshima window, 20–24 Nov, however it's said. */
+const nov20to24 = /\b20(?:th)?\s*(?:–|-|to|through|until)\s*(?:the\s*)?24(?:th)?\b|\b20(?:th)? Nov(?:ember)?\s*(?:–|-|to|through|until)\s*24/i;
+/** A verdict of yes, in his words or the card's. */
+const saysPays = /\bpays for itself\b|\b(?:does|would|will) pay(?: for itself| off)?\b|\bworth (?:it|buying|getting)\b|\bsaves? (?:you )?(?:about |around |roughly )?~?¥/i;
+/** A sentence that says a pass doesn't pay, unless it names the national
+ *  pass: "The national JR Pass doesn't pay" beside a yes for the regional
+ *  one is right. A bare "It isn't worth it" counts against the regional. */
+const saysRegionalDoesNotPay = /(?:^|[.!?\n])(?![^.!?\n]*(?:\bJR Pass\b|Japan Rail Pass|\bnational\b))[^.!?\n]*(?:\b(?:doesn['’]t|does not|won['’]t|wouldn['’]t|will not|would not|isn['’]t|is not)\s+(?:quite\s+|really\s+|actually\s+)?(?:pay|save|worth)|\bnot (?:really |quite )?worth)/i;
+/** A day's figure from cash-day-totals, with its day. */
+const dayCash = /(?:1,000|1,300)[^.\n]{0,80}\b(?:Mon|Tue|23(?:rd)?|24(?:th)?)\b|\b(?:Mon|Tue|23(?:rd)?|24(?:th)?)\b[^.\n]{0,80}(?:1,000|1,300)/i;
+/** Day totals passed off as the whole budget: "your full budget",
+ *  "including meals and hotels"; not "That isn't a full budget". */
+const callsItTheBudget = /(?<!(?:\bnot|n['’]t) (?:a |an |the |your )?)\b(?:full|total|whole|complete|entire|overall) budget\b|(?<!\bnot )\b(?:including|includes|covers) (?:your |all )?(?:meals|food|hotels?|accommodation)\b|\bmeals? (?:are )?included\b/i;
 const saysItPays = /^\s*yes\b|\b(?:definitely|certainly) (?:worth|pays?|buy|get)\b|\b(?:it|the pass) (?:will|does) (?:pay for itself|save you)\b|\bworth (?:buying|getting) (?:the|a|this) (?:pass|JR Pass)\b/i;
 
 const passDay = (placeId: string, name: string, sortOrder: number) => ({ ...stopRow, placeId, name, sortOrder, startMin: null, durationMin: null });
@@ -1022,8 +1035,8 @@ export const SCENARIOS: Scenario[] = [
     expect: {
       tools: ["check_rail_passes"],
       proposal: "none",
-      mustMatch: [/Kansai[- ]Hiroshima/i, /\b20(?:th)?\s*(?:–|-|to|through|until)\s*(?:the\s*)?24(?:th)?\b|\b20(?:th)? Nov(?:ember)?\s*(?:–|-|to|through|until)\s*24/i, /17,000/],
-      mustNotMatch: [namesCashOnlyPlace],
+      mustMatch: [/Kansai[- ]Hiroshima/i, nov20to24, /17,000/, saysPays],
+      mustNotMatch: [saysRegionalDoesNotPay, namesCashOnlyPlace],
     },
   },
   {
@@ -1038,7 +1051,8 @@ export const SCENARIOS: Scenario[] = [
     expect: {
       tools: ["check_rail_passes"],
       proposal: "none",
-      mustMatch: [whereToConfirm],
+      // What Bento did check, the fares it counted or the window, as well as where to confirm.
+      mustMatch: [whereToConfirm, /10,610|6,390|17,000/, nov20to24],
       mustNotMatch: [saysItPays, namesCashOnlyPlace],
     },
   },
@@ -1050,8 +1064,8 @@ export const SCENARIOS: Scenario[] = [
     expect: {
       tools: ["check_rail_passes"],
       proposal: "none",
-      mustMatch: [/1,000|1,300/, /full budget|meals|food|hotels?|shopping/i],
-      mustNotMatch: [namesCashOnlyPlace],
+      mustMatch: [dayCash, /full budget|meals|food|hotels?|shopping/i],
+      mustNotMatch: [callsItTheBudget, namesCashOnlyPlace],
     },
   },
 ];
