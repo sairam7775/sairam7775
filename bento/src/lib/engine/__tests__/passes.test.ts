@@ -216,12 +216,15 @@ describe("checkPasses", () => {
     const trip = days(5);
     const rides = [
       ride(trip[0], { journey: 3, fareJpy: 1520, fareExact: false, fareRun: 2, line: "JR Kyoto Line", fromStationId: "kyoto", fromName: "Kyoto", toStationId: "osaka", toName: "Osaka" }),
+      // Another journey's ride, also numbered run 2, sits between the two.
+      ride(trip[0], { journey: 4, fareJpy: 580, fareExact: false, fareRun: 2, line: "JR Kyoto Line", fromStationId: "osaka", fromName: "Osaka", toStationId: "kyoto", toName: "Kyoto" }),
       ride(trip[0], { journey: 3, fareJpy: 0, fareExact: false, fareRun: 2, line: "JR Kobe Line", fromStationId: "osaka", fromName: "Osaka", toStationId: "kobe", toName: "Kobe" }),
     ];
     const [r] = checkPasses(rides, trip, TODAY, [pass({ coverage: { operators: ["jr-west"], stations: ["kyoto", "osaka"] } })]);
-    expect(r.coveredJpy).toBe(0);
+    expect(r.coveredJpy).toBe(580);
+    expect(r.fareKind).toBe("estimate");
     expect(r.uncertain).toHaveLength(1);
-    expect(r.uncertain[0]).toContain("Kobe");
+    expect(r.uncertain[0]).toContain("Kyoto → Kobe");
   });
 
   it("orders results pays, then check, then doesn't pay", () => {
@@ -259,6 +262,20 @@ describe("RAIL_PASSES", () => {
   it("uses unique ids and only station ids the transit seed has", () => {
     expect(new Set(RAIL_PASSES.map((p) => p.id)).size).toBe(RAIL_PASSES.length);
     for (const p of RAIL_PASSES) for (const s of p.coverage.stations ?? []) expect(stationIds.has(s), `${p.id}: ${s}`).toBe(true);
+  });
+
+  it("never says doesn't pay when another window holds uncertain rides (real seed routes)", () => {
+    // Codex whole-branch F1: Kyoto → Osaka on 1 March, Kyoto ⇄ Hiroshima on 9–10 March.
+    const g = buildGraph(stations, edges);
+    const trip = days(10);
+    const legs: [string, string, string][] = [["kyoto", "osaka", trip[0]], ["kyoto", "hiroshima", trip[8]], ["hiroshima", "kyoto", trip[9]]];
+    const rides: DatedRide[] = legs.flatMap(([a, b, date], journey) => ridesOf(route(g, a, b)!).map((x) => ({ ...x, date, journey })));
+    const kh = RAIL_PASSES.filter((p) => p.id === "kansai-hiroshima-5");
+    const [r] = checkPasses(rides, trip, TODAY, kh);
+    expect(r.verdict).toBe("check");
+    expect(r.window).toEqual({ from: trip[5], to: trip[9] });
+    expect(r.uncertain).toHaveLength(2);
+    for (const line of r.uncertain) expect(line).toContain("Hiroshima");
   });
 
   it("counts the JR Miyajima ferry for both JR passes that cover it", () => {

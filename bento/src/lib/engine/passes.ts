@@ -7,7 +7,12 @@
  *  band fare priced together (one `fareRun`) are one unit: covered only when
  *  every ride in it is covered, never split. Each route numbers its runs
  *  from 1, so the caller gives every route its own `journey` number: rides
- *  of one journey sharing a non-null `fareRun` are one run. */
+ *  of one journey sharing a non-null `fareRun` are one run.
+ *
+ *  Windows: "pays" when the best window's low bound beats the price;
+ *  "does-not-pay" only when no window's high bound reaches it and no window
+ *  holds an unpriced ride; otherwise "check", reported on the window with the
+ *  highest high bound. */
 import { copy } from "@/copy";
 import { ESTIMATE_MARGIN, PASS_RECHECK_DAYS, RAIL_PASSES, type RailPass } from "@/lib/transit/passes";
 import type { Ride } from "@/lib/transit/types";
@@ -154,6 +159,11 @@ function tally(units: Classified[]): Tally {
 
 const low = (t: Tally) => t.exact + (1 - ESTIMATE_MARGIN) * t.estimated;
 
+// Exact uncertain fares count at face value: the margin is only for
+// estimates (controller ruling R1).
+const high = (t: Tally) =>
+  t.exact + (1 + ESTIMATE_MARGIN) * t.estimated + t.uncertainExact + (1 + ESTIMATE_MARGIN) * t.uncertainEstimated;
+
 /** Candidate windows: each start date whose `days` fit in the trip, or the
  *  whole trip when it is shorter than the pass. */
 function windowsOf(tripDates: string[], days: number): { from: string; to: string }[] {
@@ -177,25 +187,32 @@ export function checkPasses(rides: DatedRide[], tripDates: string[], today: stri
     const classified = units.map((u) => classify(u, pass));
     if (!classified.some((c) => c.cover !== "none")) continue;
 
-    let best: { window: { from: string; to: string }; t: Tally } | null = null;
-    for (const window of windowsOf(tripDates, pass.days)) {
-      const t = tally(classified.filter((c) => c.unit.date >= window.from && c.unit.date <= window.to));
-      if (!best || low(t) > low(best.t)) best = { window, t };
-    }
-    if (!best) continue;
+    const windows = windowsOf(tripDates, pass.days).map((window) => ({
+      window,
+      t: tally(classified.filter((c) => c.unit.date >= window.from && c.unit.date <= window.to)),
+    }));
+    if (windows.length === 0) continue;
 
-    const { t, window } = best;
-    const m = ESTIMATE_MARGIN;
-    // Exact uncertain fares count at face value: the margin is only for
-    // estimates (controller ruling R1).
-    const high = t.exact + (1 + m) * t.estimated + t.uncertainExact + (1 + m) * t.uncertainEstimated;
+    // Best by the low bound and by the high bound, earliest on ties.
+    const bestLow = windows.reduce((a, b) => (low(b.t) > low(a.t) ? b : a));
+    const bestHigh = windows.reduce((a, b) => (high(b.t) > high(a.t) ? b : a));
     const stale = dayNumber(today) - dayNumber(pass.checkedOn) > PASS_RECHECK_DAYS;
-    const coveredJpy = t.exact + t.estimated;
-    let verdict: PassVerdict = "check";
-    if (low(t) > pass.priceJpy) verdict = "pays";
-    else if (high <= pass.priceJpy && !t.unpriced) verdict = "does-not-pay";
+    // "Doesn't pay" must hold in every window the pass could start in, not
+    // only the best-looking one: uncertainty elsewhere could still pay.
+    const neverPays = windows.every((w) => high(w.t) <= pass.priceJpy && !w.t.unpriced);
+    let verdict: PassVerdict;
+    let chosen = bestLow;
+    if (low(bestLow.t) > pass.priceJpy) verdict = "pays";
+    else if (neverPays) verdict = "does-not-pay";
+    else {
+      // Report the window that could pay, with what makes it uncertain.
+      verdict = "check";
+      chosen = bestHigh;
+    }
     if (stale) verdict = "check";
 
+    const { t, window } = chosen;
+    const coveredJpy = t.exact + t.estimated;
     results.push({
       pass,
       window,
