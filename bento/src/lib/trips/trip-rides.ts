@@ -102,6 +102,8 @@ export async function tripRides(store: Pick<TripStore, "cities" | "graph" | "pla
           day.localFareKind = "estimate";
         }
       });
+      // Stops in a hop Bento couldn't work out: that hop already names them.
+      const inFailedHop = new Set<number>();
       for (let k = 1; k < items.length; k++) {
         const a = known[k - 1];
         const b = known[k];
@@ -110,12 +112,22 @@ export async function tripRides(store: Pick<TripStore, "cities" | "graph" | "pla
         if (!leg || !leg.rides) {
           note(copy.plan.passes.noTravel(items[k - 1].name, items[k].name));
           day.localFareKind = "estimate";
+          inFailedHop.add(k - 1).add(k);
           continue;
         }
         addRides(date, leg.rides);
         day.localFaresJpy += leg.fareJpy;
         if (leg.fareKind === "estimate" || (leg.unpricedRides ?? 0) > 0) day.localFareKind = "estimate";
       }
+      // A stop with no station: Bento can't count the trains to or from it,
+      // whether or not it has neighbours (a day of that stop alone has no
+      // hop to fail), so it is named on its own.
+      known.forEach((p, k) => {
+        if (p && !p.nearestStation && !inFailedHop.has(k)) {
+          note(copy.plan.passes.noStation(items[k].name));
+          day.localFareKind = "estimate";
+        }
+      });
       days.push(day);
     }
     if (tripCity && bed) addTripLeg(date, tripCity, bed);

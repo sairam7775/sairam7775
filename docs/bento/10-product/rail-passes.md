@@ -20,7 +20,7 @@ Step 5 of the [traveller's journey](traveller-journey.md): "Do I buy a JR Pass? 
 ## User journey
 
 1. The traveller opens a trip that has dates and a route. Below the day's plan is the card.
-2. **Rail passes · per adult.** If Bento couldn't work out some of the trip's travel (a custom stop, a journey it can't route, such as a day trip to Takayama), that comes first, once for the whole trip: "Not checked by Bento: this travel, which it couldn't work out. The answers below leave it out.", with each journey named. It sits above the verdicts so a "Doesn't pay" is never read without it. Then one row per pass (the Japan Rail Pass, the Kansai-Hiroshima Area Pass, the JR TOKYO Wide Pass), passes that pay first, then those worth confirming, then those that don't pay. Each row says:
+2. **Rail passes · per adult.** If Bento couldn't work out some of the trip's travel (a custom stop, a stop with no station in Bento's data such as Kurama, a journey it can't route, such as a day trip to Takayama), that comes first, once for the whole trip: "Not checked by Bento: this travel, which it couldn't work out. The answers below leave it out.", with each journey named. It sits above the verdicts so a "Doesn't pay" is never read without it. Then one row per pass (the Japan Rail Pass, the Kansai-Hiroshima Area Pass, the JR TOKYO Wide Pass), passes that pay first, then those worth confirming, then those that don't pay. Each row says:
    - the verdict: "Pays for itself on 9–13 Mar", "Could pay for itself on …: worth confirming", or "Doesn't pay on this plan";
    - the arithmetic: the JR fares it would cover, the pass price and the difference ("~¥12,450 of JR fares it would cover · pass ¥17,000 · ~¥4,550 more"), with "~" where a fare is an estimate, and the days counted;
    - what Bento didn't check for that pass: rides it couldn't settle, by name, and the pass's rules it doesn't model (seat reservations, the Nozomi, a Tobu through train);
@@ -52,7 +52,7 @@ Step 5 of the [traveller's journey](traveller-journey.md): "Do I buy a JR Pass? 
 
 - If the trip's rides can't be worked out (a read fails), the card is left off; the rest of the page is unchanged.
 - A trip without dates or a route has no card.
-- Travel Bento can't work out (a custom stop, a journey it can't route) is named once at the top of the card under "Not checked by Bento", and that day's local fares are marked "~".
+- Travel Bento can't work out (a custom stop, a stop with no station, a journey it can't route) is named once at the top of the card under "Not checked by Bento", and that day's local fares are marked "~".
 
 ## Code and tests
 

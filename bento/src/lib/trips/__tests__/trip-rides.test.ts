@@ -94,6 +94,19 @@ describe("tripRides", () => {
     expect(out.days[0].localFareKind).toBe("estimate");
   });
 
+  it("names a lone stop with no station, so a day with no rides isn't read as no train travel", async () => {
+    const mem = new MemoryStore({
+      trip: { startDate: "2026-11-20", endDate: "2026-11-22" },
+      cities: [{ cityId: "kyoto-city", nights: 2 }],
+      // Kurama and Kibune has no station in Bento's data, and no neighbour to fail a hop with.
+      days: [{ date: "2026-11-21", cityId: "kyoto-city", items: [item("kyt-kurama-kibune", 0, { name: "Kurama and Kibune" })] }],
+    });
+    const out = await tripRides(withStore(mem), await mem.state());
+    expect(out.rides).toEqual([]);
+    expect(out.uncertain).toEqual([copy.plan.passes.noStation("Kurama and Kibune")]);
+    expect(out.days[0]).toMatchObject({ localFaresJpy: 0, localFareKind: "estimate" });
+  });
+
   it("adds up a day's entry fees and counts the stops with no cost on record", async () => {
     const mem = new MemoryStore({
       trip: { startDate: "2026-11-20", endDate: "2026-11-22" },

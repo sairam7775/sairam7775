@@ -1559,6 +1559,7 @@ export const en = {
       // A day's travel Bento couldn't work out, so its trains aren't counted.
       unknownStop: (name: string) => `Travel to and from ${name}: Bento doesn't know where this stop is.`,
       noTravel: (from: string, to: string) => `${from} → ${to}: Bento couldn't work out this journey.`,
+      noStation: (name: string) => `Travel to and from ${name}: Bento has no station for this stop, so its trains aren't counted.`,
     },
     // The vault's "what's missing" cards.
     gaps: {
