@@ -2,17 +2,18 @@
  *  money: entry fees and local fares (docs `60-direction/rail-passes-and-cash.md`).
  *  Worked out from the same computations the trip page already shows:
  *  travel days' trains (`tripTravelDays`), day trips there and back
- *  (`tripMoves`, `cityLeg`), and the hops between a day's saved stops,
+ *  (`dayTravel`, `cityLeg`), and the hops between a day's saved stops,
  *  recomputed in their saved order (`travelFromGraph`). Whatever can't be
  *  worked out is named in `uncertain`, never dropped. Fares are per adult. */
 import { cityLeg, type RouteLegAssessment } from "@/lib/engine/route";
 import type { DatedRide } from "@/lib/engine/passes";
 import { travelFromGraph } from "@/lib/engine/travel";
+import { cityTrainMinutes, dayTravel } from "@/lib/engine/travel-day";
 import type { PlaceInput } from "@/lib/engine/types";
 import type { Ride } from "@/lib/transit/types";
 import { isCustomStop } from "@/lib/bento-man/custom-stop";
 import type { TripState, TripStore } from "@/lib/bento-man/store";
-import { tripMoves, tripTravelDays } from "@/lib/bento-man/trip-view";
+import { tripTravelDays } from "@/lib/bento-man/trip-view";
 import { copy } from "@/copy";
 
 export interface DayMoney {
@@ -34,9 +35,8 @@ export interface TripRides {
 }
 
 export async function tripRides(store: Pick<TripStore, "cities" | "graph" | "places">, state: TripState): Promise<TripRides> {
-  const [travelDays, moves, facts, graph] = await Promise.all([
+  const [travelDays, facts, graph] = await Promise.all([
     tripTravelDays(store, state),
-    tripMoves(store, state),
     store.cities(),
     store.graph(),
   ]);
@@ -59,7 +59,18 @@ export async function tripRides(store: Pick<TripStore, "cities" | "graph" | "pla
   };
 
   const savedByDate = new Map(state.days.map((d) => [d.date, d]));
-  const dates = [...new Set([...travelDays.keys(), ...moves.keys(), ...savedByDate.keys()])].sort();
+  const dates = [...new Set([...travelDays.keys(), ...savedByDate.keys()])].sort();
+  const route = [...state.cities].sort((a, b) => a.sortOrder - b.sortOrder);
+  const trainMinutes = cityTrainMinutes(graph, factMap);
+  const nameOf = (id: string) => factMap.get(id)?.name ?? id;
+  // A day trip's trains there or back. A way Bento can't route is named:
+  // the planner counts no time for a day trip with either train unknown
+  // (`travelAround`), but the journey is still made.
+  const addTripLeg = (date: string, from: string, to: string) => {
+    const leg = cityLeg(from, to, null, graph, factMap);
+    if (leg.rides) addRides(date, leg.rides);
+    else note(copy.plan.passes.noTravel(nameOf(from), nameOf(to)));
+  };
   const travel = travelFromGraph(graph, { mobility: state.prefs.mobility });
   const placeCache = new Map<string, Promise<Map<string, PlaceInput>>>();
   const placesOf = (cityId: string) => {
@@ -71,9 +82,12 @@ export async function tripRides(store: Pick<TripStore, "cities" | "graph" | "pla
   for (const date of dates) {
     for (const leg of travelDays.get(date) ?? []) addLeg(date, leg);
     const saved = savedByDate.get(date);
-    const move = moves.get(date);
-    const tripCity = move?.dayTrip && saved?.cityId ? saved.cityId : null;
-    if (tripCity) addLeg(date, cityLeg(move!.fromCityId, tripCity, null, graph, factMap));
+    // A saved day off the route on a date with no move: a day trip from the
+    // bed, whether or not Bento knows its trains.
+    const around = saved?.cityId ? dayTravel({ startDate: state.trip.startDate, endDate: state.trip.endDate, route, date, cityId: saved.cityId, trainMinutes }) : null;
+    const tripCity = around?.dayTrip ? saved!.cityId! : null;
+    const bed = around?.bed ?? null;
+    if (tripCity && bed) addTripLeg(date, bed, tripCity);
     if (saved) {
       const places = saved.cityId ? await placesOf(saved.cityId) : new Map<string, PlaceInput>();
       const items = [...saved.items].sort((a, b) => a.sortOrder - b.sortOrder);
@@ -104,7 +118,7 @@ export async function tripRides(store: Pick<TripStore, "cities" | "graph" | "pla
       }
       days.push(day);
     }
-    if (tripCity) addLeg(date, cityLeg(tripCity, move!.fromCityId, null, graph, factMap));
+    if (tripCity && bed) addTripLeg(date, tripCity, bed);
   }
   return { rides, uncertain, days };
 }

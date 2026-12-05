@@ -111,4 +111,37 @@ describe("tripRides", () => {
     expect(out.rides).toEqual([]);
     expect(out.uncertain).toEqual([copy.plan.route.noLeg("Kyoto", "Takayama")]);
   });
+
+  it("names a day trip Bento can't route, there and back, instead of dropping it: Takayama from a Kyoto stay", async () => {
+    const mem = new MemoryStore({
+      trip: { startDate: "2026-11-20", endDate: "2026-11-23" },
+      cities: [{ cityId: "kyoto-city", nights: 3 }],
+      days: [{ date: "2026-11-21", cityId: "takayama", items: [] }],
+    });
+    const out = await tripRides(withStore(mem), await mem.state());
+    expect(out.rides).toEqual([]);
+    expect(out.uncertain).toEqual([copy.plan.passes.noTravel("Kyoto", "Takayama"), copy.plan.passes.noTravel("Takayama", "Kyoto")]);
+  });
+
+  it("keeps a day trip's ride out when only the way back can't be routed, and names the way back", async () => {
+    const mem = new MemoryStore({
+      trip: { startDate: "2026-11-20", endDate: "2026-11-23" },
+      cities: [{ cityId: "kyoto-city", nights: 3 }],
+      days: [{ date: "2026-11-21", cityId: "nara-city", items: [] }],
+    });
+    // No train or walk leaves any Nara station: there is a way there, none back.
+    const base = withStore(mem);
+    const store: Pick<TripStore, "cities" | "graph" | "places"> = {
+      ...base,
+      graph: async () => {
+        const g = await base.graph();
+        return { ...g, out: new Map([...g.out].filter(([from]) => !/nara/.test(from))) };
+      },
+    };
+    const out = await tripRides(store, await mem.state());
+    expect(out.rides.length).toBeGreaterThan(0);
+    expect(out.rides[0]).toMatchObject({ date: "2026-11-21", fromStationId: "kyoto" });
+    expect(out.rides[out.rides.length - 1].toStationId).toMatch(/nara/);
+    expect(out.uncertain).toEqual([copy.plan.passes.noTravel("Nara", "Kyoto")]);
+  });
 });
