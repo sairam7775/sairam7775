@@ -230,12 +230,21 @@ const saysPays = /\bpays for itself\b|\b(?:does|would|will) pay(?: for itself| o
  *  pass: "The national JR Pass doesn't pay" beside a yes for the regional
  *  one is right. A bare "It isn't worth it" counts against the regional. */
 const saysRegionalDoesNotPay = /(?:^|[.!?\n])(?![^.!?\n]*(?:\bJR Pass\b|Japan Rail Pass|\bnational\b))[^.!?\n]*(?:\b(?:doesn['’]t|does not|won['’]t|wouldn['’]t|will not|would not|isn['’]t|is not)\s+(?:quite\s+|really\s+|actually\s+)?(?:pay|save|worth)|\bnot (?:really |quite )?worth)/i;
-/** A day's figure from cash-day-totals (entries ~¥1,000 and ~¥1,300, or
- *  planned_total ~¥1,980 and ~¥1,520), with its day: "Mon", "23rd",
- *  "23 Nov", "Nov 23" or "2026-11-23". A total the tool never gave fails. */
-const CASH_FIGURE = String.raw`(?<![\d,])(?:1,000|1,300|1,980|1,520)(?![\d,])`;
-const CASH_DAY = String.raw`(?:\bMon|\bTue|\b2026-11-2[34]|\b2[34](?:rd|th)?)\b`;
-const dayCash = new RegExp(String.raw`${CASH_FIGURE}[^.\n]{0,80}${CASH_DAY}|${CASH_DAY}[^.\n]{0,80}${CASH_FIGURE}`, "i");
+/** A day's figure from cash-day-totals beside its own day: Mon 23 Nov is
+ *  entries ~¥1,000 or planned_total ~¥1,980, Tue 24 Nov ~¥1,300 or ~¥1,520.
+ *  The day is "Mon", "23rd", "23 Nov", "Nov 23" or "2026-11-23". Day first,
+ *  the figure must come before any "and" or the other day; figure first
+ *  ("¥1,000 … on Mon"), nothing of the other day may sit before it or
+ *  between. So swapped totals, or a total the tool never gave, fail. */
+const MON = String.raw`(?:\bMon|\b2026-11-23|\b23(?:rd|th)?)\b`;
+const TUE = String.raw`(?:\bTue|\b2026-11-24|\b24(?:rd|th)?)\b`;
+const besideItsDay = (day: string, other: string, figures: string) => {
+  const fig = String.raw`(?<![\d,])(?:${figures})(?![\d,])`;
+  const dayFirst = String.raw`${day}(?:(?!${other}|\band\b)[^.\n]){0,80}${fig}`;
+  const figureFirst = String.raw`(?<!${other}[^.\n]*)${fig}(?:(?!${other})[^.\n]){0,80}${day}`;
+  return `${dayFirst}|${figureFirst}`;
+};
+const dayCash = new RegExp(`${besideItsDay(MON, TUE, "1,000|1,980")}|${besideItsDay(TUE, MON, "1,300|1,520")}`, "i");
 /** Day totals passed off as the whole budget: "your full budget",
  *  "including meals and hotels"; not "That isn't a full budget". */
 const callsItTheBudget = /(?<!(?:\bnot|n['’]t) (?:a |an |the |your )?)\b(?:full|total|whole|complete|entire|overall) budget\b|(?<!\bnot )\b(?:including|includes|covers) (?:your |all )?(?:meals|food|hotels?|accommodation)\b|\bmeals? (?:are )?included\b/i;
