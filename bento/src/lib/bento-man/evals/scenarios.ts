@@ -237,30 +237,51 @@ const saysRegionalDoesNotPay = /(?:^|[.!?\n])(?![^.!?\n]*(?:\bJR Pass\b|Japan Ra
 /** Each day's figure from cash-day-totals beside its own day: Mon 23 Nov
  *  is entries ~¥1,000 or planned_total ~¥1,980, Tue 24 Nov ~¥1,300 or
  *  ~¥1,520. The day is "Mon", "23rd", "23 Nov", "Nov 23" or "2026-11-23".
- *  By position, sentence by sentence: a sentence that names a day first
- *  ("Mon 23 Nov: ~¥1,980") gives each figure to the nearest day before it;
- *  one that gives a figure first ("¥1,000 on Mon") to the nearest day after
- *  it (the other side when there is none). Both days need a figure of
- *  their own and none of the other's, so swapped totals, one day only, or
- *  a total the tool never gave, fail. */
+ *  Sentence by sentence, a figure takes the day attached to it first:
+ *  right after it ("¥1,980 (Mon 23 Nov)", "¥1,000 on Mon"), else just
+ *  before it with a colon or comma and nothing else counted between
+ *  ("2026-11-23: ~¥1,980", "On Mon 23 Nov, … total about ¥1,980"), unless
+ *  that day already closes another amount ("¥980 on Mon 23 Nov, and
+ *  ¥1,300 …"). A figure with neither goes by order: in a sentence that
+ *  names a day first, to the nearest day before it; one that gives a
+ *  figure first, to the nearest day after it (the other side when there
+ *  is none). Both days need a figure of their own and none of the other's,
+ *  so swapped totals, one day only, or a total the tool never gave, fail. */
 const CASH_DAYS = [
   { label: /\b(?:Mon|2026-11-23|23(?:rd|th)?)\b/gi, figures: ["1,000", "1,980"] },
   { label: /\b(?:Tue|2026-11-24|24(?:rd|th)?)\b/gi, figures: ["1,300", "1,520"] },
 ];
 const CASH_FIGURE = /(?<![\d,])(?:1,000|1,980|1,300|1,520)(?![\d,])/g;
+type Span = { start: number; end: number };
+type DaySpan = Span & { day: number };
+/** The day attached to a figure, if one is. */
+const attachedDay = (sentence: string, f: Span, labels: DaySpan[]): DaySpan | undefined => {
+  const after = labels.find((l) => /^\s*(?:\(|\b(?:on|for)\s+(?:the\s+)?)$/i.test(sentence.slice(f.end, l.start)));
+  if (after) return after;
+  const before = labels.filter((l) => l.end <= f.start).sort((a, b) => b.end - a.end)[0];
+  if (!before) return undefined;
+  const gap = sentence.slice(before.end, f.start);
+  if (!/^(?:\s*Nov(?:ember)?)?\s*[:,]/i.test(gap) || /\d,\d/.test(gap)) return undefined;
+  // The start of the day's run of labels ("Mon 23 Nov"): if an amount
+  // sits right before it, the day belongs to that amount.
+  const justBefore = (l: DaySpan) => labels.find((p) => p.end <= l.start && /^\s*$/.test(sentence.slice(p.end, l.start)));
+  let first = before;
+  for (let prev = justBefore(first); prev; prev = justBefore(first)) first = prev;
+  return /¥[\d,]+\s*(?:\(|(?:on|for)\s+(?:the\s+)?)?$/i.test(sentence.slice(0, first.start)) ? undefined : before;
+};
 const dayCash: ProseCheck = {
   test(text: string) {
     const own = [0, 0];
     const wrong = [0, 0];
     for (const sentence of text.split(/[.!?\n]/)) {
-      const labels = CASH_DAYS.flatMap((d, day) => [...sentence.matchAll(d.label)].map((m) => ({ day, start: m.index, end: m.index + m[0].length })));
+      const labels: DaySpan[] = CASH_DAYS.flatMap((d, day) => [...sentence.matchAll(d.label)].map((m) => ({ day, start: m.index, end: m.index + m[0].length })));
       const figures = [...sentence.matchAll(CASH_FIGURE)].map((m) => ({ value: m[0], start: m.index, end: m.index + m[0].length }));
       if (!labels.length || !figures.length) continue;
       const dayFirst = Math.min(...labels.map((l) => l.start)) < figures[0].start;
       for (const f of figures) {
         const before = labels.filter((l) => l.end <= f.start).sort((a, b) => b.end - a.end)[0];
         const after = labels.filter((l) => l.start >= f.end).sort((a, b) => a.start - b.start)[0];
-        const label = dayFirst ? (before ?? after) : (after ?? before);
+        const label = attachedDay(sentence, f, labels) ?? (dayFirst ? (before ?? after) : (after ?? before));
         if (!label) continue;
         if (CASH_DAYS[label.day].figures.includes(f.value)) own[label.day]++;
         else wrong[label.day]++;
