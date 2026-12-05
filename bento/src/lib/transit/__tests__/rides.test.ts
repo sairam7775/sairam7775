@@ -61,16 +61,44 @@ describe("ridesOf", () => {
   });
 
   it("adds up to the route's fare", () => {
+    // 20 connected pairs spread over the sorted seed ids.
     const ids = stations.map((s) => s.id).sort();
-    const step = Math.floor(ids.length / 20);
-    for (let i = 0; i < 20; i++) {
-      const a = ids[i * step];
-      const b = ids[(i * step + Math.floor(ids.length / 2) + 7 * i) % ids.length];
+    let checked = 0;
+    for (let i = 0; checked < 20 && i < ids.length; i++) {
+      const a = ids[(i * 37) % ids.length];
+      const b = ids[(i * 37 + Math.floor(ids.length / 2) + 7 * i) % ids.length];
       const r = route(g, a, b);
-      if (!r) continue;
+      if (!r || a === b) continue;
       const sum = ridesOf(r).reduce((s, x) => s + x.fareJpy, 0);
       expect(sum, `${a} → ${b}`).toBe(r.fareJpy);
+      checked++;
     }
+    expect(checked).toBe(20);
+  });
+
+  // The Toyoko Limited Express keeps one line name onto the Minatomirai
+  // Line (seed/kanagawa.ts): one leg, one train, but two operators and two
+  // fares. Tokyu has no fare table, so its part is unpriced.
+  it.each([
+    ["motomachi-chukagai", "shibuya", ["minatomirai", "tokyu"]],
+    ["shibuya", "motomachi-chukagai", ["tokyu", "minatomirai"]],
+  ])("splits a through train into one ride per operator: %s → %s", (from, to, operators) => {
+    const r = route(g, from, to)!;
+    const rides = ridesOf(r);
+    expect(rides.map((x) => x.operator)).toEqual(operators);
+    expect(rides.every((x) => x.line === rides[0].line)).toBe(true);
+    expect(rides[0].fromStationId).toBe(from);
+    expect(rides[1].toStationId).toBe(to);
+    expect(rides[0].toStationId).toBe("yokohama");
+    expect(rides[1].fromStationId).toBe("yokohama");
+    const tokyu = rides.find((x) => x.operator === "tokyu")!;
+    const mm = rides.find((x) => x.operator === "minatomirai")!;
+    expect(tokyu).toMatchObject({ unpriced: true, fareJpy: 0, fareExact: false });
+    expect(mm.unpriced).toBe(false);
+    expect(mm.fareJpy).toBeGreaterThan(0);
+    expect(tokyu.fareRun).not.toBe(mm.fareRun);
+    expect(rides.reduce((s, x) => s + x.fareJpy, 0)).toBe(r.fareJpy);
+    expect(r.unpricedRides).toBe(1);
   });
 
   it("marks a ride on an operator with no fare table unpriced: Shinjuku → Shimokitazawa", () => {
@@ -82,8 +110,10 @@ describe("ridesOf", () => {
   });
 
   it("leaves walks out", () => {
-    const r = route(g, "kanda", "kinshicho")!;
-    expect(ridesOf(r)).toHaveLength(r.legs.filter((l) => l.mode !== "walk").length);
+    // Ueno → Roppongi: Yamanote, a walk between stations, then the Hibiya Line.
+    const r = route(g, "ueno", "roppongi")!;
+    expect(r.legs.some((l) => l.mode === "walk")).toBe(true);
+    expect(ridesOf(r).map((x) => x.line)).toEqual(r.legs.filter((l) => l.mode !== "walk").map((l) => l.line));
     expect(ridesOf(route(g, "tokyo", "tokyo")!)).toEqual([]);
   });
 });

@@ -272,6 +272,7 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
         fareExact: true,
         fareRun: null,
         unpriced: false,
+        rides: [],
         notes: e.note ? [e.note] : [],
       });
     }
@@ -283,15 +284,48 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
   // minimums would double-charge a two-stop ride. An edge with an explicit
   // fare is exact and stands alone. A walk ends a run, unless it carries the
   // run's operator: a designated transfer between two of that operator's
-  // stations, charged as one journey. Each run gets an id, numbered from 1
-  // within the route, and every leg it spans carries it (`RouteLeg.fareRun`),
-  // so a rail-pass check can tell which rides one band fare paid for. A leg
-  // that two runs touch keeps the first one's id; the seeds have none.
+  // stations, charged as one journey.
+  //
+  // Each run gets an id, numbered from 1 within the route, and each leg
+  // keeps its rides (`RouteLeg.rides`): one per operator and run, so a
+  // rail-pass check can tell which rides one band fare paid for. A leg
+  // usually holds one, but a train that keeps its line name across two
+  // operators (the Toyoko Limited Express onto the Minatomirai Line) is one
+  // leg with two rides and two fares.
   let fareJpy = 0;
   let allExact = true;
   let unpricedRides = 0;
   let runs = 0;
-  let run: { id: number; operator: string; km: number; kmKnown: boolean; leg: number } | null = null;
+  let run: { id: number; operator: string; km: number; kmKnown: boolean; leg: number; ride: Ride } | null = null;
+
+  // The ride this edge belongs to: the leg's last one if the edge continues
+  // it (same operator, same run, same kind of fare), else a new one.
+  const rideFor = (e: Edge, leg: number, fareRun: number | null): Ride => {
+    const rides = legs[leg].rides;
+    const last = rides[rides.length - 1];
+    const operator = e.operator ?? null;
+    const to = g.stations.get(e.to)!;
+    if (last && last.operator === operator && last.fareRun === fareRun) {
+      last.toStationId = to.id;
+      last.toName = to.name;
+      return last;
+    }
+    const fromStation = g.stations.get(e.from)!;
+    const ride: Ride = {
+      operator,
+      line: e.line,
+      fromStationId: fromStation.id,
+      toStationId: to.id,
+      fromName: fromStation.name,
+      toName: to.name,
+      fareJpy: 0,
+      fareExact: fareRun == null,
+      fareRun,
+      unpriced: false,
+    };
+    rides.push(ride);
+    return ride;
+  };
 
   const closeRun = () => {
     if (!run) return;
@@ -303,9 +337,13 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
     if (fare == null) {
       unpricedRides++;
       const id = run.id;
-      for (const l of legs) if (l.fareRun === id) l.unpriced = true;
+      for (const l of legs) {
+        for (const r of l.rides) if (r.fareRun === id) r.unpriced = true;
+        if (l.rides.some((r) => r.unpriced)) l.unpriced = true;
+      }
     } else {
       legs[run.leg].fareJpy += fare; // attributed to the run's first leg
+      run.ride.fareJpy += fare; // and to its first ride
       fareJpy += fare;
     }
     run = null;
@@ -321,12 +359,14 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
     if (e.fareJpy != null) {
       closeRun();
       legs[leg].fareJpy += e.fareJpy;
+      rideFor(e, leg, null).fareJpy += e.fareJpy;
       fareJpy += e.fareJpy;
       return;
     }
     const operator = e.operator ?? "unknown";
     if (run && run.operator !== operator) closeRun();
-    if (!run) run = { id: ++runs, operator, km: 0, kmKnown: true, leg };
+    const ride = rideFor(e, leg, run && run.operator === operator ? run.id : runs + 1);
+    if (!run) run = { id: ++runs, operator, km: 0, kmKnown: true, leg, ride };
     legs[leg].fareExact = false;
     legs[leg].fareRun ??= run.id;
     if (e.km == null) run.kmKnown = false;
@@ -348,22 +388,11 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
   };
 }
 
-/** The rides of a route, in order: every leg but the walks. */
+/** The rides of a route, in order: every leg but the walks, split where
+ *  the operator or the fare run changes within a leg. Copies, so a caller
+ *  can't change the route. */
 export function ridesOf(r: Route): Ride[] {
-  return r.legs
-    .filter((l) => l.mode !== "walk")
-    .map((l) => ({
-      operator: l.operator,
-      line: l.line,
-      fromStationId: l.from.id,
-      toStationId: l.to.id,
-      fromName: l.from.name,
-      toName: l.to.name,
-      fareJpy: l.fareJpy,
-      fareExact: l.fareExact,
-      fareRun: l.fareRun,
-      unpriced: l.unpriced,
-    }));
+  return r.legs.filter((l) => l.mode !== "walk").flatMap((l) => l.rides.map((x) => ({ ...x })));
 }
 
 /** Door to door between two places: walk to the station, ride, walk out. */

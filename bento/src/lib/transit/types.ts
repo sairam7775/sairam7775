@@ -48,11 +48,15 @@ export interface RouteLeg {
   /** True only when every edge of the leg carried an explicit fare (walks
    *  too: they cost nothing). False when any part was priced from bands. */
   fareExact: boolean;
-  /** The band-priced run this leg was charged in (see `Ride.fareRun`);
-   *  null for walks and explicit-fare legs. */
+  /** The first band-priced run this leg was charged in (see
+   *  `Ride.fareRun`); null for walks and explicit-fare legs. A leg can span
+   *  more than one run: `rides` has each. */
   fareRun: number | null;
-  /** The leg's run could not be priced (`Route.unpricedRides`). */
+  /** Some part of the leg could not be priced (`Route.unpricedRides`). */
   unpriced: boolean;
+  /** The leg's rides, one per operator and fare run, in order; their fares
+   *  add up to `fareJpy`. Empty for a walk. Read them with `ridesOf`. */
+  rides: Ride[];
   notes: string[];
 }
 
