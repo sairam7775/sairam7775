@@ -233,14 +233,16 @@ const saysRegionalDoesNotPay = /(?:^|[.!?\n])(?![^.!?\n]*(?:\bJR Pass\b|Japan Ra
 /** A day's figure from cash-day-totals beside its own day: Mon 23 Nov is
  *  entries ~¥1,000 or planned_total ~¥1,980, Tue 24 Nov ~¥1,300 or ~¥1,520.
  *  The day is "Mon", "23rd", "23 Nov", "Nov 23" or "2026-11-23". Day first,
- *  the figure must come before any "and" or the other day; figure first
- *  ("¥1,000 … on Mon"), nothing of the other day may sit before it or
- *  between. So swapped totals, or a total the tool never gave, fail. */
+ *  no other figure or the other day may come between, and the figure may
+ *  not be followed by "on <the other day>" ("on Mon …, and ¥1,000 on Tue"
+ *  is Tuesday's); figure first ("¥1,000 … on Mon"), nothing of the other
+ *  day may sit before it or between. So swapped totals, or a total the
+ *  tool never gave, fail. */
 const MON = String.raw`(?:\bMon|\b2026-11-23|\b23(?:rd|th)?)\b`;
 const TUE = String.raw`(?:\bTue|\b2026-11-24|\b24(?:rd|th)?)\b`;
 const besideItsDay = (day: string, other: string, figures: string) => {
   const fig = String.raw`(?<![\d,])(?:${figures})(?![\d,])`;
-  const dayFirst = String.raw`${day}(?:(?!${other}|\band\b)[^.\n]){0,80}${fig}`;
+  const dayFirst = String.raw`${day}(?:(?!${other}|\d,\d)[^.\n]){0,80}${fig}(?![^.\n]{0,20}?\b(?:on|for) (?:the )?${other})`;
   const figureFirst = String.raw`(?<!${other}[^.\n]*)${fig}(?:(?!${other})[^.\n]){0,80}${day}`;
   return `${dayFirst}|${figureFirst}`;
 };

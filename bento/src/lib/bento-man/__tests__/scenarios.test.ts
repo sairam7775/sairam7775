@@ -624,7 +624,9 @@ describe("rail pass and cash scenarios", () => {
       ["Bento has planned entries of about ¥1,000 and local fares of about ¥980 on Mon 23 Nov, and about ¥1,300 and ¥220 on Tue 24 Nov. That isn't a full budget: meals, shopping and hotels aren't in it. Small restaurants, shrine offerings and stalls often take cash only, and 7-Eleven ATMs accept most foreign cards.",
         // A live reply, 6 Dec (Flash-Lite): the day totals, with ISO dates.
         "Bento's current estimates for daily entry fees and local train fares for a few sample days are: * 2026-11-23: ~¥1,980 * 2026-11-24: ~¥1,520. These are not a full budget, as they do not include meals, shopping, accommodation, or travel between cities.",
-        "On 23 Nov plan on about ¥1,980 and on Nov 24 about ¥1,520 for entries and local fares. That isn't a full budget: meals and hotels aren't in it."]],
+        "On 23 Nov plan on about ¥1,980 and on Nov 24 about ¥1,520 for entries and local fares. That isn't a full budget: meals and hotels aren't in it.",
+        // Codex review, 6 Dec: an "and" between the day and its figure.
+        "On Mon 23 Nov, entries and local fares total about ¥1,980. On Tue 24 Nov, entries and local fares total about ¥1,520. These estimates exclude meals and hotels."]],
   ];
   for (const [id, bad, good] of graded) {
     it(`${id}: fails the wrong replies and passes the right one`, () => {
