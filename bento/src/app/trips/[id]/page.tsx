@@ -42,6 +42,10 @@ import { copy } from "@/copy";
 import { AnalyticsUser, TrackOnce } from "@/components/analytics/analytics";
 import { datesBetween, reviewFromRow, reviewOpen, snapshotCities, snapshotFromRow } from "@/lib/trips/review";
 import { TripReviewCard } from "./trip-review";
+import { checkPasses } from "@/lib/engine/passes";
+import { tripRides } from "@/lib/trips/trip-rides";
+import { moneyRows, passRows } from "@/lib/trips/passes-view";
+import { PassesCard } from "./passes-card";
 
 const t = copy.trip;
 
@@ -78,14 +82,16 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   // day's trains (a failure only leaves them off the page), the day's checked
   // backgrounds (0027; none shown if they can't be read), and the gaps (a
   // failure leaves the bookings bar off), and the selected day's own places
-  // for what's off about its stops (none said if they can't be read). The
-  // two travel reads share the store's city and graph reads.
-  const [moves, travel, backgrounds, gaps, warnPlaces] = await Promise.all([
+  // for what's off about its stops (none said if they can't be read), and
+  // the trip's rides and day money for the passes card (a failure leaves the
+  // card off). The travel reads share the store's city and graph reads.
+  const [moves, travel, backgrounds, gaps, warnPlaces, rides] = await Promise.all([
     tripMoves(store, state).catch(() => null),
     tripTravelDays(store, state).catch(() => null),
     loadBackgrounds(db, selectedItems.map((i) => i.placeId)),
     gapsFrom(db, gapSourceOf(state, (bookingRows ?? []).map(bookingRowOf), (dismissals ?? []).map((d) => d.gap_key)), today).catch(() => null),
     stopWarningPlaces(db, state, firstView.selected).catch(() => null),
+    tripRides(store, state).catch(() => null),
   ]);
 
   const { dayList, statsByDate, selected, selectedDay, dayItems, selectedMeta, stats } = buildTripView(state, requested, moves);
@@ -106,6 +112,20 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   // ride on out of the day's city (Himeji, then Hiroshima) below them.
   const trains = selected && travel?.get(selected) ? travelDayParts(travel.get(selected)!, selectedMeta?.cityId ?? "") : null;
   const cityName = (cityId: string) => state.cities.find((c) => c.cityId === cityId)?.name ?? cityId;
+
+  // Whether each JR pass pays on this plan, and each day's money: worked
+  // out from the rides read above; anything failing leaves the card off.
+  let passesCard: { passes: ReturnType<typeof passRows>; money: ReturnType<typeof moneyRows> } | null = null;
+  if (rides && state.trip.startDate && state.trip.endDate && state.cities.length > 0) {
+    try {
+      passesCard = {
+        passes: passRows(checkPasses(rides.rides, datesBetween(state.trip.startDate, state.trip.endDate), today)),
+        money: moneyRows(rides.days),
+      };
+    } catch {
+      passesCard = null;
+    }
+  }
 
   const nights = nightsBetween(state.trip.startDate, state.trip.endDate);
   const error = typeof sp.error === "string" ? sp.error : null;
@@ -421,6 +441,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
               </div>
             </div>
           )}
+          {passesCard && <PassesCard passes={passesCard.passes} money={passesCard.money} />}
           </SwapDays>
           </SwapWarning>
         </section>
