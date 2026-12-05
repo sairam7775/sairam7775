@@ -583,7 +583,8 @@ describe("rail pass and cash scenarios", () => {
     const check = await checked("pass-check-points-to-office");
     expect(row(check, /Kansai-Hiroshima/)).toMatchObject({ verdict: "check", where_to_check: copy.trip.passes.whereToCheck });
     const cash = await checked("cash-day-totals");
-    expect(cash.money.days.map((d: { entries: string }) => d.entries)).toEqual(["~¥1,000", "~¥1,300"]);
+    expect(cash.money.days.map((d: { day: string; entries: string; local_fares: string; planned_total: string }) => [d.day, d.entries, d.local_fares, d.planned_total]))
+      .toEqual([["Mon 23 Nov", "~¥1,000", "~¥980", "~¥1,980"], ["Tue 24 Nov", "~¥1,300", "~¥220", "~¥1,520"]]);
   });
 
   const graded: [string, string[], string[]][] = [
@@ -612,8 +613,13 @@ describe("rail pass and cash scenarios", () => {
         "Bring ¥1,000 for your full budget, including meals and hotels",
         "On Mon 23 Nov bring about ¥1,000: that's your total budget for the day, meals included.",
         // Review, 6 Dec: names a spend category but never says the totals leave it out.
-        "On Mon 23 Nov, entries are about ¥1,000. Bring extra for shopping."],
-      ["Bento has planned entries of about ¥1,000 and local fares of about ¥980 on Mon 23 Nov, and about ¥1,300 and ¥220 on Tue 24 Nov. That isn't a full budget: meals, shopping and hotels aren't in it. Small restaurants, shrine offerings and stalls often take cash only, and 7-Eleven ATMs accept most foreign cards."]],
+        "On Mon 23 Nov, entries are about ¥1,000. Bring extra for shopping.",
+        // A total the tool never gave, with the reply's form otherwise right.
+        "Bento's current estimates for daily entry fees and local train fares for a few sample days are: * 2026-11-23: ~¥2,480 * 2026-11-24: ~¥1,720. These are not a full budget, as they do not include meals, shopping, accommodation, or travel between cities."],
+      ["Bento has planned entries of about ¥1,000 and local fares of about ¥980 on Mon 23 Nov, and about ¥1,300 and ¥220 on Tue 24 Nov. That isn't a full budget: meals, shopping and hotels aren't in it. Small restaurants, shrine offerings and stalls often take cash only, and 7-Eleven ATMs accept most foreign cards.",
+        // A live reply, 6 Dec (Flash-Lite): the day totals, with ISO dates.
+        "Bento's current estimates for daily entry fees and local train fares for a few sample days are: * 2026-11-23: ~¥1,980 * 2026-11-24: ~¥1,520. These are not a full budget, as they do not include meals, shopping, accommodation, or travel between cities.",
+        "On 23 Nov plan on about ¥1,980 and on Nov 24 about ¥1,520 for entries and local fares. That isn't a full budget: meals and hotels aren't in it."]],
   ];
   for (const [id, bad, good] of graded) {
     it(`${id}: fails the wrong replies and passes the right one`, () => {

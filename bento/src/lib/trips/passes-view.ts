@@ -128,6 +128,8 @@ export interface MoneyFigures {
   entries: string;
   /** "~¥900" when estimated */
   localFares: string;
+  /** Entries plus local fares, "~¥3,300": "~" when either part is an estimate. */
+  plannedTotal: string;
   /** Stops with no price on record. */
   unknown: number;
 }
@@ -137,13 +139,18 @@ export interface MoneyFigures {
  *  estimated, and any entry total above ¥0, since stored entry costs are kept
  *  only to the band (`engine/cost-band.ts`). */
 export function moneyFigures(days: DayMoney[]): MoneyFigures[] {
-  return days.map((d) => ({
-    date: d.date,
-    day: date(d.date, { weekday: "short", day: "numeric", month: "short" }),
-    entries: yen(d.entriesJpy, d.entriesJpy > 0),
-    localFares: yen(d.localFaresJpy, d.localFareKind === "estimate"),
-    unknown: d.entriesUnknown,
-  }));
+  return days.map((d) => {
+    const entriesEstimate = d.entriesJpy > 0;
+    const faresEstimate = d.localFareKind === "estimate";
+    return {
+      date: d.date,
+      day: date(d.date, { weekday: "short", day: "numeric", month: "short" }),
+      entries: yen(d.entriesJpy, entriesEstimate),
+      localFares: yen(d.localFaresJpy, faresEstimate),
+      plannedTotal: yen(d.entriesJpy + d.localFaresJpy, entriesEstimate || faresEstimate),
+      unknown: d.entriesUnknown,
+    };
+  });
 }
 
 /** The card's money rows: `moneyFigures` in one line a day. */

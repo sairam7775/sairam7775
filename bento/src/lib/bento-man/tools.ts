@@ -862,7 +862,9 @@ async function railPasses(store: TripStore, today: string) {
     ),
     ...(none && none.kind === "none" ? { no_pass_covers: none.line } : {}),
     money: {
-      days: moneyFigures(collected.days).map((d) => ({ date: d.date, day: d.day, entries: d.entries, local_fares: d.localFares, stops_with_no_price: d.unknown })),
+      // `day` is the date to quote ("Mon 23 Nov"); no ISO date beside it.
+      // `planned_total` is worked out here so the model never adds figures.
+      days: moneyFigures(collected.days).map((d) => ({ day: d.day, entries: d.entries, local_fares: d.localFares, planned_total: d.plannedTotal, stops_with_no_price: d.unknown })),
       not_included: m.notBudget,
       cash_advice: m.cash,
       card_check: m.cards,

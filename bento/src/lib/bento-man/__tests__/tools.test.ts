@@ -995,8 +995,14 @@ describe("check_rail_passes", () => {
     expect(national.eligibility.length).toBeGreaterThan(10);
     // The day money is the card's, figure for figure.
     const rides = await tripRides(mem, await mem.state());
-    expect(out.money.days).toEqual(moneyFigures(rides.days).map((d) => ({ date: d.date, day: d.day, entries: d.entries, local_fares: d.localFares, stops_with_no_price: d.unknown })));
-    expect(out.money.days.find((d: { date: string }) => d.date === "2026-11-23").local_fares).toMatch(/^~¥[1-9]/);
+    expect(out.money.days).toEqual(moneyFigures(rides.days).map((d) => ({ day: d.day, entries: d.entries, local_fares: d.localFares, planned_total: d.plannedTotal, stops_with_no_price: d.unknown })));
+    const mon = out.money.days.find((d: { day: string }) => d.day === "Mon 23 Nov");
+    expect(mon.local_fares).toMatch(/^~¥[1-9]/);
+    // The day's total is entries plus local fares, "~" since both are estimates;
+    // no ISO date for the model to quote in place of the day.
+    const jpy = (s: string) => Number(s.replace(/[~¥,]/g, ""));
+    expect(mon.planned_total).toBe(`~¥${(jpy(mon.entries) + jpy(mon.local_fares)).toLocaleString("en")}`);
+    expect(mon).not.toHaveProperty("date");
     expect(out.money.not_included).toBe(copy.trip.money.notBudget);
     expect(out.money.cash_advice).toBe(copy.trip.money.cash);
     expect(out.money.card_check).toBe(copy.trip.money.cards);
@@ -1044,7 +1050,7 @@ describe("check_rail_passes", () => {
     expect(out.no_pass_covers).toBeUndefined();
     expect(JSON.stringify(out)).not.toContain(copy.trip.passes.none);
     expect(out.trip_not_checked).toEqual({ lead: copy.trip.passes.noneUnchecked, lines: [copy.plan.passes.unknownStop("Dinner at Aunt Keiko's")], where_to_check: copy.trip.passes.whereToCheck });
-    expect(out.money.days[0]).toMatchObject({ date: "2026-11-21", entries: "¥0", stops_with_no_price: 1 });
+    expect(out.money.days[0]).toMatchObject({ day: "Sat 21 Nov", entries: "¥0", stops_with_no_price: 1 });
   });
 
   it("names unchecked travel once above the verdicts, which leave it out", async () => {
