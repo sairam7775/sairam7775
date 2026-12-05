@@ -44,7 +44,7 @@ import { datesBetween, reviewFromRow, reviewOpen, snapshotCities, snapshotFromRo
 import { TripReviewCard } from "./trip-review";
 import { checkPasses } from "@/lib/engine/passes";
 import { tripRides } from "@/lib/trips/trip-rides";
-import { moneyRows, passRows } from "@/lib/trips/passes-view";
+import { moneyRows, passesView } from "@/lib/trips/passes-view";
 import { PassesCard } from "./passes-card";
 
 const t = copy.trip;
@@ -114,12 +114,13 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   const cityName = (cityId: string) => state.cities.find((c) => c.cityId === cityId)?.name ?? cityId;
 
   // Whether each JR pass pays on this plan, and each day's money: worked
-  // out from the rides read above; anything failing leaves the card off.
-  let passesCard: { passes: ReturnType<typeof passRows>; money: ReturnType<typeof moneyRows> } | null = null;
+  // out from the rides read above, with the travel Bento couldn't work out
+  // carried through; anything failing leaves the card off.
+  let passesCard: { view: ReturnType<typeof passesView>; money: ReturnType<typeof moneyRows> } | null = null;
   if (rides && state.trip.startDate && state.trip.endDate && state.cities.length > 0) {
     try {
       passesCard = {
-        passes: passRows(checkPasses(rides.rides, datesBetween(state.trip.startDate, state.trip.endDate), today)),
+        view: passesView(checkPasses(rides.rides, datesBetween(state.trip.startDate, state.trip.endDate), today), rides.uncertain),
         money: moneyRows(rides.days),
       };
     } catch {
@@ -441,7 +442,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
               </div>
             </div>
           )}
-          {passesCard && <PassesCard passes={passesCard.passes} money={passesCard.money} />}
+          {passesCard && <PassesCard view={passesCard.view} money={passesCard.money} />}
           </SwapDays>
           </SwapWarning>
         </section>

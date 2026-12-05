@@ -43,7 +43,7 @@ export interface MoneyRow {
   date: string;
   /** "Mon 9 Mar" */
   day: string;
-  /** "entries ¥2,400 · local fares ~¥900" (plus the stops with no price on record) */
+  /** "entries ~¥2,400 · local fares ~¥900" (plus the stops with no price on record) */
   line: string;
 }
 
@@ -102,13 +102,33 @@ export function passRows(results: PassResult[]): PassRow[] {
   });
 }
 
-/** Each saved day's entry fees and local fares ("~" on estimates), with the
- *  stops that have no price on record. */
+export interface PassesView {
+  /** Travel Bento couldn't work out (the collector's `uncertain`), named
+   *  once for the whole trip and shown first: every verdict leaves it out. */
+  notChecked: { lead: string; lines: string[]; whereToCheck: string | null } | null;
+  rows: PassRow[];
+}
+
+/** The card's pass part: the rows, and the trip's unchecked travel once.
+ *  With no pass results but unchecked travel, there are no rows: the card
+ *  says Bento couldn't work out some trains, never that no pass covers them. */
+export function passesView(results: PassResult[], uncertain: string[]): PassesView {
+  const lines = [...new Set(uncertain)];
+  if (lines.length === 0) return { notChecked: null, rows: passRows(results) };
+  if (results.length === 0) return { notChecked: { lead: p.noneUnchecked, lines, whereToCheck: p.whereToCheck }, rows: [] };
+  const rows = passRows(results).map((r) => (r.kind === "pass" ? { ...r, notChecked: r.notChecked.filter((line) => !lines.includes(line)) } : r));
+  return { notChecked: { lead: p.tripNotChecked, lines, whereToCheck: null }, rows };
+}
+
+/** Each saved day's entry fees and local fares, with the stops that have no
+ *  price on record. "~" on estimates: local fares when estimated, and any
+ *  entry total above ¥0, since stored entry costs are kept only to the band
+ *  (`engine/cost-band.ts`). */
 export function moneyRows(days: DayMoney[]): MoneyRow[] {
   const m = copy.trip.money;
   return days.map((d) => ({
     date: d.date,
     day: date(d.date, { weekday: "short", day: "numeric", month: "short" }),
-    line: `${m.day(yen(d.entriesJpy, false), yen(d.localFaresJpy, d.localFareKind === "estimate"))}${d.entriesUnknown > 0 ? m.unknown(d.entriesUnknown) : ""}`,
+    line: `${m.day(yen(d.entriesJpy, d.entriesJpy > 0), yen(d.localFaresJpy, d.localFareKind === "estimate"))}${d.entriesUnknown > 0 ? m.unknown(d.entriesUnknown) : ""}`,
   }));
 }

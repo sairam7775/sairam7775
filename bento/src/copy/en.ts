@@ -533,6 +533,10 @@ export const en = {
       span: (from: string, to: string) => `${from} – ${to}`,
       askFor: (nameJa: string) => `At the ticket office, ask for: ${nameJa}`,
       notChecked: "Not checked by Bento:",
+      /** Above the pass rows, naming travel Bento couldn't work out. */
+      tripNotChecked: "Not checked by Bento: this travel, which it couldn't work out. The answers below leave it out.",
+      /** No pass results, but some travel unchecked: never "no pass covers it". */
+      noneUnchecked: "Bento couldn't work out some of this plan's trains, so it can't say whether a JR pass would pay:",
       whereToCheck: "Ask at a JR ticket office (みどりの窓口, Midori no Madoguchi) or a JR ticket machine, or see the pass page.",
       stale: (date: string) => `Bento last checked this price on ${date}: confirm it on the pass page.`,
       who: (line: string) => `Who can buy it: ${line}`,
@@ -544,7 +548,7 @@ export const en = {
     },
     money: {
       label: "Money on the day · what Bento planned",
-      /** "entries ¥2,400 · local fares ~¥900" */
+      /** "entries ~¥2,400 · local fares ~¥900" */
       day: (entries: string, fares: string) => `entries ${entries} · local fares ${fares}`,
       unknown: (n: number) => ` · ${n} stop${n === 1 ? "" : "s"} with no price on record`,
       notBudget: "Not a full budget: meals, shopping, hotels and trains between cities aren't in it.",
