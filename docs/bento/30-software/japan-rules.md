@@ -6,7 +6,7 @@ code:
   - bento/src/lib/vault/gaps.ts
   - bento/src/lib/engine/passes.ts
   - bento/src/lib/transit/passes.ts
-last_reviewed: 2026-12-05
+last_reviewed: 2026-12-06
 ---
 
 # Japan rules the engine must encode
@@ -19,11 +19,11 @@ These are the things first-timers reliably get wrong. The spec's intent: each on
 |---|---|---|---|
 | Many museums close on Mondays (or Tuesday after a Monday holiday) | A Monday built without this is locked doors | Hard filter, scheduler step 2 | **Built:** places carry closed weekdays; the engine's Monday test stays green |
 | Some tickets sell out weeks ahead (Ghibli Museum, teamLab, Shibuya Sky sunset slots, sumo, kaiseki counters) | The traveller finds out too late | Booking lead times per place, and a countdown | **Built in part:** places can require a booking, the planner won't plan them without one, and the gap detector marks closing booking windows ([booking vault](../10-product/booking-vault.md)) |
-| A JR Pass rarely pays off | After the October 2023 price rise, the 7-day pass rarely beats single tickets, and it excludes the Nozomi | A break-even check on the traveller's own legs | **Built in part:** `checkPasses` (`engine/passes.ts`) compares the trip's JR rides with the national pass and two regional passes, each price read on its official page (`transit/passes.ts`; the Miyajima ferry counts ¥200, since its ¥100 visitor tax is paid with a pass too); not shown to travellers or Bento Man yet. Design: [rail passes and cash](../60-direction/rail-passes-and-cash.md) |
+| A JR Pass rarely pays off | After the October 2023 price rise, the 7-day pass rarely beats single tickets, and it excludes the Nozomi | A break-even check on the traveller's own legs | **Built in part:** `checkPasses` (`engine/passes.ts`) compares the trip's JR rides with the national pass and two regional passes, each price read on its official page (`transit/passes.ts`; the Miyajima ferry counts ¥200, since its ¥100 visitor tax is paid with a pass too); shown on the trip page's "Passes and money" card ([rail passes and money](../10-product/rail-passes.md)), not to Bento Man yet. Design: [rail passes and cash](../60-direction/rail-passes-and-cash.md) |
 | Oversized luggage needs a reserved seat | Bags over 160 cm (total) need a reserved seat with luggage space on the Tokaido, Sanyo and Kyushu Shinkansen | Gap detector, from the declared case size | Not built (city changes are costed at two hours, partly for luggage) |
 | Luggage forwarding exists | Hotel-to-hotel forwarding is cheap and usually next-day; most visitors don't know | Offered on every city change | Not built |
 | IC card, not paper tickets | Suica and Pasmo work almost everywhere | An arrival-day checklist | Not built as a checklist (mentioned in train legs) |
-| Cash still matters | Small restaurants, shrine offerings, rural buses and stalls are cash-only | A cash line in the budget | Not built |
+| Cash still matters | Small restaurants, shrine offerings, rural buses and stalls are cash-only | A cash line in the budget | **Built in part:** the trip page's "Passes and money" card gives each day's planned entries and local fares (`tripRides`) with fixed cash advice; it never names a place as cash-only ([rail passes and money](../10-product/rail-passes.md)) |
 | Peak weeks are a different country | Golden Week, Obon and New Year: full hotels, booked trains, higher prices | A date check before planning | Not built |
 | Kyoto buses are a trap | Tourist buses are slow and full; subway and walking usually win | A per-city transit preference | Not built |
 

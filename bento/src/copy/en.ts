@@ -509,6 +509,52 @@ export const en = {
       /** Below the day: the ride on to the next stay once the day here is done (Himeji, then Hiroshima). */
       onward: (to: string) => `After the day here: on to ${to}`,
     },
+    // The "Passes and money" card (docs 10-product/rail-passes.md): what
+    // Bento checked first, then where to confirm the rest.
+    passes: {
+      label: "Rail passes · per adult",
+      intro: "Each JR pass against the trains in this plan, at the fares Bento has for them.",
+      none: "No JR pass covers this plan's trains.",
+      verdict: {
+        pays: (dates: string) => `Pays for itself on ${dates}`,
+        check: (dates: string) => `Could pay for itself on ${dates}: worth confirming`,
+        "does-not-pay": "Doesn't pay on this plan",
+      },
+      /** "~¥21,300 of JR fares it would cover · pass ¥17,000 · saves ~¥4,300" */
+      arithmetic: (covered: string, price: string, difference: string) => `${covered} of JR fares it would cover · pass ${price} · ${difference}`,
+      saves: (amount: string) => `saves ${amount}`,
+      more: (amount: string) => `${amount} more`,
+      even: "costs the same",
+      /** The days the figures are for. */
+      window: (dates: string) => `Fares counted ${dates}.`,
+      /** "9–13 Mar" */
+      spanSameMonth: (fromDay: string, to: string) => `${fromDay}–${to}`,
+      /** "30 Mar – 2 Apr" */
+      span: (from: string, to: string) => `${from} – ${to}`,
+      askFor: (nameJa: string) => `At the ticket office, ask for: ${nameJa}`,
+      notChecked: "Not checked by Bento:",
+      /** Above the pass rows, naming travel Bento couldn't work out. */
+      tripNotChecked: "Not checked by Bento: this travel, which it couldn't work out. The answers below leave it out.",
+      /** No pass results, but some travel unchecked: never "no pass covers it". */
+      noneUnchecked: "Bento couldn't work out some of this plan's trains, so it can't say whether a JR pass would pay:",
+      whereToCheck: "Ask at a JR ticket office (みどりの窓口, Midori no Madoguchi) or a JR ticket machine, or see the pass page.",
+      stale: (date: string) => `Bento last checked this price on ${date}: confirm it on the pass page.`,
+      who: (line: string) => `Who can buy it: ${line}`,
+      checked: (date: string) => `Price checked ${date} on the official page.`,
+      source: "Pass page",
+      sourceLabel: (name: string) => `${name}: official page (opens in a new tab)`,
+      yen: (amount: string, estimate: boolean) => `${estimate ? "~" : ""}¥${amount}`,
+      estimate: "A ~ before a figure means it's an estimate.",
+    },
+    money: {
+      label: "Money on the day · what Bento planned",
+      /** "entries ~¥2,400 · local fares ~¥900" */
+      day: (entries: string, fares: string) => `entries ${entries} · local fares ${fares}`,
+      unknown: (n: number) => ` · ${n} stop${n === 1 ? "" : "s"} with no price on record`,
+      notBudget: "Not a full budget: meals, shopping, hotels and trains between cities aren't in it.",
+      cash: "Small restaurants, shrine offerings, rural buses and stalls often take cash only. 7-Eleven ATMs accept most foreign cards. IC cards top up with cash.",
+      cards: "Whether a place takes cards: ask there, or check its official site.",
+    },
     emptyBox: {
       title: "An empty box.",
       body: "Give Bento Man the dates and a route and each day gets a compartment here, sized to the time it takes.",
@@ -1510,6 +1556,10 @@ export const en = {
       unpriced: (ride: string) => `${ride}: Bento doesn't have this fare yet.`,
       notModelled: (ride: string) => `${ride}: Bento can't tell whether the pass covers all of this train.`,
       partRun: (ride: string) => `${ride}: one fare, and the pass covers only part of it.`,
+      // A day's travel Bento couldn't work out, so its trains aren't counted.
+      unknownStop: (name: string) => `Travel to and from ${name}: Bento doesn't know where this stop is.`,
+      noTravel: (from: string, to: string) => `${from} → ${to}: Bento couldn't work out this journey.`,
+      noStation: (name: string) => `Travel to and from ${name}: Bento has no station for this stop, so its trains aren't counted.`,
     },
     // The vault's "what's missing" cards.
     gaps: {

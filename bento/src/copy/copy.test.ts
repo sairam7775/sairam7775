@@ -38,6 +38,21 @@ describe("copy", () => {
     expect(partial && fewer).toBeDefined();
   });
 
+  it("never says a particular place takes only cash", () => {
+    // The money card's cash advice is general; no line built from a name
+    // (a place, a stop) may say it takes cash only (docs rail-passes-and-cash).
+    const cashOnly = /cash[ -]only|only cash|takes? cash|no cards?\b/i;
+    const named = (node: unknown, path: string): void => {
+      if (typeof node === "function") {
+        const text = String((node as (...a: unknown[]) => unknown)(...Array.from({ length: node.length }, () => "Kinkaku-ji")));
+        expect(text, path).not.toMatch(cashOnly);
+      } else if (node && typeof node === "object") for (const [k, v] of Object.entries(node)) named(v, `${path}.${k}`);
+    };
+    named(copy.trip.money, "trip.money");
+    named(copy.trip.passes, "trip.passes");
+    expect(copy.trip.money.cash).toMatch(/cash only/);
+  });
+
   it("fills in what it's given", () => {
     expect(copy.tour.stepOf(2, 5)).toBe("Step 2 of 5");
     expect(copy.db.failed("save the trip")).toBe("Couldn't save the trip. Try again in a moment.");
