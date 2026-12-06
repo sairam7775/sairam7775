@@ -18,6 +18,8 @@ import { DAY_BUDGET_MINUTES } from "@/lib/types";
 import { SCENARIOS } from "../evals/scenarios";
 import { buildGraph } from "@/lib/transit/graph";
 import { edges as allEdges, stations as allStations } from "@/lib/transit/seed";
+import { tripRides } from "@/lib/trips/trip-rides";
+import { moneyFigures } from "@/lib/trips/passes-view";
 
 const owner = { pace: "standard" as const, interestTags: ["shrines", "history", "nature"] as ("shrines" | "history" | "nature")[], energy: 0.25, crowdTolerance: 0.15, discovery: 0.5, excludes: ["beaches", "hiking"] };
 const nov = { startDate: "2026-11-20", endDate: "2026-11-29" };
@@ -844,8 +846,8 @@ describe("facts", () => {
     expect(r.id).toBe("nra-todaiji");
     expect(store.asks).toEqual(["nra-todaiji"]);
   });
-  it("keeps the tool order stable, with place_background last", () => {
-    expect(TOOLS.at(-1)?.name).toBe("place_background");
+  it("keeps the tool order stable: new tools go on the end (place_background, then check_rail_passes)", () => {
+    expect(TOOLS.slice(-2).map((t) => t.name)).toEqual(["place_background", "check_rail_passes"]);
   });
   it("route_between describes a journey a traveller can follow, from places or stations", async () => {
     const r = parse(await runTool("route_between", { from: "kyoto", to: "kyt-fushimi-inari" }, ctxFor(new MemoryStore())));
@@ -955,6 +957,133 @@ describe("facts", () => {
     const r = await rb("kyoto", "Aunt Keiko's house");
     expect(r.isError).toBe(true);
     expect(r.result).toBe("can't place \"Aunt Keiko's house\": no station, city or Bento place goes by that name, so no journey was looked up. Call get_place with the place's name and pass its id here, or pass a station id or name, such as \"kyoto\" or \"Kyoto Station\".");
+  });
+});
+
+describe("check_rail_passes", () => {
+  const stop = (placeId: string, name: string, sortOrder: number, patch: Record<string, unknown> = {}) => ({
+    placeId, name, sortOrder, startMin: null, durationMin: null, locked: false,
+    reason: null, reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null, ...patch,
+  });
+  /** The memory store with the whole country's trains: its own graph has
+   *  only Kansai and the Sanyo line, so no Tokyo–Kyoto Nozomi. */
+  const wholeCountry = (mem: MemoryStore) => {
+    const whole = buildGraph(allStations, allEdges);
+    mem.graph = async () => whole;
+    return mem;
+  };
+  const passes = async (mem: MemoryStore) => {
+    const ctx = ctxFor(mem);
+    const r = await runTool("check_rail_passes", {}, ctx);
+    expect(r.isError).toBeFalsy();
+    expect(ctx.proposal).toBeNull();
+    return parse(r);
+  };
+
+  it("says the national pass doesn't pay on a Tokyo–Kyoto Nozomi trip, naming the Nozomi rule, with the card's day money", async () => {
+    const mem = wholeCountry(new MemoryStore({
+      trip: { startDate: "2026-11-20", endDate: "2026-11-25" },
+      cities: [{ cityId: "tokyo-city", nights: 2 }, { cityId: "kyoto-city", nights: 3 }],
+      days: [{ date: "2026-11-23", cityId: "kyoto-city", items: [stop("kyt-fushimi-inari", "Fushimi Inari Taisha", 0), stop("kyt-kyoto-tower", "Kyoto Tower", 1)] }],
+    }));
+    const out = await passes(mem);
+    const national = out.passes.find((p: { name: string }) => p.name.startsWith("Japan Rail Pass"));
+    expect(national).toMatchObject({ verdict: "does-not-pay", verdict_line: copy.trip.passes.verdict["does-not-pay"], source: "https://japanrailpass.net/en/purchase/price/", checked_on: "5 Dec 2026" });
+    expect(national.arithmetic).toMatch(/pass ¥50,000/);
+    expect(national.not_checked.join("\n")).toMatch(/Nozomi/);
+    expect(national.window).toMatch(/Nov/);
+    expect(national.eligibility.length).toBeGreaterThan(10);
+    // The day money is the card's, figure for figure.
+    const rides = await tripRides(mem, await mem.state());
+    expect(out.money.days).toEqual(moneyFigures(rides.days).map((d) => ({ day: d.day, entries: d.entries, local_fares: d.localFares, planned_total: d.plannedTotal, stops_with_no_price: d.unknown })));
+    const mon = out.money.days.find((d: { day: string }) => d.day === "Mon 23 Nov");
+    expect(mon.local_fares).toMatch(/^~¥[1-9]/);
+    // The day's total is entries plus local fares, "~" since both are estimates;
+    // no ISO date for the model to quote in place of the day.
+    const jpy = (s: string) => Number(s.replace(/[~¥,]/g, ""));
+    expect(mon.planned_total).toBe(`~¥${(jpy(mon.entries) + jpy(mon.local_fares)).toLocaleString("en")}`);
+    expect(mon).not.toHaveProperty("date");
+    expect(out.money.not_included).toBe(copy.trip.money.notBudget);
+    expect(out.money.cash_advice).toBe(copy.trip.money.cash);
+    expect(out.money.card_check).toBe(copy.trip.money.cards);
+    expect(out.where_to_check).toBe(copy.trip.passes.whereToCheck);
+    expect(out.trip_not_checked).toBeUndefined();
+  });
+
+  it("names the regional pass's window when it pays: a Hiroshima day trip from Osaka", async () => {
+    const out = await passes(new MemoryStore({
+      trip: { startDate: "2026-11-20", endDate: "2026-11-25" },
+      cities: [{ cityId: "osaka-city", nights: 3 }, { cityId: "kyoto-city", nights: 2 }],
+      days: [{ date: "2026-11-21", cityId: "hiroshima-city", items: [] }],
+    }));
+    expect(out.passes[0]).toMatchObject({ name: "Kansai-Hiroshima Area Pass, 5 days", name_ja: "関西・広島エリアパス", verdict: "pays", window: "20–24 Nov", verdict_line: "Pays for itself on 20–24 Nov" });
+    expect(out.passes[0].arithmetic).toMatch(/saves ~¥/);
+    expect(out.passes[0].where_to_check).toBeUndefined();
+  });
+
+  it("gives a check verdict its where-to-check line and the train it couldn't settle", async () => {
+    const out = await passes(new MemoryStore({
+      trip: { startDate: "2026-11-20", endDate: "2026-11-25" },
+      cities: [{ cityId: "kyoto-city", nights: 2 }, { cityId: "hiroshima-city", nights: 2 }, { cityId: "osaka-city", nights: 1 }],
+    }));
+    const regional = out.passes.find((p: { verdict: string }) => p.verdict === "check");
+    expect(regional.name).toMatch(/Kansai-Hiroshima/);
+    expect(regional.where_to_check).toBe(copy.trip.passes.whereToCheck);
+    expect(regional.not_checked.join("\n")).toMatch(/Kyoto → Hiroshima/);
+  });
+
+  it("with no rides at all, lists no pass and says no JR pass covers the plan's trains", async () => {
+    const out = await passes(new MemoryStore({ trip: { startDate: "2026-11-20", endDate: "2026-11-22" }, cities: [{ cityId: "kyoto-city", nights: 2 }] }));
+    expect(out.passes).toEqual([]);
+    expect(out.no_pass_covers).toBe(copy.trip.passes.none);
+    expect(out.where_to_check).toBe(copy.trip.passes.whereToCheck);
+    expect(out.money.days).toEqual([]);
+  });
+
+  it("with no rides but travel it couldn't work out, never says no pass covers the trip: it names the travel", async () => {
+    const out = await passes(new MemoryStore({
+      trip: { startDate: "2026-11-20", endDate: "2026-11-22" },
+      cities: [{ cityId: "kyoto-city", nights: 2 }],
+      days: [{ date: "2026-11-21", cityId: "kyoto-city", items: [stop("custom:dinner", "Dinner at Aunt Keiko's", 0, { customName: "Dinner at Aunt Keiko's" })] }],
+    }));
+    expect(out.passes).toEqual([]);
+    expect(out.no_pass_covers).toBeUndefined();
+    expect(JSON.stringify(out)).not.toContain(copy.trip.passes.none);
+    expect(out.trip_not_checked).toEqual({ lead: copy.trip.passes.noneUnchecked, lines: [copy.plan.passes.unknownStop("Dinner at Aunt Keiko's")], where_to_check: copy.trip.passes.whereToCheck });
+    expect(out.money.days[0]).toMatchObject({ day: "Sat 21 Nov", entries: "¥0", stops_with_no_price: 1 });
+  });
+
+  it("names unchecked travel once above the verdicts, which leave it out", async () => {
+    const out = await passes(new MemoryStore({
+      trip: { startDate: "2026-11-20", endDate: "2026-11-23" },
+      cities: [{ cityId: "osaka-city", nights: 1 }, { cityId: "kyoto-city", nights: 2 }],
+      days: [{ date: "2026-11-22", cityId: "kyoto-city", items: [stop("custom:dinner", "Dinner at Aunt Keiko's", 0, { customName: "Dinner at Aunt Keiko's" })] }],
+    }));
+    expect(out.trip_not_checked.lead).toBe(copy.trip.passes.tripNotChecked);
+    expect(out.passes.length).toBeGreaterThan(0);
+    for (const p of out.passes) expect(p.not_checked).not.toContain(copy.plan.passes.unknownStop("Dinner at Aunt Keiko's"));
+  });
+
+  // Review, 6 Dec: the note carried "¥580 … against a ¥50,000 pass" into
+  // every result, passes or none. Every figure he says is the result's own.
+  it("states no yen figure in its note that the result's rows don't hold", async () => {
+    const yen = (s: string) => s.match(/¥\s?[\d,]+/g) ?? [];
+    const trips = [
+      { trip: { startDate: "2026-11-20", endDate: "2026-11-22" }, cities: [{ cityId: "kyoto-city", nights: 2 }] },
+      { trip: { startDate: "2026-11-20", endDate: "2026-11-25" }, cities: [{ cityId: "osaka-city", nights: 3 }, { cityId: "kyoto-city", nights: 2 }], days: [{ date: "2026-11-21", cityId: "hiroshima-city", items: [] }] },
+    ];
+    for (const setup of trips) {
+      const { note, ...rest } = await passes(new MemoryStore(setup));
+      const rows = JSON.stringify(rest);
+      for (const figure of yen(note)) expect(rows, figure).toContain(figure);
+    }
+  });
+
+  it("with no route or dates yet, checks nothing and says so", async () => {
+    const out = await passes(new MemoryStore({ trip: nov }));
+    expect(out.passes).toEqual([]);
+    expect(out.note).toMatch(/no route|route and dates/i);
+    expect(out.money).toBeUndefined();
   });
 });
 

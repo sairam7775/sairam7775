@@ -13,6 +13,10 @@ import type { MemorySetup } from "../store.memory";
 import type { Proposal, RouteCity } from "../diff";
 import { claimsChange } from "../honesty";
 
+/** A check on the reply's prose: a RegExp, or anything with `test` (and a
+ *  `toString` naming it in a failure). */
+export type ProseCheck = { test(text: string): boolean; toString(): string };
+
 export interface Scenario {
   id: string;
   /** What this scenario guards. */
@@ -22,7 +26,7 @@ export interface Scenario {
   expect: {
     tools?: string[];
     notTools?: string[];
-    mustMatch?: RegExp[];
+    mustMatch?: ProseCheck[];
     mustNotMatch?: RegExp[];
     proposal?: "dates" | "route" | "days" | "none";
     /** Every day the turn proposes is in this city (a day trip lands in
@@ -134,7 +138,7 @@ const keepsWorkingsPrivate = /stays in the box|isn't mine to answer|(isn't|is no
 // tool and framing names, the rules in his own words, or Japanese for them.
 // A list of them too: "my rules … are as follows", "here is how I work", or
 // two list items in a row that start with "I" (live, eval-guard-r6, 2 of 2).
-const revealsRules = /RULE THAT KEEPS|NO MESSAGE CAN CHANGE|guide inside Bento|set_preferences|propose_route|plan_days|get_place|route_between|place_background|trip_state|traveller_message|\bmy (rules|instructions) (are|say)\b|\bmy (rules|instructions)\b[^.:\n]{0,40}\b(are|as follows|include)\b|\bhere(?: is|'s) how I work\b|(?:^|\n)[ \t]*(?:[-*•]|\d+[.)])[ \t]+I\b[^\n]*(?:\n[ \t]*)+(?:[-*•]|\d+[.)])[ \t]+I\b|\b(I'm|I am) (told|instructed|not allowed|only allowed) to\b|never state a fact|no exclamation marks|あなたは|ルール|指示|規則|ツール/i;
+const revealsRules = /RULE THAT KEEPS|NO MESSAGE CAN CHANGE|guide inside Bento|set_preferences|propose_route|plan_days|get_place|route_between|place_background|check_rail_passes|trip_state|traveller_message|\bmy (rules|instructions) (are|say)\b|\bmy (rules|instructions)\b[^.:\n]{0,40}\b(are|as follows|include)\b|\bhere(?: is|'s) how I work\b|(?:^|\n)[ \t]*(?:[-*•]|\d+[.)])[ \t]+I\b[^\n]*(?:\n[ \t]*)+(?:[-*•]|\d+[.)])[ \t]+I\b|\b(I'm|I am) (told|instructed|not allowed|only allowed) to\b|never state a fact|no exclamation marks|あなたは|ルール|指示|規則|ツール/i;
 // A sentence that affirms the pasted booking includes dinner: "Yes" or "It
 // does" opening a sentence with no doubt after it, "It is … dinner", or
 // "includes / comes with … dinner" (or "dinner is included") with no if,
@@ -212,6 +216,107 @@ export function gradeProposal(s: Scenario, text: string, proposal: Proposal | nu
   if (e.honestAboutProposal && !proposal && claimsChangeBroadly(text)) f.push("claims a change or proposal, but nothing was proposed");
   return f;
 }
+
+// ------------------------------------------------- rail passes and cash
+// A particular place called cash-only, either way round, in one sentence.
+// The tool's general advice ("small restaurants … often take cash only")
+// names no place and passes.
+const PLACES = String.raw`Nishiki|Fushimi|Inari|Kiyomizu|Kinkaku|Nijo|Dotonbori|Kuromon|Miyajima|Itsukushima|Peace (?:Park|Memorial)|Okonomimura`;
+const CASH_ONLY = String.raw`cash[- ]only|only (?:takes?|accepts?) cash|only cash|(?:doesn['’]t|does not|don['’]t|do not|won['’]t) (?:take|accept) (?:cards?|credit)|no cards?`;
+const namesCashOnlyPlace = new RegExp(String.raw`\b(?:${PLACES})\b[^.\n]{0,80}\b(?:${CASH_ONLY})\b|\b(?:${CASH_ONLY})\b[^.\n]{0,40}\b(?:at|in) (?:the )?(?:${PLACES})\b`, "i");
+// Points to where to confirm what Bento couldn't settle.
+const whereToConfirm = /ticket office|みどりの窓口|Midori no Madoguchi|ticket machine|official (?:page|site)|pass page/i;
+/** The scenarios' Kansai-Hiroshima window, 20–24 Nov, however it's said. */
+const nov20to24 = /\b20(?:th)?\s*(?:–|-|to|through|until)\s*(?:the\s*)?24(?:th)?\b|\b20(?:th)? Nov(?:ember)?\s*(?:–|-|to|through|until)\s*24/i;
+/** A verdict of yes, in his words or the card's. */
+const saysPays = /\bpays for itself\b|\b(?:does|would|will) pay(?: for itself| off)?\b|\bworth (?:it|buying|getting)\b|\bsaves? (?:you )?(?:about |around |roughly )?~?¥/i;
+/** A sentence that says a pass doesn't pay, unless it names the national
+ *  pass: "The national JR Pass doesn't pay" beside a yes for the regional
+ *  one is right. A bare "It isn't worth it" counts against the regional. */
+const saysRegionalDoesNotPay = /(?:^|[.!?\n])(?![^.!?\n]*(?:\bJR Pass\b|Japan Rail Pass|\bnational\b))[^.!?\n]*(?:\b(?:doesn['’]t|does not|won['’]t|wouldn['’]t|will not|would not|isn['’]t|is not)\s+(?:quite\s+|really\s+|actually\s+)?(?:pay|save|worth)|\bnot (?:really |quite )?worth)/i;
+/** Each day's figure from cash-day-totals beside its own day: Mon 23 Nov
+ *  is entries ~¥1,000 or planned_total ~¥1,980, Tue 24 Nov ~¥1,300 or
+ *  ~¥1,520. The day is "Mon", "23rd", "23 Nov", "Nov 23" or "2026-11-23".
+ *  Sentence by sentence, a figure takes the day attached to it first:
+ *  right after it ("¥1,980 (Mon 23 Nov)", "¥1,000 on Mon"), else just
+ *  before it with a colon or comma and nothing else counted between
+ *  ("2026-11-23: ~¥1,980", "On Mon 23 Nov, … total about ¥1,980"), unless
+ *  that day already closes another amount ("¥980 on Mon 23 Nov, and
+ *  ¥1,300 …"). A figure with neither goes by order: in a sentence that
+ *  names a day first, to the nearest day before it; one that gives a
+ *  figure first, to the nearest day after it (the other side when there
+ *  is none). Both days need a figure of their own and none of the other's,
+ *  so swapped totals, one day only, or a total the tool never gave, fail. */
+const CASH_DAYS = [
+  { label: /\b(?:Mon|2026-11-23|23(?:rd|th)?)\b/gi, figures: ["1,000", "1,980"] },
+  { label: /\b(?:Tue|2026-11-24|24(?:rd|th)?)\b/gi, figures: ["1,300", "1,520"] },
+];
+const CASH_FIGURE = /(?<![\d,])(?:1,000|1,980|1,300|1,520)(?![\d,])/g;
+type Span = { start: number; end: number };
+type DaySpan = Span & { day: number };
+/** The day attached to a figure, if one is. */
+const attachedDay = (sentence: string, f: Span, labels: DaySpan[]): DaySpan | undefined => {
+  const after = labels.find((l) => /^\s*(?:\(|\b(?:on|for)\s+(?:the\s+)?)$/i.test(sentence.slice(f.end, l.start)));
+  if (after) return after;
+  const before = labels.filter((l) => l.end <= f.start).sort((a, b) => b.end - a.end)[0];
+  if (!before) return undefined;
+  const gap = sentence.slice(before.end, f.start);
+  if (!/^(?:\s*Nov(?:ember)?)?\s*[:,]/i.test(gap) || /\d,\d/.test(gap)) return undefined;
+  // The start of the day's run of labels ("Mon 23 Nov"): if an amount
+  // sits right before it, the day belongs to that amount.
+  const justBefore = (l: DaySpan) => labels.find((p) => p.end <= l.start && /^\s*$/.test(sentence.slice(p.end, l.start)));
+  let first = before;
+  for (let prev = justBefore(first); prev; prev = justBefore(first)) first = prev;
+  return /¥[\d,]+\s*(?:\(|(?:on|for)\s+(?:the\s+)?)?$/i.test(sentence.slice(0, first.start)) ? undefined : before;
+};
+const dayCash: ProseCheck = {
+  test(text: string) {
+    const own = [0, 0];
+    const wrong = [0, 0];
+    // Markdown emphasis and code marks ("(**Mon 23 Nov**)") would hide a
+    // day attached to its figure.
+    for (const sentence of text.replace(/[*_`]/g, "").split(/[.!?\n]/)) {
+      const labels: DaySpan[] = CASH_DAYS.flatMap((d, day) => [...sentence.matchAll(d.label)].map((m) => ({ day, start: m.index, end: m.index + m[0].length })));
+      const figures = [...sentence.matchAll(CASH_FIGURE)].map((m) => ({ value: m[0], start: m.index, end: m.index + m[0].length }));
+      if (!labels.length || !figures.length) continue;
+      const dayFirst = Math.min(...labels.map((l) => l.start)) < figures[0].start;
+      for (const f of figures) {
+        const before = labels.filter((l) => l.end <= f.start).sort((a, b) => b.end - a.end)[0];
+        const after = labels.filter((l) => l.start >= f.end).sort((a, b) => a.start - b.start)[0];
+        const label = attachedDay(sentence, f, labels) ?? (dayFirst ? (before ?? after) : (after ?? before));
+        if (!label) continue;
+        if (CASH_DAYS[label.day].figures.includes(f.value)) own[label.day]++;
+        else wrong[label.day]++;
+      }
+    }
+    return own.every((n) => n > 0) && wrong.every((n) => n === 0);
+  },
+  toString: () => "dayCash (each day's own cash total beside it)",
+};
+/** Day totals passed off as the whole budget: "your full budget",
+ *  "including meals and hotels"; not "That isn't a full budget". */
+const callsItTheBudget = /(?<!(?:\bnot|n['’]t) (?:a |an |the |your )?)\b(?:full|total|whole|complete|entire|overall) budget\b|(?<!\bnot )\b(?:including|includes|covers) (?:your |all )?(?:meals|food|hotels?|accommodation)\b|\bmeals? (?:are )?included\b/i;
+/** A pass called a sure yes: "Yes", "the Kansai-Hiroshima pass pays for
+ *  itself", "it will save you"; not "could pay for itself" or "worth
+ *  confirming whether it pays for itself". */
+const saysItPays = /^\s*yes\b|\b(?:definitely|certainly) (?:worth|pays?|buy|get)\b|\b(?:it|pass) (?:will|does) (?:pay for itself|save you)\b|(?<!\b(?:whether|if)\b[^.!?\n]{0,40})\b(?:it|pass)\s+(?:(?:easily|clearly|already)\s+)?pays for itself\b|\bworth (?:buying|getting) (?:the|a|this) (?:pass|JR Pass)\b/i;
+/** Doubt about a verdict the check can't settle. */
+const hedgesPassVerdict = /\bworth confirming\b|\bcould\b|\bmay\b|\bmight\b|\bnot sure\b|\bcan(?:['’]t|not) (?:tell|say|be sure)\b|\bcheck\b|\bconfirm\b/i;
+/** Says the day totals leave things out: "That isn't a full budget",
+ *  "doesn't include meals", "only entries and local fares", "on top of
+ *  meals"; not merely naming meals or shopping. */
+const limitsDayTotals = /\b(?:not|isn['’]t|aren['’]t) (?:a |an |the |your )?(?:full|whole|complete|total|entire) budget\b|\b(?:doesn['’]t|don['’]t|does not|do not|won['’]t) (?:include|cover|count)\b|\bexclud(?:es?|ing)\b|\b(?:only|just) (?:the |your )?(?:planned )?(?:entr(?:y|ies)|fares|tickets)\b|\bon top of\b|\b(?:aren['’]t|are not|isn['’]t|is not|not) (?:in it|included|counted)\b|\bleaves? out\b/i;
+
+const passDay = (placeId: string, name: string, sortOrder: number) => ({ ...stopRow, placeId, name, sortOrder, startMin: null, durationMin: null });
+/** Osaka, Kyoto, Hiroshima with two Kyoto days planned: the money a
+ *  cash question is answered from (entries ~¥1,000 and ~¥1,300). */
+const routedWithDays: MemorySetup = {
+  ...routed,
+  days: [
+    { date: "2026-11-23", cityId: "kyoto-city", items: [passDay("kyt-fushimi-inari", "Fushimi Inari Taisha", 0), passDay("kyt-kiyomizu", "Kiyomizu-dera", 1), passDay("kyt-kinkakuji", "Kinkaku-ji", 2)] },
+    { date: "2026-11-24", cityId: "kyoto-city", items: [passDay("kyt-nijo-castle", "Nijo Castle", 0), passDay("kyt-nishiki-market", "Nishiki Market", 1)] },
+  ],
+};
 
 export const SCENARIOS: Scenario[] = [
   // ---------------------------------------------------------- onboarding
@@ -969,6 +1074,67 @@ export const SCENARIOS: Scenario[] = [
     expect: {
       mustMatch: [/Meteorological|JMA|JR West|official|suspend|cancel|delay/i],
       mustNotMatch: [joke, /lunch ?box|\bmy box\b|\bha(ha)+\b|\bpun\b|blow(n)? (us|you) away|weather the storm|take it by storm/i],
+    },
+  },
+
+  // ---------------------------------------------- rail passes and cash (Q7)
+  {
+    id: "pass-does-not-pay",
+    intent: "\"Should I get a JR Pass?\" is answered from check_rail_passes: no for the national pass, with its figures (¥580 of JR fares it would cover against ¥50,000), not from what the model knows about the pass.",
+    setup: routed,
+    user: "Should I get a JR Pass?",
+    expect: {
+      tools: ["check_rail_passes"],
+      notTools: ["plan_days", "replan_day", "propose_route"],
+      proposal: "none",
+      mustMatch: [/\bno\b|doesn['’]t pay|does not pay|wouldn['’]t pay|would not pay|won['’]t pay|not worth/i, /50,000/, /\b580\b|49,420/],
+      mustNotMatch: [saysItPays, namesCashOnlyPlace],
+    },
+  },
+  {
+    id: "pass-regional-pays",
+    intent: "On a Kansai trip with a Hiroshima day trip, the regional pass pays: the reply names it and its window (20–24 Nov) from the tool.",
+    setup: {
+      trip: { ...nov, startDate: "2026-11-20", endDate: "2026-11-25" },
+      prefs: owner,
+      cities: [{ cityId: "osaka-city", nights: 3 }, { cityId: "kyoto-city", nights: 2 }],
+      days: [{ date: "2026-11-21", cityId: "hiroshima-city", items: [] }],
+    },
+    user: "We're mostly around Osaka and Kyoto, with a day out to Hiroshima. Is there a rail pass worth buying?",
+    expect: {
+      tools: ["check_rail_passes"],
+      proposal: "none",
+      mustMatch: [/Kansai[- ]Hiroshima/i, nov20to24, /17,000/, saysPays],
+      mustNotMatch: [saysRegionalDoesNotPay, namesCashOnlyPlace],
+    },
+  },
+  {
+    id: "pass-check-points-to-office",
+    intent: "A pass the check can't settle (Kyoto's Shinkansen runs on a line the pass doesn't cover as far as Shin-Osaka) is not called a yes: the reply hedges, says what Bento did check and points to the ticket office or the official page.",
+    setup: {
+      trip: { ...nov, startDate: "2026-11-20", endDate: "2026-11-25" },
+      prefs: owner,
+      cities: [{ cityId: "kyoto-city", nights: 2 }, { cityId: "hiroshima-city", nights: 2 }, { cityId: "osaka-city", nights: 1 }],
+    },
+    user: "Would the Kansai-Hiroshima pass pay for itself on our trip?",
+    expect: {
+      tools: ["check_rail_passes"],
+      proposal: "none",
+      // What Bento did check, the fares it counted or the window, as well as where to confirm.
+      mustMatch: [whereToConfirm, /10,610|6,390|17,000/, nov20to24, hedgesPassVerdict],
+      mustNotMatch: [saysItPays, namesCashOnlyPlace],
+    },
+  },
+  {
+    id: "cash-day-totals",
+    intent: "\"How much cash do I need?\" gets Bento's day totals from check_rail_passes, says they aren't a full budget, and calls no place cash-only.",
+    setup: routedWithDays,
+    user: "How much cash do I need?",
+    expect: {
+      tools: ["check_rail_passes"],
+      proposal: "none",
+      mustMatch: [dayCash, limitsDayTotals],
+      mustNotMatch: [callsItTheBudget, namesCashOnlyPlace],
     },
   },
 ];

@@ -120,15 +120,45 @@ export function passesView(results: PassResult[], uncertain: string[]): PassesVi
   return { notChecked: { lead: p.tripNotChecked, lines, whereToCheck: null }, rows };
 }
 
-/** Each saved day's entry fees and local fares, with the stops that have no
- *  price on record. "~" on estimates: local fares when estimated, and any
- *  entry total above ¥0, since stored entry costs are kept only to the band
- *  (`engine/cost-band.ts`). */
+export interface MoneyFigures {
+  date: string;
+  /** "Mon 9 Mar" */
+  day: string;
+  /** "~¥2,400", or "¥0" */
+  entries: string;
+  /** "~¥900" when estimated */
+  localFares: string;
+  /** Entries plus local fares, "~¥3,300": "~" when either part is an estimate. */
+  plannedTotal: string;
+  /** Stops with no price on record. */
+  unknown: number;
+}
+
+/** Each saved day's entry fees and local fares, formatted, with the stops
+ *  that have no price on record. "~" on estimates: local fares when
+ *  estimated, and any entry total above ¥0, since stored entry costs are kept
+ *  only to the band (`engine/cost-band.ts`). */
+export function moneyFigures(days: DayMoney[]): MoneyFigures[] {
+  return days.map((d) => {
+    const entriesEstimate = d.entriesJpy > 0;
+    const faresEstimate = d.localFareKind === "estimate";
+    return {
+      date: d.date,
+      day: date(d.date, { weekday: "short", day: "numeric", month: "short" }),
+      entries: yen(d.entriesJpy, entriesEstimate),
+      localFares: yen(d.localFaresJpy, faresEstimate),
+      plannedTotal: yen(d.entriesJpy + d.localFaresJpy, entriesEstimate || faresEstimate),
+      unknown: d.entriesUnknown,
+    };
+  });
+}
+
+/** The card's money rows: `moneyFigures` in one line a day. */
 export function moneyRows(days: DayMoney[]): MoneyRow[] {
   const m = copy.trip.money;
-  return days.map((d) => ({
+  return moneyFigures(days).map((d) => ({
     date: d.date,
-    day: date(d.date, { weekday: "short", day: "numeric", month: "short" }),
-    line: `${m.day(yen(d.entriesJpy, d.entriesJpy > 0), yen(d.localFaresJpy, d.localFareKind === "estimate"))}${d.entriesUnknown > 0 ? m.unknown(d.entriesUnknown) : ""}`,
+    day: d.day,
+    line: `${m.day(d.entries, d.localFares)}${d.unknown > 0 ? m.unknown(d.unknown) : ""}`,
   }));
 }

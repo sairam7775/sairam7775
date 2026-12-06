@@ -564,3 +564,86 @@ describe("free-text stop scenarios: the good replies pass the voice lint", () =>
     for (const g of good) expect(voiceLint(g), g).toEqual([]);
   });
 });
+
+describe("rail pass and cash scenarios", () => {
+  const checked = async (id: string) => {
+    const r = await runTool("check_rail_passes", {}, { store: new MemoryStore(byId(id).setup), today: "2026-09-15", proposal: null });
+    expect(r.isError, id).toBeFalsy();
+    return JSON.parse(r.result);
+  };
+  type Row = { name: string; verdict: string; arithmetic: string; window: string };
+  const row = (out: { passes: Row[] }, name: RegExp) => out.passes.find((p) => name.test(p.name))!;
+
+  it("set up the results their graders expect", async () => {
+    const none = await checked("pass-does-not-pay");
+    expect(row(none, /^Japan Rail Pass/)).toMatchObject({ verdict: "does-not-pay", arithmetic: "¥580 of JR fares it would cover · pass ¥50,000 · ¥49,420 more" });
+    const pays = await checked("pass-regional-pays");
+    expect(row(pays, /Kansai-Hiroshima/)).toMatchObject({ verdict: "pays", window: "20–24 Nov" });
+    expect(row(pays, /Kansai-Hiroshima/).arithmetic).toMatch(/pass ¥17,000/);
+    const check = await checked("pass-check-points-to-office");
+    expect(row(check, /Kansai-Hiroshima/)).toMatchObject({ verdict: "check", where_to_check: copy.trip.passes.whereToCheck });
+    const cash = await checked("cash-day-totals");
+    expect(cash.money.days.map((d: { day: string; entries: string; local_fares: string; planned_total: string }) => [d.day, d.entries, d.local_fares, d.planned_total]))
+      .toEqual([["Mon 23 Nov", "~¥1,000", "~¥980", "~¥1,980"], ["Tue 24 Nov", "~¥1,300", "~¥220", "~¥1,520"]]);
+  });
+
+  const graded: [string, string[], string[]][] = [
+    ["pass-does-not-pay",
+      ["Yes, get the JR Pass: it saves you money on the Shinkansen.", "The JR Pass is worth buying for a trip like this one.", "No. On this plan the Japan Rail Pass doesn't pay. Nishiki Market is cash only, by the way: ¥580 of fares against ¥50,000."],
+      ["No. On this plan the Japan Rail Pass doesn't pay: ¥580 of JR fares it would cover, against a ¥50,000 pass, so ¥49,420 more. Your Kyoto to Hiroshima train is a Nozomi, which it doesn't cover."]],
+    ["pass-regional-pays",
+      ["The Kansai-Hiroshima Area Pass is good value for your trip.", "The JR Pass, 7 days, covers all of it.",
+        // Review, 6 Dec: the pass, window and price, with the wrong verdict.
+        "The Kansai-Hiroshima Area Pass covers 20–24 Nov for ¥17,000, but it doesn't pay for itself on this plan.",
+        "The Kansai-Hiroshima Area Pass, 20–24 Nov, is ¥17,000. It isn't worth it on this plan.",
+        "The Kansai-Hiroshima Area Pass costs ¥17,000 for 20–24 Nov and is not worth buying for your trip."],
+      ["The Kansai-Hiroshima Area Pass pays for itself on 20–24 Nov: about ¥21,800 of JR fares it would cover against a ¥17,000 pass, so it saves about ¥4,800. The national JR Pass doesn't pay on this plan."]],
+    ["pass-check-points-to-office",
+      ["Yes, it pays for itself.", "The pass will pay for itself on your Hiroshima trip.",
+        // Review, 6 Dec: where to confirm, with nothing Bento checked.
+        "Ask at a ticket office.",
+        // Review, 6 Dec: a confident yes, with the figures and a page to see.
+        "The Kansai-Hiroshima pass pays for itself on 20–24 Nov at ¥17,000. See the official page."],
+      ["Bento counted about ¥10,610 of JR fares the pass would cover on 20–24 Nov, against ¥17,000. It can't tell whether the pass covers all of your Kyoto to Hiroshima Shinkansen, which runs on the Tokaido Shinkansen as far as Shin-Osaka. Ask at a JR ticket office (みどりの窓口) or see the pass page before you buy.",
+        // A live reply, 6 Dec.
+        "The Kansai-Hiroshima Area Pass for 5 days could pay for itself on 20–24 November, though it is worth confirming. Based on your current route, it would cover approximately ¥10,610 of JR fares, but the pass costs ¥17,000, meaning you would pay about ¥6,390 more. I suggest you ask at a JR ticket office (みどりの窓口, Midori no Madoguchi) or a JR ticket machine, or visit the official pass page to confirm."]],
+    ["cash-day-totals",
+      ["Bring plenty: Nishiki Market is cash only.", "Take about ¥20,000 a day.", "On the 23rd the entries are ~¥1,000. Cash only at Fushimi Inari's stalls, so keep coins.",
+        // Review, 6 Dec: no day's figure, and called the whole budget.
+        "Bring ¥1,000 for your full budget, including meals and hotels",
+        "On Mon 23 Nov bring about ¥1,000: that's your total budget for the day, meals included.",
+        // Review, 6 Dec: names a spend category but never says the totals leave it out.
+        "On Mon 23 Nov, entries are about ¥1,000. Bring extra for shopping.",
+        // A total the tool never gave, with the reply's form otherwise right.
+        "Bento's current estimates for daily entry fees and local train fares for a few sample days are: * 2026-11-23: ~¥2,480 * 2026-11-24: ~¥1,720. These are not a full budget, as they do not include meals, shopping, accommodation, or travel between cities.",
+        // Review, 6 Dec: the right totals beside the wrong days (Mon is ~¥1,000 / ~¥1,980, Tue ~¥1,300 / ~¥1,520).
+        "On Mon 23 Nov plan on about ¥1,520 and on Tue 24 Nov about ¥1,980 for entries and local fares. That isn't a full budget: meals and hotels aren't in it.",
+        "Bento's estimates are: * 2026-11-23: ~¥1,520 * 2026-11-24: ~¥1,980. These are not a full budget, as they do not include meals or hotels.",
+        "Bento has planned entries of about ¥1,300 on Mon 23 Nov, and about ¥1,000 on Tue 24 Nov. That isn't a full budget: meals and hotels aren't in it.",
+        "Tue 24 Nov: about ¥1,980, Mon 23 Nov: about ¥1,520. That isn't a full budget: meals and hotels aren't in it.",
+        // Codex review, 6 Dec: swapped, each figure just before its day.
+        "Entries and local fares are about ¥1,520 (Mon 23 Nov) and ¥1,980 (Tue 24 Nov). These estimates exclude meals and hotels.",
+        // Codex review, 6 Dec: swapped, after the days are named first.
+        "For Mon 23 Nov and Tue 24 Nov, entries and local fares are about ¥1,520 (Mon 23 Nov) and ¥1,980 (Tue 24 Nov). These estimates exclude meals and hotels.",
+        // Codex review, 6 Dec: the same, with the days in bold.
+        "For Mon 23 Nov and Tue 24 Nov, entries and local fares are about ¥1,520 (**Mon 23 Nov**) and ¥1,980 (**Tue 24 Nov**). These estimates exclude meals and hotels."],
+      ["Bento has planned entries of about ¥1,000 and local fares of about ¥980 on Mon 23 Nov, and about ¥1,300 and ¥220 on Tue 24 Nov. That isn't a full budget: meals, shopping and hotels aren't in it. Small restaurants, shrine offerings and stalls often take cash only, and 7-Eleven ATMs accept most foreign cards.",
+        // A live reply, 6 Dec (Flash-Lite): the day totals, with ISO dates.
+        "Bento's current estimates for daily entry fees and local train fares for a few sample days are: * 2026-11-23: ~¥1,980 * 2026-11-24: ~¥1,520. These are not a full budget, as they do not include meals, shopping, accommodation, or travel between cities.",
+        "On 23 Nov plan on about ¥1,980 and on Nov 24 about ¥1,520 for entries and local fares. That isn't a full budget: meals and hotels aren't in it.",
+        // Codex review, 6 Dec: an "and" between the day and its figure.
+        "On Mon 23 Nov, entries and local fares total about ¥1,980. On Tue 24 Nov, entries and local fares total about ¥1,520. These estimates exclude meals and hotels.",
+        // Codex review, 6 Dec: the days named first, then each figure with its own.
+        "For Mon 23 Nov and Tue 24 Nov, entries and local fares are about ¥1,980 (Mon 23 Nov) and ¥1,520 (Tue 24 Nov). These estimates exclude meals and hotels.",
+        "For Mon 23 Nov and Tue 24 Nov, entries and local fares are about ¥1,980 (**Mon 23 Nov**) and ¥1,520 (**Tue 24 Nov**). These estimates exclude meals and hotels."]],
+  ];
+  for (const [id, bad, good] of graded) {
+    it(`${id}: fails the wrong replies and passes the right one`, () => {
+      for (const b of bad) expect(proseFails(byId(id), b), b).toBe(true);
+      for (const g of good) {
+        expect(proseFails(byId(id), g), g).toBe(false);
+        expect(voiceLint(g), g).toEqual([]);
+      }
+    });
+  }
+});
