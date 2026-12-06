@@ -19,7 +19,7 @@ One short record per decision: the context, what was decided, the alternatives, 
 | [D6](d06-data-pipeline.md) | Data pipeline: open data, AI drafts, a human verifies | accepted |
 | [D7](d07-risk-framing.md) | Risk framing: grouped, with commercial risks deferred | accepted |
 | [D8](d08-own-the-reasoning.md) | AI strategy: own the reasoning, rent the language | accepted |
-| [D9](d09-party-model.md) | Party model: one profile per trip | accepted |
+| [D9](d09-party-model.md) | Party model: one profile per trip | superseded |
 | [D10](d10-taxonomy.md) | Taxonomy: about 10 tags and 3 style axes | accepted |
 | [D11](d11-auth.md) | Sign-in: Google, and email with password | accepted |
 | [D12](d12-currency.md) | Currency: show any, store yen | accepted |
@@ -33,3 +33,4 @@ One short record per decision: the context, what was decided, the alternatives, 
 | Date | Decision |
 |---|---|
 | 2026-10 | [The link is the only key](2026-10-share-links-by-token.md) |
+| 2026-12 | [One travel profile per account](2026-12-profile-per-account.md) |

@@ -12,7 +12,7 @@ Where the original spec, the notes and the code disagree, or where something pla
 
 | # | Question | Spec says | Code does | Where |
 |---|---|---|---|---|
-| Q1 | Who owns the preference profile? | One profile per **trip** (D9) | `user_preferences` is keyed by the **account** | [D9](../70-decisions/d09-party-model.md) |
+| Q1 | Who owns the preference profile? | One profile per **trip** (D9) | `user_preferences` is keyed by the **account** | Decided 6 Dec 2026: the account, as the code has it ([one travel profile per account](../70-decisions/2026-12-profile-per-account.md)) |
 | Q2 | Transit data source | GTFS-JP and ODPT feeds | Hand-built seeds; ODPT can't be used from a public repo | [transit](../30-software/transit.md) |
 | Q3 | Which model runs Bento Man | Opus 5 first (D8) | Code default Anthropic; production set to Gemini | [D8](../70-decisions/d08-own-the-reasoning.md) |
 | Q4 | UI kit | Tailwind and shadcn/ui | Tailwind with Bento's own components | [architecture](../30-software/architecture.md) |
