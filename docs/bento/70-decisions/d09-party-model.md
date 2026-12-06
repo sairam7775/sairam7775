@@ -1,6 +1,6 @@
 ---
 type: decision
-status: accepted
+status: superseded
 date: 2026-09
 ---
 
@@ -16,6 +16,6 @@ One shared preference profile per trip, plus the party size. Trips own the profi
 Simple to build; per-person profiles stay possible.
 
 ## Today
-**Differs from the code:** `user_preferences` is keyed by the account (`user_id`), not by the trip, while `trips.party_size` exists. Listed in [open questions](../00-start/open-questions.md).
+**Superseded on 6 December 2026:** the owner decided the profile belongs to the account, as the code already had it (`user_preferences` is keyed by `user_id`). See [one travel profile per account](2026-12-profile-per-account.md). `trips.party_size` stays on the trip.
 
 Source: the original spec, §02 (decision D9). All decisions: [70-decisions](README.md).
