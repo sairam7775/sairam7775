@@ -126,7 +126,12 @@ function classify(unit: Unit, pass: RailPass): Classified {
     cover,
     partRun: cover === "uncertain" && unit.rides.length > 1 && !all("uncertain"),
     fareJpy: unit.rides.reduce((s, r) => s + cappedFare(r, pass), 0),
-    notes: cover === "covered" ? [...new Set(unit.rides.flatMap((r) => capOf(r, pass)?.note ?? []))] : [],
+    notes: cover === "covered"
+      ? [...new Set(unit.rides.flatMap((r) => {
+          const cap = capOf(r, pass);
+          return cap && r.fareJpy > cap.coveredJpy ? [cap.note] : [];
+        }))]
+      : [],
     exact: unit.rides.every((r) => r.fareExact && !r.unpriced),
     unpriced: unit.rides.some((r) => r.unpriced),
   };

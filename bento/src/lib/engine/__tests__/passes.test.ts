@@ -324,6 +324,29 @@ describe("RAIL_PASSES", () => {
     for (const x of none) expect(x.uncertain, x.pass.id).toEqual([]);
   });
 
+  it("charges the visitor tax only on the ferry to the island", () => {
+    // jr-miyajimaferry.co.jp/fare/: ¥200 one way; the ¥100 宮島訪問税 is paid on entering the island.
+    const fare = (from: string, to: string) =>
+      edges.filter((e) => e.from === from && e.to === to && e.line === "JR Miyajima Ferry").map((e) => e.fareJpy);
+    expect(fare("miyajimaguchi", "miyajima-pier")).toEqual([300]);
+    expect(fare("miyajima-pier", "miyajimaguchi")).toEqual([200]);
+  });
+
+  it("gives the whole ¥200 back-ferry to the pass, with no tax line", () => {
+    const trip = days(5);
+    const back = ride(trip[0], {
+      journey: 1, operator: "jr-west", line: "JR Miyajima Ferry", fareJpy: 200,
+      fromStationId: "miyajima-pier", fromName: "Miyajima Pier", toStationId: "miyajimaguchi", toName: "Miyajimaguchi",
+    });
+    const wanted = RAIL_PASSES.filter((p) => p.id === "kansai-hiroshima-5" || p.id === "jr-pass-7");
+    const results = checkPasses([back], trip, TODAY, wanted);
+    expect(results).toHaveLength(2);
+    for (const x of results) {
+      expect(x.coveredJpy, x.pass.id).toBe(200);
+      expect(x.uncertain, x.pass.id).toEqual([]);
+    }
+  });
+
   it("caps the ferry by the seed edge's exact line name", () => {
     // A rename of the edge must break this test, not silently drop the cap.
     const ferry = edges.filter((e) => e.from === "miyajimaguchi" && e.to === "miyajima-pier");

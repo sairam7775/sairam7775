@@ -532,7 +532,7 @@ insert into station_edges (from_station, to_station, line, mode, operator, km, m
   ('hiroshima', 'miyajimaguchi', 'JR Sanyo Line', 'rail', 'jr-west', 20, 26, null, 8, null),
   ('miyajimaguchi', 'hiroshima', 'JR Sanyo Line', 'rail', 'jr-west', 20, 26, null, 8, null),
   ('miyajimaguchi', 'miyajima-pier', 'JR Miyajima Ferry', 'ferry', 'jr-west', 1.8, 10, 300, 1, 'Every 15 minutes. Last ferry back is earlier than people expect — check the board.'),
-  ('miyajima-pier', 'miyajimaguchi', 'JR Miyajima Ferry', 'ferry', 'jr-west', 1.8, 10, 300, 1, 'Every 15 minutes. Last ferry back is earlier than people expect — check the board.'),
+  ('miyajima-pier', 'miyajimaguchi', 'JR Miyajima Ferry', 'ferry', 'jr-west', 1.8, 10, 200, 1, 'Every 15 minutes. Last ferry back is earlier than people expect — check the board.'),
   ('shibuya', 'omotesando', 'Tokyo Metro Ginza Line', 'rail', 'tokyo-metro', 1.2, 2, null, 1, null),
   ('omotesando', 'shibuya', 'Tokyo Metro Ginza Line', 'rail', 'tokyo-metro', 1.2, 2, null, 1, null),
   ('omotesando', 'gaiemmae', 'Tokyo Metro Ginza Line', 'rail', 'tokyo-metro', 0.7, 2, null, 1, null),
