@@ -11,8 +11,9 @@
  *  Coverage is matched against `Ride.operator`, `Ride.line` and the ride's
  *  station ids from `seed/*.ts`. The JR Miyajima ferry's seed edge is
  *  operator "jr-west", so both JR passes below count it, but only its ¥200
- *  passage: its ¥300 fare includes the ¥100 Miyajima visitor tax, paid on
- *  entering the island, pass or not (jr-miyajimaferry.co.jp/fare/: adult
+ *  passage: the ¥300 fare to the island includes the ¥100 Miyajima visitor
+ *  tax, paid on entering the island, pass or not (the ¥200 ferry back has
+ *  none) (jr-miyajimaferry.co.jp/fare/: adult
  *  ¥200 one way, 宮島訪問税 ¥100 extra; the Japan Rail Pass scope page and
  *  the Kansai-Hiroshima pass page both say the tax is still paid; all read
  *  5 December 2026). `MIYAJIMA_FERRY_CAP` matches the edge's line exactly. */
@@ -32,7 +33,7 @@ export interface PassCoverage {
   /** A ride whose line contains one of these is uncertain (rule not modelled, e.g. Tobu through trains). */
   uncertainLines?: string[];
   /** A covered ride whose line equals `line` counts at most `coveredJpy` per
-   *  ride; `note` is shown only when such a ride is in the window. For a part
+   *  ride; `note` is shown only when a ride in the window is cut by it. For a part
    *  of the fare the pass doesn't pay, such as a tax. */
   lineCaps?: { line: string; coveredJpy: number; note: string }[];
 }
