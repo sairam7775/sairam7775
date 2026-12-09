@@ -24,7 +24,7 @@ Where the original spec, the notes and the code disagree, or where something pla
 |---|---|---|---|
 | Q6 | An offline "today" view | Spec §03 (step 7), §13 (P8) | The plan can be printed or saved as a PDF, and shared; no offline view in the app |
 | Q7 | Logistics verdicts: JR Pass break-even, cash | Spec §03 (step 5), §12 | Answered: the pass check and its price table are in the engine ([rail passes and cash](../60-direction/rail-passes-and-cash.md)); the trip page's "Passes and money" card shows the verdicts and each day's totals ([rail passes and money](../10-product/rail-passes.md)); Bento Man answers pass and cash questions from the same result with `check_rail_passes` ([Bento Man](../30-software/bento-man.md)). The prompt rule and tool wait on a live eval before release; the print and shared sheets don't carry the card yet |
-| Q8 | Luggage rules: reserved seats for big cases, forwarding | Spec §12 | Not built |
+| Q8 | Luggage rules: reserved seats for big cases, forwarding | Spec §12 | Not built; design: [luggage](../60-direction/luggage.md) |
 | Q9 | Arrival checklist (IC card), peak-week date check, Kyoto transit preference | Spec §12 | Not built |
 | Q10 | Re-verify queue ordered by usage | Spec §10 | Not confirmed in the code |
 
