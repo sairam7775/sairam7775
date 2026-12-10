@@ -7,15 +7,16 @@ import { tokyoToday } from "./japan-date";
 
 const SRC = join(process.cwd(), "src");
 
-/** Where the UTC date is right, and why. */
-const UTC_ON_PURPOSE = [
-  "app/(auth)/sign-up/page.tsx",        // the latest birth date the field offers
-  "app/admin/actions.ts",               // when a place was checked
-  "app/admin/background-actions.ts",    // when a background was checked
-  "app/trips/[id]/actions.ts",          // a trip review: the database's own rule is UTC
-  "app/trips/[id]/page.tsx",            // the same
-  "app/trips/page.tsx",                 // the same
-];
+/** Where the UTC date is right, why, and how many times each file takes it:
+ *  the trip page needs both dates, so its name alone would hide a slip. */
+const UTC_ON_PURPOSE = {
+  "app/(auth)/sign-up/page.tsx": 1,        // the latest birth date the field offers
+  "app/admin/actions.ts": 2,               // when a place was checked
+  "app/admin/background-actions.ts": 1,    // when a background was checked
+  "app/trips/[id]/actions.ts": 1,          // a trip review: the database's own rule is UTC
+  "app/trips/[id]/page.tsx": 1,            // the same
+  "app/trips/page.tsx": 1,                 // the same
+};
 
 describe("tokyoToday", () => {
   it("turns over at midnight in Japan, not UTC", () => {
@@ -31,7 +32,8 @@ describe("the UTC date", () => {
   it("is taken as today only where that's meant", () => {
     const found = readdirSync(SRC, { recursive: true, encoding: "utf8" })
       .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
-      .filter((f) => /new Date\(\)\.toISOString\(\)\.(slice\(0, ?10\)|split)/.test(readFileSync(join(SRC, f), "utf8")));
-    expect(found.sort()).toEqual([...UTC_ON_PURPOSE].sort());
+      .map((f) => [f, readFileSync(join(SRC, f), "utf8").match(/new Date\(\)\.toISOString\(\)\.(slice\(0, ?10\)|split)/g)?.length ?? 0] as const)
+      .filter(([, uses]) => uses > 0);
+    expect(Object.fromEntries(found)).toEqual(UTC_ON_PURPOSE);
   });
 });
