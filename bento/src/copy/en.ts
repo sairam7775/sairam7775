@@ -1030,6 +1030,11 @@ export const en = {
     },
     coverageLabel: "Coverage",
     gapsLabel: "Gaps",
+    // The luggage cards under the gaps; their sentences are in `plan.luggage`.
+    luggage: {
+      label: "Luggage",
+      showMe: "Show me how",
+    },
     nothingMissing: {
       title: "Nothing is missing.",
       body: "Every night has a bed, every move has a way, and nothing on the plan needs a ticket you do not have.",
@@ -1596,6 +1601,16 @@ export const en = {
       bookingMoved: (title: string, booked: string, name: string, now: string) => `${title} is booked for ${booked}, but ${name} is now on ${now}.`,
       bookingMovedDetail: "The booking hasn't changed. Move the stop back to its day, or change the booking with whoever you made it with.",
       askBookingMoved: (title: string, booked: string, name: string, now: string) => `${title} is booked for ${booked}, but ${name} is now on ${now}. What should I do?`,
+    },
+    // The Bookings page's luggage cards: big cases on the Shinkansen, and
+    // sending bags ahead.
+    luggage: {
+      bigCaseTitle: (from: string, to: string, day: string) => `${from} → ${to}, ${day}: got a big case?`,
+      sendTitle: (from: string, to: string, day: string) => `${from} → ${to}, ${day}: travel light?`,
+      bigCase: (line: string) => `This trip uses the ${line}. A case over 160 cm (length + width + height) needs a seat with luggage space, booked ahead at no extra cost.`,
+      check: "If your train is a Shinkansen, a case over 160 cm (length + width + height) may need a seat with luggage space. Check when you book.",
+      orSend: (day: string) => `Or send it ahead from your hotel, by ${day}.`,
+      send: (day: string) => `You can send your bags ahead from your hotel, by ${day}.`,
     },
   },
 

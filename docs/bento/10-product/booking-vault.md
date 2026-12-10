@@ -6,7 +6,7 @@ code:
   - bento/src/lib/vault/
   - bento/src/app/trips/[id]/vault/
   - bento/src/app/api/parse-booking/
-last_reviewed: 2026-11-26
+last_reviewed: 2026-12-10
 ---
 
 # The booking vault and gaps
@@ -23,6 +23,7 @@ The traveller keeps their bookings in the trip's **vault** (flights, hotels, tra
 4. A ribbon shows one bar per night, solid where covered and hatched where not. Under it, sentences such as: "You have nowhere to sleep on the night of 26 November. Your Kyoto hotel runs through the 25th and the next booking starts on the 27th."
 5. They can drag a booking into one of its days, where it sits as a fixed block at its booked time.
 6. A gap they've seen and chosen to live with can be dismissed. It's kept, not deleted.
+7. Under the gaps, **luggage cards** say what to know about a big case on each change of city ([luggage](luggage.md); built, not released yet). They aren't gaps: they never count as something missing, and they can be dismissed and brought back the same way.
 
 ## Acceptance criteria
 

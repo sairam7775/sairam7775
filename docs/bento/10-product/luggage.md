@@ -6,25 +6,32 @@ code:
   - bento/src/app/guides/luggage/page.tsx
   - bento/src/app/guides/luggage/scenes.ts
   - bento/src/components/guide/scene.tsx
+  - bento/src/lib/vault/luggage.ts
+  - bento/src/app/trips/[id]/vault/luggage-cards.tsx
 last_reviewed: 2026-12-10
 ---
 
-# Luggage guide
+# Luggage guide and cards
 
 ## Summary
 
-First-time visitors find out late that a big case needs a special seat on some Shinkansen, and that a hotel can send it on to the next one. The page at `/guides/luggage` shows how to do both, in plain words with a picture a section. The design, the owner's decisions and the official sources are in [luggage](../60-direction/luggage.md). Built so far: the page. Not yet: its picture files, and the cards on the Bookings page that link to it.
+First-time visitors find out late that a big case needs a special seat on some Shinkansen, and that a hotel can send it on to the next one. The Bookings page has a card for each change of city where either matters, and the page at `/guides/luggage` shows how to do both, in plain words with a picture a section. The design, the owner's decisions and the official sources are in [luggage](../60-direction/luggage.md). Built, not released yet: the page and the cards. Not yet: the page's picture files.
 
 ## User journey
 
-1. Anyone opens `/guides/luggage`; no account is needed. Nothing in the app links to it until the Bookings cards are built.
-2. **Is your case big?** (`#size`): add up the case's length, width and height, and see which of three sizes it is.
-3. **Book a seat with luggage space** (`#seat`): where to book, the Japanese to show the staff, where the case goes, and the cost of not booking.
-4. **Or send it ahead** (`#send`): ask both hotels, when to send it, what to keep, and an example price.
-5. The official pages it comes from, and the date they were read.
+1. On a trip's Bookings page, under the gaps, a "Worth knowing" card names the move and its date: book a seat with luggage space, or check whether the train is a Shinkansen when Bento couldn't work it out, and the last day to send a bag ahead. **Not a problem** puts it in the list of things set aside, where it can be brought back.
+2. **Show me how** opens `/guides/luggage` in the same tab. Anyone can open that page; no account is needed.
+3. **Is your case big?** (`#size`): add up the case's length, width and height, and see which of three sizes it is.
+4. **Book a seat with luggage space** (`#seat`): where to book, the Japanese to show the staff, where the case goes, and the cost of not booking.
+5. **Or send it ahead** (`#send`): ask both hotels, when to send it, what to keep, and an example price.
+6. The official pages it comes from, and the date they were read.
 
 ## Acceptance criteria
 
+- One card at most for each change of city, on the day the traveller arrives: the seat part when a ride is on a Tokaido, Sanyo, Kyushu or Nishi Kyushu Shinkansen (or the "check" part when the trains aren't known), and sending ahead when the stay being left is two nights or more and there is still time. With neither, no card.
+- Cards are never gaps: shown or dismissed, they don't change "Nothing is missing", the count of blocking gaps or Bento Man's tip.
+- A dismissal lasts through a date change (key `luggage:<from>:<to>`, kept with the gap dismissals).
+- A trip with no dates, or a move already past, has no card.
 - The page opens signed out.
 - Every step reads without its picture, and with JavaScript off.
 - Each section is an ordered list of two to four steps, with the ids `size`, `seat` and `send`.
@@ -40,14 +47,16 @@ First-time visitors find out late that a big case needs a special seat on some S
 
 ## Failure behaviour
 
+- If the trip's state or its trains can't be read, there are no luggage cards and the rest of Bookings works.
 - A picture that doesn't load leaves an empty panel of the same size; the words around it don't move.
 - If any of a picture's files doesn't load, or scripts don't run, the picture stays still.
 
 ## Code and tests
 
+- Cards: what they say is `bento/src/lib/vault/luggage.ts` (pure; tests `vault/__tests__/luggage.test.ts`), shown by `bento/src/app/trips/[id]/vault/luggage-cards.tsx`, with the trains read by `load-luggage.ts`; tests beside both.
 - Page: `bento/src/app/guides/luggage/page.tsx`; tests `page.test.ts` beside it.
 - Pictures: `bento/src/components/guide/scene.tsx` (`Scene`, reusable for other guides), listed in `bento/src/app/guides/luggage/scenes.ts`, with their motion in `bento/src/app/globals.css` (`.scene-*`); started by `play-in-view.ts` beside it; tests `scene.test.ts` and `play-in-view.test.ts`. Their files are in `bento/public/guides/<name>/`, at most 300 KB a picture (`scene-assets.test.ts`).
-- Words: `copy.guides.luggage` in `bento/src/copy/en.ts`.
+- Words: `copy.guides.luggage` (the page), `copy.plan.luggage` and `copy.vault.luggage` (the cards) in `bento/src/copy/en.ts`.
 
 ## Related decisions
 
