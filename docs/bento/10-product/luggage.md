@@ -46,7 +46,7 @@ First-time visitors find out late that a big case needs a special seat on some S
 ## Code and tests
 
 - Page: `bento/src/app/guides/luggage/page.tsx`; tests `page.test.ts` beside it.
-- Pictures: `bento/src/components/guide/scene.tsx` (`Scene`, reusable for other guides), listed in `bento/src/app/guides/luggage/scenes.ts`, with their motion in `bento/src/app/globals.css` (`.scene-*`); tests `scene.test.ts`. Their files go in `bento/public/guides/<name>/`.
+- Pictures: `bento/src/components/guide/scene.tsx` (`Scene`, reusable for other guides), listed in `bento/src/app/guides/luggage/scenes.ts`, with their motion in `bento/src/app/globals.css` (`.scene-*`); started by `play-in-view.ts` beside it; tests `scene.test.ts` and `play-in-view.test.ts`. Their files go in `bento/public/guides/<name>/`.
 - Words: `copy.guides.luggage` in `bento/src/copy/en.ts`.
 
 ## Related decisions

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { IN_VIEW, playInView } from "./play-in-view";
 
 export type SceneProps = {
   /** The folder under public/guides/ holding base.webp and the layers. */
@@ -13,7 +14,7 @@ export type SceneProps = {
 
 /** A how-to page's picture: a still base with cut-out layers over it, each
  *  a full-frame image so they line up. At rest it is the finished picture.
- *  The first time it comes into view, once its layers have loaded, data-play
+ *  Once its layers have loaded and it is in view (play-in-view.ts), data-play
  *  starts their CSS motion (globals.css), which plays once and ends where it
  *  began. Without scripts, or with a layer missing, it simply stays still. */
 export function Scene({ name, alt, width, height, layers }: SceneProps) {
@@ -23,26 +24,15 @@ export function Scene({ name, alt, width, height, layers }: SceneProps) {
   useEffect(() => {
     const el = frame.current;
     if (!el) return;
-    let cancelled = false;
-    const start = async () => {
-      const images = [...el.querySelectorAll("img")];
-      const loaded = await Promise.allSettled(images.map((img) => img.decode()));
-      if (cancelled) return;
-      const missing = images.filter((_, i) => loaded[i].status === "rejected");
-      if (missing.length === 0) setPlay(true);
-      // No broken-image icon: the rest of the picture stays, still.
-      else for (const img of missing) img.style.visibility = "hidden";
-    };
-    const io = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      io.disconnect();
-      void start();
-    }, { threshold: 0.25 });
-    io.observe(el);
-    return () => {
-      cancelled = true;
-      io.disconnect();
-    };
+    return playInView({
+      images: [...el.querySelectorAll("img")],
+      play: () => setPlay(true),
+      observe: (onRatio) => {
+        const io = new IntersectionObserver((entries) => onRatio(entries[entries.length - 1].intersectionRatio), { threshold: IN_VIEW });
+        io.observe(el);
+        return io;
+      },
+    });
   }, []);
 
   return (
