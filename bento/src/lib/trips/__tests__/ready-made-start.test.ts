@@ -4,10 +4,11 @@ import { MemoryStore } from "@/lib/bento-man/store.memory";
 import { SupabaseStore } from "@/lib/bento-man/store.supabase";
 import { ProposalSchema, type Proposal } from "@/lib/bento-man/diff";
 import type { TripMeta } from "@/lib/bento-man/store";
+import { tokyoToday } from "@/lib/japan-date";
 import type { CoverageTier } from "@/lib/types";
 import { copy } from "@/copy";
 import { readyMadeTrips, type ReadyMadeTrip } from "../ready-made";
-import { availableReadyMade, parseReadyMadeStart, startReadyMade, tokyoToday, TRIP_CAP, type ReadyMadeStartDeps } from "../ready-made/start";
+import { availableReadyMade, parseReadyMadeStart, startReadyMade, TRIP_CAP, type ReadyMadeStartDeps } from "../ready-made/start";
 
 /** 19 Nov 2026, 09:30 in Tokyo. */
 const NOW = new Date("2026-11-19T00:30:00Z");

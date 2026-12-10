@@ -42,6 +42,7 @@ import { copy } from "@/copy";
 import { AnalyticsUser, TrackOnce } from "@/components/analytics/analytics";
 import { datesBetween, reviewFromRow, reviewOpen, snapshotCities, snapshotFromRow } from "@/lib/trips/review";
 import { TripReviewCard } from "./trip-review";
+import { tokyoToday } from "@/lib/japan-date";
 import { checkPasses } from "@/lib/engine/passes";
 import { tripRides } from "@/lib/trips/trip-rides";
 import { moneyRows, passesView } from "@/lib/trips/passes-view";
@@ -64,7 +65,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
 
   const store = new SupabaseStore(db, id, user.id);
   const requested = typeof sp.day === "string" ? sp.day : null;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = tokyoToday();
 
   // Everything that needs only the trip's id is read at once (`readTrip`); a
   // trip that can't be read is a 404, whatever the other reads did.
@@ -133,7 +134,9 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   // An answer already given stays on the page, and changeable, whatever the
   // trip does after: it is about the plan saved with it.
   const review = reviewFromRow(reviewRow);
-  const reviewing = Boolean(review) || reviewOpen(state.trip, state.cities.length > 0, today);
+  // UTC, like the database's own check on when an answer is accepted (0019).
+  const utcToday = new Date().toISOString().slice(0, 10);
+  const reviewing = Boolean(review) || reviewOpen(state.trip, state.cities.length > 0, utcToday);
   // An answered trip's hard days are chosen from the plan saved with the
   // first answer, even if the trip has moved since; a new answer, from today's.
   const reviewedPlan = review ? snapshotFromRow(reviewRow?.plan) : null;

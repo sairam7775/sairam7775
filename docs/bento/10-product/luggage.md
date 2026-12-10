@@ -15,7 +15,7 @@ last_reviewed: 2026-12-10
 
 ## Summary
 
-First-time visitors find out late that a big case needs a special seat on some Shinkansen, and that a hotel can send it on to the next one. The Bookings page has a card for each change of city where either matters, and the page at `/guides/luggage` shows how to do both, in plain words with a picture a section. The design, the owner's decisions and the official sources are in [luggage](../60-direction/luggage.md). Built, not released yet: the page and the cards. Not yet: the page's picture files.
+First-time visitors find out late that a big case needs a special seat on some Shinkansen, and that a hotel can send it on to the next one. The Bookings page has a card for each change of city where either matters, and the page at `/guides/luggage` shows how to do both, in plain words with a picture a section. The design, the owner's decisions and the official sources are in [luggage](../60-direction/luggage.md). Released 11 December 2026.
 
 ## User journey
 
@@ -31,7 +31,7 @@ First-time visitors find out late that a big case needs a special seat on some S
 - One card at most for each change of city, on the day the traveller arrives: the seat part when a ride is on a Tokaido, Sanyo, Kyushu or Nishi Kyushu Shinkansen (or the "check" part when the trains aren't known), and sending ahead when the stay being left is two nights or more and there is still time. With neither, no card.
 - Cards are never gaps: shown or dismissed, they don't change "Nothing is missing", the count of blocking gaps or Bento Man's tip.
 - A dismissal lasts through a date change (key `luggage:<from>:<to>`, kept with the gap dismissals).
-- A trip with no dates, or a move already past, has no card.
+- A trip with no dates, or a move already past (by the date in Japan), has no card.
 - The page opens signed out.
 - Every step reads without its picture, and with JavaScript off.
 - Each section is an ordered list of two to four steps, with the ids `size`, `seat` and `send`.

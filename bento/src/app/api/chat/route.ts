@@ -13,6 +13,7 @@ import { createMockClient, mockModeEnabled } from "@/lib/bento-man/mock";
 import { AnthropicProvider } from "@/lib/bento-man/provider.anthropic";
 import { GeminiProvider } from "@/lib/bento-man/provider.gemini";
 import { configuredProvider, providerKeyVariable, ProviderCallError } from "@/lib/bento-man/provider";
+import { tokyoToday } from "@/lib/japan-date";
 import { copy } from "@/copy";
 
 /** POST /api/chat — one turn with Bento Man, streamed as server-sent events.
@@ -80,7 +81,7 @@ export async function POST(req: NextRequest) {
     : providerName === "gemini"
       ? new GeminiProvider(process.env.GEMINI_API_KEY, model, fetch, undefined, fallbacks)
       : new AnthropicProvider(new Anthropic(), model, configuredEffort());
-  const today = new Date().toISOString().slice(0, 10);
+  const today = tokyoToday();
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream({

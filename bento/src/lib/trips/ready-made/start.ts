@@ -12,6 +12,7 @@
  *  store; the server action (trips/actions.ts) hands it the Supabase one. */
 import { z } from "zod";
 import { allocateDates, assessRoute, type CityFacts } from "@/lib/engine/route";
+import { tokyoToday } from "@/lib/japan-date";
 import { planTrip } from "@/lib/engine/trip";
 import { travelFromGraph } from "@/lib/engine/travel";
 import { cityTrainMinutes } from "@/lib/engine/travel-day";
@@ -39,11 +40,6 @@ const TRIP_IDS = readyMadeTrips.map((t) => t.id) as [ReadyMadeTripId, ...ReadyMa
  *  first only so a full account is told before the catalogue is read; the
  *  database still enforces it. */
 export const TRIP_CAP = 100;
-
-/** Today's date in Japan, "YYYY-MM-DD". */
-export function tokyoToday(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
-}
 
 const dayBefore = (iso: string) => new Date(Date.parse(`${iso}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 

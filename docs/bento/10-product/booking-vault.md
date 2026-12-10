@@ -23,7 +23,7 @@ The traveller keeps their bookings in the trip's **vault** (flights, hotels, tra
 4. A ribbon shows one bar per night, solid where covered and hatched where not. Under it, sentences such as: "You have nowhere to sleep on the night of 26 November. Your Kyoto hotel runs through the 25th and the next booking starts on the 27th."
 5. They can drag a booking into one of its days, where it sits as a fixed block at its booked time.
 6. A gap they've seen and chosen to live with can be dismissed. It's kept, not deleted.
-7. Under the gaps, **luggage cards** say what to know about a big case on each change of city ([luggage](luggage.md); built, not released yet). They aren't gaps: they never count as something missing, and they can be dismissed and brought back the same way.
+7. Under the gaps, **luggage cards** say what to know about a big case on each change of city ([luggage](luggage.md)). They aren't gaps: they never count as something missing, and they can be dismissed and brought back the same way.
 
 ## Acceptance criteria
 
@@ -34,6 +34,7 @@ The traveller keeps their bookings in the trip's **vault** (flights, hotels, tra
   - **worth knowing:** probably fine.
 - The detector tells "never needed a booking" from "not booked yet". A temple with no ticket isn't a gap.
 - Consecutive uncovered nights are one gap per city, not one per night; a run crossing cities is split, so each names its city.
+- "Today" is the date in Japan (`tokyoToday`, `bento/src/lib/japan-date.ts`), so a day turns over at midnight there, not at 9am.
 - A gap's key is stable between runs, because dismissals are stored against it.
 - Whether a booking covers a place's ticket uses one shared rule for the gap detector and the planner, so they never disagree: a linked place, or an activity that day whose title contains the place's name. Never "any ticket that day".
 - **A booking that no longer matches the plan** (two days swapped, a stop moved): a dated booking that holds a planned stop's ticket by the shared rule, asked on the booking's own date, while that stop is planned only on other dates. One gap per booking and stop, each matched place judged on its own, key `booking-moved:<booking>:<place>:<the stop's date>`, so a dismissal sticks and the gap goes once the stop is back on the booking's date (worked out from the data on every read; no column). Always worth knowing: a visit with no ticket on its new date already has the blocking "needs a ticket" card, and one a new ticket covers isn't blocked, so there is one blocking card per problem. It reads "Kiyomizu-dera ticket is booked for 24 November, but Kiyomizu-dera is now on 26 November." and the booking is marked in the Bookings list and in the day box (on its date and on the stop's new one). The booking itself is never changed or moved; a stay is never counted.

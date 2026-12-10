@@ -15,6 +15,7 @@ import { AnalyticsUser } from "@/components/analytics/analytics";
 import { SubmitButton } from "@/components/form-controls";
 import { PlanSheet } from "@/components/plan/plan-sheet";
 import { PrintButton } from "@/components/plan/print-button";
+import { tokyoToday } from "@/lib/japan-date";
 import { copy } from "@/copy";
 import { shareTrip } from "../actions";
 import { ShareExpiryField } from "../share-expiry-field";
@@ -70,7 +71,7 @@ export default async function PrintPlan({ params }: PageProps<"/trips/[id]/print
   }));
   const warnings = tripStopWarnings({ state, places: warnPlaces, bookings: bookingRows.map(bookingRowOf), moves });
   const doc = planDocument(state, dayList, bookings, places, graph.stations, warnings);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = tokyoToday();
   // Shared: the companions' link, so the copy they're sent opens for them.
   // Not shared, expired (or unknown): the trip page, which opens only for its owner.
   const origin = siteOrigin(await headers());
