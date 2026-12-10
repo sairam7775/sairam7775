@@ -111,7 +111,7 @@ export interface GapReport {
   totalNights: number;
 }
 
-const addDays = (iso: string, n: number) => {
+export const addDays = (iso: string, n: number) => {
   const d = new Date(`${iso}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
@@ -123,7 +123,7 @@ const daysBetween = (a: string, b: string) =>
 const longDate = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString(copy.locale, { day: "numeric", month: "long", timeZone: "UTC" });
 
-const shortDate = (iso: string) =>
+export const shortDate = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString(copy.locale, { day: "numeric", month: "short", timeZone: "UTC" });
 
 /** Every night of the trip. The last date is a departure day, not a night:
