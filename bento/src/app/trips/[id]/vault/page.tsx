@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { AppHeader } from "@/components/app-header";
 import { bookingRowOfVault, GAP_CITY_COLUMNS, gapCityOf, gapsFrom, loadBookings, type VaultBooking } from "@/lib/vault/store";
 import { movedBookingNotes } from "@/lib/vault/gaps";
+import { luggageNotes } from "@/lib/vault/luggage";
+import { SupabaseStore } from "@/lib/bento-man/store.supabase";
 import { canEncrypt } from "@/lib/vault/crypto";
 import { vaultTotal, type VaultTotal } from "@/lib/vault/money";
 import { ErrorNote, Notice } from "@/app/(auth)/ui";
@@ -12,6 +14,8 @@ import { BookingForm } from "./booking-form";
 import { Tour } from "@/components/tour/tour";
 import { tourSeen } from "@/components/tour/seen";
 import { CoverageRibbon, DismissedGaps, GapCard } from "./gap-cards";
+import { LuggageCards } from "./luggage-cards";
+import { loadTravelDays } from "./load-luggage";
 import { deleteBooking } from "./actions";
 import { copy } from "@/copy";
 import { AnalyticsUser, TrackOnce } from "@/components/analytics/analytics";
@@ -67,6 +71,9 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
   // both the page and the gap check. A missing trip is a 404 before any
   // other read's failure counts, as when the trip was read first.
   const cityRead = Promise.resolve(db.from("trip_cities").select(GAP_CITY_COLUMNS).eq("trip_id", id).order("sort_order"));
+  // The luggage cards' trains start now too, but the page waits for them only
+  // beside the gap check; a failure leaves the cards off (null).
+  const travelRead = loadTravelDays(new SupabaseStore(db, id, user.id));
   const settled = <T,>(p: PromiseLike<T>) => Promise.resolve(p).then((value) => ({ value }), (error: unknown) => ({ error }));
   const [{ data: trip }, bookingsRead, cityRows, dayRows, dismissals, fxRows, chatRead] = await Promise.all([
     db.from("trips").select("id, start_date, end_date").eq("id", id).maybeSingle(),
@@ -84,14 +91,21 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
 
   const route = (cityRows.data ?? []).map(gapCityOf);
   const cities = route.map((c) => ({ id: c.cityId, name: c.name }));
-  const report = await gapsFrom(db, {
-    startDate: trip.start_date,
-    endDate: trip.end_date,
-    cities: route,
-    days: (dayRows.data ?? []).map((d) => ({ date: d.date, placeIds: (d.itinerary_items ?? []).map((i) => i.place_id) })),
-    bookings: bookings.map(bookingRowOfVault),
-    dismissed: (dismissals.data ?? []).map((d) => d.gap_key),
-  }, today);
+  const dismissed = new Set((dismissals.data ?? []).map((d) => d.gap_key));
+  const [report, travelDays] = await Promise.all([
+    gapsFrom(db, {
+      startDate: trip.start_date,
+      endDate: trip.end_date,
+      cities: route,
+      days: (dayRows.data ?? []).map((d) => ({ date: d.date, placeIds: (d.itinerary_items ?? []).map((i) => i.place_id) })),
+      bookings: bookings.map(bookingRowOfVault),
+      dismissed,
+    }, today),
+    travelRead,
+  ]);
+  // Kept out of the report: a note is never a gap, so it can't make a fully
+  // booked trip look as if something is missing.
+  const luggage = travelDays ? luggageNotes({ cities: route, travelDays, today, dismissed }) : { live: [], dismissed: [] };
   // Bookings whose stop is now on another date: marked in the list too.
   const moved = movedBookingNotes([...report.gaps, ...report.dismissed]);
   if ("error" in chatRead) throw chatRead.error;
@@ -175,7 +189,9 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
             </section>
           )}
 
-          <DismissedGaps tripId={id} gaps={report.dismissed} />
+          <LuggageCards tripId={id} notes={luggage.live} />
+
+          <DismissedGaps tripId={id} gaps={[...report.dismissed, ...luggage.dismissed]} />
 
           <section aria-label={t.bookingsLabel} className="mt-10">
             <div id="add-booking" data-tour="add-booking" className="scroll-mt-6">

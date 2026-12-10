@@ -1030,6 +1030,11 @@ export const en = {
     },
     coverageLabel: "Coverage",
     gapsLabel: "Gaps",
+    // The luggage cards under the gaps; their sentences are in `plan.luggage`.
+    luggage: {
+      label: "Luggage",
+      showMe: "Show me how",
+    },
     nothingMissing: {
       title: "Nothing is missing.",
       body: "Every night has a bed, every move has a way, and nothing on the plan needs a ticket you do not have.",

@@ -119,18 +119,25 @@ export function GapCard({ tripId, gap }: { tripId: string; gap: Gap }) {
             </AskLink>
           ),
         )}
-        {/* Quiet, and undoable from "you said were not a problem" below. */}
-        <form action={dismissGap} className="-mr-2 ml-auto self-center">
-          <input type="hidden" name="tripId" value={tripId} />
-          <input type="hidden" name="gapKey" value={gap.key} />
-          <button className="min-h-9 rounded-full px-3 text-[0.84rem] text-ink-2 hover:bg-sunk">{t.dismiss}</button>
-        </form>
+        <DismissForm tripId={tripId} gapKey={gap.key} />
       </div>
     </div>
   );
 }
 
-export function DismissedGaps({ tripId, gaps }: { tripId: string; gaps: Gap[] }) {
+/** Quiet, and undoable from "you said were not a problem" below. */
+export function DismissForm({ tripId, gapKey }: { tripId: string; gapKey: string }) {
+  return (
+    <form action={dismissGap} className="-mr-2 ml-auto self-center">
+      <input type="hidden" name="tripId" value={tripId} />
+      <input type="hidden" name="gapKey" value={gapKey} />
+      <button className="min-h-9 rounded-full px-3 text-[0.84rem] text-ink-2 hover:bg-sunk">{t.dismiss}</button>
+    </form>
+  );
+}
+
+/** Everything set aside: gaps, and luggage notes. */
+export function DismissedGaps({ tripId, gaps }: { tripId: string; gaps: Pick<Gap, "key" | "title">[] }) {
   if (!gaps.length) return null;
   return (
     <details className="tile up mt-3 px-5 py-4">
@@ -139,7 +146,7 @@ export function DismissedGaps({ tripId, gaps }: { tripId: string; gaps: Gap[] })
       </summary>
       <ul className="mt-3 flex flex-col gap-2">
         {gaps.map((g) => (
-          <li key={g.key} className="flex flex-wrap items-baseline justify-between gap-2 text-[0.86rem] text-ink-2">
+          <li key={`${g.key}:${g.title}`} className="flex flex-wrap items-baseline justify-between gap-2 text-[0.86rem] text-ink-2">
             <span>{g.title}</span>
             <form action={restoreGap}>
               <input type="hidden" name="tripId" value={tripId} />

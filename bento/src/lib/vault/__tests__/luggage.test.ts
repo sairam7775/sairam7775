@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { RouteLegAssessment } from "@/lib/engine/route";
-import type { GapCity } from "../gaps";
+import { bentoManTip } from "../bento-man-tip";
+import { detectGaps, type BookingRow, type GapCity } from "../gaps";
 import { luggageNotes } from "../luggage";
 import { edges } from "@/lib/transit/seed";
+import { copy } from "@/copy";
 
 const NOZOMI = "Tokaido–Sanyo Shinkansen · Nozomi";
 const LOCAL = "JR Kyoto Line · Special Rapid";
@@ -145,5 +147,27 @@ describe("luggageNotes", () => {
     for (const line of ["Kyushu Shinkansen · Sakura", "Nishi Kyushu Shinkansen · Kamome"]) {
       expect(notes(direct(line)).live[0].detail).toContain(`uses the ${line.split(" · ")[0]}.`);
     }
+  });
+
+  it("leaves the gap report alone", () => {
+    const booked = (type: BookingRow["type"], title: string, startsOn: string, endsOn: string, cityId: string | null, toCityId: string | null = null): BookingRow =>
+      ({ id: title, type, title, startsOn, endsOn, cityId, toCityId, placeId: null });
+    const report = (...dismissed: string[]) => detectGaps({
+      startDate: "2026-11-22", endDate: "2026-11-29", cities: [kyoto(), hiroshima], places: [], today: "2026-09-16",
+      bookings: [
+        booked("flight", "Flight in", "2026-11-22", "2026-11-22", null),
+        booked("accommodation", "Kyoto hotel", "2026-11-22", "2026-11-27", "kyoto-city"),
+        booked("transport", "Train", "2026-11-27", "2026-11-27", "kyoto-city", "hiroshima-city"),
+        booked("accommodation", "Hiroshima hotel", "2026-11-27", "2026-11-29", "hiroshima-city"),
+      ],
+      dismissed: new Set(dismissed),
+    });
+    const [{ key }] = notes(direct(NOZOMI)).live;
+    const plain = report();
+    // Fully booked: nothing missing, before and after the note is dismissed.
+    expect(plain).toMatchObject({ gaps: [], dismissed: [], blocking: 0, coveredNights: 7, totalNights: 7 });
+    expect(report(key)).toEqual(plain);
+    expect(bentoManTip(report(key), { welcome: false })).toEqual(bentoManTip(plain, { welcome: false }));
+    expect(bentoManTip(plain, { welcome: false }).tip).toBe(copy.vault.bentoMan.allSet);
   });
 });
