@@ -12,6 +12,7 @@ import { sharedStopWarnings } from "@/lib/trips/stop-warnings";
 import { BentoLogo } from "@/components/logo";
 import { PlanSheet } from "@/components/plan/plan-sheet";
 import { PrintButton } from "@/components/plan/print-button";
+import { tokyoToday } from "@/lib/japan-date";
 import { copy } from "@/copy";
 
 const TOKEN = /^[0-9a-f]{32}$/;
@@ -57,7 +58,7 @@ export default async function SharedPlanPage({ params }: PageProps<"/shared/[tok
 
   const { dayList } = buildTripView(plan.state, null);
   const doc = planDocument(plan.state, dayList, plan.bookings, plan.places, plan.stations, sharedStopWarnings(plan));
-  const today = new Date().toISOString().slice(0, 10);
+  const today = tokyoToday();
   const url = `${siteOrigin(await headers())}/shared/${token}`;
 
   return (

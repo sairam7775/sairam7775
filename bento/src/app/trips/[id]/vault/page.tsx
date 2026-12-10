@@ -21,6 +21,7 @@ import { copy } from "@/copy";
 import { AnalyticsUser, TrackOnce } from "@/components/analytics/analytics";
 import { bentoManTip } from "@/lib/vault/bento-man-tip";
 import { BentoManCard } from "./bento-man-card";
+import { tokyoToday } from "@/lib/japan-date";
 import { TrackAccepted } from "./track-accepted";
 import { Chat } from "../chat";
 import { TripChat } from "../trip-chat";
@@ -65,7 +66,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
   if (!user) redirect("/sign-in");
 
   const reveal = typeof sp.reveal === "string" ? sp.reveal : undefined;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = tokyoToday();
   // Every read needs only the trip's id, so they go at once; RLS answers
   // nothing for a trip that isn't theirs. The route and the bookings serve
   // both the page and the gap check. A missing trip is a 404 before any
