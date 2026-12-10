@@ -2058,7 +2058,7 @@ export const en = {
         seat: {
           heading: "Book a seat with luggage space",
           body: "It costs no more than an ordinary reserved seat.",
-          alt: "A suitcase in the space behind the last row of seats on a train",
+          alt: "Bento Man in the last row of seats on a train, with his suitcase in the space behind him",
           steps: [
             { text: "Book online from one month before you travel, or at a reserved-seat ticket machine or JR ticket office. With a JR Pass, ask at the ticket office." },
             { text: "At the office, show the staff this:", japanese: "特大荷物スペースつき座席", meaning: "A seat with an oversized baggage area" },

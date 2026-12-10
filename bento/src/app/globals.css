@@ -472,14 +472,15 @@ h1, h2, h3, h4 {
 :where([data-play]) .scene-roll { animation: scene-roll 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s 1 both; }
 :where([data-play]) .scene-slide { animation: scene-slide 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s 1 both; }
 :where([data-play]) .scene-lean { transform-origin: 50% 100%; animation: scene-lean 1.6s ease-in-out 0.3s 1 both; }
-:where([data-play]) .scene-wave { transform-origin: 50% 100%; animation: scene-wave 1.6s ease-in-out 0.3s 1 both; }
+/* Turns about the figure's feet, left of the middle of the picture. */
+:where([data-play]) .scene-wave { transform-origin: 22% 96%; animation: scene-wave 1.6s ease-in-out 0.3s 1 both; }
 /* Uncovered from the bottom up, like a tape being pulled. */
 @keyframes scene-rise {
   from { clip-path: inset(100% 0 0 0); }
   to { clip-path: inset(0); }
 }
 @keyframes scene-roll {
-  from { transform: translateX(-45%); }
+  from { transform: translateX(-55%); }  /* all the way out of the picture */
   to { transform: none; }
 }
 @keyframes scene-slide {
