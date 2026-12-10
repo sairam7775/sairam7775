@@ -2037,6 +2037,58 @@ export const en = {
     },
   },
 
+  guides: {
+    // Every rule and price here is from the official pages listed under
+    // `sources`; re-read them before changing one, and move the date.
+    luggage: {
+      title: "Big cases on the Shinkansen",
+      intro: "You can take a big case on the Shinkansen (bullet train) or have it sent to your next hotel. Here's how to do each.",
+      sections: {
+        size: {
+          heading: "Is your case big?",
+          body: "On the Tokaido, Sanyo, Kyushu and Nishi Kyushu Shinkansen, it depends on the case's size.",
+          alt: "Bento Man leans in to measure a suitcase with a tape",
+          steps: [
+            { text: "Measure your case, then add its length, width and height together." },
+            { text: "160 cm or less: you're all set, with nothing to book." },
+            { text: "Over 160 cm, up to 250 cm: book a seat with luggage space." },
+            { text: "Over 250 cm: it can't go on these trains." },
+          ],
+        },
+        seat: {
+          heading: "Book a seat with luggage space",
+          body: "It costs no more than an ordinary reserved seat.",
+          alt: "Bento Man in the last row of seats on a train, with his suitcase in the space behind him",
+          steps: [
+            { text: "Book online from one month before you travel, or at a reserved-seat ticket machine or JR ticket office. With a JR Pass, ask at the ticket office." },
+            { text: "At the office, show the staff this:", japanese: "特大荷物スペースつき座席", meaning: "A seat with an oversized baggage area" },
+            { text: "On the train, put your case behind the last row of seats." },
+            { text: "Book before you board: a big case without one of these seats costs ¥1,000, and unreserved cars don't have them." },
+          ],
+        },
+        send: {
+          heading: "Or send it ahead",
+          body: "A delivery company takes your case from one hotel to the next, so you travel with just a small bag.",
+          alt: "Bento Man waves as his suitcase goes to the staff at a hotel desk",
+          steps: [
+            { text: "Ask both hotels: the first if it can send your case, the next if it can receive it." },
+            { text: "Send it about two days before you move. Delivery takes at least until the next day, and it should arrive a day or more before your next stay begins." },
+            { text: "Keep a small bag with what you need until you see your case again." },
+            { text: "The price depends on size and distance. For example, a 160-size case (one of the delivery company's sizes) from a Tokyo Station counter to a Kyoto hotel is from ¥3,160." },
+          ],
+        },
+      },
+      sources: {
+        heading: "Where this comes from",
+        jrCentral: "JR Central: taking big cases on the Shinkansen",
+        smartEx: "smartEX: booking a seat with luggage space online",
+        yamatoFaq: "Yamato: sending a case to a hotel",
+        yamato: "Yamato: delivery times and prices",
+        checked: "Checked 10 December 2026",
+      },
+    },
+  },
+
   tour: {
     stepOf: (n: number, total: number) => `Step ${n} of ${total}`,
     skip: "Skip",

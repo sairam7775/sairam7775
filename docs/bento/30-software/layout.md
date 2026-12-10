@@ -3,7 +3,7 @@ type: overview
 status: accepted
 code:
   - bento/src/
-last_reviewed: 2026-11-22
+last_reviewed: 2026-12-10
 ---
 
 # Where the code is
@@ -21,6 +21,7 @@ bento/
       trips/[id]/vault/   bookings and gaps
       trips/[id]/print/   the plan sheet to print or save
       shared/[token]/     the companions' view of a shared trip
+      guides/luggage/     how to take a big case on the Shinkansen, or send it ahead (public)
       settings/           Settings pages, including Admin and two-factor
       admin/              curation: review queue, place editor, cities, backgrounds, trip reviews
       api/chat/           one streamed turn with Bento Man

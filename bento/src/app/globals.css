@@ -463,8 +463,45 @@ h1, h2, h3, h4 {
   .season-fuji { transform: translateX(200px); }  /* no stretch on a phone */
 }
 
+/* ---- A how-to page's picture (components/guide/scene.tsx): its layers
+   move once when it comes into view (data-play) and end on the resting
+   picture, which is what shows before that and without scripts. The short
+   wait lets the picture scroll in first. :where keeps these rules as weak
+   as the reduced-motion ones below. ---- */
+:where([data-play]) .scene-rise { animation: scene-rise 1.4s ease-out 0.3s 1 both; }
+:where([data-play]) .scene-roll { animation: scene-roll 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s 1 both; }
+:where([data-play]) .scene-slide { animation: scene-slide 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s 1 both; }
+:where([data-play]) .scene-lean { transform-origin: 50% 100%; animation: scene-lean 1.6s ease-in-out 0.3s 1 both; }
+/* Turns about the figure's feet, left of the middle of the picture. */
+:where([data-play]) .scene-wave { transform-origin: 22% 96%; animation: scene-wave 1.6s ease-in-out 0.3s 1 both; }
+/* Uncovered from the bottom up, like a tape being pulled. */
+@keyframes scene-rise {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0); }
+}
+@keyframes scene-roll {
+  from { transform: translateX(-55%); }  /* all the way out of the picture */
+  to { transform: none; }
+}
+@keyframes scene-slide {
+  from { transform: translateX(-25%); }
+  to { transform: none; }
+}
+@keyframes scene-lean {
+  0% { transform: none; }
+  50% { transform: rotate(2.5deg); }
+  100% { transform: none; }
+}
+@keyframes scene-wave {
+  0% { transform: none; }
+  25%, 75% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+  100% { transform: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .up, .settle, .grow, .pop, .ring { animation: none; }
+  .scene-rise, .scene-roll, .scene-slide, .scene-lean, .scene-wave { animation: none; }
   .season-backdrop, .season-canopy, .season-steam, .season-blink, .season-monkey { animation: none; }
   .season-ripple, .season-glint, .season-lantern, .season-burst { animation: none; }
   .season-fall, .season-snow, .season-firefly, .season-rain, .season-mote { display: none; }
