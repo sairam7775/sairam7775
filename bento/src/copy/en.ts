@@ -1193,16 +1193,6 @@ export const en = {
         summary: "Chinatown, and the harbour and streets around it.",
         reasons: { yokohama: "A port city with a different feel from Tokyo, close enough for a day." },
       },
-      "hakone-day": {
-        title: "Hakone in a day",
-        summary: "The steaming valley at Owakudani, then a ship on Lake Ashi below it.",
-        reasons: { hakone: "Mountains, hot springs and a lake, close enough to Tokyo for a day." },
-      },
-      "nikko-day": {
-        title: "Nikko in a day",
-        summary: "The carved shrine of Toshogu, then up the mountain road to Kegon Falls.",
-        reasons: { nikko: "Japan's most decorated shrine, in the forest north of Tokyo." },
-      },
       "miyajima-day": {
         title: "Miyajima from Hiroshima",
         summary: "Itsukushima Shrine and its floating torii, and more of the island around them.",
@@ -1224,6 +1214,22 @@ export const en = {
         reasons: {
           "tokyo-city": "The base: old Tokyo on the first day, the west side on the last.",
           kamakura: "A day trip for the Great Buddha and the temples, back in Tokyo for the night.",
+        },
+      },
+      "tokyo-hakone-3": {
+        title: "Tokyo with Hakone",
+        summary: "Tokyo, with a day in the mountains at Hakone in the middle.",
+        reasons: {
+          "tokyo-city": "The base: old Tokyo on the first day, the west side on the last.",
+          hakone: "A day trip for the steaming valley at Owakudani, back in Tokyo for the night.",
+        },
+      },
+      "tokyo-nikko-3": {
+        title: "Tokyo with Nikko",
+        summary: "Tokyo, with a day at the shrines of Nikko in the middle.",
+        reasons: {
+          "tokyo-city": "The base: old Tokyo on the first day, the west side on the last.",
+          nikko: "A day trip for Toshogu, Japan's most decorated shrine, back in Tokyo for the night.",
         },
       },
       "kyoto-nara-3": {

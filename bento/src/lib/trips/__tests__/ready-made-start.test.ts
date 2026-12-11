@@ -146,7 +146,7 @@ describe("availableReadyMade", () => {
     expect(availableReadyMade(all)).toHaveLength(readyMadeTrips.length);
     all.set("hakone", "stub").set("nikko", "stub");
     const hidden = readyMadeTrips.filter((t) => !availableReadyMade(all).includes(t)).map((t) => t.id);
-    expect(hidden).toEqual(["hakone-day", "nikko-day", "tokyo-hakone-kyoto-7"]);
+    expect(hidden).toEqual(["tokyo-hakone-3", "tokyo-nikko-3", "tokyo-hakone-kyoto-7"]);
   });
 });
 

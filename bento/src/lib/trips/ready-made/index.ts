@@ -9,12 +9,12 @@ import { osakaDay } from "./osaka-day";
 import { naraDay } from "./nara-day";
 import { kamakuraDay } from "./kamakura-day";
 import { yokohamaDay } from "./yokohama-day";
-import { hakoneDay } from "./hakone-day";
-import { nikkoDay } from "./nikko-day";
 import { miyajimaDay } from "./miyajima-day";
 import { tokyo2 } from "./tokyo-2";
 import { kyoto2 } from "./kyoto-2";
 import { tokyoKamakura3 } from "./tokyo-kamakura-3";
+import { tokyoHakone3 } from "./tokyo-hakone-3";
+import { tokyoNikko3 } from "./tokyo-nikko-3";
 import { kyotoNara3 } from "./kyoto-nara-3";
 import { tokyoKamakuraYokohama5 } from "./tokyo-kamakura-yokohama-5";
 import { osakaKyotoNara5 } from "./osaka-kyoto-nara-5";
@@ -36,12 +36,12 @@ export const readyMadeTrips: ReadyMadeTrip[] = [
   naraDay,
   kamakuraDay,
   yokohamaDay,
-  hakoneDay,
-  nikkoDay,
   miyajimaDay,
   tokyo2,
   kyoto2,
   tokyoKamakura3,
+  tokyoHakone3,
+  tokyoNikko3,
   kyotoNara3,
   tokyoKamakuraYokohama5,
   osakaKyotoNara5,
