@@ -330,8 +330,6 @@ export const en = {
       submit: "Create trip",
       pending: "Creating…",
     },
-    // Japan's busy seasons, under a form's dates and on the trip page
-    // (lib/trips/busy-seasons.ts).
     // The arrival checklist on the trip page (lib/trips/arrival.ts).
     arrival: {
       label: "Arriving in Japan",
@@ -341,18 +339,20 @@ export const en = {
       hide: "Hide this list",
       groups: { before: "Before you fly", landing: "When you land" },
       steps: {
-        visa: { title: "Check whether you need a visa", detail: "Many nationalities don't for a short holiday. Check yours, and that your passport lasts the whole trip." },
-        forms: { title: "Fill in your arrival forms online", detail: "Visit Japan Web is the official site, and it's free. Enter your immigration and customs details, then save the code it gives you to show at the airport." },
-        medicine: { title: "Check your medicines are allowed", detail: "Japan bans some everyday cold and ADHD medicines. Bringing more than a month of a prescription needs a certificate first." },
-        data: { title: "Sort out your phone's data", detail: "Get an eSIM before you fly, or rent pocket Wi-Fi at the airport. You'll want maps as soon as you land." },
-        ic: { title: "Get a train card", detail: "Tap it on trains and buses, and in many shops. Suica and Pasmo are the Tokyo ones, ICOCA is Osaka's, and any of them works in most big cities." },
+        visa: { title: "Check whether you need a visa", detail: "Many nationalities don't for a short holiday. Check yours and read its notes: some passports need registering first. Yours also has to last the whole trip." },
+        forms: { title: "Fill in your arrival forms online", detail: "Visit Japan Web is the official site, and it's free. Enter your immigration and customs details, then save the code it gives you to show at the airport. Paper forms are fine too: you fill them in when you arrive." },
+        medicine: { title: "Check your medicines are allowed", detail: "Check what's in each one. Some aren't allowed in Japan, and others need permission before you fly, even for a few days' worth. More than a month of a prescription needs a certificate." },
+        data: { title: "Sort out your phone's data", detail: "If your phone is unlocked and takes an eSIM, get one before you fly. If not, rent pocket Wi-Fi at the airport, or ask your phone company about roaming." },
+        ic: { title: "Get a train card", detail: "Tap it on local trains and buses, and in many shops. Suica and Pasmo are the Tokyo ones, ICOCA is Osaka's, and any of them works in most big cities. Bullet trains and other reserved trains need a ticket of their own." },
         cash: { title: "Take out some yen", detail: "Use a cash machine at the airport. 7-Eleven's also take foreign cards. Some small shops, buses and guesthouses take only cash." },
         hotel: { title: "Plan the way to your first hotel", detail: "Check how to get there from the airport, and when the last train leaves if you land in the evening. Keep the address in Japanese, for a taxi." },
-        passport: { title: "Carry your passport", detail: "Visitors have to have it with them by law, so take it out with you each day." },
+        passport: { title: "Carry your passport", detail: "Visitors aged 16 and over have to have it with them by law, so take it out with you each day." },
       },
       hotelIn: (city: string) => `Plan the way to your first hotel, in ${city}`,
       links: { visa: "Japan's visa guide", forms: "Open Visit Japan Web", medicine: "Japan's rules on medicines", ic: "More about train cards" },
     },
+    // Japan's busy seasons, under a form's dates and on the trip page
+    // (lib/trips/busy-seasons.ts).
     busy: {
       label: "Busy season",
       names: { "new-year": "New Year", "golden-week": "Golden Week", obon: "Obon" },
