@@ -26,9 +26,11 @@ it("adds it to places_public after every column 0033 had, and locks the view aga
   expect(flat).toContain("revoke insert, update, delete, truncate, references, trigger on public.places_public from anon, authenticated;");
 });
 
-it("sets many_closed_weekdays on exactly the seed places that carry it", () => {
+it("sets many_closed_weekdays on exactly the seed places that carried it", () => {
   const set = [...code.matchAll(/update places set many_closed_weekdays = '\{([\d,]*)\}' where id = '([^']+)';/g)].map(([, days, id]) => [id, days]);
-  const seeded = allPlaces.filter((p) => p.manyClosedWeekdays?.length).map((p) => [p.id, p.manyClosedWeekdays!.join(",")]);
+  // Added later, as a new draft, so the seed upsert brings it.
+  const LATER = new Set(["kzw-omicho"]);
+  const seeded = allPlaces.filter((p) => p.manyClosedWeekdays?.length && !LATER.has(p.id)).map((p) => [p.id, p.manyClosedWeekdays!.join(",")]);
   expect(set).toEqual(seeded);
   expect(seeded).toEqual([["tky-tsukiji-outer", "0,3"]]);
 });

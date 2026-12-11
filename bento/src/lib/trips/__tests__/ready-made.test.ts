@@ -106,7 +106,7 @@ describe("ready-made trips", () => {
     const ids = readyMadeTrips.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
     const byLength = (n: number) => readyMadeTrips.filter((t) => t.days === n).length;
-    expect([1, 2, 3, 5, 7, 10, 14].map(byLength)).toEqual([8, 2, 5, 2, 3, 1, 1]);
+    expect([1, 2, 3, 5, 7, 10, 14].map(byLength)).toEqual([8, 2, 5, 2, 4, 1, 1]);
   });
 
   it("ends the trips through Hiroshima back in Osaka, for a flight home from Kansai Airport", () => {

@@ -98,6 +98,7 @@ export const CITY_HUBS: Record<string, string> = {
   nikko: "tobu-nikko",
   // By the lake, as with Hakone: the station is a bus ride short of it.
   kawaguchiko: "kawaguchiko-ropeway",
+  kanazawa: "kanazawa",
 };
 
 /** Packing up, checking out, getting to the station, checking in at the

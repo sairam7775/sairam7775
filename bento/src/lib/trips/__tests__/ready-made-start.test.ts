@@ -141,12 +141,12 @@ describe("availableReadyMade", () => {
     expect(availableReadyMade(tiers).map((t) => t.id)).not.toContain("kyoto-nara-3");
   });
 
-  it("offers every trip once every city is planned, and hides the Hakone, Nikko and Mount Fuji ones until they are", () => {
+  it("offers every trip once every city is planned, and hides those through a stub city until they are", () => {
     const all = new Map(READY_MADE_CITIES.map((id) => [id, "outline" as CoverageTier]));
     expect(availableReadyMade(all)).toHaveLength(readyMadeTrips.length);
-    all.set("hakone", "stub").set("nikko", "stub").set("kawaguchiko", "stub");
+    all.set("hakone", "stub").set("nikko", "stub").set("kawaguchiko", "stub").set("kanazawa", "stub");
     const hidden = readyMadeTrips.filter((t) => !availableReadyMade(all).includes(t)).map((t) => t.id);
-    expect(hidden).toEqual(["tokyo-hakone-3", "tokyo-nikko-3", "tokyo-fuji-3", "tokyo-hakone-kyoto-7"]);
+    expect(hidden).toEqual(["tokyo-hakone-3", "tokyo-nikko-3", "tokyo-fuji-3", "tokyo-hakone-kyoto-7", "tokyo-kanazawa-kyoto-7"]);
   });
 });
 

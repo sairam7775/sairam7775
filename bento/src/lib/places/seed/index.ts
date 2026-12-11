@@ -8,6 +8,7 @@ import { hakone } from "./hakone";
 import { himeji } from "./himeji";
 import { hiroshima } from "./hiroshima";
 import { kamakura } from "./kamakura";
+import { kanazawa } from "./kanazawa";
 import { kawaguchiko } from "./kawaguchiko";
 import { kyoto } from "./kyoto";
 import { miyajima } from "./miyajima";
@@ -30,6 +31,7 @@ export const placeSeeds: { file: string; places: PlaceSeed[] }[] = [
   { file: "hakone.ts", places: hakone },
   { file: "nikko.ts", places: nikko },
   { file: "kawaguchiko.ts", places: kawaguchiko },
+  { file: "kanazawa.ts", places: kanazawa },
 ];
 
 export const allPlaces: PlaceSeed[] = placeSeeds.flatMap((s) => s.places);

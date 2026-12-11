@@ -78,6 +78,7 @@ const BANDS: Record<string, [number, number][]> = {
   /** Flat fares. */
   hiroden: [[999, 240]],
   "kyoto-bus": [[999, 230]],
+  "hokutetsu-bus": [[999, 220]],
   "shinki-bus": [[999, 280]],
 };
 
