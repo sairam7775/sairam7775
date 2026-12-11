@@ -15,7 +15,7 @@ import { DAY_BUDGET_MINUTES } from "@/lib/types";
 import { parseClock, parseWindow } from "@/lib/engine/filter";
 import { closedYearlyOn } from "@/lib/engine/closures";
 import { closedMustSees } from "../ready-made/closed";
-import type { PlaceInput } from "@/lib/engine/types";
+import type { PlaceInput, TravelMove } from "@/lib/engine/types";
 import type { TravelPace } from "@/lib/types";
 import { copy } from "@/copy";
 import { readyMadeTrips } from "../ready-made";
@@ -361,6 +361,31 @@ it("takes the ride from where the train lands out of a day trip, both ways", () 
   // A start the traveller names is theirs.
   expect(again(600, true)).toBe(600);
 });
+
+it("moves no start but a day trip's: not an ordinary day's, not a travel day's", () => {
+  const start = (move?: TravelMove) => planDay({ date: "2027-05-13", cityId: "kawaguchiko", places: placesByCity.kawaguchiko, travel, locked: [{ placeId: "kwg-oishi-park" }], maxItems: 1, dayStartMin: 480, move,
+    traveller: { pace: "standard", interestTags: [], energy: 0.5, crowdTolerance: 0.6, discovery: 0.5, excludes: [], mobility: [], budgetBand: null } }).items[0].startMin;
+  expect(start()).toBe(480);
+  expect(start({ fromCityId: "tokyo-city", trainMin: 160, minutes: 220 })).toBe(480);
+});
+
+it("adds a stop to a day trip only if the rides to and from the hub leave time for it", () => {
+  const over: string[] = [];
+  for (const trip of readyMadeTrips) for (const start of WEEK) for (const pace of PACES) for (const crowdTolerance of CROWDS) {
+    const input = readyMadeToPlan(trip, start);
+    const days = planTrip({ days: input.days, traveller: { pace, interestTags: [], energy: 0.5, crowdTolerance, discovery: 0.5, excludes: [], mobility: [] }, budgetByCity: {}, placesByCity, travel, trainMinutes }).days;
+    for (const [i, d] of days.entries()) {
+      const { bed, cityId, movingFrom } = input.days[i];
+      const added = d.items.filter((it) => !it.locked);
+      if (!added.length || movingFrom || !bed || bed === cityId) continue;
+      const ends = [d.items[0], d.items.at(-1)!].map((it) => inputById.get(it.placeId)!);
+      const hub = { ...ends[0], id: "hub", physicalDemand: null, category: "station", nearestStation: hubFor(cityId, graph), stationWalkMin: 0, lat: null, lon: null };
+      const spent = d.items.reduce((n, it) => n + it.durationMin + (it.arriveBy?.minutes ?? 0), 0) + (travel(hub, ends[0])?.minutes ?? 0) + (travel(ends[1], hub)?.minutes ?? 0);
+      if (spent > d.budgetMin) over.push(`${trip.id} ${start} ${pace} ${crowdTolerance}: ${spent} of ${d.budgetMin}`);
+    }
+  }
+  expect(over).toEqual([]);
+}, 60_000);
 
 it("gets to Hakone's sights by the mountain train before a travel day there starts", () => {
   // Read-through, Dec 2026: Owakudani at 10:53, the minute the train from

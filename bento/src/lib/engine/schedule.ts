@@ -288,8 +288,10 @@ export function planDay(input: DayInput): DayPlan {
   /** The earliest the day's first stop can be reached: a floor, so a start
    *  kept from the day as planned isn't pushed later again. A start the
    *  traveller named is taken as it is. */
-  const firstReach = (p: PlaceInput): number =>
-    input.startNamed ? dayStart : Math.max(dayStart, arriveMin + hubRide(p, "in"));
+  const firstReach = (p: PlaceInput): number => {
+    const ride = hubRide(p, "in");
+    return ride === 0 || input.startNamed ? dayStart : Math.max(dayStart, arriveMin + ride);
+  };
 
   /** What putting `p` at `at` adds to the rides to and from the hub. For
    *  whether it fits only: choosing its spot by this doubles days back. */
@@ -528,7 +530,7 @@ export function planDay(input: DayInput): DayPlan {
         return best;
       };
       const ranked = fits.filter((o) => o.marginal > 0).map(atEvening).filter((o): o is Option => o != null)
-        .filter((o) => o.marginal > 0 && o.duration + o.dTravel <= rem).sort((a, b) => b.marginal - a.marginal);
+        .filter((o) => o.marginal > 0 && o.duration + o.dTravel + hubExtra(o.p, o.at) <= rem).sort((a, b) => b.marginal - a.marginal);
       // A stop must fit the clock: not make a pin late, not leave itself or
       // another chosen stop past closing, and not keep the day waiting long
       // for it to open. Try the best-ranked place at its best spot, then its
@@ -563,7 +565,7 @@ export function planDay(input: DayInput): DayPlan {
             const next = seq[at]?.place;
             const dTravel = tmin(prev, o.p) + tmin(o.p, next) - tmin(prev, next);
             // Another spot can cost more travel than the time left.
-            if (o.duration + dTravel > rem) continue;
+            if (o.duration + dTravel + hubExtra(o.p, at) > rem) continue;
             // A fuller day has time to wander: a stop goes only where it is
             // on the day's way, never out and back again.
             // (Not an evening place: the day ends there, wherever it began.)
@@ -622,7 +624,7 @@ export function planDay(input: DayInput): DayPlan {
         // Nothing worth adding. Say why, per candidate, once.
         for (const o of options) {
           if (rejectedIds().has(o.p.id) || eveningSkips.has(o.p.id)) continue;
-          if (o.duration + o.dTravel > rem) {
+          if (o.duration + o.dTravel + hubExtra(o.p, o.at) > rem) {
             considered.push({ placeId: o.p.id, name: o.p.name, stage: "grow", term: "no_time",
               detail: copy.plan.leftOut.noTime(o.duration, o.dTravel, Math.max(0, rem)) });
           } else {
