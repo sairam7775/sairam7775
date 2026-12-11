@@ -5,6 +5,7 @@ import { AppHeader } from "@/components/app-header";
 import { bookingRowOfVault, GAP_CITY_COLUMNS, gapCityOf, gapsFrom, loadBookings, type VaultBooking } from "@/lib/vault/store";
 import { movedBookingNotes } from "@/lib/vault/gaps";
 import { busyNotes } from "@/lib/trips/busy-seasons";
+import { ARRIVAL_HIDDEN, arrivalList } from "@/lib/trips/arrival";
 import { luggageNotes } from "@/lib/vault/luggage";
 import { SupabaseStore } from "@/lib/bento-man/store.supabase";
 import { canEncrypt } from "@/lib/vault/crypto";
@@ -110,6 +111,8 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
   const luggage = travelDays ? luggageNotes({ cities: route, travelDays, today, dismissed }) : { live: [], dismissed: [] };
   // The trip page shows the busy seasons; here they can be brought back.
   const busy = busyNotes({ start: trip.start_date, end: trip.end_date, today, dismissed });
+  // So can the arrival checklist, once hidden.
+  const arrival = arrivalList({ start: trip.start_date, end: trip.end_date, today, firstCity: null, dismissed });
   // Bookings whose stop is now on another date: marked in the list too.
   const moved = movedBookingNotes([...report.gaps, ...report.dismissed]);
   if ("error" in chatRead) throw chatRead.error;
@@ -195,7 +198,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
 
           <LuggageCards tripId={id} notes={luggage.live} />
 
-          <DismissedGaps tripId={id} gaps={[...report.dismissed, ...luggage.dismissed, ...busy.dismissed]} />
+          <DismissedGaps tripId={id} gaps={[...report.dismissed, ...luggage.dismissed, ...busy.dismissed, ...(arrival?.hidden ? [{ key: ARRIVAL_HIDDEN, title: copy.trips.arrival.label }] : [])]} />
 
           <section aria-label={t.bookingsLabel} className="mt-10">
             <div id="add-booking" data-tour="add-booking" className="scroll-mt-6">

@@ -9,4 +9,4 @@ Vision, the people Bento is for, and **one note per feature**. Each feature note
 
 New notes start from the [feature template](../_templates/feature.md).
 
-Feature notes include [rail passes and money on the day](rail-passes.md) (journey step 5), the [luggage guide](luggage.md) and [busy seasons](busy-seasons.md).
+Feature notes include [rail passes and money on the day](rail-passes.md) (journey step 5), the [luggage guide](luggage.md), [busy seasons](busy-seasons.md) and the [arrival checklist](arrival-checklist.md).
