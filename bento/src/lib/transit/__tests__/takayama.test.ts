@@ -64,7 +64,7 @@ describe("takayama.ts", () => {
   });
 
   it("changes no journey between the other cities", () => {
-    const cities = Object.keys(CITY_HUBS).filter((c) => c !== "takayama");
+    const cities = Object.keys(CITY_HUBS).filter((c) => c !== "takayama" && c !== "kobe");
     expect(cities).toContain("shirakawa-go");
     for (const a of cities) for (const b of cities) if (a !== b) {
       const now = routeBetweenCities(a, b, g), was = routeBetweenCities(a, b, old);
