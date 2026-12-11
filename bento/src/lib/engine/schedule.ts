@@ -626,10 +626,10 @@ export function planDay(input: DayInput): DayPlan {
           if (rejectedIds().has(o.p.id) || eveningSkips.has(o.p.id)) continue;
           if (o.duration + o.dTravel + hubExtra(o.p, o.at) > rem) {
             considered.push({ placeId: o.p.id, name: o.p.name, stage: "grow", term: "no_time",
-              detail: copy.plan.leftOut.noTime(o.duration, o.dTravel, Math.max(0, rem)) });
+              detail: copy.plan.leftOut.noTime(o.duration, o.dTravel + hubExtra(o.p, o.at), Math.max(0, rem)) });
           } else {
             const worst = [...o.score.terms].sort((a, b) => a.contribution - b.contribution)[0];
-            const far = o.dTravel >= 30 ? copy.plan.leftOut.far(o.dTravel) : null;
+            const far = o.dTravel + hubExtra(o.p, o.at) >= 30 ? copy.plan.leftOut.far(o.dTravel + hubExtra(o.p, o.at)) : null;
             considered.push({ placeId: o.p.id, name: o.p.name, stage: "grow", term: far ? "travel" : worst.term,
               detail: far ?? worst.clause ?? copy.plan.leftOut.lowScore(o.score.total.toFixed(1)) });
           }
