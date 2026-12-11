@@ -10,8 +10,8 @@
  *    contributors, ODbL). The km is a straight line, and the fare is exact,
  *    so nothing is priced from it.
  *
- *  Not here: the buses from Takayama (not in Bento's network yet), Nagoya
- *  and Toyama, and those on to Gokayama.
+ *  Not here: the bus from Takayama (in takayama.ts), those from Nagoya and
+ *  Toyama, and those on to Gokayama.
  *
  *  Every number here is a SEED VALUE: check after each timetable change.
  *  No ODPT data, no Google Maps data. */

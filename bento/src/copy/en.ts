@@ -1332,6 +1332,17 @@ export const en = {
           "kyoto-city": "The finish: Gion, Fushimi Inari and the Arashiyama bamboo.",
         },
       },
+      "tokyo-takayama-kyoto-10": {
+        title: "Tokyo, Takayama, Kanazawa and Kyoto",
+        summary: "Tokyo to Kyoto through the mountains: old-town Takayama, the thatched village of Shirakawa-go, Kanazawa's great garden. Book the mountain buses.",
+        reasons: {
+          "tokyo-city": "The start: old Tokyo, the west side, the market and the bay.",
+          takayama: "A mountain town of wooden lanes, morning markets and a folk village.",
+          "shirakawa-go": "A stop among thatched farmhouses, on the bus to Kanazawa.",
+          kanazawa: "One of Japan's great gardens, and the samurai and geisha quarters.",
+          "kyoto-city": "The finish: Gion, Fushimi Inari and the Arashiyama bamboo.",
+        },
+      },
       "kansai-hiroshima-7": {
         title: "Kyoto, Himeji, Hiroshima, Osaka and Nara",
         summary: "A loop from Kansai Airport: Kyoto, a day at Himeji Castle on the way to Hiroshima, then back to Osaka and Nara to fly home from Kansai Airport.",
