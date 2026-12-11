@@ -2170,8 +2170,8 @@ export const en = {
               id: "check",
               heading: "Check yours",
               steps: [
-                { text: "Look for your nationality on Japan's official list, linked below." },
-                { text: "If it's there, you don't need to apply. You're given permission to stay when you land, usually for up to 90 days." },
+                { text: "Find your nationality on Japan's official list, linked below, and read its notes. Some passports need registering before you fly." },
+                { text: "If it's there and the notes fit your passport, you don't need a visa. Immigration decides when you land, and usually lets you stay for up to 90 days." },
                 { text: "If it isn't, apply to the Japanese embassy or consulate where you live. Start a couple of months before you fly." },
               ],
             },
@@ -2184,7 +2184,7 @@ export const en = {
         },
         forms: {
           title: "Fill in your arrival forms online",
-          intro: "Everyone arriving in Japan fills in immigration and customs details. Do it online before you fly, on the government's own site, Visit Japan Web. It's free.",
+          intro: "You give immigration and customs a few details when you arrive in Japan. You can do it before you fly on Visit Japan Web, the government's own free site, or on paper when you land.",
           sections: [
             {
               id: "online",
@@ -2200,36 +2200,45 @@ export const en = {
           tips: [
             "Visit Japan Web never charges. If a site asks you to pay, it isn't the official one.",
             "Open your code before you land, or on the airport's free Wi-Fi.",
-            "No phone? You can still fill in paper forms when you arrive.",
+            "Couldn't do it online? That's fine: fill in the paper forms when you arrive.",
             "Don't pack meat or fresh fruit: most can't be brought into Japan.",
           ],
         },
         medicine: {
           title: "Bringing medicines to Japan",
-          intro: "You can bring most medicines in small amounts. A few need permission before you fly, and some aren't allowed at all, even with a prescription.",
+          intro: "You can bring most medicines in small amounts. Some need permission before you fly, and a few aren't allowed at all, even with a prescription.",
           sections: [
             {
-              id: "amounts",
-              heading: "How much you can bring",
+              id: "check",
+              heading: "Check what's in yours",
               steps: [
-                { text: "Prescription medicine: up to one month's supply." },
-                { text: "Medicine you can buy without a prescription: up to two months' supply." },
-                { text: "To bring more, get an import certificate (Yunyu Kakunin-sho) from Japan's health ministry before you fly. Apply a month ahead." },
+                { text: "Find the active ingredients on the packet, and look for them on the Narcotics Control Department's list, linked below." },
+                { text: "Not allowed: amphetamines, such as Adderall, even with a prescription." },
+                { text: "Only with permission, however little you bring: strong painkillers such as morphine, fentanyl and oxycodone, and the ADHD medicine lisdexamfetamine (Vyvanse or Elvanse)." },
+                { text: "Ask about yours: medicines with codeine or pseudoephedrine (Sudafed, for one), and any for sleep, anxiety or ADHD. It can depend on the strength and the amount." },
               ],
             },
             {
-              id: "controlled",
-              heading: "Medicines with special rules",
+              id: "permission",
+              heading: "If yours needs permission",
               steps: [
-                { text: "Very strong painkillers, such as morphine and fentanyl, and the ADHD medicine lisdexamfetamine (Vyvanse or Elvanse): only with permission you get before you fly." },
-                { text: "Amphetamines, such as Adderall: not allowed, even with a prescription." },
-                { text: "Cold and allergy medicines with pseudoephedrine, such as Sudafed, and medicines with codeine: check before you pack them, as many aren't allowed." },
-                { text: "Not sure about yours? Ask Japan's Narcotics Control Department, linked below." },
+                { text: "Apply to the Narcotics Control Department at least two weeks before you travel. Around New Year, it's earlier." },
+                { text: "Ask for permission to take home what's left, too: that's a second form." },
+              ],
+            },
+            {
+              id: "amounts",
+              heading: "How much of other medicines",
+              steps: [
+                { text: "Prescription medicine: up to one month's supply." },
+                { text: "Medicine you can buy without a prescription: up to two months' supply. For creams, eye drops and the like, up to 24 of each." },
+                { text: "Injections you give yourself: up to one month's supply, in pens or ready-filled syringes." },
+                { text: "To bring more, get an import certificate (Yunyu Kakunin-sho) from Japan's health ministry before you fly. Apply a month ahead." },
               ],
             },
           ],
           tips: [
-            "Keep medicines in their original packets, with a copy of your prescription.",
+            "Keep medicines in their original packets, with a copy of your prescription, and carry them yourself rather than posting them.",
             "Cannabis is illegal in Japan, medical cannabis included.",
             "Pharmacies in Japan may not have your brand, so bring enough for the trip.",
           ],
@@ -2242,9 +2251,9 @@ export const en = {
               id: "choose",
               heading: "Choose one",
               steps: [
-                { text: "eSIM: the easiest, if your phone can use one. Buy it before you fly and turn it on when you land." },
+                { text: "eSIM: the easiest, if your phone can use one and isn't locked to your phone company. Buy it before you fly and turn it on when you land." },
                 { text: "Pocket Wi-Fi: a little box several people can share. Rent it at the airport, keep it charged and hand it back before you go." },
-                { text: "SIM card: buy one at the airport, if your phone isn't locked to your phone company." },
+                { text: "SIM card: buy one at the airport. Your phone can't be locked for this either." },
                 { text: "Roaming: use your phone as you do at home. Ask your phone company what it costs first." },
               ],
             },
@@ -2280,9 +2289,9 @@ export const en = {
             },
           ],
           tips: [
-            "One card works in most big cities, whichever one you bought it in.",
+            "One card works in most big cities, whichever one you bought it in. For a trip between cities, buy a ticket.",
             "Everyone needs their own: two people can't go through the gate on one card.",
-            "It doesn't pay for the Shinkansen (bullet train) or reserved trains by itself: buy those tickets separately.",
+            "It doesn't pay for the Shinkansen (bullet train) or reserved trains by itself, some airport trains among them: buy those tickets separately.",
             "A Welcome Suica stops working after 28 days, and you can't get back what's left on it.",
           ],
         },
@@ -2330,7 +2339,7 @@ export const en = {
         },
         passport: {
           title: "Carry your passport",
-          intro: "By law, visitors have to carry their passport in Japan, and the police can ask to see it.",
+          intro: "By law, visitors aged 16 and over have to carry their passport in Japan, and the police can ask to see it.",
           sections: [
             {
               id: "every-day",

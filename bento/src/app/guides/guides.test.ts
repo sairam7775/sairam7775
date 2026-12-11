@@ -35,16 +35,21 @@ describe.each(ARRIVAL_STEPS.map((step) => [step] as const))("the %s page", (step
 
   it("has its title, what it's about and every section, as a list to read", async () => {
     const html = await render(GUIDE_SLUGS[step]);
+    const shown = (x: string) => x.replace(/&/g, "&amp;").replace(/'/g, "&#x27;").replace(/"/g, "&quot;");
     expect(html.match(/<h1/g)).toHaveLength(1);
-    expect(html).toContain(page.title.replace(/'/g, "&#x27;"));
+    expect(html).toContain(`${shown(page.title)}</h1>`);
+    expect(html).toContain(`${shown(page.intro)}</p>`);
     expect(page.sections.length).toBeGreaterThanOrEqual(1);
     for (const s of page.sections) {
-      expect(html).toContain(`<section id="${s.id}"`);
+      const section = html.match(new RegExp(`<section id="${s.id}".*?</section>`))![0];
+      expect(section).toContain(shown(s.heading));
       expect(s.steps.length).toBeGreaterThanOrEqual(2);
       expect(s.steps.length).toBeLessThanOrEqual(4);
+      expect([...section.match(/<ol.*<\/ol>/)![0].matchAll(/<li[^>]*>([^<]*)/g)].map((m) => m[1])).toEqual(s.steps.map((x) => shown(x.text)));
     }
     expect(page.tips.length).toBeGreaterThanOrEqual(2);
-    expect(html).toContain('id="good-to-know"');
+    const good = html.match(/<section id="good-to-know".*?<\/section>/)![0];
+    expect([...good.matchAll(/<li[^>]*>([^<]*)/g)].map((m) => m[1])).toEqual(page.tips.map(shown));
   });
 
   it("links to the official pages it comes from, over https, and says when they were read", async () => {
