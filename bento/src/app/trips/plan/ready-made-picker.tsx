@@ -2,8 +2,10 @@
 
 import { useActionState, useState } from "react";
 import { ErrorNote } from "@/app/(auth)/ui";
+import { BusyNote } from "@/components/busy-note";
 import { DateInput, SubmitButton } from "@/components/form-controls";
 import { fieldInput, fieldLabel } from "@/components/form-styles";
+import { busyInDays } from "@/lib/trips/busy-seasons";
 import { copy } from "@/copy";
 import { startReadyMadeTrip, type ReadyMadeStartState } from "../actions";
 
@@ -36,6 +38,7 @@ export function ReadyMadePicker({ trips, today }: { trips: PickerTrip[]; today: 
   // After a refusal React resets the uncontrolled fields to their defaults,
   // so the defaults are what was sent.
   const sent = state?.values;
+  const [start, setStart] = useState(sent?.startDate ?? "");
 
   return (
     <form action={action} className="mt-6 flex flex-col gap-7">
@@ -71,13 +74,14 @@ export function ReadyMadePicker({ trips, today }: { trips: PickerTrip[]; today: 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="ready-start" className={fieldLabel}>{t.startDate}</label>
-          <DateInput id="ready-start" name="startDate" required min={today} defaultValue={sent?.startDate ?? ""} aria-describedby="ready-start-hint" className={fieldInput} />
+          <DateInput id="ready-start" name="startDate" required min={today} defaultValue={sent?.startDate ?? ""} onChange={(e) => setStart(e.target.value)} aria-describedby="ready-start-hint" className={fieldInput} />
           <p id="ready-start-hint" className="text-[0.84rem] text-ink-3">{t.startHint}</p>
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="ready-people" className={fieldLabel}>{t.people}</label>
           <input id="ready-people" name="people" type="number" min={1} max={20} step={1} defaultValue={sent?.people || 1} inputMode="numeric" className={fieldInput} />
         </div>
+        <BusyNote seasons={busyInDays(start, length)} />
       </div>
 
       <SubmitButton pending={t.pending} className="self-start rounded-full bg-accent px-6 py-3 text-[0.95rem] font-medium text-on-accent hover:bg-accent-deep">

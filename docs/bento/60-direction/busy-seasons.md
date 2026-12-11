@@ -1,6 +1,6 @@
 ---
 type: overview
-status: draft
+status: accepted
 last_reviewed: 2026-12-11
 ---
 

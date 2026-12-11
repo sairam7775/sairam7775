@@ -125,18 +125,21 @@ export function GapCard({ tripId, gap }: { tripId: string; gap: Gap }) {
   );
 }
 
-/** Quiet, and undoable from "you said were not a problem" below. */
-export function DismissForm({ tripId, gapKey }: { tripId: string; gapKey: string }) {
+/** Quiet, and undoable from "you said were not a problem" below. `back`
+ *  returns to the trip page, on the day it showed, instead of Bookings. */
+export function DismissForm({ tripId, gapKey, back }: { tripId: string; gapKey: string; back?: { day: string | null } }) {
   return (
     <form action={dismissGap} className="-mr-2 ml-auto self-center">
       <input type="hidden" name="tripId" value={tripId} />
       <input type="hidden" name="gapKey" value={gapKey} />
+      {back && <input type="hidden" name="from" value="trip" />}
+      {back?.day && <input type="hidden" name="day" value={back.day} />}
       <button className="min-h-9 rounded-full px-3 text-[0.84rem] text-ink-2 hover:bg-sunk">{t.dismiss}</button>
     </form>
   );
 }
 
-/** Everything set aside: gaps, and luggage notes. */
+/** Everything set aside: gaps, luggage notes and busy seasons. */
 export function DismissedGaps({ tripId, gaps }: { tripId: string; gaps: Pick<Gap, "key" | "title">[] }) {
   if (!gaps.length) return null;
   return (

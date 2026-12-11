@@ -3,7 +3,9 @@
 import { useState, type ComponentProps, type MouseEvent, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { copy } from "@/copy";
+import { busySeasons } from "@/lib/trips/busy-seasons";
 import { summariseDateRange } from "@/lib/trips/date-range-summary";
+import { BusyNote } from "./busy-note";
 import { confirmSubmit } from "./confirm-submit";
 
 /** Opens the browser's calendar on a click anywhere in the field, not just
@@ -93,6 +95,7 @@ export function DateRangeInputs({
       >
         {summaryText}
       </p>
+      <BusyNote seasons={busySeasons(start || end, end || start)} />
     </>
   );
 }

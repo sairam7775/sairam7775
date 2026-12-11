@@ -46,6 +46,8 @@ import { tokyoToday } from "@/lib/japan-date";
 import { checkPasses } from "@/lib/engine/passes";
 import { tripRides } from "@/lib/trips/trip-rides";
 import { moneyRows, passesView } from "@/lib/trips/passes-view";
+import { busyNotes } from "@/lib/trips/busy-seasons";
+import { BusyCards } from "./busy-cards";
 import { PassesCard } from "./passes-card";
 
 const t = copy.trip;
@@ -206,6 +208,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
     </div>
   );
   const worst = gaps?.gaps[0] ?? null;
+  const busy = busyNotes({ start: state.trip.startDate, end: state.trip.endDate, today, dismissed: new Set((dismissals ?? []).map((d) => d.gap_key)) });
   // A gap card's "Ask Bento Man" sends the gap's key, never text: the
   // question is looked up here, so nothing a traveller reads ends up in an
   // address (or in analytics, which records addresses).
@@ -329,6 +332,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
               <span className="ml-auto text-[0.85rem] font-medium text-accent-ink sm:ml-0">{t.bookingsBar.open}</span>
             </Link>
           )}
+          <BusyCards tripId={id} day={selected} notes={busy.live} />
 
           {dayList.length > 0 && (
             <DayStrip label={t.daysLabel} selected={selected}>

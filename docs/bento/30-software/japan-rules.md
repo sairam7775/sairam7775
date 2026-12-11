@@ -25,7 +25,7 @@ These are the things first-timers reliably get wrong. The spec's intent: each on
 | Luggage forwarding exists | Hotel-to-hotel forwarding is cheap and usually next-day; most visitors don't know | Offered on every city change | **Built:** the same card gives the last day to send a bag ahead, after a stay of two nights or more ([luggage](../10-product/luggage.md)) |
 | IC card, not paper tickets | Suica and Pasmo work almost everywhere | An arrival-day checklist | Not built as a checklist (mentioned in train legs) |
 | Cash still matters | Small restaurants, shrine offerings, rural buses and stalls are cash-only | A cash line in the budget | **Built in part:** the trip page's "Passes and money" card gives each day's planned entries and local fares (`tripRides`) with fixed cash advice; it never names a place as cash-only ([rail passes and money](../10-product/rail-passes.md)) |
-| Peak weeks are a different country | Golden Week, Obon and New Year: full hotels, booked trains, higher prices | A date check before planning | Not built |
+| Peak weeks are a different country | Golden Week, Obon and New Year: full hotels, booked trains, higher prices | A date check before planning | **Built:** a note under the dates on every trip form, and a dismissible card on the trip page ([busy seasons](../10-product/busy-seasons.md)) |
 | Kyoto buses are a trap | Tourist buses are slow and full; subway and walking usually win | A per-city transit preference | Not built |
 
 Figures in "why it bites" are from the original spec (2026) and aren't maintained here; any figure shown to a traveller must come from the engine, never from this note.

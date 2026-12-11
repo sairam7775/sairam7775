@@ -119,12 +119,15 @@ export async function deleteBooking(formData: FormData) {
 /** "We are taking the night bus." A gap the traveller has seen and chosen
  *  to live with stops being raised, but is never deleted — they can undo. */
 export async function dismissGap(formData: FormData) {
-  const { db, tripId, data } = await guard(formData, z.object({ tripId: z.string().uuid(), gapKey: z.string().min(1).max(200), note: z.string().trim().max(200).optional() }));
+  const { db, tripId, data } = await guard(formData, z.object({ tripId: z.string().uuid(), gapKey: z.string().min(1).max(200), note: z.string().trim().max(200).optional(), from: z.literal("trip").optional().catch(undefined), day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined) }));
+  const page = `/trips/${tripId}${data.from ? "" : "/vault"}`;
   const { error } = await db.from("gap_dismissals").upsert({ trip_id: tripId, gap_key: data.gapKey, note: data.note || null }, { onConflict: "trip_id,gap_key" });
-  if (error) back(tripId, dbErrorMessage(error, e.doingList));
-  revalidatePath(`/trips/${tripId}/vault`);
-  revalidatePath(`/trips/${tripId}`);
-  redirect(`/trips/${tripId}/vault`);
+  const query = new URLSearchParams({ ...(error ? { error: dbErrorMessage(error, e.doingList) } : {}), ...(data.from && data.day ? { day: data.day } : {}) });
+  if (!error) {
+    revalidatePath(`/trips/${tripId}/vault`);
+    revalidatePath(`/trips/${tripId}`);
+  }
+  redirect(query.size ? `${page}?${query}` : page);
 }
 
 export async function restoreGap(formData: FormData) {

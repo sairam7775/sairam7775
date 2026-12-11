@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { ErrorNote } from "@/app/(auth)/ui";
 import { DateRangeInputs, SubmitButton } from "@/components/form-controls";
 import { fieldInput, fieldLabel } from "@/components/form-styles";
+import { BusyNote } from "@/components/busy-note";
+import { busyInMonth } from "@/lib/trips/busy-seasons";
 import { INTEREST_TAGS } from "@/lib/types";
 import { starterKey } from "@/lib/trips/starter-key";
 import { copy } from "@/copy";
@@ -20,6 +22,8 @@ const pill = "inline-flex min-h-10 cursor-pointer items-center rounded-full bord
 export function GuidedForm({ months }: { months: { value: string; label: string }[] }) {
   const [state, action] = useActionState<GuidedStartState, FormData>(startGuidedTrip, null);
   const [when, setWhen] = useState<"dates" | "rough" | "unsure">("rough");
+  const defaultMonth = months[1]?.value ?? months[0]?.value ?? "";
+  const [month, setMonth] = useState(defaultMonth);
   const router = useRouter();
 
   // Started: leave the first message for the chat, and open it.
@@ -34,7 +38,7 @@ export function GuidedForm({ months }: { months: { value: string; label: string 
   }, [state, router]);
 
   return (
-    <form action={action} className="mt-6 flex flex-col gap-7">
+    <form action={action} onReset={() => setMonth(defaultMonth)} className="mt-6 flex flex-col gap-7">
       {state && !state.ok && <ErrorNote message={state.error} />}
 
       <fieldset className="flex flex-col gap-3">
@@ -56,7 +60,7 @@ export function GuidedForm({ months }: { months: { value: string; label: string 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="month" className={fieldLabel}>{t.when.month}</label>
-              <select id="month" name="month" defaultValue={months[1]?.value ?? months[0]?.value} className={fieldInput}>
+              <select id="month" name="month" defaultValue={defaultMonth} onChange={(e) => setMonth(e.target.value)} className={fieldInput}>
                 {months.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
               </select>
             </div>
@@ -64,6 +68,7 @@ export function GuidedForm({ months }: { months: { value: string; label: string 
               <label htmlFor="nights" className={fieldLabel}>{t.when.nights}</label>
               <input id="nights" name="nights" type="number" min={1} max={30} inputMode="numeric" placeholder={t.when.nightsPlaceholder} className={fieldInput} />
             </div>
+            <BusyNote seasons={busyInMonth(month)} rough />
           </div>
         )}
       </fieldset>
