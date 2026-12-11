@@ -2,7 +2,7 @@
  *  day in the new city starts once they are there, not at the usual hour,
  *  and has that much less time. Pure: the route, the dates and the train
  *  graph in, the move out. */
-import { allocateDates, routeBetweenCities, type CityFacts, type RouteCityInput } from "./route";
+import { allocateDates, FIRST_ARRIVAL_MIN, routeBetweenCities, type CityFacts, type RouteCityInput } from "./route";
 import type { Graph } from "@/lib/transit/graph";
 import type { TravelMove } from "./types";
 import { DAY_BUDGET_MINUTES, type TravelPace } from "@/lib/types";
@@ -74,12 +74,14 @@ export function travelDayMoves(
 export function travelAsMove(d: DayTravel, cityId: string, trainMinutes: (from: string, to: string) => number | null): TravelMove | undefined {
   if (d.beforeMin + d.afterMin === 0) return undefined;
   // The arrival: the move as it always was, all of it before the day.
-  if (d.origin && cityId === d.bed) return travelMove(d.origin, trainMinutes(d.origin, d.bed));
+  const firstIn = cityId === d.origin ? undefined : FIRST_ARRIVAL_MIN[cityId];
+  const late = firstIn == null ? {} : { notBeforeMin: firstIn };
+  if (d.origin && cityId === d.bed) return { ...travelMove(d.origin, trainMinutes(d.origin, d.bed)), ...late };
   // The day's first train, for the card: from
   // where they woke to the day's city, or (a day kept where they slept on a
   // moving date) the evening's move on.
   const first = d.origin ? trainMinutes(d.origin, cityId === d.origin ? d.bed : cityId) : d.thereMin;
-  return { fromCityId: d.origin ?? d.bed, trainMin: first, minutes: d.beforeMin + d.afterMin, beforeMin: d.beforeMin, ...(d.dayTrip ? { dayTrip: true as const } : {}), ...(d.guessed ? { guessed: true as const } : {}) };
+  return { fromCityId: d.origin ?? d.bed, trainMin: first, minutes: d.beforeMin + d.afterMin, beforeMin: d.beforeMin, ...late, ...(d.dayTrip ? { dayTrip: true as const } : {}), ...(d.guessed ? { guessed: true as const } : {}) };
 }
 
 export interface DayTravel {
@@ -162,13 +164,18 @@ export function toFive(min: number): number {
   return Math.round(min / 5) * 5;
 }
 
+/** When a traveller who sets out at their usual start is in the day's city. */
+export function arrivalMin(usualStart: number, move?: TravelMove): number {
+  return Math.max(usualStart + (move?.beforeMin ?? move?.minutes ?? 0), move?.notBeforeMin ?? 0);
+}
+
 /** When a travel day starts. Nothing kept: the usual start plus the move.
  *  A kept start (a re-plan or an edit keeping its first stop) stays, unless
  *  it is before the traveller can arrive: a day saved before the move was
  *  allowed for. A start the traveller names is not this: it is taken as
  *  it is, with a warning (`planDay`). */
 export function travelDayStart(kept: number | null | undefined, usualStart: number, move?: TravelMove): number {
-  const arrive = usualStart + (move?.beforeMin ?? move?.minutes ?? 0);
+  const arrive = arrivalMin(usualStart, move);
   if (kept == null) return arrive;
   return move ? Math.max(kept, arrive) : kept;
 }

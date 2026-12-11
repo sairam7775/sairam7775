@@ -64,7 +64,7 @@ describe("readyMadeForNights", () => {
     expect(ids(readyMadeForNights(7, withStub("tokyo-city"), { allowShorter: true }))).toEqual(["kansai-hiroshima-7"]);
     // Three nights: no 4-day trip, so the 3-day ones, one night shorter.
     const r = readyMadeForNights(3, withStub("tokyo-city"), { allowShorter: true });
-    expect(ids(r)).toEqual(["kyoto-nara-3"]);
+    expect(ids(r)).toEqual(["kanazawa-shirakawago-3", "kyoto-nara-3"]);
     expect(r.exact).toBe(false);
   });
 });

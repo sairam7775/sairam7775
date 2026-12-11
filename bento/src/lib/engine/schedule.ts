@@ -4,7 +4,7 @@ import { buildReason, chooseDuration, DEFAULT_WEIGHTS, scorePlace, type ScoreCon
 import type { Alternative, DayInput, DayPlan, Meal, PlaceInput, PlannedItem, Rejected, TravelLeg, TravellerInput, Weights } from "./types";
 import { copy } from "@/copy";
 import { CITY_HUBS } from "./route";
-import { toFive } from "./travel-day";
+import { arrivalMin, toFive } from "./travel-day";
 import { metresBetween } from "./travel";
 import { daylightEndMin } from "./daylight";
 
@@ -202,7 +202,7 @@ export function planDay(input: DayInput): DayPlan {
   // is taken as it is; the travel still comes out of the day.
   const moveMin = input.move?.minutes ?? 0;
   const budgetMin = Math.max(0, DAY_BUDGET_MINUTES[t.pace] - moveMin);
-  const arriveMin = usualDayStart(t.crowdTolerance) + (input.move?.beforeMin ?? moveMin);
+  const arriveMin = arrivalMin(usualDayStart(t.crowdTolerance), input.move);
   const dayStart = input.dayStartMin ?? arriveMin;
   // The day grows until its time is spent: relaxed holds fewer stops
   // because its visits are the full ones and its budget the shortest. On a
@@ -943,7 +943,7 @@ export function planDay(input: DayInput): DayPlan {
           // starts as any day does.
           const travelFirst = input.move?.beforeMin ?? input.move?.minutes ?? 0;
           const fixed = (input.move != null && !input.move.dayTrip && travelFirst > 0) || input.startNamed === true;
-          const earliest = Math.max(opens, fixed ? dayStart : Math.min(dayStart, usualDayStart(0) + (input.move?.dayTrip ? travelFirst : 0)));
+          const earliest = Math.max(opens, fixed ? dayStart : Math.min(dayStart, input.move?.dayTrip ? arrivalMin(usualDayStart(0), input.move) : usualDayStart(0)));
           const reachable = wins.some(({ before, after }) =>
             (before != null && earliest <= before) || (after != null && Math.max(after, opens) + d.durationMin <= closes));
           extra.push(reachable

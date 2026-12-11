@@ -141,6 +141,9 @@ export interface TravelMove {
   beforeMin?: number;
   /** A day trip there and back from where they sleep: no move that date. */
   dayTrip?: true;
+  /** The earliest they can be there at all, when the first bus or train in
+   *  is late (`FIRST_ARRIVAL_MIN`): minutes after midnight. */
+  notBeforeMin?: number;
   /** A train in it is Bento's cautious guess (`UNKNOWN_TRAIN_MIN`), the
    *  first or a later one: the plan warns and the card gives no figure. */
   guessed?: true;

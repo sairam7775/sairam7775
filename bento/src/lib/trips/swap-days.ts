@@ -28,7 +28,7 @@
 import { copy } from "@/copy";
 import { savedDayProblems } from "@/lib/engine/fit";
 import { retimeDay, type RetimeItem } from "@/lib/engine/retime";
-import { allocateDates, type RouteCityInput } from "@/lib/engine/route";
+import { allocateDates, FIRST_ARRIVAL_MIN, type RouteCityInput } from "@/lib/engine/route";
 import { eveningFrom } from "@/lib/engine/schedule";
 import { dayTravel, toFive, travelDayStart } from "@/lib/engine/travel-day";
 import type { PlaceInput, TravelFn, TravellerInput } from "@/lib/engine/types";
@@ -186,7 +186,7 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
     // A start the day kept, unless it was set by a train that day had.
     const kept = starts.length && src.pushMin === 0 ? Math.min(...starts) : null;
     const dayStartMin = dst.pushMin > 0
-      ? travelDayStart(kept, input.usualStartMin, { fromCityId: dst.bed, trainMin: null, minutes: dst.pushMin })
+      ? travelDayStart(kept, input.usualStartMin, { fromCityId: dst.bed, trainMin: null, minutes: dst.pushMin, notBeforeMin: FIRST_ARRIVAL_MIN[cityId] })
       : kept ?? input.usualStartMin;
     const timed = retimeDay({ items: retimeItems(plan.items, input.places), places: input.places, travel: input.travel, pace, dayStartMin, moveMin: dst.outMin });
     const items: ItemRow[] = timed.items.map((t, idx) => {

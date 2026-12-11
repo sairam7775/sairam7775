@@ -1284,6 +1284,14 @@ export const en = {
           "kyoto-city": "Gion, the gates of Fushimi Inari and Arashiyama.",
         },
       },
+      "kanazawa-shirakawago-3": {
+        title: "Kanazawa and Shirakawa-go",
+        summary: "Two nights in Kanazawa, with a day among the thatched farmhouses of Shirakawa-go. The bus there has to be booked.",
+        reasons: {
+          kanazawa: "Your base: the geisha district and one of Japan's great gardens.",
+          "shirakawa-go": "A day trip by bus to a mountain village of thatched farmhouses.",
+        },
+      },
       "tokyo-kanazawa-kyoto-7": {
         title: "Tokyo, Kanazawa and Kyoto",
         summary: "Tokyo, two nights in Kanazawa for its great garden and old quarters, then on to Kyoto.",

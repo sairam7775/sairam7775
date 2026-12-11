@@ -99,6 +99,15 @@ export const CITY_HUBS: Record<string, string> = {
   // By the lake, as with Hakone: the station is a bus ride short of it.
   kawaguchiko: "kawaguchiko-ropeway",
   kanazawa: "kanazawa",
+  "shirakawa-go": "shirakawa-go",
+};
+
+/** When the day's first bus or train gets in, for a city with so few that
+ *  an early start would miss them: the graph says how long a ride takes,
+ *  never when it runs. Minutes after midnight, at the hub. */
+export const FIRST_ARRIVAL_MIN: Record<string, number> = {
+  // The 8:10 from Kanazawa gets in at 9:25 (japan-guide.com, December 2026).
+  "shirakawa-go": 9 * 60 + 25,
 };
 
 /** Packing up, checking out, getting to the station, checking in at the

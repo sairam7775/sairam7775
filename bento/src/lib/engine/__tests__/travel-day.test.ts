@@ -240,3 +240,28 @@ describe("planTrip with travel days", () => {
     expect(same.days[0].budgetMin).toBe(FULL);
   });
 });
+
+describe("a city whose first bus or train in is later than the usual start", () => {
+  const route = [{ cityId: "kanazawa", nights: 2 }, { cityId: "shirakawa-go", nights: 0 }];
+
+  const on = (city: string) => travelDayMoves("2027-05-10", "2027-05-12", route, trainMinutes)("2027-05-11", city);
+
+  it("starts no day there before it gets in, kept start or not", () => {
+    const move = on("shirakawa-go")!;
+    expect(move.notBeforeMin).toBe(565);
+    expect(travelDayStart(null, 420, move)).toBe(565);
+    expect(travelDayStart(480, 420, move)).toBe(565);
+    // Someone who starts later isn't moved.
+    expect(travelDayStart(null, 540, move)).toBe(540 + 85);
+    expect(on("kanazawa")).toBeUndefined();
+  });
+
+  it("plans the first stop after it, unless the traveller names a start", () => {
+    const places = placesByCity["shirakawa-go"];
+    const day = (extra: object = {}) => planDay({ date: "2027-05-11", cityId: "shirakawa-go", places, travel, move: on("shirakawa-go"),
+      traveller: { pace: "packed", interestTags: [], energy: 0.5, crowdTolerance: 0.2, discovery: 0.5, excludes: [], mobility: [], budgetBand: null }, ...extra });
+    expect(day().items[0].startMin).toBeGreaterThanOrEqual(565);
+    const named = day({ dayStartMin: 510, startNamed: true });
+    expect(named.warnings.join(" ")).toContain("09:25");
+  });
+});
