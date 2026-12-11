@@ -92,7 +92,9 @@ export const CITY_HUBS: Record<string, string> = {
   miyajima: "miyajima-pier",
   yokohama: "yokohama",
   kamakura: "kamakura",
-  hakone: "hakone-yumoto",
+  // Among the sights: Hakone-Yumoto is the foot of the mountain, and most
+  // of them are another 40 minutes or more up from it.
+  hakone: "gora",
   nikko: "tobu-nikko",
 };
 

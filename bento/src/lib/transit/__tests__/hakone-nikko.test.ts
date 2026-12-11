@@ -72,10 +72,10 @@ describe("Hakone and Nikko stations", () => {
     expect(byId.get("utsunomiya")?.cityId).toBeNull();
   });
 
-  it("lands Hakone trips at Hakone-Yumoto and Nikko trips at Tobu-Nikko", () => {
-    expect(CITY_HUBS.hakone).toBe("hakone-yumoto");
+  it("lands Hakone trips at Gora, among the sights, and Nikko trips at Tobu-Nikko", () => {
+    expect(CITY_HUBS.hakone).toBe("gora");
     expect(CITY_HUBS.nikko).toBe("tobu-nikko");
-    expect(hubFor("hakone", g)).toBe("hakone-yumoto");
+    expect(hubFor("hakone", g)).toBe("gora");
     expect(hubFor("nikko", g)).toBe("tobu-nikko");
   });
 });

@@ -3,7 +3,7 @@ import { buildGraph } from "@/lib/transit/graph";
 import { stations, edges } from "@/lib/transit/seed";
 import { placeSeeds } from "@/lib/places/seed";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
-import { allocateDates, assessRoute, hubFor, type CityFacts } from "@/lib/engine/route";
+import { allocateDates, assessRoute, hubFor, routeBetweenCities, type CityFacts } from "@/lib/engine/route";
 import { travelDayParts, travelDays } from "../travel-days";
 import { planTrip } from "@/lib/engine/trip";
 import { eveningFrom } from "@/lib/engine/schedule";
@@ -106,7 +106,7 @@ describe("ready-made trips", () => {
     const ids = readyMadeTrips.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
     const byLength = (n: number) => readyMadeTrips.filter((t) => t.days === n).length;
-    expect([1, 2, 3, 5, 7, 10, 14].map(byLength)).toEqual([8, 2, 2, 2, 2, 1, 1]);
+    expect([1, 2, 3, 5, 7, 10, 14].map(byLength)).toEqual([10, 2, 2, 2, 3, 1, 1]);
   });
 
   it("ends the trips through Hiroshima back in Osaka, for a flight home from Kansai Airport", () => {
@@ -320,6 +320,18 @@ describe("ready-made trips", () => {
       }, 30_000);
     });
   }
+});
+
+it("goes from Hakone to Kyoto by the Shinkansen from Odawara, never back through Tokyo", () => {
+  const r = routeBetweenCities("hakone", "kyoto-city", graph)!;
+  expect(r.legs.map((l) => l.line)).toEqual(["Hakone Tozan Train", "Hakone Tozan Line · Local", "Tokaido Shinkansen · Hikari"]);
+  expect(r.fareJpy).toBe(460 + 360 + 11_770);
+});
+
+it("gets to Hakone's sights by the mountain train before a travel day there starts", () => {
+  // Read-through, Dec 2026: Owakudani at 10:53, the minute the train from
+  // Tokyo reached Hakone-Yumoto, an hour's ride below it.
+  expect(trainMinutes("tokyo-city", "hakone")).toBeGreaterThanOrEqual(53 + 40);
 });
 
 describe("readyMadeToPlan", () => {

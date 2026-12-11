@@ -17,9 +17,8 @@ import { DAY_BUDGET_MINUTES, type TravelPace } from "@/lib/types";
 export const MOVE_ALLOWANCE_MIN = 60;
 
 /** The train time assumed when Bento has no train between the two hubs:
- *  longer than the longest single move a ready-made trip makes (Tokyo to
- *  Kyoto, 134 minutes hub to hub in Bento's train data), so a guess errs
- *  towards a shorter day, never a crammed one. The day says it is a guess. */
+ *  longer than Tokyo to Kyoto (134 minutes hub to hub in Bento's train
+ *  data), so a guess errs towards a shorter day, never a crammed one. The day says it is a guess. */
 export const UNKNOWN_TRAIN_MIN = 150;
 
 /** The move to a city from the stay before, with its train when known. */

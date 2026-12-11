@@ -25,14 +25,14 @@ export const hakone: PlaceSeed[] = [
     tip: "The volcanic valley is reached by the Hakone Ropeway, which runs until 16:15 in December and January and longer the rest of the year, and stops in bad weather and for maintenance, so check before going up. Looking around is free. A guided walk on the nature trail runs four times a day (from 10:00, 11:30, 13:00 and 14:30), with an ¥800 safety contribution: it must be booked ahead on hakone.or.jp, is guided in Japanese only and is paid cashless only.",
     cost: 0, closedWeekdays: [], pairs: ["hkn-lake-ashi-cruise"], sources: ["hakonenavi.jp/hakone-ropeway/", "hakonenavi.jp/spot/24859", "hakone.or.jp/od-booking/"] }),
 
-  // No timetable could be read for the ships' first and last sailings, so
-  // the hours are left open: the verifier must add them.
+  // The operator's timetable, 1 December to 19 March (the shorter one): the
+  // first ship leaves Togendai at 10:00, the last at 16:15, in at 16:40.
   draft({ id: "hkn-lake-ashi-cruise", city: c, name: "Lake Ashi sightseeing cruise", nameJa: "箱根海賊船 (芦ノ湖)", category: "nature", lat: 35.2117, lon: 139.0039,
     station: "togendai", walk: 1, tags: ["nature"], energy: 0.1, crowd: 0.7, discovery: 0.1, signature: 0.8, physical: 0.1,
-    taste: 25, typical: 40, full: 60,
+    taste: 25, typical: 40, full: 60, opens: "10:00", closes: "16:40", hoursVary: true,
     crowdNote: "The ships meeting the ropeway at Togendai fill up from late morning on weekends and holidays; the decks are freer earlier.",
-    tip: "The ships sail a loop from Togendai to Hakone-machi and Moto-Hakone, 25 to 40 minutes from Togendai. One way from Togendai to either port is ¥1,700, Hakone-machi to Moto-Hakone ¥600; the special cabin costs ¥800 more from Togendai. Sailings stop in bad weather. Check the timetable for the first and last ships.",
-    cost: 1700, closedWeekdays: [], pairs: ["hkn-owakudani", "hkn-hakone-shrine"], sources: ["hakonenavi.jp/hakone-kankosen/"] }),
+    tip: "The ships sail a loop from Togendai to Hakone-machi and Moto-Hakone, 25 to 40 minutes from Togendai. One way from Togendai to either port is ¥1,700, Hakone-machi to Moto-Hakone ¥600; the special cabin costs ¥800 more from Togendai. Sailings stop in bad weather. From December to 19 March ships leave Togendai from 10:00 to 16:15, and for longer the rest of the year.",
+    cost: 1700, closedWeekdays: [], pairs: ["hkn-owakudani", "hkn-hakone-shrine"], sources: ["hakonenavi.jp/hakone-kankosen/", "hakonenavi.jp/transportation/ticket_info/search/timetable/detail/?timetableNo=S8001-001-001"] }),
 
   draft({ id: "hkn-hakone-shrine", city: c, name: "Hakone Shrine", nameJa: "箱根神社", category: "shrine", lat: 35.2039, lon: 139.0256,
     station: "moto-hakone-ko", walk: 10, tags: ["shrines", "history", "nature"], energy: 0.3, crowd: 0.8, discovery: 0.1, signature: 0.8, physical: 0.3,

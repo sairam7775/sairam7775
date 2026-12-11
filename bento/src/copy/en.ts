@@ -1193,6 +1193,16 @@ export const en = {
         summary: "Chinatown, and the harbour and streets around it.",
         reasons: { yokohama: "A port city with a different feel from Tokyo, close enough for a day." },
       },
+      "hakone-day": {
+        title: "Hakone in a day",
+        summary: "The steaming valley at Owakudani, then a ship on Lake Ashi below it.",
+        reasons: { hakone: "Mountains, hot springs and a lake, close enough to Tokyo for a day." },
+      },
+      "nikko-day": {
+        title: "Nikko in a day",
+        summary: "The carved shrine of Toshogu, then up the mountain road to Kegon Falls.",
+        reasons: { nikko: "Japan's most decorated shrine, in the forest north of Tokyo." },
+      },
       "miyajima-day": {
         title: "Miyajima from Hiroshima",
         summary: "Itsukushima Shrine and its floating torii, and more of the island around them.",
@@ -1249,6 +1259,15 @@ export const en = {
           "tokyo-city": "Old and new Tokyo, and a day for the market and the bay.",
           "kyoto-city": "The base for the second half: temples, gardens and the old streets.",
           "osaka-city": "A day trip from Kyoto for the castle and the city around it.",
+        },
+      },
+      "tokyo-hakone-kyoto-7": {
+        title: "Tokyo, Hakone and Kyoto",
+        summary: "Tokyo, a night among the hot springs in Hakone, then the Shinkansen on to Kyoto.",
+        reasons: {
+          "tokyo-city": "Old and new Tokyo, and a day for the market and the bay.",
+          hakone: "A night in the mountains on the way, with the volcanic valley at Owakudani.",
+          "kyoto-city": "Gion, the gates of Fushimi Inari and Arashiyama.",
         },
       },
       "kansai-hiroshima-7": {

@@ -30,7 +30,7 @@ import type { Edge, Station } from "../types";
 
 export const stations: Station[] = [
   // ---- Outside Bento's cities: where the Shinkansen meets the Tozan line.
-  { id: "odawara", name: "Odawara", nameJa: "小田原", cityId: null, lat: 35.2564, lon: 139.1550, lines: ["Tokaido Shinkansen · Kodama","Hakone Tozan Line · Local"] },
+  { id: "odawara", name: "Odawara", nameJa: "小田原", cityId: null, lat: 35.2564, lon: 139.1550, lines: ["Tokaido Shinkansen · Kodama","Tokaido Shinkansen · Hikari","Hakone Tozan Line · Local"] },
   // ---- Hakone
   { id: "hakone-yumoto", name: "Hakone-Yumoto", nameJa: "箱根湯本", cityId: "hakone", lat: 35.2335, lon: 139.1039, lines: ["Odakyu Romancecar","Hakone Tozan Line · Local","Hakone Tozan Train","Hakone Tozan Bus · H/K"] },
   { id: "chokoku-no-mori", name: "Chokoku-no-Mori", nameJa: "彫刻の森", cityId: "hakone", lat: 35.2465, lon: 139.0508, lines: ["Hakone Tozan Train"] },
@@ -56,6 +56,7 @@ function outAndBack(out: Edge, back?: string): Edge[] {
 
 const ROMANCECAR = "Odakyu Romancecar";
 const KODAMA = "Tokaido Shinkansen · Kodama";
+const HIKARI = "Tokaido Shinkansen · Hikari";
 const KODAMA_NOTE = "Only Kodama and some Hikari stop at Odawara; Nozomi don't.";
 const TOZAN_LOWER = "Hakone Tozan Line · Local";
 const TOZAN = "Hakone Tozan Train";
@@ -89,6 +90,16 @@ export const edges: Edge[] = [
   // ¥3,280 before JR East's March 2026 fare change) could not be confirmed.
   ...bothWays(e({ from: "tokyo", to: "odawara", line: KODAMA, operator: "jr-central", km: 83.9, minutes: 33, stops: 3, note: KODAMA_NOTE })),
   ...bothWays(e({ from: "shinagawa", to: "odawara", line: KODAMA, operator: "jr-central", km: 77.1, minutes: 26, stops: 2, note: KODAMA_NOTE })),
+
+  // ---- Tokaido Shinkansen Hikari, Odawara – Kyoto, so a trip from Hakone
+  // goes on west instead of back through Tokyo. Minutes: 125, the longer of
+  // the Hikari's 121 (08:11) and 125 (12:07, 14:07) in Ekitan's timetable;
+  // the early 06:17 takes 103. Stops vary by train: Nagoya and Maibara are
+  // typical, and Nagoya – Kyoto's others are counted to be safe. Exact
+  // unreserved fare ¥11,770 = ¥7,150 + ¥4,620, and 429.7 km (Ekitan,
+  // NAVITIME and raillab.jp agree). Read December 2026.
+  ...bothWays(e({ from: "odawara", to: "kyoto", line: HIKARI, operator: "jr-central", km: 429.7, minutes: 125, stops: 5, fareJpy: 11770,
+    note: "Unreserved. Only some Hikari stop at Odawara, about two hours apart, so choose your train first. Nozomi don't stop." })),
 
   // ---- Hakone Tozan Line, Odawara – Hakone-Yumoto, all stations (Odakyu
   // trains run it). 15 minutes (Ekitan route search; Visit Kanagawa

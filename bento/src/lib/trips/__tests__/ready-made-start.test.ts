@@ -7,7 +7,7 @@ import type { TripMeta } from "@/lib/bento-man/store";
 import { tokyoToday } from "@/lib/japan-date";
 import type { CoverageTier } from "@/lib/types";
 import { copy } from "@/copy";
-import { readyMadeTrips, type ReadyMadeTrip } from "../ready-made";
+import { READY_MADE_CITIES, readyMadeTrips, type ReadyMadeTrip } from "../ready-made";
 import { availableReadyMade, parseReadyMadeStart, startReadyMade, TRIP_CAP, type ReadyMadeStartDeps } from "../ready-made/start";
 
 /** 19 Nov 2026, 09:30 in Tokyo. */
@@ -141,9 +141,12 @@ describe("availableReadyMade", () => {
     expect(availableReadyMade(tiers).map((t) => t.id)).not.toContain("kyoto-nara-3");
   });
 
-  it("offers every trip once all nine cities are planned", () => {
-    const all = new Map(Object.keys(LIVE).map((id) => [id, "outline" as CoverageTier]));
+  it("offers every trip once every city is planned, and hides the Hakone and Nikko ones until they are", () => {
+    const all = new Map(READY_MADE_CITIES.map((id) => [id, "outline" as CoverageTier]));
     expect(availableReadyMade(all)).toHaveLength(readyMadeTrips.length);
+    all.set("hakone", "stub").set("nikko", "stub");
+    const hidden = readyMadeTrips.filter((t) => !availableReadyMade(all).includes(t)).map((t) => t.id);
+    expect(hidden).toEqual(["hakone-day", "nikko-day", "tokyo-hakone-kyoto-7"]);
   });
 });
 
