@@ -10,7 +10,7 @@ const ids = (r: ReturnType<typeof readyMadeForNights>) => r.trips.map((t) => t.i
 describe("readyMadeForNights", () => {
   it("matches N nights to the trips of N + 1 days", () => {
     const r = readyMadeForNights(6, allPlanned);
-    expect(ids(r)).toEqual(["classic-7", "tokyo-hakone-kyoto-7", "tokyo-kanazawa-kyoto-7", "kansai-hiroshima-7"]);
+    expect(ids(r)).toEqual(["classic-7", "tokyo-hakone-kyoto-7", "tokyo-kanazawa-kyoto-7", "osaka-koyasan-kyoto-7", "kansai-hiroshima-7"]);
     expect(r.exact).toBe(true);
     expect(ids(readyMadeForNights(4, allPlanned))).toEqual(["tokyo-kamakura-yokohama-5", "osaka-kyoto-nara-5"]);
     expect(ids(readyMadeForNights(13, allPlanned))).toEqual(["all-nine-14"]);
@@ -26,7 +26,7 @@ describe("readyMadeForNights", () => {
   it("falls back to trips of N days, one night shorter, when no trip has N + 1", () => {
     // "A week" may come in as seven nights.
     const r = readyMadeForNights(7, allPlanned, { allowShorter: true });
-    expect(ids(r)).toEqual(["classic-7", "tokyo-hakone-kyoto-7", "tokyo-kanazawa-kyoto-7", "kansai-hiroshima-7"]);
+    expect(ids(r)).toEqual(["classic-7", "tokyo-hakone-kyoto-7", "tokyo-kanazawa-kyoto-7", "osaka-koyasan-kyoto-7", "kansai-hiroshima-7"]);
     expect(r.exact).toBe(false);
     expect(ids(readyMadeForNights(14, allPlanned, { allowShorter: true }))).toEqual(["all-nine-14"]);
   });
@@ -44,9 +44,9 @@ describe("readyMadeForNights", () => {
   });
 
   it("never offers a trip through a city that isn't planned, day trips included", () => {
-    expect(ids(readyMadeForNights(6, withStub("tokyo-city")))).toEqual(["kansai-hiroshima-7"]);
+    expect(ids(readyMadeForNights(6, withStub("tokyo-city")))).toEqual(["osaka-koyasan-kyoto-7", "kansai-hiroshima-7"]);
     // Himeji is only a day trip on the Kansai week.
-    expect(ids(readyMadeForNights(6, withStub("tokyo-city", "himeji")))).toEqual([]);
+    expect(ids(readyMadeForNights(6, withStub("tokyo-city", "himeji")))).toEqual(["osaka-koyasan-kyoto-7"]);
     expect(ids(readyMadeForNights(13, withStub("kamakura")))).toEqual([]);
     // A city the store doesn't list counts as not planned.
     const missing = new Map(allPlanned);
@@ -61,7 +61,7 @@ describe("readyMadeForNights", () => {
   });
 
   it("falls back only among the trips that may be offered", () => {
-    expect(ids(readyMadeForNights(7, withStub("tokyo-city"), { allowShorter: true }))).toEqual(["kansai-hiroshima-7"]);
+    expect(ids(readyMadeForNights(7, withStub("tokyo-city"), { allowShorter: true }))).toEqual(["osaka-koyasan-kyoto-7", "kansai-hiroshima-7"]);
     // Three nights: no 4-day trip, so the 3-day ones, one night shorter.
     const r = readyMadeForNights(3, withStub("tokyo-city"), { allowShorter: true });
     expect(ids(r)).toEqual(["kanazawa-shirakawago-3", "kyoto-nara-3"]);

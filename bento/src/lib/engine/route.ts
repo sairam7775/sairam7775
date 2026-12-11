@@ -100,6 +100,9 @@ export const CITY_HUBS: Record<string, string> = {
   kawaguchiko: "kawaguchiko-ropeway",
   kanazawa: "kanazawa",
   "shirakawa-go": "shirakawa-go",
+  // The middle of the temple town: the station is a cable car's top, a bus
+  // ride short of it.
+  koyasan: "senjuinbashi",
 };
 
 /** When the day's first bus or train gets in, for a city with so few that
