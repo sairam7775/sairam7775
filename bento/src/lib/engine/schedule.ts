@@ -173,6 +173,10 @@ export function usualDayStart(crowdTolerance: number): number {
   return crowdTolerance < 0.35 ? 7 * 60 : 9 * 60;
 }
 
+/** A city's hub as a place, to ask for the ride to or from `p`. */
+const hubPlace = (p: PlaceInput, hub: string): PlaceInput =>
+  ({ ...p, id: `hub:${hub}`, name: hub, category: "station", physicalDemand: null, nearestStation: hub, stationWalkMin: 0, lat: null, lon: null });
+
 /** Scheduler, §05 Fig. 2. Greedy insertion with local search — not
  *  optimal, and it does not need to be. It needs to be right, fast, and
  *  explainable: every item carries the terms that put it there, and every
@@ -214,7 +218,13 @@ export function planDay(input: DayInput): DayPlan {
   // When a visit must end to make the day's last ride out (`leaveByMin`),
   // and when one the planner chooses must, in a city whose evening is early.
   const lastRide = (p: PlaceInput): number => (input.move?.leaveByMin == null ? Infinity : visitEndBy(input.move.leaveByMin, p.stationWalkMin));
-  const choiceEnd = (p: PlaceInput): number => Math.min(lastRide(p), SIGHTS_END_MIN[cityId] == null ? Infinity : visitEndBy(SIGHTS_END_MIN[cityId], p.stationWalkMin));
+  const choiceEnd = (p: PlaceInput): number => {
+    const by = SIGHTS_END_MIN[cityId];
+    if (by == null) return lastRide(p);
+    // Back at the hub, the bus there included; never less than the walk.
+    const home = Math.min(visitEndBy(by, p.stationWalkMin), by - (travel(p, hubPlace(p, CITY_HUBS[cityId]))?.minutes ?? 0));
+    return Math.min(lastRide(p), home);
+  };
 
   const considered: Rejected[] = [];
   const warnings: string[] = [];
@@ -287,7 +297,7 @@ export function planDay(input: DayInput): DayPlan {
   const hub = input.move?.dayTrip ? CITY_HUBS[cityId] : undefined;
   const hubRide = (p: PlaceInput | undefined, way: "in" | "out"): number => {
     if (!hub || !p) return 0;
-    const at: PlaceInput = { ...p, id: `hub:${hub}`, name: hub, category: "station", physicalDemand: null, nearestStation: hub, stationWalkMin: 0, lat: null, lon: null };
+    const at = hubPlace(p, hub);
     return (way === "in" ? travel(at, p) : travel(p, at))?.minutes ?? 0;
   };
   /** The earliest the day's first stop can be reached: a floor, so a start

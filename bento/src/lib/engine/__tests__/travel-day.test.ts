@@ -5,7 +5,7 @@ import { placeSeeds } from "@/lib/places/seed";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { DAY_BUDGET_MINUTES } from "@/lib/types";
 import { copy } from "@/copy";
-import { assessRoute, hubFor, type CityFacts } from "../route";
+import { assessRoute, CITY_HUBS, hubFor, type CityFacts } from "../route";
 import { savedDayProblems } from "../fit";
 import { planDay } from "../schedule";
 import { planTrip } from "../trip";
@@ -310,7 +310,11 @@ describe("a city whose last bus out is early", () => {
 // Codex review, Dec 2026: Daimon Gate until 17:19 on the night of a temple stay.
 describe("Koyasan, where the temples want their guests in by 17:00", () => {
   const places = placesByCity.koyasan;
-  const walk = (id: string) => places.find((p) => p.id === id)!.stationWalkMin!;
+  // The whole way back to the middle of town, the bus from Okunoin included.
+  const back = (id: string) => {
+    const p = places.find((x) => x.id === id)!;
+    return Math.max(p.stationWalkMin!, travel(p, { ...p, id: "hub", category: "station", nearestStation: CITY_HUBS.koyasan, stationWalkMin: 0, lat: null, lon: null })!.minutes);
+  };
   const moves = travelDayMoves("2027-05-10", "2027-05-13", [{ cityId: "osaka-city", nights: 1 }, { cityId: "koyasan", nights: 2 }], trainMinutes);
 
   it("chooses no stop that gets them back later, on the day they come up or the next", () => {
@@ -318,8 +322,16 @@ describe("Koyasan, where the temples want their guests in by 17:00", () => {
       const day = planDay({ date, cityId: "koyasan", places, travel, move: moves(date, "koyasan"), dayStartMin, startNamed: dayStartMin != null,
         traveller: { pace, interestTags: [], energy: 0.5, crowdTolerance, discovery: 0.5, excludes: [], mobility: [], budgetBand: null } });
       expect(day.items.length, `${date} ${pace}`).toBeGreaterThan(0);
-      for (const i of day.items) expect(i.endMin + walk(i.placeId), `${date} ${pace} ${crowdTolerance} ${i.placeId}`).toBeLessThanOrEqual(17 * 60);
+      for (const i of day.items) expect(i.endMin + back(i.placeId), `${date} ${pace} ${crowdTolerance} ${i.placeId}`).toBeLessThanOrEqual(17 * 60);
     }
+  });
+
+  it("counts the bus back from Okunoin, not just the walk to it", () => {
+    expect(back("koy-okunoin")).toBe(25);
+    const only = (dayStartMin: number) => planDay({ date: "2027-05-12", cityId: "koyasan", places: places.filter((p) => p.id === "koy-okunoin"), travel, dayStartMin, startNamed: true,
+      traveller: { pace: "standard", interestTags: [], energy: 0.5, crowdTolerance: 0.6, discovery: 0.5, excludes: [], mobility: [], budgetBand: null } }).items;
+    expect(only(15 * 60).map((i) => i.endMin)).toEqual([16 * 60 + 30]);
+    expect(only(15 * 60 + 10)).toEqual([]);
   });
 
   it("keeps a later stop the traveller pinned: Okunoin after dark", () => {
