@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ARRIVAL_HIDDEN, type ArrivalList } from "@/lib/trips/arrival";
 import { copy } from "@/copy";
 import { dismissGap, tickArrival } from "./vault/actions";
@@ -46,11 +47,9 @@ export function ArrivalCard({ tripId, day, list }: { tripId: string; day: string
                   <div className="min-w-0 flex-1">
                     <p id={`arrival-${s.id}`} className={`text-[0.92rem] font-medium leading-snug ${s.done ? "text-ink-3 line-through" : "text-ink"}`}>{s.title}</p>
                     <p id={`arrival-${s.id}-detail`} className="mt-0.5 text-[0.84rem] leading-relaxed text-ink-2">{s.detail}</p>
-                    {s.link && (
-                      <a href={s.link.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center text-[0.84rem] font-medium text-accent-ink hover:underline">
-                        {s.link.label}
-                      </a>
-                    )}
+                    <Link href={s.href} aria-label={t.showMeFor(s.title)} className="inline-flex min-h-9 items-center text-[0.84rem] font-medium text-accent-ink hover:underline">
+                      {t.showMe}
+                    </Link>
                   </div>
                 </li>
               ))}

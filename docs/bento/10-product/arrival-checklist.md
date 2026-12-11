@@ -25,7 +25,7 @@ One line on the trip page: "Arriving in Japan", the next thing to do and how man
 | Check your medicines are allowed | Plan the way to your first hotel |
 | Sort out your phone's data | Carry your passport |
 
-Four of them link to an official page. "Hide this list" takes it away, and Bookings lists it with "Bring it back".
+Each has "Show me how", which opens its [tips page](tips-pages.md). "Hide this list" takes it away, and Bookings lists it with "Bring it back".
 
 ## Acceptance criteria
 
@@ -33,17 +33,17 @@ Four of them link to an official page. "Hide this list" takes it away, and Booki
 - It starts closed, so the day plan stays near the top, and stays open while the traveller ticks.
 - A tick is saved with the trip. Ticking again takes it back.
 - It never counts as a missing booking: "Nothing is missing", the count of blocking gaps and Bento Man's tip don't change.
-- It links only to official sites, and names no year.
+- Each step links to its own tips page, and the list names no year.
 
 ## What it doesn't do
 
 - Know the traveller's nationality, airport or medicines: it says what to check and where.
-- Cover going home, manners or eating. A [Japan tips](../60-direction/japan-tips.md) page is a future plan.
+- Cover going home, manners or eating: the wider [Japan tips](../60-direction/japan-tips.md) plan does.
 - Change Bento Man's prompt or tools, the print sheet or the shared sheet.
 
 ## Keeping it right
 
-Once a year, open the four links in `arrival.ts`, and check the words against them. Japan plans an online travel permit for visitors who don't need a visa: add it when it starts.
+Once a year, with the [tips pages](tips-pages.md), check the words are still right. Japan plans an online travel permit for visitors who don't need a visa: add it when it starts.
 
 ## Code and tests
 

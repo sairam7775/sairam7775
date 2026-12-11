@@ -67,10 +67,10 @@ describe("ArrivalCard", () => {
   it("renders nothing while hidden", () => {
     expect(card(["arrival:hidden"])).toBe("");
   });
-  it("opens every link in a new tab, with a name of its own", () => {
-    const links = [...card().matchAll(/<a [^>]*>/g)].map((m) => m[0]);
-    expect(links).toHaveLength(4);
-    for (const a of links) expect(a).toMatch(/target="_blank"[^>]*rel="noopener noreferrer"|rel="noopener noreferrer"[^>]*target="_blank"/);
+  it("links each step to its tips page, each link with a name of its own", () => {
+    const links = [...card().matchAll(/<a [^>]*href="(\/guides\/[^"]+)"[^>]*>/g)];
+    expect(links).toHaveLength(8);
+    expect(new Set(links.map((m) => m[0].match(/aria-label="([^"]+)"/)![1])).size).toBe(8);
   });
 });
 
