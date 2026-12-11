@@ -126,7 +126,7 @@ describe("facts read from the places' own pages", () => {
     expect(hours("tkm-miyagawa-market")).toEqual(["08:00", "12:00", true]);
     expect(hours("tkm-yatai-kaikan")).toEqual(["09:00", "16:30", true]);
     expect(get("tkm-kusakabe").closedWeekdays).toEqual([2]);
-    expect(["2026-12-28", "2026-12-29", "2027-01-01", "2027-01-02"].map((d) => closedYearlyOn(get("tkm-jinya"), d) != null)).toEqual([false, true, true, false]);
+    expect(["2026-12-28", "2026-12-29", "2027-01-03", "2027-01-04", "2027-01-26"].map((d) => closedYearlyOn(get("tkm-jinya"), d) != null)).toEqual([false, true, true, false, true]);
   });
 
   // Its old address was taken over by a gambling site.

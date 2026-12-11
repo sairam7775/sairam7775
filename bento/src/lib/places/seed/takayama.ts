@@ -19,11 +19,13 @@ export const takayama: PlaceSeed[] = [
     tip: "Free to walk. Three narrow lanes of dark wooden merchants' houses, now shops, cafes and sake breweries; a ball of cedar branches over the door marks a brewery. Shops keep roughly 9:00 to 17:00.",
     cost: 0, closedWeekdays: [], seasons: ["sakura"], pairs: ["tkm-jinya", "tkm-miyagawa-market"], sources: ["japan-guide.com/e/e5903.html"] }),
 
-  // Closed 29 and 31 December and 1 January (japan-guide.com, e5902); its
-  // own page says only "the year-end and New Year".
+  // Closed 29, 31 December and 1 January (kankou-gifu.jp, japan-guide.com)
+  // or 29 December to 3 January (gifu.lg.jp): the longer. And on 26
+  // January 2027 for a fire drill (its own page), kept for every year until
+  // the next notice: it is Japan's yearly fire-drill day for old buildings.
   draft({ id: "tkm-jinya", city: c, name: "Takayama Jinya", nameJa: "高山陣屋", category: "museum", lat: 36.1397, lon: 137.2576,
     station: "takayama", walk: 10, tags: ["history"], energy: 0.2, crowd: 0.5, discovery: 0.1, signature: 0.75, physical: 0.2,
-    taste: 30, typical: 45, full: 70, opens: "08:45", closes: "16:30", hoursVary: true, closedYearly: ["12-29..01-01"],
+    taste: 30, typical: 45, full: 70, opens: "08:45", closes: "16:30", hoursVary: true, closedYearly: ["12-29..01-03", "01-26"],
     crowdNote: "Busiest mid-morning, after the market next door; the last hour is calm.",
     tip: "Adults ¥500. The shogun's government house for this region, the only one of its kind left, with tatami offices, an interrogation room and a huge rice store. Last entry 30 minutes before closing; open half an hour longer from April to October. You take off your shoes.",
     cost: 500, closedWeekdays: [], pairs: ["tkm-old-town"], sources: ["jinya.gifu.jp/guide/info/", "japan-guide.com/e/e5902.html"] }),
@@ -35,10 +37,12 @@ export const takayama: PlaceSeed[] = [
     tip: "Free. Farmers and craftspeople sell fruit, pickles and snacks along the river every morning, opening an hour earlier from April to November. A smaller market sets up in front of Takayama Jinya.",
     cost: 0, closedWeekdays: [], pairs: ["tkm-old-town"], sources: ["asaichi.net", "japan-guide.com/e/e5907.html"] }),
 
-  // Its own stop; the position is the museum's.
+  // Its own stop; the position is the museum's. Open only to a festival's
+  // ticket holders on 22 and 23 May 2027 (its own page), kept for every
+  // year until the next notice.
   draft({ id: "tkm-hida-no-sato", city: c, name: "Hida Folk Village", nameJa: "飛騨の里", category: "museum", lat: 36.1315, lon: 137.2357,
     station: "hida-no-sato", walk: 2, tags: ["history", "nature"], energy: 0.4, crowd: 0.4, discovery: 0.1, signature: 0.85, physical: 0.4,
-    taste: 50, typical: 90, full: 130, opens: "08:30", closes: "17:00",
+    taste: 50, typical: 90, full: 130, opens: "08:30", closes: "17:00", closedYearly: ["05-22..05-23"],
     crowdNote: "Spread over a hillside, so it rarely feels busy.",
     tip: "Adults ¥700. More than 30 old farmhouses, moved here from mountain villages and set around a pond; you can go inside, and the hearths are lit. Paths are sloping, and snowy in winter: the museum lends boots.",
     cost: 700, closedWeekdays: [], sources: ["hidanosato.com", "kankou-gifu.jp/spot/detail_1232.html", "japan-guide.com/e/e5901.html"] }),
@@ -87,6 +91,6 @@ export const takayama: PlaceSeed[] = [
     station: "takayama", walk: 5, tags: ["shrines", "history"], energy: 0.1, crowd: 0.2, discovery: 0.5, signature: 0.4, physical: 0.1,
     taste: 10, typical: 20, full: 35,
     crowdNote: "Quiet, though it is on the way into town.",
-    tip: "The grounds are free: a three-storey pagoda beside an enormous ginkgo tree, golden in autumn. The main hall, open 9:00 to 16:00, charges ¥500.",
+    tip: "The grounds are free: a three-storey pagoda beside an enormous ginkgo tree, golden in autumn. The main hall, open 9:00 to 16:00 except on 31 December and 1 January, charges ¥500.",
     cost: 0, closedWeekdays: [], sources: ["kankou-gifu.jp/spot/detail_1234.html"] }),
 ];
