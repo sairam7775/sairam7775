@@ -25,9 +25,6 @@ export const arrivalKey = (step: ArrivalStep): string => `arrival:${step}`;
 /** What hiding the whole list is kept under. */
 export const ARRIVAL_HIDDEN = "arrival:hidden";
 
-/** The list opens by itself this many days before the trip. */
-const OPEN_DAYS = 30;
-
 /** Official pages, checked 12 December 2026. */
 const LINKS: Partial<Record<ArrivalStep, string>> = {
   visa: "https://www.japan.travel/en/plan/visa-info/",
@@ -38,7 +35,8 @@ const LINKS: Partial<Record<ArrivalStep, string>> = {
 
 export interface ArrivalList {
   hidden: boolean;
-  open: boolean;
+  /** The first step still to do; null when all are done. */
+  next: string | null;
   done: number;
   total: number;
   groups: {
@@ -74,11 +72,11 @@ export function arrivalList(trip: {
       return { id, done: trip.dismissed.has(arrivalKey(id)), title, detail: t.steps[id].detail, link: href ? { href, label: t.links[id as keyof typeof t.links] } : null };
     }),
   }));
-  const done = groups.flatMap((g) => g.steps).filter((s) => s.done).length;
+  const steps = groups.flatMap((g) => g.steps);
   return {
     hidden: trip.dismissed.has(ARRIVAL_HIDDEN),
-    open: done < ARRIVAL_STEPS.length && trip.today >= addDays(trip.start, -OPEN_DAYS),
-    done,
+    next: steps.find((s) => !s.done)?.title ?? null,
+    done: steps.filter((s) => s.done).length,
     total: ARRIVAL_STEPS.length,
     groups,
   };

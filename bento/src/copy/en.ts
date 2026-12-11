@@ -337,6 +337,7 @@ export const en = {
       label: "Arriving in Japan",
       progress: (done: number, total: number) => `${done} of ${total} done`,
       allDone: "All done",
+      next: (step: string) => `Next: ${step}`,
       hide: "Hide this list",
       groups: { before: "Before you fly", landing: "When you land" },
       steps: {

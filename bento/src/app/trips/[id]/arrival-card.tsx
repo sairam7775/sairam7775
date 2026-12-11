@@ -5,16 +5,20 @@ import { dismissGap, tickArrival } from "./vault/actions";
 const t = copy.trips.arrival;
 
 /** "Arriving in Japan" on the trip page, until the day after they land: a
- *  list to tick, closed to one line until a month before. `day` is the day
- *  on show, to return to when the list is hidden; Bookings brings it back. */
+ *  list to tick, closed to one line so the day plan stays near the top.
+ *  `day` is the day on show, to return to when the list is hidden;
+ *  Bookings brings it back. */
 export function ArrivalCard({ tripId, day, list }: { tripId: string; day: string | null; list: ArrivalList }) {
   if (list.hidden) return null;
   return (
-    <details id="arrival" open={list.open} className="tile up group mt-3 bg-surface px-5 py-4">
-      <summary className="flex min-h-9 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 [&::-webkit-details-marker]:hidden">
-        <span aria-hidden className="text-[0.8rem] text-ink-3 transition-transform group-open:rotate-90 motion-reduce:transition-none">▸</span>
-        <span className="text-[0.95rem] font-bold leading-snug">{t.label}</span>
-        <span className="mono ml-auto text-[0.72rem] text-ink-3">{list.done === list.total ? t.allDone : t.progress(list.done, list.total)}</span>
+    <details id="arrival" className="tile up group mt-3 bg-surface px-5 py-4">
+      <summary className="flex min-h-9 cursor-pointer list-none items-center gap-x-3 [&::-webkit-details-marker]:hidden">
+        <span aria-hidden className="text-[1.1rem] leading-none text-ink-3 transition-transform group-open:rotate-90 motion-reduce:transition-none">▸</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[0.95rem] font-bold leading-snug">{t.label}</span>
+          {list.next && <span className="block text-[0.84rem] leading-snug text-ink-2">{t.next(list.next)}</span>}
+        </span>
+        <span className="mono shrink-0 text-[0.72rem] text-ink-3">{list.done === list.total ? t.allDone : t.progress(list.done, list.total)}</span>
       </summary>
       <div className="mt-3 grid gap-x-8 gap-y-5 sm:grid-cols-2">
         {list.groups.map((g) => (

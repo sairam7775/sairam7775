@@ -24,9 +24,9 @@ const { ArrivalCard } = await import("./arrival-card");
 const { tickArrival } = await import("./vault/actions");
 const { arrivalList } = await import("@/lib/trips/arrival");
 
-const list = (dismissed: string[] = [], today = "2027-03-20") =>
-  arrivalList({ start: "2027-04-10", end: "2027-04-20", today, firstCity: "Kyoto", dismissed: new Set(dismissed) })!;
-const card = (dismissed: string[] = [], today?: string, day: string | null = null) => renderToStaticMarkup(createElement(ArrivalCard, { tripId: TRIP, day, list: list(dismissed, today) }));
+const list = (dismissed: string[] = []) =>
+  arrivalList({ start: "2027-04-10", end: "2027-04-20", today: "2027-03-20", firstCity: "Kyoto", dismissed: new Set(dismissed) })!;
+const card = (dismissed: string[] = [], day: string | null = null) => renderToStaticMarkup(createElement(ArrivalCard, { tripId: TRIP, day, list: list(dismissed) }));
 const form = (fields: Record<string, string>) => {
   const f = new FormData();
   for (const [k, v] of Object.entries({ tripId: TRIP, step: "ic", done: "1", ...fields })) f.set(k, v);
@@ -47,12 +47,19 @@ describe("ArrivalCard", () => {
     const summary = card(["arrival:ic"]).match(/<summary[\s\S]*?<\/summary>/)![0];
     expect(summary).toContain("1 of 8 done");
   });
-  it("is open near the trip and closed long before it", () => {
-    expect(card([], "2027-03-20")).toMatch(/<details[^>]* open=""/);
-    expect(card([], "2026-06-01")).not.toMatch(/<details[^>]* open=""/);
+  it("starts closed, so the day plan stays near the top, and says what is next", () => {
+    const html = card(["arrival:visa"]);
+    expect(html).not.toMatch(/<details[^>]* open/);
+    expect(html.match(/<summary[\s\S]*?<\/summary>/)![0]).toContain("Next: Fill in your arrival forms online");
+  });
+  it("says all done, and nothing next, once everything is ticked", () => {
+    const html = card(["visa", "forms", "medicine", "data", "ic", "cash", "hotel", "passport"].map((s) => `arrival:${s}`));
+    const summary = html.match(/<summary[\s\S]*?<\/summary>/)![0];
+    expect(summary).toContain("All done");
+    expect(summary).not.toContain("Next:");
   });
   it("can be hidden, back to the same day", () => {
-    const html = card([], undefined, "2027-04-12");
+    const html = card([], "2027-04-12");
     expect(html).toContain('name="gapKey" value="arrival:hidden"');
     expect(html).toContain('name="from" value="trip"');
     expect(html).toContain('name="day" value="2027-04-12"');

@@ -33,5 +33,5 @@ None of it is fact-checked yet. Each rule and price needs an official source bef
 
 ## Related
 
-- [Open questions](../00-start/open-questions.md) Q9 (arrival checklist, peak-week check, Kyoto transit) covers three of these tips.
+- [Open questions](../00-start/open-questions.md) Q9 (arrival checklist, peak-week check, Kyoto transit) covers three of these tips; the [arrival checklist](../10-product/arrival-checklist.md) now has visas, forms, medicines, data, train cards, cash and passports.
 - [Japan rules](../30-software/japan-rules.md): rules belong in the planner or the gap checks first, so a tip never replaces one.

@@ -19,11 +19,10 @@ describe("when it shows", () => {
   it("not after a one-day trip is over", () => {
     expect(list({ end: "2027-04-10", today: "2027-04-11" })).toBeNull();
   });
-  it("opens by itself in the last 30 days, and only while something is left", () => {
-    expect(list({ today: "2027-03-10" })!.open).toBe(false); // 31 days before
-    expect(list({ today: "2027-03-11" })!.open).toBe(true);
-    expect(list({ today: "2027-04-11" })!.open).toBe(true);
-    expect(list({ dismissed: new Set(ARRIVAL_STEPS.map(arrivalKey)) })!.open).toBe(false);
+  it("leads with the first step still to do", () => {
+    expect(list()!.next).toBe("Check whether you need a visa");
+    expect(list({ dismissed: new Set(["arrival:visa", "arrival:medicine"]) })!.next).toBe("Fill in your arrival forms online");
+    expect(list({ dismissed: new Set(ARRIVAL_STEPS.map(arrivalKey)) })!.next).toBeNull();
   });
 });
 
