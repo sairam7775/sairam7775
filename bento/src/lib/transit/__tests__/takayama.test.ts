@@ -47,8 +47,9 @@ describe("takayama.ts", () => {
     }
   });
 
-  it("the bus to the folk village costs ¥100", () => {
-    expect([route(g, "takayama", "hida-no-sato")!.minutes, route(g, "takayama", "hida-no-sato")!.fareJpy]).toEqual([10, 100]);
+  it("the bus to the folk village costs ¥210, and is longer on the way back", () => {
+    const [there, back] = [route(g, "takayama", "hida-no-sato")!, route(g, "hida-no-sato", "takayama")!];
+    expect([there.minutes, there.fareJpy, back.minutes, back.fareJpy]).toEqual([10, 210, 16, 210]);
   });
 
   it("changes no journey between the other cities", () => {

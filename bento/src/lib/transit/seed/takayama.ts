@@ -11,7 +11,8 @@
  *    October 2026. From Kyoto (¥10,450), the Shinkansen minutes and km:
  *    Ekitan. The Hida's "about 2 hours 30": Ekitan.
  *  - Buses: the timetable at japan-guide.com/bus/shirakawago.html ("as of
- *    December 1, 2026"); the folk village bus, japan-guide.com/e/e5908.html.
+ *    December 1, 2026"); the folk village bus, nouhibus.co.jp's
+ *    takayama_city_line page and its fare notice of March 2025.
  *  - Positions: OpenStreetMap (© OpenStreetMap contributors, ODbL). The
  *    buses' km are straight lines; every bus fare is exact.
  *
@@ -65,10 +66,13 @@ export const edges: Edge[] = [
   // booking and some first come. Kanazawa direct in 130 to 140; its own
   // line, as one ticket (¥4,400) costs less than the two halves.
   ...bothWays(e({ from: "takayama", to: "shirakawa-go", line: VILLAGE, mode: "bus", operator: "nohi-bus", km: 33.7, minutes: 50, fareJpy: 2900,
-    note: "About half the buses need a seat booking, from a month ahead; the rest are first come, first served. Plan on the 17:30 as the last one back." })),
+    note: "About half the buses need a seat booking, from a month ahead; the rest are first come, first served. The last one from Shirakawa-go to Takayama leaves at 17:30." })),
   ...bothWays(e({ from: "takayama", to: "kanazawa", line: DIRECT, mode: "bus", operator: "nohi-bus", km: 72.7, minutes: 140, fareJpy: 4400,
     note: "Every seat is reserved: book ahead, from a month before. Most stop at Shirakawa-go on the way." })),
 
-  // ---- The Sarubobo Bus, every half hour, ¥100.
-  ...bothWays(e({ from: "takayama", to: "hida-no-sato", line: SARUBOBO, mode: "bus", operator: "nohi-city-bus", km: 1.8, minutes: 10, stops: 4, fareJpy: 100 })),
+  // ---- The Sarubobo Bus, about every half hour, ¥210. It runs in a loop,
+  // so the ride back is longer: 15 or 16 minutes, up to 35 by way of the
+  // festival hall.
+  e({ from: "takayama", to: "hida-no-sato", line: SARUBOBO, mode: "bus", operator: "nohi-city-bus", km: 1.8, minutes: 10, stops: 4, fareJpy: 210 }),
+  e({ from: "hida-no-sato", to: "takayama", line: SARUBOBO, mode: "bus", operator: "nohi-city-bus", km: 1.8, minutes: 16, stops: 5, fareJpy: 210 }),
 ];

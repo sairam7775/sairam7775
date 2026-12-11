@@ -3,17 +3,22 @@ import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as kobe from "../seed/kobe";
 import { hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { travelFromGraph } from "@/lib/engine/travel";
+import { owner } from "@/lib/engine/__fixtures__/kyoto";
+import { hardFilter } from "@/lib/engine/filter";
+import { allPlaces } from "@/lib/places/seed";
+import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 
 const g = buildGraph(stations, edges);
 const before = networks.filter((n) => n.file !== "kobe.ts");
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 
 describe("kobe.ts", () => {
-  it("is registered, shares no station id, and is all in Kobe", () => {
+  it("is registered, shares no station id, and is all in Kobe but two places to change", () => {
     expect(networks.map((n) => n.file)).toContain("kobe.ts");
     const others = new Set(before.flatMap((n) => n.stations.map((s) => s.id)));
     expect(kobe.stations.filter((s) => others.has(s.id))).toEqual([]);
-    expect(kobe.stations.filter((s) => s.cityId !== "kobe")).toEqual([]);
+    expect(kobe.stations.filter((s) => s.cityId !== "kobe").map((s) => s.id)).toEqual(["tanigami", "arimaguchi"]);
     expect(hubFor("kobe", g)).toBe("sannomiya");
   });
 
@@ -31,10 +36,10 @@ describe("kobe.ts", () => {
     }
   });
 
-  it("Tokyo → Kobe: the Shinkansen to Shin-Kobe, then the subway, whose fare is left out and said to be", () => {
+  it("Tokyo → Kobe: the Shinkansen to Shin-Kobe, then the subway", () => {
     const r = routeBetweenCities("tokyo-city", "kobe", g)!;
     expect(r.legs.map((l) => l.to.id)).toEqual(["shin-kobe", "sannomiya"]);
-    expect([r.fareJpy, r.unpricedRides]).toEqual([14420, 1]);
+    expect([r.fareJpy, r.unpricedRides]).toEqual([14630, 0]);
   });
 
   it("reaches every station from Osaka and back", () => {
@@ -42,7 +47,22 @@ describe("kobe.ts", () => {
       expect(route(g, "osaka", s.id), s.id).not.toBeNull();
       expect(route(g, s.id, "osaka"), s.id).not.toBeNull();
     }
-    expect([route(g, "sannomiya", "arima-onsen")!.minutes, route(g, "sannomiya", "arima-onsen")!.fareJpy]).toEqual([40, 720]);
+  });
+
+  it("Arima Onsen: ¥720 and two changes, from Sannomiya or Shin-Kobe, both ways", () => {
+    for (const [a, b, minutes] of [["sannomiya", "arima-onsen", 40], ["arima-onsen", "sannomiya", 40], ["shin-kobe", "arima-onsen", 39], ["arima-onsen", "shin-kobe", 39]] as const) {
+      const r = route(g, a, b)!;
+      expect([r.minutes, r.fareJpy, r.transfers], `${a} → ${b}`).toEqual([minutes, 720, 2]);
+    }
+  });
+
+  it("the waterfall is a hike: left out for anyone who won't, and no short stroll from the ropeway", () => {
+    const place = (id: string) => seedToPlaceInput(allPlaces.find((p) => p.id === id)!, { tier: "outline", status: "verified" });
+    const [falls, gardens] = [place("kob-nunobiki-falls"), place("kob-herb-gardens")];
+    expect(hardFilter(falls, { ...owner, excludes: ["hiking"] }, { date: "2027-05-10", weekday: 1, bookedPlaceIds: new Set(), usedPlaceIds: new Set() })).toMatchObject({ term: "excluded" });
+    const travel = travelFromGraph(g);
+    expect(travel(gardens, falls)!.minutes).toBeGreaterThanOrEqual(18);
+    expect(travel(falls, gardens)!.minutes).toBeGreaterThanOrEqual(18);
   });
 
   it("changes no journey between the other cities", () => {

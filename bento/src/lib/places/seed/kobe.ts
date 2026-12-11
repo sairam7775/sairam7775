@@ -9,32 +9,33 @@ const c = "kobe";
  *  approximate from the map by eye. Seed values throughout. Walks marked
  *  ESTIMATED are from the map. */
 export const kobe: PlaceSeed[] = [
-  // Position: the Uroko House, at the top of the quarter. Hours: most
-  // houses', October to March. Walk ESTIMATED.
+  // Position: the Uroko House, at the top of the quarter. Hours: its
+  // group's (uroko-no-ie); some houses open at 9:30. Walk ESTIMATED.
   draft({ id: "kob-kitano", city: c, name: "Kitano Foreign Houses", nameJa: "北野異人館街", category: "district", lat: 34.7029, lon: 135.1907,
     station: "sannomiya", walk: 16, tags: ["history", "art"], energy: 0.4, crowd: 0.5, discovery: 0.2, signature: 0.75, physical: 0.5,
-    taste: 40, typical: 80, full: 140, opens: "09:30", closes: "17:00", hoursVary: true,
+    taste: 40, typical: 80, full: 140, opens: "10:00", closes: "17:00", hoursVary: true,
     crowdNote: "Busiest on weekend afternoons; weekday mornings are easy.",
-    tip: "Free to walk. Hillside mansions built by the foreign merchants who came when the port opened in 1868. About a dozen open as museums, most charging ¥500 to ¥1,100 each, so pick one or two. Steep lanes and stairs.",
+    tip: "Free to walk. Hillside mansions built by the foreign merchants who came when the port opened in 1868. About a dozen open as museums, most charging ¥500 to ¥1,100 each, so pick one or two; some, the Uroko House among them, open at 10:00. Steep lanes and stairs.",
     cost: 0, closedWeekdays: [], pairs: ["kob-ikuta"], sources: ["kobeijinkan.com", "japan-guide.com/e/e3550.html"] }),
 
+  // Position: the ropeway's lower station, where a visit starts and ends.
   // Last ropeway up 16:45 (japan-guide.com, e3563): no visit is shorter
   // than 45 minutes. Closed for checks 31 August to 3 September 2026
   // (walkerplus.com) and in winter 2027: 22 January to 19 February by its
   // own page as Antigravity read it, 23 January to 12 February by
   // walkerplus.com; the longer, kept for every year until the next dates.
-  draft({ id: "kob-herb-gardens", city: c, name: "Nunobiki Herb Gardens and Ropeway", nameJa: "神戸布引ハーブ園", category: "garden", lat: 34.7151, lon: 135.1923,
+  draft({ id: "kob-herb-gardens", city: c, name: "Nunobiki Herb Gardens and Ropeway", nameJa: "神戸布引ハーブ園", category: "garden", lat: 34.7045, lon: 135.1938,
     station: "shin-kobe", walk: 6, tags: ["nature"], energy: 0.3, crowd: 0.5, discovery: 0.2, signature: 0.75, physical: 0.3,
     taste: 60, typical: 100, full: 150, opens: "10:00", closes: "17:00", hoursVary: true, closedYearly: ["01-22..02-19", "08-31..09-03"],
     crowdNote: "Busy on sunny weekends and during the Christmas market; weekday mornings are calm.",
     tip: "Adults ¥2,500 with the ropeway both ways, and more in the Christmas season. Ride up over a waterfall for a view across the city to the sea, then stroll down through the gardens to the middle station. The last ropeway up is 15 minutes before the gardens close. Stops in strong wind.",
     cost: 2500, closedWeekdays: [], pairs: ["kob-nunobiki-falls"], sources: ["kobeherb.com", "city.kobe.lg.jp/a53249/892173829405.html", "japan-guide.com/e/e3563.html"] }),
 
-  draft({ id: "kob-nunobiki-falls", city: c, name: "Nunobiki Falls", nameJa: "布引の滝", category: "nature", lat: 34.7092, lon: 135.1939,
+  draft({ id: "kob-nunobiki-falls", city: c, name: "Nunobiki Falls", nameJa: "布引の滝", category: "hike", lat: 34.7092, lon: 135.1939,
     station: "shin-kobe", walk: 18, tags: ["nature"], energy: 0.6, crowd: 0.2, discovery: 0.5, signature: 0.5, physical: 0.6,
     taste: 15, typical: 30, full: 45, skipIf: ["limited_mobility"],
     crowdNote: "Mostly local walkers.",
-    tip: "Free. A 43-metre waterfall in the woods, a 15 to 20 minute climb from behind the bullet train station. The path is steep, with steps.",
+    tip: "Free. A 43-metre waterfall in the woods, after a 15 to 20 minute climb from behind the bullet train station. The path is steep, with steps.",
     cost: 0, closedWeekdays: [], seasons: ["koyo"], pairs: ["kob-herb-gardens"], sources: ["japan-guide.com/e/e3563.html"] }),
 
   // Walk ESTIMATED. Hours: walkerplus.com; its own page gives none.
