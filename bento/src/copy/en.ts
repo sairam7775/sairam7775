@@ -2201,7 +2201,7 @@ export const en = {
             "Visit Japan Web never charges. If a site asks you to pay, it isn't the official one.",
             "Open your code before you land, or on the airport's free Wi-Fi.",
             "Couldn't do it online? That's fine: fill in the paper forms when you arrive.",
-            "Don't pack meat or fresh fruit: most can't be brought into Japan.",
+            "Don't pack meat or fresh fruit, even cooked or vacuum-packed meat: most can't be brought into Japan.",
           ],
         },
         medicine: {
@@ -2291,7 +2291,7 @@ export const en = {
           tips: [
             "One card works in most big cities, whichever one you bought it in. For a trip between cities, buy a ticket.",
             "Everyone needs their own: two people can't go through the gate on one card.",
-            "It doesn't pay for the Shinkansen (bullet train) or reserved trains by itself, some airport trains among them: buy those tickets separately.",
+            "It doesn't pay for the Shinkansen (bullet train) or JR limited-express trains, some airport trains among them: buy their tickets even if you don't reserve a seat.",
             "A Welcome Suica stops working after 28 days, and you can't get back what's left on it.",
           ],
         },
