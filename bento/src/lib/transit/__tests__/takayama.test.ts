@@ -32,6 +32,16 @@ describe("takayama.ts", () => {
     }
   });
 
+  // Codex's review: from Hiroshima the rides either side of Shin-Osaka were
+  // priced apart, at ¥21,530.
+  it.each([["hiroshima", 17500], ["himeji", 13080]])("%s ↔ Takayama: the through fare, changing only at Nagoya", (from, fare) => {
+    for (const [a, b] of [[from, "takayama"], ["takayama", from]]) {
+      const r = route(g, a, b)!;
+      expect(r.legs.map((l) => l.line).sort()).toEqual(["Hida", "Tokaido–Sanyo Shinkansen · Nozomi"]);
+      expect([r.fareJpy, r.fareKind]).toEqual([fare, "exact"]);
+    }
+  });
+
   it("Takayama ↔ Kanazawa: the direct bus, one ticket", () => {
     for (const [a, b] of [["takayama", "kanazawa"], ["kanazawa", "takayama"]]) {
       const r = routeBetweenCities(a, b, g)!;

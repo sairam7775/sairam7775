@@ -8,8 +8,8 @@
  *  Sources (read December 2026):
  *  - Nagoya – Takayama ¥5,610 unreserved, and the through fares from Tokyo
  *    (¥15,290) and Shin-Osaka (¥11,110): jr-group.jp/hida-ryokin, as of
- *    October 2026. From Kyoto (¥10,450), the Shinkansen minutes and km:
- *    Ekitan. The Hida's "about 2 hours 30": Ekitan.
+ *    October 2026. From Kyoto (¥10,450) and Hiroshima (¥17,500), the
+ *    Shinkansen minutes and km: Ekitan. From Himeji (¥13,080): Yahoo. The Hida's "about 2 hours 30": Ekitan.
  *  - Buses: the timetable at japan-guide.com/bus/shirakawago.html ("as of
  *    December 1, 2026"); the folk village bus, nouhibus.co.jp's
  *    takayama_city_line page and its fare notice of March 2025.
@@ -25,6 +25,7 @@ import { bothWays } from "../graph";
 import type { Edge, Station } from "../types";
 
 const NOZOMI = "Tokaido Shinkansen · Nozomi";
+const SANYO = "Tokaido–Sanyo Shinkansen · Nozomi";
 const HIDA = "Hida";
 const DIRECT = "Takayama–Kanazawa Highway Bus";
 const VILLAGE = "Takayama–Shirakawa-go Highway Bus";
@@ -32,7 +33,7 @@ const SARUBOBO = "Sarubobo Bus";
 
 export const stations: Station[] = [
   // ---- Outside Bento's cities: where the Shinkansen meets the Hida.
-  { id: "nagoya", name: "Nagoya", nameJa: "名古屋", cityId: null, lat: 35.1706, lon: 136.8816, lines: [NOZOMI, HIDA] },
+  { id: "nagoya", name: "Nagoya", nameJa: "名古屋", cityId: null, lat: 35.1706, lon: 136.8816, lines: [NOZOMI, SANYO, HIDA] },
   // ---- Takayama
   { id: "takayama", name: "Takayama", nameJa: "高山", cityId: "takayama", lat: 36.1411, lon: 137.2513, lines: [HIDA, DIRECT, VILLAGE, SARUBOBO] },
   // Approximate: the museum's position, a minute from the stop.
@@ -56,6 +57,10 @@ export const edges: Edge[] = [
   ...bothWays(e({ from: "shinagawa", to: "nagoya", line: NOZOMI, operator: "jr-central", km: 359.2, minutes: 94, stops: 2, fareJpy: 9680, note: THROUGH })),
   ...bothWays(e({ from: "kyoto", to: "nagoya", line: NOZOMI, operator: "jr-central", km: 147.6, minutes: 38, stops: 1, fareJpy: 4840, note: THROUGH })),
   ...bothWays(e({ from: "shin-osaka", to: "nagoya", line: NOZOMI, operator: "jr-central", km: 186.6, minutes: 50, stops: 2, fareJpy: 5500, note: THROUGH })),
+  // Through Shin-Osaka, so that the rides on either side of it aren't
+  // priced apart; slow enough to leave Tokyo's own way there alone.
+  ...bothWays(e({ from: "himeji", to: "nagoya", line: SANYO, operator: "jr-central", km: 278.3, minutes: 84, stops: 4, fareJpy: 7470, note: THROUGH })),
+  ...bothWays(e({ from: "hiroshima", to: "nagoya", line: SANYO, operator: "jr-central", km: 528.2, minutes: 139, stops: 6, fareJpy: 11890, note: THROUGH })),
 
   // ---- The Hida, about ten a day. Nagoya – Gifu 30.3 km, Gifu – Takayama
   // 136.4.
