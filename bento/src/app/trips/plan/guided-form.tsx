@@ -23,6 +23,8 @@ export function GuidedForm({ months }: { months: { value: string; label: string 
   const [state, action] = useActionState<GuidedStartState, FormData>(startGuidedTrip, null);
   const [when, setWhen] = useState<"dates" | "rough" | "unsure">("rough");
   const defaultMonth = months[1]?.value ?? months[0]?.value ?? "";
+  // The month picker goes back to its default when it leaves the page or the
+  // form is reset; what is said about the month goes with it.
   const [month, setMonth] = useState(defaultMonth);
   const router = useRouter();
 
@@ -46,7 +48,7 @@ export function GuidedForm({ months }: { months: { value: string; label: string 
         <div className="mt-3 flex flex-wrap gap-2">
           {(["dates", "rough", "unsure"] as const).map((w) => (
             <label key={w}>
-              <input type="radio" name="when" value={w} checked={when === w} onChange={() => setWhen(w)} className="peer sr-only" />
+              <input type="radio" name="when" value={w} checked={when === w} onChange={() => { setWhen(w); setMonth(defaultMonth); }} className="peer sr-only" />
               <span className={pill}>{t.when[w]}</span>
             </label>
           ))}
