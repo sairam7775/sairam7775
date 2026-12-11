@@ -5,6 +5,7 @@ import { closedYearlyOn } from "@/lib/engine/closures";
 import { kawaguchiko } from "../seed/kawaguchiko";
 import { kanazawa } from "../seed/kanazawa";
 import { shirakawaGo } from "../seed/shirakawa-go";
+import { koyasan } from "../seed/koyasan";
 import { nikko } from "../seed/nikko";
 import { stations } from "@/lib/transit/seed";
 
@@ -16,6 +17,7 @@ describe.each([
   ["kawaguchiko.ts", "kawaguchiko", "kwg-", kawaguchiko],
   ["kanazawa.ts", "kanazawa", "kzw-", kanazawa],
   ["shirakawa-go.ts", "shirakawa-go", "sgo-", shirakawaGo],
+  ["koyasan.ts", "koyasan", "koy-", koyasan],
 ] as const)("%s drafts", (file, city, prefix, places) => {
   const ids = new Set(places.map((p) => p.id));
 
@@ -70,7 +72,7 @@ describe.each([
 });
 
 describe("facts read from the places' own pages", () => {
-  const byId = new Map([...hakone, ...nikko, ...kawaguchiko, ...kanazawa, ...shirakawaGo].map((p) => [p.id, p]));
+  const byId = new Map([...hakone, ...nikko, ...kawaguchiko, ...kanazawa, ...shirakawaGo, ...koyasan].map((p) => [p.id, p]));
   const get = (id: string) => {
     const p = byId.get(id);
     if (!p) throw new Error(`no place ${id}`);
@@ -114,6 +116,14 @@ describe("facts read from the places' own pages", () => {
     expect(["2026-12-25", "2026-12-26", "2027-01-02", "2027-01-03"].map((d) => closedYearlyOn(get("kzw-nomura"), d) != null)).toEqual([false, true, true, false]);
     expect(["2026-12-28", "2026-12-29", "2027-01-03", "2027-01-04"].map((d) => closedYearlyOn(get("kzw-suzuki-museum"), d) != null)).toEqual([false, true, true, false]);
     expect(get("kzw-myoryuji").booking).toBe("required");
+  });
+
+  it("keeps Koyasan's hours and the museum's year-end break", () => {
+    const hours = (id: string) => [get(id).opens, get(id).closes];
+    expect(hours("koy-kongobuji")).toEqual(["08:30", "17:00"]);
+    expect(hours("koy-reihokan")).toEqual(["09:00", "17:00"]);
+    expect(hours("koy-tokugawa")).toEqual(["09:00", "16:30"]);
+    expect(["2026-12-27", "2026-12-28", "2027-01-04", "2027-01-05"].map((d) => closedYearlyOn(get("koy-reihokan"), d) != null)).toEqual([false, true, true, false]);
   });
 
   it("keeps Shirakawa-go's shortest hours and closing days", () => {

@@ -100,6 +100,9 @@ export const CITY_HUBS: Record<string, string> = {
   kawaguchiko: "kawaguchiko-ropeway",
   kanazawa: "kanazawa",
   "shirakawa-go": "shirakawa-go",
+  // The middle of the temple town: the station is a cable car's top, a bus
+  // ride short of it.
+  koyasan: "senjuinbashi",
 };
 
 /** When the day's first bus or train gets in, for a city with so few that
@@ -114,6 +117,14 @@ export const FIRST_ARRIVAL_MIN: Record<string, number> = {
 export const LAST_DEPARTURE_MIN: Record<string, number> = {
   // The 17:30 to Kanazawa (the same timetable).
   "shirakawa-go": 17 * 60 + 30,
+};
+
+/** When a day's sights end, back at the hub, in a city whose evening starts
+ *  early. A stop the traveller chose may run later. */
+export const SIGHTS_END_MIN: Record<string, number> = {
+  // Its temples serve their guests dinner from 17:30 and want them in by
+  // 17:00 (japan-guide.com, e4905); the sights shut then anyway.
+  koyasan: 17 * 60,
 };
 
 /** Packing up, checking out, getting to the station, checking in at the

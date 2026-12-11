@@ -1266,6 +1266,16 @@ export const en = {
           "nara-city": "A day trip from Kyoto for Todai-ji and the deer.",
         },
       },
+      "osaka-koyasan-kyoto-7": {
+        title: "Osaka, Koyasan, Kyoto and Nara",
+        summary: "Osaka, a night in a mountaintop temple, then Kyoto with a day in Nara. Book the temple early: it comes with a monk's dinner, breakfast and morning prayers.",
+        reasons: {
+          "osaka-city": "Where the airport is: Dotonbori at night, and the castle.",
+          "nara-city": "A day trip from Kyoto for Todai-ji and the deer.",
+          koyasan: "A night as a temple's guest, and the cedar-shaded cemetery of Okunoin.",
+          "kyoto-city": "The finish: Gion, Kiyomizu-dera and the Arashiyama bamboo.",
+        },
+      },
       "classic-7": {
         title: "Tokyo, Kyoto and Osaka",
         summary: "The classic first visit: Tokyo, then the Shinkansen to Kyoto, with a day in Osaka.",
