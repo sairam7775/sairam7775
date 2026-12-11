@@ -5,8 +5,9 @@ import * as takayama from "../seed/takayama";
 import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
 
 const g = buildGraph(stations, edges);
-// The network as it was without Takayama.
-const before = networks.filter((n) => n.file !== "takayama.ts");
+// The network as it was without Takayama, or Kobe, whose trains meet
+// Takayama's at Nagoya.
+const before = networks.filter((n) => n.file !== "takayama.ts" && n.file !== "kobe.ts");
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 
 describe("takayama.ts", () => {
@@ -63,7 +64,7 @@ describe("takayama.ts", () => {
   });
 
   it("changes no journey between the other cities", () => {
-    const cities = Object.keys(CITY_HUBS).filter((c) => c !== "takayama");
+    const cities = Object.keys(CITY_HUBS).filter((c) => c !== "takayama" && c !== "kobe");
     expect(cities).toContain("shirakawa-go");
     for (const a of cities) for (const b of cities) if (a !== b) {
       const now = routeBetweenCities(a, b, g), was = routeBetweenCities(a, b, old);

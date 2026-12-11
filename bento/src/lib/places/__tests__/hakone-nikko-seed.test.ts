@@ -5,6 +5,7 @@ import { closedYearlyOn } from "@/lib/engine/closures";
 import { kawaguchiko } from "../seed/kawaguchiko";
 import { kanazawa } from "../seed/kanazawa";
 import { shirakawaGo } from "../seed/shirakawa-go";
+import { kobe } from "../seed/kobe";
 import { koyasan } from "../seed/koyasan";
 import { takayama } from "../seed/takayama";
 import { nikko } from "../seed/nikko";
@@ -20,6 +21,7 @@ describe.each([
   ["shirakawa-go.ts", "shirakawa-go", "sgo-", shirakawaGo],
   ["koyasan.ts", "koyasan", "koy-", koyasan],
   ["takayama.ts", "takayama", "tkm-", takayama],
+  ["kobe.ts", "kobe", "kob-", kobe],
 ] as const)("%s drafts", (file, city, prefix, places) => {
   const ids = new Set(places.map((p) => p.id));
 
@@ -74,7 +76,7 @@ describe.each([
 });
 
 describe("facts read from the places' own pages", () => {
-  const byId = new Map([...hakone, ...nikko, ...kawaguchiko, ...kanazawa, ...shirakawaGo, ...koyasan, ...takayama].map((p) => [p.id, p]));
+  const byId = new Map([...hakone, ...nikko, ...kawaguchiko, ...kanazawa, ...shirakawaGo, ...koyasan, ...takayama, ...kobe].map((p) => [p.id, p]));
   const get = (id: string) => {
     const p = byId.get(id);
     if (!p) throw new Error(`no place ${id}`);
@@ -127,6 +129,17 @@ describe("facts read from the places' own pages", () => {
     expect(hours("tkm-yatai-kaikan")).toEqual(["09:00", "16:30", true]);
     expect(get("tkm-kusakabe").closedWeekdays).toEqual([2]);
     expect(["2026-12-28", "2026-12-29", "2027-01-03", "2027-01-04", "2027-01-26"].map((d) => closedYearlyOn(get("tkm-jinya"), d) != null)).toEqual([false, true, true, false, true]);
+  });
+
+  it("keeps Kobe's shortest hours, closing days and last entries", () => {
+    const hours = (id: string) => [get(id).opens, get(id).closes, get(id).hoursVary ?? false];
+    expect(hours("kob-herb-gardens")).toEqual(["10:00", "17:00", true]);
+    expect(hours("kob-hakutsuru")).toEqual(["09:30", "16:30", false]);
+    expect(get("kob-earthquake-museum").closedWeekdays).toEqual([1]);
+    expect(get("kob-arima").closedWeekdays).toEqual([2]);
+    expect(["2027-01-21", "2027-01-22", "2027-02-19", "2027-02-20"].map((d) => closedYearlyOn(get("kob-herb-gardens"), d) != null)).toEqual([false, true, true, false]);
+    // Last entry is this long before closing, so no visit is shorter.
+    for (const [id, min] of [["kob-herb-gardens", 45], ["kob-hakutsuru", 30], ["kob-port-tower", 30], ["kob-earthquake-museum", 60]] as const) expect(get(id).taste, id).toBeGreaterThanOrEqual(min);
   });
 
   // Its old address was taken over by a gambling site.
