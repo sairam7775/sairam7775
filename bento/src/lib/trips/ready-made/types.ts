@@ -20,7 +20,7 @@ export type ReadyMadeTripId = keyof Copy["readyMade"]["trips"];
  *  of docs/bento/60-direction/ready-made-trips.md), done 23 Nov. Hakone and
  *  Nikko (10 verified places each) still need promoting: until then the
  *  trips through them are hidden. So are Kawaguchiko, Kanazawa,
- *  Shirakawa-go and Koyasan, whose places are drafts still to be verified. */
+ *  Shirakawa-go, Koyasan and Takayama, whose places are drafts still to be verified. */
 export const READY_MADE_CITIES = [
   "kyoto-city",
   "osaka-city",
@@ -37,6 +37,7 @@ export const READY_MADE_CITIES = [
   "kanazawa",
   "shirakawa-go",
   "koyasan",
+  "takayama",
 ] as const;
 
 export interface ReadyMadeCity {
