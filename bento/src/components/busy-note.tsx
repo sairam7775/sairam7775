@@ -7,7 +7,7 @@ export function BusyNote({ seasons, rough = false }: { seasons: BusySeason[]; ro
     <div aria-live="polite" hidden={!seasons.length} className="col-span-full flex flex-col gap-2 rounded-xl bg-tamago-soft px-4 py-3 text-[0.88rem] leading-relaxed text-ink [&[hidden]]:hidden">
       {seasons.map((season) => {
         const { title, detail } = busyWords(season, rough);
-        return <p key={season.id}><strong className="font-bold">{title}</strong> {detail}</p>;
+        return <p key={season.key}><strong className="font-bold">{title}</strong> {detail}</p>;
       })}
     </div>
   );

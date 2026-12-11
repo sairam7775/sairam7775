@@ -35,11 +35,17 @@ describe("busySeasons", () => {
     }
   });
 
-  it("gives each season once, in order", () => {
+  it("gives every time round a season comes, in order", () => {
     expect(ids("2027-05-01", "2027-08-10")).toEqual(["golden-week", "obon"]);
-    expect(ids("2026-12-28", "2028-01-03")).toEqual(["new-year", "golden-week", "obon"]);
+    expect(busySeasons("2027-01-01", "2027-12-31").map((s) => s.key))
+      .toEqual(["busy:new-year:2026", "busy:golden-week:2027", "busy:obon:2027", "busy:new-year:2027"]);
+  });
+
+  it("gives none for a range longer than a trip can be", () => {
+    expect(ids("2027-01-01", "2028-01-02")).toHaveLength(4); // 366 nights, the most
+    expect(ids("2027-01-01", "2028-01-03")).toEqual([]);
     // A year half typed into the field.
-    expect(ids("0002-05-01", "2027-05-01")).toHaveLength(3);
+    expect(ids("0002-05-01", "2027-05-01")).toEqual([]);
   });
 
   it("gives none for dates that aren't a range", () => {
@@ -94,6 +100,13 @@ describe("busyNotes", () => {
     expect(set.live).toEqual([]);
     expect(set.dismissed.map((n) => n.key)).toEqual(["busy:new-year:2026"]);
     expect(busyNotes({ ...trip, start: "2027-12-28", end: "2028-01-03", dismissed: new Set(["busy:new-year:2026"]) }).live).toHaveLength(1);
+  });
+
+  it("still says the second New Year of a long trip, with the first over or dismissed", () => {
+    const long = { start: "2027-01-01", end: "2027-12-31" };
+    const keys = (over: object) => busyNotes({ ...trip, ...long, ...over }).live.map((n) => n.key);
+    expect(keys({ today: "2027-09-01" })).toEqual(["busy:new-year:2027"]);
+    expect(keys({ dismissed: new Set(["busy:new-year:2026"]) })).toContain("busy:new-year:2027");
   });
 
   it("stays through the season's last day, then goes", () => {

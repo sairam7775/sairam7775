@@ -33,21 +33,24 @@ const SEASONS: { id: BusySeasonId; from: string; to: string }[] = [
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** The seasons any day from `start` to `end` falls in, soonest first: the
- *  first time round of each, so no range gives more than three. */
+/** The most nights a trip can have (the database's `trip_length_max`). */
+const MAX_NIGHTS = 366;
+
+/** The seasons any day from `start` to `end` falls in, soonest first. A
+ *  range longer than a trip can be is a date still being typed: none. */
 export function busySeasons(start: string, end: string): BusySeason[] {
   if (!DATE.test(start) || !DATE.test(end) || end < start) return [];
-  // The first one not over by `start` began, at the earliest, the year
-  // before (New Year) and, at the latest, the year after.
-  const first = Number(start.slice(0, 4)) - 1;
+  if ((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000 > MAX_NIGHTS) return [];
   const year = (n: number) => String(n).padStart(4, "0");
-  return SEASONS.flatMap(({ id, from, to }) => {
-    for (let y = first; y <= first + 2; y++) {
+  const found: BusySeason[] = [];
+  // From the year before: early January is in the New Year that began then.
+  for (let y = Number(start.slice(0, 4)) - 1; y <= Number(end.slice(0, 4)); y++) {
+    for (const { id, from, to } of SEASONS) {
       const season = { id, key: `busy:${id}:${y}`, start: `${year(y)}-${from}`, end: `${year(to < from ? y + 1 : y)}-${to}` };
-      if (season.end >= start) return season.start <= end ? [season] : [];
+      if (season.start <= end && season.end >= start) found.push(season);
     }
-    return [];
-  }).sort((a, b) => a.start.localeCompare(b.start));
+  }
+  return found;
 }
 
 /** The seasons a month ("YYYY-MM") has any of, for a trip with no dates yet. */
