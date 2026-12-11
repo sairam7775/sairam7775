@@ -119,6 +119,14 @@ export const LAST_DEPARTURE_MIN: Record<string, number> = {
   "shirakawa-go": 17 * 60 + 30,
 };
 
+/** When a day's sights end, back at the hub, in a city whose evening starts
+ *  early. A stop the traveller chose may run later. */
+export const SIGHTS_END_MIN: Record<string, number> = {
+  // Its temples serve their guests dinner from 17:30 and want them in by
+  // 17:00 (japan-guide.com, e4905); the sights shut then anyway.
+  koyasan: 17 * 60,
+};
+
 /** Packing up, checking out, getting to the station, checking in at the
  *  other end. Two hours is what it costs a first-timer with luggage. */
 export const CHANGE_COST_MIN = 120;

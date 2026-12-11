@@ -306,3 +306,25 @@ describe("a city whose last bus out is early", () => {
     expect(saved().flat()).not.toContain(line);
   });
 });
+
+// Codex review, Dec 2026: Daimon Gate until 17:19 on the night of a temple stay.
+describe("Koyasan, where the temples want their guests in by 17:00", () => {
+  const places = placesByCity.koyasan;
+  const walk = (id: string) => places.find((p) => p.id === id)!.stationWalkMin!;
+  const moves = travelDayMoves("2027-05-10", "2027-05-13", [{ cityId: "osaka-city", nights: 1 }, { cityId: "koyasan", nights: 2 }], trainMinutes);
+
+  it("chooses no stop that gets them back later, on the day they come up or the next", () => {
+    for (const date of ["2027-05-11", "2027-05-12"]) for (const pace of ["relaxed", "standard", "packed"] as const) for (const crowdTolerance of [0.2, 0.6]) for (const dayStartMin of [undefined, 13 * 60]) {
+      const day = planDay({ date, cityId: "koyasan", places, travel, move: moves(date, "koyasan"), dayStartMin, startNamed: dayStartMin != null,
+        traveller: { pace, interestTags: [], energy: 0.5, crowdTolerance, discovery: 0.5, excludes: [], mobility: [], budgetBand: null } });
+      expect(day.items.length, `${date} ${pace}`).toBeGreaterThan(0);
+      for (const i of day.items) expect(i.endMin + walk(i.placeId), `${date} ${pace} ${crowdTolerance} ${i.placeId}`).toBeLessThanOrEqual(17 * 60);
+    }
+  });
+
+  it("keeps a later stop the traveller pinned: Okunoin after dark", () => {
+    const day = planDay({ date: "2027-05-12", cityId: "koyasan", places, travel, locked: [{ placeId: "koy-okunoin", startMin: 19 * 60 }],
+      traveller: { pace: "standard", interestTags: [], energy: 0.5, crowdTolerance: 0.6, discovery: 0.5, excludes: [], mobility: [], budgetBand: null } });
+    expect(day.items.find((i) => i.placeId === "koy-okunoin")?.startMin).toBe(19 * 60);
+  });
+});

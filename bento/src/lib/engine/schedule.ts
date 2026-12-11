@@ -3,7 +3,7 @@ import { hardFilter, parseClock, parseWindow } from "./filter";
 import { buildReason, chooseDuration, DEFAULT_WEIGHTS, scorePlace, type ScoreContext } from "./score";
 import type { Alternative, DayInput, DayPlan, Meal, PlaceInput, PlannedItem, Rejected, TravelLeg, TravellerInput, Weights } from "./types";
 import { copy } from "@/copy";
-import { CITY_HUBS } from "./route";
+import { CITY_HUBS, SIGHTS_END_MIN } from "./route";
 import { arrivalMin, toFive, visitEndBy } from "./travel-day";
 import { metresBetween } from "./travel";
 import { daylightEndMin } from "./daylight";
@@ -211,8 +211,10 @@ export function planDay(input: DayInput): DayPlan {
   // When a chosen daytime stop must end (`dayEndFor`).
   const dayEndMin = dayEndFor(dayStart, t.pace, moveMin);
 
-  // When a visit must end to make the day's last ride out (`leaveByMin`).
+  // When a visit must end to make the day's last ride out (`leaveByMin`),
+  // and when one the planner chooses must, in a city whose evening is early.
   const lastRide = (p: PlaceInput): number => (input.move?.leaveByMin == null ? Infinity : visitEndBy(input.move.leaveByMin, p.stationWalkMin));
+  const choiceEnd = (p: PlaceInput): number => Math.min(lastRide(p), SIGHTS_END_MIN[cityId] == null ? Infinity : visitEndBy(SIGHTS_END_MIN[cityId], p.stationWalkMin));
 
   const considered: Rejected[] = [];
   const warnings: string[] = [];
@@ -913,8 +915,8 @@ export function planDay(input: DayInput): DayPlan {
       if (endMin > closes) {
         violations.push({ placeId: p.id, name: p.name, stage: "validate", term: "hours",
           detail: daylight.has(p.id) ? copy.plan.leftOut.afterDark(clock(closes)) : copy.plan.leftOut.closesBefore(clock(closes), clock(startMin), d.durationMin) });
-      } else if (!d.locked && endMin > lastRide(p)) {
-        violations.push({ placeId: p.id, name: p.name, stage: "validate", term: "day_end", detail: copy.plan.leftOut.pastDayEnd(clock(lastRide(p))) });
+      } else if (!d.locked && endMin > choiceEnd(p)) {
+        violations.push({ placeId: p.id, name: p.name, stage: "validate", term: "day_end", detail: copy.plan.leftOut.pastDayEnd(clock(choiceEnd(p))) });
       } else if (!d.locked && evening == null && endMin > dayEndMin) {
         // A chosen daytime stop ends by the day's end; an evening place, or
         // one with an evening window it is in, may run later.
