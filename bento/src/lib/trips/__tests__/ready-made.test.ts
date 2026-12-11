@@ -6,7 +6,7 @@ import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { allocateDates, assessRoute, hubFor, routeBetweenCities, type CityFacts } from "@/lib/engine/route";
 import { travelDayParts, travelDays } from "../travel-days";
 import { planTrip } from "@/lib/engine/trip";
-import { eveningFrom } from "@/lib/engine/schedule";
+import { eveningFrom, planDay } from "@/lib/engine/schedule";
 import { travelFromGraph } from "@/lib/engine/travel";
 import { cityTrainMinutes, MOVE_ALLOWANCE_MIN, travelDayMoves } from "@/lib/engine/travel-day";
 import { dayStats } from "@/lib/engine/day-stats";
@@ -15,7 +15,7 @@ import { DAY_BUDGET_MINUTES } from "@/lib/types";
 import { parseClock, parseWindow } from "@/lib/engine/filter";
 import { closedYearlyOn } from "@/lib/engine/closures";
 import { closedMustSees } from "../ready-made/closed";
-import type { PlaceInput } from "@/lib/engine/types";
+import type { PlaceInput, TravelMove } from "@/lib/engine/types";
 import type { TravelPace } from "@/lib/types";
 import { copy } from "@/copy";
 import { readyMadeTrips } from "../ready-made";
@@ -339,6 +339,49 @@ it("takes the trains from Tokyo and back out of a Hakone, Nikko or Mount Fuji da
     expect(day.startMin, id).toBeGreaterThanOrEqual(usualDayStart(0.6) + there);
   }
 });
+
+it("takes the ride from where the train lands out of a day trip, both ways", () => {
+  // Codex review, Dec 2026: Oishi Park the minute the train reached the lake.
+  const input = readyMadeToPlan(readyMadeTrips.find((t) => t.id === "tokyo-fuji-3")!, "2027-05-12");
+  const traveller = { pace: "standard" as const, interestTags: [], energy: 0.5, crowdTolerance: 0.2, discovery: 0.5, excludes: [], mobility: [] };
+  const plan = (days: typeof input.days) => planTrip({ days, traveller, budgetByCity: {}, placesByCity, travel, trainMinutes }).days[1];
+  const day = plan(input.days);
+  const hub = { ...inputById.get("kwg-oishi-park")!, id: "hub", nearestStation: hubFor("kawaguchiko", graph), stationWalkMin: 0, lat: null, lon: null };
+  const ride = travel(hub, inputById.get(day.items[0].placeId)!)!.minutes;
+  const arrive = usualDayStart(0.2) + trainMinutes("tokyo-city", "kawaguchiko")!;
+  expect(ride).toBeGreaterThan(0);
+  expect(day.items[0].startMin).toBeGreaterThanOrEqual(arrive + ride);
+
+  // Re-planned from its own first start, it doesn't slip later.
+  const again = (dayStartMin: number, startNamed = false) => planDay({ date: day.date, cityId: "kawaguchiko", places: placesByCity.kawaguchiko, traveller: { ...traveller, budgetBand: null }, travel, locked: [{ placeId: "kwg-oishi-park" }], maxItems: 1, dayStartMin, startNamed,
+    move: { fromCityId: "tokyo-city", trainMin: 160, minutes: 320, beforeMin: 160, dayTrip: true } }).items[0].startMin;
+  const first = again(usualDayStart(0.2) + 160);
+  expect(first).toBeGreaterThan(usualDayStart(0.2) + 160);
+  expect(again(first)).toBe(first);
+  // A start the traveller names is theirs.
+  expect(again(600, true)).toBe(600);
+});
+
+it("moves no start but a day trip's: not an ordinary day's, not a travel day's", () => {
+  const start = (move?: TravelMove) => planDay({ date: "2027-05-13", cityId: "kawaguchiko", places: placesByCity.kawaguchiko, travel, locked: [{ placeId: "kwg-oishi-park" }], maxItems: 1, dayStartMin: 480, move,
+    traveller: { pace: "standard", interestTags: [], energy: 0.5, crowdTolerance: 0.6, discovery: 0.5, excludes: [], mobility: [], budgetBand: null } }).items[0].startMin;
+  expect(start()).toBe(480);
+  expect(start({ fromCityId: "tokyo-city", trainMin: 160, minutes: 220 })).toBe(480);
+});
+
+it("adds a stop to a day trip only if the rides to and from the hub leave time for it", () => {
+  const over: string[] = [];
+  for (const city of ["nara-city", "hiroshima-city", "kawaguchiko"]) for (const pace of PACES) for (const crowdTolerance of CROWDS) for (const each of [30, 100, 130]) for (const interest of ["nature", "shrines", "art"] as const) {
+    const d = planDay({ date: "2027-05-13", cityId: city, places: placesByCity[city], travel, move: { fromCityId: "tokyo-city", trainMin: each, minutes: 2 * each, beforeMin: each, dayTrip: true },
+      traveller: { pace, interestTags: [interest], energy: 0.5, crowdTolerance, discovery: 0.5, excludes: [], mobility: [], budgetBand: null } });
+    if (d.items.length < 2) continue; // the one stop a day always has
+    const [a, b] = [d.items[0], d.items.at(-1)!].map((it) => inputById.get(it.placeId)!);
+    const hub = { ...a, id: "hub", physicalDemand: null, category: "station", nearestStation: hubFor(city, graph), stationWalkMin: 0, lat: null, lon: null };
+    const spent = d.items.reduce((n, it) => n + it.durationMin + (it.arriveBy?.minutes ?? 0), 0) + (travel(hub, a)?.minutes ?? 0) + (travel(b, hub)?.minutes ?? 0);
+    if (spent > d.budgetMin) over.push(`${city} ${pace} ${crowdTolerance} ${each} ${interest}: ${spent} of ${d.budgetMin}`);
+  }
+  expect(over).toEqual([]);
+}, 30_000);
 
 it("gets to Hakone's sights by the mountain train before a travel day there starts", () => {
   // Read-through, Dec 2026: Owakudani at 10:53, the minute the train from

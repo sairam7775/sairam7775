@@ -3,6 +3,7 @@ import { hardFilter, parseClock, parseWindow } from "./filter";
 import { buildReason, chooseDuration, DEFAULT_WEIGHTS, scorePlace, type ScoreContext } from "./score";
 import type { Alternative, DayInput, DayPlan, Meal, PlaceInput, PlannedItem, Rejected, TravelLeg, TravellerInput, Weights } from "./types";
 import { copy } from "@/copy";
+import { CITY_HUBS } from "./route";
 import { toFive } from "./travel-day";
 import { metresBetween } from "./travel";
 import { daylightEndMin } from "./daylight";
@@ -274,6 +275,30 @@ export function planDay(input: DayInput): DayPlan {
   };
   const tmin = (a: PlaceInput | undefined, b: PlaceInput | undefined) => (a && b ? legBetween(a, b).minutes : 0);
 
+  // A day trip's trains run to and from the city's hub, so the ride from
+  // there to the first stop and back from the last is the day's own. Not
+  // on a travel day: its allowance covers getting to the hotel. A hub or
+  // ride Bento doesn't know counts nothing.
+  const hub = input.move?.dayTrip ? CITY_HUBS[cityId] : undefined;
+  const hubRide = (p: PlaceInput | undefined, way: "in" | "out"): number => {
+    if (!hub || !p) return 0;
+    const at: PlaceInput = { ...p, id: `hub:${hub}`, name: hub, category: "station", physicalDemand: null, nearestStation: hub, stationWalkMin: 0, lat: null, lon: null };
+    return (way === "in" ? travel(at, p) : travel(p, at))?.minutes ?? 0;
+  };
+  /** The earliest the day's first stop can be reached: a floor, so a start
+   *  kept from the day as planned isn't pushed later again. A start the
+   *  traveller named is taken as it is. */
+  const firstReach = (p: PlaceInput): number => {
+    const ride = hubRide(p, "in");
+    return ride === 0 || input.startNamed ? dayStart : Math.max(dayStart, arriveMin + ride);
+  };
+
+  /** What putting `p` at `at` adds to the rides to and from the hub. For
+   *  whether it fits only: choosing its spot by this doubles days back. */
+  const hubExtra = (p: PlaceInput, at: number): number =>
+    (at === 0 ? hubRide(p, "in") - hubRide(seq[0]?.place, "in") : 0) +
+    (at === seq.length ? hubRide(p, "out") - hubRide(seq.at(-1)?.place, "out") : 0);
+
   // ---- state
   let seq: Draft[] = [];
   const categoryCounts = () => {
@@ -283,7 +308,8 @@ export function planDay(input: DayInput): DayPlan {
   };
   const usedMin = () =>
     seq.reduce((s, d) => s + d.durationMin, 0) +
-    seq.reduce((s, d, i) => s + (i ? tmin(seq[i - 1].place, d.place) : 0), 0);
+    seq.reduce((s, d, i) => s + (i ? tmin(seq[i - 1].place, d.place) : 0), 0) +
+    hubRide(seq[0]?.place, "in") + hubRide(seq.at(-1)?.place, "out");
   const remaining = () => budgetMin - usedMin();
   const earlyStart = dayStart <= 8 * 60;
   const ctx = (): ScoreContext => ({ categoryCounts: categoryCounts(), remainingMin: remaining(), date, earlyStart });
@@ -480,7 +506,7 @@ export function planDay(input: DayInput): DayPlan {
         if (best) options.push(best);
       }
 
-      const fits = options.filter((o) => o.duration + o.dTravel <= rem);
+      const fits = options.filter((o) => o.duration + o.dTravel + hubExtra(o.p, o.at) <= rem);
       // An evening place goes in only where the day reaches its evening by
       // itself (within EVENING_WAIT_MAX): not by day, not after a long gap.
       // Its cheapest spot that does (after an evening pin, say), if any.
@@ -504,7 +530,7 @@ export function planDay(input: DayInput): DayPlan {
         return best;
       };
       const ranked = fits.filter((o) => o.marginal > 0).map(atEvening).filter((o): o is Option => o != null)
-        .filter((o) => o.marginal > 0 && o.duration + o.dTravel <= rem).sort((a, b) => b.marginal - a.marginal);
+        .filter((o) => o.marginal > 0 && o.duration + o.dTravel + hubExtra(o.p, o.at) <= rem).sort((a, b) => b.marginal - a.marginal);
       // A stop must fit the clock: not make a pin late, not leave itself or
       // another chosen stop past closing, and not keep the day waiting long
       // for it to open. Try the best-ranked place at its best spot, then its
@@ -539,7 +565,7 @@ export function planDay(input: DayInput): DayPlan {
             const next = seq[at]?.place;
             const dTravel = tmin(prev, o.p) + tmin(o.p, next) - tmin(prev, next);
             // Another spot can cost more travel than the time left.
-            if (o.duration + dTravel > rem) continue;
+            if (o.duration + dTravel + hubExtra(o.p, at) > rem) continue;
             // A fuller day has time to wander: a stop goes only where it is
             // on the day's way, never out and back again.
             // (Not an evening place: the day ends there, wherever it began.)
@@ -598,12 +624,12 @@ export function planDay(input: DayInput): DayPlan {
         // Nothing worth adding. Say why, per candidate, once.
         for (const o of options) {
           if (rejectedIds().has(o.p.id) || eveningSkips.has(o.p.id)) continue;
-          if (o.duration + o.dTravel > rem) {
+          if (o.duration + o.dTravel + hubExtra(o.p, o.at) > rem) {
             considered.push({ placeId: o.p.id, name: o.p.name, stage: "grow", term: "no_time",
-              detail: copy.plan.leftOut.noTime(o.duration, o.dTravel, Math.max(0, rem)) });
+              detail: copy.plan.leftOut.noTime(o.duration, o.dTravel + hubExtra(o.p, o.at), Math.max(0, rem)) });
           } else {
             const worst = [...o.score.terms].sort((a, b) => a.contribution - b.contribution)[0];
-            const far = o.dTravel >= 30 ? copy.plan.leftOut.far(o.dTravel) : null;
+            const far = o.dTravel + hubExtra(o.p, o.at) >= 30 ? copy.plan.leftOut.far(o.dTravel + hubExtra(o.p, o.at)) : null;
             considered.push({ placeId: o.p.id, name: o.p.name, stage: "grow", term: far ? "travel" : worst.term,
               detail: far ?? worst.clause ?? copy.plan.leftOut.lowScore(o.score.total.toFixed(1)) });
           }
@@ -681,8 +707,8 @@ export function planDay(input: DayInput): DayPlan {
       let late = 0;
       seq.forEach((d, i) => {
         const hop = i ? tmin(seq[i - 1].place, d.place) : 0;
-        travelMin += hop;
-        clockAt += hop;
+        travelMin += hop + (i ? 0 : hubRide(d.place, "in")) + (i === seq.length - 1 ? hubRide(d.place, "out") : 0);
+        clockAt = i ? clockAt + hop : firstReach(d.place);
         const opens = parseClock(d.place.opensAt) ?? 0;
         if (clockAt < opens) clockAt = opens;
         // An evening stop waits for its evening, so the stops after it are
@@ -785,7 +811,7 @@ export function planDay(input: DayInput): DayPlan {
           const eve = eveningOf(d);
           if (eve != null && pin.lockedStart! < eve) { at = i; break; }
           // An evening stop starts no earlier than its evening.
-          const startI = Math.max(arrive(clockAt + tmin(rest[i - 1]?.place, d.place)), eve ?? 0, parseClock(d.place.opensAt) ?? 0, d.lockedStart ?? 0);
+          const startI = Math.max(arrive(i ? clockAt + tmin(rest[i - 1].place, d.place) : firstReach(d.place)), eve ?? 0, parseClock(d.place.opensAt) ?? 0, d.lockedStart ?? 0);
           const finishI = startI + d.durationMin;
           const hadLunch: boolean = lunch;
           if (arrive(finishI + tmin(d.place, pin.place)) > pin.lockedStart!) { at = i; break; }
@@ -820,6 +846,7 @@ export function planDay(input: DayInput): DayPlan {
     seq.forEach((d, i) => {
       const p = d.place;
       let arriveBy: TravelLeg | null = null;
+      if (i === 0) tNow = firstReach(p);
       if (i > 0) {
         arriveBy = legBetween(seq[i - 1].place, p);
         if (fallbackLegs.has(arriveBy))
