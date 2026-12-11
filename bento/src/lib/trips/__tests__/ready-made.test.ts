@@ -371,21 +371,17 @@ it("moves no start but a day trip's: not an ordinary day's, not a travel day's",
 
 it("adds a stop to a day trip only if the rides to and from the hub leave time for it", () => {
   const over: string[] = [];
-  for (const trip of readyMadeTrips) for (const start of WEEK) for (const pace of PACES) for (const crowdTolerance of CROWDS) {
-    const input = readyMadeToPlan(trip, start);
-    const days = planTrip({ days: input.days, traveller: { pace, interestTags: [], energy: 0.5, crowdTolerance, discovery: 0.5, excludes: [], mobility: [] }, budgetByCity: {}, placesByCity, travel, trainMinutes }).days;
-    for (const [i, d] of days.entries()) {
-      const { bed, cityId, movingFrom } = input.days[i];
-      const added = d.items.filter((it) => !it.locked);
-      if (!added.length || movingFrom || !bed || bed === cityId) continue;
-      const ends = [d.items[0], d.items.at(-1)!].map((it) => inputById.get(it.placeId)!);
-      const hub = { ...ends[0], id: "hub", physicalDemand: null, category: "station", nearestStation: hubFor(cityId, graph), stationWalkMin: 0, lat: null, lon: null };
-      const spent = d.items.reduce((n, it) => n + it.durationMin + (it.arriveBy?.minutes ?? 0), 0) + (travel(hub, ends[0])?.minutes ?? 0) + (travel(ends[1], hub)?.minutes ?? 0);
-      if (spent > d.budgetMin) over.push(`${trip.id} ${start} ${pace} ${crowdTolerance}: ${spent} of ${d.budgetMin}`);
-    }
+  for (const city of ["nara-city", "hiroshima-city", "kawaguchiko"]) for (const pace of PACES) for (const crowdTolerance of CROWDS) for (const each of [30, 100, 130]) for (const interest of ["nature", "shrines", "art"] as const) {
+    const d = planDay({ date: "2027-05-13", cityId: city, places: placesByCity[city], travel, move: { fromCityId: "tokyo-city", trainMin: each, minutes: 2 * each, beforeMin: each, dayTrip: true },
+      traveller: { pace, interestTags: [interest], energy: 0.5, crowdTolerance, discovery: 0.5, excludes: [], mobility: [], budgetBand: null } });
+    if (d.items.length < 2) continue; // the one stop a day always has
+    const [a, b] = [d.items[0], d.items.at(-1)!].map((it) => inputById.get(it.placeId)!);
+    const hub = { ...a, id: "hub", physicalDemand: null, category: "station", nearestStation: hubFor(city, graph), stationWalkMin: 0, lat: null, lon: null };
+    const spent = d.items.reduce((n, it) => n + it.durationMin + (it.arriveBy?.minutes ?? 0), 0) + (travel(hub, a)?.minutes ?? 0) + (travel(b, hub)?.minutes ?? 0);
+    if (spent > d.budgetMin) over.push(`${city} ${pace} ${crowdTolerance} ${each} ${interest}: ${spent} of ${d.budgetMin}`);
   }
   expect(over).toEqual([]);
-}, 60_000);
+}, 30_000);
 
 it("gets to Hakone's sights by the mountain train before a travel day there starts", () => {
   // Read-through, Dec 2026: Owakudani at 10:53, the minute the train from
