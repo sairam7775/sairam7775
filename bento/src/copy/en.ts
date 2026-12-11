@@ -330,6 +330,20 @@ export const en = {
       submit: "Create trip",
       pending: "Creating…",
     },
+    // Japan's busy seasons, under a form's dates and on the trip page
+    // (lib/trips/busy-seasons.ts).
+    busy: {
+      label: "Busy season",
+      names: { "new-year": "New Year", "golden-week": "Golden Week", obon: "Obon" },
+      title: (season: string, from: string, to: string) => `Your trip overlaps ${season} (about ${from} to ${to}).`,
+      details: {
+        "new-year": "Trains and hotels fill up and prices rise. Many museums, shops and restaurants close for several days. Book your hotels and train seats early, and check opening hours.",
+        "golden-week": "Trains and hotels fill up and prices rise. Book your hotels and train seats early.",
+        obon: "Trains and hotels fill up and prices rise. Some shops and restaurants close or keep shorter hours. Book your hotels and train seats early, and check opening hours.",
+      },
+      roughTitle: (season: string, from: string, to: string) => `${season} is about ${from} to ${to}.`,
+      roughDetail: "Trains and hotels fill up and prices rise then. If you can, pick dates outside it.",
+    },
     // The guided way in: a few questions, then Bento Man with a first
     // message written from the answers, beside ready-made trips and a blank one.
     guided: {
