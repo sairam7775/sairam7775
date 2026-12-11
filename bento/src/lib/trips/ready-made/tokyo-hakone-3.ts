@@ -1,8 +1,7 @@
 import type { ReadyMadeTrip } from "./types";
 
-/** With Tokyo as the base, not a one-day trip on its own: the train is an
- *  hour and a half each way, and only a bed elsewhere takes it out of the
- *  day. */
+/** With Tokyo as the base, not a one-day trip on its own: the train
+ *  each way comes out of the day only when the bed is elsewhere. */
 export const tokyoHakone3: ReadyMadeTrip = {
   id: "tokyo-hakone-3",
   days: 3,
