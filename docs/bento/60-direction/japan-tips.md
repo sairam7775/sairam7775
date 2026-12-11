@@ -6,7 +6,7 @@ last_reviewed: 2026-12-11
 
 # Japan tips: a future plan
 
-Not started. The owner liked the idea on 11 December 2026 and asked to keep it for later. It needs a design before it's built.
+Started: eight [tips pages](../10-product/tips-pages.md), reached from the arrival checklist. The rest isn't built. The owner liked the idea on 11 December 2026 and asked to keep it for later. It needs a design before it's built.
 
 ## The idea
 
@@ -33,5 +33,5 @@ None of it is fact-checked yet. Each rule and price needs an official source bef
 
 ## Related
 
-- [Open questions](../00-start/open-questions.md) Q9 (arrival checklist, peak-week check, Kyoto transit) covers three of these tips.
+- [Open questions](../00-start/open-questions.md) Q9 (arrival checklist, peak-week check, Kyoto transit) covers three of these tips; the [arrival checklist](../10-product/arrival-checklist.md) and its eight [tips pages](../10-product/tips-pages.md) now cover visas, forms, medicines, data, train cards, cash, the way to the first hotel and passports.
 - [Japan rules](../30-software/japan-rules.md): rules belong in the planner or the gap checks first, so a tip never replaces one.

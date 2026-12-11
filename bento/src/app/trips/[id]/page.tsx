@@ -47,6 +47,8 @@ import { checkPasses } from "@/lib/engine/passes";
 import { tripRides } from "@/lib/trips/trip-rides";
 import { moneyRows, passesView } from "@/lib/trips/passes-view";
 import { busyNotes } from "@/lib/trips/busy-seasons";
+import { arrivalList } from "@/lib/trips/arrival";
+import { ArrivalCard } from "./arrival-card";
 import { BusyCards } from "./busy-cards";
 import { PassesCard } from "./passes-card";
 
@@ -209,6 +211,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   );
   const worst = gaps?.gaps[0] ?? null;
   const busy = busyNotes({ start: state.trip.startDate, end: state.trip.endDate, today, dismissed: new Set((dismissals ?? []).map((d) => d.gap_key)) });
+  const arrival = arrivalList({ start: state.trip.startDate, end: state.trip.endDate, today, firstCity: state.cities.find((c) => c.nights > 0)?.name ?? null, dismissed: new Set((dismissals ?? []).map((d) => d.gap_key)) });
   // A gap card's "Ask Bento Man" sends the gap's key, never text: the
   // question is looked up here, so nothing a traveller reads ends up in an
   // address (or in analytics, which records addresses).
@@ -333,6 +336,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
             </Link>
           )}
           <BusyCards tripId={id} day={selected} notes={busy.live} />
+          {arrival && <ArrivalCard tripId={id} day={selected} list={arrival} />}
 
           {dayList.length > 0 && (
             <DayStrip label={t.daysLabel} selected={selected}>

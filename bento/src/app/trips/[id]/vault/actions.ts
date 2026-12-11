@@ -9,6 +9,7 @@ import { canEncrypt, encryptRef } from "@/lib/vault/crypto";
 import { endsBeforeStarts, hasTime, isWallTime, stamp } from "@/lib/vault/wall-time";
 import { canPlanOn } from "@/lib/vault/plan-day";
 import type { BookingKind } from "@/lib/types";
+import { arrivalKey, isArrivalStep } from "@/lib/trips/arrival";
 import { copy } from "@/copy";
 
 /** The vault's writes. Nothing here is fetched from an airline or a hotel:
@@ -139,6 +140,18 @@ export async function restoreGap(formData: FormData) {
 }
 
 // ------------------------------------------------------------------ inner
+
+/** Ticks a step of the arrival checklist, or takes the tick back. Stays on
+ *  the trip page, so the list keeps its place. */
+export async function tickArrival(formData: FormData) {
+  const { db, tripId, data } = await guard(formData, z.object({ tripId: z.string().uuid(), step: z.string().refine(isArrivalStep), done: z.enum(["0", "1"]) }));
+  const key = arrivalKey(data.step);
+  const { error } = data.done === "1"
+    ? await db.from("gap_dismissals").upsert({ trip_id: tripId, gap_key: key, note: null }, { onConflict: "trip_id,gap_key" })
+    : await db.from("gap_dismissals").delete().eq("trip_id", tripId).eq("gap_key", key);
+  if (error) redirect(`/trips/${tripId}?error=${encodeURIComponent(dbErrorMessage(error, e.doingList))}`);
+  revalidatePath(`/trips/${tripId}`);
+}
 
 async function guard<T extends z.ZodType<{ tripId: string }>>(formData: FormData, schema: T): Promise<{ db: Awaited<ReturnType<typeof createClient>>; tripId: string; data: z.infer<T> }> {
   const db = await createClient();
