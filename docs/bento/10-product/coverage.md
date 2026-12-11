@@ -37,7 +37,7 @@ The target is every destination in Japan, about 2,000 records (decision [D2](../
 - **Planned in depth:** Tokyo, Kyoto, Osaka, Nara and Hiroshima.
 - **Planned from the main sights:** Himeji, Miyajima, Kamakura (with Enoshima) and Yokohama.
 - **Verified, waiting to be promoted:** Hakone and Nikko, 10 places each. Until then Bento doesn't plan days there, and the ready-made trips through them are hidden.
-- **Drafted, not yet verified:** Mount Fuji (Kawaguchiko), 10 places.
+- **Drafted, not yet verified:** Mount Fuji (Kawaguchiko) and Kanazawa, 10 places each.
 - **Everything else** exists with less depth, and Bento says so.
 
 ## Acceptance criteria

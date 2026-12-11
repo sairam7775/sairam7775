@@ -6,6 +6,7 @@ import type { Edge, Station } from "../types";
 import * as fuji from "./fuji";
 import * as hakone from "./hakone";
 import * as kanagawa from "./kanagawa";
+import * as kanazawa from "./kanazawa";
 import * as kansaiSanyo from "./kansai-sanyo";
 import * as nikko from "./nikko";
 import * as tokyo from "./tokyo";
@@ -26,6 +27,7 @@ export const networks: TransitNetwork[] = [
   { file: "hakone.ts", label: "Hakone", stations: hakone.stations, edges: hakone.edges },
   { file: "nikko.ts", label: "Nikko", stations: nikko.stations, edges: nikko.edges },
   { file: "fuji.ts", label: "Mount Fuji (Kawaguchiko)", stations: fuji.stations, edges: fuji.edges },
+  { file: "kanazawa.ts", label: "Kanazawa", stations: kanazawa.stations, edges: kanazawa.edges },
 ];
 
 /** Every station of every network. Edges cross networks (Tokyo's

@@ -903,6 +903,8 @@ Explained in `../docs/bento/30-software/transit.md`.
   Kawaguchiko) has its hub at the lakeside ropeway stop. The Fujikyu fare
   band holds only for the stations seeded. The Excursion is operator
   `fujikyu`, so the Japan Rail Pass isn't shown as covering all of it.
+- `seed/kanazawa.ts`: the Thunderbird's fare is the through fare less the
+  Shinkansen's from Tsuruga, so it is right only for rides to Kanazawa.
 
 ## Walkthrough
 

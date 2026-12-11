@@ -241,7 +241,7 @@ describe("ready-made days don't go back and forth", () => {
   // Wednesday start (12 May 2027) left the list with 0035: many of Tsukiji's
   // shops close on Wednesdays, so the planner doesn't choose it that day.
   const KNOWN_LOOPS = new Set<string>(
-    ["tokyo-2", "tokyo-kamakura-3", "tokyo-hakone-3", "tokyo-nikko-3", "tokyo-fuji-3"].map((trip) =>
+    ["tokyo-2", "tokyo-kamakura-3", "tokyo-hakone-3", "tokyo-nikko-3", "tokyo-fuji-3", "tokyo-kanazawa-kyoto-7"].map((trip) =>
       `${trip} relaxed 0.2 detour 2027-05-10: tky-sensoji > tky-tsukiji-outer > tky-kiyosumi-garden`),
   );
   it("no ready-made day crosses town and comes back, at any pace or start time", () => {

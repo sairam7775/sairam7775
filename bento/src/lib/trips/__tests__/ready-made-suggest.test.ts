@@ -10,7 +10,7 @@ const ids = (r: ReturnType<typeof readyMadeForNights>) => r.trips.map((t) => t.i
 describe("readyMadeForNights", () => {
   it("matches N nights to the trips of N + 1 days", () => {
     const r = readyMadeForNights(6, allPlanned);
-    expect(ids(r)).toEqual(["classic-7", "tokyo-hakone-kyoto-7", "kansai-hiroshima-7"]);
+    expect(ids(r)).toEqual(["classic-7", "tokyo-hakone-kyoto-7", "tokyo-kanazawa-kyoto-7", "kansai-hiroshima-7"]);
     expect(r.exact).toBe(true);
     expect(ids(readyMadeForNights(4, allPlanned))).toEqual(["tokyo-kamakura-yokohama-5", "osaka-kyoto-nara-5"]);
     expect(ids(readyMadeForNights(13, allPlanned))).toEqual(["all-nine-14"]);
@@ -26,7 +26,7 @@ describe("readyMadeForNights", () => {
   it("falls back to trips of N days, one night shorter, when no trip has N + 1", () => {
     // "A week" may come in as seven nights.
     const r = readyMadeForNights(7, allPlanned, { allowShorter: true });
-    expect(ids(r)).toEqual(["classic-7", "tokyo-hakone-kyoto-7", "kansai-hiroshima-7"]);
+    expect(ids(r)).toEqual(["classic-7", "tokyo-hakone-kyoto-7", "tokyo-kanazawa-kyoto-7", "kansai-hiroshima-7"]);
     expect(r.exact).toBe(false);
     expect(ids(readyMadeForNights(14, allPlanned, { allowShorter: true }))).toEqual(["all-nine-14"]);
   });

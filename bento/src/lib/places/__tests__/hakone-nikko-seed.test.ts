@@ -3,6 +3,7 @@ import { hakone } from "../seed/hakone";
 import { placeSeeds } from "../seed";
 import { closedYearlyOn } from "@/lib/engine/closures";
 import { kawaguchiko } from "../seed/kawaguchiko";
+import { kanazawa } from "../seed/kanazawa";
 import { nikko } from "../seed/nikko";
 import { stations } from "@/lib/transit/seed";
 
@@ -12,6 +13,7 @@ describe.each([
   ["hakone.ts", "hakone", "hkn-", hakone],
   ["nikko.ts", "nikko", "nko-", nikko],
   ["kawaguchiko.ts", "kawaguchiko", "kwg-", kawaguchiko],
+  ["kanazawa.ts", "kanazawa", "kzw-", kanazawa],
 ] as const)("%s drafts", (file, city, prefix, places) => {
   const ids = new Set(places.map((p) => p.id));
 
@@ -66,7 +68,7 @@ describe.each([
 });
 
 describe("facts read from the places' own pages", () => {
-  const byId = new Map([...hakone, ...nikko, ...kawaguchiko].map((p) => [p.id, p]));
+  const byId = new Map([...hakone, ...nikko, ...kawaguchiko, ...kanazawa].map((p) => [p.id, p]));
   const get = (id: string) => {
     const p = byId.get(id);
     if (!p) throw new Error(`no place ${id}`);
@@ -98,6 +100,23 @@ describe("facts read from the places' own pages", () => {
   it("keeps the Lake Ashi cruise to the winter timetable, the shorter of the year", () => {
     const p = get("hkn-lake-ashi-cruise");
     expect([p.opens, p.closes, p.hoursVary]).toEqual(["10:00", "16:40", true]);
+  });
+
+  it("keeps Kanazawa's shortest hours, closing days and the one booking", () => {
+    const hours = (id: string) => [get(id).opens, get(id).closes, get(id).hoursVary ?? false];
+    expect(hours("kzw-kenrokuen")).toEqual(["08:00", "17:00", true]);
+    expect(hours("kzw-castle")).toEqual(["08:00", "17:00", true]);
+    expect(hours("kzw-shima")).toEqual(["09:30", "17:00", true]);
+    expect(hours("kzw-nomura")).toEqual(["08:30", "16:30", true]);
+    expect(get("kzw-suzuki-museum").closedWeekdays).toEqual([1]);
+    expect(["2026-12-25", "2026-12-26", "2027-01-02", "2027-01-03"].map((d) => closedYearlyOn(get("kzw-nomura"), d) != null)).toEqual([false, true, true, false]);
+    expect(["2026-12-28", "2026-12-29", "2027-01-03", "2027-01-04"].map((d) => closedYearlyOn(get("kzw-suzuki-museum"), d) != null)).toEqual([false, true, true, false]);
+    expect(get("kzw-myoryuji").booking).toBe("required");
+  });
+
+  // It shuts from 6 May 2027 to March 2028 for building work.
+  it("leaves out the 21st Century Museum", () => {
+    expect(kanazawa.filter((p) => /21st/.test(p.name))).toEqual([]);
   });
 
   it("keeps Kawaguchiko's shortest hours and the two museums' closing days", () => {

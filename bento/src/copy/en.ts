@@ -1284,6 +1284,15 @@ export const en = {
           "kyoto-city": "Gion, the gates of Fushimi Inari and Arashiyama.",
         },
       },
+      "tokyo-kanazawa-kyoto-7": {
+        title: "Tokyo, Kanazawa and Kyoto",
+        summary: "Tokyo, two nights in Kanazawa for its great garden and old quarters, then on to Kyoto.",
+        reasons: {
+          "tokyo-city": "The start: old Tokyo first, then the west side.",
+          kanazawa: "Two nights for Kenrokuen, the geisha district and the samurai lanes.",
+          "kyoto-city": "The finish: Gion, Fushimi Inari and the Arashiyama bamboo.",
+        },
+      },
       "kansai-hiroshima-7": {
         title: "Kyoto, Himeji, Hiroshima, Osaka and Nara",
         summary: "A loop from Kansai Airport: Kyoto, a day at Himeji Castle on the way to Hiroshima, then back to Osaka and Nara to fly home from Kansai Airport.",

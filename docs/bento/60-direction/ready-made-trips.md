@@ -208,3 +208,4 @@ The place counts are estimates from 8 to 12 places per destination. The pace is 
 | 1E | Not started | |
 | 2: Hakone, Nikko | Transit and 20 places live and verified. Trips built 11 Dec 2026: three days in Tokyo with a day trip to Hakone, the same with Nikko, and seven days through Tokyo, Hakone and Kyoto; hidden until the owner promotes both cities. Migration 0042 (ship hours, the Odawara–Kyoto Shinkansen) is on live | #92, #93, #161 |
 | 2: Mount Fuji | Built 11 Dec 2026: the trains and buses, 10 drafted places and a three-day Tokyo trip with a day at the lake. Seeds on live as drafts; waits for the owner's check of each place, and promotion | #162 |
+| 2: Kanazawa | Built 11 Dec 2026: the trains and loop bus, 10 drafted places and a seven-day Tokyo, Kanazawa and Kyoto trip. Waits for the seeds on live, the owner's check of each place, and promotion | |
