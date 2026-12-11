@@ -6,7 +6,7 @@ import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { allocateDates, assessRoute, hubFor, routeBetweenCities, type CityFacts } from "@/lib/engine/route";
 import { travelDayParts, travelDays } from "../travel-days";
 import { planTrip } from "@/lib/engine/trip";
-import { eveningFrom } from "@/lib/engine/schedule";
+import { eveningFrom, planDay } from "@/lib/engine/schedule";
 import { travelFromGraph } from "@/lib/engine/travel";
 import { cityTrainMinutes, MOVE_ALLOWANCE_MIN, travelDayMoves } from "@/lib/engine/travel-day";
 import { dayStats } from "@/lib/engine/day-stats";
@@ -338,6 +338,28 @@ it("takes the trains from Tokyo and back out of a Hakone, Nikko or Mount Fuji da
     expect(day.budgetMin, id).toBe(DAY_BUDGET_MINUTES.standard - there - trainMinutes(city, "tokyo-city")!);
     expect(day.startMin, id).toBeGreaterThanOrEqual(usualDayStart(0.6) + there);
   }
+});
+
+it("takes the ride from where the train lands out of a day trip, both ways", () => {
+  // Codex review, Dec 2026: Oishi Park the minute the train reached the lake.
+  const input = readyMadeToPlan(readyMadeTrips.find((t) => t.id === "tokyo-fuji-3")!, "2027-05-12");
+  const traveller = { pace: "standard" as const, interestTags: [], energy: 0.5, crowdTolerance: 0.2, discovery: 0.5, excludes: [], mobility: [] };
+  const plan = (days: typeof input.days) => planTrip({ days, traveller, budgetByCity: {}, placesByCity, travel, trainMinutes }).days[1];
+  const day = plan(input.days);
+  const hub = { ...inputById.get("kwg-oishi-park")!, id: "hub", nearestStation: hubFor("kawaguchiko", graph), stationWalkMin: 0, lat: null, lon: null };
+  const ride = travel(hub, inputById.get(day.items[0].placeId)!)!.minutes;
+  const arrive = usualDayStart(0.2) + trainMinutes("tokyo-city", "kawaguchiko")!;
+  expect(ride).toBeGreaterThan(0);
+  expect(day.items[0].startMin).toBeGreaterThanOrEqual(arrive + ride);
+
+  // Re-planned from its own first start, it doesn't slip later.
+  const again = (dayStartMin: number, startNamed = false) => planDay({ date: day.date, cityId: "kawaguchiko", places: placesByCity.kawaguchiko, traveller: { ...traveller, budgetBand: null }, travel, locked: [{ placeId: "kwg-oishi-park" }], maxItems: 1, dayStartMin, startNamed,
+    move: { fromCityId: "tokyo-city", trainMin: 160, minutes: 320, beforeMin: 160, dayTrip: true } }).items[0].startMin;
+  const first = again(usualDayStart(0.2) + 160);
+  expect(first).toBeGreaterThan(usualDayStart(0.2) + 160);
+  expect(again(first)).toBe(first);
+  // A start the traveller names is theirs.
+  expect(again(600, true)).toBe(600);
 });
 
 it("gets to Hakone's sights by the mountain train before a travel day there starts", () => {
