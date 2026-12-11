@@ -37,6 +37,11 @@ export const stations: Station[] = [
   // ---- Kanazawa
   { id: "kanazawa", name: "Kanazawa", nameJa: "金沢", cityId: "kanazawa", lat: 36.578, lon: 136.648, lines: [SHINKANSEN, RIGHT, LEFT] },
   { id: "musashigatsuji", name: "Musashigatsuji (bus)", nameJa: "武蔵ヶ辻・近江町市場", cityId: "kanazawa", lat: 36.5719, lon: 136.6559, lines: [RIGHT, LEFT] },
+  // A bus calls here twice, going out and coming back, at different kerbs,
+  // and ends at the station. Each is two stops with a walk between, or a
+  // route could ride through the end of the line.
+  { id: "musashigatsuji-back", name: "Musashigatsuji (bus for the station)", nameJa: "武蔵ヶ辻・近江町市場", cityId: "kanazawa", lat: 36.5714, lon: 136.6551, lines: [RIGHT, LEFT] },
+  { id: "kanazawa-bus", name: "Kanazawa Station (bus)", nameJa: "金沢駅東口", cityId: "kanazawa", lat: 36.5782, lon: 136.6488, lines: [RIGHT, LEFT] },
   { id: "hashibacho", name: "Hashibacho (bus)", nameJa: "橋場町", cityId: "kanazawa", lat: 36.5719, lon: 136.6642, lines: [RIGHT, LEFT] },
   { id: "kenrokuen-shita", name: "Kenrokuen-shita (bus)", nameJa: "兼六園下・金沢城", cityId: "kanazawa", lat: 36.5652, lon: 136.6636, lines: [RIGHT, LEFT] },
   { id: "hirosaka", name: "Hirosaka (bus)", nameJa: "広坂・21世紀美術館", cityId: "kanazawa", lat: 36.5617, lon: 136.6583, lines: [RIGHT, LEFT] },
@@ -81,8 +86,12 @@ export const edges: Edge[] = [
   // ---- The loop bus, each way round, ¥220 a ride. The right loop comes
   // every 15 minutes, the left every 20. Where the timetable has two stops
   // of one name, the later. Back to the station isn't printed: as out.
-  ...loop(RIGHT, [["kanazawa", 0, 0], ["musashigatsuji", 5, 1], ["hashibacho", 8, 0.8], ["kenrokuen-shita", 5, 0.8], ["hirosaka", 3, 0.6], ["korinbo", 3, 0.4], ["minami-cho", 2, 0.7], ["musashigatsuji", 2, 0.5], ["kanazawa", 6, 1]],
+  ...loop(RIGHT, [["kanazawa", 0, 0], ["musashigatsuji", 5, 1], ["hashibacho", 8, 0.8], ["kenrokuen-shita", 5, 0.8], ["hirosaka", 3, 0.6], ["korinbo", 3, 0.4], ["minami-cho", 2, 0.7], ["musashigatsuji-back", 2, 0.5], ["kanazawa-bus", 6, 1]],
     { "musashigatsuji>hashibacho": 4 }),
-  ...loop(LEFT, [["kanazawa", 0, 0], ["musashigatsuji", 6, 1], ["minami-cho", 2, 0.5], ["korinbo", 2, 0.7], ["hirokoji", 5, 0.8], ["honda-machi", 4, 0.9], ["hirosaka", 4, 0.4], ["kenrokuen-shita", 4, 0.6], ["hashibacho", 3, 0.8], ["musashigatsuji", 2, 0.8], ["kanazawa", 6, 1]],
+  ...loop(LEFT, [["kanazawa", 0, 0], ["musashigatsuji", 6, 1], ["minami-cho", 2, 0.5], ["korinbo", 2, 0.7], ["hirokoji", 5, 0.8], ["honda-machi", 4, 0.9], ["hirosaka", 4, 0.4], ["kenrokuen-shita", 4, 0.6], ["hashibacho", 3, 0.8], ["musashigatsuji-back", 2, 0.8], ["kanazawa-bus", 6, 1]],
     { "korinbo>hirokoji": 2, "hirokoji>honda-machi": 2 }),
+  // The walks between the two halves of each, estimated. The second counts
+  // the wait as well: whoever takes it is changing buses.
+  ...bothWays(e({ from: "kanazawa-bus", to: "kanazawa", line: "walk", mode: "walk", km: 0.1, minutes: 3 })),
+  ...bothWays(e({ from: "musashigatsuji-back", to: "musashigatsuji", line: "walk", mode: "walk", km: 0.1, minutes: 8 })),
 ];

@@ -376,6 +376,8 @@ insert into stations (id, name, name_ja, city_id, coords, lines) values
   ('tsuruga', 'Tsuruga', '敦賀', null, extensions.ST_SetSRID(extensions.ST_MakePoint(136.0781, 35.645), 4326)::extensions.geography, array['Thunderbird', 'Hokuriku Shinkansen']::text[]),
   ('kanazawa', 'Kanazawa', '金沢', 'kanazawa', extensions.ST_SetSRID(extensions.ST_MakePoint(136.648, 36.578), 4326)::extensions.geography, array['Hokuriku Shinkansen', 'Kanazawa Loop Bus · Right Loop', 'Kanazawa Loop Bus · Left Loop']::text[]),
   ('musashigatsuji', 'Musashigatsuji (bus)', '武蔵ヶ辻・近江町市場', 'kanazawa', extensions.ST_SetSRID(extensions.ST_MakePoint(136.6559, 36.5719), 4326)::extensions.geography, array['Kanazawa Loop Bus · Right Loop', 'Kanazawa Loop Bus · Left Loop']::text[]),
+  ('musashigatsuji-back', 'Musashigatsuji (bus for the station)', '武蔵ヶ辻・近江町市場', 'kanazawa', extensions.ST_SetSRID(extensions.ST_MakePoint(136.6551, 36.5714), 4326)::extensions.geography, array['Kanazawa Loop Bus · Right Loop', 'Kanazawa Loop Bus · Left Loop']::text[]),
+  ('kanazawa-bus', 'Kanazawa Station (bus)', '金沢駅東口', 'kanazawa', extensions.ST_SetSRID(extensions.ST_MakePoint(136.6488, 36.5782), 4326)::extensions.geography, array['Kanazawa Loop Bus · Right Loop', 'Kanazawa Loop Bus · Left Loop']::text[]),
   ('hashibacho', 'Hashibacho (bus)', '橋場町', 'kanazawa', extensions.ST_SetSRID(extensions.ST_MakePoint(136.6642, 36.5719), 4326)::extensions.geography, array['Kanazawa Loop Bus · Right Loop', 'Kanazawa Loop Bus · Left Loop']::text[]),
   ('kenrokuen-shita', 'Kenrokuen-shita (bus)', '兼六園下・金沢城', 'kanazawa', extensions.ST_SetSRID(extensions.ST_MakePoint(136.6636, 36.5652), 4326)::extensions.geography, array['Kanazawa Loop Bus · Right Loop', 'Kanazawa Loop Bus · Left Loop']::text[]),
   ('hirosaka', 'Hirosaka (bus)', '広坂・21世紀美術館', 'kanazawa', extensions.ST_SetSRID(extensions.ST_MakePoint(136.6583, 36.5617), 4326)::extensions.geography, array['Kanazawa Loop Bus · Right Loop', 'Kanazawa Loop Bus · Left Loop']::text[]),
@@ -1554,8 +1556,8 @@ insert into station_edges (from_station, to_station, line, mode, operator, km, m
   ('kenrokuen-shita', 'hirosaka', 'Kanazawa Loop Bus · Right Loop', 'bus', 'hokutetsu-bus', 0.6, 3, null, 1, null),
   ('hirosaka', 'korinbo', 'Kanazawa Loop Bus · Right Loop', 'bus', 'hokutetsu-bus', 0.4, 3, null, 1, null),
   ('korinbo', 'minami-cho', 'Kanazawa Loop Bus · Right Loop', 'bus', 'hokutetsu-bus', 0.7, 2, null, 1, null),
-  ('minami-cho', 'musashigatsuji', 'Kanazawa Loop Bus · Right Loop', 'bus', 'hokutetsu-bus', 0.5, 2, null, 1, null),
-  ('musashigatsuji', 'kanazawa', 'Kanazawa Loop Bus · Right Loop', 'bus', 'hokutetsu-bus', 1, 6, null, 1, null),
+  ('minami-cho', 'musashigatsuji-back', 'Kanazawa Loop Bus · Right Loop', 'bus', 'hokutetsu-bus', 0.5, 2, null, 1, null),
+  ('musashigatsuji-back', 'kanazawa-bus', 'Kanazawa Loop Bus · Right Loop', 'bus', 'hokutetsu-bus', 1, 6, null, 1, null),
   ('kanazawa', 'musashigatsuji', 'Kanazawa Loop Bus · Left Loop', 'bus', 'hokutetsu-bus', 1, 6, null, 1, null),
   ('musashigatsuji', 'minami-cho', 'Kanazawa Loop Bus · Left Loop', 'bus', 'hokutetsu-bus', 0.5, 2, null, 1, null),
   ('minami-cho', 'korinbo', 'Kanazawa Loop Bus · Left Loop', 'bus', 'hokutetsu-bus', 0.7, 2, null, 1, null),
@@ -1564,6 +1566,10 @@ insert into station_edges (from_station, to_station, line, mode, operator, km, m
   ('honda-machi', 'hirosaka', 'Kanazawa Loop Bus · Left Loop', 'bus', 'hokutetsu-bus', 0.4, 4, null, 1, null),
   ('hirosaka', 'kenrokuen-shita', 'Kanazawa Loop Bus · Left Loop', 'bus', 'hokutetsu-bus', 0.6, 4, null, 1, null),
   ('kenrokuen-shita', 'hashibacho', 'Kanazawa Loop Bus · Left Loop', 'bus', 'hokutetsu-bus', 0.8, 3, null, 1, null),
-  ('hashibacho', 'musashigatsuji', 'Kanazawa Loop Bus · Left Loop', 'bus', 'hokutetsu-bus', 0.8, 2, null, 1, null),
-  ('musashigatsuji', 'kanazawa', 'Kanazawa Loop Bus · Left Loop', 'bus', 'hokutetsu-bus', 1, 6, null, 1, null)
+  ('hashibacho', 'musashigatsuji-back', 'Kanazawa Loop Bus · Left Loop', 'bus', 'hokutetsu-bus', 0.8, 2, null, 1, null),
+  ('musashigatsuji-back', 'kanazawa-bus', 'Kanazawa Loop Bus · Left Loop', 'bus', 'hokutetsu-bus', 1, 6, null, 1, null),
+  ('kanazawa-bus', 'kanazawa', 'walk', 'walk', null, 0.1, 3, null, 1, null),
+  ('kanazawa', 'kanazawa-bus', 'walk', 'walk', null, 0.1, 3, null, 1, null),
+  ('musashigatsuji-back', 'musashigatsuji', 'walk', 'walk', null, 0.1, 8, null, 1, null),
+  ('musashigatsuji', 'musashigatsuji-back', 'walk', 'walk', null, 0.1, 8, null, 1, null)
 on conflict (from_station, to_station, line) do update set mode = excluded.mode, operator = excluded.operator, km = excluded.km, minutes = excluded.minutes, fare_jpy = excluded.fare_jpy, stops = excluded.stops, note = excluded.note;

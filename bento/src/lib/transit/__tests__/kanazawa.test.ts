@@ -65,6 +65,27 @@ describe("the loop bus", () => {
     expect([left.minutes, left.fareJpy]).toEqual([15, 220]);
   });
 
+  // Codex review, Dec 2026: a bus calls at Musashigatsuji going out and again
+  // coming back, so one stop for both let a ride skip the station between.
+  it.each([["hashibacho", "minami-cho"], ["minami-cho", "hashibacho"], ["hirokoji", "korinbo"], ["hashibacho", "korinbo"]])("never rides through the end of the line: %s → %s", (a, b) => {
+    const r = route(g, a, b)!;
+    const buses = r.legs.filter((l) => l.mode === "bus");
+    // On one bus, only the stops it calls at in order, station to station.
+    const order: Record<string, string[]> = {
+      "Kanazawa Loop Bus · Right Loop": ["kanazawa", "musashigatsuji", "hashibacho", "kenrokuen-shita", "hirosaka", "korinbo", "minami-cho", "musashigatsuji-back", "kanazawa-bus"],
+      "Kanazawa Loop Bus · Left Loop": ["kanazawa", "musashigatsuji", "minami-cho", "korinbo", "hirokoji", "honda-machi", "hirosaka", "kenrokuen-shita", "hashibacho", "musashigatsuji-back", "kanazawa-bus"],
+    };
+    for (const l of buses) expect(order[l.line].indexOf(l.from.id), `${l.from.id} → ${l.to.id}`).toBeLessThan(order[l.line].indexOf(l.to.id));
+  });
+
+  it("takes Hashibacho to Minami-cho the long way round, not in 4 minutes", () => {
+    expect(route(g, "hashibacho", "minami-cho")!.minutes).toBeGreaterThanOrEqual(10);
+  });
+
+  it("gets back to the station from the sights on one bus", () => {
+    for (const a of ["hashibacho", "kenrokuen-shita", "korinbo"]) expect(route(g, a, "kanazawa")!.legs.filter((l) => l.mode === "bus"), a).toHaveLength(1);
+  });
+
   it("reaches Kenrokuen in 18 minutes and the Suzuki Museum in 19", () => {
     expect(route(g, "kanazawa", "kenrokuen-shita")!.minutes).toBe(18);
     expect(route(g, "kanazawa", "honda-machi")!.minutes).toBe(19);
