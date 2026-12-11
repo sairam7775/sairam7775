@@ -7,6 +7,7 @@
  *  changes no count of missing bookings. */
 import { copy } from "@/copy";
 import { addDays } from "@/lib/vault/gaps";
+import { guideHref } from "./arrival-guides";
 
 const GROUPS = [
   { id: "before", steps: ["visa", "forms", "medicine", "data"] },
@@ -25,14 +26,6 @@ export const arrivalKey = (step: ArrivalStep): string => `arrival:${step}`;
 /** What hiding the whole list is kept under. */
 export const ARRIVAL_HIDDEN = "arrival:hidden";
 
-/** Official pages, checked 12 December 2026. */
-const LINKS: Partial<Record<ArrivalStep, string>> = {
-  visa: "https://www.japan.travel/en/plan/visa-info/",
-  forms: "https://services.digital.go.jp/en/visit-japan-web/",
-  medicine: "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
-  ic: "https://www.japan.travel/en/plan/ic-card/",
-};
-
 export interface ArrivalList {
   hidden: boolean;
   /** The first step still to do; null when all are done. */
@@ -42,7 +35,7 @@ export interface ArrivalList {
   groups: {
     id: (typeof GROUPS)[number]["id"];
     title: string;
-    steps: { id: ArrivalStep; done: boolean; title: string; detail: string; link: { href: string; label: string } | null }[];
+    steps: { id: ArrivalStep; done: boolean; title: string; detail: string; /** Its tips page. */ href: string }[];
   }[];
 }
 
@@ -67,9 +60,8 @@ export function arrivalList(trip: {
     id: g.id,
     title: t.groups[g.id],
     steps: g.steps.map((id) => {
-      const href = LINKS[id];
       const title = id === "hotel" && trip.firstCity ? t.hotelIn(trip.firstCity) : t.steps[id].title;
-      return { id, done: trip.dismissed.has(arrivalKey(id)), title, detail: t.steps[id].detail, link: href ? { href, label: t.links[id as keyof typeof t.links] } : null };
+      return { id, done: trip.dismissed.has(arrivalKey(id)), title, detail: t.steps[id].detail, href: guideHref(id) };
     }),
   }));
   const steps = groups.flatMap((g) => g.steps);

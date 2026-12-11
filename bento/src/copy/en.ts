@@ -351,7 +351,8 @@ export const en = {
         passport: { title: "Carry your passport", detail: "Visitors have to have it with them by law, so take it out with you each day." },
       },
       hotelIn: (city: string) => `Plan the way to your first hotel, in ${city}`,
-      links: { visa: "Japan's visa guide", forms: "Open Visit Japan Web", medicine: "Japan's rules on medicines", ic: "More about train cards" },
+      showMe: "Show me how",
+      showMeFor: (step: string) => `Show me how: ${step}`,
     },
     busy: {
       label: "Busy season",
@@ -2150,6 +2151,230 @@ export const en = {
   },
 
   guides: {
+    // One page for each step of the arrival checklist (app/guides/[slug]).
+    // Every fact is from the official pages in app/guides/tips.ts; re-read
+    // them before changing one, and move the date.
+    tips: {
+      title: "Japan tips",
+      intro: "Short guides to the things first-time visitors ask about most.",
+      goodToKnow: "Good to know",
+      official: "Official pages",
+      checked: "Checked 12 December 2026",
+      more: "More Japan tips",
+      pages: {
+        visa: {
+          title: "Do you need a visa?",
+          intro: "Many visitors don't need a visa for a short holiday in Japan. It depends on your nationality, and takes a minute to check.",
+          sections: [
+            {
+              id: "check",
+              heading: "Check yours",
+              steps: [
+                { text: "Look for your nationality on Japan's official list, linked below." },
+                { text: "If it's there, you don't need to apply. You're given permission to stay when you land, usually for up to 90 days." },
+                { text: "If it isn't, apply to the Japanese embassy or consulate where you live. Start a couple of months before you fly." },
+              ],
+            },
+          ],
+          tips: [
+            "Your passport has to be valid until you leave Japan.",
+            "If your passport's country isn't where you live, check for the passport you'll travel on.",
+            "You can't work on a tourist stay, even for a few days.",
+          ],
+        },
+        forms: {
+          title: "Fill in your arrival forms online",
+          intro: "Everyone arriving in Japan fills in immigration and customs details. Do it online before you fly, on the government's own site, Visit Japan Web. It's free.",
+          sections: [
+            {
+              id: "online",
+              heading: "Fill them in",
+              steps: [
+                { text: "Open Visit Japan Web from the link below, and make an account with your email address." },
+                { text: "Add your passport, your flight and the address of your first hotel." },
+                { text: "Answer the immigration and customs questions." },
+                { text: "You get a code. At the airport, show it on your phone." },
+              ],
+            },
+          ],
+          tips: [
+            "Visit Japan Web never charges. If a site asks you to pay, it isn't the official one.",
+            "Open your code before you land, or on the airport's free Wi-Fi.",
+            "No phone? You can still fill in paper forms when you arrive.",
+            "Don't pack meat or fresh fruit: most can't be brought into Japan.",
+          ],
+        },
+        medicine: {
+          title: "Bringing medicines to Japan",
+          intro: "You can bring most medicines in small amounts. A few need permission before you fly, and some aren't allowed at all, even with a prescription.",
+          sections: [
+            {
+              id: "amounts",
+              heading: "How much you can bring",
+              steps: [
+                { text: "Prescription medicine: up to one month's supply." },
+                { text: "Medicine you can buy without a prescription: up to two months' supply." },
+                { text: "To bring more, get an import certificate (Yunyu Kakunin-sho) from Japan's health ministry before you fly. Apply a month ahead." },
+              ],
+            },
+            {
+              id: "controlled",
+              heading: "Medicines with special rules",
+              steps: [
+                { text: "Very strong painkillers, such as morphine and fentanyl, and the ADHD medicine lisdexamfetamine (Vyvanse or Elvanse): only with permission you get before you fly." },
+                { text: "Amphetamines, such as Adderall: not allowed, even with a prescription." },
+                { text: "Cold and allergy medicines with pseudoephedrine, such as Sudafed, and medicines with codeine: check before you pack them, as many aren't allowed." },
+                { text: "Not sure about yours? Ask Japan's Narcotics Control Department, linked below." },
+              ],
+            },
+          ],
+          tips: [
+            "Keep medicines in their original packets, with a copy of your prescription.",
+            "Cannabis is illegal in Japan, medical cannabis included.",
+            "Pharmacies in Japan may not have your brand, so bring enough for the trip.",
+          ],
+        },
+        data: {
+          title: "Getting online in Japan",
+          intro: "You'll want maps, train times and a translator as soon as you land. There are four ways to have them.",
+          sections: [
+            {
+              id: "choose",
+              heading: "Choose one",
+              steps: [
+                { text: "eSIM: the easiest, if your phone can use one. Buy it before you fly and turn it on when you land." },
+                { text: "Pocket Wi-Fi: a little box several people can share. Rent it at the airport, keep it charged and hand it back before you go." },
+                { text: "SIM card: buy one at the airport, if your phone isn't locked to your phone company." },
+                { text: "Roaming: use your phone as you do at home. Ask your phone company what it costs first." },
+              ],
+            },
+          ],
+          tips: [
+            "Check at home that your phone takes an eSIM, and that it isn't locked.",
+            "Airports, big stations and many cafes have free Wi-Fi, but you'll have none in between.",
+            "Most eSIMs have no phone number, so they can't make ordinary calls.",
+            "Before you fly, save your hotel's address and the way there where you can see them offline.",
+          ],
+        },
+        ic: {
+          title: "Get a train card",
+          intro: "A train card, or IC card, holds money you tap to pay with on trains, subways and buses, and in many shops. You don't need to work out each fare.",
+          sections: [
+            {
+              id: "get",
+              heading: "Get one",
+              steps: [
+                { text: "Landing in Tokyo: get a Welcome Suica or a Tourist Pasmo at Narita or Haneda Airport. They're for visitors, and have no deposit." },
+                { text: "Landing in Osaka: get an ICOCA from a ticket machine at the station. Its price includes a ¥500 deposit, which you get back if you return it." },
+                { text: "With an iPhone: add a Suica, Pasmo or ICOCA in Apple Wallet. Some cards from abroad can't put money on it." },
+              ],
+            },
+            {
+              id: "use",
+              heading: "Use it",
+              steps: [
+                { text: "At a station, tap it on the gate as you go in and again as you come out." },
+                { text: "On a bus, tap the reader by the door. Some buses want a tap when you get on as well as off." },
+                { text: "When it runs low, add cash at a station machine or a convenience store." },
+              ],
+            },
+          ],
+          tips: [
+            "One card works in most big cities, whichever one you bought it in.",
+            "Everyone needs their own: two people can't go through the gate on one card.",
+            "It doesn't pay for the Shinkansen (bullet train) or reserved trains by itself: buy those tickets separately.",
+            "A Welcome Suica stops working after 28 days, and you can't get back what's left on it.",
+          ],
+        },
+        cash: {
+          title: "Cash and cards in Japan",
+          intro: "Hotels, chain stores and most restaurants take cards. Plenty of small shops, shrines and buses don't, so always carry some cash.",
+          sections: [
+            {
+              id: "get",
+              heading: "Get some yen",
+              steps: [
+                { text: "Find a cash machine that takes foreign cards. There's one at the airport, in nearly every 7-Eleven and at most post offices." },
+                { text: "Choose English on the screen, put in your card and pick an amount." },
+                { text: "If it asks which currency to charge, choose yen. It's usually cheaper." },
+              ],
+            },
+          ],
+          tips: [
+            "Tell your bank you're going, and ask what it charges abroad and your daily limit.",
+            "7-Eleven's machines work day and night. Many post office ones close in the evening.",
+            "Bring something to hold coins: they go up to ¥500, and you'll collect a lot.",
+            "You don't need to tip. The price is the price.",
+          ],
+        },
+        hotel: {
+          title: "From the airport to your first hotel",
+          intro: "Plan this before you fly. You'll be tired when you land, and you may not be online yet.",
+          sections: [
+            {
+              id: "plan",
+              heading: "Plan the way",
+              steps: [
+                { text: "Look up the way in a maps app, for about an hour and a half after you land: passports, bags and customs take time." },
+                { text: "Landing in the evening? Check the last train or bus. Most trains stop around midnight." },
+                { text: "Save the hotel's name, address and phone number in Japanese. In a taxi, show the address and say:", japanese: "この住所までお願いします", meaning: "Kono jūsho made onegai shimasu: To this address, please" },
+              ],
+            },
+          ],
+          tips: [
+            "Taxis from Narita and Haneda Airports have fixed prices to much of Tokyo. Ask for the fixed fare before you set off.",
+            "Taxis cost more between 22:00 and 5:00.",
+            "Airport buses stop at many big hotels, and carry your bags underneath.",
+            "If you'll get in late at night, tell your hotel. Some lock the front desk.",
+          ],
+        },
+        passport: {
+          title: "Carry your passport",
+          intro: "By law, visitors have to carry their passport in Japan, and the police can ask to see it.",
+          sections: [
+            {
+              id: "every-day",
+              heading: "Every day",
+              steps: [
+                { text: "Take it out with you, in a zipped bag or an inside pocket. A photo of it isn't enough." },
+                { text: "Have it ready to check in at hotels and to shop tax-free." },
+              ],
+            },
+            {
+              id: "lost",
+              heading: "If you lose it",
+              steps: [
+                { text: "Go to the nearest police box (koban) and ask for a report. You can say:", japanese: "パスポートをなくしました", meaning: "Pasupōto o nakushimashita: I've lost my passport" },
+                { text: "Call your country's embassy in Japan and ask for a replacement." },
+              ],
+            },
+          ],
+          tips: [
+            "Before you fly, take a photo of the page with your picture, and leave a copy at home.",
+            "In an emergency, call 110 for the police, or 119 for an ambulance or the fire service.",
+            "The Japan Visitor Hotline helps in English at any hour: 050-3816-2787.",
+          ],
+        },
+      },
+      sources: {
+        mofa: "Foreign Ministry: who doesn't need a visa",
+        jntoVisa: "Japan National Tourism Organization: visas",
+        vjw: "Visit Japan Web",
+        customs: "Japan Customs: arriving in Japan",
+        mhlw: "Health ministry: bringing medicines",
+        ncd: "Narcotics Control Department: permission for medicines",
+        embassyMedicine: "Embassy of Japan in the US: bringing medicines",
+        jntoFaq: "Japan National Tourism Organization: common questions",
+        jntoIc: "Japan National Tourism Organization: IC cards",
+        welcomeSuica: "JR East: Welcome Suica",
+        icoca: "JR West: ICOCA",
+        jntoMoney: "Japan National Tourism Organization: money",
+        sevenBank: "Seven Bank: 7-Eleven's cash machines",
+        jntoAirports: "Japan National Tourism Organization: from the airport",
+        jntoTaxis: "Japan National Tourism Organization: taxis",
+        jntoSafety: "Japan National Tourism Organization: staying safe",
+      },
+    },
     // Every rule and price here is from the official pages listed under
     // `sources`; re-read them before changing one, and move the date.
     luggage: {

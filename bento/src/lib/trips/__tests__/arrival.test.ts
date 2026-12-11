@@ -42,10 +42,10 @@ describe("what is on it", () => {
     expect(hotel(null)).not.toContain("null");
     expect(hotel(null)).not.toBe(hotel("Kyoto"));
   });
-  it("links only to official sites, over https", () => {
-    const hosts = list()!.groups.flatMap((g) => g.steps).filter((s) => s.link).map((s) => new URL(s.link!.href));
-    expect(hosts.every((u) => u.protocol === "https:")).toBe(true);
-    expect(hosts.map((u) => u.hostname).sort()).toEqual(["services.digital.go.jp", "www.japan.travel", "www.japan.travel", "www.mhlw.go.jp"]);
+  it("links every step to a page of its own", () => {
+    const links = list()!.groups.flatMap((g) => g.steps).map((s) => s.href);
+    expect(new Set(links).size).toBe(8);
+    for (const href of links) expect(href).toMatch(/^\/guides\/[a-z-]+$/);
   });
   // A year goes stale in a list nobody re-reads.
   it("names no year", () => {
