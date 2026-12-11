@@ -128,6 +128,7 @@ describe("facts read from the places' own pages", () => {
       expect(["2026-12-25", "2026-12-26", "2027-01-04", "2027-01-05"].map((d) => closedYearlyOn(get(id), d) != null), id).toEqual([false, true, true, false]);
     // Last entry is 20 minutes before closing, so no visit is shorter.
     for (const id of ["koy-tokugawa", "koy-nyonindo"]) expect(get(id).taste, id).toBeGreaterThanOrEqual(20);
+    expect(get("koy-daishi-kyokai").taste).toBeGreaterThanOrEqual(30); // last entry is 30 minutes before
     // Its ceremony runs at set times and not at New Year, so the stop is the
     // hall itself, free, and the ceremony an extra.
     expect([get("koy-daishi-kyokai").cost, get("koy-daishi-kyokai").closedYearly]).toEqual([0, undefined]);
