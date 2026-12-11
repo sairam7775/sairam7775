@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as kobe from "../seed/kobe";
-import { hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { travelFromGraph } from "@/lib/engine/travel";
 import { owner } from "@/lib/engine/__fixtures__/kyoto";
 import { hardFilter } from "@/lib/engine/filter";
@@ -73,7 +73,8 @@ describe("kobe.ts", () => {
   });
 
   it("changes no journey between the other cities", () => {
-    const cities = ["tokyo-city", "kyoto-city", "osaka-city", "nara-city", "hiroshima-city", "miyajima", "himeji", "kanazawa", "hakone", "nikko", "kawaguchiko", "koyasan", "takayama", "shirakawa-go"];
+    const cities = Object.keys(CITY_HUBS).filter((id) => id !== "kobe");
+    expect(cities.length).toBeGreaterThanOrEqual(16);
     for (const a of cities) for (const b of cities) if (a !== b) {
       const now = routeBetweenCities(a, b, g), was = routeBetweenCities(a, b, old);
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([was?.minutes, was?.fareJpy, was?.legs.map((l) => l.line)]);
