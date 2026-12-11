@@ -27,7 +27,8 @@ export const hakone: PlaceSeed[] = [
 
   // The operator's timetable, 1 December to 19 March (the shorter one): the
   // first ship leaves Togendai at 10:00, the last at 16:15, in at 16:40.
-  draft({ id: "hkn-lake-ashi-cruise", city: c, name: "Lake Ashi sightseeing cruise", nameJa: "箱根海賊船 (芦ノ湖)", category: "nature", lat: 35.2117, lon: 139.0039,
+  // The position is Togendai's pier, where the walk is from.
+  draft({ id: "hkn-lake-ashi-cruise", city: c, name: "Lake Ashi sightseeing cruise", nameJa: "箱根海賊船 (芦ノ湖)", category: "nature", lat: 35.2379, lon: 138.995,
     station: "togendai", walk: 1, tags: ["nature"], energy: 0.1, crowd: 0.7, discovery: 0.1, signature: 0.8, physical: 0.1,
     taste: 25, typical: 40, full: 60, opens: "10:00", closes: "16:40", hoursVary: true,
     crowdNote: "The ships meeting the ropeway at Togendai fill up from late morning on weekends and holidays; the decks are freer earlier.",
@@ -73,7 +74,7 @@ export const hakone: PlaceSeed[] = [
 
   draft({ id: "hkn-gora-park", city: c, name: "Gora Park", nameJa: "箱根強羅公園", category: "garden", lat: 35.2486, lon: 139.0451,
     station: "gora", walk: 5, tags: ["nature"], energy: 0.3, crowd: 0.4, discovery: 0.3, signature: 0.4, physical: 0.4,
-    taste: 25, typical: 45, full: 90, opens: "09:30", closes: "16:30", hoursVary: true,
+    taste: 25, typical: 45, full: 90, opens: "09:30", closes: "16:30", hoursVary: true, closedYearly: ["01-01"],
     crowdNote: "Busiest at weekends in the azalea and autumn seasons; on weekdays it is calm.",
     tip: "Adults ¥650; free with a Hakone Freepass. Open longer from March to November; last entry 30 minutes before closing. Closed for maintenance on 1 January, the third Monday of January and the second Monday of May. The main gate is nearest Koen-shimo on the cable car; the park climbs a slope.",
     cost: 650, closedWeekdays: [], seasons: ["koyo"], pairs: ["hkn-open-air-museum"], sources: ["hakonenavi.jp/gorapark/intro/", "kanagawa-kankou.or.jp/spot/1388"] }),

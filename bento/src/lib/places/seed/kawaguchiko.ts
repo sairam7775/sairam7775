@@ -27,9 +27,11 @@ export const kawaguchiko: PlaceSeed[] = [
     tip: "Free and always open. From Arakura Sengen Shrine it is 398 steps up to the viewing deck, or a gentler slope of 15–20 minutes. People live along the way from the station, so keep to the signed path and keep quiet.",
     cost: 0, closedWeekdays: [], seasons: ["sakura", "koyo"], pairs: ["kwg-kitaguchi-sengen"], sources: ["yamanashi-kankou.jp/kankou/spot/p1_4919.html", "fujikyu-railway.jp/sightseeing/chureito_pagoda.php", "japan-guide.com/e/e6917.html"] }),
 
+  // Closed 7 to 17 December 2026 for checks (its own page), kept for every
+  // year until the next dates.
   draft({ id: "kwg-panoramic-ropeway", city: c, name: "Mt. Fuji Panoramic Ropeway", nameJa: "富士山パノラマロープウェイ", category: "viewpoint", lat: 35.5038, lon: 138.7744,
     station: "kawaguchiko-ropeway", walk: 3, tags: ["nature"], energy: 0.3, crowd: 0.7, discovery: 0.15, signature: 0.7, physical: 0.3,
-    taste: 40, typical: 60, full: 90, opens: "09:30", closes: "16:40", hoursVary: true,
+    taste: 40, typical: 60, full: 90, opens: "09:30", closes: "16:40", hoursVary: true, closedYearly: ["12-07..12-17"],
     crowdNote: "Queues build from late morning on clear days; the first hour is the shortest wait.",
     tip: "Adults ¥1,200 return, ¥800 one way. Three minutes up to a 1,075 m deck over the lake and Mount Fuji. From December to February the last ride up is 16:20; it runs longer the rest of the year. It stops in strong wind, and closes for some days each December for maintenance, so check its site.",
     cost: 1200, closedWeekdays: [], pairs: ["kwg-lake-cruise"], sources: ["mtfujiropeway.jp", "mtfujiropeway.jp/faq/", "mtfujiropeway.jp/guide/"] }),
@@ -63,8 +65,8 @@ export const kawaguchiko: PlaceSeed[] = [
     station: "kawaguchiko-music-forest", walk: 2, tags: ["art"], energy: 0.2, crowd: 0.4, discovery: 0.3, signature: 0.4, physical: 0.2,
     taste: 45, typical: 90, full: 150, opens: "10:00", closes: "17:30", hoursVary: true,
     crowdNote: "Comfortable on weekdays; tour groups come around the middle of the day.",
-    tip: "Adults ¥1,300 on weekdays, ¥1,600 at weekends and ¥1,800 on the busiest days. Antique music boxes and mechanical organs, played through the day, in a European-style garden facing Mount Fuji. Last entry 17:00. Usually closed on Tuesdays and Wednesdays, with some longer breaks: check its calendar.",
-    cost: 1300, closedWeekdays: [2, 3], closedYearly: ["03-01..03-10"], pairs: ["kwg-kubota-museum"], sources: ["kawaguchikomusicforest.jp/info/", "kawaguchikomusicforest.jp/price/"] }),
+    tip: "Adults ¥1,800 on weekdays, ¥2,100 at weekends and ¥2,300 on the busiest days. Antique music boxes and mechanical organs, played through the day, in a European-style garden facing Mount Fuji. Last entry 17:00. Usually closed on Tuesdays and Wednesdays, with some longer breaks: check its calendar.",
+    cost: 1800, closedWeekdays: [2, 3], closedYearly: ["03-01..03-10"], pairs: ["kwg-kubota-museum"], sources: ["kawaguchikomusicforest.jp/info/", "kawaguchikomusicforest.jp/price/"] }),
 
   draft({ id: "kwg-kitaguchi-sengen", city: c, name: "Kitaguchi Hongu Fuji Sengen Shrine", nameJa: "北口本宮冨士浅間神社", category: "shrine", lat: 35.4710, lon: 138.7927,
     station: "fujisan", walk: 25, tags: ["shrines", "history", "nature"], energy: 0.4, crowd: 0.3, discovery: 0.5, signature: 0.6, physical: 0.3,
