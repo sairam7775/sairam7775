@@ -22,7 +22,7 @@ export const nikko: PlaceSeed[] = [
     station: "shinkyo", walk: 5, tags: ["shrines", "history"], energy: 0.3, crowd: 0.6, discovery: 0.2, signature: 0.7, physical: 0.3,
     taste: 20, typical: 40, full: 75, opens: "08:00", closes: "16:00", hoursVary: true,
     crowdNote: "Busy when the Toshogu tour groups pass through mid-morning; it opens an hour before Toshogu, so early is easy.",
-    tip: "The Sanbutsudo Hall is ¥400; a ticket with Taiyuin is ¥900, sold until 14:30 from April to October and 13:30 from November to March. The Treasure House and Shoyoen garden are ¥300. Open an hour longer from April to October; tickets stop 30 minutes before closing. The hall closes on a few festival days (3 February, 2 April, from 11:00 on 1 April, and the morning of 14 December).",
+    tip: "The Sanbutsudo Hall is ¥400; a ticket for it, Taiyuin and the Treasure House is ¥1,000. The Treasure House and Shoyoen garden alone are ¥300. Open an hour longer from April to October; tickets stop 30 minutes before closing. The hall closes on a few festival days (3 February, 2 April, from 11:00 on 1 April, and the morning of 14 December).",
     cost: 400, closedWeekdays: [], pairs: ["nko-toshogu", "nko-shinkyo", "nko-taiyuin"], sources: ["rinnoji.or.jp/information.html", "japan-guide.com/e/e3803.html"] }),
 
   draft({ id: "nko-futarasan", city: c, name: "Futarasan Shrine", nameJa: "日光二荒山神社", category: "shrine", lat: 36.7589, lon: 139.5964,
@@ -50,7 +50,7 @@ export const nikko: PlaceSeed[] = [
     station: "shinkyo", walk: 10, tags: ["shrines", "history", "art"], energy: 0.4, crowd: 0.4, discovery: 0.4, signature: 0.6, physical: 0.4,
     taste: 25, typical: 45, full: 75, opens: "08:00", closes: "16:00", hoursVary: true,
     crowdNote: "Much calmer than Toshogu; most groups skip it.",
-    tip: "Adults ¥550, or ¥900 with Rinnoji's Sanbutsudo Hall. Open an hour longer from April to October; tickets stop 30 minutes before closing. The worship hall's interior closes on a few festival days (18–20 April, 17 May, 14–15 July). Expect several flights of steps between the gates.",
+    tip: "Adults ¥550, or ¥1,000 with Rinnoji's Sanbutsudo Hall and Treasure House. Open an hour longer from April to October; tickets stop 30 minutes before closing. The worship hall's interior closes on a few festival days (18–20 April, 17 May, 14–15 July). Expect several flights of steps between the gates.",
     cost: 550, closedWeekdays: [], skipIf: ["limited_mobility"], pairs: ["nko-futarasan", "nko-toshogu", "nko-rinnoji"], sources: ["rinnoji.or.jp/information.html", "japan-guide.com/e/e3802.html"] }),
 
   draft({ id: "nko-kegon", city: c, name: "Kegon Falls", nameJa: "華厳滝", category: "nature", lat: 36.7379, lon: 139.5020,

@@ -35,14 +35,12 @@ export const kanazawa: PlaceSeed[] = [
     tip: "Free to walk. Wooden teahouses where geisha still entertain, now with gold-leaf shops and tea rooms between them. Shops keep roughly 10:00 to 17:00. People live and work here, so keep voices down and ask before taking a photo of anyone.",
     cost: 0, closedWeekdays: [], pairs: ["kzw-shima"], sources: ["kanazawa-kankoukyoukai.or.jp/spot/detail_10212.html", "japan-guide.com/e/e4206.html"] }),
 
-  // ¥600 on its own site, as Antigravity read it in December 2026; the older
-  // tourism pages say ¥500.
   draft({ id: "kzw-shima", city: c, name: "Shima Teahouse", nameJa: "志摩", category: "museum", lat: 36.5726, lon: 136.6669,
     station: "hashibacho", walk: 6, tags: ["history", "art"], energy: 0.2, crowd: 0.4, discovery: 0.4, signature: 0.55, physical: 0.2,
     taste: 15, typical: 30, full: 50, opens: "09:30", closes: "17:00", hoursVary: true,
     crowdNote: "Small rooms, so it feels full around midday; the first half hour is the calmest.",
-    tip: "Adults ¥600. A geisha house kept as it was, with the rooms where guests were entertained. Open half an hour longer from March to November.",
-    cost: 600, closedWeekdays: [], pairs: ["kzw-higashi-chaya"], sources: ["ochaya-shima.com", "hot-ishikawa.jp/spot/detail_5253.html", "japan-guide.com/e/e4206.html"] }),
+    tip: "Adults ¥500. A geisha house kept as it was, with the rooms where guests were entertained. Open half an hour longer from March to November.",
+    cost: 500, closedWeekdays: [], pairs: ["kzw-higashi-chaya"], sources: ["hot-ishikawa.jp/spot/detail_5253.html", "japan-guide.com/e/e4206.html"] }),
 
   draft({ id: "kzw-omicho", city: c, name: "Omicho Market", nameJa: "近江町市場", category: "market", lat: 36.5719, lon: 136.6558,
     station: "musashigatsuji", walk: 1, tags: ["food", "shopping"], energy: 0.3, crowd: 0.8, discovery: 0.1, signature: 0.75, physical: 0.2,

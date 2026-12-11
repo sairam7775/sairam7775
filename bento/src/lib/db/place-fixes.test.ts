@@ -12,12 +12,13 @@ const flat = code.replace(/\s+/g, " ");
 const text = (s: string) => `'${s.replace(/'/g, "''")}'`;
 const get = (id: string) => allPlaces.find((p) => p.id === id)!;
 
-const TIPS = ["nko-rinnoji", "nko-futarasan", "nko-shinkyo", "kwg-music-forest", "kzw-shima"];
+const TIPS = ["nko-rinnoji", "nko-taiyuin", "nko-futarasan", "nko-shinkyo", "kwg-music-forest"];
 const CLOSURES = ["hkn-gora-park", "nko-tamozawa", "kwg-panoramic-ropeway"];
-const COSTS = ["kwg-music-forest", "kzw-shima"];
+const SOURCES = ["nko-futarasan"];
+const COSTS = ["kwg-music-forest"];
 
-it("sets each tip, price, closure and position as the seeds have it", () => {
-  for (const id of TIPS) expect(flat, id).toContain(`local_tip = ${text(get(id).tip)} where id = '${id}';`);
+it("sets each tip, price, closure, source and position as the seeds have it", () => {
+  for (const id of TIPS) expect(flat, id).toContain(`local_tip = ${text(get(id).tip)}${SOURCES.includes(id) ? `, sources = array[${get(id).sources.map(text).join(", ")}]::text[]` : ""} where id = '${id}';`);
   for (const id of COSTS) expect(flat, id).toMatch(new RegExp(`update places set cost_jpy = ${get(id).cost}, local_tip = [^;]* where id = '${id}';`));
   for (const id of CLOSURES) expect(flat, id).toContain(`update places set closed_yearly = array[${get(id).closedYearly!.map(text).join(", ")}]::text[] where id = '${id}';`);
   const ship = get("hkn-lake-ashi-cruise");
