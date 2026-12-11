@@ -70,6 +70,9 @@ export const CITY_WINDOWS: Record<string, CityWindows> = {
     sakura: w([4, 1], [4, 10]), // Kenrokuen, sakura/spot/257: 4月上旬
     koyo: w([11, 1], [11, 30]), // Kenrokuen (tenki.jp/kouyou/4/20/30303): 11月上旬〜11月下旬
   },
+  takayama: {
+    sakura: w([4, 11], [4, 20]), // Shiroyama Park (kankou-gifu.jp, 3382): 4月中旬
+  },
   koyasan: {
     koyo: w([10, 20], [11, 10]), // weathernews.jp/koyo/spot/26503: 10月20日頃から11月10日頃
   },
