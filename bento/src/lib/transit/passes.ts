@@ -142,11 +142,12 @@ export const RAIL_PASSES: RailPass[] = [
   },
   // jreast.co.jp/en/multi/pass/tokyowidepass.html, read 5 December 2026: 3
   // consecutive days, ¥16,000 adult. JR East lines, Tokyo Monorail, the Rinkai
-  // Line (and Izu Kyuko, Fujikyu, Joshin, the New Shuttle: none in the seed),
+  // Line and Fujikyu (and Izu Kyuko, Joshin, the New Shuttle: none in the seed),
   // JR–Tobu through limited expresses; not the Tokaido Shinkansen. Eligibility
   // from /en/multi/pass/purchase.html (no Temporary Visitor requirement for
-  // this pass). Stations: every JR East, Tokyo Monorail and Rinkai station in
-  // the seed, all inside the area (Tokyo, Kanagawa, Narita, Utsunomiya, Nikko).
+  // this pass). Stations: every JR East, Tokyo Monorail, Rinkai and Fujikyu station in
+  // the seed, all inside the area (Tokyo, Kanagawa, Narita, Utsunomiya, Nikko,
+  // Kawaguchiko).
   {
     id: "tokyo-wide-3",
     family: "tokyo-wide",
@@ -155,14 +156,14 @@ export const RAIL_PASSES: RailPass[] = [
     days: 3,
     priceJpy: 16_000,
     coverage: {
-      operators: ["jr-east", "tokyo-monorail", "rinkai"],
+      operators: ["jr-east", "tokyo-monorail", "rinkai", "fujikyu"],
       stations: [
-        "akihabara", "asagaya", "asakusabashi", "ebisu", "fujisawa", "gotanda", "hamamatsucho", "haneda-t1-t2", "haneda-t3",
+        "akihabara", "asagaya", "asakusabashi", "ebisu", "fuji-q-highland", "fujisan", "fujisawa", "gotanda", "hamamatsucho", "haneda-t1-t2", "haneda-t3",
         "harajuku", "higashi-nakano", "ichigaya", "iidabashi", "ikebukuro", "ishikawacho", "jr-nikko", "kamakura", "kanda",
-        "kannai", "kichijoji", "kinshicho", "kita-kamakura", "koenji", "kokusai-tenjijo", "komagome", "meguro", "mejiro",
+        "kannai", "kawaguchiko", "kichijoji", "kinshicho", "kita-kamakura", "koenji", "kokusai-tenjijo", "komagome", "meguro", "mejiro",
         "mitaka", "nakano", "narita-t1", "narita-t2-t3", "negishi", "nippori", "nishi-nippori", "nishi-ogikubo", "ochanomizu",
-        "ofuna", "ogikubo", "oimachi", "okachimachi", "okubo", "osaki", "otsuka", "ryogoku", "sakuragicho", "sendagaya",
-        "shibuya", "shimbashi", "shin-kiba", "shin-okubo", "shinagawa", "shinagawa-seaside", "shinanomachi", "shinjuku",
+        "ofuna", "ogikubo", "oimachi", "okachimachi", "okubo", "osaki", "otsuka", "otsuki", "ryogoku", "sakuragicho", "sendagaya",
+        "shibuya", "shimbashi", "shimoyoshida", "shin-kiba", "shin-okubo", "shinagawa", "shinagawa-seaside", "shinanomachi", "shinjuku",
         "shinonome", "sugamo", "suidobashi", "tabata", "takadanobaba", "takanawa-gateway", "tamachi", "tennozu-isle",
         "tokyo", "tokyo-teleport", "ueno", "uguisudani", "utsunomiya", "yokohama", "yotsuya", "yoyogi", "yurakucho",
       ],

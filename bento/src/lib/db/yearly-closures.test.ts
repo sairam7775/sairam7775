@@ -28,10 +28,12 @@ it("adds closed_yearly to places_public after every column 0026 had, and locks t
   expect(flat).toContain("revoke insert, update, delete, truncate, references, trigger on public.places_public from anon, authenticated;");
 });
 
-it("sets every seed place's closures by id, verified rows included, with the seed's values", () => {
+it("sets the closures of every place seeded before it by id, verified rows included, with the seed's values", () => {
   const updates = [...code.matchAll(/update places set closed_yearly = array\[([^\]]*)\]::text\[\] where id = '([^']+)';/g)]
     .map(([, list, id]) => [id, list.split(",").map((s) => s.trim().replace(/^'|'$/g, ""))] as const);
-  const seeded = allPlaces.filter((p) => p.closedYearly?.length).map((p) => [p.id, p.closedYearly!] as const);
+  // Added after 0032, as new drafts, so the seed upsert brings its closures.
+  const LATER = new Set(["kwg-music-forest"]);
+  const seeded = allPlaces.filter((p) => p.closedYearly?.length && !LATER.has(p.id)).map((p) => [p.id, p.closedYearly!] as const);
   expect(new Map(updates)).toEqual(new Map(seeded));
   expect(seeded.length).toBeGreaterThan(0);
   // By id alone: a status filter would skip exactly the rows that need it.

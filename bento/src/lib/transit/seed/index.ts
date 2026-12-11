@@ -3,6 +3,7 @@
  *  seed tests all read this list, so a file left out of it is never
  *  exported and never tested. */
 import type { Edge, Station } from "../types";
+import * as fuji from "./fuji";
 import * as hakone from "./hakone";
 import * as kanagawa from "./kanagawa";
 import * as kansaiSanyo from "./kansai-sanyo";
@@ -24,6 +25,7 @@ export const networks: TransitNetwork[] = [
   { file: "kanagawa.ts", label: "Kanagawa (Yokohama and Kamakura)", stations: kanagawa.stations, edges: kanagawa.edges },
   { file: "hakone.ts", label: "Hakone", stations: hakone.stations, edges: hakone.edges },
   { file: "nikko.ts", label: "Nikko", stations: nikko.stations, edges: nikko.edges },
+  { file: "fuji.ts", label: "Mount Fuji (Kawaguchiko)", stations: fuji.stations, edges: fuji.edges },
 ];
 
 /** Every station of every network. Edges cross networks (Tokyo's

@@ -106,7 +106,7 @@ describe("ready-made trips", () => {
     const ids = readyMadeTrips.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
     const byLength = (n: number) => readyMadeTrips.filter((t) => t.days === n).length;
-    expect([1, 2, 3, 5, 7, 10, 14].map(byLength)).toEqual([8, 2, 4, 2, 3, 1, 1]);
+    expect([1, 2, 3, 5, 7, 10, 14].map(byLength)).toEqual([8, 2, 5, 2, 3, 1, 1]);
   });
 
   it("ends the trips through Hiroshima back in Osaka, for a flight home from Kansai Airport", () => {
@@ -328,9 +328,9 @@ it("goes from Hakone to Kyoto by the Shinkansen from Odawara, never back through
   expect(r.fareJpy).toBe(460 + 360 + 11_770);
 });
 
-it("takes the trains from Tokyo and back out of a Hakone or Nikko day", () => {
+it("takes the trains from Tokyo and back out of a Hakone, Nikko or Mount Fuji day", () => {
   // Codex review, Dec 2026: as one-day trips they started in Hakone at 09:00.
-  for (const [id, city] of [["tokyo-hakone-3", "hakone"], ["tokyo-nikko-3", "nikko"]]) {
+  for (const [id, city] of [["tokyo-hakone-3", "hakone"], ["tokyo-nikko-3", "nikko"], ["tokyo-fuji-3", "kawaguchiko"]]) {
     const input = readyMadeToPlan(readyMadeTrips.find((t) => t.id === id)!, "2027-05-12");
     const day = planTrip({ days: input.days, traveller: { pace: "standard", interestTags: [], energy: 0.5, crowdTolerance: 0.6, discovery: 0.5, excludes: [], mobility: [] }, budgetByCity: {}, placesByCity, travel, trainMinutes }).days[1];
     const there = trainMinutes("tokyo-city", city)!;

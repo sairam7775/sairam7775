@@ -15,6 +15,7 @@ import { kyoto2 } from "./kyoto-2";
 import { tokyoKamakura3 } from "./tokyo-kamakura-3";
 import { tokyoHakone3 } from "./tokyo-hakone-3";
 import { tokyoNikko3 } from "./tokyo-nikko-3";
+import { tokyoFuji3 } from "./tokyo-fuji-3";
 import { kyotoNara3 } from "./kyoto-nara-3";
 import { tokyoKamakuraYokohama5 } from "./tokyo-kamakura-yokohama-5";
 import { osakaKyotoNara5 } from "./osaka-kyoto-nara-5";
@@ -42,6 +43,7 @@ export const readyMadeTrips: ReadyMadeTrip[] = [
   tokyoKamakura3,
   tokyoHakone3,
   tokyoNikko3,
+  tokyoFuji3,
   kyotoNara3,
   tokyoKamakuraYokohama5,
   osakaKyotoNara5,
