@@ -123,13 +123,14 @@ describe("facts read from the places' own pages", () => {
     expect(hours("koy-kongobuji")).toEqual(["08:30", "17:00"]);
     expect(hours("koy-reihokan")).toEqual(["09:00", "17:00"]);
     expect(hours("koy-tokugawa")).toEqual(["09:00", "16:30"]);
-    // Kongobuji's year-end notice: three shut, and no precepts ceremony.
-    for (const id of ["koy-reihokan", "koy-tokugawa", "koy-nyonindo", "koy-daishi-kyokai"])
+    // Kongobuji's year-end notice: these three shut.
+    for (const id of ["koy-reihokan", "koy-tokugawa", "koy-nyonindo"])
       expect(["2026-12-25", "2026-12-26", "2027-01-04", "2027-01-05"].map((d) => closedYearlyOn(get(id), d) != null), id).toEqual([false, true, true, false]);
     // Last entry is 20 minutes before closing, so no visit is shorter.
     for (const id of ["koy-tokugawa", "koy-nyonindo"]) expect(get(id).taste, id).toBeGreaterThanOrEqual(20);
-    // The last ceremony starts at 16:00 and takes half an hour.
-    expect(hours("koy-daishi-kyokai")).toEqual(["09:00", "16:30"]);
+    // Its ceremony runs at set times and not at New Year, so the stop is the
+    // hall itself, free, and the ceremony an extra.
+    expect([get("koy-daishi-kyokai").cost, get("koy-daishi-kyokai").closedYearly]).toEqual([0, undefined]);
   });
 
   it("keeps Shirakawa-go's shortest hours and closing days", () => {
@@ -141,7 +142,9 @@ describe("facts read from the places' own pages", () => {
     expect(get("sgo-kanda").closedWeekdays).toEqual([3]);
     expect(get("sgo-yu").closedWeekdays).toEqual([3, 4]);
     // People live there: day visitors only from 8:00 to 17:00.
-    for (const id of ["sgo-ogimachi", "sgo-viewpoint", "sgo-hachiman", "sgo-deai-bridge"]) expect(hours(id), id).toEqual(["08:00", "17:00", false]);
+    for (const id of ["sgo-ogimachi", "sgo-hachiman", "sgo-deai-bridge"]) expect(hours(id), id).toEqual(["08:00", "17:00", false]);
+    // The hours one of the two lookouts keeps all year, winter included.
+    expect(hours("sgo-viewpoint")).toEqual(["09:30", "15:30", true]);
     // "Can't share a day" tells a traveller they are across town.
     expect(shirakawaGo.flatMap((p) => p.conflicts ?? [])).toEqual([]);
   });

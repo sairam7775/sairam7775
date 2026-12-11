@@ -11,8 +11,9 @@ const c = "koyasan";
  *
  *  Year-end closures: Kongobuji's notice for 26 December 2026 to 4 January
  *  2027 (koyasan.or.jp, read 11 December 2026), kept for every year until
- *  the next one. Daishi Kyokai stays open then, but without the ceremony
- *  its price is for. Tokugawa Mausoleum and Nyonindo stop admitting 20
+ *  the next one. Daishi Kyokai stays open then, without its ceremony,
+ *  which keeps set times all year: so the stop is the free hall, and the
+ *  ceremony an extra in its tip. Tokugawa Mausoleum and Nyonindo stop admitting 20
  *  minutes before they close, so no visit there is shorter than that.
  *
  *  Where sources disagreed on a closing time (Nyonindo, Karukayado), the
@@ -63,10 +64,10 @@ export const koyasan: PlaceSeed[] = [
   // Position approximate. Walk ESTIMATED.
   draft({ id: "koy-daishi-kyokai", city: c, name: "Daishi Kyokai", nameJa: "高野山大師教会", category: "temple", lat: 34.212, lon: 135.5835,
     station: "senjuinbashi", walk: 6, tags: ["shrines", "offbeat"], energy: 0.1, crowd: 0.2, discovery: 0.6, signature: 0.45, physical: 0.1,
-    taste: 30, typical: 45, full: 75, opens: "09:00", closes: "16:30", closedYearly: ["12-26..01-04"],
+    taste: 20, typical: 45, full: 75, opens: "08:30", closes: "17:00",
     crowdNote: "Quiet; ceremonies take a small group at a time.",
-    tip: "Free to enter. Anyone can join a half-hour ceremony in a darkened hall (¥1,000, no booking) and receive the ten precepts, promises for living well. It usually starts on the hour from 9:00 to 16:00, except noon, with fewer in January and February. You sit on the floor. You can also trace a sutra, a Buddhist scripture, with a brush.",
-    cost: 1000, closedWeekdays: [], sources: ["koyasan.or.jp/kongobuji/charges/", "japan-guide.com/e/e4908.html"] }),
+    tip: "Free to enter, and you can trace a sutra, a Buddhist scripture, with a brush. If the times suit, join a half-hour ceremony in a darkened hall and receive the ten precepts, promises for living well (¥1,000, no booking; you sit on the floor). It starts on the hour from 9:00 to 16:00, except noon; in January and February, only at 10:00, 11:00, 13:00 and 14:00. There are none over New Year.",
+    cost: 0, closedWeekdays: [], sources: ["koyasan.or.jp/kongobuji/charges/", "japan-guide.com/e/e4908.html"] }),
 
   // Walk ESTIMATED.
   draft({ id: "koy-sanmaiin", city: c, name: "Kongo Sanmai-in", nameJa: "金剛三昧院", category: "temple", lat: 34.2101, lon: 135.587,
