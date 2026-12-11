@@ -49,6 +49,13 @@ describe("kobe.ts", () => {
     }
   });
 
+  it("Kobe ↔ Takayama: the subway, the Shinkansen and the Hida, at the through fare", () => {
+    for (const [a, b] of [["kobe", "takayama"], ["takayama", "kobe"]]) {
+      const r = routeBetweenCities(a, b, g)!;
+      expect([r.legs.length, r.fareJpy, r.fareKind], `${a} → ${b}`).toEqual([3, 12740, "exact"]);
+    }
+  });
+
   it("Arima Onsen: ¥720 and two changes, from Sannomiya or Shin-Kobe, both ways", () => {
     for (const [a, b, minutes] of [["sannomiya", "arima-onsen", 40], ["arima-onsen", "sannomiya", 40], ["shin-kobe", "arima-onsen", 39], ["arima-onsen", "shin-kobe", 39]] as const) {
       const r = route(g, a, b)!;

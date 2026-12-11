@@ -1,7 +1,7 @@
 /** Kobe, hand-seeded: the JR Kobe Line from Osaka, Kyoto and Himeji, the
  *  Shinkansen from Tokyo to Shin-Kobe, and the way to Arima Onsen.
  *
- *  Joined to the other seeds at Osaka, Kyoto, Himeji and Tokyo. Central
+ *  Joined to the other seeds at Osaka, Kyoto, Himeji, Nagoya and Tokyo. Central
  *  Kobe is small: from Sannomiya and Motomachi, most of it is on foot.
  *
  *  Sources (read December 2026):
@@ -65,8 +65,11 @@ export const edges: Edge[] = [
   ...bothWays(e({ from: "sannomiya", to: "nada", line: LOCAL, operator: "jr-west", km: 2.3, minutes: 4 })),
   ...bothWays(e({ from: "nada", to: "jr-sumiyoshi", line: LOCAL, operator: "jr-west", km: 4.5, minutes: 6, stops: 2 })),
 
-  // ---- The Shinkansen, and the subway down from it.
+  // ---- The Shinkansen, and the subway down from it. To Nagoya it carries
+  // the rest of the through fare to Takayama (¥12,530, Yahoo), as the other
+  // ways there do: see takayama.ts.
   ...bothWays(e({ from: "tokyo", to: "shin-kobe", line: NOZOMI, operator: "jr-central", km: 552.6, minutes: 160, stops: 6, fareJpy: 14420, note: "Unreserved. A reserved seat costs a little more. A case over 160 cm (length, width and height added up) needs a seat with space for big bags, booked ahead." })),
+  ...bothWays(e({ from: "shin-kobe", to: "nagoya", line: NOZOMI, operator: "jr-central", km: 223.5, minutes: 64, stops: 3, fareJpy: 6920, note: "Unreserved. Buy one ticket for the whole way, changing at Nagoya: the two trains bought apart cost more." })),
   ...bothWays(e({ from: "shin-kobe", to: "sannomiya", line: SUBWAY, operator: "kobe-subway", km: 1.3, minutes: 2, fareJpy: 210 })),
 
   // ---- Arima Onsen: the subway and two Shintetsu trains, the planner

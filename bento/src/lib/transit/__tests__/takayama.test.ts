@@ -5,8 +5,9 @@ import * as takayama from "../seed/takayama";
 import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
 
 const g = buildGraph(stations, edges);
-// The network as it was without Takayama.
-const before = networks.filter((n) => n.file !== "takayama.ts");
+// The network as it was without Takayama, or Kobe, whose trains meet
+// Takayama's at Nagoya.
+const before = networks.filter((n) => n.file !== "takayama.ts" && n.file !== "kobe.ts");
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 
 describe("takayama.ts", () => {
@@ -29,6 +30,16 @@ describe("takayama.ts", () => {
       const notes = r.legs.flatMap((l) => l.notes).join(" ");
       expect(notes).toMatch(/one ticket for the whole way/);
       if (a === "takayama") expect(notes).not.toMatch(/to Takayama|to the Hida/);
+    }
+  });
+
+  // Codex's review: from Hiroshima the rides either side of Shin-Osaka were
+  // priced apart, at ¥21,530.
+  it.each([["hiroshima", 17500], ["himeji", 13080]])("%s ↔ Takayama: the through fare, changing only at Nagoya", (from, fare) => {
+    for (const [a, b] of [[from, "takayama"], ["takayama", from]]) {
+      const r = route(g, a, b)!;
+      expect(r.legs.map((l) => l.line).sort()).toEqual(["Hida", "Tokaido–Sanyo Shinkansen · Nozomi"]);
+      expect([r.fareJpy, r.fareKind]).toEqual([fare, "exact"]);
     }
   });
 
