@@ -96,6 +96,8 @@ export const CITY_HUBS: Record<string, string> = {
   // of them are another 40 minutes or more up from it.
   hakone: "gora",
   nikko: "tobu-nikko",
+  // By the lake, as with Hakone: the station is a bus ride short of it.
+  kawaguchiko: "kawaguchiko-ropeway",
 };
 
 /** Packing up, checking out, getting to the station, checking in at the

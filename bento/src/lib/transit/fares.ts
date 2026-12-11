@@ -70,6 +70,11 @@ const BANDS: Record<string, [number, number][]> = {
    *  two sections ridden together cost one fare. */
   "hakone-tozan": [[1, 160], [9, 460]],
   "hakone-ropeway": [[999, 2000]],
+  /** Fujikyu Line, IC fares from the operator's own table
+   *  (fujikyu-railway.jp/fare/, read December 2026). It is nearly by
+   *  distance but not quite, so this band holds only between the stations
+   *  seeded in seed/fuji.ts. The Fuji Excursion carries its own fares. */
+  fujikyu: [[1.6, 173], [3.9, 224], [5.5, 305], [21.1, 977], [23.6, 1039], [25, 1100], [26.6, 1161]],
   /** Flat fares. */
   hiroden: [[999, 240]],
   "kyoto-bus": [[999, 230]],

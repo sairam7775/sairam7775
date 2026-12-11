@@ -66,6 +66,10 @@ export const CITY_WINDOWS: Record<string, CityWindows> = {
   nikko: {
     koyo: w([11, 1], [11, 20]), // the shrines and temples, koyo/spot/24107: 11月上旬〜11月中旬
   },
+  kawaguchiko: {
+    sakura: w([4, 11], [4, 20]), // the lake and Chureito Pagoda, "around mid April" (japan-guide.com, e6906 and e6917)
+    koyo: w([11, 1], [11, 20]), // the Momiji Corridor (yamanashi-kankou.jp, p1_4534): 11月上旬〜11月中旬
+  },
 };
 
 /** Places whose window differs from their city's. */

@@ -1232,6 +1232,14 @@ export const en = {
           nikko: "A day trip for Toshogu, Japan's most decorated shrine, back in Tokyo for the night.",
         },
       },
+      "tokyo-fuji-3": {
+        title: "Tokyo with Mount Fuji",
+        summary: "Tokyo, with a day by the lake below Mount Fuji in the middle.",
+        reasons: {
+          "tokyo-city": "The base: old Tokyo on the first day, the west side on the last.",
+          kawaguchiko: "A day trip to the lakeside for the view of Mount Fuji, back in Tokyo for the night.",
+        },
+      },
       "kyoto-nara-3": {
         title: "Kyoto with Nara",
         summary: "Kyoto, with a day in Nara in the middle.",

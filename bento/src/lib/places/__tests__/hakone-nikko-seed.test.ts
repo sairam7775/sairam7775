@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { hakone } from "../seed/hakone";
 import { placeSeeds } from "../seed";
+import { kawaguchiko } from "../seed/kawaguchiko";
 import { nikko } from "../seed/nikko";
 import { stations } from "@/lib/transit/seed";
 
@@ -9,6 +10,7 @@ const stationCity = new Map(stations.map((s) => [s.id, s.cityId ?? null]));
 describe.each([
   ["hakone.ts", "hakone", "hkn-", hakone],
   ["nikko.ts", "nikko", "nko-", nikko],
+  ["kawaguchiko.ts", "kawaguchiko", "kwg-", kawaguchiko],
 ] as const)("%s drafts", (file, city, prefix, places) => {
   const ids = new Set(places.map((p) => p.id));
 
@@ -63,7 +65,7 @@ describe.each([
 });
 
 describe("facts read from the places' own pages", () => {
-  const byId = new Map([...hakone, ...nikko].map((p) => [p.id, p]));
+  const byId = new Map([...hakone, ...nikko, ...kawaguchiko].map((p) => [p.id, p]));
   const get = (id: string) => {
     const p = byId.get(id);
     if (!p) throw new Error(`no place ${id}`);
@@ -95,6 +97,16 @@ describe("facts read from the places' own pages", () => {
   it("keeps the Lake Ashi cruise to the winter timetable, the shorter of the year", () => {
     const p = get("hkn-lake-ashi-cruise");
     expect([p.opens, p.closes, p.hoursVary]).toEqual(["10:00", "16:40", true]);
+  });
+
+  it("keeps Kawaguchiko's shortest hours and the two museums' closing days", () => {
+    const hours = (id: string) => [get(id).opens, get(id).closes, get(id).hoursVary];
+    expect(hours("kwg-panoramic-ropeway")).toEqual(["09:30", "16:40", true]);
+    expect(hours("kwg-lake-cruise")).toEqual(["09:30", "15:50", true]);
+    expect(hours("kwg-iyashi-no-sato")).toEqual(["09:30", "16:30", true]);
+    expect(hours("kwg-wind-cave")).toEqual(["09:00", "16:00", true]);
+    expect(get("kwg-kubota-museum").closedWeekdays).toEqual([2, 3]);
+    expect(get("kwg-music-forest").closedWeekdays).toEqual([2, 3]);
   });
 
   it("keeps the Hakone Checkpoint's winter closing and Gora Park's winter hours", () => {

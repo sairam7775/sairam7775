@@ -899,6 +899,10 @@ Explained in `../docs/bento/30-software/transit.md`.
   added on it needs its own exact fare. JR Central, Tobu and Tobu Bus
   rides are unpriced. The Tozan bus is 40 minutes each way. There is no Tokyo–Ueno Shinkansen hop: it would pull Tokyo
   routes onto a one-stop Shinkansen ride.
+- `seed/fuji.ts` (Fuji Excursion, Kaiji and Fujikyu Line, the Omni buses at
+  Kawaguchiko) has its hub at the lakeside ropeway stop. The Fujikyu fare
+  band holds only for the stations seeded. The Excursion is operator
+  `fujikyu`, so the Japan Rail Pass isn't shown as covering all of it.
 
 ## Walkthrough
 
