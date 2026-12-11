@@ -110,6 +110,12 @@ export const FIRST_ARRIVAL_MIN: Record<string, number> = {
   "shirakawa-go": 9 * 60 + 25,
 };
 
+/** The last bus or train out of such a city, from the hub. */
+export const LAST_DEPARTURE_MIN: Record<string, number> = {
+  // The 17:30 to Kanazawa (the same timetable).
+  "shirakawa-go": 17 * 60 + 30,
+};
+
 /** Packing up, checking out, getting to the station, checking in at the
  *  other end. Two hours is what it costs a first-timer with luggage. */
 export const CHANGE_COST_MIN = 120;

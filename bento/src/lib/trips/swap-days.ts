@@ -30,7 +30,7 @@ import { savedDayProblems } from "@/lib/engine/fit";
 import { retimeDay, type RetimeItem } from "@/lib/engine/retime";
 import { allocateDates, FIRST_ARRIVAL_MIN, type RouteCityInput } from "@/lib/engine/route";
 import { eveningFrom } from "@/lib/engine/schedule";
-import { dayTravel, toFive, travelDayStart } from "@/lib/engine/travel-day";
+import { dayTravel, leaveByMin, toFive, travelDayStart } from "@/lib/engine/travel-day";
 import type { PlaceInput, TravelFn, TravellerInput } from "@/lib/engine/types";
 import { bookedPlaceIds, bookingHoldsPlace, type TicketLike } from "@/lib/vault/match";
 import { DAY_BUDGET_MINUTES } from "@/lib/types";
@@ -126,6 +126,8 @@ interface DayContext {
   pushMin: number;
   /** Minutes of travel taken out of the day's time, before and after. */
   outMin: number;
+  /** The last ride out, when they leave that day. */
+  leaveByMin?: number;
   dayTrip: SwapSide["dayTrip"];
   /** A travel day's train was guessed. */
   guessed: boolean;
@@ -153,6 +155,7 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
       origin: d.origin,
       pushMin: d.beforeMin,
       outMin: d.beforeMin + d.afterMin,
+      leaveByMin: leaveByMin(d, cityId),
       dayTrip: d.dayTrip ? { from: d.bed, thereMin: d.thereMin, backMin: d.backMin } : null,
       guessed: d.guessed,
       via: d.origin != null && cityId !== d.bed && cityId !== d.origin,
@@ -221,8 +224,8 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
     }
     for (const bk of tiedBookings(plan)) why.push(s.booking(bk.b.title, bookingWhen(bk.b)));
     // The other date's rules, in the planner's words: only what is new there.
-    const before = problems(plan.date, plan.items, src.outMin);
-    const there = problems(to, items, dst.outMin);
+    const before = problems(plan.date, plan.items, src);
+    const there = problems(to, items, dst);
     items.forEach((it, i) => {
       for (const text of there[i]) if (!before[i]?.includes(text)) why.push(s.stopOnOther(swapDateWord(to), it.name, text));
     });
@@ -262,7 +265,7 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
   }
 
   /** What is off about each stop on `date`, by `savedDayProblems`. */
-  function problems(date: string, items: ItemRow[], moveMin: number): string[][] {
+  function problems(date: string, items: ItemRow[], ctx: DayContext): string[][] {
     const onDay = items.map(placeOf).filter((p): p is PlaceInput => p != null);
     return savedDayProblems({
       date,
@@ -270,7 +273,8 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
       places: input.places,
       traveller: input.traveller,
       bookedPlaceIds: bookedPlaceIds(input.bookings, onDay, date),
-      moveMin,
+      moveMin: ctx.outMin,
+      leaveByMin: ctx.leaveByMin,
     });
   }
 

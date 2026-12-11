@@ -6,6 +6,7 @@ import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { DAY_BUDGET_MINUTES } from "@/lib/types";
 import { copy } from "@/copy";
 import { assessRoute, hubFor, type CityFacts } from "../route";
+import { savedDayProblems } from "../fit";
 import { planDay } from "../schedule";
 import { planTrip } from "../trip";
 import { travelFromGraph } from "../travel";
@@ -263,5 +264,45 @@ describe("a city whose first bus or train in is later than the usual start", () 
     expect(day().items[0].startMin).toBeGreaterThanOrEqual(565);
     const named = day({ dayStartMin: 510, startNamed: true });
     expect(named.warnings.join(" ")).toContain("09:25");
+    expect(named.dayStartMin).toBe(510);
+    expect(named.items[0].startMin).toBeLessThan(565);
+  });
+});
+
+// Codex review, Dec 2026: a bath pinned for 18:00, after the last bus.
+describe("a city whose last bus out is early", () => {
+  const places = placesByCity["shirakawa-go"];
+  const move = () => travelDayMoves("2027-05-10", "2027-05-12", [{ cityId: "kanazawa", nights: 2 }, { cityId: "shirakawa-go", nights: 0 }], trainMinutes)("2027-05-11", "shirakawa-go")!;
+  const traveller = { pace: "packed" as const, interestTags: [], energy: 0.5, crowdTolerance: 0.6, discovery: 0.5, excludes: [], mobility: [], budgetBand: null };
+
+  it("only holds for someone leaving that day", () => {
+    expect(move().leaveByMin).toBe(17 * 60 + 30);
+    const staying = travelDayMoves("2027-05-10", "2027-05-13", [{ cityId: "kanazawa", nights: 1 }, { cityId: "shirakawa-go", nights: 2 }], trainMinutes);
+    expect(staying("2027-05-11", "shirakawa-go")!.leaveByMin).toBeUndefined();
+    expect(staying("2027-05-11", "shirakawa-go")!.notBeforeMin).toBe(565);
+    expect(staying("2027-05-12", "shirakawa-go")).toBeUndefined();
+    // Waking there and spending the day before moving on.
+    const on = travelDayMoves("2027-05-10", "2027-05-12", [{ cityId: "shirakawa-go", nights: 1 }, { cityId: "kanazawa", nights: 1 }], trainMinutes)("2027-05-11", "shirakawa-go")!;
+    expect([on.leaveByMin, on.notBeforeMin]).toEqual([17 * 60 + 30, undefined]);
+  });
+
+  it("chooses no stop that ends after it, even from a late start", () => {
+    for (const date of ["2027-05-10", "2027-05-11"]) {
+      const day = planDay({ date, cityId: "shirakawa-go", places, travel, traveller, move: move(), dayStartMin: 15 * 60, startNamed: true });
+      expect(day.items.length).toBeGreaterThan(0);
+      for (const i of day.items) expect(i.endMin, i.placeId).toBeLessThanOrEqual(17 * 60 + 30 - places.find((p) => p.id === i.placeId)!.stationWalkMin!);
+    }
+  });
+
+  it("keeps a stop the traveller pinned later, with a warning, when planned and when shown", () => {
+    const day = planDay({ date: "2027-05-10", cityId: "shirakawa-go", places, travel, traveller, move: move(), locked: [{ placeId: "sgo-yu", startMin: 18 * 60 }] });
+    expect(day.items.find((i) => i.placeId === "sgo-yu")?.startMin).toBe(18 * 60);
+    expect(day.warnings).toContain(copy.plan.warnings.missesLastRide("Shirakawa-go no Yu", "17:30"));
+
+    const saved = (leaveByMin?: number) => savedDayProblems({ date: "2027-05-10", places: new Map(places.map((p) => [p.id, p])), traveller, moveMin: 170, leaveByMin,
+      items: [{ placeId: "sgo-ogimachi", startMin: 900, durationMin: 60 }, { placeId: "sgo-yu", startMin: 1080, durationMin: 60 }, { placeId: "custom:x", startMin: 1020, durationMin: 60, unchecked: true }] });
+    const line = copy.plan.fit.missesLastRide("17:30");
+    expect(saved(1050).map((p) => p.includes(line))).toEqual([false, true, true]);
+    expect(saved().flat()).not.toContain(line);
   });
 });

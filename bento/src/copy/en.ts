@@ -1489,6 +1489,7 @@ export const en = {
       freeTime: (until: string, name: string) => `Free time until ${until}, when ${name} is at its best`,
       liftedStart: (at: string, from: string) => `This day now starts about ${at}, after you could arrive from ${from}. Say a start time to change it`,
       beforeArrival: (start: string, arrive: string) => `This day starts at ${start}, before you could arrive from your last stay (about ${arrive}, after checking out and the train)`,
+      missesLastRide: (name: string, at: string) => `${name} ends too late for the last bus out, at ${at}`,
       beforeDayTripArrival: (start: string, arrive: string) => `This day starts at ${start}, before the train there could arrive (about ${arrive})`,
       moveUnknown: (min: number) => `This day allows ${Math.floor(min / 60)}h ${min % 60}m for the move: checking out, the train and leaving your bags. Bento doesn't have this train's time yet, so check it`,
       opensLate: (name: string, time: string, wait: number) => `${name} opens at ${time} — the day waits ${wait} min for it`,
@@ -1519,6 +1520,7 @@ export const en = {
       outOfWay: (from: string, to: string, km: string) => `it takes the day ${km} km out of its way between ${from} and ${to}`,
       onTheWay: (from: string, to: string) => `it's on your way between ${from} and ${to}`,
       walkFrom: (min: number, from: string) => `${min} min on foot from ${from}`,
+      missesLastRide: (at: string) => `ends too late for the last bus out, at ${at}`,
       // A saved evening-only stop timed before its evening (savedDayProblems).
       beforeEvening: (from: string) => `planned before its evening, which starts at ${from}`,
     },

@@ -78,6 +78,8 @@ export function savedStopWarnings(input: {
   places: Map<string, PlaceInput>;
   bookings: TicketLike[];
   moveMin?: number;
+  /** The last ride out that day (`TravelMove`). */
+  leaveByMin?: number;
   /** False: no day's end (`savedDayProblems`). */
   dayEnd?: boolean;
 }): Map<string, string[]> {
@@ -94,6 +96,7 @@ export function savedStopWarnings(input: {
     traveller: travellerFor(input.state.prefs, input.state.cities.find((c) => c.cityId === day.cityId)?.budgetBand ?? null),
     bookedPlaceIds: bookedPlaceIds(input.bookings, onDay, day.date),
     moveMin: input.moveMin,
+    leaveByMin: input.leaveByMin,
     dayEnd: input.dayEnd,
   });
   return new Map(items.map((it, k) => [it.placeId, problems[k]] as const).filter(([, p]) => p.length > 0));
@@ -106,11 +109,11 @@ export function tripStopWarnings(input: {
   state: TripState;
   places: Map<string, Map<string, PlaceInput>>;
   bookings: TicketLike[];
-  moves?: Map<string, { minutes: number }> | null;
+  moves?: Map<string, { minutes: number; leaveByMin?: number }> | null;
 }): Map<string, Map<string, string[]>> {
   const out = new Map<string, Map<string, string[]>>();
   for (const day of input.state.days) {
-    const w = savedStopWarnings({ state: input.state, date: day.date, places: input.places.get(day.date) ?? new Map(), bookings: input.bookings, moveMin: input.moves?.get(day.date)?.minutes });
+    const w = savedStopWarnings({ state: input.state, date: day.date, places: input.places.get(day.date) ?? new Map(), bookings: input.bookings, moveMin: input.moves?.get(day.date)?.minutes, leaveByMin: input.moves?.get(day.date)?.leaveByMin });
     if (w.size) out.set(day.date, w);
   }
   return out;

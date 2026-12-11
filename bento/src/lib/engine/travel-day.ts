@@ -2,7 +2,7 @@
  *  day in the new city starts once they are there, not at the usual hour,
  *  and has that much less time. Pure: the route, the dates and the train
  *  graph in, the move out. */
-import { allocateDates, FIRST_ARRIVAL_MIN, routeBetweenCities, type CityFacts, type RouteCityInput } from "./route";
+import { allocateDates, FIRST_ARRIVAL_MIN, LAST_DEPARTURE_MIN, routeBetweenCities, type CityFacts, type RouteCityInput } from "./route";
 import type { Graph } from "@/lib/transit/graph";
 import type { TravelMove } from "./types";
 import { DAY_BUDGET_MINUTES, type TravelPace } from "@/lib/types";
@@ -75,7 +75,8 @@ export function travelAsMove(d: DayTravel, cityId: string, trainMinutes: (from: 
   if (d.beforeMin + d.afterMin === 0) return undefined;
   // The arrival: the move as it always was, all of it before the day.
   const firstIn = cityId === d.origin ? undefined : FIRST_ARRIVAL_MIN[cityId];
-  const late = firstIn == null ? {} : { notBeforeMin: firstIn };
+  const leaveBy = leaveByMin(d, cityId);
+  const late = { ...(firstIn == null ? {} : { notBeforeMin: firstIn }), ...(leaveBy == null ? {} : { leaveByMin: leaveBy }) };
   if (d.origin && cityId === d.bed) return { ...travelMove(d.origin, trainMinutes(d.origin, d.bed)), ...late };
   // The day's first train, for the card: from
   // where they woke to the day's city, or (a day kept where they slept on a
@@ -162,6 +163,16 @@ export function travelAround(bed: string, origin: string | null, cityId: string,
  *  an allowance, not a timetable. */
 export function toFive(min: number): number {
   return Math.round(min / 5) * 5;
+}
+
+/** The last ride out of `cityId`, for a traveller who leaves it that day. */
+export function leaveByMin(d: DayTravel, cityId: string): number | undefined {
+  return d.afterMin > 0 && cityId !== d.bed ? LAST_DEPARTURE_MIN[cityId] : undefined;
+}
+
+/** When a visit there must end to walk back for that ride. */
+export function visitEndBy(leaveBy: number, stationWalkMin: number | null | undefined): number {
+  return leaveBy - (stationWalkMin ?? 10);
 }
 
 /** When a traveller who sets out at their usual start is in the day's city. */

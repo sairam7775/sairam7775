@@ -15,6 +15,7 @@ import { hardFilter, parseClock, parseWindow } from "./filter";
 import { buildReason, chooseDuration, scorePlace } from "./score";
 import { FALLBACK_TRAVEL_MIN, retimeDay, type RetimeItem, type RetimedDay } from "./retime";
 import { dayEndFor, eveningFrom, eveningStartOf, eveningWindow, EVENING_WAIT_MAX, OPEN_WAIT_MAX_MIN, RETURN_NEAR_M, straysAt } from "./schedule";
+import { visitEndBy } from "./travel-day";
 import { daylightEndMin } from "./daylight";
 import { metresBetween } from "./travel";
 import type { PlaceInput, TravelFn, TravellerInput } from "./types";
@@ -389,7 +390,7 @@ function overDayProblem(before: RetimedDay, after: RetimedDay): FitProblem | nul
  *  and in the same words: closed that day, a ticket needed and not held,
  *  an exclude or a hard mobility need, a stop it can't share a day with,
  *  a visit past closing (a hike past its daylight), an evening place before
- *  its evening, a daytime stop ending after the day's end (`dayEndFor`,
+ *  its evening, a visit that misses the last ride out, a daytime stop ending after the day's end (`dayEndFor`,
  *  from the day's first stored start and a travel day's move). A pin made
  *  late can't be told from what is stored: re-timing saves the time the day
  *  reaches it. Worked out again on every render, never stored, so a stop
@@ -404,6 +405,8 @@ export function savedDayProblems(input: {
   bookedPlaceIds?: Iterable<string>;
   /** A travel day's move, in minutes. */
   moveMin?: number;
+  /** The last ride out, when they leave the city that day (`TravelMove`). */
+  leaveByMin?: number;
   /** False: no day's end, for a caller that doesn't know the day's move. */
   dayEnd?: boolean;
 }): string[][] {
@@ -415,8 +418,11 @@ export function savedDayProblems(input: {
   const placeOf = (it: { placeId: string; unchecked?: boolean }) => (it.unchecked ? undefined : places.get(it.placeId));
   return input.items.map((it, i) => {
     const p = placeOf(it);
-    if (!p) return [];
     const out: string[] = [];
+    if (input.leaveByMin != null && it.startMin != null && it.durationMin != null && it.startMin + it.durationMin > visitEndBy(input.leaveByMin, p?.stationWalkMin)) {
+      out.push(copy.plan.fit.missesLastRide(clock(input.leaveByMin)));
+    }
+    if (!p) return out;
     const rejected = hardFilter(p, input.traveller, { date: input.date, weekday: WEEKDAY_OF(input.date), bookedPlaceIds: booked, usedPlaceIds: new Set() });
     if (rejected) out.push(rejected.detail);
     input.items.forEach((other, j) => {
