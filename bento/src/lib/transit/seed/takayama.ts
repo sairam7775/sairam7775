@@ -40,7 +40,7 @@ export const stations: Station[] = [
 
 const e = (partial: Omit<Edge, "mode"> & { mode?: Edge["mode"] }): Edge => ({ mode: "rail", stops: 1, ...partial });
 
-const THROUGH = "Unreserved. Buy one ticket through to Takayama, changing to the Hida at Nagoya: the two bought apart cost more.";
+const THROUGH = "Unreserved. Buy one ticket for the whole way, changing at Nagoya: the two trains bought apart cost more.";
 
 export const edges: Edge[] = [
   // ---- The Shinkansen to Nagoya carries the rest of the through fare to
@@ -50,6 +50,9 @@ export const edges: Edge[] = [
   // Kyoto – Nagoya is 34 to 36 minutes; 38 keeps Shin-Osaka – Nagoya one
   // ride at its own fare, not two by way of Kyoto.
   ...bothWays(e({ from: "tokyo", to: "nagoya", line: NOZOMI, operator: "jr-central", km: 366, minutes: 100, stops: 3, fareJpy: 9680, note: THROUGH })),
+  // Shinagawa – Nagoya is 93 minutes or so; 94 keeps Tokyo's own train the
+  // way to Tokyo.
+  ...bothWays(e({ from: "shinagawa", to: "nagoya", line: NOZOMI, operator: "jr-central", km: 359.2, minutes: 94, stops: 2, fareJpy: 9680, note: THROUGH })),
   ...bothWays(e({ from: "kyoto", to: "nagoya", line: NOZOMI, operator: "jr-central", km: 147.6, minutes: 38, stops: 1, fareJpy: 4840, note: THROUGH })),
   ...bothWays(e({ from: "shin-osaka", to: "nagoya", line: NOZOMI, operator: "jr-central", km: 186.6, minutes: 50, stops: 2, fareJpy: 5500, note: THROUGH })),
 

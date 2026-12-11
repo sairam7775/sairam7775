@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as takayama from "../seed/takayama";
-import { hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
 
 const g = buildGraph(stations, edges);
 // The network as it was without Takayama.
@@ -18,11 +18,17 @@ describe("takayama.ts", () => {
     expect(hubFor("takayama", g)).toBe("takayama");
   });
 
-  it.each([["tokyo", 15290], ["kyoto", 10450], ["shin-osaka", 11110]])("%s ↔ Takayama: the Shinkansen and the Hida, at the through fare", (from, fare) => {
+  // Antigravity's review: from Shinagawa it went back through Tokyo, and lost
+  // its fare; and the note on the way home told travellers to change to the
+  // Hida again.
+  it.each([["tokyo", 15290, 255], ["shinagawa", 15290, 249], ["kyoto", 10450, 193], ["shin-osaka", 11110, 205]])("%s ↔ Takayama: the Shinkansen and the Hida, at the through fare", (from, fare, minutes) => {
     for (const [a, b] of [[from, "takayama"], ["takayama", from]]) {
       const r = route(g, a, b)!;
       expect(r.legs.map((l) => l.line).sort()).toEqual(["Hida", "Tokaido Shinkansen · Nozomi"]);
-      expect([r.fareJpy, r.fareKind]).toEqual([fare, "exact"]);
+      expect([r.fareJpy, r.fareKind, r.minutes]).toEqual([fare, "exact", minutes]);
+      const notes = r.legs.flatMap((l) => l.notes).join(" ");
+      expect(notes).toMatch(/one ticket for the whole way/);
+      if (a === "takayama") expect(notes).not.toMatch(/to Takayama|to the Hida/);
     }
   });
 
@@ -46,7 +52,8 @@ describe("takayama.ts", () => {
   });
 
   it("changes no journey between the other cities", () => {
-    const cities = ["tokyo-city", "kyoto-city", "osaka-city", "nara-city", "hiroshima-city", "himeji", "kanazawa", "hakone", "nikko", "kawaguchiko", "koyasan", "kamakura", "yokohama"];
+    const cities = Object.keys(CITY_HUBS).filter((c) => c !== "takayama");
+    expect(cities).toContain("shirakawa-go");
     for (const a of cities) for (const b of cities) if (a !== b) {
       const now = routeBetweenCities(a, b, g), was = routeBetweenCities(a, b, old);
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([was?.minutes, was?.fareJpy, was?.legs.map((l) => l.line)]);
