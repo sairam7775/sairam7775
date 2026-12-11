@@ -364,6 +364,21 @@ it("takes the ride from where the train lands out of a day trip, both ways", () 
   expect(again(600, true)).toBe(600);
 });
 
+it("has a Koyasan guest back in town by 17:00, the trip's must-see included", () => {
+  // Dec 2026: the planner's own stops pushed Okunoin, a pin, to a 17:10 return.
+  const at = hubFor("koyasan", graph)!;
+  for (const start of STARTS) for (const pace of PACES) for (const crowdTolerance of CROWDS) {
+    const input = readyMadeToPlan(readyMadeTrips.find((t) => t.id === "osaka-koyasan-kyoto-7")!, start);
+    const day = planTrip({ days: input.days, traveller: { pace, interestTags: [], energy: 0.5, crowdTolerance, discovery: 0.5, excludes: [], mobility: [] }, budgetByCity: {}, placesByCity, travel, trainMinutes }).days.find((d) => d.cityId === "koyasan")!;
+    expect(day.items.map((i) => i.placeId), start).toContain("koy-okunoin");
+    for (const i of day.items) {
+      const p = inputById.get(i.placeId)!;
+      const back = travel(p, { ...p, id: "hub", category: "station", physicalDemand: null, nearestStation: at, stationWalkMin: 0, lat: null, lon: null })!.minutes;
+      expect(i.endMin + back, `${start} ${pace} ${crowdTolerance} ${i.placeId}`).toBeLessThanOrEqual(17 * 60);
+    }
+  }
+});
+
 it("moves no start but a day trip's: not an ordinary day's, not a travel day's", () => {
   const start = (move?: TravelMove) => planDay({ date: "2027-05-13", cityId: "kawaguchiko", places: placesByCity.kawaguchiko, travel, locked: [{ placeId: "kwg-oishi-park" }], maxItems: 1, dayStartMin: 480, move,
     traveller: { pace: "standard", interestTags: [], energy: 0.5, crowdTolerance: 0.6, discovery: 0.5, excludes: [], mobility: [], budgetBand: null } }).items[0].startMin;

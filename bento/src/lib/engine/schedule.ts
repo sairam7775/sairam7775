@@ -925,7 +925,9 @@ export function planDay(input: DayInput): DayPlan {
       if (endMin > closes) {
         violations.push({ placeId: p.id, name: p.name, stage: "validate", term: "hours",
           detail: daylight.has(p.id) ? copy.plan.leftOut.afterDark(clock(closes)) : copy.plan.leftOut.closesBefore(clock(closes), clock(startMin), d.durationMin) });
-      } else if (!d.locked && endMin > choiceEnd(p)) {
+      } else if (d.lockedStart == null && endMin > choiceEnd(p)) {
+        // An untimed pin too: it stays, but a stop of ours that makes it
+        // late goes (`pinDrop`).
         violations.push({ placeId: p.id, name: p.name, stage: "validate", term: "day_end", detail: copy.plan.leftOut.pastDayEnd(clock(choiceEnd(p))) });
       } else if (!d.locked && evening == null && endMin > dayEndMin) {
         // A chosen daytime stop ends by the day's end; an evening place, or

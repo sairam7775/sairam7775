@@ -22,6 +22,7 @@ describe("koyasan.ts", () => {
       expect(a === "namba" ? lines : lines.reverse()).toEqual(["Nankai Koya Line · Express", "Nankai Koyasan Cable Car", "Nankai Rinkan Bus"]);
       expect([r.fareJpy, r.fareKind]).toEqual([1890, "exact"]);
       expect(r.minutes).toBe(100 + 5 + 10 + 2 * 5);
+      expect(r.legs.flatMap((l) => l.notes).join(" ")).toMatch(/nobody may walk/i);
     }
   });
 

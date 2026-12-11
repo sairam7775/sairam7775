@@ -123,7 +123,13 @@ describe("facts read from the places' own pages", () => {
     expect(hours("koy-kongobuji")).toEqual(["08:30", "17:00"]);
     expect(hours("koy-reihokan")).toEqual(["09:00", "17:00"]);
     expect(hours("koy-tokugawa")).toEqual(["09:00", "16:30"]);
-    expect(["2026-12-27", "2026-12-28", "2027-01-04", "2027-01-05"].map((d) => closedYearlyOn(get("koy-reihokan"), d) != null)).toEqual([false, true, true, false]);
+    // Kongobuji's year-end notice: three shut, and no precepts ceremony.
+    for (const id of ["koy-reihokan", "koy-tokugawa", "koy-nyonindo", "koy-daishi-kyokai"])
+      expect(["2026-12-25", "2026-12-26", "2027-01-04", "2027-01-05"].map((d) => closedYearlyOn(get(id), d) != null), id).toEqual([false, true, true, false]);
+    // Last entry is 20 minutes before closing, so no visit is shorter.
+    for (const id of ["koy-tokugawa", "koy-nyonindo"]) expect(get(id).taste, id).toBeGreaterThanOrEqual(20);
+    // The last ceremony starts at 16:00 and takes half an hour.
+    expect(hours("koy-daishi-kyokai")).toEqual(["09:00", "16:30"]);
   });
 
   it("keeps Shirakawa-go's shortest hours and closing days", () => {
@@ -134,6 +140,10 @@ describe("facts read from the places' own pages", () => {
     expect(get("sgo-minkaen").closedWeekdays).toEqual([4]);
     expect(get("sgo-kanda").closedWeekdays).toEqual([3]);
     expect(get("sgo-yu").closedWeekdays).toEqual([3, 4]);
+    // People live there: day visitors only from 8:00 to 17:00.
+    for (const id of ["sgo-ogimachi", "sgo-viewpoint", "sgo-hachiman", "sgo-deai-bridge"]) expect(hours(id), id).toEqual(["08:00", "17:00", false]);
+    // "Can't share a day" tells a traveller they are across town.
+    expect(shirakawaGo.flatMap((p) => p.conflicts ?? [])).toEqual([]);
   });
 
   // It shuts from 6 May 2027 to March 2028 for building work.
