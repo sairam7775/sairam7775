@@ -6,6 +6,7 @@ import { kawaguchiko } from "../seed/kawaguchiko";
 import { kanazawa } from "../seed/kanazawa";
 import { shirakawaGo } from "../seed/shirakawa-go";
 import { koyasan } from "../seed/koyasan";
+import { takayama } from "../seed/takayama";
 import { nikko } from "../seed/nikko";
 import { stations } from "@/lib/transit/seed";
 
@@ -18,6 +19,7 @@ describe.each([
   ["kanazawa.ts", "kanazawa", "kzw-", kanazawa],
   ["shirakawa-go.ts", "shirakawa-go", "sgo-", shirakawaGo],
   ["koyasan.ts", "koyasan", "koy-", koyasan],
+  ["takayama.ts", "takayama", "tkm-", takayama],
 ] as const)("%s drafts", (file, city, prefix, places) => {
   const ids = new Set(places.map((p) => p.id));
 
@@ -72,7 +74,7 @@ describe.each([
 });
 
 describe("facts read from the places' own pages", () => {
-  const byId = new Map([...hakone, ...nikko, ...kawaguchiko, ...kanazawa, ...shirakawaGo, ...koyasan].map((p) => [p.id, p]));
+  const byId = new Map([...hakone, ...nikko, ...kawaguchiko, ...kanazawa, ...shirakawaGo, ...koyasan, ...takayama].map((p) => [p.id, p]));
   const get = (id: string) => {
     const p = byId.get(id);
     if (!p) throw new Error(`no place ${id}`);
@@ -116,6 +118,20 @@ describe("facts read from the places' own pages", () => {
     expect(["2026-12-25", "2026-12-26", "2027-01-02", "2027-01-03"].map((d) => closedYearlyOn(get("kzw-nomura"), d) != null)).toEqual([false, true, true, false]);
     expect(["2026-12-28", "2026-12-29", "2027-01-03", "2027-01-04"].map((d) => closedYearlyOn(get("kzw-suzuki-museum"), d) != null)).toEqual([false, true, true, false]);
     expect(get("kzw-myoryuji").booking).toBe("required");
+  });
+
+  it("keeps Takayama's shortest hours and closing days", () => {
+    const hours = (id: string) => [get(id).opens, get(id).closes, get(id).hoursVary ?? false];
+    expect(hours("tkm-jinya")).toEqual(["08:45", "16:30", true]);
+    expect(hours("tkm-miyagawa-market")).toEqual(["08:00", "12:00", true]);
+    expect(hours("tkm-yatai-kaikan")).toEqual(["09:00", "16:30", true]);
+    expect(get("tkm-kusakabe").closedWeekdays).toEqual([2]);
+    expect(["2026-12-28", "2026-12-29", "2027-01-03", "2027-01-04", "2027-01-26"].map((d) => closedYearlyOn(get("tkm-jinya"), d) != null)).toEqual([false, true, true, false, true]);
+  });
+
+  // Its old address was taken over by a gambling site.
+  it("never sends anyone to the folk village's old address", () => {
+    expect(JSON.stringify(takayama)).not.toContain("hidanosato-tpo");
   });
 
   it("keeps Koyasan's hours and the museum's year-end break", () => {

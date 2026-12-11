@@ -22,21 +22,21 @@ export const nikko: PlaceSeed[] = [
     station: "shinkyo", walk: 5, tags: ["shrines", "history"], energy: 0.3, crowd: 0.6, discovery: 0.2, signature: 0.7, physical: 0.3,
     taste: 20, typical: 40, full: 75, opens: "08:00", closes: "16:00", hoursVary: true,
     crowdNote: "Busy when the Toshogu tour groups pass through mid-morning; it opens an hour before Toshogu, so early is easy.",
-    tip: "The Sanbutsudo Hall is ¥400; a ticket with Taiyuin is ¥900, sold until 14:30 from April to October and 13:30 from November to March. The Treasure House and Shoyoen garden are ¥300. Open an hour longer from April to October; tickets stop 30 minutes before closing. The hall closes on a few festival days (3 February, 2 April, and from 11:00 on 1 April).",
+    tip: "The Sanbutsudo Hall is ¥400; a ticket for it, Taiyuin and the Treasure House is ¥1,000. The Treasure House and Shoyoen garden alone are ¥300. Open an hour longer from April to October; tickets stop 30 minutes before closing. The hall closes on a few festival days (3 February, 2 April, from 11:00 on 1 April, and the morning of 14 December).",
     cost: 400, closedWeekdays: [], pairs: ["nko-toshogu", "nko-shinkyo", "nko-taiyuin"], sources: ["rinnoji.or.jp/information.html", "japan-guide.com/e/e3803.html"] }),
 
   draft({ id: "nko-futarasan", city: c, name: "Futarasan Shrine", nameJa: "日光二荒山神社", category: "shrine", lat: 36.7589, lon: 139.5964,
     station: "shinkyo", walk: 10, tags: ["shrines", "history", "nature"], energy: 0.3, crowd: 0.5, discovery: 0.3, signature: 0.6, physical: 0.3,
     taste: 15, typical: 30, full: 60, opens: "09:00", closes: "16:00", hoursVary: true,
     crowdNote: "Quieter than Toshogu next door; groups pass through but rarely stay long.",
-    tip: "Most of the grounds are free; the small paid garden area (the shin-en) is ¥300. Open longer from April to October; last entry 30 minutes before closing. It is about 200 m west of Toshogu, on the way to Taiyuin.",
-    cost: 0, closedWeekdays: [], pairs: ["nko-toshogu", "nko-taiyuin"], sources: ["japan-guide.com/e/e3804.html"] }),
+    tip: "Most of the grounds are free; the small paid garden area (the shin-en) is ¥500. Open longer from April to October; last entry 30 minutes before closing. It is about 200 m west of Toshogu, on the way to Taiyuin.",
+    cost: 0, closedWeekdays: [], pairs: ["nko-toshogu", "nko-taiyuin"], sources: ["nikko-kankou.org/spot/4", "japan-guide.com/e/e3804.html"] }),
 
   draft({ id: "nko-shinkyo", city: c, name: "Shinkyo Bridge", nameJa: "神橋", category: "viewpoint", lat: 36.7534, lon: 139.6040,
     station: "shinkyo", walk: 1, tags: ["shrines", "history"], energy: 0.1, crowd: 0.6, discovery: 0.1, signature: 0.6, physical: 0.1,
     taste: 5, typical: 15, full: 25, opens: "09:30", closes: "15:30", hoursVary: true,
     crowdNote: "Photo stops crowd the roadside from mid-morning; crossing the bridge itself is rarely busy.",
-    tip: "Crossing the vermilion bridge costs ¥300; it is open every day, an hour longer from April to October. It stands right by the Shinkyo bus stop, at the entrance to the shrine and temple area.",
+    tip: "Crossing the vermilion bridge costs ¥300; it is open every day, for longer from April to October. It stands right by the Shinkyo bus stop, at the entrance to the shrine and temple area.",
     cost: 300, closedWeekdays: [], pairs: ["nko-rinnoji"], sources: ["tochinavi.net/spot/home/index.shtml?id=14356"] }),
 
   draft({ id: "nko-kanmangafuchi", city: c, name: "Kanmangafuchi Abyss", nameJa: "憾満ヶ淵", category: "nature", lat: 36.7500, lon: 139.5918,
@@ -50,7 +50,7 @@ export const nikko: PlaceSeed[] = [
     station: "shinkyo", walk: 10, tags: ["shrines", "history", "art"], energy: 0.4, crowd: 0.4, discovery: 0.4, signature: 0.6, physical: 0.4,
     taste: 25, typical: 45, full: 75, opens: "08:00", closes: "16:00", hoursVary: true,
     crowdNote: "Much calmer than Toshogu; most groups skip it.",
-    tip: "Adults ¥550, or ¥900 with Rinnoji's Sanbutsudo Hall. Open an hour longer from April to October; tickets stop 30 minutes before closing. The worship hall's interior closes on a few festival days (18–20 April, 17 May, 14–15 July). Expect several flights of steps between the gates.",
+    tip: "Adults ¥550, or ¥1,000 with Rinnoji's Sanbutsudo Hall and Treasure House. Open an hour longer from April to October; tickets stop 30 minutes before closing. The worship hall's interior closes on a few festival days (18–20 April, 17 May, 14–15 July). Expect several flights of steps between the gates.",
     cost: 550, closedWeekdays: [], skipIf: ["limited_mobility"], pairs: ["nko-futarasan", "nko-toshogu", "nko-rinnoji"], sources: ["rinnoji.or.jp/information.html", "japan-guide.com/e/e3802.html"] }),
 
   draft({ id: "nko-kegon", city: c, name: "Kegon Falls", nameJa: "華厳滝", category: "nature", lat: 36.7379, lon: 139.5020,
@@ -80,7 +80,7 @@ export const nikko: PlaceSeed[] = [
 
   draft({ id: "nko-tamozawa", city: c, name: "Nikko Tamozawa Imperial Villa", nameJa: "日光田母沢御用邸記念公園", category: "garden", lat: 36.7525, lon: 139.5914,
     station: "tamozawa", walk: 1, tags: ["history", "nature"], energy: 0.3, crowd: 0.3, discovery: 0.5, signature: 0.5, physical: 0.3,
-    taste: 30, typical: 60, full: 90, opens: "09:00", closes: "16:30", hoursVary: true,
+    taste: 30, typical: 60, full: 90, opens: "09:00", closes: "16:30", hoursVary: true, closedYearly: ["12-29..01-01"],
     crowdNote: "Seldom crowded, even on autumn weekends.",
     tip: "Adults ¥600. Last entry is 45 minutes before closing (an hour from April to October, when it stays open longer). Closed on Tuesdays (the next day when Tuesday is a holiday) and from 29 December to 1 January; it stays open on some Tuesdays in spring.",
     cost: 600, closedWeekdays: [2], seasons: ["koyo"], pairs: ["nko-kanmangafuchi"], sources: ["park-tochigi.com/tamozawa/"] }),

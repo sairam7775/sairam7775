@@ -103,6 +103,7 @@ export const CITY_HUBS: Record<string, string> = {
   // The middle of the temple town: the station is a cable car's top, a bus
   // ride short of it.
   koyasan: "senjuinbashi",
+  takayama: "takayama",
 };
 
 /** When the day's first bus or train gets in, for a city with so few that
@@ -110,12 +111,13 @@ export const CITY_HUBS: Record<string, string> = {
  *  never when it runs. Minutes after midnight, at the hub. */
 export const FIRST_ARRIVAL_MIN: Record<string, number> = {
   // The 8:10 from Kanazawa gets in at 9:25 (japan-guide.com, December 2026).
+  // From Takayama the first is in at 8:10: this is the later of the two.
   "shirakawa-go": 9 * 60 + 25,
 };
 
 /** The last bus or train out of such a city, from the hub. */
 export const LAST_DEPARTURE_MIN: Record<string, number> = {
-  // The 17:30 to Kanazawa (the same timetable).
+  // The 17:30s to Kanazawa and Takayama (the same timetable).
   "shirakawa-go": 17 * 60 + 30,
 };
 
