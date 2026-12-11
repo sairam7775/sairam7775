@@ -1602,10 +1602,10 @@ insert into station_edges (from_station, to_station, line, mode, operator, km, m
   ('nagoya', 'shin-osaka', 'Tokaido Shinkansen · Nozomi', 'rail', 'jr-central', 186.6, 50, 5500, 2, 'Unreserved. Buy one ticket for the whole way, changing at Nagoya: the two trains bought apart cost more.'),
   ('nagoya', 'takayama', 'Hida', 'rail', 'jr-central', 166.7, 150, 5610, 5, 'About ten a day. Seats can be reserved for a little more, and all are reserved at the busiest holidays. The river gorges are the best part of the ride.'),
   ('takayama', 'nagoya', 'Hida', 'rail', 'jr-central', 166.7, 150, 5610, 5, 'About ten a day. Seats can be reserved for a little more, and all are reserved at the busiest holidays. The river gorges are the best part of the ride.'),
-  ('takayama', 'shirakawa-go', 'Takayama–Shirakawa-go Highway Bus', 'bus', 'nohi-bus', 33.7, 50, 2900, 1, 'About half the buses need a seat booking, from a month ahead; the rest are first come, first served. Plan on the 17:30 as the last one back.'),
-  ('shirakawa-go', 'takayama', 'Takayama–Shirakawa-go Highway Bus', 'bus', 'nohi-bus', 33.7, 50, 2900, 1, 'About half the buses need a seat booking, from a month ahead; the rest are first come, first served. Plan on the 17:30 as the last one back.'),
+  ('takayama', 'shirakawa-go', 'Takayama–Shirakawa-go Highway Bus', 'bus', 'nohi-bus', 33.7, 50, 2900, 1, 'About half the buses need a seat booking, from a month ahead; the rest are first come, first served. The last one from Shirakawa-go to Takayama leaves at 17:30.'),
+  ('shirakawa-go', 'takayama', 'Takayama–Shirakawa-go Highway Bus', 'bus', 'nohi-bus', 33.7, 50, 2900, 1, 'About half the buses need a seat booking, from a month ahead; the rest are first come, first served. The last one from Shirakawa-go to Takayama leaves at 17:30.'),
   ('takayama', 'kanazawa', 'Takayama–Kanazawa Highway Bus', 'bus', 'nohi-bus', 72.7, 140, 4400, 1, 'Every seat is reserved: book ahead, from a month before. Most stop at Shirakawa-go on the way.'),
   ('kanazawa', 'takayama', 'Takayama–Kanazawa Highway Bus', 'bus', 'nohi-bus', 72.7, 140, 4400, 1, 'Every seat is reserved: book ahead, from a month before. Most stop at Shirakawa-go on the way.'),
-  ('takayama', 'hida-no-sato', 'Sarubobo Bus', 'bus', 'nohi-city-bus', 1.8, 10, 100, 4, null),
-  ('hida-no-sato', 'takayama', 'Sarubobo Bus', 'bus', 'nohi-city-bus', 1.8, 10, 100, 4, null)
+  ('takayama', 'hida-no-sato', 'Sarubobo Bus', 'bus', 'nohi-city-bus', 1.8, 10, 210, 4, null),
+  ('hida-no-sato', 'takayama', 'Sarubobo Bus', 'bus', 'nohi-city-bus', 1.8, 16, 210, 5, null)
 on conflict (from_station, to_station, line) do update set mode = excluded.mode, operator = excluded.operator, km = excluded.km, minutes = excluded.minutes, fare_jpy = excluded.fare_jpy, stops = excluded.stops, note = excluded.note;
