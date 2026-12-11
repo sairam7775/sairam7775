@@ -1284,6 +1284,14 @@ export const en = {
           "kyoto-city": "Gion, the gates of Fushimi Inari and Arashiyama.",
         },
       },
+      "kanazawa-shirakawago-3": {
+        title: "Kanazawa and Shirakawa-go",
+        summary: "Two nights in Kanazawa, with a day among the thatched farmhouses of Shirakawa-go. The bus there has to be booked.",
+        reasons: {
+          kanazawa: "Your base: the geisha district and one of Japan's great gardens.",
+          "shirakawa-go": "A day trip by bus to a mountain village of thatched farmhouses.",
+        },
+      },
       "tokyo-kanazawa-kyoto-7": {
         title: "Tokyo, Kanazawa and Kyoto",
         summary: "Tokyo, two nights in Kanazawa for its great garden and old quarters, then on to Kyoto.",
@@ -1481,7 +1489,8 @@ export const en = {
       freeTime: (until: string, name: string) => `Free time until ${until}, when ${name} is at its best`,
       liftedStart: (at: string, from: string) => `This day now starts about ${at}, after you could arrive from ${from}. Say a start time to change it`,
       beforeArrival: (start: string, arrive: string) => `This day starts at ${start}, before you could arrive from your last stay (about ${arrive}, after checking out and the train)`,
-      beforeDayTripArrival: (start: string, arrive: string) => `This day starts at ${start}, before the train there could arrive (about ${arrive})`,
+      missesLastRide: (name: string, at: string) => `${name} ends too late for the last bus out, at ${at}`,
+      beforeDayTripArrival: (start: string, arrive: string) => `This day starts at ${start}, before you could get there (about ${arrive})`,
       moveUnknown: (min: number) => `This day allows ${Math.floor(min / 60)}h ${min % 60}m for the move: checking out, the train and leaving your bags. Bento doesn't have this train's time yet, so check it`,
       opensLate: (name: string, time: string, wait: number) => `${name} opens at ${time} — the day waits ${wait} min for it`,
       pinnedLate: (name: string, pinned: string, reached: string) => `${name} is pinned for ${pinned} but the day only reaches it by ${reached}`,
@@ -1511,6 +1520,7 @@ export const en = {
       outOfWay: (from: string, to: string, km: string) => `it takes the day ${km} km out of its way between ${from} and ${to}`,
       onTheWay: (from: string, to: string) => `it's on your way between ${from} and ${to}`,
       walkFrom: (min: number, from: string) => `${min} min on foot from ${from}`,
+      missesLastRide: (at: string) => `ends too late for the last bus out, at ${at}`,
       // A saved evening-only stop timed before its evening (savedDayProblems).
       beforeEvening: (from: string) => `planned before its evening, which starts at ${from}`,
     },

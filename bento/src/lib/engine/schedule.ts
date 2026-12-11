@@ -4,7 +4,7 @@ import { buildReason, chooseDuration, DEFAULT_WEIGHTS, scorePlace, type ScoreCon
 import type { Alternative, DayInput, DayPlan, Meal, PlaceInput, PlannedItem, Rejected, TravelLeg, TravellerInput, Weights } from "./types";
 import { copy } from "@/copy";
 import { CITY_HUBS } from "./route";
-import { toFive } from "./travel-day";
+import { arrivalMin, toFive, visitEndBy } from "./travel-day";
 import { metresBetween } from "./travel";
 import { daylightEndMin } from "./daylight";
 
@@ -202,7 +202,7 @@ export function planDay(input: DayInput): DayPlan {
   // is taken as it is; the travel still comes out of the day.
   const moveMin = input.move?.minutes ?? 0;
   const budgetMin = Math.max(0, DAY_BUDGET_MINUTES[t.pace] - moveMin);
-  const arriveMin = usualDayStart(t.crowdTolerance) + (input.move?.beforeMin ?? moveMin);
+  const arriveMin = arrivalMin(usualDayStart(t.crowdTolerance), input.move);
   const dayStart = input.dayStartMin ?? arriveMin;
   // The day grows until its time is spent: relaxed holds fewer stops
   // because its visits are the full ones and its budget the shortest. On a
@@ -210,6 +210,9 @@ export function planDay(input: DayInput): DayPlan {
   let maxItems = input.maxItems ?? MAX_STOPS;
   // When a chosen daytime stop must end (`dayEndFor`).
   const dayEndMin = dayEndFor(dayStart, t.pace, moveMin);
+
+  // When a visit must end to make the day's last ride out (`leaveByMin`).
+  const lastRide = (p: PlaceInput): number => (input.move?.leaveByMin == null ? Infinity : visitEndBy(input.move.leaveByMin, p.stationWalkMin));
 
   const considered: Rejected[] = [];
   const warnings: string[] = [];
@@ -910,6 +913,8 @@ export function planDay(input: DayInput): DayPlan {
       if (endMin > closes) {
         violations.push({ placeId: p.id, name: p.name, stage: "validate", term: "hours",
           detail: daylight.has(p.id) ? copy.plan.leftOut.afterDark(clock(closes)) : copy.plan.leftOut.closesBefore(clock(closes), clock(startMin), d.durationMin) });
+      } else if (!d.locked && endMin > lastRide(p)) {
+        violations.push({ placeId: p.id, name: p.name, stage: "validate", term: "day_end", detail: copy.plan.leftOut.pastDayEnd(clock(lastRide(p))) });
       } else if (!d.locked && evening == null && endMin > dayEndMin) {
         // A chosen daytime stop ends by the day's end; an evening place, or
         // one with an evening window it is in, may run later.
@@ -943,7 +948,7 @@ export function planDay(input: DayInput): DayPlan {
           // starts as any day does.
           const travelFirst = input.move?.beforeMin ?? input.move?.minutes ?? 0;
           const fixed = (input.move != null && !input.move.dayTrip && travelFirst > 0) || input.startNamed === true;
-          const earliest = Math.max(opens, fixed ? dayStart : Math.min(dayStart, usualDayStart(0) + (input.move?.dayTrip ? travelFirst : 0)));
+          const earliest = Math.max(opens, fixed ? dayStart : Math.min(dayStart, input.move?.dayTrip ? arrivalMin(usualDayStart(0), input.move) : usualDayStart(0)));
           const reachable = wins.some(({ before, after }) =>
             (before != null && earliest <= before) || (after != null && Math.max(after, opens) + d.durationMin <= closes));
           extra.push(reachable
@@ -1109,6 +1114,10 @@ export function planDay(input: DayInput): DayPlan {
   // A pinned hike stays even when the day reaches it too late for daylight.
   for (const v of timed.violations)
     if (v.term === "hours" && daylight.has(v.placeId) && isLocked(v.placeId)) warnings.push(copy.plan.warnings.afterDark(v.name, clock(daylight.get(v.placeId)!)));
+  for (const i of timed.items) {
+    const p = byId.get(i.placeId);
+    if (p && i.endMin > lastRide(p)) warnings.push(copy.plan.warnings.missesLastRide(p.name, clock(input.move!.leaveByMin!)));
+  }
   if (timed.unpriced) {
     warnings.push(copy.plan.warnings.unpriced(timed.unpriced));
   }

@@ -317,3 +317,20 @@ describe("planSwap: a pin the new date can't reach in time", () => {
     expect(side.items[1].startMin!).toBeGreaterThan(630);
   });
 });
+
+describe("planSwap: a city with a late first bus and an early last one", () => {
+  const village: PlaceInput = { ...P("kyt-sanjusangendo"), id: "sgo-village", cityId: "shirakawa-go", name: "Ogimachi", opensAt: null, closesAt: null, closedWeekdays: [], stationWalkMin: 5 };
+  const run = (durationMin: number) => plan(input(
+    [{ date: "2026-11-25", cityId: "shirakawa-go", items: [stop("sgo-village", { durationMin })] }, { date: "2026-11-26", cityId: "kanazawa", items: [stop("kyt-kiyomizu", { startMin: 540 })] }],
+    { a: "2026-11-25", b: "2026-11-26", trip: { startDate: "2026-11-24", endDate: "2026-11-28" }, route: [{ cityId: "kanazawa", nights: 4 }], places: new Map([...places, ["sgo-village", village]]), usualStartMin: 420, trainMinutes: trains(85) },
+  )).sides[0];
+
+  it("starts no earlier than the first bus gets in", () => {
+    expect(run(60).items[0].startMin).toBe(565);
+  });
+
+  it("warns of a plan that would end too late for the last bus", () => {
+    expect(run(60).why.join(" ")).not.toContain(copy.plan.fit.missesLastRide("17:30"));
+    expect(run(500).why.join(" ")).toContain(copy.plan.fit.missesLastRide("17:30"));
+  });
+});

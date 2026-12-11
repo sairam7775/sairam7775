@@ -102,7 +102,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   // Worked out from what is already read: the booking rows, the move.
   let stopWarnings: Map<string, string[]> | null = null;
   try {
-    if (warnPlaces) stopWarnings = savedStopWarnings({ state, date: selected, places: warnPlaces, bookings: (bookingRows ?? []).map(bookingRowOf), moveMin: move?.minutes });
+    if (warnPlaces) stopWarnings = savedStopWarnings({ state, date: selected, places: warnPlaces, bookings: (bookingRows ?? []).map(bookingRowOf), moveMin: move?.minutes, leaveByMin: move?.leaveByMin });
   } catch {
     stopWarnings = null;
   }

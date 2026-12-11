@@ -144,9 +144,9 @@ describe("availableReadyMade", () => {
   it("offers every trip once every city is planned, and hides those through a stub city until they are", () => {
     const all = new Map(READY_MADE_CITIES.map((id) => [id, "outline" as CoverageTier]));
     expect(availableReadyMade(all)).toHaveLength(readyMadeTrips.length);
-    all.set("hakone", "stub").set("nikko", "stub").set("kawaguchiko", "stub").set("kanazawa", "stub");
+    all.set("hakone", "stub").set("nikko", "stub").set("kawaguchiko", "stub").set("kanazawa", "stub").set("shirakawa-go", "stub");
     const hidden = readyMadeTrips.filter((t) => !availableReadyMade(all).includes(t)).map((t) => t.id);
-    expect(hidden).toEqual(["tokyo-hakone-3", "tokyo-nikko-3", "tokyo-fuji-3", "tokyo-hakone-kyoto-7", "tokyo-kanazawa-kyoto-7"]);
+    expect(hidden).toEqual(["tokyo-hakone-3", "tokyo-nikko-3", "tokyo-fuji-3", "kanazawa-shirakawago-3", "tokyo-hakone-kyoto-7", "tokyo-kanazawa-kyoto-7"]);
   });
 });
 

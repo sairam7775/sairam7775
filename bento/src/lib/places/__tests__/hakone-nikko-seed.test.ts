@@ -4,6 +4,7 @@ import { placeSeeds } from "../seed";
 import { closedYearlyOn } from "@/lib/engine/closures";
 import { kawaguchiko } from "../seed/kawaguchiko";
 import { kanazawa } from "../seed/kanazawa";
+import { shirakawaGo } from "../seed/shirakawa-go";
 import { nikko } from "../seed/nikko";
 import { stations } from "@/lib/transit/seed";
 
@@ -14,6 +15,7 @@ describe.each([
   ["nikko.ts", "nikko", "nko-", nikko],
   ["kawaguchiko.ts", "kawaguchiko", "kwg-", kawaguchiko],
   ["kanazawa.ts", "kanazawa", "kzw-", kanazawa],
+  ["shirakawa-go.ts", "shirakawa-go", "sgo-", shirakawaGo],
 ] as const)("%s drafts", (file, city, prefix, places) => {
   const ids = new Set(places.map((p) => p.id));
 
@@ -68,7 +70,7 @@ describe.each([
 });
 
 describe("facts read from the places' own pages", () => {
-  const byId = new Map([...hakone, ...nikko, ...kawaguchiko, ...kanazawa].map((p) => [p.id, p]));
+  const byId = new Map([...hakone, ...nikko, ...kawaguchiko, ...kanazawa, ...shirakawaGo].map((p) => [p.id, p]));
   const get = (id: string) => {
     const p = byId.get(id);
     if (!p) throw new Error(`no place ${id}`);
@@ -112,6 +114,16 @@ describe("facts read from the places' own pages", () => {
     expect(["2026-12-25", "2026-12-26", "2027-01-02", "2027-01-03"].map((d) => closedYearlyOn(get("kzw-nomura"), d) != null)).toEqual([false, true, true, false]);
     expect(["2026-12-28", "2026-12-29", "2027-01-03", "2027-01-04"].map((d) => closedYearlyOn(get("kzw-suzuki-museum"), d) != null)).toEqual([false, true, true, false]);
     expect(get("kzw-myoryuji").booking).toBe("required");
+  });
+
+  it("keeps Shirakawa-go's shortest hours and closing days", () => {
+    const hours = (id: string) => [get(id).opens, get(id).closes, get(id).hoursVary ?? false];
+    expect(hours("sgo-minkaen")).toEqual(["09:00", "16:00", true]);
+    expect(hours("sgo-kanda")).toEqual(["10:00", "16:00", false]);
+    expect(hours("sgo-myozenji")).toEqual(["09:00", "16:00", true]);
+    expect(get("sgo-minkaen").closedWeekdays).toEqual([4]);
+    expect(get("sgo-kanda").closedWeekdays).toEqual([3]);
+    expect(get("sgo-yu").closedWeekdays).toEqual([3, 4]);
   });
 
   // It shuts from 6 May 2027 to March 2028 for building work.
