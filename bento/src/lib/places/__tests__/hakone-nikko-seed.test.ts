@@ -92,6 +92,11 @@ describe("facts read from the places' own pages", () => {
     expect(p.cost).toBe(2200);
   });
 
+  it("keeps the Lake Ashi cruise to the winter timetable, the shorter of the year", () => {
+    const p = get("hkn-lake-ashi-cruise");
+    expect([p.opens, p.closes, p.hoursVary]).toEqual(["10:00", "16:40", true]);
+  });
+
   it("keeps the Hakone Checkpoint's winter closing and Gora Park's winter hours", () => {
     expect([get("hkn-checkpoint").closes, get("hkn-checkpoint").cost]).toEqual(["16:30", 500]);
     expect([get("hkn-gora-park").opens, get("hkn-gora-park").closes, get("hkn-gora-park").cost]).toEqual(["09:30", "16:30", 650]);

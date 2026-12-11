@@ -1216,6 +1216,22 @@ export const en = {
           kamakura: "A day trip for the Great Buddha and the temples, back in Tokyo for the night.",
         },
       },
+      "tokyo-hakone-3": {
+        title: "Tokyo with Hakone",
+        summary: "Tokyo, with a day in the mountains at Hakone in the middle.",
+        reasons: {
+          "tokyo-city": "The base: old Tokyo on the first day, the west side on the last.",
+          hakone: "A day trip for the steaming valley at Owakudani, back in Tokyo for the night.",
+        },
+      },
+      "tokyo-nikko-3": {
+        title: "Tokyo with Nikko",
+        summary: "Tokyo, with a day at the shrines of Nikko in the middle.",
+        reasons: {
+          "tokyo-city": "The base: old Tokyo on the first day, the west side on the last.",
+          nikko: "A day trip for Toshogu, Japan's most decorated shrine, back in Tokyo for the night.",
+        },
+      },
       "kyoto-nara-3": {
         title: "Kyoto with Nara",
         summary: "Kyoto, with a day in Nara in the middle.",
@@ -1249,6 +1265,15 @@ export const en = {
           "tokyo-city": "Old and new Tokyo, and a day for the market and the bay.",
           "kyoto-city": "The base for the second half: temples, gardens and the old streets.",
           "osaka-city": "A day trip from Kyoto for the castle and the city around it.",
+        },
+      },
+      "tokyo-hakone-kyoto-7": {
+        title: "Tokyo, Hakone and Kyoto",
+        summary: "Tokyo, a night among the hot springs in Hakone, then the Shinkansen on to Kyoto.",
+        reasons: {
+          "tokyo-city": "Old and new Tokyo, and a day for the market and the bay.",
+          hakone: "A night in the mountains on the way, with the volcanic valley at Owakudani.",
+          "kyoto-city": "Gion, the gates of Fushimi Inari and Arashiyama.",
         },
       },
       "kansai-hiroshima-7": {

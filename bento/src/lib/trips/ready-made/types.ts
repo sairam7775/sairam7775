@@ -17,7 +17,9 @@ export type ReadyMadeTripId = keyof Copy["readyMade"]["trips"];
  *  refuses a city it doesn't know (a stub), so a trip through one would
  *  fail. On 17 Nov 2026 Kyoto, Osaka, Nara and Hiroshima were; Tokyo,
  *  Miyajima, Himeji, Kamakura and Yokohama still need promoting (package 1A
- *  of docs/bento/60-direction/ready-made-trips.md). */
+ *  of docs/bento/60-direction/ready-made-trips.md), done 23 Nov. Hakone and
+ *  Nikko (10 verified places each) still need promoting: until then the
+ *  trips through them are hidden. */
 export const READY_MADE_CITIES = [
   "kyoto-city",
   "osaka-city",
@@ -28,6 +30,8 @@ export const READY_MADE_CITIES = [
   "himeji",
   "kamakura",
   "yokohama",
+  "hakone",
+  "nikko",
 ] as const;
 
 export interface ReadyMadeCity {

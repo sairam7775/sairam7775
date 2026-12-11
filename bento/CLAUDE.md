@@ -888,7 +888,7 @@ Explained in `../docs/bento/30-software/transit.md`.
   mountain train, cable car, both ropeway sections, the Lake Ashi ships,
   the Tozan bus) and `seed/nikko.ts` (Tobu limited express, Tohoku
   Shinkansen and JR Nikko Line, the Tobu bus to Chuzenji and Ryuzu) are
-  their own networks; hubs Hakone-Yumoto and Tobu-Nikko. Same sources and
+  their own networks; hubs Gora and Tobu-Nikko. Same sources and
   rule (the larger published time). The ropeway's flat fare is one band
   across its two sections. The ships run a loop, one fare however far, so
   each through ride is its own hop and the Hakone-machi–Moto-Hakone

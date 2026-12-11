@@ -34,8 +34,9 @@ The target is every destination in Japan, about 2,000 records (decision [D2](../
 
 ## Today
 
-- **Planned in depth:** Kyoto, Osaka, Nara, Hiroshima, Miyajima and Himeji (an en-route stop), the Kansai–Sanyo corridor, plus Tokyo.
-- **Drafted, not yet verified:** Kamakura (with Enoshima, 13 places), Yokohama (12 places), Hakone (10 places) and Nikko (10 places). Their drafts are in the seed, but they keep the lightest coverage until their places are verified and the city is promoted. Himeji has two more drafts (the Museum of Literature and Otokoyama Haisuichi Park) beside its six verified places, so it can reach outline once they are signed off.
+- **Planned in depth:** Tokyo, Kyoto, Osaka, Nara and Hiroshima.
+- **Planned from the main sights:** Himeji, Miyajima, Kamakura (with Enoshima) and Yokohama.
+- **Verified, waiting to be promoted:** Hakone and Nikko, 10 places each. Until then Bento doesn't plan days there, and the ready-made trips through them are hidden.
 - **Everything else** exists with less depth, and Bento says so.
 
 ## Acceptance criteria
