@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { hakone } from "../seed/hakone";
 import { placeSeeds } from "../seed";
+import { closedYearlyOn } from "@/lib/engine/closures";
 import { kawaguchiko } from "../seed/kawaguchiko";
 import { nikko } from "../seed/nikko";
 import { stations } from "@/lib/transit/seed";
@@ -107,6 +108,7 @@ describe("facts read from the places' own pages", () => {
     expect(hours("kwg-wind-cave")).toEqual(["09:00", "16:00", true]);
     expect(get("kwg-kubota-museum").closedWeekdays).toEqual([2, 3]);
     expect(get("kwg-music-forest").closedWeekdays).toEqual([2, 3]);
+    expect(["2027-02-28", "2027-03-01", "2027-03-10", "2027-03-11"].map((d) => closedYearlyOn(get("kwg-music-forest"), d) != null)).toEqual([false, true, true, false]);
   });
 
   it("keeps the Hakone Checkpoint's winter closing and Gora Park's winter hours", () => {

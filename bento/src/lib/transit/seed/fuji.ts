@@ -65,13 +65,13 @@ const EXCURSION_NOTE = "Only four or five trains a day each way, and every seat 
 
 export const edges: Edge[] = [
   // ---- Fuji Excursion. Minutes: regular trains take 114–118 out and
-  // 120–127 back to Kawaguchiko, 102–104 and 106–114 to Shimoyoshida; about
-  // two hours, as published, and 110. Fares with the reserved seat:
+  // 120–127 back to Kawaguchiko, 102–104 and 106–114 to Shimoyoshida; the
+  // longest, both ways. Fares with the reserved seat:
   // ¥4,200 and ¥4,010. Run by JR East as far as Otsuki and Fujikyu beyond;
   // marked Fujikyu, so the Japan Rail Pass, which covers only the first
   // part, isn't shown as covering the whole ride.
-  ...bothWays(e({ from: "shinjuku", to: "kawaguchiko", line: EXCURSION, operator: "fujikyu", km: 104.1, minutes: 120, stops: 8, fareJpy: 4200, note: EXCURSION_NOTE })),
-  ...bothWays(e({ from: "shinjuku", to: "shimoyoshida", line: EXCURSION, operator: "fujikyu", km: 98.6, minutes: 110, stops: 5, fareJpy: 4010, note: EXCURSION_NOTE })),
+  ...bothWays(e({ from: "shinjuku", to: "kawaguchiko", line: EXCURSION, operator: "fujikyu", km: 104.1, minutes: 127, stops: 8, fareJpy: 4200, note: EXCURSION_NOTE })),
+  ...bothWays(e({ from: "shinjuku", to: "shimoyoshida", line: EXCURSION, operator: "fujikyu", km: 98.6, minutes: 114, stops: 5, fareJpy: 4010, note: EXCURSION_NOTE })),
 
   // ---- Kaiji, Shinjuku – Otsuki: 70 minutes, ¥2,430 with the reserved
   // seat (japan-guide.com, e6905). Stops at Tachikawa and Hachioji.

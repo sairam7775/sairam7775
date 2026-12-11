@@ -47,6 +47,8 @@ export const kawaguchiko: PlaceSeed[] = [
   // Closing days from the museum's calendar for December 2026 to November
   // 2027: every Tuesday but a few in spring and November, most Wednesdays
   // from June to September, and Tuesday to Friday through much of winter.
+  // Those winter Thursdays and Fridays aren't blocked (no field says "this
+  // weekday, these months"): the tip sends the traveller to the calendar.
   draft({ id: "kwg-kubota-museum", city: c, name: "Itchiku Kubota Art Museum", nameJa: "久保田一竹美術館", category: "museum", lat: 35.5273, lon: 138.7598,
     station: "kubota-museum", walk: 5, tags: ["art", "nature"], energy: 0.3, crowd: 0.3, discovery: 0.5, signature: 0.6, physical: 0.3,
     taste: 45, typical: 75, full: 120, opens: "10:00", closes: "16:30", hoursVary: true,
@@ -55,13 +57,14 @@ export const kawaguchiko: PlaceSeed[] = [
     cost: 1500, closedWeekdays: [2, 3], seasons: ["koyo"], pairs: ["kwg-music-forest", "kwg-oishi-park"], sources: ["itchiku-museum.com/museum/access.html"] }),
 
   // Tuesdays and Wednesdays from its own March 2027 calendar, and jalan.net
-  // ("as a rule"); the same calendar closes 1–10 March.
+  // ("as a rule"). The same calendar closes 1–10 March: kept as yearly, since
+  // it is the only year read and turning up to a shut gate is the worse miss.
   draft({ id: "kwg-music-forest", city: c, name: "Kawaguchiko Music Forest Museum", nameJa: "河口湖音楽と森の美術館", category: "museum", lat: 35.5222, lon: 138.7686,
     station: "kawaguchiko-music-forest", walk: 2, tags: ["art"], energy: 0.2, crowd: 0.4, discovery: 0.3, signature: 0.4, physical: 0.2,
     taste: 45, typical: 90, full: 150, opens: "10:00", closes: "17:30", hoursVary: true,
     crowdNote: "Comfortable on weekdays; tour groups come around the middle of the day.",
     tip: "Adults ¥1,300 on weekdays, ¥1,600 at weekends and ¥1,800 on the busiest days. Antique music boxes and mechanical organs, played through the day, in a European-style garden facing Mount Fuji. Last entry 17:00. Usually closed on Tuesdays and Wednesdays, with some longer breaks: check its calendar.",
-    cost: 1300, closedWeekdays: [2, 3], pairs: ["kwg-kubota-museum"], sources: ["kawaguchikomusicforest.jp/info/", "kawaguchikomusicforest.jp/price/"] }),
+    cost: 1300, closedWeekdays: [2, 3], closedYearly: ["03-01..03-10"], pairs: ["kwg-kubota-museum"], sources: ["kawaguchikomusicforest.jp/info/", "kawaguchikomusicforest.jp/price/"] }),
 
   draft({ id: "kwg-kitaguchi-sengen", city: c, name: "Kitaguchi Hongu Fuji Sengen Shrine", nameJa: "北口本宮冨士浅間神社", category: "shrine", lat: 35.4710, lon: 138.7927,
     station: "fujisan", walk: 25, tags: ["shrines", "history", "nature"], energy: 0.4, crowd: 0.3, discovery: 0.5, signature: 0.6, physical: 0.3,

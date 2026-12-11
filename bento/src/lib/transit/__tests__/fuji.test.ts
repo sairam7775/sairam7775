@@ -52,7 +52,7 @@ describe("route to Kawaguchiko", () => {
   it("Shinjuku → Kawaguchiko: the direct train, ¥4,200, with the booking note", () => {
     const r = route(g, "shinjuku", "kawaguchiko")!;
     expect(r.legs.map((l) => l.line)).toEqual(["Fuji Excursion"]);
-    expect([r.minutes, r.fareJpy]).toEqual([120, 4200]);
+    expect([r.minutes, r.fareJpy]).toEqual([127, 4200]);
     expect(r.legs[0].notes.join(" ")).toMatch(/reserved/);
   });
 
