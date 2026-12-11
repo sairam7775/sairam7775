@@ -32,7 +32,7 @@ it("sets the closures of every place seeded before it by id, verified rows inclu
   const updates = [...code.matchAll(/update places set closed_yearly = array\[([^\]]*)\]::text\[\] where id = '([^']+)';/g)]
     .map(([, list, id]) => [id, list.split(",").map((s) => s.trim().replace(/^'|'$/g, ""))] as const);
   // Added after 0032, as new drafts, so the seed upsert brings its closures.
-  const LATER = new Set(["kwg-music-forest", "kzw-nomura", "kzw-suzuki-museum", "kzw-myoryuji", "koy-reihokan"]);
+  const LATER = new Set(["kwg-music-forest", "kzw-nomura", "kzw-suzuki-museum", "kzw-myoryuji", "koy-reihokan", "koy-tokugawa", "koy-nyonindo"]);
   const seeded = allPlaces.filter((p) => p.closedYearly?.length && !LATER.has(p.id)).map((p) => [p.id, p.closedYearly!] as const);
   expect(new Map(updates)).toEqual(new Map(seeded));
   expect(seeded.length).toBeGreaterThan(0);

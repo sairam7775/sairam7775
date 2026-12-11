@@ -123,7 +123,15 @@ describe("facts read from the places' own pages", () => {
     expect(hours("koy-kongobuji")).toEqual(["08:30", "17:00"]);
     expect(hours("koy-reihokan")).toEqual(["09:00", "17:00"]);
     expect(hours("koy-tokugawa")).toEqual(["09:00", "16:30"]);
-    expect(["2026-12-27", "2026-12-28", "2027-01-04", "2027-01-05"].map((d) => closedYearlyOn(get("koy-reihokan"), d) != null)).toEqual([false, true, true, false]);
+    // Kongobuji's year-end notice: these three shut.
+    for (const id of ["koy-reihokan", "koy-tokugawa", "koy-nyonindo"])
+      expect(["2026-12-25", "2026-12-26", "2027-01-04", "2027-01-05"].map((d) => closedYearlyOn(get(id), d) != null), id).toEqual([false, true, true, false]);
+    // Last entry is 20 minutes before closing, so no visit is shorter.
+    for (const id of ["koy-tokugawa", "koy-nyonindo"]) expect(get(id).taste, id).toBeGreaterThanOrEqual(20);
+    expect(get("koy-daishi-kyokai").taste).toBeGreaterThanOrEqual(30); // last entry is 30 minutes before
+    // Its ceremony runs at set times and not at New Year, so the stop is the
+    // hall itself, free, and the ceremony an extra.
+    expect([get("koy-daishi-kyokai").cost, get("koy-daishi-kyokai").closedYearly]).toEqual([0, undefined]);
   });
 
   it("keeps Shirakawa-go's shortest hours and closing days", () => {
@@ -134,6 +142,12 @@ describe("facts read from the places' own pages", () => {
     expect(get("sgo-minkaen").closedWeekdays).toEqual([4]);
     expect(get("sgo-kanda").closedWeekdays).toEqual([3]);
     expect(get("sgo-yu").closedWeekdays).toEqual([3, 4]);
+    // People live there: day visitors only from 8:00 to 17:00.
+    for (const id of ["sgo-ogimachi", "sgo-hachiman", "sgo-deai-bridge"]) expect(hours(id), id).toEqual(["08:00", "17:00", false]);
+    // The hours one of the two lookouts keeps all year, winter included.
+    expect(hours("sgo-viewpoint")).toEqual(["09:30", "15:30", true]);
+    // "Can't share a day" tells a traveller they are across town.
+    expect(shirakawaGo.flatMap((p) => p.conflicts ?? [])).toEqual([]);
   });
 
   // It shuts from 6 May 2027 to March 2028 for building work.

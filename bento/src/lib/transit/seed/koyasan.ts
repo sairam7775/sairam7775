@@ -37,6 +37,8 @@ export const stations: Station[] = [
   { id: "okunoin-mae", name: "Okunoin-mae (bus)", nameJa: "奥の院前", cityId: "koyasan", lat: 34.2163, lon: 135.6038, lines: [BUS] },
 ];
 
+const NO_WALKING = "Nobody may walk the road between the cable car and the town: take the bus, or a taxi.";
+
 const e = (partial: Omit<Edge, "mode"> & { mode?: Edge["mode"] }): Edge => ({ mode: "rail", stops: 1, ...partial });
 
 export const edges: Edge[] = [
@@ -46,7 +48,7 @@ export const edges: Edge[] = [
 
   // The bus from the cable car to Okunoin by way of the town centre. Ridden
   // through, it costs less than its two halves, so it is its own edge.
-  ...bothWays(e({ from: "koyasan", to: "senjuinbashi", line: BUS, mode: "bus", operator: "nankai-rinkan-bus", km: 1.8, minutes: 10, stops: 6, fareJpy: 460 })),
+  ...bothWays(e({ from: "koyasan", to: "senjuinbashi", line: BUS, mode: "bus", operator: "nankai-rinkan-bus", km: 1.8, minutes: 10, stops: 6, fareJpy: 460, note: NO_WALKING })),
   ...bothWays(e({ from: "senjuinbashi", to: "okunoin-mae", line: BUS, mode: "bus", operator: "nankai-rinkan-bus", km: 1.7, minutes: 10, stops: 6, fareJpy: 270 })),
-  ...bothWays(e({ from: "koyasan", to: "okunoin-mae", line: BUS, mode: "bus", operator: "nankai-rinkan-bus", km: 3.5, minutes: 20, stops: 12, fareJpy: 610 })),
+  ...bothWays(e({ from: "koyasan", to: "okunoin-mae", line: BUS, mode: "bus", operator: "nankai-rinkan-bus", km: 3.5, minutes: 20, stops: 12, fareJpy: 610, note: NO_WALKING })),
 ];

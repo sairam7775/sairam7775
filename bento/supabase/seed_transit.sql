@@ -1577,16 +1577,16 @@ insert into station_edges (from_station, to_station, line, mode, operator, km, m
   ('kanazawa', 'kanazawa-bus', 'walk', 'walk', null, 0.1, 3, null, 1, null),
   ('musashigatsuji-back', 'musashigatsuji', 'walk', 'walk', null, 0.1, 8, null, 1, null),
   ('musashigatsuji', 'musashigatsuji-back', 'walk', 'walk', null, 0.1, 8, null, 1, null),
-  ('kanazawa', 'shirakawa-go', 'Shirakawa-go Highway Bus', 'bus', 'nohi-bus', 42.1, 85, 2900, 1, 'Every seat is reserved and buses fill up: book both ways, from a month ahead. There are about ten a day, the last one back leaves at 17:30, and one or two a day don''t stop here. In Kanazawa it goes from the west side of the station.'),
-  ('shirakawa-go', 'kanazawa', 'Shirakawa-go Highway Bus', 'bus', 'nohi-bus', 42.1, 85, 2900, 1, 'Every seat is reserved and buses fill up: book both ways, from a month ahead. There are about ten a day, the last one back leaves at 17:30, and one or two a day don''t stop here. In Kanazawa it goes from the west side of the station.'),
+  ('kanazawa', 'shirakawa-go', 'Shirakawa-go Highway Bus', 'bus', 'nohi-bus', 42.1, 85, 2900, 1, 'Every seat is reserved and buses fill up: book both ways, from a month ahead. There are about ten a day, and one or two don''t stop here. Plan on the 17:30 as the last one back. In Kanazawa it goes from the west side of the station.'),
+  ('shirakawa-go', 'kanazawa', 'Shirakawa-go Highway Bus', 'bus', 'nohi-bus', 42.1, 85, 2900, 1, 'Every seat is reserved and buses fill up: book both ways, from a month ahead. There are about ten a day, and one or two don''t stop here. Plan on the 17:30 as the last one back. In Kanazawa it goes from the west side of the station.'),
   ('namba', 'gokurakubashi', 'Nankai Koya Line · Express', 'rail', 'nankai', 63, 100, 930, 20, 'Most trains need a change at Hashimoto. A few limited expresses a day go straight through: reserve a seat, for an extra charge.'),
   ('gokurakubashi', 'namba', 'Nankai Koya Line · Express', 'rail', 'nankai', 63, 100, 930, 20, 'Most trains need a change at Hashimoto. A few limited expresses a day go straight through: reserve a seat, for an extra charge.'),
   ('gokurakubashi', 'koyasan', 'Nankai Koyasan Cable Car', 'rail', 'nankai', 0.8, 5, 500, 1, null),
   ('koyasan', 'gokurakubashi', 'Nankai Koyasan Cable Car', 'rail', 'nankai', 0.8, 5, 500, 1, null),
-  ('koyasan', 'senjuinbashi', 'Nankai Rinkan Bus', 'bus', 'nankai-rinkan-bus', 1.8, 10, 460, 6, null),
-  ('senjuinbashi', 'koyasan', 'Nankai Rinkan Bus', 'bus', 'nankai-rinkan-bus', 1.8, 10, 460, 6, null),
+  ('koyasan', 'senjuinbashi', 'Nankai Rinkan Bus', 'bus', 'nankai-rinkan-bus', 1.8, 10, 460, 6, 'Nobody may walk the road between the cable car and the town: take the bus, or a taxi.'),
+  ('senjuinbashi', 'koyasan', 'Nankai Rinkan Bus', 'bus', 'nankai-rinkan-bus', 1.8, 10, 460, 6, 'Nobody may walk the road between the cable car and the town: take the bus, or a taxi.'),
   ('senjuinbashi', 'okunoin-mae', 'Nankai Rinkan Bus', 'bus', 'nankai-rinkan-bus', 1.7, 10, 270, 6, null),
   ('okunoin-mae', 'senjuinbashi', 'Nankai Rinkan Bus', 'bus', 'nankai-rinkan-bus', 1.7, 10, 270, 6, null),
-  ('koyasan', 'okunoin-mae', 'Nankai Rinkan Bus', 'bus', 'nankai-rinkan-bus', 3.5, 20, 610, 12, null),
-  ('okunoin-mae', 'koyasan', 'Nankai Rinkan Bus', 'bus', 'nankai-rinkan-bus', 3.5, 20, 610, 12, null)
+  ('koyasan', 'okunoin-mae', 'Nankai Rinkan Bus', 'bus', 'nankai-rinkan-bus', 3.5, 20, 610, 12, 'Nobody may walk the road between the cable car and the town: take the bus, or a taxi.'),
+  ('okunoin-mae', 'koyasan', 'Nankai Rinkan Bus', 'bus', 'nankai-rinkan-bus', 3.5, 20, 610, 12, 'Nobody may walk the road between the cable car and the town: take the bus, or a taxi.')
 on conflict (from_station, to_station, line) do update set mode = excluded.mode, operator = excluded.operator, km = excluded.km, minutes = excluded.minutes, fare_jpy = excluded.fare_jpy, stops = excluded.stops, note = excluded.note;

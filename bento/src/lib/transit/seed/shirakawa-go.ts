@@ -28,5 +28,5 @@ export const edges: Edge[] = [
   // 75 to 85 minutes, by whether it calls at Gokayama: the longer. About
   // ten a day each way.
   ...bothWays({ from: "kanazawa", to: "shirakawa-go", line: BUS, mode: "bus", operator: "nohi-bus", km: 42.1, minutes: 85, stops: 1, fareJpy: 2900,
-    note: "Every seat is reserved and buses fill up: book both ways, from a month ahead. There are about ten a day, the last one back leaves at 17:30, and one or two a day don't stop here. In Kanazawa it goes from the west side of the station." }),
+    note: "Every seat is reserved and buses fill up: book both ways, from a month ahead. There are about ten a day, and one or two don't stop here. Plan on the 17:30 as the last one back. In Kanazawa it goes from the west side of the station." }),
 ];
