@@ -68,6 +68,7 @@ const REFUSED: Record<string, Record<string, string[]>> = {
   "osaka-day": Object.fromEntries(["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01"].map((d) => [d, ["Osaka Castle"]])),
   "osaka-kyoto-nara-5": Object.fromEntries(["2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31"].map((d) => [d, ["Osaka Castle"]])),
   "classic-7": Object.fromEntries(["2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27"].map((d) => [d, ["Osaka Castle"]])),
+  "osaka-kobe-3": Object.fromEntries(["2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30"].map((d) => [d, ["Osaka Castle"]])),
   "osaka-koyasan-kyoto-7": Object.fromEntries(["2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31"].map((d) => [d, ["Osaka Castle"]])),
   "kansai-hiroshima-7": {
     "2026-12-22": ["Osaka Castle"],
@@ -107,7 +108,7 @@ describe("ready-made trips", () => {
     const ids = readyMadeTrips.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
     const byLength = (n: number) => readyMadeTrips.filter((t) => t.days === n).length;
-    expect([1, 2, 3, 5, 7, 10, 14].map(byLength)).toEqual([8, 2, 6, 2, 5, 2, 1]);
+    expect([1, 2, 3, 5, 7, 10, 14].map(byLength)).toEqual([8, 2, 7, 2, 5, 2, 1]);
   });
 
   it("ends the trips through Hiroshima back in Osaka, for a flight home from Kansai Airport", () => {

@@ -104,6 +104,8 @@ export const CITY_HUBS: Record<string, string> = {
   // ride short of it.
   koyasan: "senjuinbashi",
   takayama: "takayama",
+  // The middle of town: Kobe Station is at its western edge.
+  kobe: "sannomiya",
 };
 
 /** When the day's first bus or train gets in, for a city with so few that

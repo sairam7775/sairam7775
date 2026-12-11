@@ -1311,6 +1311,14 @@ export const en = {
           "kyoto-city": "The finish: Gion, Fushimi Inari and the Arashiyama bamboo.",
         },
       },
+      "osaka-kobe-3": {
+        title: "Osaka and Kobe",
+        summary: "Two nights in Osaka, with a day by the harbour and in the old foreign quarter of Kobe.",
+        reasons: {
+          "osaka-city": "Your base: Dotonbori at night, and the castle.",
+          kobe: "A day trip for hillside mansions, Chinatown and the waterfront.",
+        },
+      },
       "tokyo-takayama-kyoto-10": {
         title: "Tokyo, Takayama, Kanazawa and Kyoto",
         summary: "Tokyo to Kyoto through the mountains: old-town Takayama, the thatched village of Shirakawa-go, Kanazawa's great garden. Book the mountain buses.",
