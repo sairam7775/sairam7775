@@ -23,7 +23,7 @@ Access to the Vercel team `bento-box` and the Supabase project.
 - **Production branch:** `main`.
 - **Region:** `bento/vercel.json` pins the functions to `hnd1` (Tokyo), next to the database in `ap-northeast-1`. One chat turn makes several database round trips, so **move both together or neither** ([region move](supabase-region-move.md)).
 - Security headers live in `next.config.ts`, so they apply on any host.
-- **Skipping unchanged builds:** `ignoreCommand` in `bento/vercel.json` skips a deployment when nothing under `bento/` changed since the branch's last deployed commit. If that commit is gone, because the branch was rewritten, it builds rather than failing. Tested in `src/lib/vercel-config.test.ts`.
+- **Skipping unchanged builds:** `ignoreCommand` in `bento/vercel.json` skips a deployment when nothing under `bento/` changed since the branch's last deployed commit. If that commit is gone (the branch was rewritten) or git fails, it builds rather than failing the deployment. Tested in `src/lib/vercel-config.test.ts`.
 
 ## Environment variables
 
