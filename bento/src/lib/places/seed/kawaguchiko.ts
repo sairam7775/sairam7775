@@ -65,7 +65,7 @@ export const kawaguchiko: PlaceSeed[] = [
     station: "kawaguchiko-music-forest", walk: 2, tags: ["art"], energy: 0.2, crowd: 0.4, discovery: 0.3, signature: 0.4, physical: 0.2,
     taste: 45, typical: 90, full: 150, opens: "10:00", closes: "17:30", hoursVary: true,
     crowdNote: "Comfortable on weekdays; tour groups come around the middle of the day.",
-    tip: "Adults ¥1,800 on weekdays, ¥2,100 at weekends and ¥2,300 on the busiest days. Antique music boxes and mechanical organs, played through the day, in a European-style garden facing Mount Fuji. Last entry 17:00. Usually closed on Tuesdays and Wednesdays, with some longer breaks: check its calendar.",
+    tip: "Adults ¥1,800 on weekdays, ¥2,100 at weekends and on public holidays, and ¥2,300 on the busiest days. Antique music boxes and mechanical organs, played through the day, in a European-style garden facing Mount Fuji. Last entry 17:00. Usually closed on Tuesdays and Wednesdays, with some longer breaks: check its calendar.",
     cost: 1800, closedWeekdays: [2, 3], closedYearly: ["03-01..03-10"], pairs: ["kwg-kubota-museum"], sources: ["kawaguchikomusicforest.jp/info/", "kawaguchikomusicforest.jp/price/"] }),
 
   draft({ id: "kwg-kitaguchi-sengen", city: c, name: "Kitaguchi Hongu Fuji Sengen Shrine", nameJa: "北口本宮冨士浅間神社", category: "shrine", lat: 35.4710, lon: 138.7927,

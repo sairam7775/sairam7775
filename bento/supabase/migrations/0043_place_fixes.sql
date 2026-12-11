@@ -27,4 +27,4 @@ update places set local_tip = 'Crossing the vermilion bridge costs ¥300; it is 
 -- Kawaguchiko: the ropeway's December break (mtfujiropeway.jp); the music
 -- museum's prices were the students' (kawaguchikomusicforest.jp/price/).
 update places set closed_yearly = array['12-07..12-17']::text[] where id = 'kwg-panoramic-ropeway';
-update places set cost_jpy = 1800, local_tip = 'Adults ¥1,800 on weekdays, ¥2,100 at weekends and ¥2,300 on the busiest days. Antique music boxes and mechanical organs, played through the day, in a European-style garden facing Mount Fuji. Last entry 17:00. Usually closed on Tuesdays and Wednesdays, with some longer breaks: check its calendar.' where id = 'kwg-music-forest';
+update places set cost_jpy = 1800, local_tip = 'Adults ¥1,800 on weekdays, ¥2,100 at weekends and on public holidays, and ¥2,300 on the busiest days. Antique music boxes and mechanical organs, played through the day, in a European-style garden facing Mount Fuji. Last entry 17:00. Usually closed on Tuesdays and Wednesdays, with some longer breaks: check its calendar.' where id = 'kwg-music-forest';
