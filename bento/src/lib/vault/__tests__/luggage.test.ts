@@ -137,6 +137,7 @@ describe("luggageNotes", () => {
   it("covers exactly the Shinkansen in Bento's train data that have the rule", () => {
     const named = new Set([...new Set(edges.map((e) => e.line))].filter((line) => line && notes(direct(line)).live[0].detail.includes("uses the")));
     expect([...named].sort()).toEqual([
+      "Nishi Kyushu Shinkansen · Kamome",
       "Sanyo Shinkansen · Nozomi",
       "Tokaido Shinkansen · Hikari",
       "Tokaido Shinkansen · Kodama",
@@ -145,7 +146,7 @@ describe("luggageNotes", () => {
       "Tokaido–Sanyo Shinkansen · Nozomi",
     ]);
     // Not in the data yet, but the rule covers them.
-    for (const line of ["Kyushu Shinkansen · Sakura", "Nishi Kyushu Shinkansen · Kamome"]) {
+    for (const line of ["Kyushu Shinkansen · Sakura"]) {
       expect(notes(direct(line)).live[0].detail).toContain(`uses the ${line.split(" · ")[0]}.`);
     }
   });

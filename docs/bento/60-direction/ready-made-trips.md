@@ -146,7 +146,7 @@ These are the workspace standards (`knowledge/AI-DEVELOPMENT.md`). In short:
 
 | Region | Destinations | Note |
 |---|---|---|
-| Kyushu | Fukuoka, Dazaifu, Nagasaki, Kumamoto, Beppu and Yufuin, Kagoshima | Started: Fukuoka and Dazaifu are drafted, with a three-day trip; Nagasaki next |
+| Kyushu | Fukuoka, Dazaifu, Nagasaki, Kumamoto, Beppu and Yufuin, Kagoshima | Started: Fukuoka, Dazaifu and Nagasaki are drafted, with a three-day Fukuoka trip; Kumamoto next |
 | Hokkaido | Sapporo, Otaru, Hakodate, Furano and Biei, Noboribetsu | Most visitors fly in |
 | Setouchi and Shikoku | Okayama, Kurashiki, Naoshima, Takamatsu, Matsuyama, Onomichi | Ferries matter here |
 | Tohoku | Sendai, Matsushima, Hiraizumi, Aomori, Kakunodate | |
@@ -214,4 +214,5 @@ The place counts are estimates from 8 to 12 places per destination. The pace is 
 | 2: Takayama | Built 11 Dec 2026: the train and buses, 10 drafted places and a ten-day trip from Tokyo to Kyoto through Takayama, Shirakawa-go and Kanazawa. Seeds on live as drafts; waits for the owner's check of each place, and promotion | #168 |
 | 2: Kobe | Built 11 Dec 2026: the trains, 11 drafted places and a three-day Osaka trip with a day in Kobe. Seeds on live as drafts; waits for the owner's check of each place, and promotion | #171 |
 | 3: Fukuoka | Built 12 Dec 2026: the Shinkansen to Hakata, the airport subway and 10 drafted places. Seeds on live as drafts; waits for the owner's check of each place, and promotion | #177 |
-| 3: Dazaifu | Built 12 Dec 2026: Nishitetsu's trains from Tenjin, 8 drafted places and a three-day Fukuoka trip with a day in Dazaifu. Waits for the seeds on live, the owner's check of each place, and promotion | |
+| 3: Dazaifu | Built 12 Dec 2026: Nishitetsu's trains from Tenjin, 8 drafted places and a three-day Fukuoka trip with a day in Dazaifu. Seeds on live as drafts; waits for the owner's check of each place, and promotion | #178 |
+| 3: Nagasaki | Built 12 Dec 2026: the Relay Kamome and Kamome from Hakata, the trams and 11 drafted places. No trip yet: a Kyushu trip waits for Kumamoto. Waits for the seeds on live, the owner's check of each place, and promotion | |

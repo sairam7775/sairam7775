@@ -151,6 +151,16 @@ describe("checkPasses", () => {
     expect(inside.uncertain).toHaveLength(1);
   });
 
+  it("counts the Nagasaki trains under the Japan Rail Pass: it covers JR Kyushu", () => {
+    const g = buildGraph(stations, edges);
+    const trip = days(7);
+    const rides = ridesOf(route(g, "hakata", "nagasaki")!).map((r) => ({ ...r, date: trip[0], journey: 0 }));
+    expect(rides.map((r) => r.operator)).toEqual(["jr-kyushu", "jr-kyushu"]);
+    const [r] = checkPasses(rides, trip, TODAY, RAIL_PASSES.filter((p) => p.id === "jr-pass-7"));
+    expect(r.coveredJpy).toBe(5960);
+    expect(r.uncertain).toEqual([]);
+  });
+
   it("picks the best window of the pass's days, earliest on a tie", () => {
     const trip = days(10);
     const rides = [
