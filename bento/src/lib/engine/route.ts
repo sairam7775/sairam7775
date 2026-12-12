@@ -114,6 +114,9 @@ export const CITY_HUBS: Record<string, string> = {
   "nagasaki-city": "nagasaki",
   // The JR station; the tram to the castle starts outside.
   "kumamoto-city": "kumamoto",
+  // The JR stations; Beppu's hells are a bus ride up to Kannawa.
+  beppu: "beppu",
+  yufuin: "yufuin",
 };
 
 /** When the day's first bus or train gets in, for a city with so few that
