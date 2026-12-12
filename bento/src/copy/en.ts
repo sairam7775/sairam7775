@@ -1350,6 +1350,16 @@ export const en = {
           dazaifu: "A day trip for the shrine to the god of learning and the national museum behind it.",
         },
       },
+      "kyushu-7": {
+        title: "Fukuoka, Nagasaki and Kumamoto",
+        summary: "A week in Kyushu: Fukuoka with a day at Dazaifu's great shrine, the harbour city of Nagasaki, and Kumamoto's castle.",
+        reasons: {
+          "fukuoka-city": "The start: Hakata's old temples, the riverside food stalls, the park and the castle ruins.",
+          dazaifu: "A day trip for the shrine to the god of learning.",
+          "nagasaki-city": "Two nights for Dejima, the hillside of Western houses, and the Peace Park and museum.",
+          "kumamoto-city": "The finish: the great castle and Suizenji's garden.",
+        },
+      },
       "tokyo-takayama-kyoto-10": {
         title: "Tokyo, Takayama, Kanazawa and Kyoto",
         summary: "Tokyo to Kyoto through the mountains: old-town Takayama, the thatched village of Shirakawa-go, Kanazawa's great garden. Book the mountain buses.",

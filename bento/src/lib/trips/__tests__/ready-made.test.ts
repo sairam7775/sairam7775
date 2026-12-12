@@ -79,6 +79,13 @@ const REFUSED: Record<string, Record<string, string[]>> = {
     "2026-12-27": ["Peace Memorial Museum"],
     "2026-12-28": ["Peace Memorial Museum"],
   },
+  // Kumamoto Castle (29 Dec) and the Atomic Bomb Museum (29–31 Dec).
+  "kyushu-7": {
+    "2026-12-24": ["Kumamoto Castle"],
+    "2026-12-25": ["Atomic Bomb Museum and Hypocenter Park"],
+    "2026-12-26": ["Atomic Bomb Museum and Hypocenter Park"],
+    "2026-12-27": ["Atomic Bomb Museum and Hypocenter Park"],
+  },
   "tokyo-to-miyajima-10": {
     "2026-12-19": ["Osaka Castle"],
     "2026-12-20": ["Osaka Castle"],
@@ -108,7 +115,7 @@ describe("ready-made trips", () => {
     const ids = readyMadeTrips.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
     const byLength = (n: number) => readyMadeTrips.filter((t) => t.days === n).length;
-    expect([1, 2, 3, 5, 7, 10, 14].map(byLength)).toEqual([8, 2, 8, 2, 5, 2, 1]);
+    expect([1, 2, 3, 5, 7, 10, 14].map(byLength)).toEqual([8, 2, 8, 2, 6, 2, 1]);
   });
 
   it("ends the trips through Hiroshima back in Osaka, for a flight home from Kansai Airport", () => {

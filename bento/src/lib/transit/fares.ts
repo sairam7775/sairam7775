@@ -92,6 +92,9 @@ const BANDS: Record<string, [number, number][]> = {
    *  (japan-guide.com, e4410, read December 2026). With cash a change pays
    *  again: the tram edges' note says so. */
   "nagasaki-tram": [[999, 150]],
+  /** Kumamoto's trams: ¥200 a ride (japan-guide.com, e4503, read December
+   *  2026). */
+  "kumamoto-tram": [[999, 200]],
   "shinki-bus": [[999, 280]],
 };
 
