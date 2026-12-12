@@ -408,8 +408,8 @@ insert into stations (id, name, name_ja, city_id, coords, lines) values
   ('nakasu-kawabata', 'Nakasu-Kawabata', '中洲川端', 'fukuoka-city', extensions.ST_SetSRID(extensions.ST_MakePoint(130.4066, 33.5947), 4326)::extensions.geography, array['Fukuoka Subway Airport Line']::text[]),
   ('tenjin', 'Tenjin', '天神', 'fukuoka-city', extensions.ST_SetSRID(extensions.ST_MakePoint(130.3989, 33.5913), 4326)::extensions.geography, array['Fukuoka Subway Airport Line']::text[]),
   ('akasaka-fukuoka', 'Akasaka (Fukuoka)', '赤坂', 'fukuoka-city', extensions.ST_SetSRID(extensions.ST_MakePoint(130.3917, 33.5891), 4326)::extensions.geography, array['Fukuoka Subway Airport Line']::text[]),
-  ('ohorikoen', 'Ohorikoen', '大濠公園', 'fukuoka-city', extensions.ST_SetSRID(extensions.ST_MakePoint(130.3833, 33.5869), 4326)::extensions.geography, array['Fukuoka Subway Airport Line']::text[]),
-  ('tojinmachi', 'Tojinmachi', '唐人町', 'fukuoka-city', extensions.ST_SetSRID(extensions.ST_MakePoint(130.3748, 33.5878), 4326)::extensions.geography, array['Fukuoka Subway Airport Line']::text[]),
+  ('ohorikoen', 'Ohorikoen', '大濠公園', 'fukuoka-city', extensions.ST_SetSRID(extensions.ST_MakePoint(130.3789, 33.59), 4326)::extensions.geography, array['Fukuoka Subway Airport Line']::text[]),
+  ('tojinmachi', 'Tojinmachi', '唐人町', 'fukuoka-city', extensions.ST_SetSRID(extensions.ST_MakePoint(130.3705, 33.5903), 4326)::extensions.geography, array['Fukuoka Subway Airport Line']::text[]),
   ('nishijin', 'Nishijin', '西新', 'fukuoka-city', extensions.ST_SetSRID(extensions.ST_MakePoint(130.3593, 33.5833), 4326)::extensions.geography, array['Fukuoka Subway Airport Line']::text[])
 on conflict (id) do update set name = excluded.name, name_ja = excluded.name_ja, city_id = excluded.city_id, coords = excluded.coords, lines = excluded.lines;
 

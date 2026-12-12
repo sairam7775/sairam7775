@@ -16,7 +16,8 @@
  *    (fares.ts). Airport to Hakata 5 minutes (japan-guide.com, e4802);
  *    two minutes a stop on from there.
  *  - Positions: OpenStreetMap (© OpenStreetMap contributors, ODbL), read
- *    from the map.
+ *    from the map; Ohorikoen and Tojinmachi corrected in review (mapfan.com,
+ *    ja.wikipedia).
  *
  *  Not here: flights (most visitors from Tokyo fly), the Kyushu Shinkansen
  *  and JR lines on into Kyushu, the subway's other two lines, Nishitetsu's
@@ -39,8 +40,8 @@ export const stations: Station[] = [
   { id: "nakasu-kawabata", name: "Nakasu-Kawabata", nameJa: "中洲川端", cityId: c, lat: 33.5947, lon: 130.4066, lines: [SUBWAY] },
   { id: "tenjin", name: "Tenjin", nameJa: "天神", cityId: c, lat: 33.5913, lon: 130.3989, lines: [SUBWAY] },
   { id: "akasaka-fukuoka", name: "Akasaka (Fukuoka)", nameJa: "赤坂", cityId: c, lat: 33.5891, lon: 130.3917, lines: [SUBWAY] },
-  { id: "ohorikoen", name: "Ohorikoen", nameJa: "大濠公園", cityId: c, lat: 33.5869, lon: 130.3833, lines: [SUBWAY] },
-  { id: "tojinmachi", name: "Tojinmachi", nameJa: "唐人町", cityId: c, lat: 33.5878, lon: 130.3748, lines: [SUBWAY] },
+  { id: "ohorikoen", name: "Ohorikoen", nameJa: "大濠公園", cityId: c, lat: 33.5900, lon: 130.3789, lines: [SUBWAY] },
+  { id: "tojinmachi", name: "Tojinmachi", nameJa: "唐人町", cityId: c, lat: 33.5903, lon: 130.3705, lines: [SUBWAY] },
   { id: "nishijin", name: "Nishijin", nameJa: "西新", cityId: c, lat: 33.5833, lon: 130.3593, lines: [SUBWAY] },
 ];
 

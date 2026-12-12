@@ -20,17 +20,17 @@ export const fukuoka: PlaceSeed[] = [
   // holiday Monday) and 28 December to 4 January (japan-guide.com).
   draft({ id: "fuk-art-museum", city: c, name: "Fukuoka Art Museum", nameJa: "福岡市美術館", category: "museum", lat: 33.5830, lon: 130.3772,
     station: "ohorikoen", walk: 10, tags: ["art"], energy: 0.2, crowd: 0.2, discovery: 0.4, signature: 0.35, physical: 0.2,
-    taste: 30, typical: 60, full: 100, opens: "09:30", closes: "17:30", closedYearly: ["12-28..01-04"],
+    taste: 30, typical: 60, full: 100, opens: "09:30", closes: "17:30", hoursVary: true, closedYearly: ["12-28..01-04"],
     crowdNote: "Quiet on weekdays; special exhibitions draw weekend queues.",
-    tip: "Around ¥200 for the collection; special exhibitions cost more. Japanese and Asian art, and modern works from Dalí to Warhol, at the south end of Ohori Park. Last entry 30 minutes before closing; open until 20:00 on Fridays and Saturdays from July to October.",
+    tip: "Around ¥200 for the collection; special exhibitions cost more. Japanese and Asian art, and modern works from Dalí to Warhol, at the south end of Ohori Park. Last entry 30 minutes before closing.",
     cost: 200, closedWeekdays: [1], pairs: ["fuk-ohori-park"], sources: ["fukuoka-art-museum.jp", "japan-guide.com/e/e4805.html"] }),
 
   draft({ id: "fuk-castle-ruins", city: c, name: "Fukuoka Castle Ruins", nameJa: "福岡城跡", category: "castle", lat: 33.5847, lon: 130.3833,
     station: "akasaka-fukuoka", walk: 10, tags: ["history", "nature"], energy: 0.4, crowd: 0.3, discovery: 0.4, signature: 0.45, physical: 0.5,
     taste: 25, typical: 50, full: 80,
     crowdNote: "Busy only in cherry blossom season, with an evening festival.",
-    tip: "Free, except during the seasonal light-up events. Stone walls and a few gate towers of a castle whose keep is gone; climb to the old keep's base for a view over the city. Slopes and steps.",
-    cost: 0, closedWeekdays: [], seasons: ["sakura"], pairs: ["fuk-ohori-park"], sources: ["fukuokajyo.com", "japan-guide.com/e/e4806.html"] }),
+    tip: "Free, except during the seasonal light-up events. Stone walls and surviving turrets in Maizuru Park. The keep platform, with its view over the city, is closed for excavation through December 2026: check the latest notice. Slopes and steps.",
+    cost: 0, closedWeekdays: [], seasons: ["sakura"], pairs: ["fuk-ohori-park"], sources: ["fukuokajyo.com", "crossroadfukuoka.jp/spot/12579", "japan-guide.com/e/e4806.html"] }),
 
   // Hours ESTIMATED from guide sites: the shrine publishes none in English.
   draft({ id: "fuk-kushida", city: c, name: "Kushida Shrine", nameJa: "櫛田神社", category: "shrine", lat: 33.5930, lon: 130.4105,
@@ -56,34 +56,39 @@ export const fukuoka: PlaceSeed[] = [
     cost: 0, closedWeekdays: [], pairs: ["fuk-tochoji"], sources: ["japan-guide.com/e/e4804.html"] }),
 
   // Closed the fourth Monday of each month (not modelled: see the tip).
+  // Closes at 17:30 from July to September, 18:00 otherwise: the shorter
+  // is stored (hakatamachiya.com/news/opening-hours/).
   draft({ id: "fuk-machiya", city: c, name: "Hakata Machiya Folk Museum", nameJa: "博多町家ふるさと館", category: "museum", lat: 33.5937, lon: 130.4098,
     station: "gion-fukuoka", walk: 6, tags: ["history"], energy: 0.2, crowd: 0.2, discovery: 0.5, signature: 0.3, physical: 0.2,
-    taste: 20, typical: 35, full: 60, opens: "10:00", closes: "18:00", closedYearly: ["12-29..12-31"],
+    taste: 20, typical: 35, full: 60, opens: "10:00", closes: "17:30", hoursVary: true, closedYearly: ["12-29..12-31"],
     crowdNote: "Small and calm.",
-    tip: "¥200. A restored merchant house and exhibits on old Hakata life, with craftspeople at work on Hakata dolls and weaving on some days. Last entry at 17:30. Closed on the fourth Monday of each month.",
+    tip: "¥200. A restored merchant house and exhibits on old Hakata life, with craftspeople at work on Hakata dolls and weaving on some days. Last entry 30 minutes before closing. Closed on the fourth Monday of each month.",
     cost: 200, closedWeekdays: [], pairs: ["fuk-kushida"], sources: ["hakatamachiya.com", "gltjp.com/en/directory/item/13250/"] }),
 
   draft({ id: "fuk-canal-city", city: c, name: "Canal City Hakata", nameJa: "キャナルシティ博多", category: "shopping", lat: 33.5897, lon: 130.4110,
     station: "gion-fukuoka", walk: 9, tags: ["shopping", "food"], energy: 0.3, crowd: 0.6, discovery: 0.1, signature: 0.4, physical: 0.2,
     taste: 30, typical: 75, full: 150, opens: "10:00", closes: "21:00",
     crowdNote: "Busy on weekends and rainy days.",
-    tip: "Free to walk. A shopping and entertainment complex built around a curving canal, with a fountain show every half hour and a floor of ramen counters. Its restaurants close later than the shops.",
+    tip: "Free to walk. A shopping and entertainment complex built around a curving canal, with regular fountain shows and a floor of ramen counters. Its restaurants close later than the shops.",
     cost: 0, closedWeekdays: [], pairs: ["fuk-kushida"], sources: ["canalcity.co.jp", "japan-guide.com/e/e4800.html"] }),
 
-  // Most stalls open around 18:00; each keeps its own day off. Opening at
+  // Most stalls open around 18:00; each keeps its own day off. Position and
+  // walk: the riverside cluster at Nakasu 1-8, 10 minutes from exit 1
+  // (yokanavi.com/spots/122474). Opening at
   // 18:00 makes it an evening place by its hours (types.ts eveningOnly).
-  draft({ id: "fuk-yatai", city: c, name: "Nakasu food stalls (yatai)", nameJa: "中洲屋台", category: "food", lat: 33.5920, lon: 130.4062,
-    station: "nakasu-kawabata", walk: 5, tags: ["food", "nightlife"], energy: 0.2, crowd: 0.7, discovery: 0.1, signature: 0.75, physical: 0.1,
+  draft({ id: "fuk-yatai", city: c, name: "Nakasu food stalls (yatai)", nameJa: "中洲屋台", category: "food", lat: 33.5893, lon: 130.4050,
+    station: "nakasu-kawabata", walk: 10, tags: ["food", "nightlife"], energy: 0.2, crowd: 0.7, discovery: 0.1, signature: 0.75, physical: 0.1,
     taste: 30, typical: 60, full: 90, window: ["after 18:00"], opens: "18:00", closes: "23:59",
     crowdNote: "Seats are few: queues form at the popular stalls from about 19:00.",
     tip: "Open-air food stalls along the river, each seating eight or ten at a counter: Hakata ramen, grilled skewers, oden. Most order one dish and a drink, then move on. Many take cash only. Closed in very bad weather.",
     cost: 0, closedWeekdays: [], sources: ["japan-guide.com/e/e4803.html"] }),
 
-  // Closed the last Monday and Tuesday of June (not modelled: the tip says it).
+  // Closed the last Monday and Tuesday of June (not modelled: the tip says
+  // it). ¥1,000 adults (its own price page).
   draft({ id: "fuk-tower", city: c, name: "Fukuoka Tower", nameJa: "福岡タワー", category: "viewpoint", lat: 33.5933, lon: 130.3515,
     station: "nishijin", walk: 20, tags: ["nature"], energy: 0.3, crowd: 0.4, discovery: 0.2, signature: 0.45, physical: 0.3,
     taste: 30, typical: 50, full: 80, opens: "09:30", closes: "22:00",
     crowdNote: "Busiest at sunset and on weekend evenings.",
-    tip: "¥800. A 234-metre mirrored tower by the sea, with a view over the city and the bay from 123 metres up; at its best at sunset. The beach below is free to walk. Last entry at 21:30. A city bus from Hakata or Tenjin stops close by.",
-    cost: 800, closedWeekdays: [], sources: ["fukuokatower.co.jp", "japan-guide.com/e/e4801.html"] }),
+    tip: "¥1,000. A 234-metre mirrored tower by the sea, with a view over the city and the bay from 123 metres up; at its best at sunset. The beach below is free to walk. Last entry at 21:30. Closed on the last Monday and Tuesday of June; check the current dates. A city bus from Hakata or Tenjin stops close by.",
+    cost: 1000, closedWeekdays: [], sources: ["fukuokatower.co.jp/charge/", "japan-guide.com/e/e4801.html"] }),
 ];
