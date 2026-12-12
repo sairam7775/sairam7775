@@ -27,13 +27,16 @@ export const beppuYufuin: PlaceSeed[] = [
     tip: "Part of the all-hells ticket, or about ¥500 each. A pond of deep red water, and a geyser that erupts every 30 to 40 minutes under a stone lid. A 20-minute walk from Kannawa, or 5 minutes by bus 16.",
     cost: 1000, closedWeekdays: [], pairs: ["bep-kannawa-hells"], sources: ["beppu-jigoku.com", "japan-guide.com/e/e4702.html"] }),
 
-  // Closed the third Wednesday of each month (not modelled: the tip says it).
+  // 10:00 to 19:00, last order 18:00; closed the third Wednesday of each
+  // month, or the Thursday when that Wednesday is a public holiday (not
+  // modelled: the tip says it). Beppu City, city.beppu.oita.jp/sisetu/
+  // sangyou_kankou/11kankou_11-17jikgokumushi.html, read 13 December 2026.
   draft({ id: "bep-steam-cooking", city: "beppu", name: "Jigokumushi Kobo (steam cooking)", nameJa: "地獄蒸し工房 鉄輪", category: "food", lat: 33.3156, lon: 131.4768,
     station: "kannawa", walk: 2, tags: ["food", "onsen"], energy: 0.2, crowd: 0.5, discovery: 0.3, signature: 0.5, physical: 0.1,
-    taste: 30, typical: 60, full: 90, opens: "10:00", closes: "18:00",
+    taste: 30, typical: 60, full: 90, opens: "10:00", closes: "19:00",
     crowdNote: "A wait for a steam chamber at weekend lunchtimes.",
-    tip: "¥600 for a large steam chamber for 15 minutes, food extra (¥150 to ¥3,000). Cook eggs, seafood and vegetables over hot-spring steam yourself. The last cooking starts at 18:00. Closed the third Wednesday of each month.",
-    cost: 600, closedWeekdays: [], pairs: ["bep-kannawa-hells", "bep-kannawa-town"], sources: ["jigokumushi.com", "japan-guide.com/e/e4707.html"] }),
+    tip: "¥600 for a large steam chamber for 15 minutes, food extra (¥150 to ¥3,000). Cook eggs, seafood and vegetables over hot-spring steam yourself. The last cooking starts at 18:00. Closed the third Wednesday of each month, or the Thursday if that Wednesday is a public holiday.",
+    cost: 600, closedWeekdays: [], pairs: ["bep-kannawa-hells", "bep-kannawa-town"], sources: ["jigokumushi.com", "city.beppu.oita.jp/sisetu/sangyou_kankou/11kankou_11-17jikgokumushi.html", "japan-guide.com/e/e4707.html"] }),
 
   draft({ id: "bep-kannawa-town", city: "beppu", name: "Kannawa hot spring town", nameJa: "鉄輪温泉", category: "district", lat: 33.3150, lon: 131.4775,
     station: "kannawa", walk: 3, tags: ["onsen", "offbeat"], energy: 0.3, crowd: 0.3, discovery: 0.4, signature: 0.4, physical: 0.3,
@@ -43,13 +46,14 @@ export const beppuYufuin: PlaceSeed[] = [
     cost: 0, closedWeekdays: [], pairs: ["bep-steam-cooking"], sources: ["japan-guide.com/e/e4701.html"] }),
 
   // Hours: the bath from 6:30, the sand bath from 8:00 (last reception
-  // 21:30), both to 22:30; closed the third Wednesday (Beppu City,
+  // 21:30), both to 22:30; closed the third Wednesday, or the Thursday when
+  // that Wednesday is a public holiday (Beppu City,
   // city.beppu.oita.jp/sisetu/shieionsen/detail4.html).
   draft({ id: "bep-takegawara", city: "beppu", name: "Takegawara Onsen", nameJa: "竹瓦温泉", category: "onsen", lat: 33.2775, lon: 131.5060,
     station: "beppu", walk: 10, tags: ["onsen", "history"], energy: 0.3, crowd: 0.4, discovery: 0.3, signature: 0.55, physical: 0.2,
     taste: 30, typical: 60, full: 90, opens: "08:00", closes: "22:30",
     crowdNote: "A wait for the sand bath at busy times: eight people at once.",
-    tip: "¥1,500 for the sand bath, ¥300 for the plain bath (bring your own towel and soap). Beppu's best-known bathhouse, in a wooden building of 1938: lie in a cotton robe while staff bury you in sand warmed by the spring. Last sand-bath entry at 21:30. Closed the third Wednesday of each month.",
+    tip: "¥1,500 for the sand bath, ¥300 for the plain bath (bring your own towel and soap). Beppu's best-known bathhouse, in a wooden building of 1938: lie in a cotton robe while staff bury you in sand warmed by the spring. Last sand-bath entry at 21:30. Closed the third Wednesday of each month, or the Thursday if that Wednesday is a public holiday.",
     cost: 1500, closedWeekdays: [], sources: ["takegawara-onsen.com", "city.beppu.oita.jp/sisetu/shieionsen/detail4.html"] }),
 
   // Open until 1:00: closes stored as 23:59. Prices: ¥1,220, robe for the

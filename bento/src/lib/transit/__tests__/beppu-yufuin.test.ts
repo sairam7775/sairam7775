@@ -56,6 +56,8 @@ describe("beppu-yufuin.ts", () => {
     expect([by("yuf-tsukanoma").closedWeekdays, by("yuf-tsukanoma").closedYearly]).toEqual([[3, 4], ["12-31..01-01"]]);
     expect([by("bep-umitamago").closedYearly, by("bep-umitamago").hoursVary]).toEqual([["01-19..01-21"], true]);
     expect(by("bep-monkey-park").tip).toMatch(/Don't bring food into the park/);
+    for (const id of ["bep-steam-cooking", "bep-takegawara"]) expect(by(id).tip, id).toMatch(/or the Thursday if that Wednesday is a public holiday/);
+    expect(by("bep-steam-cooking").closes).toBe("19:00");
   });
 
   it("changes no journey between two other cities", () => {
