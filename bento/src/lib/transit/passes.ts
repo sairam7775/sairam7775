@@ -74,7 +74,7 @@ export const ESTIMATE_MARGIN = 0.1;
 // /en/about_jrp/riyou/. All read 5 December 2026.
 const JR_PASS_SOURCE = "https://japanrailpass.net/en/purchase/price/";
 const JR_PASS_COVERAGE: PassCoverage = {
-  operators: ["jr-east", "jr-central", "jr-west", "tokyo-monorail"],
+  operators: ["jr-east", "jr-central", "jr-west", "jr-kyushu", "tokyo-monorail"],
   excludeLines: ["Nozomi", "Mizuho"],
   lineCaps: [MIYAJIMA_FERRY_CAP],
 };

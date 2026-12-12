@@ -110,6 +110,8 @@ export const CITY_HUBS: Record<string, string> = {
   "fukuoka-city": "hakata",
   // The station by the shrine; Tofuromae is for the old government ruins.
   dazaifu: "dazaifu",
+  // The JR station; the trams start across the road.
+  "nagasaki-city": "nagasaki",
 };
 
 /** When the day's first bus or train gets in, for a city with so few that

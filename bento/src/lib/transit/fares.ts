@@ -88,6 +88,10 @@ const BANDS: Record<string, [number, number][]> = {
   hiroden: [[999, 240]],
   "kyoto-bus": [[999, 230]],
   "hokutetsu-bus": [[999, 220]],
+  /** Nagasaki's trams: ¥150 a ride, a change by IC card counted as one
+   *  (japan-guide.com, e4410, read December 2026). With cash a change pays
+   *  again: the tram edges' note says so. */
+  "nagasaki-tram": [[999, 150]],
   "shinki-bus": [[999, 280]],
 };
 
