@@ -403,7 +403,7 @@ insert into stations (id, name, name_ja, city_id, coords, lines) values
   ('arimaguchi', 'Arimaguchi', '有馬口', null, extensions.ST_SetSRID(extensions.ST_MakePoint(135.221, 34.7968), 4326)::extensions.geography, array['Shintetsu Arima–Sanda Line', 'Shintetsu Arima Line']::text[]),
   ('arima-onsen', 'Arima Onsen', '有馬温泉', 'kobe', extensions.ST_SetSRID(extensions.ST_MakePoint(135.2466, 34.7993), 4326)::extensions.geography, array['Shintetsu Arima Line']::text[]),
   ('hakata', 'Hakata', '博多', 'fukuoka-city', extensions.ST_SetSRID(extensions.ST_MakePoint(130.4207, 33.5897), 4326)::extensions.geography, array['Sanyo Shinkansen · Nozomi', 'Tokaido–Sanyo Shinkansen · Nozomi', 'Fukuoka Subway Airport Line']::text[]),
-  ('fukuoka-airport', 'Fukuoka Airport', '福岡空港', 'fukuoka-city', extensions.ST_SetSRID(extensions.ST_MakePoint(130.4505, 33.5897), 4326)::extensions.geography, array['Fukuoka Subway Airport Line']::text[]),
+  ('fukuoka-airport', 'Fukuoka Airport', '福岡空港', 'fukuoka-city', extensions.ST_SetSRID(extensions.ST_MakePoint(130.4485, 33.5971), 4326)::extensions.geography, array['Fukuoka Subway Airport Line']::text[]),
   ('gion-fukuoka', 'Gion (Fukuoka)', '祇園', 'fukuoka-city', extensions.ST_SetSRID(extensions.ST_MakePoint(130.4148, 33.5948), 4326)::extensions.geography, array['Fukuoka Subway Airport Line']::text[]),
   ('nakasu-kawabata', 'Nakasu-Kawabata', '中洲川端', 'fukuoka-city', extensions.ST_SetSRID(extensions.ST_MakePoint(130.4066, 33.5947), 4326)::extensions.geography, array['Fukuoka Subway Airport Line']::text[]),
   ('tenjin', 'Tenjin', '天神', 'fukuoka-city', extensions.ST_SetSRID(extensions.ST_MakePoint(130.3989, 33.5913), 4326)::extensions.geography, array['Fukuoka Subway Airport Line']::text[]),

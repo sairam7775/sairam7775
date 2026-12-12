@@ -19,13 +19,16 @@ describe("fukuoka.ts", () => {
 
   it.each([
     ["hiroshima-city", 66, 8570],
-    ["osaka-city", null, 14750],
+    // From Osaka station: the short JR ride to Shin-Osaka on top (¥190), as
+    // two tickets. One ticket is ¥14,750, but it would join a ride the Japan
+    // Rail Pass covers with a Nozomi it doesn't (see transit.md).
+    ["osaka-city", null, 14940],
     ["kyoto-city", 164, 15400],
     ["tokyo-city", 297, 22220],
-  ] as const)("%s ↔ Fukuoka: the Nozomi, one ticket at the unreserved fare", (city, minutes, yen) => {
+  ] as const)("%s ↔ Fukuoka: the Nozomi at the unreserved fare", (city, minutes, yen) => {
     for (const [a, b] of [[city, "fukuoka-city"], ["fukuoka-city", city]]) {
       const r = routeBetweenCities(a, b, g)!;
-      expect([r.fareJpy, r.fareKind, r.unpricedRides], `${a} → ${b}`).toEqual([yen, "exact", 0]);
+      expect([r.fareJpy, r.fareKind, r.unpricedRides], `${a} → ${b}`).toEqual([yen, city === "osaka-city" ? "estimate" : "exact", 0]);
       expect(r.legs.some((l) => l.line.includes("Nozomi"))).toBe(true);
       if (minutes != null) expect(r.minutes, `${a} → ${b}`).toBe(minutes);
     }

@@ -126,13 +126,16 @@ const THROUGH_FARES: Record<string, [string, string, number][]> = {
     ["kyoto", "kobe", 1110],
     ["shin-osaka", "motomachi", 660],
     ["shin-osaka", "kobe", 660],
-    // Osaka – Hakata: JR's fare is the same from Osaka as from Shin-Osaka
-    // (626.1 and 622.3 operating km, one band: ¥9,790), plus the unreserved
-    // Nozomi charge from Shin-Osaka, ¥4,960 (ekitan.com): ¥14,750.
-    ["osaka", "hakata", 14750],
   ],
   "hakone-tozan": [["odawara", "gora", 770]],
 };
+
+/** Every listed pair, for checks: [operator, a, b, fare]. A through fare
+ *  must never join a Shinkansen to another train: a rail pass can cover the
+ *  one and not the other (the Japan Rail Pass and the Nozomi), and one
+ *  fare run is covered all or nothing. */
+export const throughFarePairs = (): [string, string, string, number][] =>
+  Object.entries(THROUGH_FARES).flatMap(([op, list]) => list.map(([a, b, f]) => [op, a, b, f] as [string, string, string, number]));
 
 /** The published fare for one ticket between two stations on one
  *  operator, either way, or null when none is listed. */

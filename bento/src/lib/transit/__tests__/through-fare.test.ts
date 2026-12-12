@@ -52,3 +52,16 @@ describe("a through fare", () => {
     expect(route(g, "osaka", "beyond")!.fareJpy).toBe(400 + 150);
   });
 });
+
+describe("the listed through fares", () => {
+  it("never join a Shinkansen to another train, so a rail pass covers each all or nothing", async () => {
+    const { throughFarePairs } = await import("../fares");
+    const { edges, stations } = await import("../seed");
+    const g = buildGraph(stations, edges);
+    for (const [, a, b] of throughFarePairs()) {
+      const r = route(g, a, b)!;
+      expect(r, `${a} → ${b}`).not.toBeNull();
+      expect(r.legs.some((l) => /Shinkansen/.test(l.line)), `${a} → ${b}`).toBe(false);
+    }
+  });
+});

@@ -6,7 +6,8 @@ const c = "fukuoka-city";
  *  and shrine, the castle ruins and the park beside them, the riverside
  *  food stalls and the seaside tower. Facts from the places' own pages and
  *  japan-guide.com. Read December 2026. Positions from OpenStreetMap
- *  (© OpenStreetMap contributors, ODbL), read from the map by eye. Seed
+ *  (© OpenStreetMap contributors, ODbL), read from the map by eye; the Art
+ *  Museum, Tochoji and the Machiya museum corrected in review (ja.wikipedia). Seed
  *  values throughout. Walks are ESTIMATED from the map. */
 export const fukuoka: PlaceSeed[] = [
   draft({ id: "fuk-ohori-park", city: c, name: "Ohori Park", nameJa: "大濠公園", category: "park", lat: 33.5862, lon: 130.3762,
@@ -18,7 +19,7 @@ export const fukuoka: PlaceSeed[] = [
 
   // Hours: its own guide page. Closed Mondays (the next weekday after a
   // holiday Monday) and 28 December to 4 January (japan-guide.com).
-  draft({ id: "fuk-art-museum", city: c, name: "Fukuoka Art Museum", nameJa: "福岡市美術館", category: "museum", lat: 33.5830, lon: 130.3772,
+  draft({ id: "fuk-art-museum", city: c, name: "Fukuoka Art Museum", nameJa: "福岡市美術館", category: "museum", lat: 33.5840, lon: 130.3797,
     station: "ohorikoen", walk: 10, tags: ["art"], energy: 0.2, crowd: 0.2, discovery: 0.4, signature: 0.35, physical: 0.2,
     taste: 30, typical: 60, full: 100, opens: "09:30", closes: "17:30", hoursVary: true, closedYearly: ["12-28..01-04"],
     crowdNote: "Quiet on weekdays; special exhibitions draw weekend queues.",
@@ -32,21 +33,21 @@ export const fukuoka: PlaceSeed[] = [
     tip: "Free, except during the seasonal light-up events. Stone walls and surviving turrets in Maizuru Park. The keep platform, with its view over the city, is closed for excavation through December 2026: check the latest notice. Slopes and steps.",
     cost: 0, closedWeekdays: [], seasons: ["sakura"], pairs: ["fuk-ohori-park"], sources: ["fukuokajyo.com", "crossroadfukuoka.jp/spot/12579", "japan-guide.com/e/e4806.html"] }),
 
-  // Hours ESTIMATED from guide sites: the shrine publishes none in English.
+  // Hours: the city's listing (yokanavi.com/spots/26906/), all year.
   draft({ id: "fuk-kushida", city: c, name: "Kushida Shrine", nameJa: "櫛田神社", category: "shrine", lat: 33.5930, lon: 130.4105,
     station: "gion-fukuoka", walk: 6, tags: ["shrines", "history"], energy: 0.1, crowd: 0.4, discovery: 0.3, signature: 0.55, physical: 0.1,
-    taste: 15, typical: 25, full: 40, opens: "04:00", closes: "22:00", hoursVary: true,
+    taste: 15, typical: 25, full: 40, opens: "04:00", closes: "22:00",
     crowdNote: "Tour groups by day; calm early and late.",
     tip: "Free. Hakata's guardian shrine, home of the Gion Yamakasa festival in July: one of its towering decorated floats stands on display here except in June.",
     cost: 0, closedWeekdays: [], pairs: ["fuk-machiya", "fuk-canal-city"], sources: ["yokanavi.com/spots/26906/", "japan-guide.com/e/e4808.html"] }),
 
   // Hours and the Buddha hall's fee: gltjp.com. The hall closes at 16:45,
   // the grounds at 17:00 (crossroadfukuoka.jp/spot/12556): the hall's is stored.
-  draft({ id: "fuk-tochoji", city: c, name: "Tochoji Temple", nameJa: "東長寺", category: "temple", lat: 33.5960, lon: 130.4155,
+  draft({ id: "fuk-tochoji", city: c, name: "Tochoji Temple", nameJa: "東長寺", category: "temple", lat: 33.5951, lon: 130.4141,
     station: "gion-fukuoka", walk: 2, tags: ["shrines", "history"], energy: 0.1, crowd: 0.2, discovery: 0.4, signature: 0.4, physical: 0.3,
     taste: 15, typical: 25, full: 40, opens: "09:00", closes: "16:45",
     crowdNote: "Rarely busy.",
-    tip: "Free to enter; ¥100 to see the Great Buddha, a 10.8-metre seated wooden Buddha, said to be Japan's largest of its kind. A red five-storey pagoda stands in the grounds. No photos of the Buddha. The Buddha hall closes 15 minutes before the grounds. There are numerous stairs.",
+    tip: "Free to enter; ¥100 to see the Great Buddha, a 10.8-metre seated wooden Buddha, said to be Japan's largest of its kind. A red five-storey pagoda stands in the grounds. No photos of the Buddha. The grounds stay open 15 minutes after the Buddha hall closes. There are numerous stairs.",
     cost: 0, closedWeekdays: [], pairs: ["fuk-shofukuji"], sources: ["crossroadfukuoka.jp/spot/12556", "gltjp.com/en/directory/item/13374/"] }),
 
   draft({ id: "fuk-shofukuji", city: c, name: "Shofukuji Temple", nameJa: "聖福寺", category: "temple", lat: 33.5967, lon: 130.4128,
@@ -59,7 +60,7 @@ export const fukuoka: PlaceSeed[] = [
   // Closed the fourth Monday of each month (not modelled: see the tip).
   // Closes at 17:30 from July to September, 18:00 otherwise: the shorter
   // is stored (hakatamachiya.com/news/opening-hours/).
-  draft({ id: "fuk-machiya", city: c, name: "Hakata Machiya Folk Museum", nameJa: "博多町家ふるさと館", category: "museum", lat: 33.5937, lon: 130.4098,
+  draft({ id: "fuk-machiya", city: c, name: "Hakata Machiya Folk Museum", nameJa: "博多町家ふるさと館", category: "museum", lat: 33.5936, lon: 130.4114,
     station: "gion-fukuoka", walk: 6, tags: ["history"], energy: 0.2, crowd: 0.2, discovery: 0.5, signature: 0.3, physical: 0.2,
     taste: 20, typical: 35, full: 60, opens: "10:00", closes: "17:30", hoursVary: true, closedYearly: ["12-29..12-31"],
     crowdNote: "Small and calm.",
@@ -74,10 +75,10 @@ export const fukuoka: PlaceSeed[] = [
     cost: 0, closedWeekdays: [], pairs: ["fuk-kushida"], sources: ["canalcity.co.jp", "japan-guide.com/e/e4800.html"] }),
 
   // Most stalls open around 18:00; each keeps its own day off. Position and
-  // walk: the riverside cluster at Nakasu 1-8, 10 minutes from exit 1
+  // walk: the riverside cluster at Nakasu 1-8 (by Seiryu Park, NAVITIME), 10 minutes from exit 1
   // (yokanavi.com/spots/122474). Opening at
   // 18:00 makes it an evening place by its hours (types.ts eveningOnly).
-  draft({ id: "fuk-yatai", city: c, name: "Nakasu food stalls (yatai)", nameJa: "中洲屋台", category: "food", lat: 33.5893, lon: 130.4050,
+  draft({ id: "fuk-yatai", city: c, name: "Nakasu food stalls (yatai)", nameJa: "中洲屋台", category: "food", lat: 33.5900, lon: 130.4086,
     station: "nakasu-kawabata", walk: 10, tags: ["food", "nightlife"], energy: 0.2, crowd: 0.7, discovery: 0.1, signature: 0.75, physical: 0.1,
     taste: 30, typical: 60, full: 90, window: ["after 18:00"], opens: "18:00", closes: "23:59",
     crowdNote: "Seats are few: queues form at the popular stalls from about 19:00.",

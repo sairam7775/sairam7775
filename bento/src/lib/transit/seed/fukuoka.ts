@@ -5,6 +5,10 @@
  *  Joined to the other seeds at Hiroshima, Shin-Osaka, Kyoto and Tokyo.
  *
  *  Sources (read December 2026):
+ *  - From Osaka station the fare is the short JR ride to Shin-Osaka plus
+ *    the Nozomi (¥190 over the one ticket JR sells, ¥14,750): a through
+ *    fare joining the two would join a ride the Japan Rail Pass covers to
+ *    one it doesn't (fares.ts throughFarePairs).
  *  - The Shinkansen: unreserved fares and times from Ekitan's section pages
  *    (ekitan.com/transit/shinkansen/section/…/st-7930): Hiroshima ¥8,570,
  *    most Nozomi 62 to 67 minutes; Shin-Osaka ¥14,750, 2 hours 28 to 2
@@ -16,8 +20,8 @@
  *    (fares.ts). Airport to Hakata 5 minutes (japan-guide.com, e4802);
  *    two minutes a stop on from there.
  *  - Positions: OpenStreetMap (© OpenStreetMap contributors, ODbL), read
- *    from the map; Ohorikoen and Tojinmachi corrected in review (mapfan.com,
- *    ja.wikipedia).
+ *    from the map; Ohorikoen, Tojinmachi and Fukuoka Airport corrected in review
+ *    (mapfan.com, ja.wikipedia).
  *
  *  Not here: flights (most visitors from Tokyo fly), the Kyushu Shinkansen
  *  and JR lines on into Kyushu, the subway's other two lines, Nishitetsu's
@@ -35,7 +39,7 @@ const c = "fukuoka-city";
 
 export const stations: Station[] = [
   { id: "hakata", name: "Hakata", nameJa: "博多", cityId: c, lat: 33.5897, lon: 130.4207, lines: [NOZOMI, THROUGH, SUBWAY] },
-  { id: "fukuoka-airport", name: "Fukuoka Airport", nameJa: "福岡空港", cityId: c, lat: 33.5897, lon: 130.4505, lines: [SUBWAY] },
+  { id: "fukuoka-airport", name: "Fukuoka Airport", nameJa: "福岡空港", cityId: c, lat: 33.5971, lon: 130.4485, lines: [SUBWAY] },
   { id: "gion-fukuoka", name: "Gion (Fukuoka)", nameJa: "祇園", cityId: c, lat: 33.5948, lon: 130.4148, lines: [SUBWAY] },
   { id: "nakasu-kawabata", name: "Nakasu-Kawabata", nameJa: "中洲川端", cityId: c, lat: 33.5947, lon: 130.4066, lines: [SUBWAY] },
   { id: "tenjin", name: "Tenjin", nameJa: "天神", cityId: c, lat: 33.5913, lon: 130.3989, lines: [SUBWAY] },
