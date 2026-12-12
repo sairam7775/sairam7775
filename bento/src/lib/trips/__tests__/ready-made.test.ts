@@ -79,11 +79,11 @@ const REFUSED: Record<string, Record<string, string[]>> = {
     "2026-12-27": ["Peace Memorial Museum"],
     "2026-12-28": ["Peace Memorial Museum"],
   },
-  // Kumamoto Castle (29–31 Dec) and the Atomic Bomb Museum (29–31 Dec).
+  // Kumamoto Castle (29 Dec) and the Atomic Bomb Museum (29–31 Dec).
   "kyushu-7": {
     "2026-12-24": ["Kumamoto Castle"],
-    "2026-12-25": ["Atomic Bomb Museum and Hypocenter Park", "Kumamoto Castle"],
-    "2026-12-26": ["Atomic Bomb Museum and Hypocenter Park", "Kumamoto Castle"],
+    "2026-12-25": ["Atomic Bomb Museum and Hypocenter Park"],
+    "2026-12-26": ["Atomic Bomb Museum and Hypocenter Park"],
     "2026-12-27": ["Atomic Bomb Museum and Hypocenter Park"],
   },
   "tokyo-to-miyajima-10": {

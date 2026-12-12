@@ -9,9 +9,11 @@
  *    sf-7930/st-7585): the Sakura, ¥5,310 unreserved (fare ¥2,420, charge
  *    ¥2,890), 38 to 39 minutes; operating km 118.4. The Sakura, not the
  *    Mizuho: the Japan Rail Pass covers the Sakura.
- *  - Tram: a flat ¥200 a ride (japan-guide.com, e4503). Kumamoto Station to
- *    Suidocho about 15 minutes and to Suizenji-koen about 30 (japan-guide.com,
- *    e4505, e4502); the minutes between and the km ESTIMATED from the map.
+ *  - Tram: a flat ¥200 a ride (japan-guide.com, e4503). Stops by the
+ *    stop numbers (A3 Kumamoto-Ekimae, A9 Hanabatacho, A12 Suidocho, A18
+ *    Suizenji-Koen) and minutes from the city transport bureau's run times
+ *    (kotsu-kumamoto.jp: about 16 minutes to the castle, 34 to Suizenji), as
+ *    corrected in review; km ESTIMATED.
  *  - Positions: en.wikipedia and ja.wikipedia (the stations and tram stops);
  *    Kumamoto-Ekimae from the map by eye, APPROXIMATE.
  *
@@ -46,9 +48,9 @@ export const edges: Edge[] = [
   ...bothWays(e({ from: "hakata", to: "kumamoto", line: SAKURA, operator: "jr-kyushu", km: 118.4, minutes: 38, stops: 4, fareJpy: 5310,
     note: "Unreserved. A case over 160 cm (length, width and height added up) needs a seat with space for big bags, booked ahead." })),
   ...bothWays(e({ from: "kumamoto", to: "kumamoto-ekimae", line: "walk", mode: "walk", km: 0.1, minutes: 3 })),
-  ...tram("kumamoto-ekimae", "hanabatacho", 2.0, 9, 4),
-  ...tram("hanabatacho", "kumamotojo-mae", 0.3, 2),
-  ...tram("kumamotojo-mae", "torichosuji", 0.3, 1),
+  ...tram("kumamoto-ekimae", "hanabatacho", 2.4, 12, 6),
+  ...tram("hanabatacho", "kumamotojo-mae", 0.3, 3),
+  ...tram("kumamotojo-mae", "torichosuji", 0.3, 2),
   ...tram("torichosuji", "suidocho", 0.3, 2),
-  ...tram("suidocho", "suizenji-koen", 2.8, 14, 7),
+  ...tram("suidocho", "suizenji-koen", 2.4, 14, 6),
 ];

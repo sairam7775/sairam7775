@@ -1743,14 +1743,14 @@ insert into station_edges (from_station, to_station, line, mode, operator, km, m
   ('kumamoto', 'hakata', 'Kyushu Shinkansen · Sakura', 'rail', 'jr-kyushu', 118.4, 38, 5310, 4, 'Unreserved. A case over 160 cm (length, width and height added up) needs a seat with space for big bags, booked ahead.'),
   ('kumamoto', 'kumamoto-ekimae', 'walk', 'walk', null, 0.1, 3, null, 1, null),
   ('kumamoto-ekimae', 'kumamoto', 'walk', 'walk', null, 0.1, 3, null, 1, null),
-  ('kumamoto-ekimae', 'hanabatacho', 'Kumamoto tram · Line A', 'rail', 'kumamoto-tram', 2, 9, null, 4, null),
-  ('hanabatacho', 'kumamoto-ekimae', 'Kumamoto tram · Line A', 'rail', 'kumamoto-tram', 2, 9, null, 4, null),
-  ('hanabatacho', 'kumamotojo-mae', 'Kumamoto tram · Line A', 'rail', 'kumamoto-tram', 0.3, 2, null, 1, null),
-  ('kumamotojo-mae', 'hanabatacho', 'Kumamoto tram · Line A', 'rail', 'kumamoto-tram', 0.3, 2, null, 1, null),
-  ('kumamotojo-mae', 'torichosuji', 'Kumamoto tram · Line A', 'rail', 'kumamoto-tram', 0.3, 1, null, 1, null),
-  ('torichosuji', 'kumamotojo-mae', 'Kumamoto tram · Line A', 'rail', 'kumamoto-tram', 0.3, 1, null, 1, null),
+  ('kumamoto-ekimae', 'hanabatacho', 'Kumamoto tram · Line A', 'rail', 'kumamoto-tram', 2.4, 12, null, 6, null),
+  ('hanabatacho', 'kumamoto-ekimae', 'Kumamoto tram · Line A', 'rail', 'kumamoto-tram', 2.4, 12, null, 6, null),
+  ('hanabatacho', 'kumamotojo-mae', 'Kumamoto tram · Line A', 'rail', 'kumamoto-tram', 0.3, 3, null, 1, null),
+  ('kumamotojo-mae', 'hanabatacho', 'Kumamoto tram · Line A', 'rail', 'kumamoto-tram', 0.3, 3, null, 1, null),
+  ('kumamotojo-mae', 'torichosuji', 'Kumamoto tram · Line A', 'rail', 'kumamoto-tram', 0.3, 2, null, 1, null),
+  ('torichosuji', 'kumamotojo-mae', 'Kumamoto tram · Line A', 'rail', 'kumamoto-tram', 0.3, 2, null, 1, null),
   ('torichosuji', 'suidocho', 'Kumamoto tram · Line A', 'rail', 'kumamoto-tram', 0.3, 2, null, 1, null),
   ('suidocho', 'torichosuji', 'Kumamoto tram · Line A', 'rail', 'kumamoto-tram', 0.3, 2, null, 1, null),
-  ('suidocho', 'suizenji-koen', 'Kumamoto tram · Line A', 'rail', 'kumamoto-tram', 2.8, 14, null, 7, null),
-  ('suizenji-koen', 'suidocho', 'Kumamoto tram · Line A', 'rail', 'kumamoto-tram', 2.8, 14, null, 7, null)
+  ('suidocho', 'suizenji-koen', 'Kumamoto tram · Line A', 'rail', 'kumamoto-tram', 2.4, 14, null, 6, null),
+  ('suizenji-koen', 'suidocho', 'Kumamoto tram · Line A', 'rail', 'kumamoto-tram', 2.4, 14, null, 6, null)
 on conflict (from_station, to_station, line) do update set mode = excluded.mode, operator = excluded.operator, km = excluded.km, minutes = excluded.minutes, fare_jpy = excluded.fare_jpy, stops = excluded.stops, note = excluded.note;

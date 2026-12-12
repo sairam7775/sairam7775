@@ -28,6 +28,14 @@ describe("kumamoto.ts", () => {
     expect(route(g, "kumamoto", "kumamotojo-mae")!.fareJpy).toBe(200);
     const s = route(g, "kumamoto", "suizenji-koen")!;
     expect([s.fareJpy, s.transfers]).toEqual([200, 0]);
+    expect(route(g, "hanabatacho", "suizenji-koen")!.fareJpy).toBe(200);
+  });
+
+  it("Nagasaki ↔ Kumamoto: via Hakata, two tickets (a documented limit)", () => {
+    for (const [a, b] of [["nagasaki-city", "kumamoto-city"], ["kumamoto-city", "nagasaki-city"]]) {
+      const r = routeBetweenCities(a, b, g)!;
+      expect([r.fareJpy, r.transfers], `${a} → ${b}`).toEqual([5960 + 5310, 2]);
+    }
   });
 
   it("reaches every station from Kumamoto and back", () => {
