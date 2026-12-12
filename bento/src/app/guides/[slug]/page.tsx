@@ -3,11 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { copy } from "@/copy";
 import { LegalSection } from "@/components/legal/legal-page";
+import { Scene } from "@/components/guide/scene";
 import { ARRIVAL_STEPS } from "@/lib/trips/arrival";
 import { GUIDE_SLUGS } from "@/lib/trips/arrival-guides";
 import { GuideShell } from "../guide-shell";
 import { GuideList } from "../guide-list";
 import { stepOfSlug, TIPS_SOURCES } from "../tips";
+import { TIPS_SCENES } from "../tips-scenes";
 
 const t = copy.guides.tips;
 
@@ -32,6 +34,7 @@ export default async function TipsPage({ params }: PageProps<"/guides/[slug]">) 
     <GuideShell>
       <h1 className="text-[2rem] font-bold leading-tight">{page.title}</h1>
       <p className="mt-4 text-[0.98rem] leading-relaxed text-ink-2">{page.intro}</p>
+      <div className="mt-5"><Scene {...TIPS_SCENES[step]} alt={page.alt} /></div>
 
       {page.sections.map((section) => (
         <LegalSection key={section.id} id={section.id} heading={section.heading}>

@@ -13,6 +13,7 @@ import { GUIDE_SLUGS, guideHref } from "@/lib/trips/arrival-guides";
 import TipsPage, { dynamicParams, generateMetadata, generateStaticParams } from "./[slug]/page";
 import GuidesPage from "./page";
 import { stepOfSlug, TIPS_SOURCES } from "./tips";
+import { TIPS_SCENES } from "./tips-scenes";
 
 const params = (slug: string) => ({ params: Promise.resolve({ slug }), searchParams: Promise.resolve({}) });
 const render = async (slug: string) => renderToStaticMarkup(await TipsPage(params(slug)));
@@ -32,6 +33,16 @@ describe("the addresses", () => {
 
 describe.each(ARRIVAL_STEPS.map((step) => [step] as const))("the %s page", (step) => {
   const page = copy.guides.tips.pages[step];
+
+  it("shows its described picture once, after what it's about", async () => {
+    const html = await render(GUIDE_SLUGS[step]);
+    expect(page.alt.length).toBeGreaterThan(20);
+    expect(html.match(/role="img"/g)).toHaveLength(1);
+    expect(html).toContain(`aria-label="${page.alt.replace(/'/g, "&#x27;")}"`);
+    expect(html).toContain(`/guides/${TIPS_SCENES[step].name}/base.webp`);
+    expect(html.indexOf('role="img"')).toBeGreaterThan(html.indexOf("</h1>"));
+    expect(html.indexOf('role="img"')).toBeLessThan(html.indexOf("<h2"));
+  });
 
   it("has its title, what it's about and every section, as a list to read", async () => {
     const html = await render(GUIDE_SLUGS[step]);

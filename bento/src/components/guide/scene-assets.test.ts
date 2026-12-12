@@ -4,11 +4,17 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LUGGAGE_SCENES } from "@/app/guides/luggage/scenes";
+import { TIPS_SCENES } from "@/app/guides/tips-scenes";
 
 const GUIDES = join(process.cwd(), "public/guides");
 const MOST_BYTES = 300 * 1024;
 
-describe.each(Object.values(LUGGAGE_SCENES))("$name", ({ name, layers }) => {
+it("gives every guide picture a folder of its own", () => {
+  const names = [...Object.values(LUGGAGE_SCENES), ...Object.values(TIPS_SCENES)].map((s) => s.name);
+  expect(new Set(names).size).toBe(names.length);
+});
+
+describe.each([...Object.values(LUGGAGE_SCENES), ...Object.values(TIPS_SCENES)])("$name", ({ name, layers }) => {
   const dir = join(GUIDES, name);
   const files = ["base.webp", ...layers.map((layer) => layer.file)];
 
