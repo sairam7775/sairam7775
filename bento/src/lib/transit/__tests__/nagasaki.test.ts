@@ -32,6 +32,21 @@ describe("nagasaki.ts", () => {
     expect(route(g, "heiwa-koen", "meganebashi")!.fareJpy).toBe(150);
   });
 
+  it("Line 5 runs through: Oura ↔ Meganebashi on one tram", () => {
+    for (const [a, b] of [["oura-tenshudo", "meganebashi"], ["meganebashi", "oura-tenshudo"]]) {
+      const r = route(g, a, b)!;
+      expect([r.minutes, r.transfers, r.fareJpy], `${a} → ${b}`).toEqual([11, 0, 150]);
+    }
+  });
+
+  it("tells each direction of the Kamome trip its own change", () => {
+    const out = routeBetweenCities("fukuoka-city", "nagasaki-city", g)!;
+    expect(out.legs[0].notes.join(" ")).toMatch(/Takeo-Onsen to the Kamome/);
+    const back = routeBetweenCities("nagasaki-city", "fukuoka-city", g)!;
+    expect(back.legs[0].notes.join(" ")).toMatch(/Takeo-Onsen to the Relay Kamome/);
+    expect(back.legs.flatMap((l) => l.notes).join(" ")).not.toMatch(/to the Kamome|from Hakata/);
+  });
+
   it("reaches every station from Nagasaki and back", () => {
     for (const s of nagasaki.stations) {
       expect(route(g, "nagasaki", s.id), s.id).not.toBeNull();
