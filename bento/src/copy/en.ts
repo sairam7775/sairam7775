@@ -32,6 +32,7 @@ export const en = {
     yourTrips: "Your trips",
     tripsHomeLabel: "Bento — your trips",
     settings: "Settings",
+    guides: "Guides",
     signIn: "Sign in",
     signOut: "Sign out",
     saving: "Saving…",

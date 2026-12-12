@@ -1,12 +1,12 @@
 ---
 type: overview
 status: draft
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-12
 ---
 
 # Japan tips: a future plan
 
-Started: eight [tips pages](../10-product/tips-pages.md), reached from the arrival checklist. The rest isn't built. The owner liked the idea on 11 December 2026 and asked to keep it for later. It needs a design before it's built.
+Started: eight [tips pages](../10-product/tips-pages.md), reached from the arrival checklist, the home page and a Guides link in every signed-in page's header. The rest isn't built. The owner liked the idea on 11 December 2026 and asked to keep it for later. It needs a design before it's built.
 
 ## The idea
 

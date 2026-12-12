@@ -6,6 +6,7 @@ code:
   - bento/src/app/guides/[slug]/page.tsx
   - bento/src/app/guides/tips.ts
   - bento/src/lib/trips/arrival-guides.ts
+  - bento/src/components/app-header.tsx
 last_reviewed: 2026-12-12
 ---
 
@@ -14,6 +15,12 @@ last_reviewed: 2026-12-12
 ## Summary
 
 A short public page for each step of the [arrival checklist](arrival-checklist.md), saying how to do it. Anyone can open them, with no account. `/guides` lists them all, with the [luggage guide](luggage.md).
+
+They're general help, so they're reachable from anywhere, whatever the trip:
+
+- **Guides** in the header of every signed-in page, the trips list included. Beside a back link on a phone it's a book icon, named for screen readers, as Settings is a gear; on the trips list it's the word.
+- **Guides** on the home page, signed in or out.
+- "Show me" on each step of a trip's arrival checklist, straight to that step's page.
 
 | Page | Checklist step |
 |---|---|
@@ -36,7 +43,7 @@ A short public page for each step of the [arrival checklist](arrival-checklist.m
 ## What it doesn't do
 
 - Have pictures yet. The owner's rule for how-to pages is animated pictures of Bento Man, as on the luggage guide.
-- Appear in the app's menus: the checklist links to each page. The wider [Japan tips](../60-direction/japan-tips.md) plan covers links from the home page and more topics.
+- Cover more topics. The wider [Japan tips](../60-direction/japan-tips.md) plan lists them.
 - Change Bento Man's prompt or tools.
 
 ## Keeping it right
@@ -47,3 +54,4 @@ Once a year, and when a rule changes, read the pages in `tips.ts` again, fix the
 
 - Words: `copy.guides.tips` in `bento/src/copy/en.ts`. Official pages: `bento/src/app/guides/tips.ts`. Addresses: `bento/src/lib/trips/arrival-guides.ts`.
 - Pages: `bento/src/app/guides/[slug]/page.tsx` and `bento/src/app/guides/page.tsx`; tests `bento/src/app/guides/guides.test.ts`.
+- The links: `bento/src/components/app-header.tsx` and the home page's header in `bento/src/app/page.tsx`; tests `bento/src/components/app-header.test.ts`.
