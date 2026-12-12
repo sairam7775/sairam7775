@@ -112,6 +112,8 @@ export const CITY_HUBS: Record<string, string> = {
   dazaifu: "dazaifu",
   // The JR station; the trams start across the road.
   "nagasaki-city": "nagasaki",
+  // The JR station; the tram to the castle starts outside.
+  "kumamoto-city": "kumamoto",
 };
 
 /** When the day's first bus or train gets in, for a city with so few that

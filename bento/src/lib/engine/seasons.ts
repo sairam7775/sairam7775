@@ -77,6 +77,9 @@ export const CITY_WINDOWS: Record<string, CityWindows> = {
     sakura: w([3, 21], [4, 10]), // Government Office Ruins, sakura/spot/82002: 3月下旬～4月上旬
     koyo: w([11, 11], [12, 10]), // Kamado Shrine, koyo/spot/28214: 11月中旬〜12月初旬
   },
+  "kumamoto-city": {
+    sakura: w([3, 21], [4, 10]), // Kumamoto Castle, sakura/spot/472: 3月下旬～4月上旬
+  },
   takayama: {
     sakura: w([4, 11], [4, 20]), // Shiroyama Park (kankou-gifu.jp, 3382): 4月中旬
   },
