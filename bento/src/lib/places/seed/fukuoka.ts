@@ -37,16 +37,17 @@ export const fukuoka: PlaceSeed[] = [
     station: "gion-fukuoka", walk: 6, tags: ["shrines", "history"], energy: 0.1, crowd: 0.4, discovery: 0.3, signature: 0.55, physical: 0.1,
     taste: 15, typical: 25, full: 40, opens: "04:00", closes: "22:00", hoursVary: true,
     crowdNote: "Tour groups by day; calm early and late.",
-    tip: "Free. Hakata's guardian shrine, home of the Gion Yamakasa festival in July: one of its towering decorated floats stands on display here all year.",
-    cost: 0, closedWeekdays: [], pairs: ["fuk-machiya", "fuk-canal-city"], sources: ["japan-guide.com/e/e4808.html"] }),
+    tip: "Free. Hakata's guardian shrine, home of the Gion Yamakasa festival in July: one of its towering decorated floats stands on display here except in June.",
+    cost: 0, closedWeekdays: [], pairs: ["fuk-machiya", "fuk-canal-city"], sources: ["yokanavi.com/spots/26906/", "japan-guide.com/e/e4808.html"] }),
 
-  // Hours and the Buddha hall's fee: gltjp.com.
+  // Hours and the Buddha hall's fee: gltjp.com. The hall closes at 16:45,
+  // the grounds at 17:00 (crossroadfukuoka.jp/spot/12556): the hall's is stored.
   draft({ id: "fuk-tochoji", city: c, name: "Tochoji Temple", nameJa: "東長寺", category: "temple", lat: 33.5960, lon: 130.4155,
-    station: "gion-fukuoka", walk: 2, tags: ["shrines", "history"], energy: 0.1, crowd: 0.2, discovery: 0.4, signature: 0.4, physical: 0.1,
-    taste: 15, typical: 25, full: 40, opens: "09:00", closes: "17:00",
+    station: "gion-fukuoka", walk: 2, tags: ["shrines", "history"], energy: 0.1, crowd: 0.2, discovery: 0.4, signature: 0.4, physical: 0.3,
+    taste: 15, typical: 25, full: 40, opens: "09:00", closes: "16:45",
     crowdNote: "Rarely busy.",
-    tip: "Free to enter; ¥100 to see the Great Buddha, a 10.8-metre seated wooden Buddha, said to be Japan's largest of its kind. A red five-storey pagoda stands in the grounds. No photos of the Buddha.",
-    cost: 0, closedWeekdays: [], pairs: ["fuk-shofukuji"], sources: ["gltjp.com/en/directory/item/13374/"] }),
+    tip: "Free to enter; ¥100 to see the Great Buddha, a 10.8-metre seated wooden Buddha, said to be Japan's largest of its kind. A red five-storey pagoda stands in the grounds. No photos of the Buddha. The Buddha hall closes 15 minutes before the grounds. There are numerous stairs.",
+    cost: 0, closedWeekdays: [], pairs: ["fuk-shofukuji"], sources: ["crossroadfukuoka.jp/spot/12556", "gltjp.com/en/directory/item/13374/"] }),
 
   draft({ id: "fuk-shofukuji", city: c, name: "Shofukuji Temple", nameJa: "聖福寺", category: "temple", lat: 33.5967, lon: 130.4128,
     station: "gion-fukuoka", walk: 6, tags: ["shrines", "history"], energy: 0.1, crowd: 0.1, discovery: 0.6, signature: 0.3, physical: 0.1,
@@ -80,7 +81,7 @@ export const fukuoka: PlaceSeed[] = [
     station: "nakasu-kawabata", walk: 10, tags: ["food", "nightlife"], energy: 0.2, crowd: 0.7, discovery: 0.1, signature: 0.75, physical: 0.1,
     taste: 30, typical: 60, full: 90, window: ["after 18:00"], opens: "18:00", closes: "23:59",
     crowdNote: "Seats are few: queues form at the popular stalls from about 19:00.",
-    tip: "Open-air food stalls along the river, each seating eight or ten at a counter: Hakata ramen, grilled skewers, oden. Most order one dish and a drink, then move on. Many take cash only. Closed in very bad weather.",
+    tip: "Open-air food stalls along the river, each seating eight or ten at a counter: Hakata ramen, grilled skewers, oden. Most order one dish and a drink, then move on. Many take cash only. Stalls typically run until about two in the morning; opening hours and days off vary. Closed in very bad weather.",
     cost: 0, closedWeekdays: [], sources: ["japan-guide.com/e/e4803.html"] }),
 
   // Closed the last Monday and Tuesday of June (not modelled: the tip says
