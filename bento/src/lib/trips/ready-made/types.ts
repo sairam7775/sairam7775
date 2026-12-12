@@ -39,6 +39,8 @@ export const READY_MADE_CITIES = [
   "koyasan",
   "takayama",
   "kobe",
+  "fukuoka-city",
+  "dazaifu",
 ] as const;
 
 export interface ReadyMadeCity {

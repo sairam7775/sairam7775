@@ -108,6 +108,8 @@ export const CITY_HUBS: Record<string, string> = {
   kobe: "sannomiya",
   // The Shinkansen station; Tenjin, the shopping centre, is 5 minutes on.
   "fukuoka-city": "hakata",
+  // The station by the shrine; Tofuromae is for the old government ruins.
+  dazaifu: "dazaifu",
 };
 
 /** When the day's first bus or train gets in, for a city with so few that

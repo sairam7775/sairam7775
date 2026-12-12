@@ -5,13 +5,14 @@ import * as fukuoka from "../seed/fukuoka";
 import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
 
 const g = buildGraph(stations, edges);
-const before = networks.filter((n) => n.file !== "fukuoka.ts");
+// Dazaifu joins Fukuoka at Tenjin, so it goes too.
+const before = networks.filter((n) => n.file !== "fukuoka.ts" && n.file !== "dazaifu.ts");
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 
 describe("fukuoka.ts", () => {
   it("is registered, shares no station id, and is all in Fukuoka", () => {
     expect(networks.map((n) => n.file)).toContain("fukuoka.ts");
-    const others = new Set(before.flatMap((n) => n.stations.map((s) => s.id)));
+    const others = new Set(networks.filter((n) => n.file !== "fukuoka.ts").flatMap((n) => n.stations.map((s) => s.id)));
     expect(fukuoka.stations.filter((s) => others.has(s.id))).toEqual([]);
     expect(fukuoka.stations.every((s) => s.cityId === "fukuoka-city")).toBe(true);
     expect(hubFor("fukuoka-city", g)).toBe("hakata");
@@ -49,7 +50,7 @@ describe("fukuoka.ts", () => {
   });
 
   it("changes no journey between two other cities", () => {
-    const cities = Object.keys(CITY_HUBS).filter((id) => id !== "fukuoka-city");
+    const cities = Object.keys(CITY_HUBS).filter((id) => id !== "fukuoka-city" && id !== "dazaifu");
     expect(cities.length).toBeGreaterThanOrEqual(17);
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
