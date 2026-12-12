@@ -10,6 +10,7 @@ import * as kanazawa from "./kanazawa";
 import * as kansaiSanyo from "./kansai-sanyo";
 import * as shirakawaGo from "./shirakawa-go";
 import * as kobe from "./kobe";
+import * as fukuoka from "./fukuoka";
 import * as koyasan from "./koyasan";
 import * as nikko from "./nikko";
 import * as takayama from "./takayama";
@@ -36,6 +37,7 @@ export const networks: TransitNetwork[] = [
   { file: "koyasan.ts", label: "Koyasan", stations: koyasan.stations, edges: koyasan.edges },
   { file: "takayama.ts", label: "Takayama", stations: takayama.stations, edges: takayama.edges },
   { file: "kobe.ts", label: "Kobe", stations: kobe.stations, edges: kobe.edges },
+  { file: "fukuoka.ts", label: "Fukuoka", stations: fukuoka.stations, edges: fukuoka.edges },
 ];
 
 /** Every station of every network. Edges cross networks (Tokyo's

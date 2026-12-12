@@ -75,6 +75,10 @@ const BANDS: Record<string, [number, number][]> = {
    *  distance but not quite, so this band holds only between the stations
    *  seeded in seed/fuji.ts. The Fuji Excursion carries its own fares. */
   fujikyu: [[1.6, 173], [3.9, 224], [5.5, 305], [21.1, 977], [23.6, 1039], [25, 1100], [26.6, 1161]],
+  /** Fukuoka City Subway, by distance: ¥210 to 3 km, ¥260 to 7 km, ¥300 to
+   *  11 km (subway.city.fukuoka.lg.jp/fare/futuken/, read December 2026). IC
+   *  fares are the same. Nothing seeded is farther apart than 11 km. */
+  "fukuoka-subway": [[3, 210], [7, 260], [11, 300]],
   /** Flat fares. */
   hiroden: [[999, 240]],
   "kyoto-bus": [[999, 230]],
@@ -122,6 +126,10 @@ const THROUGH_FARES: Record<string, [string, string, number][]> = {
     ["kyoto", "kobe", 1110],
     ["shin-osaka", "motomachi", 660],
     ["shin-osaka", "kobe", 660],
+    // Osaka – Hakata: JR's fare is the same from Osaka as from Shin-Osaka
+    // (626.1 and 622.3 operating km, one band: ¥9,790), plus the unreserved
+    // Nozomi charge from Shin-Osaka, ¥4,960 (ekitan.com): ¥14,750.
+    ["osaka", "hakata", 14750],
   ],
   "hakone-tozan": [["odawara", "gora", 770]],
 };

@@ -7,7 +7,7 @@ code:
   - bento/src/lib/bento-man/context.ts
   - bento/src/lib/bento-man/tools.ts
   - bento/src/lib/trips/route-card.ts
-last_reviewed: 2026-11-17
+last_reviewed: 2026-12-12
 ---
 
 # Coverage: honest about how well Bento knows a place
@@ -37,7 +37,7 @@ The target is every destination in Japan, about 2,000 records (decision [D2](../
 - **Planned in depth:** Tokyo, Kyoto, Osaka, Nara and Hiroshima.
 - **Planned from the main sights:** Himeji, Miyajima, Kamakura (with Enoshima) and Yokohama.
 - **Verified, waiting to be promoted:** Hakone and Nikko, 10 places each. Until then Bento doesn't plan days there, and the ready-made trips through them are hidden.
-- **Drafted, not yet verified:** Mount Fuji (Kawaguchiko), Kanazawa, Shirakawa-go, Koyasan and Takayama, 10 places each, and Kobe, 11.
+- **Drafted, not yet verified:** Mount Fuji (Kawaguchiko), Kanazawa, Shirakawa-go, Koyasan, Takayama and Fukuoka, 10 places each, and Kobe, 11.
 - **Everything else** exists with less depth, and Bento says so.
 
 ## Acceptance criteria

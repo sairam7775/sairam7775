@@ -106,6 +106,8 @@ export const CITY_HUBS: Record<string, string> = {
   takayama: "takayama",
   // The middle of town: Kobe Station is at its western edge.
   kobe: "sannomiya",
+  // The Shinkansen station; Tenjin, the shopping centre, is 5 minutes on.
+  "fukuoka-city": "hakata",
 };
 
 /** When the day's first bus or train gets in, for a city with so few that
