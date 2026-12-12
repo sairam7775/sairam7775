@@ -88,7 +88,10 @@ function rideCover(r: Ride, pass: RailPass): Cover {
   if (c.excludeLines?.some((l) => r.line.includes(l))) return "none";
   // Before the operator and station checks: a rule not modelled may cover a
   // ride onto another operator's line (a JR train running through to Tobu).
-  if (c.uncertainLines?.some((l) => r.line.includes(l))) return "uncertain";
+  // Only a ride that starts or ends in the pass's area: one that passes
+  // through it (Tokyo → Hakata past Kansai) can't be weighed against it.
+  const touchesArea = !c.stations || c.stations.includes(r.fromStationId) || c.stations.includes(r.toStationId);
+  if (touchesArea && c.uncertainLines?.some((l) => r.line.includes(l))) return "uncertain";
   if (r.operator == null || !c.operators.includes(r.operator)) return "none";
   if (c.stations && !(c.stations.includes(r.fromStationId) && c.stations.includes(r.toStationId))) return "none";
   return "covered";

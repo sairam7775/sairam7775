@@ -138,6 +138,19 @@ describe("checkPasses", () => {
     expect(r.verdict).toBe("does-not-pay");
   });
 
+  it("keeps a rule not modelled to rides that start or end in the pass's area", () => {
+    // Tokyo → Hakata runs through the Kansai–Hiroshima area but starts and
+    // ends outside it: not a ride the area pass can be weighed against.
+    const trip = days(5);
+    const rides = [ride(trip[0], { fareJpy: 22_220, operator: "jr-central", line: "Tokaido–Sanyo Shinkansen · Nozomi", fromStationId: "tokyo", fromName: "Tokyo", toStationId: "hakata", toName: "Hakata" })];
+    const area = pass({ coverage: { operators: ["jr-west"], stations: ["kyoto", "hiroshima"], uncertainLines: ["Tokaido–Sanyo"] } });
+    // Nothing it covers, nothing uncertain: the pass isn't listed at all.
+    expect(checkPasses(rides, trip, TODAY, [area])).toEqual([]);
+    // From inside the area, it still is uncertain.
+    const [inside] = checkPasses([ride(trip[0], { fareJpy: 10_890, line: "Tokaido–Sanyo Shinkansen · Nozomi", fromStationId: "kyoto", fromName: "Kyoto", toStationId: "hakata", toName: "Hakata" })], trip, TODAY, [area]);
+    expect(inside.uncertain).toHaveLength(1);
+  });
+
   it("picks the best window of the pass's days, earliest on a tie", () => {
     const trip = days(10);
     const rides = [

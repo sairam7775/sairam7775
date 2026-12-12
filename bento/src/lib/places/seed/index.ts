@@ -11,6 +11,7 @@ import { kamakura } from "./kamakura";
 import { kanazawa } from "./kanazawa";
 import { kawaguchiko } from "./kawaguchiko";
 import { kobe } from "./kobe";
+import { fukuoka } from "./fukuoka";
 import { koyasan } from "./koyasan";
 import { kyoto } from "./kyoto";
 import { miyajima } from "./miyajima";
@@ -40,6 +41,7 @@ export const placeSeeds: { file: string; places: PlaceSeed[] }[] = [
   { file: "koyasan.ts", places: koyasan },
   { file: "takayama.ts", places: takayama },
   { file: "kobe.ts", places: kobe },
+  { file: "fukuoka.ts", places: fukuoka },
 ];
 
 export const allPlaces: PlaceSeed[] = placeSeeds.flatMap((s) => s.places);

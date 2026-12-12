@@ -9,7 +9,7 @@ code:
   - bento/src/lib/engine/passes.ts
   - bento/src/lib/transit/passes.ts
   - bento/src/lib/bento-man/tools.ts
-last_reviewed: 2026-12-06
+last_reviewed: 2026-12-12
 ---
 
 # Rail passes and money on the day
@@ -25,6 +25,7 @@ Step 5 of the [traveller's journey](traveller-journey.md): "Do I buy a JR Pass? 
    - the verdict: "Pays for itself on 9–13 Mar", "Could pay for itself on …: worth confirming", or "Doesn't pay on this plan";
    - the arithmetic: the JR fares it would cover, the pass price and the difference ("~¥12,450 of JR fares it would cover · pass ¥17,000 · ~¥4,550 more"), with "~" where a fare is an estimate, and the days counted;
    - what Bento didn't check for that pass: rides it couldn't settle, by name, and the pass's rules it doesn't model (seat reservations, the Nozomi, a Tobu through train);
+     a ride on a line the pass may partly cover (a Shinkansen from Kyoto) counts as one it couldn't settle only when it starts or ends in the pass's area, so a Tokyo–Hakata Nozomi never brings up the Kansai–Hiroshima pass;
    - on a "worth confirming" row: ask at a JR ticket office (みどりの窓口, Midori no Madoguchi) or a JR ticket machine, or see the pass page;
    - what to ask for at the ticket office (the pass's Japanese name), who can buy it, and when Bento read the price on the official page, with a link to it.
 3. Of the national pass's 7, 14 and 21 days, only the length that saves most is shown (the shorter on a tie).

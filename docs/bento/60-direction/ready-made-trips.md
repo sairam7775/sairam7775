@@ -1,7 +1,7 @@
 ---
 type: overview
 status: draft
-last_reviewed: 2026-11-21
+last_reviewed: 2026-12-12
 ---
 
 # Ready-made trips: the phased plan
@@ -146,7 +146,7 @@ These are the workspace standards (`knowledge/AI-DEVELOPMENT.md`). In short:
 
 | Region | Destinations | Note |
 |---|---|---|
-| Kyushu | Fukuoka, Dazaifu, Nagasaki, Kumamoto, Beppu and Yufuin, Kagoshima | The Sanyo Shinkansen already reaches Hiroshima; extend it to Hakata |
+| Kyushu | Fukuoka, Dazaifu, Nagasaki, Kumamoto, Beppu and Yufuin, Kagoshima | Started: Fukuoka's places are drafted and the Shinkansen reaches Hakata. No trip yet: one waits for Dazaifu, next |
 | Hokkaido | Sapporo, Otaru, Hakodate, Furano and Biei, Noboribetsu | Most visitors fly in |
 | Setouchi and Shikoku | Okayama, Kurashiki, Naoshima, Takamatsu, Matsuyama, Onomichi | Ferries matter here |
 | Tohoku | Sendai, Matsushima, Hiraizumi, Aomori, Kakunodate | |
