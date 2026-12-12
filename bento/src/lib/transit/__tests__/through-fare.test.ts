@@ -21,6 +21,16 @@ describe("a through fare", () => {
     expect(fareOf([ride("osaka", "mid", { fareJpy: 400 }), ride("mid", "motomachi")])).toEqual({ fare: 420, kind: "exact", runs: 1 });
   });
 
+  it("replaces two exact fares on one line, which make one ride", () => {
+    const line = { line: "through" };
+    const r = fareOf([ride("osaka", "mid", { fareJpy: 300, ...line }), ride("mid", "motomachi", { fareJpy: 300, ...line })]);
+    expect(r).toEqual({ fare: 420, kind: "exact", runs: 1 });
+  });
+
+  it("leaves a single edge's own fare alone", () => {
+    expect(fareOf([ride("osaka", "motomachi", { fareJpy: 500 })]).fare).toBe(500);
+  });
+
   it("joins them across a walk on the same operator, a change within its stations", () => {
     const edges = [ride("osaka", "mid", { fareJpy: 400 }), ride("mid", "mid2", { mode: "walk", km: null }), ride("mid2", "motomachi")];
     expect(fareOf(edges)).toEqual({ fare: 420, kind: "exact", runs: 1 });
@@ -54,6 +64,22 @@ describe("a through fare", () => {
 });
 
 describe("the listed through fares", () => {
+  // Fixed values, not worked out by the engine, so a change to graph.ts
+  // can't move its own baseline. One fare run each, so a rail pass covers
+  // the whole ticket or none of it.
+  it.each([
+    ["osaka", "motomachi", 420], ["osaka", "kobe", 460], ["kyoto", "motomachi", 1110], ["kyoto", "kobe", 1110],
+    ["shin-osaka", "motomachi", 660], ["shin-osaka", "kobe", 660], ["odawara", "gora", 770], ["beppu", "yufuin", 1100],
+  ] as const)("%s ↔ %s: ¥%i both ways, one exact ticket", async (a, b, yen) => {
+    const { edges, stations } = await import("../seed");
+    const g = buildGraph(stations, edges);
+    for (const [x, y] of [[a, b], [b, a]]) {
+      const r = route(g, x, y)!;
+      const runs = new Set(r.legs.flatMap((l) => l.rides.map((q) => q.fareRun)));
+      expect([r.fareJpy, r.fareKind, runs.size], `${x} → ${y}`).toEqual([yen, "exact", 1]);
+    }
+  });
+
   it("never join a Shinkansen to another train, so a rail pass covers each all or nothing", async () => {
     const { throughFarePairs } = await import("../fares");
     const { edges, stations } = await import("../seed");
