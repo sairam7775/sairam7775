@@ -92,6 +92,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <Link href="/" aria-label={copy.common.homeLabel} className="inline-flex"><BentoLogo /></Link>
         <nav className="flex items-center gap-1">
           <a href="#how" className="hidden min-h-10 items-center rounded-full px-3 text-[0.9rem] text-ink-2 hover:bg-sunk hover:text-ink sm:inline-flex">{t.howItWorksLink}</a>
+          <Link href="/guides" className={navLink}>{copy.common.guides}</Link>
           <ForUser user={user} fallback={<Placeholder className={navLink}>{copy.common.yourTrips}</Placeholder>}>
             {(u) => u ? (
               <Link href="/trips" className={navLink}>{copy.common.yourTrips}</Link>
