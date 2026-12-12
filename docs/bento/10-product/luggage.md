@@ -55,7 +55,7 @@ First-time visitors find out late that a big case needs a special seat on some S
 
 - Cards: what they say is `bento/src/lib/vault/luggage.ts` (pure; tests `vault/__tests__/luggage.test.ts`), shown by `bento/src/app/trips/[id]/vault/luggage-cards.tsx`, with the trains read by `load-luggage.ts`; tests beside both.
 - Page: `bento/src/app/guides/luggage/page.tsx`; tests `page.test.ts` beside it.
-- Pictures: `bento/src/components/guide/scene.tsx` (`Scene`, reusable for other guides), listed in `bento/src/app/guides/luggage/scenes.ts`, with their motion in `bento/src/app/globals.css` (`.scene-*`); started by `play-in-view.ts` beside it; tests `scene.test.ts` and `play-in-view.test.ts`. Their files are in `bento/public/guides/<name>/`, at most 300 KB a picture (`scene-assets.test.ts`).
+- Pictures: `bento/src/components/guide/scene.tsx` (`Scene`, reusable for other guides), listed in `bento/src/app/guides/luggage/scenes.ts` (and the tips pages' in `tips-scenes.ts`), with their motion in `bento/src/app/globals.css` (`.scene-*`); started by `play-in-view.ts` beside it; tests `scene.test.ts` and `play-in-view.test.ts`. Their files are in `bento/public/guides/<name>/`, at most 300 KB a picture (`scene-assets.test.ts`).
 - Words: `copy.guides.luggage` (the page), `copy.plan.luggage` and `copy.vault.luggage` (the cards) in `bento/src/copy/en.ts`.
 
 ## Related decisions

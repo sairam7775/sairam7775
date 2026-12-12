@@ -2185,6 +2185,7 @@ export const en = {
         visa: {
           title: "Do you need a visa?",
           intro: "Many visitors don't need a visa for a short holiday in Japan. It depends on your nationality, and takes a minute to check.",
+          alt: "Bento Man holds his passport and points to a laptop showing a green tick",
           sections: [
             {
               id: "check",
@@ -2205,6 +2206,7 @@ export const en = {
         forms: {
           title: "Fill in your arrival forms online",
           intro: "You give immigration and customs a few details when you arrive in Japan. You can do it before you fly on Visit Japan Web, the government's own free site, or on paper when you land.",
+          alt: "Bento Man holds up a QR code on his phone beside the arrival counters at an airport",
           sections: [
             {
               id: "online",
@@ -2227,6 +2229,7 @@ export const en = {
         medicine: {
           title: "Bringing medicines to Japan",
           intro: "You can bring most medicines in small amounts. Some need permission before you fly, and a few aren't allowed at all, even with a prescription.",
+          alt: "Bento Man looks closely at a pill bottle beside a suitcase packed with a pouch of medicines",
           sections: [
             {
               id: "check",
@@ -2266,6 +2269,7 @@ export const en = {
         data: {
           title: "Getting online in Japan",
           intro: "You'll want maps, train times and a translator as soon as you land. There are four ways to have them.",
+          alt: "Bento Man checks the signal on his phone beside an airport counter selling SIM cards and pocket wifi",
           sections: [
             {
               id: "choose",
@@ -2288,6 +2292,7 @@ export const en = {
         ic: {
           title: "Get a train card",
           intro: "A train card, or IC card, holds money you tap to pay with on trains, subways and buses, and in many shops. You don't need to work out each fare.",
+          alt: "Bento Man taps his train card on the reader of a ticket gate",
           sections: [
             {
               id: "get",
@@ -2318,6 +2323,7 @@ export const en = {
         cash: {
           title: "Cash and cards in Japan",
           intro: "Hotels, chain stores and most restaurants take cards. Plenty of small shops, shrines and buses don't, so always carry some cash.",
+          alt: "Bento Man, banknotes in hand, reaches for a cash machine in a convenience store",
           sections: [
             {
               id: "get",
@@ -2339,6 +2345,7 @@ export const en = {
         hotel: {
           title: "From the airport to your first hotel",
           intro: "Plan this before you fly. You'll be tired when you land, and you may not be online yet.",
+          alt: "Bento Man pulls his suitcase along the platform towards a waiting airport train",
           sections: [
             {
               id: "plan",
@@ -2360,6 +2367,7 @@ export const en = {
         passport: {
           title: "Carry your passport",
           intro: "By law, visitors aged 16 and over have to carry their passport in Japan, and the police can ask to see it.",
+          alt: "Bento Man holds out his passport at a hotel's front desk",
           sections: [
             {
               id: "every-day",
