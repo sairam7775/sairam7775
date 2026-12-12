@@ -21,6 +21,16 @@ describe("a through fare", () => {
     expect(fareOf([ride("osaka", "mid", { fareJpy: 400 }), ride("mid", "motomachi")])).toEqual({ fare: 420, kind: "exact", runs: 1 });
   });
 
+  it("replaces two exact fares on one line, which make one ride", () => {
+    const line = { line: "through" };
+    const r = fareOf([ride("osaka", "mid", { fareJpy: 300, ...line }), ride("mid", "motomachi", { fareJpy: 300, ...line })]);
+    expect(r).toEqual({ fare: 420, kind: "exact", runs: 1 });
+  });
+
+  it("leaves a single edge's own fare alone", () => {
+    expect(fareOf([ride("osaka", "motomachi", { fareJpy: 500 })]).fare).toBe(500);
+  });
+
   it("joins them across a walk on the same operator, a change within its stations", () => {
     const edges = [ride("osaka", "mid", { fareJpy: 400 }), ride("mid", "mid2", { mode: "walk", km: null }), ride("mid2", "motomachi")];
     expect(fareOf(edges)).toEqual({ fare: 420, kind: "exact", runs: 1 });

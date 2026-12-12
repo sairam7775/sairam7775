@@ -129,7 +129,11 @@ export function bandFare(operator: string, km: number): number | null {
  *
  *  Hakone Tozan, Odawara – Gora ¥770, from the Tozan fare table
  *  (hakonenavi.jp, hakone-tozan_fee_260730.pdf), where the exact Odawara –
- *  Hakone-Yumoto fare and the band on from there would make ¥820. */
+ *  Hakone-Yumoto fare and the band on from there would make ¥820.
+ *
+ *  Kamenoi Bus 36, Beppu – Yufuin ¥1,100 (busdoko-oita.jp), one ride that
+ *  calls at the ropeway, where Beppu – ropeway ¥500 and ropeway – Yufuin
+ *  ¥750 (NAVITIME) would make ¥1,250 (seed/beppu-yufuin.ts). */
 const THROUGH_FARES: Record<string, [string, string, number][]> = {
   "jr-west": [
     ["osaka", "motomachi", 420],
@@ -140,6 +144,7 @@ const THROUGH_FARES: Record<string, [string, string, number][]> = {
     ["shin-osaka", "kobe", 660],
   ],
   "hakone-tozan": [["odawara", "gora", 770]],
+  "kamenoi-bus": [["beppu", "yufuin", 1100]],
 };
 
 /** Every listed pair, for checks: [operator, a, b, fare]. A through fare

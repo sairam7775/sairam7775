@@ -52,13 +52,15 @@ export const beppuYufuin: PlaceSeed[] = [
     tip: "¥1,500 for the sand bath, ¥300 for the plain bath (bring your own towel and soap). Beppu's best-known bathhouse, in a wooden building of 1938: lie in a cotton robe while staff bury you in sand warmed by the spring. Last sand-bath entry at 21:30. Closed the third Wednesday of each month.",
     cost: 1500, closedWeekdays: [], sources: ["takegawara-onsen.com", "city.beppu.oita.jp/sisetu/shieionsen/detail4.html"] }),
 
-  // Open until 1:00: closes stored as 23:59.
+  // Open until 1:00: closes stored as 23:59. Prices: ¥1,220, robe for the
+  // sand bath ¥840 (hyotan-onsen.com/price, read 13 December 2026); cost
+  // left at ¥1,020, the same band.
   draft({ id: "bep-hyotan-onsen", city: "beppu", name: "Hyotan Onsen", nameJa: "ひょうたん温泉", category: "onsen", lat: 33.3140, lon: 131.4795,
     station: "kannawa", walk: 8, tags: ["onsen"], energy: 0.3, crowd: 0.4, discovery: 0.3, signature: 0.4, physical: 0.2,
     taste: 45, typical: 90, full: 150, opens: "09:00", closes: "23:59",
     crowdNote: "Busy on weekend evenings.",
-    tip: "¥1,020. A big public bathhouse with indoor and outdoor baths, a row of hot-water falls to massage the shoulders, and steam and sand baths. Open past midnight.",
-    cost: 1020, closedWeekdays: [], pairs: ["bep-kannawa-town"], sources: ["hyotan-onsen.com", "japan-guide.com/e/e4701.html"] }),
+    tip: "¥1,220, plus ¥840 to rent the robe for the sand bath. A big public bathhouse with indoor and outdoor baths, a row of hot-water falls to massage the shoulders, and steam and sand baths. Open until one in the morning.",
+    cost: 1020, closedWeekdays: [], pairs: ["bep-kannawa-town"], sources: ["hyotan-onsen.com/price/index.html", "japan-guide.com/e/e4701.html"] }),
 
   // Hours: the shortest of the year (mid November to mid March); to 17:00
   // otherwise (japan-guide.com, e4706).
@@ -66,22 +68,28 @@ export const beppuYufuin: PlaceSeed[] = [
     station: "beppu-ropeway", walk: 1, tags: ["nature"], energy: 0.4, crowd: 0.3, discovery: 0.3, signature: 0.45, physical: 0.4,
     taste: 60, typical: 90, full: 120, opens: "09:00", closes: "16:30", hoursVary: true,
     crowdNote: "Busy on clear weekends.",
-    tip: "¥1,800 return. A ropeway to the 1,375-metre top of Mount Tsurumi, with paths among the summit's shrines and a view over Beppu and the bay. It stops in strong wind; cold at the top.",
-    cost: 1800, closedWeekdays: [], sources: ["beppu-ropeway.co.jp", "japan-guide.com/e/e4706.html"] }),
+    tip: "¥1,800 return. A ropeway up Mount Tsurumi, with a view over Beppu and the bay from the upper station. The 1,375-metre summit is a further climb of about 15 minutes, with roughly 300 steps, past small shrines. It stops in strong wind; cold at the top.",
+    cost: 1800, closedWeekdays: [], sources: ["beppu-ropeway.co.jp/topics/detail.php?id=202307211504243638", "japan-guide.com/e/e4706.html"] }),
 
+  // ¥500, last entry 16:30, no food may be brought in (takasakiyama.jp,
+  // guidance and information pages, read 13 December 2026); cost left at
+  // ¥520, the same band.
   draft({ id: "bep-monkey-park", city: "beppu", name: "Takasakiyama Monkey Park", nameJa: "高崎山自然動物園", category: "nature", lat: 33.2558, lon: 131.5321,
     station: "takasakiyama", walk: 3, tags: ["nature"], energy: 0.3, crowd: 0.3, discovery: 0.3, signature: 0.4, physical: 0.3,
     taste: 30, typical: 60, full: 90, opens: "09:00", closes: "17:00",
     crowdNote: "Busiest at weekend feeding times.",
-    tip: "¥520. Over a thousand wild monkeys come down the mountain to the feeding ground. Keep food out of sight, don't stare at them or touch them. Last entry 30 minutes before closing.",
-    cost: 520, closedWeekdays: [], pairs: ["bep-umitamago"], sources: ["takasakiyama.jp", "japan-guide.com/e/e4703.html"] }),
+    tip: "¥500. Over a thousand wild monkeys come down the mountain to the feeding ground. Don't bring food into the park or feed the monkeys; avoid eye contact and don't touch them. Last entry 30 minutes before closing.",
+    cost: 520, closedWeekdays: [], pairs: ["bep-umitamago"], sources: ["takasakiyama.jp/guidance/", "takasakiyama.jp/information/", "japan-guide.com/e/e4703.html"] }),
 
+  // Closed 19 to 21 January 2027 for maintenance; longer hours at Golden
+  // Week and in August (umitamago.jp, the year's calendar, read 13 December
+  // 2026). Stored as the latest notice says, as every yearly closure is.
   draft({ id: "bep-umitamago", city: "beppu", name: "Umitamago Aquarium", nameJa: "大分マリーンパレス水族館 うみたまご", category: "aquarium", lat: 33.2588, lon: 131.5356,
     station: "takasakiyama", walk: 2, tags: ["nature"], energy: 0.3, crowd: 0.5, discovery: 0.2, signature: 0.35, physical: 0.2,
-    taste: 45, typical: 90, full: 150, opens: "09:00", closes: "17:00",
+    taste: 45, typical: 90, full: 150, opens: "09:00", closes: "17:00", hoursVary: true,
     crowdNote: "Busy with families at weekends and in school holidays.",
-    tip: "¥3,000. An aquarium by the bay known for its walrus and dolphin shows. It closes on a few days a year for maintenance.",
-    cost: 3000, closedWeekdays: [], pairs: ["bep-monkey-park"], sources: ["umitamago.jp", "japan-guide.com/e/e4704.html"] }),
+    tip: "¥3,000. An aquarium by the bay known for its walrus and dolphin shows. Last entry 30 minutes before closing. Closed a few days each January for maintenance: check the dates on its calendar.",
+    cost: 3000, closedWeekdays: [], closedYearly: ["01-19..01-21"], pairs: ["bep-monkey-park"], sources: ["umitamago.jp", "japan-guide.com/e/e4704.html"] }),
 
   // ---- Yufuin.
   draft({ id: "yuf-kinrinko", city: "yufuin", name: "Lake Kinrinko", nameJa: "金鱗湖", category: "nature", lat: 33.2667, lon: 131.3692,
@@ -113,12 +121,13 @@ export const beppuYufuin: PlaceSeed[] = [
     cost: 300, closedWeekdays: [], pairs: ["yuf-kinrinko"], sources: ["japan-guide.com/e/e4750.html"] }),
 
   // No station: on the hillside north of town, by taxi. Day bathing 9:30
-  // to 18:30, last entry 18:00, closed Tuesdays and Wednesdays
-  // (japan-guide.com, e4750).
+  // to 18:30, last entry 18:00, ¥800, closed Wednesdays and Thursdays
+  // (tsukanoma.club/pg1348.html), and on 31 December and 1 January (its
+  // home page, tsukanoma.club; both read 13 December 2026).
   draft({ id: "yuf-tsukanoma", city: "yufuin", name: "Tsuka no Ma (day bathing)", nameJa: "束ノ間", category: "onsen", lat: 33.2788, lon: 131.3611,
     station: null, walk: null, tags: ["onsen", "nature"], energy: 0.3, crowd: 0.3, discovery: 0.5, signature: 0.35, physical: 0.2,
     taste: 45, typical: 75, full: 120, opens: "09:30", closes: "18:30",
     crowdNote: "Calm on weekdays.",
-    tip: "¥800 for day bathing. A ryokan on the hillside with large outdoor baths, men's and women's, looking across to Mount Yufu, among steam rising from the hot spring sources. Last entry 30 minutes before closing.",
-    cost: 800, closedWeekdays: [2, 3], sources: ["japan-guide.com/e/e4750.html"] }),
+    tip: "¥800 for day bathing. A ryokan on the hillside with large outdoor baths, men's and women's, looking across to Mount Yufu, among steam rising from the hot spring sources. Last entry 30 minutes before closing. Closed Wednesdays, Thursdays, 31 December and 1 January.",
+    cost: 800, closedWeekdays: [3, 4], closedYearly: ["12-31..01-01"], sources: ["tsukanoma.club/pg1348.html", "tsukanoma.club", "japan-guide.com/e/e4750.html"] }),
 ];

@@ -3,6 +3,7 @@ import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as seed from "../seed/beppu-yufuin";
 import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { beppuYufuin } from "@/lib/places/seed/beppu-yufuin";
 
 const g = buildGraph(stations, edges);
 const before = networks.filter((n) => n.file !== "beppu-yufuin.ts");
@@ -27,17 +28,34 @@ describe("beppu-yufuin.ts", () => {
     }
   });
 
-  it("Beppu ↔ Yufuin: the bus, ¥1,100, 53 minutes", () => {
+  it("Beppu ↔ Yufuin: the bus, ¥1,100, 52 minutes, not two fares via the ropeway", () => {
     for (const [a, b] of [["beppu", "yufuin"], ["yufuin", "beppu"]]) {
       const r = routeBetweenCities(a, b, g)!;
-      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.mode)], `${a} → ${b}`).toEqual([1100, 53, ["bus"]]);
+      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.mode)], `${a} → ${b}`).toEqual([1100, 52, ["bus"]]);
     }
   });
 
-  it("Beppu's buses: Kannawa ¥390, the ropeway ¥500, Takasakiyama ¥280", () => {
-    expect(route(g, "beppu", "kannawa")!.fareJpy).toBe(390);
-    expect(route(g, "beppu", "beppu-ropeway")!.fareJpy).toBe(500);
-    expect(route(g, "beppu", "takasakiyama")!.fareJpy).toBe(280);
+  it("the ropeway ↔ Yufuin: straight there on bus 36, ¥750, 30 minutes, not back through Beppu", () => {
+    for (const [a, b] of [["beppu-ropeway", "yufuin"], ["yufuin", "beppu-ropeway"]]) {
+      const r = route(g, a, b)!;
+      expect([r.fareJpy, r.minutes, r.legs.length], `${a} → ${b}`).toEqual([750, 30, 1]);
+    }
+  });
+
+  it.each([
+    ["kannawa", 390, 17, 18],
+    ["beppu-ropeway", 500, 22, 22],
+    ["takasakiyama", 280, 10, 10],
+  ] as const)("Beppu ↔ %s: ¥%i, %i minutes out and %i back", (stop, yen, out, back) => {
+    expect([route(g, "beppu", stop)!.fareJpy, route(g, "beppu", stop)!.minutes]).toEqual([yen, out]);
+    expect([route(g, stop, "beppu")!.fareJpy, route(g, stop, "beppu")!.minutes]).toEqual([yen, back]);
+  });
+
+  it("keeps the places' own closing days (operators' pages, read 13 December 2026)", () => {
+    const by = (id: string) => beppuYufuin.find((p) => p.id === id)!;
+    expect([by("yuf-tsukanoma").closedWeekdays, by("yuf-tsukanoma").closedYearly]).toEqual([[3, 4], ["12-31..01-01"]]);
+    expect([by("bep-umitamago").closedYearly, by("bep-umitamago").hoursVary]).toEqual([["01-19..01-21"], true]);
+    expect(by("bep-monkey-park").tip).toMatch(/Don't bring food into the park/);
   });
 
   it("changes no journey between two other cities", () => {

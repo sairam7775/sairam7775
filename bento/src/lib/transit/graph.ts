@@ -353,14 +353,17 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
   // Stretches of consecutive rides on one operator, joined as a run is (a
   // walk on that operator doesn't end one): where a published through fare
   // covers a stretch's two ends (fares.ts), it is one ticket at that fare.
-  const tickets: { operator: string; from: string; to: string; rides: Ride[] }[] = [];
+  // Counted in edges, not rides: two exact-fare edges on one line make one
+  // ride whose fare is their sum, and a through fare replaces that too.
+  const tickets: { operator: string; from: string; to: string; rides: Ride[]; edges: number }[] = [];
   let ticket: (typeof tickets)[number] | null = null;
   const onTicket = (e: Edge, ride: Ride) => {
     if (!ticket || ticket.operator !== e.operator) {
-      ticket = { operator: e.operator!, from: e.from, to: e.to, rides: [] };
+      ticket = { operator: e.operator!, from: e.from, to: e.to, rides: [], edges: 0 };
       tickets.push(ticket);
     }
     ticket.to = e.to;
+    ticket.edges++;
     if (!ticket.rides.includes(ride)) ticket.rides.push(ride);
   };
 
@@ -399,7 +402,7 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
   // on the stretch's first ride, 0 on the rest, all in one new run, so a
   // rail-pass check sees one ticket. Exact, as a published fare is.
   for (const tk of tickets) {
-    if (tk.rides.length < 2 || tk.rides.some((r) => r.unpriced)) continue;
+    if (tk.edges < 2 || tk.rides.some((r) => r.unpriced)) continue;
     const fare = throughFare(tk.operator, tk.from, tk.to);
     if (fare == null) continue;
     const id = ++runs;
