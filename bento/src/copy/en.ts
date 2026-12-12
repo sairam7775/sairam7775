@@ -1342,6 +1342,14 @@ export const en = {
           kobe: "A day trip for hillside mansions, Chinatown and the waterfront.",
         },
       },
+      "fukuoka-dazaifu-3": {
+        title: "Fukuoka and Dazaifu",
+        summary: "Two nights in Fukuoka, with a day at the great shrine of Dazaifu.",
+        reasons: {
+          "fukuoka-city": "Your base: Hakata's old temples, the riverside food stalls at night, the park and the castle ruins.",
+          dazaifu: "A day trip for the shrine to the god of learning and the national museum behind it.",
+        },
+      },
       "tokyo-takayama-kyoto-10": {
         title: "Tokyo, Takayama, Kanazawa and Kyoto",
         summary: "Tokyo to Kyoto through the mountains: old-town Takayama, the thatched village of Shirakawa-go, Kanazawa's great garden. Book the mountain buses.",

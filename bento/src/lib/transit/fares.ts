@@ -79,6 +79,11 @@ const BANDS: Record<string, [number, number][]> = {
    *  11 km (subway.city.fukuoka.lg.jp/fare/futuken/, read December 2026). IC
    *  fares are the same. Nothing seeded is farther apart than 11 km. */
   "fukuoka-subway": [[3, 210], [7, 260], [11, 300]],
+  /** Nishitetsu's trains, from the table in force from 1 April 2026
+   *  (nishitetsu.jp, 2026_unchin-kaitei-ninka): by whole km, a part km
+   *  rounding up, as the bands' inclusive upper km do. Tenjin – Dazaifu,
+   *  17.6 km, ¥480. */
+  nishitetsu: [[3, 180], [6, 240], [9, 300], [13, 360], [17, 420], [21, 480]],
   /** Flat fares. */
   hiroden: [[999, 240]],
   "kyoto-bus": [[999, 230]],
