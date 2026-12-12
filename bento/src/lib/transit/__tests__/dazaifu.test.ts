@@ -29,14 +29,24 @@ describe("dazaifu.ts", () => {
       const r = routeBetweenCities(a, b, g)!;
       // Subway Hakata – Tenjin ¥210 and Nishitetsu ¥480.
       expect([r.fareJpy, r.unpricedRides], `${a} → ${b}`).toEqual([690, 0]);
+      expect(r.minutes, `${a} → ${b}`).toBeGreaterThanOrEqual(40);
       expect(r.legs.map((l) => l.line).filter((l) => l !== "walk")).toEqual(
         a === "dazaifu" ? ["Nishitetsu Dazaifu Line", "Nishitetsu Tenjin Omuta Line", "Fukuoka Subway Airport Line"] : ["Fukuoka Subway Airport Line", "Nishitetsu Tenjin Omuta Line", "Nishitetsu Dazaifu Line"],
       );
     }
   });
 
-  it("Dazaifu ↔ Tofuromae: back to Futsukaichi and one stop on", () => {
-    expect(route(g, "dazaifu", "tofuromae")!.fareJpy).toBe(240);
+  it("Dazaifu ↔ Tofuromae: back to Futsukaichi and one stop on, both ways", () => {
+    for (const [a, b] of [["dazaifu", "tofuromae"], ["tofuromae", "dazaifu"]]) {
+      const r = route(g, a, b)!;
+      // 2.4 + 1.4 km: ¥240; 5 + 5 at the change + 3 minutes.
+      expect([r.fareJpy, r.minutes, r.transfers], `${a} → ${b}`).toEqual([240, 13, 1]);
+    }
+  });
+
+  it("names no change for Dazaifu on the way back to Tenjin", () => {
+    const r = route(g, "dazaifu", "nishitetsu-fukuoka")!;
+    expect(r.legs.flatMap((l) => l.notes).join(" ")).not.toMatch(/change|Dazaifu/i);
   });
 
   it("changes no journey between two other cities", () => {
@@ -45,7 +55,7 @@ describe("dazaifu.ts", () => {
       if (a === b) continue;
       const now = routeBetweenCities(a, b, g);
       const then = routeBetweenCities(a, b, old);
-      expect([now?.minutes, now?.fareJpy], `${a} → ${b}`).toEqual([then?.minutes, then?.fareJpy]);
+      expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([then?.minutes, then?.fareJpy, then?.legs.map((l) => l.line)]);
     }
   });
 });

@@ -13,6 +13,7 @@
  *  - Times: Tenjin – Futsukaichi 15 to 25 minutes by express or local, then
  *    5 minutes on the Dazaifu Line (japan-guide.com, e4854), the planner
  *    adding five minutes at the change: 30 in all, as the guide says.
+ *    Stops: the express (Yakuin, Ohashi, Kasugabaru, Shimo-Ori, Futsukaichi).
  *  - Positions: en.wikipedia (the stations).
  *
  *  Known limit: from Tenjin to Tofuromae the route goes on to Futsukaichi
@@ -43,7 +44,7 @@ const e = (partial: Omit<Edge, "mode"> & { mode?: Edge["mode"] }): Edge => ({ mo
 export const edges: Edge[] = [
   // The subway's Tenjin and Nishitetsu's Fukuoka station stand side by side.
   ...bothWays(e({ from: "tenjin", to: "nishitetsu-fukuoka", line: "walk", mode: "walk", km: 0.2, minutes: 5 })),
-  ...bothWays(e({ from: "nishitetsu-fukuoka", to: "nishitetsu-futsukaichi", line: MAIN, operator: "nishitetsu", km: 15.2, minutes: 20, stops: 4, note: "Change here for Dazaifu. Every few minutes." })),
+  ...bothWays(e({ from: "nishitetsu-fukuoka", to: "nishitetsu-futsukaichi", line: MAIN, operator: "nishitetsu", km: 15.2, minutes: 20, stops: 5, note: "Every few minutes." })),
   ...bothWays(e({ from: "tofuromae", to: "nishitetsu-futsukaichi", line: MAIN, operator: "nishitetsu", km: 1.4, minutes: 3 })),
   ...bothWays(e({ from: "nishitetsu-futsukaichi", to: "dazaifu", line: BRANCH, operator: "nishitetsu", km: 2.4, minutes: 5, stops: 2, note: "Every 10 to 15 minutes." })),
 ];
