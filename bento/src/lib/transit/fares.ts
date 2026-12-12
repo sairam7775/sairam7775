@@ -96,6 +96,43 @@ export function bandFare(operator: string, km: number): number | null {
   return null;
 }
 
+/** Published fares for one ticket between two stations, by operator, where
+ *  a ride over seeded edges would otherwise be priced as two tickets: an
+ *  edge's exact fare stands alone (graph.ts), so the local fare on from
+ *  there would be added on top. A route applies one when a stretch of
+ *  consecutive rides on that operator starts and ends at the pair.
+ *
+ *  JR West, Kobe past Sannomiya (Osaka – Sannomiya ¥420 and Kyoto –
+ *  Sannomiya ¥1,110 are on their edges in seed/kobe.ts). Read December
+ *  2026: Osaka – Motomachi ¥420 and Osaka – Kobe ¥460, JR West's special
+ *  fare sections, cheaper than the distance table (navitime.co.jp, and JR
+ *  West's list as given at manager-travels.com/post-9824); Kyoto –
+ *  Motomachi ¥1,110 (navitime.co.jp, ekitan.com) and Kyoto – Kobe ¥1,110
+ *  (that list); Shin-Osaka – Motomachi ¥660 (ekitan.com) and Shin-Osaka –
+ *  Kobe ¥660 (navitime.co.jp). JR West's IC fares equal its ticket fares.
+ *
+ *  Hakone Tozan, Odawara – Gora ¥770, from the Tozan fare table
+ *  (hakonenavi.jp, hakone-tozan_fee_260730.pdf), where the exact Odawara –
+ *  Hakone-Yumoto fare and the band on from there would make ¥820. */
+const THROUGH_FARES: Record<string, [string, string, number][]> = {
+  "jr-west": [
+    ["osaka", "motomachi", 420],
+    ["osaka", "kobe", 460],
+    ["kyoto", "motomachi", 1110],
+    ["kyoto", "kobe", 1110],
+    ["shin-osaka", "motomachi", 660],
+    ["shin-osaka", "kobe", 660],
+  ],
+  "hakone-tozan": [["odawara", "gora", 770]],
+};
+
+/** The published fare for one ticket between two stations on one
+ *  operator, either way, or null when none is listed. */
+export function throughFare(operator: string, a: string, b: string): number | null {
+  const hit = THROUGH_FARES[operator]?.find(([x, y]) => (x === a && y === b) || (x === b && y === a));
+  return hit ? hit[2] : null;
+}
+
 export function knownOperators(): string[] {
   return Object.keys(BANDS);
 }

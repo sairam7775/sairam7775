@@ -42,6 +42,40 @@ describe("kobe.ts", () => {
     expect([r.fareJpy, r.unpricedRides]).toEqual([14630, 0]);
   });
 
+  it("past Sannomiya, one ticket at the published fare, not the local fare on top", () => {
+    // JR West's fares for these pairs (Navitime, Ekitan, December 2026).
+    const fares: [string, string, number][] = [
+      ["osaka", "motomachi", 420],
+      ["osaka", "kobe", 460],
+      ["kyoto", "motomachi", 1110],
+      ["kyoto", "kobe", 1110],
+      ["shin-osaka", "motomachi", 660],
+      ["shin-osaka", "kobe", 660],
+    ];
+    for (const [a, b, yen] of fares) {
+      for (const [x, y] of [[a, b], [b, a]]) {
+        const r = route(g, x, y)!;
+        const rides = r.legs.flatMap((l) => l.rides);
+        expect([r.fareJpy, r.fareKind], `${x} → ${y}`).toEqual([yen, "exact"]);
+        expect(r.legs.reduce((sum, l) => sum + l.fareJpy, 0), `${x} → ${y} legs`).toBe(yen);
+        // One ticket: the rides share a fare run, its whole fare on the first.
+        expect(new Set(rides.map((ride) => ride.fareRun)).size, `${x} → ${y} run`).toBe(1);
+        expect(rides[0].fareRun).not.toBeNull();
+        expect(rides.map((ride) => ride.fareJpy), `${x} → ${y} rides`).toEqual([yen, ...rides.slice(1).map(() => 0)]);
+        expect(rides.every((ride) => ride.fareExact && !ride.unpriced)).toBe(true);
+      }
+    }
+  });
+
+  it("leaves a fare with no published through fare as it was", () => {
+    // Osaka – Sannomiya on its own, and Himeji to Motomachi (one band run).
+    expect(route(g, "osaka", "sannomiya")!.fareJpy).toBe(420);
+    expect([route(g, "himeji", "motomachi")!.fareJpy, route(g, "himeji", "motomachi")!.fareKind]).toEqual([990, "estimate"]);
+    // A known limit: no direct train to Nada in the seed, so the ride goes
+    // via Sannomiya and pays the local fare on top (docs/bento/30-software/transit.md).
+    expect(route(g, "osaka", "nada")!.fareJpy).toBe(570);
+  });
+
   it("reaches every station from Osaka and back", () => {
     for (const s of kobe.stations) {
       expect(route(g, "osaka", s.id), s.id).not.toBeNull();

@@ -126,6 +126,15 @@ describe("route — Hakone", () => {
     expect(route(g, "chokoku-no-mori", "gora")!.fareJpy).toBe(160);
   });
 
+  it("Odawara ↔ Gora: one Tozan ticket at the through fare, ¥770, not ¥360 + ¥460", () => {
+    for (const [a, b] of [["odawara", "gora"], ["gora", "odawara"]]) {
+      const r = route(g, a, b)!;
+      const rides = r.legs.flatMap((l) => l.rides);
+      expect([r.fareJpy, r.fareKind, rides.length], `${a} → ${b}`).toEqual([770, "exact", 2]);
+      expect(rides[1].fareRun).toBe(rides[0].fareRun);
+    }
+  });
+
   it("Gora → Togendai: cable car, then both ropeway sections with one change at Owakudani and one ropeway fare", () => {
     const r = route(g, "gora", "togendai")!;
     expect(r.legs.map((l) => l.to.id)).toEqual(["sounzan", "owakudani", "togendai"]);

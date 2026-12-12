@@ -14,10 +14,13 @@
  *  - The subway, Shin-Kobe – Sannomiya (¥210): kotsu.city.kobe.lg.jp.
  *  - Positions: OpenStreetMap (© OpenStreetMap contributors, ODbL).
  *
- *  Known limit: a ride from Osaka or Kyoto to a Kobe station past
- *  Sannomiya adds the local fare (¥150) on top, though one ticket covers
- *  it: an exact fare stands alone (graph.ts). Trips go hub to hub, so only
- *  a question about those stations meets it.
+ *  On to Motomachi and Kobe from Osaka, Shin-Osaka or Kyoto is one ticket
+ *  at JR West's published fare: THROUGH_FARES in fares.ts.
+ *
+ *  Known limit: no train here stops at Nada or Sumiyoshi on the way from
+ *  Osaka or Kyoto, so a ride there goes on to Sannomiya and back, with the
+ *  local fare on top. Trips go hub to hub, so only a question about those
+ *  stations meets it.
  *
  *  Not here: the Hankyu and Hanshin lines from Osaka (cheaper, a little
  *  slower), the City Loop bus, the buses to Arima, Mount Rokko's cable car
