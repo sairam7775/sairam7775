@@ -18,7 +18,7 @@ A short public page for each step of the [arrival checklist](arrival-checklist.m
 
 They're general help, so they're reachable from anywhere, whatever the trip:
 
-- **Guides** in the header of every signed-in page, the trips list included. Beside a back link on a phone it's a book icon, named for screen readers, as Settings is a gear; on the trips list it's the word.
+- **Guides** in the shared signed-in header, on every page that uses it, the trips list included (not the print page, which has its own controls). Beside a back link on a phone it's a book icon, named for screen readers, as Settings is a gear; on the trips list it's the word.
 - **Guides** on the home page, signed in or out.
 - "Show me" on each step of a trip's arrival checklist, straight to that step's page.
 
