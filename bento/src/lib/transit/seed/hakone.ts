@@ -104,8 +104,8 @@ export const edges: Edge[] = [
   // ---- Hakone Tozan Line, Odawara – Hakone-Yumoto, all stations (Odakyu
   // trains run it). 15 minutes (Ekitan route search; Visit Kanagawa
   // "approx. 15 minutes"). Exact fare ¥360 (hakonenavi.jp Tozan fare table,
-  // hakone-tozan_fee_260730.pdf). It stands alone, so Odawara → Gora is
-  // priced ¥360 + ¥460 = ¥820, ¥50 over the through fare of ¥770.
+  // hakone-tozan_fee_260730.pdf). Odawara → Gora is one ticket at the
+  // through fare of ¥770, not ¥360 + ¥460: THROUGH_FARES in fares.ts.
   ...bothWays(e({ from: "odawara", to: "hakone-yumoto", line: TOZAN_LOWER, operator: "hakone-tozan", km: 6.1, minutes: 15, stops: 4, fareJpy: 360 })),
 
   // ---- Hakone Tozan Train, Hakone-Yumoto – Gora. 8.9 km in about 40

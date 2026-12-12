@@ -327,7 +327,8 @@ describe("ready-made trips", () => {
 it("goes from Hakone to Kyoto by the Shinkansen from Odawara, never back through Tokyo", () => {
   const r = routeBetweenCities("hakone", "kyoto-city", graph)!;
   expect(r.legs.map((l) => l.line)).toEqual(["Hakone Tozan Train", "Hakone Tozan Line · Local", "Tokaido Shinkansen · Hikari"]);
-  expect(r.fareJpy).toBe(460 + 360 + 11_770);
+  // Gora → Odawara is one Tozan ticket at the through fare (fares.ts).
+  expect(r.fareJpy).toBe(770 + 11_770);
 });
 
 it("takes the ride there and back out of a Hakone, Nikko, Mount Fuji or Shirakawa-go day", () => {

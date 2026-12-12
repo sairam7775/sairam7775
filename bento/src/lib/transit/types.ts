@@ -71,9 +71,9 @@ export interface Ride {
   toName: string;
   /** Fare charged on this ride; for a priced run, the whole run's fare sits on its first ride and the rest carry 0. */
   fareJpy: number;
-  /** False when the ride's run was priced from distance bands, or could not be priced. */
+  /** False when the ride's run was priced from distance bands, or could not be priced. A through fare is exact. */
   fareExact: boolean;
-  /** Rides priced together as one band fare share a run id (unique within one Route); null for exact-fare edges. */
+  /** Rides priced together as one fare share a run id (unique within one Route): a band fare, or a published through fare (fares.ts THROUGH_FARES); null for an exact-fare edge on its own. */
   fareRun: number | null;
   /** The ride (or its run) could not be priced. */
   unpriced: boolean;

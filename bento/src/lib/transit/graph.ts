@@ -1,4 +1,4 @@
-import { bandFare } from "./fares";
+import { bandFare, throughFare } from "./fares";
 import type { Edge, Ride, Route, RouteLeg, RouteOptions, Station } from "./types";
 
 export interface Graph {
@@ -282,7 +282,8 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
   // Fares. A run of consecutive edges on one operator is one ticket, so the
   // run's km are summed and the band looked up once — summing per-hop
   // minimums would double-charge a two-stop ride. An edge with an explicit
-  // fare is exact and stands alone. A walk ends a run, unless it carries the
+  // fare is exact and stands alone, unless a published through fare covers
+  // its whole stretch on that operator (below). A walk ends a run, unless it carries the
   // run's operator: a designated transfer between two of that operator's
   // stations, charged as one journey.
   //
@@ -349,18 +350,37 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
     run = null;
   };
 
+  // Stretches of consecutive rides on one operator, joined as a run is (a
+  // walk on that operator doesn't end one): where a published through fare
+  // covers a stretch's two ends (fares.ts), it is one ticket at that fare.
+  const tickets: { operator: string; from: string; to: string; rides: Ride[] }[] = [];
+  let ticket: (typeof tickets)[number] | null = null;
+  const onTicket = (e: Edge, ride: Ride) => {
+    if (!ticket || ticket.operator !== e.operator) {
+      ticket = { operator: e.operator!, from: e.from, to: e.to, rides: [] };
+      tickets.push(ticket);
+    }
+    ticket.to = e.to;
+    if (!ticket.rides.includes(ride)) ticket.rides.push(ride);
+  };
+
   path.forEach((e, i) => {
     const leg = legIndexOfEdge[i];
     if (e.mode === "walk") {
+      if (ticket && e.operator != null && e.operator === ticket.operator) ticket.to = e.to;
+      else ticket = null;
       if (run && e.operator != null && e.operator === run.operator) return;
       closeRun();
       return;
     }
+    if (e.operator == null) ticket = null;
     if (e.fareJpy != null) {
       closeRun();
       legs[leg].fareJpy += e.fareJpy;
-      rideFor(e, leg, null).fareJpy += e.fareJpy;
+      const ride = rideFor(e, leg, null);
+      ride.fareJpy += e.fareJpy;
       fareJpy += e.fareJpy;
+      if (e.operator != null) onTicket(e, ride);
       return;
     }
     const operator = e.operator ?? "unknown";
@@ -371,8 +391,36 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
     legs[leg].fareRun ??= run.id;
     if (e.km == null) run.kmKnown = false;
     else run.km += e.km;
+    if (e.operator != null) onTicket(e, ride);
   });
   closeRun();
+
+  // A through fare replaces what its stretch was charged: the whole fare
+  // on the stretch's first ride, 0 on the rest, all in one new run, so a
+  // rail-pass check sees one ticket. Exact, as a published fare is.
+  for (const tk of tickets) {
+    if (tk.rides.length < 2 || tk.rides.some((r) => r.unpriced)) continue;
+    const fare = throughFare(tk.operator, tk.from, tk.to);
+    if (fare == null) continue;
+    const id = ++runs;
+    tk.rides.forEach((r, n) => {
+      r.fareJpy = n === 0 ? fare : 0;
+      r.fareExact = true;
+      r.fareRun = id;
+    });
+  }
+  if (runs > 0) {
+    // Legs, the route's total and its kind follow from the rides.
+    fareJpy = 0;
+    for (const l of legs) {
+      if (l.mode === "walk") continue;
+      l.fareJpy = l.rides.reduce((sum, r) => sum + (r.unpriced ? 0 : r.fareJpy), 0);
+      l.fareExact = l.rides.every((r) => r.fareExact);
+      l.fareRun = l.rides.find((r) => r.fareRun != null)?.fareRun ?? null;
+      fareJpy += l.fareJpy;
+    }
+    allExact = legs.every((l) => l.fareExact);
+  }
 
   const ridden = legs.filter((l) => l.mode !== "walk").length;
 
