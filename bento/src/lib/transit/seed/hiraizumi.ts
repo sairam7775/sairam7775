@@ -12,7 +12,9 @@
  *    the Yamabiko calls at each station north of Sendai (ja.wikipedia
  *    やまびこ (列車)). Some Hayabusa stop at Ichinoseki too.
  *  - Ichinoseki – Hiraizumi, JR Tohoku Line: ¥210 by ticket (¥209 by IC
- *    card), 8 minutes, 7.2 km, no stop between (Ekitan, sf-655/st-1234). The fare
+ *    card), 8 minutes, 7.2 km (Ekitan, sf-655/st-1234). One stop between,
+ *    Yamanome (JR East timetable, timetables.jreast.co.jp/2611/train/070/
+ *    071761.html). The fare
  *    is on the edge: JR East's band table is the Tokyo area's IC fares.
  *  - Positions: OpenStreetMap (Nominatim).
  *
@@ -37,5 +39,5 @@ export const stations: Station[] = [
 export const edges: Edge[] = [
   ...bothWays({ from: "sendai", to: "ichinoseki", line: YAMABIKO, mode: "rail", operator: "jr-east", km: 93.3, minutes: 35, stops: 3, fareJpy: 3660,
     note: "Unreserved seat; a reserved seat costs ¥330 more." }),
-  ...bothWays({ from: "ichinoseki", to: "hiraizumi", line: TOHOKU, mode: "rail", operator: "jr-east", km: 7.2, minutes: 8, stops: 1, fareJpy: 210 }),
+  ...bothWays({ from: "ichinoseki", to: "hiraizumi", line: TOHOKU, mode: "rail", operator: "jr-east", km: 7.2, minutes: 8, stops: 2, fareJpy: 210 }),
 ];

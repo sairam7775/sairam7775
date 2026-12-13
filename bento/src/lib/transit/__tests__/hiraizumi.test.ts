@@ -27,12 +27,18 @@ describe("hiraizumi.ts", () => {
   it("Sendai ↔ Ichinoseki: the Yamabiko, ¥3,660 unreserved, 35 minutes; Ichinoseki ↔ Hiraizumi: ¥210, 8 minutes", () => {
     for (const [a, b] of [["sendai", "ichinoseki"], ["ichinoseki", "sendai"]]) {
       const r = route(g, a, b)!;
-      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([3660, 35, [YAMABIKO]]);
+      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line), r.legs[0].stops], `${a} → ${b}`).toEqual([3660, 35, [YAMABIKO], 3]);
     }
     for (const [a, b] of [["ichinoseki", "hiraizumi"], ["hiraizumi", "ichinoseki"]]) {
       const r = route(g, a, b)!;
-      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([210, 8, [TOHOKU]]);
+      // Calls at Yamanome on the way.
+      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line), r.legs[0].stops], `${a} → ${b}`).toEqual([210, 8, [TOHOKU], 2]);
     }
+  });
+
+  it("carries Ekitan's distances on both edges, both ways", () => {
+    const km = (a: string, b: string) => edges.find((e) => e.from === a && e.to === b)!.km;
+    expect([km("sendai", "ichinoseki"), km("ichinoseki", "sendai"), km("ichinoseki", "hiraizumi"), km("hiraizumi", "ichinoseki")]).toEqual([93.3, 93.3, 7.2, 7.2]);
   });
 
   it("Tokyo → Hiraizumi: the Hayabusa to Sendai, the Yamabiko on, then the Tohoku Line", () => {
