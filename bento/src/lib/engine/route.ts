@@ -132,6 +132,8 @@ export const CITY_HUBS: Record<string, string> = {
   sendai: "sendai",
   // The station for the bay; the temples and the pier are a walk away.
   matsushima: "matsushima-kaigan",
+  // The town's station; Ichinoseki, the Shinkansen stop, is 8 minutes south.
+  hiraizumi: "hiraizumi",
   // The JR stations; Beppu's hells are a bus ride up to Kannawa.
   beppu: "beppu",
   yufuin: "yufuin",
