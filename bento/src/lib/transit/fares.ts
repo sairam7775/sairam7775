@@ -104,6 +104,9 @@ const BANDS: Record<string, [number, number][]> = {
   /** Naoshima's town bus: ¥100 a ride (its timetable of 1 April 2025,
    *  town.naoshima.lg.jp, read December 2026). */
   "naoshima-bus": [[999, 100]],
+  /** Matsuyama's trams (Iyotetsu): a flat ¥230 by IC card or app, ¥250 in
+   *  cash (iyotetsu.co.jp, read December 2026). */
+  "iyotetsu-tram": [[999, 230]],
   "shinki-bus": [[999, 280]],
 };
 
