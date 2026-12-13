@@ -25,8 +25,9 @@
  *  - Positions: OpenStreetMap (Nominatim); Uno's ferry terminal and the
  *    Benesse House stop APPROXIMATE.
  *
- *  Not here: the boats from Takamatsu (¥680 ferry, ¥1,590 high-speed, about
- *  60 minutes; Takamatsu isn't seeded yet) and to Honmura, the Ryobi bus
+ *  The ferry from Takamatsu is in seed/takamatsu.ts.
+ *
+ *  Not here: the boats to Honmura, the Ryobi bus
  *  from Okayama to Uno, and the bus's other stops. Boats and buses run to a
  *  timetable, a few an hour at most; the island bus is small and fills on
  *  weekend afternoons.
