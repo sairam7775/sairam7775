@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildGraph } from "@/lib/transit/graph";
 import { stations, edges } from "@/lib/transit/seed";
 import { placeSeeds } from "@/lib/places/seed";
@@ -21,6 +21,11 @@ import { copy } from "@/copy";
 import { readyMadeTrips } from "../ready-made";
 import { READY_MADE_CITIES } from "../ready-made/types";
 import { readyMadeStops, readyMadeToPlan } from "../ready-made/to-plan";
+
+// Each test plans trips over the whole network, which grows with every city.
+// About a second each here, but one took more than Vitest's 5-second default
+// on CI's runners in December 2026 (PR #194's first run).
+vi.setConfig({ testTimeout: 30_000 });
 
 /** Every ready-made trip, checked against the seeds as the live database
  *  will hold them once the owner has signed them off (every place treated
