@@ -9,8 +9,8 @@ import { RAIL_PASSES } from "../passes";
 import { ridesOf } from "../graph";
 
 const g = buildGraph(stations, edges);
-// Kurashiki joins at Okayama, so it goes too.
-const before = networks.filter((n) => n.file !== "okayama.ts" && n.file !== "kurashiki.ts");
+// Kurashiki and Naoshima join at Okayama, so they go too.
+const before = networks.filter((n) => !["okayama.ts", "kurashiki.ts", "naoshima.ts"].includes(n.file));
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 
 describe("okayama.ts", () => {
@@ -67,7 +67,7 @@ describe("okayama.ts", () => {
   });
 
   it("changes no journey between two other cities", () => {
-    const cities = Object.keys(CITY_HUBS).filter((id) => id !== "okayama-city" && id !== "kurashiki");
+    const cities = Object.keys(CITY_HUBS).filter((id) => !["okayama-city", "kurashiki", "naoshima"].includes(id));
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
       const now = routeBetweenCities(a, b, g);
