@@ -13,15 +13,17 @@
  *    ticket covers the ride, exact on the edge.
  *  - JR Kotoku Line, locals: Takamatsu – Ritsurin-koen Kitaguchi ¥240, 5
  *    minutes, 3.2 km; Takamatsu – Yashima ¥280, 16 minutes, 9.5 km (Ekitan,
- *    sf-7200/st-7308 and st-7297). Each fare is exact on its own edge from
- *    Takamatsu, so there is no Ritsurin-koen Kitaguchi – Yashima edge (it
- *    would price Takamatsu – Yashima as two tickets).
+ *    sf-7200/st-7308 and st-7297); Ritsurin-koen Kitaguchi – Yashima ¥280,
+ *    9 to 12 minutes (NAVITIME, Jorudan), the larger kept, km by
+ *    difference. Each pair has its own exact edge. Takamatsu – Yashima
+ *    direct (16 minutes) beats the way through Ritsurin-koen Kitaguchi
+ *    (5 + 12), so it is never priced as two tickets; a test pins it.
  *  - Yashima summit shuttle (Kotoden Bus): JR Yashima – Yashima-sanjo ¥340,
  *    18 minutes up (fare table of 1 October 2026 and timetable of 18 July
  *    2026, kotoden.co.jp/publichtm/bus/rosen/yashima/). Six a day from JR
  *    Yashima on weekdays, more at weekends and in school holidays.
  *  - Ferry: Takamatsu Port – Miyanoura ¥680, about 50 minutes out and 60
- *    back (the larger kept), five a day each way; the port is about 5
+ *    back, one edge each way, five a day each way; the port is about 5
  *    minutes' walk from JR Takamatsu (shikokukisen.com/takamatsu-miyanoura/).
  *  - Positions: OpenStreetMap (Nominatim); the ferry terminal APPROXIMATE.
  *
@@ -45,6 +47,7 @@ const SHUTTLE = "Yashima summit shuttle";
  *  boats and two tickets, a change at Naoshima. */
 const FERRY = "Shikoku Kisen ferry (Takamatsu)";
 const c = "takamatsu-city";
+const FERRY_NOTE = "Five a day each way, about 50 minutes to Naoshima and 60 back. No reservations: buy the ticket at the port.";
 
 export const stations: Station[] = [
   { id: "takamatsu", name: "Takamatsu", nameJa: "高松", cityId: c, lat: 34.3507, lon: 134.0469, lines: [MARINE, KOTOKU] },
@@ -61,9 +64,10 @@ export const edges: Edge[] = [
     note: "Rapid across the Seto Ohashi bridge. Unreserved, except the double-deck first car (Green and reserved seats, extra)." })),
   ...bothWays(e({ from: "takamatsu", to: "ritsurin-koen-kitaguchi", line: KOTOKU, operator: "jr-shikoku", km: 3.2, minutes: 5, stops: 1, fareJpy: 240 })),
   ...bothWays(e({ from: "takamatsu", to: "yashima", line: KOTOKU, operator: "jr-shikoku", km: 9.5, minutes: 16, stops: 4, fareJpy: 280 })),
+  ...bothWays(e({ from: "ritsurin-koen-kitaguchi", to: "yashima", line: KOTOKU, operator: "jr-shikoku", km: 6.3, minutes: 12, stops: 3, fareJpy: 280 })),
   ...bothWays(e({ from: "yashima", to: "yashima-sanjo", line: SHUTTLE, mode: "bus", operator: "kotoden-bus", km: 6.0, minutes: 18, fareJpy: 340,
     note: "About once an hour on weekdays, the last down from the summit before 17:00; more at weekends and in school holidays. Check the timetable." })),
   ...bothWays(e({ from: "takamatsu", to: "takamatsu-port", line: "walk", mode: "walk", km: 0.4, minutes: 5 })),
-  ...bothWays(e({ from: "takamatsu-port", to: "miyanoura", line: FERRY, mode: "ferry", operator: "shikoku-kisen", km: 13.5, minutes: 60, fareJpy: 680,
-    note: "Five a day each way, about 50 minutes to Naoshima and 60 back. No reservations: buy the ticket at the port." })),
+  e({ from: "takamatsu-port", to: "miyanoura", line: FERRY, mode: "ferry", operator: "shikoku-kisen", km: 13.5, minutes: 50, fareJpy: 680, note: FERRY_NOTE }),
+  e({ from: "miyanoura", to: "takamatsu-port", line: FERRY, mode: "ferry", operator: "shikoku-kisen", km: 13.5, minutes: 60, fareJpy: 680, note: FERRY_NOTE }),
 ];

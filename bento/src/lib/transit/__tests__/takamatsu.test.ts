@@ -34,6 +34,9 @@ describe("takamatsu.ts", () => {
       const lines = ["walk", "Shikoku Kisen ferry (Takamatsu)"];
       expect([r.fareJpy, r.fareKind, r.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([680, "exact", a === "naoshima" ? [...lines].reverse() : lines]);
     }
+    // The boat takes 50 minutes out and 60 back.
+    expect(route(g, "takamatsu-port", "miyanoura")!.legs.map((l) => l.minutes)).toEqual([50]);
+    expect(route(g, "miyanoura", "takamatsu-port")!.legs.map((l) => l.minutes)).toEqual([60]);
   });
 
   it("Okayama ↔ Naoshima still goes by Uno, the shorter crossing", () => {
@@ -46,8 +49,16 @@ describe("takamatsu.ts", () => {
   });
 
   it("the Kotoku Line fares are exact from Takamatsu, never two tickets", () => {
-    expect(route(g, "takamatsu", "ritsurin-koen-kitaguchi")!.fareJpy).toBe(240);
-    expect(route(g, "takamatsu", "yashima")!.fareJpy).toBe(280);
+    // Each pair both ways: one leg, its own fare, never back through Takamatsu.
+    const pairs: [string, string, number, number][] = [
+      ["takamatsu", "ritsurin-koen-kitaguchi", 240, 5],
+      ["takamatsu", "yashima", 280, 16],
+      ["ritsurin-koen-kitaguchi", "yashima", 280, 12],
+    ];
+    for (const [a, b, yen, min] of pairs) for (const [x, y] of [[a, b], [b, a]]) {
+      const r = route(g, x, y)!;
+      expect([r.fareJpy, r.minutes, r.legs.length], `${x} → ${y}`).toEqual([yen, min, 1]);
+    }
     const up = route(g, "takamatsu", "yashima-sanjo")!;
     expect([up.fareJpy, up.legs.map((l) => l.line)]).toEqual([280 + 340, ["JR Kotoku Line", "Yashima summit shuttle"]]);
   });
@@ -85,7 +96,10 @@ describe("Takamatsu's places", () => {
   it("keeps the facts read from the places' own pages", () => {
     expect([p("tak-ritsurin").cost, p("tak-ritsurin").opens, p("tak-ritsurin").closes, p("tak-ritsurin").hoursVary, p("tak-ritsurin").closedWeekdays]).toEqual([500, "07:00", "17:00", true, []]);
     expect([p("tak-tamamo").cost, p("tak-tamamo").closedYearly]).toEqual([300, ["12-29..12-31"]]);
-    expect([p("tak-kagawa-museum").closedWeekdays, p("tak-kagawa-museum").closes]).toEqual([[1], "17:00"]);
+    expect([p("tak-kagawa-museum").closedWeekdays, p("tak-kagawa-museum").closes, p("tak-kagawa-museum").closedYearly]).toEqual([[1], "17:00", ["12-21..01-01"]]);
+    // Some days close at 17:00, so that is the closing stored.
+    expect([p("tak-symbol-tower").closes, p("tak-symbol-tower").hoursVary]).toEqual(["17:00", true]);
+    expect(p("tak-shikoku-mura").tip).toMatch(/steps/);
     // Tuesdays only: its 2026–27 calendar has no New Year closure.
     expect([p("tak-shikoku-mura").cost, p("tak-shikoku-mura").closedWeekdays, p("tak-shikoku-mura").closedYearly ?? []]).toEqual([2200, [2], []]);
   });

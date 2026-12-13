@@ -37,8 +37,10 @@ export const takamatsu: PlaceSeed[] = [
     cost: 300, closedWeekdays: [], closedYearly: ["12-29..12-31"], pairs: ["tak-kagawa-museum"], sources: ["city.takamatsu.kagawa.jp/smph/kurashi/kurashi/shisetsu/park/tamamo/bunzai2018060.html"] }),
 
   // Hours: 9:00 to 17:00, last entry 16:30. Closed Mondays (Tuesday when
-  // Monday is a holiday) and over the New Year, dates not yet published for
-  // 2026–27. Permanent exhibition ¥500. 900 m east of JR Takamatsu
+  // Monday is a holiday), and 21 December to 1 January: the dates of both
+  // 2025–26 (the prefecture's older visitor page) and 2026–27 (its notice
+  // of 11 December 2026, pref.kagawa.lg.jp/kmuseum/kmuseum/tenji/josetsu/
+  // r8/20261211_sengo.html). Permanent exhibition ¥500. 900 m east of JR Takamatsu
   // (kmuseum.pref.kagawa.lg.jp, visitor pages updated August and September
   // 2026). Some rooms restricted during earthquake-proofing work (its
   // notice of 7 December 2025).
@@ -46,8 +48,8 @@ export const takamatsu: PlaceSeed[] = [
     station: "takamatsu", walk: 12, tags: ["history", "art"], energy: 0.2, crowd: 0.2, discovery: 0.4, signature: 0.3, physical: 0.2,
     taste: 30, typical: 60, full: 90, opens: "09:00", closes: "17:00",
     crowdNote: "Quiet.",
-    tip: "¥500 for the permanent galleries; special exhibitions cost more. The prefecture's museum of history and art, with rooms on the life of Kukai (Kobo Daishi), born in Kagawa, and on the region's past. Last entry 30 minutes before closing. Closed Mondays and over the New Year.",
-    cost: 500, closedWeekdays: [1], pairs: ["tak-tamamo"], sources: ["kmuseum.pref.kagawa.lg.jp"] }),
+    tip: "¥500 for the permanent galleries; special exhibitions cost more. The prefecture's museum of history and art, with rooms on the life of Kukai (Kobo Daishi), born in Kagawa, and on the region's past. Last entry 30 minutes before closing. Closed Mondays, and from 21 December to 1 January.",
+    cost: 500, closedWeekdays: [1], closedYearly: ["12-21..01-01"], pairs: ["tak-tamamo"], sources: ["kmuseum.pref.kagawa.lg.jp"] }),
 
   // Free to walk; each shop keeps its own hours and days. 13 minutes' walk
   // from JR Takamatsu (kitahama-alley.com/access).
@@ -58,14 +60,15 @@ export const takamatsu: PlaceSeed[] = [
     tip: "Free to walk. A cluster of cafés, small shops and galleries on the harbour front east of the castle park. Each shop keeps its own hours and days off, and many close on Tuesdays or Wednesdays.",
     cost: 0, closedWeekdays: [], pairs: ["tak-tamamo"], sources: ["kitahama-alley.com"] }),
 
-  // The 29th-floor observation space, 10:00 to 20:00, open to anyone
-  // (symboltower.com, its schedule page); free (maripla.jp/space/). It
-  // has closed early on some days in past Decembers.
+  // The 29th-floor observation space, 10:00 to 20:00, open to anyone, but
+  // to 17:00 on several December days its schedule lists without a year
+  // (symboltower.com, its schedule page), so 17:00 is stored, with
+  // hoursVary; free (maripla.jp/space/).
   draft({ id: "tak-symbol-tower", city: c, name: "Symbol Tower observation floor", nameJa: "高松シンボルタワー展望スペース", category: "viewpoint", lat: 34.3525, lon: 134.0466,
     station: "takamatsu", walk: 3, tags: ["offbeat"], energy: 0.1, crowd: 0.1, discovery: 0.5, signature: 0.2, physical: 0.1,
-    taste: 10, typical: 20, full: 30, opens: "10:00", closes: "20:00",
+    taste: 10, typical: 20, full: 30, opens: "10:00", closes: "17:00", hoursVary: true,
     crowdNote: "Usually near empty.",
-    tip: "Free. The view from high up the tower by the station and the port: the islands of the Inland Sea, the harbour and Yashima to the east. Good while waiting for a ferry or a train; check its schedule, as it sometimes closes early.",
+    tip: "Free. The view from high up the tower by the station and the port: the islands of the Inland Sea, the harbour and Yashima to the east. Good while waiting for a ferry or a train. Usually open into the evening, but some days it closes at 17:00: check its schedule.",
     cost: 0, closedWeekdays: [], pairs: ["tak-tamamo"], sources: ["symboltower.com/event/entry-2721.html", "maripla.jp/space/"] }),
 
   // Takamatsu's central covered arcades, the longest arcade street in
@@ -96,11 +99,13 @@ export const takamatsu: PlaceSeed[] = [
   // calendar, which opens on Tuesday 29 December. Closes when a weather
   // warning is issued. ¥2,200. Kotoden-Yashima 5 minutes' walk, JR Yashima
   // 10 (shikokumura.or.jp, information and access pages, and the calendar
-  // calendar_202604_202703_jp.pdf).
+  // calendar_202604_202703_jp.pdf). Stairs on its paths; path works in
+  // early 2026 made some buildings viewable from a wheelchair (its notice on
+  // the barrier-free path works).
   draft({ id: "tak-shikoku-mura", city: c, name: "Shikoku Mura Museum", nameJa: "四国村ミウゼアム", category: "museum", lat: 34.3451, lon: 134.1096,
     station: "yashima", walk: 10, tags: ["history"], energy: 0.4, crowd: 0.2, discovery: 0.5, signature: 0.45, physical: 0.5,
     taste: 45, typical: 90, full: 120, opens: "09:30", closes: "17:00",
     crowdNote: "Quiet.",
-    tip: "¥2,200. An open-air museum of old buildings moved here from across Shikoku, farmhouses, storehouses and a vine bridge among them, on the wooded slope at the foot of Yashima, with a gallery by Tadao Ando. Last entry 30 minutes before closing. Closed Tuesdays, and whenever a weather warning is out.",
+    tip: "¥2,200. An open-air museum of old buildings moved here from across Shikoku, farmhouses, storehouses and a vine bridge among them, on the wooded slope at the foot of Yashima, with a gallery by Tadao Ando. The paths include slopes and steps; some buildings can be seen from a wheelchair, so ask the museum about the accessible route. Last entry 30 minutes before closing. Closed Tuesdays, and whenever a weather warning is out.",
     cost: 2200, closedWeekdays: [2], pairs: ["tak-yashima"], sources: ["shikokumura.or.jp/information/"] }),
 ];
