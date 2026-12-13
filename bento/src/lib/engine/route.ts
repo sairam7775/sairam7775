@@ -134,6 +134,9 @@ export const CITY_HUBS: Record<string, string> = {
   matsushima: "matsushima-kaigan",
   // The town's station; Ichinoseki, the Shinkansen stop, is 8 minutes south.
   hiraizumi: "hiraizumi",
+  // The city station by the harbour; the Shinkansen stops at Shin-Aomori,
+  // one stop away.
+  "aomori-city": "aomori",
   // The JR stations; Beppu's hells are a bus ride up to Kannawa.
   beppu: "beppu",
   yufuin: "yufuin",

@@ -110,6 +110,9 @@ const BANDS: Record<string, [number, number][]> = {
   /** Sendai's Loople sightseeing bus: ¥300 a ride (loople-sendai.jp/about/,
    *  read December 2026). */
   "loople-sendai": [[999, 300]],
+  /** Aomori's Nebutan shuttle bus: ¥300 a ride (Aomori city's timetable
+   *  from 1 April 2026). */
+  nebutan: [[999, 300]],
   "shinki-bus": [[999, 280]],
 };
 
