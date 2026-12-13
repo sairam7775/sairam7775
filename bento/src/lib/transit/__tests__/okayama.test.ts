@@ -68,7 +68,7 @@ describe("okayama.ts", () => {
   });
 
   it("changes no journey between two other cities", () => {
-    const cities = Object.keys(CITY_HUBS).filter((id) => !["okayama-city", "kurashiki", "naoshima", "takamatsu-city"].includes(id));
+    const cities = Object.keys(CITY_HUBS).filter((id) => !["okayama-city", "kurashiki", "naoshima", "takamatsu"].includes(id));
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
       const now = routeBetweenCities(a, b, g);

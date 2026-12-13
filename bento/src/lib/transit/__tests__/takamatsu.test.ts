@@ -17,19 +17,19 @@ describe("takamatsu.ts", () => {
     expect(networks.map((n) => n.file)).toContain("takamatsu.ts");
     const others = new Set(before.flatMap((n) => n.stations.map((s) => s.id)));
     expect(takamatsu.stations.filter((s) => others.has(s.id))).toEqual([]);
-    expect(takamatsu.stations.every((s) => s.cityId === "takamatsu-city")).toBe(true);
-    expect(hubFor("takamatsu-city", g)).toBe("takamatsu");
+    expect(takamatsu.stations.every((s) => s.cityId === "takamatsu")).toBe(true);
+    expect(hubFor("takamatsu", g)).toBe("takamatsu");
   });
 
   it("Okayama ↔ Takamatsu: the Marine Liner, ¥1,660, 55 minutes", () => {
-    for (const [a, b] of [["okayama-city", "takamatsu-city"], ["takamatsu-city", "okayama-city"]]) {
+    for (const [a, b] of [["okayama-city", "takamatsu"], ["takamatsu", "okayama-city"]]) {
       const r = routeBetweenCities(a, b, g)!;
       expect([r.fareJpy, r.fareKind, r.minutes, r.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([1660, "exact", 55, ["JR Marine Liner"]]);
     }
   });
 
   it("Takamatsu ↔ Naoshima: a walk to the port and the ferry, ¥680", () => {
-    for (const [a, b] of [["takamatsu-city", "naoshima"], ["naoshima", "takamatsu-city"]]) {
+    for (const [a, b] of [["takamatsu", "naoshima"], ["naoshima", "takamatsu"]]) {
       const r = routeBetweenCities(a, b, g)!;
       const lines = ["walk", "Shikoku Kisen ferry (Takamatsu)"];
       expect([r.fareJpy, r.fareKind, r.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([680, "exact", a === "naoshima" ? [...lines].reverse() : lines]);
@@ -73,7 +73,7 @@ describe("takamatsu.ts", () => {
   });
 
   it("changes no journey between two other cities", () => {
-    const cities = Object.keys(CITY_HUBS).filter((id) => id !== "takamatsu-city");
+    const cities = Object.keys(CITY_HUBS).filter((id) => id !== "takamatsu");
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
       const now = routeBetweenCities(a, b, g);
@@ -87,7 +87,7 @@ describe("Takamatsu's places", () => {
   const p = (id: string) => allPlaces.find((x) => x.id === id)!;
 
   it("has at least 8, each at a seeded station", () => {
-    const mine = allPlaces.filter((x) => x.city === "takamatsu-city");
+    const mine = allPlaces.filter((x) => x.city === "takamatsu");
     expect(mine.length).toBeGreaterThanOrEqual(8);
     const ids = new Set(stations.map((s) => s.id));
     for (const x of mine) expect(ids.has(x.station!), x.id).toBe(true);
