@@ -18,12 +18,16 @@ export const matsuyama: PlaceSeed[] = [
   // Closed the third Wednesday of December for cleaning (a weekday rule
   // closedYearly can't hold: the tip says so). Keep ¥520 (matsuyamajo.jp/
   // guide/). 10 minutes' walk from the ropeway's top station (its access
-  // page); paths up on foot take 30 to 40 minutes.
+  // page); paths up on foot take 30 to 40 minutes. Wheelchairs can reach
+  // the main enclosure with two or three helpers but cannot enter the keep,
+  // which has steep stairs and no lift (the city's castle FAQ, updated 31
+  // August 2026). The chairlift is closed for works 12 January to 4 March
+  // 2027; the ropeway runs (the city's notice of 2 December 2026).
   draft({ id: "mty-castle", city: c, name: "Matsuyama Castle", nameJa: "松山城", category: "castle", lat: 33.8457, lon: 132.7655,
-    station: "chojagana-ru", walk: 10, tags: ["history"], energy: 0.5, crowd: 0.4, discovery: 0.2, signature: 0.9, physical: 0.5,
+    station: "chojagana-ru", walk: 10, skipIf: ["limited_mobility", "wheelchair", "step_free"], tags: ["history"], energy: 0.5, crowd: 0.4, discovery: 0.2, signature: 0.9, physical: 0.5,
     taste: 60, typical: 90, full: 150, opens: "09:00", closes: "16:30", hoursVary: true,
     crowdNote: "Busiest late morning at weekends; the ropeway queues then too.",
-    tip: "Keep ¥520; the ropeway or the chairlift up ¥270 one way, ¥520 return. One of Japan's original castle keeps, on a hill in the middle of the city, with views to the Inland Sea. From the top station it is a 10-minute walk up to the keep, and steep stairs inside it. Last entry 30 minutes before closing. Closed the third Wednesday of December.",
+    tip: "Keep ¥520; the ropeway up ¥270 one way, ¥520 return (the chairlift beside it stops in rain and sometimes for works). One of Japan's original castle keeps, on a hill in the middle of the city, with views to the Inland Sea. From the top station it is a 10-minute walk up to the keep. The keep has steep stairs and no wheelchair access. Last entry 30 minutes before closing. Closed the third Wednesday of December.",
     cost: 520, closedWeekdays: [], pairs: ["mty-bansuiso"], sources: ["matsuyamajo.jp/guide/", "matsuyamajo.jp/guide/access.html"] }),
 
   // Hours: 9:00 to 18:00 (may change for events). Closed Mondays, open on a
@@ -42,12 +46,13 @@ export const matsuyama: PlaceSeed[] = [
   // 22:30. Upstairs rest rooms cost more and close earlier. The repair
   // work finished on 20 December 2024 (dogo.jp/onsen/honkan). Closed all
   // day for its yearly cleaning on 1 December 2026 (dogo.jp news 4416,
-  // and the city's closure page).
+  // and the city's closure page). Bath rules from dogo.jp/manners: wash
+  // first, no swimwear, no photos in the changing room or bath.
   draft({ id: "mty-dogo-honkan", city: c, name: "Dogo Onsen Honkan", nameJa: "道後温泉本館", category: "onsen", lat: 33.8521, lon: 132.7864,
     station: "dogo-onsen", walk: 5, tags: ["onsen", "history"], energy: 0.2, crowd: 0.6, discovery: 0.1, signature: 0.95, physical: 0.1,
-    taste: 30, typical: 60, full: 90, opens: "06:00", closes: "23:00",
+    taste: 30, typical: 50, full: 60, opens: "06:00", closes: "23:00",
     crowdNote: "Queues in the evening and at weekends; quietest first thing in the morning.",
-    tip: "¥700 for the ground-floor bath; ¥1,300 and up with a rest room upstairs and tea. The old wooden public bathhouse at the heart of Dogo, fully open again since its repairs ended in December 2024. Last entry 30 minutes before closing. Closed one day a year for cleaning, early in December.",
+    tip: "¥700 for the ground-floor bath, which allows an hour inside, changing included; ¥1,300 and up with a rest room upstairs and tea. The old wooden public bathhouse at the heart of Dogo, fully open again since its repairs ended in December 2024. Wash before you get in; no swimsuits, and no photos in the baths or changing rooms. Last entry 30 minutes before closing. Closed one day a year for cleaning, early in December.",
     cost: 700, closedWeekdays: [], closedYearly: ["12-01"], pairs: ["mty-haikara-dori"], sources: ["dogo.jp/onsen/honkan", "dogo.jp/news/4416.html"] }),
 
   // Bath only (ground floor): ¥610, 6:00 to 23:00, last entry 22:30; spring
@@ -57,7 +62,7 @@ export const matsuyama: PlaceSeed[] = [
     station: "dogo-onsen", walk: 5, tags: ["onsen"], energy: 0.2, crowd: 0.4, discovery: 0.3, signature: 0.5, physical: 0.1,
     taste: 30, typical: 60, full: 90, opens: "06:00", closes: "23:00",
     crowdNote: "Calmer than the Honkan.",
-    tip: "¥610 for the ground-floor bath; more with a rest room upstairs. Dogo's newer public bathhouse, a few minutes from the Honkan, with the same spring water, neither heated nor diluted. Last entry 30 minutes before closing. Closed one day a year for cleaning, early in December.",
+    tip: "¥610 for the ground-floor bath; more with a rest room upstairs. Dogo's newer public bathhouse, a few minutes from the Honkan, with the same spring water, neither heated nor diluted. Wash before you get in; no swimsuits, and no photos in the baths or changing rooms. Last entry 30 minutes before closing. Closed one day a year for cleaning, early in December.",
     cost: 610, closedWeekdays: [], closedYearly: ["12-02"], pairs: ["mty-dogo-honkan"], sources: ["dogo.jp/onsen/asuka", "dogo.jp/news/4416.html"] }),
 
   // About 250 m of L-shaped covered arcade from the tram station to the

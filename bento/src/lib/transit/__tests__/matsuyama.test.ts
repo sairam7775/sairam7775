@@ -77,5 +77,10 @@ describe("Matsuyama's places", () => {
     expect([p("mty-dogo-honkan").cost, p("mty-dogo-honkan").closedYearly]).toEqual([700, ["12-01"]]);
     expect([p("mty-asuka-no-yu").cost, p("mty-asuka-no-yu").closedYearly]).toEqual([610, ["12-02"]]);
     expect([p("mty-bansuiso").cost, p("mty-bansuiso").closedWeekdays]).toEqual([400, [1]]);
+    // Wheelchairs can't enter the keep (the city's castle FAQ).
+    expect(p("mty-castle").skipIf).toEqual(["limited_mobility", "wheelchair", "step_free"]);
+    // The ¥700 ticket allows an hour inside, changing included.
+    expect(p("mty-dogo-honkan").full).toBe(60);
+    for (const id of ["mty-dogo-honkan", "mty-asuka-no-yu"]) expect(p(id).tip, id).toMatch(/[Ww]ash before/);
   });
 });
