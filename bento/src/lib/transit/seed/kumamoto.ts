@@ -17,9 +17,10 @@
  *  - Positions: en.wikipedia and ja.wikipedia (the stations and tram stops);
  *    Kumamoto-Ekimae from the map by eye, APPROXIMATE.
  *
- *  Not here: the Mizuho and Tsubame, the Shinkansen beyond Kumamoto, line B,
- *  the JR Hohi Line to Suizenji and Aso, buses (to the airport and to
- *  Honmyoji, whose place has no station). From anywhere but Hakata the fare
+ *  Not here: the Mizuho, the Tsubame north of Kumamoto, line B, the JR Hohi
+ *  Line to Suizenji and Aso, buses (to the airport and to Honmyoji, whose
+ *  place has no station). The Shinkansen on to Kagoshima-Chuo is in
+ *  seed/kagoshima.ts. From anywhere but Hakata and Kagoshima-Chuo the fare
  *  is two tickets, via Hakata (a little high).
  *
  *  Every number here is a SEED VALUE. */
