@@ -14,7 +14,13 @@ last_reviewed: 2026-12-13
 ## Looking at it
 
 - **On GitHub:** open the file. GitHub draws a GeoJSON file as a map you can zoom, over a street map; click a dot or a line for its details.
-- **In Obsidian:** Obsidian doesn't draw maps itself. The community plugin "Leaflet" can show the file in a note. Turn on Settings → Files and links → "Detect all file extensions" so the vault lists it, then put a `leaflet` code block in a note with `geojson: [[network-map.geojson]]`. Not tried from this repo yet.
+- **In Obsidian:** Obsidian doesn't draw maps itself. Install and enable the community plugin "Leaflet", turn on Settings → Files and links → "Detect all file extensions" so the vault lists the file, then add this block to a note (the `id` is required and must be unique; `zoomFeatures` fits the map to the data). The plugin reads the file's colours too. Not tried from this repo yet.
+
+  ```leaflet
+  id: bento-network
+  geojson: [[network-map.geojson]]
+  zoomFeatures: true
+  ```
 - **Anywhere else:** the file is plain GeoJSON, so geojson.io or QGIS open it too.
 
 Colours: the Shinkansen red, other trains dark blue, buses amber, ferries blue, walks grey; stations dark blue, places red.
