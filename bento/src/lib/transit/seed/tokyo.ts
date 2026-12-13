@@ -47,7 +47,7 @@ export const stations: Station[] = [
   { id: "shin-nakano", name: "Shin-nakano", nameJa: "新中野", cityId: "tokyo-city", lat: 35.6975, lon: 139.6691, lines: ["Tokyo Metro Marunouchi Line"] },
   { id: "nakano-sakaue", name: "Nakano-sakaue", nameJa: "中野坂上", cityId: "tokyo-city", lat: 35.6970, lon: 139.6828, lines: ["Toei Oedo Line","Tokyo Metro Marunouchi Line"] },
   { id: "nishi-shinjuku", name: "Nishi-shinjuku", nameJa: "西新宿", cityId: "tokyo-city", lat: 35.6945, lon: 139.6925, lines: ["Tokyo Metro Marunouchi Line"] },
-  { id: "shinjuku", name: "Shinjuku", nameJa: "新宿", cityId: "tokyo-city", lat: 35.6908, lon: 139.7003, lines: ["JR Chuo Line · Rapid","JR Chuo-Sobu Line · Local","JR Saikyo Line","JR Yamanote Line","Keio Line","Odakyu Line","Toei Oedo Line","Toei Shinjuku Line","Tokyo Metro Marunouchi Line"] },
+  { id: "shinjuku", name: "Shinjuku", nameJa: "新宿", cityId: "tokyo-city", lat: 35.6908, lon: 139.7003, lines: ["JR Chuo Line · Rapid","JR Chuo-Sobu Line · Local","JR Saikyo Line","JR Yamanote Line","Keio Line","Odakyu Line","Toei Oedo Line","Toei Shinjuku Line","Tokyo Metro Marunouchi Line","JR Chuo Line · Azusa"] },
   { id: "shinjuku-sanchome", name: "Shinjuku-sanchome", nameJa: "新宿三丁目", cityId: "tokyo-city", lat: 35.6906, lon: 139.7063, lines: ["Toei Shinjuku Line","Tokyo Metro Fukutoshin Line","Tokyo Metro Marunouchi Line"] },
   { id: "shinjuku-gyoemmae", name: "Shinjuku-gyoemmae", nameJa: "新宿御苑前", cityId: "tokyo-city", lat: 35.6886, lon: 139.7108, lines: ["Tokyo Metro Marunouchi Line"] },
   { id: "yotsuya-sanchome", name: "Yotsuya-sanchome", nameJa: "四谷三丁目", cityId: "tokyo-city", lat: 35.6880, lon: 139.7202, lines: ["Tokyo Metro Marunouchi Line"] },
