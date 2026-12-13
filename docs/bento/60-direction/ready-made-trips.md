@@ -149,7 +149,7 @@ These are the workspace standards (`knowledge/AI-DEVELOPMENT.md`). In short:
 | Kyushu | Fukuoka, Dazaifu, Nagasaki, Kumamoto, Beppu and Yufuin, Kagoshima | Started: Fukuoka, Dazaifu, Nagasaki and Kumamoto are drafted, with a three-day Fukuoka trip and a seven-day Kyushu trip; Beppu, Yufuin and Kagoshima drafted too |
 | Hokkaido | Sapporo, Otaru, Hakodate, Furano and Biei, Noboribetsu | Most visitors fly in |
 | Setouchi and Shikoku | Okayama, Kurashiki, Naoshima, Takamatsu, Matsuyama, Onomichi | Ferries matter here. Started: Okayama, Kurashiki, Naoshima, Takamatsu, Matsuyama and Onomichi drafted |
-| Tohoku | Sendai, Matsushima, Hiraizumi, Aomori, Kakunodate | Rail only (the Tohoku Shinkansen), so no flight decision needed. Started: Sendai, Matsushima, Hiraizumi and Aomori drafted; Kakunodate next |
+| Tohoku | Sendai, Matsushima, Hiraizumi, Aomori, Kakunodate | Rail only (the Tohoku Shinkansen), so no flight decision needed. All five drafted: Sendai, Matsushima, Hiraizumi, Aomori and Kakunodate |
 | Okinawa | Naha, the main-island sights, one outer island | No rail beyond the Naha monorail |
 
 - **A design question to settle first:** the transit graph has trains, a ferry and no flights. A trip that includes Hokkaido or Okinawa needs a flight leg between cities. Decide how a flight is stored and shown before starting those two regions. Car travel (common in Hokkaido and Okinawa) is a second question: say plainly where Bento assumes public transport.
@@ -229,3 +229,4 @@ The place counts are estimates from 8 to 12 places per destination. The pace is 
 | 4: Matsushima | Built 14 Dec 2026: the JR Senseki Line from Sendai; 8 drafted places round the bay. Waits for the seeds on live, the owner's check of each place, and promotion | |
 | 4: Hiraizumi | Built 14 Dec 2026: the Yamabiko from Sendai to Ichinoseki and the Tohoku Line on; 8 drafted places. Waits for the seeds on live, the owner's check of each place, and promotion | |
 | 4: Aomori | Built 14 Dec 2026: the Hayabusa to Shin-Aomori from Tokyo and Sendai, the Ou Line into Aomori, the Nebutan bus; 8 drafted places. Waits for the seeds on live, the owner's check of each place, and promotion | |
+| 4: Kakunodate | Built 14 Dec 2026: the Komachi from Tokyo and Sendai; 8 drafted places. Waits for the seeds on live, the owner's check of each place, and promotion | |
