@@ -146,7 +146,7 @@ These are the workspace standards (`knowledge/AI-DEVELOPMENT.md`). In short:
 
 | Region | Destinations | Note |
 |---|---|---|
-| Kyushu | Fukuoka, Dazaifu, Nagasaki, Kumamoto, Beppu and Yufuin, Kagoshima | Started: Fukuoka, Dazaifu, Nagasaki and Kumamoto are drafted, with a three-day Fukuoka trip and a seven-day Kyushu trip; Beppu and Yufuin drafted too; Kagoshima next |
+| Kyushu | Fukuoka, Dazaifu, Nagasaki, Kumamoto, Beppu and Yufuin, Kagoshima | Started: Fukuoka, Dazaifu, Nagasaki and Kumamoto are drafted, with a three-day Fukuoka trip and a seven-day Kyushu trip; Beppu, Yufuin and Kagoshima drafted too; Setouchi next |
 | Hokkaido | Sapporo, Otaru, Hakodate, Furano and Biei, Noboribetsu | Most visitors fly in |
 | Setouchi and Shikoku | Okayama, Kurashiki, Naoshima, Takamatsu, Matsuyama, Onomichi | Ferries matter here |
 | Tohoku | Sendai, Matsushima, Hiraizumi, Aomori, Kakunodate | |
@@ -217,4 +217,5 @@ The place counts are estimates from 8 to 12 places per destination. The pace is 
 | 3: Dazaifu | Built 12 Dec 2026: Nishitetsu's trains from Tenjin, 8 drafted places and a three-day Fukuoka trip with a day in Dazaifu. Seeds on live as drafts; waits for the owner's check of each place, and promotion | #178 |
 | 3: Nagasaki | Built 12 Dec 2026: the Relay Kamome and Kamome from Hakata, the trams and 11 drafted places. No trip of its own: it is on the seven-day Kyushu trip. Seeds on live as drafts; waits for the owner's check of each place, and promotion | #179 |
 | 3: Kumamoto | Built 12 Dec 2026: the Sakura from Hakata, the tram and 9 drafted places, and a seven-day Kyushu trip (Fukuoka with a day in Dazaifu, Nagasaki, Kumamoto). Seeds on live and places checked; waits for promotion | #180 |
-| 3: Beppu and Yufuin | Built 13 Dec 2026: the Sonic and the Yufuin no Mori from Hakata, the bus between the towns and Beppu's buses; 9 drafted places in Beppu and 5 in Yufuin (short of the 8 for planning there). No trip yet. Waits for the seeds on live, the owner's check of each place, and promotion | |
+| 3: Beppu and Yufuin | Built 13 Dec 2026: the Sonic and the Yufuin no Mori from Hakata, the bus between the towns and Beppu's buses; 9 drafted places in Beppu and 5 in Yufuin (short of the 8 for planning there). No trip yet. Seeds on live; waits for the owner's check of each place, and promotion | #181 |
+| 3: Kagoshima | Built 13 Dec 2026: the Sakura from Hakata and Kumamoto, the tram, the Sakurajima ferry and the new JR station at Senganen; 10 drafted places. No trip yet. Waits for the seeds on live, the owner's check of each place, and promotion | |

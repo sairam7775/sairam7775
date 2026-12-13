@@ -138,6 +138,7 @@ describe("luggageNotes", () => {
     const named = new Set([...new Set(edges.map((e) => e.line))].filter((line) => line && notes(direct(line)).live[0].detail.includes("uses the")));
     expect([...named].sort()).toEqual([
       "Kyushu Shinkansen · Sakura",
+      "Kyushu Shinkansen · Sakura or Tsubame",
       "Nishi Kyushu Shinkansen · Kamome",
       "Sanyo Shinkansen · Nozomi",
       "Tokaido Shinkansen · Hikari",

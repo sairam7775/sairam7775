@@ -5,7 +5,8 @@ import * as kumamoto from "../seed/kumamoto";
 import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
 
 const g = buildGraph(stations, edges);
-const before = networks.filter((n) => n.file !== "kumamoto.ts");
+// Kagoshima joins at Kumamoto, so it goes too.
+const before = networks.filter((n) => n.file !== "kumamoto.ts" && n.file !== "kagoshima.ts");
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 
 describe("kumamoto.ts", () => {
@@ -46,7 +47,7 @@ describe("kumamoto.ts", () => {
   });
 
   it("changes no journey between two other cities", () => {
-    const cities = Object.keys(CITY_HUBS).filter((id) => id !== "kumamoto-city");
+    const cities = Object.keys(CITY_HUBS).filter((id) => id !== "kumamoto-city" && id !== "kagoshima-city");
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
       const now = routeBetweenCities(a, b, g);
