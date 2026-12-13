@@ -16,6 +16,7 @@ import { dazaifu } from "./dazaifu";
 import { nagasaki } from "./nagasaki";
 import { kumamoto } from "./kumamoto";
 import { kagoshima } from "./kagoshima";
+import { okayama } from "./okayama";
 import { beppuYufuin } from "./beppu-yufuin";
 import { koyasan } from "./koyasan";
 import { kyoto } from "./kyoto";
@@ -51,6 +52,7 @@ export const placeSeeds: { file: string; places: PlaceSeed[] }[] = [
   { file: "nagasaki.ts", places: nagasaki },
   { file: "kumamoto.ts", places: kumamoto },
   { file: "kagoshima.ts", places: kagoshima },
+  { file: "okayama.ts", places: okayama },
   { file: "beppu-yufuin.ts", places: beppuYufuin },
 ];
 

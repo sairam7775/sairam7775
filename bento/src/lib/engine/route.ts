@@ -116,6 +116,8 @@ export const CITY_HUBS: Record<string, string> = {
   "kumamoto-city": "kumamoto",
   // The JR station; the tram to Tenmonkan starts outside.
   "kagoshima-city": "kagoshima-chuo",
+  // The JR station; the tram to the castle and the garden starts outside.
+  "okayama-city": "okayama",
   // The JR stations; Beppu's hells are a bus ride up to Kannawa.
   beppu: "beppu",
   yufuin: "yufuin",

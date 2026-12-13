@@ -98,6 +98,9 @@ const BANDS: Record<string, [number, number][]> = {
   /** Kagoshima's trams: ¥200 a ride since 1 August 2026 (kotsu-city-
    *  kagoshima.jp, read December 2026). */
   "kagoshima-tram": [[999, 200]],
+  /** Okayama's trams: ¥160 a ride in the central zone since 1 October 2025
+   *  (okayama-kido.co.jp, read December 2026). Every seeded stop is in it. */
+  "okayama-tram": [[999, 160]],
   "shinki-bus": [[999, 280]],
 };
 
