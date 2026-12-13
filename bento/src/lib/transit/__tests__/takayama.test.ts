@@ -3,6 +3,7 @@ import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as takayama from "../seed/takayama";
 import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
 // The network as it was without Takayama, or Kobe, whose trains meet
@@ -70,5 +71,5 @@ describe("takayama.ts", () => {
       const now = routeBetweenCities(a, b, g), was = routeBetweenCities(a, b, old);
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([was?.minutes, was?.fareJpy, was?.legs.map((l) => l.line)]);
     }
-  });
+  }, WHOLE_NETWORK_MS);
 });

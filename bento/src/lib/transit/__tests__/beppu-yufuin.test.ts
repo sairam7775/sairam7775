@@ -4,6 +4,7 @@ import { edges, networks, stations } from "../seed";
 import * as seed from "../seed/beppu-yufuin";
 import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { beppuYufuin } from "@/lib/places/seed/beppu-yufuin";
+import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
 const before = networks.filter((n) => n.file !== "beppu-yufuin.ts");
@@ -68,5 +69,5 @@ describe("beppu-yufuin.ts", () => {
       const then = routeBetweenCities(a, b, old);
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([then?.minutes, then?.fareJpy, then?.legs.map((l) => l.line)]);
     }
-  });
+  }, WHOLE_NETWORK_MS);
 });

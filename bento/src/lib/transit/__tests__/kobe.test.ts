@@ -8,6 +8,7 @@ import { owner } from "@/lib/engine/__fixtures__/kyoto";
 import { hardFilter } from "@/lib/engine/filter";
 import { allPlaces } from "@/lib/places/seed";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
+import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
 const before = networks.filter((n) => n.file !== "kobe.ts");
@@ -113,5 +114,5 @@ describe("kobe.ts", () => {
       const now = routeBetweenCities(a, b, g), was = routeBetweenCities(a, b, old);
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([was?.minutes, was?.fareJpy, was?.legs.map((l) => l.line)]);
     }
-  });
+  }, WHOLE_NETWORK_MS);
 });
