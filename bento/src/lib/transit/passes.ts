@@ -112,7 +112,9 @@ export const RAIL_PASSES: RailPass[] = [
   // the Tokaido Shinkansen. Stations: every JR-West station in the seed, all
   // inside the area (Kyoto, Osaka, Kansai Airport, Nara, Himeji, Okayama,
   // Hiroshima, Miyajima). Okayama is one of the page's four areas, on the
-  // covered Shinkansen. Kibitsu is left out: the page doesn't name the Kibi
+  // covered Shinkansen; Fukuyama is on it too, between Okayama and
+  // Hiroshima. Onomichi is left out: the page doesn't say the local line
+  // past Fukuyama is in the area. Kibitsu is left out: the page doesn't name the Kibi
   // Line and its area map wasn't read, so a ride there is never claimed.
   {
     id: "kansai-hiroshima-5",
@@ -124,7 +126,7 @@ export const RAIL_PASSES: RailPass[] = [
     coverage: {
       operators: ["jr-west"],
       stations: [
-        "bentencho", "himeji", "hiroshima", "horyuji", "inari", "kansai-airport", "kyoto", "miyajima-pier",
+        "bentencho", "fukuyama", "himeji", "hiroshima", "horyuji", "inari", "kansai-airport", "kyoto", "miyajima-pier",
         "miyajimaguchi", "nara", "nijo", "okayama", "osaka", "osakajokoen", "saga-arashiyama", "shin-osaka", "tennoji", "tofukuji",
       ],
       excludeLines: ["Tokaido Shinkansen"],
