@@ -120,6 +120,8 @@ export const CITY_HUBS: Record<string, string> = {
   "okayama-city": "okayama",
   // The JR station; the Bikan quarter is a 15-minute walk.
   kurashiki: "kurashiki",
+  // The ferry port; the town bus to Honmura and the museums starts there.
+  naoshima: "miyanoura",
   // The JR stations; Beppu's hells are a bus ride up to Kannawa.
   beppu: "beppu",
   yufuin: "yufuin",
