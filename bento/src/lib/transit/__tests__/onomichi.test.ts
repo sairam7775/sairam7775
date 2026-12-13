@@ -6,6 +6,9 @@ import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { checkPasses, type DatedRide } from "@/lib/engine/passes";
 import { RAIL_PASSES } from "../passes";
 import { allPlaces } from "@/lib/places/seed";
+import { owner } from "@/lib/engine/__fixtures__/kyoto";
+import { hardFilter } from "@/lib/engine/filter";
+import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
@@ -42,6 +45,8 @@ describe("onomichi.ts", () => {
   it("up the hill: a walk to the ropeway and the ride, ¥500", () => {
     const r = route(g, "onomichi", "senkoji-sancho")!;
     expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line)]).toEqual([500, 18, ["walk", "Senkoji ropeway"]]);
+    const down = route(g, "senkoji-sancho", "onomichi")!;
+    expect([down.fareJpy, down.minutes, down.legs.map((l) => l.line)]).toEqual([500, 18, ["Senkoji ropeway", "walk"]]);
   });
 
   it("the JR Sanyo Line calls at four stations from Fukuyama, Onomichi the fourth", () => {
@@ -89,6 +94,19 @@ describe("Onomichi's places", () => {
   it("keeps the stepped walks and the bike ride from travellers who can't manage steps", () => {
     for (const id of ["onm-literature-path", "onm-cat-alley", "onm-shimanami-cycling"]) {
       expect(p(id).skipIf, id).toEqual(["limited_mobility", "wheelchair", "step_free"]);
+    }
+  });
+
+  it("the filter rejects each stepped place for each mobility need, and lets an unrestricted traveller through", () => {
+    // A Wednesday in May, when all of them are open; verified, so the draft status can't hide the check.
+    const ctx = { date: "2027-05-12", weekday: 3, bookedPlaceIds: new Set<string>(), usedPlaceIds: new Set<string>() };
+    const anyone = { ...owner, excludes: [], mobility: [] };
+    for (const id of ["onm-literature-path", "onm-cat-alley", "onm-shimanami-cycling"]) {
+      const place = seedToPlaceInput(p(id), { tier: "outline", status: "verified" });
+      expect(hardFilter(place, anyone, ctx), id).toBeNull();
+      for (const need of ["limited_mobility", "wheelchair", "step_free"]) {
+        expect(hardFilter(place, { ...anyone, mobility: [need] }, ctx), `${id}, ${need}`).toMatchObject({ term: "not_suitable" });
+      }
     }
   });
 });
