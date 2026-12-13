@@ -28,7 +28,7 @@ export const okayama: PlaceSeed[] = [
     station: "shiroshita", walk: 10, tags: ["history"], energy: 0.4, crowd: 0.4, discovery: 0.1, signature: 0.7, physical: 0.4,
     taste: 20, typical: 45, full: 75, opens: "09:00", closes: "17:30", closedYearly: ["12-29..12-31"],
     crowdNote: "Busier at weekends.",
-    tip: "¥500, or ¥800 with Korakuen. The black keep that gave the castle its nickname, Crow Castle, rebuilt in concrete in 1966, with a museum of the castle and its lords inside and a view over the garden. Last entry 30 minutes before closing. A lift goes up to the fourth floor; the fifth and sixth are by stairs only.",
+    tip: "¥500, or ¥800 with Korakuen. The black keep that gave the castle its nickname, Crow Castle, rebuilt in concrete in 1966, with a museum of the castle and its lords inside and a view over the garden. Last entry 30 minutes before closing. The approach to the keep is by stairs; inside, a lift goes up to the fourth floor, and the fifth and sixth are by stairs only.",
     cost: 500, closedWeekdays: [], pairs: ["oky-korakuen", "oky-hayashibara"], sources: ["okayama-castle.jp", "okayama-castle.jp/faq/", "japan-guide.com/e/e5702.html"] }),
 
   // Hours: 10:00 to 17:00, last entry 16:30. Closed Mondays (the next day
@@ -61,8 +61,8 @@ export const okayama: PlaceSeed[] = [
     station: "shiroshita", walk: 10, tags: ["history"], energy: 0.2, crowd: 0.1, discovery: 0.5, signature: 0.2, physical: 0.1,
     taste: 15, typical: 40, full: 60, opens: "09:30", closes: "17:00", hoursVary: true, closedYearly: ["12-28..12-31"],
     crowdNote: "Quiet.",
-    tip: "About ¥260. The history of the old province of Kibi and the Okayama domain, opposite Korakuen's main gate. Closed Mondays, or the next day when Monday is a public holiday, and between exhibitions.",
-    cost: 260, closedWeekdays: [1], pairs: ["oky-korakuen"], sources: ["pref.okayama.lg.jp/site/kenhaku", "japan-guide.com/e/e5704.html"] }),
+    tip: "About ¥260. The history of the old province of Kibi and the Okayama domain, opposite Korakuen's main gate. Closed Mondays, or the next weekday that isn't a holiday when Monday is one, and between exhibitions.",
+    cost: 260, closedWeekdays: [1], pairs: ["oky-korakuen"], sources: ["pref.okayama.lg.jp/site/kenhaku", "pref.okayama.jp/site/kenhaku/628012.html", "japan-guide.com/e/e5704.html"] }),
 
   // Walk ESTIMATED from the map.
   draft({ id: "oky-okayama-shrine", city: c, name: "Okayama Shrine", nameJa: "岡山神社", category: "shrine", lat: 34.6677, lon: 133.9314,
