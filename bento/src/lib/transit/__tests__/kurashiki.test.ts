@@ -55,7 +55,10 @@ describe("Kurashiki's places", () => {
     expect(p("krs-ohara").closedYearly ?? []).toEqual([]);
     expect([p("krs-ohashi").cost, p("krs-ohashi").closedYearly]).toEqual([550, ["12-28..01-03"]]);
     expect(p("krs-ohashi").tip).toMatch(/Fridays from December to February/);
-    expect([p("krs-boat").cost, p("krs-boat").opens]).toEqual([1000, "09:30"]);
+    // Fridays closed for the planner too, not only in the tip.
+    expect(p("krs-ohashi").closedWeekdays).toEqual([5]);
+    // The shortest season's last departure, and the New Year break.
+    expect([p("krs-boat").cost, p("krs-boat").opens, p("krs-boat").closes, p("krs-boat").closedYearly]).toEqual([1000, "09:30", "15:00", ["12-29..01-03"]]);
     expect(p("krs-boat").tip).toMatch(/January and February/);
     expect(p("krs-monogatari").closedYearly).toEqual(["12-29..01-03"]);
   });
