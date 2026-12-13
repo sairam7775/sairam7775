@@ -107,6 +107,9 @@ const BANDS: Record<string, [number, number][]> = {
   /** Matsuyama's trams (Iyotetsu): a flat ¥230 by IC card or app, ¥250 in
    *  cash (iyotetsu.co.jp, read December 2026). */
   "iyotetsu-tram": [[999, 230]],
+  /** Sendai's Loople sightseeing bus: ¥300 a ride (loople-sendai.jp/about/,
+   *  read December 2026). */
+  "loople-sendai": [[999, 300]],
   "shinki-bus": [[999, 280]],
 };
 
