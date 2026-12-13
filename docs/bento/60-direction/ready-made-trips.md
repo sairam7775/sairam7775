@@ -148,7 +148,7 @@ These are the workspace standards (`knowledge/AI-DEVELOPMENT.md`). In short:
 |---|---|---|
 | Kyushu | Fukuoka, Dazaifu, Nagasaki, Kumamoto, Beppu and Yufuin, Kagoshima | Started: Fukuoka, Dazaifu, Nagasaki and Kumamoto are drafted, with a three-day Fukuoka trip and a seven-day Kyushu trip; Beppu, Yufuin and Kagoshima drafted too |
 | Hokkaido | Sapporo, Otaru, Hakodate, Furano and Biei, Noboribetsu | Most visitors fly in |
-| Setouchi and Shikoku | Okayama, Kurashiki, Naoshima, Takamatsu, Matsuyama, Onomichi | Ferries matter here. Started: Okayama, Kurashiki and Naoshima drafted; Takamatsu next |
+| Setouchi and Shikoku | Okayama, Kurashiki, Naoshima, Takamatsu, Matsuyama, Onomichi | Ferries matter here. Started: Okayama, Kurashiki, Naoshima and Takamatsu drafted; Matsuyama next |
 | Tohoku | Sendai, Matsushima, Hiraizumi, Aomori, Kakunodate | |
 | Okinawa | Naha, the main-island sights, one outer island | No rail beyond the Naha monorail |
 
@@ -221,4 +221,5 @@ The place counts are estimates from 8 to 12 places per destination. The pace is 
 | 3: Kagoshima | Built 13 Dec 2026: the Sakura from Hakata and Kumamoto, the tram, the Sakurajima ferry and the new JR station at Senganen; 10 drafted places. No trip yet. Seeds on live; waits for the owner's check of each place, and promotion | #182 |
 | 3: Okayama | Built 13 Dec 2026: the Shinkansen from Shin-Osaka, Kyoto, Tokyo and Himeji and on to Hiroshima and Hakata, the tram to the castle and Korakuen, and the Kibi Line to Kibitsu; 8 drafted places. The first of Setouchi. Seeds on live; waits for the owner's check of each place, and promotion | #183 |
 | 3: Kurashiki | Built 13 Dec 2026: the JR Sanyo Line from Okayama and 8 drafted places in and by the Bikan quarter. Seeds on live; waits for the owner's check of each place, and promotion | #184 |
-| 3: Naoshima | Built 13 Dec 2026: the JR Uno Line, the ferry from Uno, the island bus and Benesse's shuttle; 8 drafted places, Chichu booked by time. Waits for the seeds on live, the owner's check of each place, and promotion | |
+| 3: Naoshima | Built 13 Dec 2026: the JR Uno Line, the ferry from Uno, the island bus and Benesse's shuttle; 8 drafted places, Chichu booked by time. Seeds on live; waits for the owner's check of each place, and promotion | #185 |
+| 3: Takamatsu | Built 13 Dec 2026: the Marine Liner from Okayama, the Kotoku Line, the Yashima shuttle and the ferry to Naoshima; 8 drafted places. Waits for the seeds on live, the owner's check of each place, and promotion | |
