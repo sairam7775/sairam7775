@@ -118,6 +118,8 @@ export const CITY_HUBS: Record<string, string> = {
   "kagoshima-city": "kagoshima-chuo",
   // The JR station; the tram to the castle and the garden starts outside.
   "okayama-city": "okayama",
+  // The JR station; the Bikan quarter is a 15-minute walk.
+  kurashiki: "kurashiki",
   // The JR stations; Beppu's hells are a bus ride up to Kannawa.
   beppu: "beppu",
   yufuin: "yufuin",
