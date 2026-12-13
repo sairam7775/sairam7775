@@ -5,8 +5,8 @@ import * as fukuoka from "../seed/fukuoka";
 import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
 
 const g = buildGraph(stations, edges);
-// Dazaifu (at Tenjin), Nagasaki, Kumamoto, Kagoshima, Beppu and Yufuin (at Hakata) join Fukuoka, so they go too.
-const JOINED = ["fukuoka.ts", "dazaifu.ts", "nagasaki.ts", "kumamoto.ts", "kagoshima.ts", "beppu-yufuin.ts"];
+// Dazaifu (at Tenjin), Nagasaki, Kumamoto, Kagoshima, Beppu and Yufuin, and Okayama (at Hakata) join Fukuoka, so they go too.
+const JOINED = ["fukuoka.ts", "dazaifu.ts", "nagasaki.ts", "kumamoto.ts", "kagoshima.ts", "beppu-yufuin.ts", "okayama.ts"];
 const before = networks.filter((n) => !JOINED.includes(n.file));
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 
@@ -51,7 +51,7 @@ describe("fukuoka.ts", () => {
   });
 
   it("changes no journey between two other cities", () => {
-    const cities = Object.keys(CITY_HUBS).filter((id) => !["fukuoka-city", "dazaifu", "nagasaki-city", "kumamoto-city", "kagoshima-city", "beppu", "yufuin"].includes(id));
+    const cities = Object.keys(CITY_HUBS).filter((id) => !["fukuoka-city", "dazaifu", "nagasaki-city", "kumamoto-city", "kagoshima-city", "beppu", "yufuin", "okayama-city"].includes(id));
     expect(cities.length).toBeGreaterThanOrEqual(17);
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
