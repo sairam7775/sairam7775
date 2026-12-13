@@ -9,7 +9,8 @@ import { allPlaces } from "@/lib/places/seed";
 import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
-const before = networks.filter((n) => n.file !== "takamatsu.ts");
+// Matsuyama joins at Takamatsu, so it goes too.
+const before = networks.filter((n) => !["takamatsu.ts", "matsuyama.ts"].includes(n.file));
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 
 describe("takamatsu.ts", () => {
@@ -73,7 +74,7 @@ describe("takamatsu.ts", () => {
   });
 
   it("changes no journey between two other cities", () => {
-    const cities = Object.keys(CITY_HUBS).filter((id) => id !== "takamatsu");
+    const cities = Object.keys(CITY_HUBS).filter((id) => !["takamatsu", "matsuyama"].includes(id));
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
       const now = routeBetweenCities(a, b, g);

@@ -124,6 +124,8 @@ export const CITY_HUBS: Record<string, string> = {
   naoshima: "miyanoura",
   // The JR station; the ferry port is a 5-minute walk.
   takamatsu: "takamatsu",
+  // The JR station; the tram to Okaido and Dogo starts outside.
+  matsuyama: "matsuyama",
   // The JR stations; Beppu's hells are a bus ride up to Kannawa.
   beppu: "beppu",
   yufuin: "yufuin",
