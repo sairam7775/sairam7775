@@ -12,8 +12,8 @@ import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
-// Matsushima, Hiraizumi and Aomori join at Sendai, so they go too.
-const before = networks.filter((n) => !["sendai.ts", "matsushima.ts", "hiraizumi.ts", "aomori.ts"].includes(n.file));
+// Matsushima, Hiraizumi, Aomori and Kakunodate join at Sendai, so they go too.
+const before = networks.filter((n) => !["sendai.ts", "matsushima.ts", "hiraizumi.ts", "aomori.ts", "kakunodate.ts"].includes(n.file));
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 
 describe("sendai.ts", () => {
@@ -51,7 +51,7 @@ describe("sendai.ts", () => {
   });
 
   it("changes no journey between two other cities", () => {
-    const cities = Object.keys(CITY_HUBS).filter((id) => !["sendai", "matsushima", "hiraizumi", "aomori-city"].includes(id));
+    const cities = Object.keys(CITY_HUBS).filter((id) => !["sendai", "matsushima", "hiraizumi", "aomori-city", "kakunodate"].includes(id));
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
       const now = routeBetweenCities(a, b, g);

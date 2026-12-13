@@ -31,7 +31,7 @@ const LOOPLE = "Loople Sendai";
 const c = "sendai";
 
 export const stations: Station[] = [
-  { id: "sendai", name: "Sendai", nameJa: "仙台", cityId: c, lat: 38.2598, lon: 140.8800, lines: [HAYABUSA, "JR Senseki Line", "Tohoku Shinkansen · Yamabiko (Sendai–Ichinoseki)", "Tohoku Shinkansen · Hayabusa (Sendai–Shin-Aomori)"] },
+  { id: "sendai", name: "Sendai", nameJa: "仙台", cityId: c, lat: 38.2598, lon: 140.8800, lines: [HAYABUSA, "JR Senseki Line", "Tohoku Shinkansen · Yamabiko (Sendai–Ichinoseki)", "Tohoku Shinkansen · Hayabusa (Sendai–Shin-Aomori)", "Akita Shinkansen · Komachi (Sendai–Kakunodate)"] },
   { id: "loople-sendai-ekimae", name: "Sendai Station West Exit (Loople)", nameJa: "仙台駅前（るーぷる仙台）", cityId: c, lat: 38.2605, lon: 140.8790, lines: [LOOPLE] },
   { id: "zuihoden-mae", name: "Zuihoden-mae", nameJa: "瑞鳳殿前", cityId: c, lat: 38.2512, lon: 140.8680, lines: [LOOPLE] },
   { id: "hakubutsukan-mae", name: "Museum / Kokusai Center (bus)", nameJa: "博物館・国際センター・緑彩館前", cityId: c, lat: 38.2565, lon: 140.8578, lines: [LOOPLE] },
