@@ -23,8 +23,9 @@
  *  - Nebutan shuttle bus: ¥300 a ride, ¥800 a day; one way round from
  *    Shin-Aomori east exit stand 3: the art museum 11 minutes, Sannai-
  *    Maruyama 13, the art museum again 15, Shin-Aomori 30; eight a day from
- *    Shin-Aomori, 10:00 to 17:00, more on set days (Aomori city's
- *    timetable from 1 April 2026, city.aomori.aomori.jp .../2026_jp.pdf).
+ *    Shin-Aomori, hourly from 10:00 to 17:00, with seven more on set days
+ *    (Aomori city's timetable from 1 April 2026, city.aomori.aomori.jp
+ *    .../2026_jp.pdf).
  *    The four a day from Aomori station's west exit aren't modelled.
  *    km ESTIMATED from the map.
  *  - Positions: OpenStreetMap (Nominatim); bus stops APPROXIMATE, by the
@@ -55,7 +56,7 @@ const e = (partial: Omit<Edge, "mode"> & { mode?: Edge["mode"] }): Edge => ({ mo
 /** One way only: the bus goes round its loop the one way. */
 const loop = (from: string, to: string, km: number, minutes: number): Edge =>
   e({ from, to, line: NEBUTAN, mode: "bus", operator: "nebutan", km, minutes, stops: 1,
-    note: "One way round the loop; ¥300 a ride, ¥800 for a day. Every 30 minutes or so from Shin-Aomori, 10:00 to 17:00." });
+    note: "One way round the loop; ¥300 a ride, ¥800 for a day. Hourly from Shin-Aomori, 10:00 to 17:00, with extra runs on set days." });
 
 export const edges: Edge[] = [
   ...bothWays(e({ from: "tokyo", to: "shin-aomori", line: HAYABUSA, operator: "jr-east", km: 713.7, minutes: 178, stops: 4, fareJpy: 17910,

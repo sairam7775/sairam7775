@@ -99,10 +99,24 @@ describe("Aomori's places", () => {
   it("keeps the facts read from the places' own pages", () => {
     expect([p("aom-sannai-maruyama").cost, p("aom-sannai-maruyama").closes, p("aom-sannai-maruyama").closedYearly]).toEqual([500, "17:00", ["12-30..01-01"]]);
     expect([p("aom-warasse").cost, p("aom-warasse").closes, p("aom-warasse").closedYearly]).toEqual([620, "18:00", ["12-31..01-01", "08-09..08-10"]]);
-    expect([p("aom-hakkoda-maru").closes, p("aom-hakkoda-maru").closedWeekdays, p("aom-hakkoda-maru").closedYearly]).toEqual(["17:00", [1], ["12-31..01-01"]]);
+    expect([p("aom-hakkoda-maru").closes, p("aom-hakkoda-maru").closedWeekdays, p("aom-hakkoda-maru").closedYearly]).toEqual(["16:30", [1], ["12-31..01-01"]]);
     expect([p("aom-nokkedon").opens, p("aom-nokkedon").closes, p("aom-nokkedon").closedWeekdays]).toEqual(["07:00", "16:00", [2]]);
     expect([p("aom-museum-of-art").cost, p("aom-museum-of-art").closes]).toEqual([700, "17:00"]);
     expect(closedYearlyOn(p("aom-warasse"), "2027-08-09")).not.toBeNull();
+    expect([p("aom-aspam").cost, p("aom-aspam").opens, p("aom-aspam").closes]).toEqual([500, "09:00", "18:00"]);
+    expect(p("aom-aspam").tip).toContain("14 and 15 January 2027");
+    expect(p("aom-a-factory").hoursVary).toBe(true);
+    expect(p("aom-hakkoda-maru").tip).toContain("fourth and first decks");
+  });
+
+  it("the Hakkoda-maru's shortest visit fits 7 August, when last entry is 16:00", () => {
+    const h = p("aom-hakkoda-maru");
+    expect(minutes(h.closes!) - h.taste).toBeLessThanOrEqual(16 * 60);
+  });
+
+  it("tells travellers the Nebutan runs hourly, with extra runs only on set days", () => {
+    const notes = new Set(edges.filter((x) => x.line === NEBUTAN).map((x) => x.note));
+    expect([...notes]).toEqual([expect.stringContaining("Hourly from Shin-Aomori, 10:00 to 17:00, with extra runs on set days")]);
   });
 
   it("no place's shortest visit can start after its last entry", () => {

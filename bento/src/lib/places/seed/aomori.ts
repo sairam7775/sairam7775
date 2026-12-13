@@ -50,15 +50,17 @@ export const aomori: PlaceSeed[] = [
   // Winter (November to March) 9:00 to 17:00, last entry 16:30, closed on
   // Mondays; summer 9:00 to 19:00, open daily. Also closed 31 December,
   // 1 January, and Monday to Friday of March's second week for the ship's
-  // inspection. Wheelchair visitors call ahead or ring at the ship; the
-  // route is the fourth and first decks (aomori-hakkoudamaru.com,
-  // opentime.html). ¥510 (gltjp.com and rurubu.jp; not on the ship's own
+  // inspection. On 7 August (the fireworks) last entry is 16:00, so the
+  // stored closing is 16:30, keeping the shortest visit inside it every day.
+  // Wheelchair visitors call ahead or ring at the ship; the route is the
+  // fourth and first decks, and the toilets have a step
+  // (aomori-hakkoudamaru.com, opentime.html). ¥510 (gltjp.com and rurubu.jp; not on the ship's own
   // pages). 5 minutes from Aomori station (access.html).
   draft({ id: "aom-hakkoda-maru", city: c, name: "Hakkoda-maru memorial ship", nameJa: "青函連絡船メモリアルシップ八甲田丸", category: "museum", lat: 40.8316, lon: 140.7364,
     station: "aomori", walk: 5, tags: ["history"], energy: 0.3, crowd: 0.2, discovery: 0.5, signature: 0.45, physical: 0.3,
-    taste: 30, typical: 45, full: 70, opens: "09:00", closes: "17:00", hoursVary: true,
+    taste: 30, typical: 45, full: 70, opens: "09:00", closes: "16:30", hoursVary: true,
     crowdNote: "Quiet.",
-    tip: "¥510. The last ferry of the Aomori–Hakodate line, moored where it docked until the Seikan Tunnel opened in 1988, with its bridge, engine room and a deck of railway carriages it carried. From November to March: closed on Mondays, last entry 30 minutes before closing, which is 17:00 then and later in summer. Also closed 31 December, 1 January and a week in mid-March for the ship's inspection. Wheelchair users should call ahead or ring at the ship.",
+    tip: "¥510. The last ferry of the Aomori–Hakodate line, moored where it docked until the Seikan Tunnel opened in 1988, with its bridge, engine room and a deck of railway carriages it carried. From November to March it closes on Mondays and takes its last visitors at 16:30 (16:00 on 7 August, the fireworks day); summer hours are longer. Also closed 31 December, 1 January and a week in mid-March for the ship's inspection. Wheelchair users can see the fourth and first decks: call ahead or ring at the ship; the toilets have a step.",
     cost: 510, closedWeekdays: [1], closedYearly: ["12-31..01-01"], pairs: ["aom-warasse"], sources: ["aomori-hakkoudamaru.com/opentime.html", "aomori-hakkoudamaru.com/access.html", "gltjp.com/ja/directory/item/12558/"] }),
 
   // Aomori Gyosai Center (Furukawa market): build a rice bowl from the
@@ -73,27 +75,28 @@ export const aomori: PlaceSeed[] = [
     cost: 2200, closedWeekdays: [2], pairs: ["aom-warasse"], sources: ["nokkedon.jp/nokkedon/", "nokkedon.jp/about/"] }),
 
   // Free to enter. Shops 10:00 to 19:00, restaurants 11:00 to 18:00;
-  // shorter over the New Year (afactory-abc.com). Apple cider made on
+  // shorter over the New Year, in a notice given only as a picture
+  // (afactory-abc.com, news/2026-2027_business_hours_change). Apple cider made on
   // site. By Aomori station; walk ESTIMATED.
   draft({ id: "aom-a-factory", city: c, name: "A-Factory", nameJa: "A-FACTORY", category: "shopping", lat: 40.8302, lon: 140.7352,
     station: "aomori", walk: 3, tags: ["food", "shopping"], energy: 0.1, crowd: 0.4, discovery: 0.2, signature: 0.35, physical: 0.1,
-    taste: 15, typical: 30, full: 60, opens: "10:00", closes: "19:00",
+    taste: 15, typical: 30, full: 60, opens: "10:00", closes: "19:00", hoursVary: true,
     crowdNote: "Busy before trains leave.",
     tip: "Free. A food hall in a harbourside shed by the station, with cider made from Aomori apples brewed on site, local food and souvenirs. Restaurants close at 18:00; hours are shorter over the New Year.",
     cost: 0, closedWeekdays: [], pairs: ["aom-warasse"], sources: ["afactory-abc.com"] }),
 
   // The prefecture's triangle-shaped tourist centre, with local produce
-  // and a 13th-floor viewing deck. Closed 31 December 2026, and 14 to 15
-  // January 2027 for maintenance (aomori-kanko.or.jp/aspam, notices).
-  // Hours 9:00 to 18:00 in winter, 19:00 April to October, and the deck's
-  // fee (¥400 or ¥500) from listing sites (walkerplus.com, rurubu.jp),
-  // which disagree. Walk ESTIMATED.
+  // and a 13th-floor viewing deck, ¥500 (aspam/price.html). The deck and
+  // shops 9:00 (shops 9:30) to 18:00 from 1 November to 31 March; closed
+  // 31 December 2026 and 14 to 15 January 2027 for maintenance
+  // (aomori-kanko.or.jp/aspam, winter-hours sheet img/hours/20261101.pdf).
+  // Longer hours the rest of the year. Walk ESTIMATED.
   draft({ id: "aom-aspam", city: c, name: "ASPAM tourist centre", nameJa: "青森県観光物産館アスパム", category: "viewpoint", lat: 40.8297, lon: 140.7410,
     station: "aomori", walk: 9, tags: ["shopping"], energy: 0.1, crowd: 0.2, discovery: 0.4, signature: 0.25, physical: 0.1,
     taste: 15, typical: 30, full: 45, opens: "09:00", closes: "18:00", hoursVary: true,
     crowdNote: "Quiet.",
-    tip: "Free to enter. The triangular tower on the harbour, with the prefecture's crafts and produce on the lower floors and a 13th-floor viewing deck over the bay (a few hundred yen; check the price there). Closed 31 December.",
-    cost: 0, closedWeekdays: [], closedYearly: ["12-31"], pairs: ["aom-warasse"], sources: ["aomori-kanko.or.jp/aspam/", "walkerplus.com/spot/ar0202s76213/"] }),
+    tip: "¥500 for the 13th-floor viewing deck over the bay; the rest of the triangular tower is free, with the prefecture's crafts and produce on the lower floors. Open to 18:00 from November to March, later the rest of the year. Closed 31 December, and on 14 and 15 January 2027 for maintenance.",
+    cost: 500, closedWeekdays: [], closedYearly: ["12-31"], pairs: ["aom-warasse"], sources: ["aomori-kanko.or.jp/aspam/price.html", "aomori-kanko.or.jp/aspam/img/hours/20261101.pdf"] }),
 
   // Free. The white A-shaped bridge over the harbour by the station, with a
   // footway. The footway is shut for the winter against falling ice, from
