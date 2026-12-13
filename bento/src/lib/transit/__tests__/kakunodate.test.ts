@@ -76,19 +76,27 @@ describe("Kakunodate's places", () => {
     for (const x of mine) expect(ids.has(x.station!), x.id).toBe(true);
   });
 
-  it("keeps the facts read from the city's page and the places' listings", () => {
-    expect([p("kak-ishiguro").cost, p("kak-aoyagi").cost, p("kak-kabazaiku").cost]).toEqual([500, 500, 500]);
-    expect([p("kak-ishiguro").closes, p("kak-aoyagi").closes, p("kak-kabazaiku").closes]).toEqual(["16:00", "16:30", "16:30"]);
-    expect(p("kak-kabazaiku").closedYearly).toEqual(["12-28..01-04"]);
+  it("keeps the facts read from the city's and the tourism association's pages", () => {
+    expect([p("kak-kawarada").cost, p("kak-aoyagi").cost, p("kak-kabazaiku").cost]).toEqual([500, 500, 500]);
+    expect([p("kak-kawarada").closes, p("kak-aoyagi").closes, p("kak-kabazaiku").closes]).toEqual(["16:30", "16:30", "16:30"]);
+    expect([p("kak-kawarada").closedYearly, p("kak-kabazaiku").closedYearly]).toEqual([["12-28..01-04"], ["12-28..01-04"]]);
     for (const id of ["kak-iwahashi", "kak-odano"]) {
-      expect([p(id).cost, p(id).closedYearly], id).toEqual([0, ["12-01..04-09"]]);
+      expect([p(id).cost, p(id).opens, p(id).closes, p(id).closedYearly], id).toEqual([0, "09:00", "16:30", ["12-01..04-02"]]);
       expect(closedYearlyOn(p(id), "2027-01-15"), id).not.toBeNull();
-      expect(closedYearlyOn(p(id), "2027-04-10"), id).toBeNull();
+      expect(closedYearlyOn(p(id), "2027-04-03"), id).toBeNull();
     }
+    expect([p("kak-ando-jozo").opens, p("kak-ando-jozo").closes, p("kak-ando-jozo").hoursVary]).toEqual(["10:00", "15:00", true]);
   });
 
-  it("the Kabazaiku museum's shortest visit can't start after its last entry, 30 minutes before closing", () => {
-    const k = p("kak-kabazaiku");
-    expect(minutes(k.closes!) - k.taste).toBeLessThanOrEqual(minutes(k.closes!) - 30);
+  it("leaves out the Ishiguro house, closed to visitors since 30 November 2026", () => {
+    expect(allPlaces.some((x) => x.id === "kak-ishiguro")).toBe(false);
+    expect(allPlaces.filter((x) => x.city === "kakunodate").flatMap((x) => x.pairs ?? [])).not.toContain("kak-ishiguro");
+  });
+
+  it("no shortest visit can start after the last entry, 30 minutes before closing", () => {
+    for (const id of ["kak-kabazaiku", "kak-kawarada"]) {
+      const k = p(id);
+      expect(minutes(k.closes!) - k.taste, id).toBeLessThanOrEqual(minutes(k.closes!) - 30);
+    }
   });
 });
