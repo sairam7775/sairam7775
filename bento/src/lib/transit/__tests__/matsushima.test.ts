@@ -81,6 +81,13 @@ describe("Matsushima's places", () => {
     expect(p("mts-godaido").tip).toContain("next in 2039");
   });
 
+  it("never lets even the shortest Zuiganji visit start after its last entry, 30 minutes before closing", () => {
+    const z = p("mts-zuiganji");
+    const [h, m] = z.closes!.split(":").map(Number);
+    const latestStart = h * 60 + m - z.taste;
+    expect(latestStart).toBeLessThanOrEqual(15 * 60);
+  });
+
   it("keeps Zuiganji's main hall and Godaido's open-slatted bridges from wheelchair users", () => {
     expect(p("mts-zuiganji").skipIf).toEqual(["wheelchair", "step_free"]);
     expect(p("mts-godaido").skipIf).toEqual(["wheelchair"]);

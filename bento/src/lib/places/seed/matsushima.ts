@@ -17,7 +17,7 @@ export const matsushima: PlaceSeed[] = [
   // (zuiganji.or.jp/guide/).
   draft({ id: "mts-zuiganji", city: c, name: "Zuiganji", nameJa: "瑞巌寺", category: "temple", lat: 38.3722, lon: 141.0596,
     station: "matsushima-kaigan", walk: 10, skipIf: ["wheelchair", "step_free"], tags: ["history"], energy: 0.3, crowd: 0.7, discovery: 0.2, signature: 0.85, physical: 0.3,
-    taste: 25, typical: 40, full: 75, opens: "08:30", closes: "15:30", hoursVary: true,
+    taste: 30, typical: 40, full: 75, opens: "08:30", closes: "15:30", hoursVary: true,
     crowdNote: "Packed at New Year and in Golden Week; tour groups late morning; quieter at opening.",
     tip: "¥1,000. The Zen temple Date Masamune rebuilt as his family temple, finished in 1609; the main hall and kitchen building (kuri) are National Treasures, with painted sliding doors restored to their first colours. Caves along the approach are carved with memorial stones. Wheelchairs can go only into the treasure hall, not the main hall. Last entry 30 minutes before closing, which is 15:30 in December and January and later the rest of the year.",
     cost: 1000, closedWeekdays: [], pairs: ["mts-entsuin", "mts-godaido"], sources: ["zuiganji.or.jp/guide/", "matsushima-kanko.com/miru/detail.php?id=140"] }),
