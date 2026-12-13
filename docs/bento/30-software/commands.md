@@ -33,7 +33,7 @@ Run in `bento/`.
 | `npx tsx scripts/plan-day.ts [date] [--pin id@HH:MM]` | Plans a day for the owner profile ([engine](engine.md)) |
 | `npx tsx scripts/route.ts <from> <to>` | A route over the transit seed, without a database ([transit](transit.md)) |
 | `npx tsx scripts/export-places-seed.ts` | Drafted places → `supabase/seed_places_draft.sql` ([curation](../50-operations/curation.md)) |
-| `npx tsx scripts/export-transit-seed.ts` | Transit seeds → `supabase/seed_transit.sql` |
+| `npx tsx scripts/export-transit-seed.ts` | Transit seeds → `supabase/seed_transit.sql` (a test fails if either seed SQL file is out of date) |
 | `npx tsx scripts/eval-bento-man.ts [--only id]` | The Bento Man evaluation against a real model (costs quota; ask first) |
 | `npx tsx scripts/grant-admin.ts <email>` | Grants curation access (needs the service-role key; ask the owner before using it on the live project) |
 | `npx tsx scripts/import-geography.ts [--apply]` | Wikidata enrichment for seeded cities (dry run by default) |

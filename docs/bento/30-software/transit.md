@@ -5,8 +5,9 @@ code:
   - bento/src/lib/transit/
   - bento/scripts/route.ts
   - bento/scripts/export-transit-seed.ts
+  - bento/src/lib/seed-files.test.ts
   - bento/src/lib/supabase/select-all.ts
-last_reviewed: 2026-12-13
+last_reviewed: 2026-12-14
 ---
 
 # Transit: train legs a first-timer can follow
@@ -87,7 +88,7 @@ That last clause is the difference between a plan and a guide. **Today** a leg s
 - **Every network is registered in the seed index**, `bento/src/lib/transit/seed/index.ts`. The exporter, the CLI and the seed tests read that list, and a test fails if a file in the folder is missing from it. (The place seeds have the same index, `bento/src/lib/places/seed/index.ts`.)
 - **A new network is a new file**, registered in the index, with its city's hub added to `CITY_HUBS` in the same change. Edit seed files directly; don't regenerate `tokyo.ts` from the tools that first built it.
 - A test checks every seed together: each station id is used once, no edge appears twice for the same stations and line, every edge ends at a known station, and each place id is used once (`bento/src/lib/transit/__tests__/all-seeds.test.ts`). This matters because `buildGraph` keeps the last station with a given id, without a warning.
-- The tests, the CLI and `supabase/seed_transit.sql` all come from these seeds; the SQL is generated, never edited by hand.
+- The tests, the CLI and `supabase/seed_transit.sql` all come from these seeds; the SQL is generated (`bento/src/lib/transit/export-sql.ts`), never edited by hand. A test fails if the committed SQL, for transit or for places, no longer matches the seeds (`bento/src/lib/seed-files.test.ts`), so re-export in the same change.
 - Tokyo's Shinkansen edges end at Kansai stations, so the graph is built from every seed.
 - Walks carry 3 minutes of waiting, because walks never pay the transfer penalty.
 - **No ODPT data.** The repo is public, and ODPT's licence forbids redistributing its data. That differs from the original spec, which planned GTFS-JP and ODPT feeds ([open questions](../00-start/open-questions.md)).
