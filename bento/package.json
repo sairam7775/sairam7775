@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "mascot": "tsx scripts/build-mascot.ts",
-    "fonts": "tsx scripts/build-fonts.ts"
+    "fonts": "tsx scripts/build-fonts.ts",
+    "map": "tsx scripts/build-network-map.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.125.0",
