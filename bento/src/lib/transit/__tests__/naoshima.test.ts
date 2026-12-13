@@ -69,4 +69,26 @@ describe("Naoshima's places", () => {
     expect([p("nao-benesse-house").closedWeekdays, p("nao-benesse-house").closes]).toEqual([[], "21:00"]);
     for (const id of ["nao-lee-ufan", "nao-art-house", "nao-ando", "nao-new-museum", "nao-bath"]) expect(p(id).closedWeekdays, id).toEqual([1]);
   });
+
+  // Benesse Art Site's yearly maintenance closure (news of 30 June 2026,
+  // the dates for January to March 2027).
+  it("closes for the yearly maintenance in January", () => {
+    for (const id of ["nao-benesse-house", "nao-lee-ufan", "nao-art-house", "nao-ando", "nao-new-museum"]) expect(p(id).closedYearly, id).toEqual(["01-12..01-18"]);
+    expect(p("nao-bath").closedYearly).toEqual(["01-12..01-25"]);
+    expect(p("nao-chichu").closedYearly).toEqual(["01-12..03-19"]);
+  });
+
+  // ANDO shuts from 13:00 to 14:00; Bento has no midday break, so it keeps
+  // the morning session alone and never plans a visit into the break.
+  it("never plans ANDO into its lunch break", () => {
+    expect([p("nao-ando").opens, p("nao-ando").closes]).toEqual(["10:00", "13:00"]);
+  });
+});
+
+describe("the Benesse shuttle", () => {
+  it("says it doesn't run on Mondays", () => {
+    const shuttle = naoshima.edges.filter((e) => e.operator === "benesse-shuttle");
+    expect(shuttle.length).toBeGreaterThan(0);
+    for (const e of shuttle) expect(e.note, `${e.from} → ${e.to}`).toMatch(/Mondays/);
+  });
 });

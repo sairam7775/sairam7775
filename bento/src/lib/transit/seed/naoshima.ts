@@ -19,7 +19,9 @@
  *    Tsutsuji-so 8. Km ESTIMATED from the map.
  *  - Benesse's shuttle: free, Tsutsuji-so – Benesse House Museum – Lee Ufan
  *    Museum – Chichu, every 20 minutes on busy days (benesse-artsite.jp/
- *    access/naoshima/). Minutes and km ESTIMATED from the map.
+ *    access/naoshima/). It doesn't run on the museums' closing days, Mondays
+ *    (its timetable, stay/FreeBus_timetable_jp.pdf). Minutes and km
+ *    ESTIMATED from the map.
  *  - Positions: OpenStreetMap (Nominatim); Uno's ferry terminal and the
  *    Benesse House stop APPROXIMATE.
  *
@@ -52,7 +54,7 @@ export const stations: Station[] = [
 
 const e = (partial: Omit<Edge, "mode"> & { mode?: Edge["mode"] }): Edge => ({ mode: "rail", stops: 1, ...partial });
 const shuttle = (from: string, to: string, km: number, minutes: number) =>
-  bothWays(e({ from, to, line: SHUTTLE, mode: "bus", operator: "benesse-shuttle", km, minutes, fareJpy: 0, note: "Free." }));
+  bothWays(e({ from, to, line: SHUTTLE, mode: "bus", operator: "benesse-shuttle", km, minutes, fareJpy: 0, note: "Free. Doesn't run on the days Chichu and Lee Ufan close, usually Mondays: check the timetable." }));
 
 export const edges: Edge[] = [
   ...bothWays(e({ from: "okayama", to: "uno", line: UNO, operator: "jr-west", km: 32.8, minutes: 57, stops: 13, fareJpy: 590 })),
