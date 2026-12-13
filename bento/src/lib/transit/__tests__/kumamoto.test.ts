@@ -3,6 +3,7 @@ import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as kumamoto from "../seed/kumamoto";
 import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
 // Kagoshima joins at Kumamoto, so it goes too.
@@ -54,5 +55,5 @@ describe("kumamoto.ts", () => {
       const then = routeBetweenCities(a, b, old);
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([then?.minutes, then?.fareJpy, then?.legs.map((l) => l.line)]);
     }
-  });
+  }, WHOLE_NETWORK_MS);
 });
