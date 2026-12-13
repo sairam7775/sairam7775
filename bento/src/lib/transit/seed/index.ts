@@ -20,6 +20,7 @@ import * as kurashiki from "./kurashiki";
 import * as naoshima from "./naoshima";
 import * as takamatsu from "./takamatsu";
 import * as matsuyama from "./matsuyama";
+import * as onomichi from "./onomichi";
 import * as beppuYufuin from "./beppu-yufuin";
 import * as koyasan from "./koyasan";
 import * as nikko from "./nikko";
@@ -57,6 +58,7 @@ export const networks: TransitNetwork[] = [
   { file: "naoshima.ts", label: "Naoshima", stations: naoshima.stations, edges: naoshima.edges },
   { file: "takamatsu.ts", label: "Takamatsu", stations: takamatsu.stations, edges: takamatsu.edges },
   { file: "matsuyama.ts", label: "Matsuyama", stations: matsuyama.stations, edges: matsuyama.edges },
+  { file: "onomichi.ts", label: "Onomichi", stations: onomichi.stations, edges: onomichi.edges },
   { file: "beppu-yufuin.ts", label: "Beppu and Yufuin", stations: beppuYufuin.stations, edges: beppuYufuin.edges },
 ];
 
