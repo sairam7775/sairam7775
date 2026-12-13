@@ -6,6 +6,9 @@ import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { checkPasses, type DatedRide } from "@/lib/engine/passes";
 import { RAIL_PASSES } from "../passes";
 import { allPlaces } from "@/lib/places/seed";
+import { owner } from "@/lib/engine/__fixtures__/kyoto";
+import { hardFilter } from "@/lib/engine/filter";
+import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
@@ -84,5 +87,18 @@ describe("Sendai's places", () => {
 
   it("scores Osaki Hachimangu's crowd at its worst, the New Year", () => {
     expect(p("sen-osaki-hachimangu").crowd).toBeGreaterThanOrEqual(0.7);
+  });
+
+  it("the filter rejects each stepped place for each mobility need, and lets an unrestricted traveller through", () => {
+    // A Wednesday in May, when all of them are open; verified, so the draft status can't hide the check.
+    const ctx = { date: "2027-05-12", weekday: 3, bookedPlaceIds: new Set<string>(), usedPlaceIds: new Set<string>() };
+    const anyone = { ...owner, excludes: [], mobility: [] };
+    for (const id of ["sen-zuihoden", "sen-osaki-hachimangu"]) {
+      const place = seedToPlaceInput(p(id), { tier: "outline", status: "verified" });
+      expect(hardFilter(place, anyone, ctx), id).toBeNull();
+      for (const need of ["limited_mobility", "wheelchair", "step_free"]) {
+        expect(hardFilter(place, { ...anyone, mobility: [need] }, ctx), `${id}, ${need}`).toMatchObject({ term: "not_suitable" });
+      }
+    }
   });
 });
