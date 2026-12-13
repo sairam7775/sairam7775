@@ -4,6 +4,9 @@ import { edges, networks, stations } from "../seed";
 import * as okayama from "../seed/okayama";
 import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { allPlaces } from "@/lib/places/seed";
+import { checkPasses, type DatedRide } from "@/lib/engine/passes";
+import { RAIL_PASSES } from "../passes";
+import { ridesOf } from "../graph";
 
 const g = buildGraph(stations, edges);
 const before = networks.filter((n) => n.file !== "okayama.ts");
@@ -42,6 +45,17 @@ describe("okayama.ts", () => {
   it("Kibitsu: the Kibi Line, ¥210, 15 minutes", () => {
     const r = route(g, "okayama", "kibitsu")!;
     expect([r.fareJpy, r.fareKind, r.minutes]).toEqual([210, "exact", 15]);
+  });
+
+  it("counts Okayama's rides toward the passes that cover them", () => {
+    const trip = ["2027-03-01", "2027-03-02", "2027-03-03"];
+    const legs: [string, string, string][] = [["shin-osaka", "okayama", trip[0]], ["okayama", "hiroshima", trip[1]], ["hiroshima", "okayama", trip[2]]];
+    const rides: DatedRide[] = legs.flatMap(([a, b, date], journey) => ridesOf(route(g, a, b)!).map((x) => ({ ...x, date, journey })));
+    const wanted = RAIL_PASSES.filter((p) => p.id === "kansai-hiroshima-5" || p.id === "jr-pass-7");
+    const covered = Object.fromEntries(checkPasses(rides, trip, "2026-12-13", wanted).map((r) => [r.pass.id, r.coveredJpy]));
+    // The area pass covers every Sanyo Shinkansen train from Shin-Osaka to
+    // Hiroshima; the Japan Rail Pass the Sakura, not the Nozomi.
+    expect(covered).toEqual({ "kansai-hiroshima-5": 5610 * 3, "jr-pass-7": 5610 * 2 });
   });
 
   it("reaches every station from Okayama and back", () => {

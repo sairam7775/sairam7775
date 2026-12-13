@@ -110,8 +110,10 @@ export const RAIL_PASSES: RailPass[] = [
   // Shin-Osaka–Hiroshima (all trains), JR-West limited expresses (Haruka …),
   // rapid and local trains in the area, the JR West Miyajima ferry. Not valid:
   // the Tokaido Shinkansen. Stations: every JR-West station in the seed, all
-  // inside the area (Kyoto, Osaka, Kansai Airport, Nara, Himeji, Hiroshima,
-  // Miyajima).
+  // inside the area (Kyoto, Osaka, Kansai Airport, Nara, Himeji, Okayama,
+  // Hiroshima, Miyajima). Okayama is one of the page's four areas, on the
+  // covered Shinkansen. Kibitsu is left out: the page doesn't name the Kibi
+  // Line and its area map wasn't read, so a ride there is never claimed.
   {
     id: "kansai-hiroshima-5",
     family: "kansai-hiroshima",
@@ -123,7 +125,7 @@ export const RAIL_PASSES: RailPass[] = [
       operators: ["jr-west"],
       stations: [
         "bentencho", "himeji", "hiroshima", "horyuji", "inari", "kansai-airport", "kyoto", "miyajima-pier",
-        "miyajimaguchi", "nara", "nijo", "osaka", "osakajokoen", "saga-arashiyama", "shin-osaka", "tennoji", "tofukuji",
+        "miyajimaguchi", "nara", "nijo", "okayama", "osaka", "osakajokoen", "saga-arashiyama", "shin-osaka", "tennoji", "tofukuji",
       ],
       excludeLines: ["Tokaido Shinkansen"],
       // Bento's Kyoto through trains run Kyoto–Shin-Osaka on the Tokaido

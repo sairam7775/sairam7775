@@ -28,8 +28,8 @@ export const okayama: PlaceSeed[] = [
     station: "shiroshita", walk: 10, tags: ["history"], energy: 0.4, crowd: 0.4, discovery: 0.1, signature: 0.7, physical: 0.4,
     taste: 20, typical: 45, full: 75, opens: "09:00", closes: "17:30", closedYearly: ["12-29..12-31"],
     crowdNote: "Busier at weekends.",
-    tip: "¥500, or ¥800 with Korakuen. The black keep that gave the castle its nickname, Crow Castle, rebuilt in concrete in 1966, with a museum of the castle and its lords inside and a view over the garden. Last entry 30 minutes before closing. Stairs inside.",
-    cost: 500, closedWeekdays: [], pairs: ["oky-korakuen", "oky-hayashibara"], sources: ["okayama-castle.jp", "japan-guide.com/e/e5702.html"] }),
+    tip: "¥500, or ¥800 with Korakuen. The black keep that gave the castle its nickname, Crow Castle, rebuilt in concrete in 1966, with a museum of the castle and its lords inside and a view over the garden. Last entry 30 minutes before closing. A lift goes up to the fourth floor; the fifth and sixth are by stairs only.",
+    cost: 500, closedWeekdays: [], pairs: ["oky-korakuen", "oky-hayashibara"], sources: ["okayama-castle.jp", "okayama-castle.jp/faq/", "japan-guide.com/e/e5702.html"] }),
 
   // Hours: 10:00 to 17:00, last entry 16:30. Closed Mondays (the next day
   // when Monday is a holiday), between exhibitions, and 28 December to
@@ -49,7 +49,7 @@ export const okayama: PlaceSeed[] = [
     station: "shiroshita", walk: 2, tags: ["art", "history"], energy: 0.2, crowd: 0.1, discovery: 0.6, signature: 0.25, physical: 0.1,
     taste: 20, typical: 45, full: 75, opens: "09:00", closes: "17:00", closedYearly: ["12-28..01-04"],
     crowdNote: "Quiet.",
-    tip: "¥310, more for special exhibitions. Art and everyday objects from the ancient Near East, from Mesopotamia to Persia, in a calm building lit from above. Closed Mondays, or the next weekday that isn't a holiday when Monday is one. Last entry 30 minutes before closing.",
+    tip: "¥310, more for special exhibitions. Art and everyday objects from the ancient Near East, from Mesopotamia to Persia, in a calm building lit from above. Closed Mondays, or the next weekday that isn't a holiday when Monday is one, and between exhibitions. Last entry 30 minutes before closing.",
     cost: 310, closedWeekdays: [1], pairs: ["oky-okayama-shrine"], sources: ["city.okayama.jp/orientmuseum", "japan-guide.com/e/e5704.html"] }),
 
   // Hours: 9:30 to 17:00 from October to March (the shorter, stored), 9:00
@@ -61,7 +61,7 @@ export const okayama: PlaceSeed[] = [
     station: "shiroshita", walk: 10, tags: ["history"], energy: 0.2, crowd: 0.1, discovery: 0.5, signature: 0.2, physical: 0.1,
     taste: 15, typical: 40, full: 60, opens: "09:30", closes: "17:00", hoursVary: true, closedYearly: ["12-28..12-31"],
     crowdNote: "Quiet.",
-    tip: "About ¥260. The history of the old province of Kibi and the Okayama domain, opposite Korakuen's main gate. Closed Mondays.",
+    tip: "About ¥260. The history of the old province of Kibi and the Okayama domain, opposite Korakuen's main gate. Closed Mondays, or the next day when Monday is a public holiday, and between exhibitions.",
     cost: 260, closedWeekdays: [1], pairs: ["oky-korakuen"], sources: ["pref.okayama.lg.jp/site/kenhaku", "japan-guide.com/e/e5704.html"] }),
 
   // Walk ESTIMATED from the map.
@@ -87,6 +87,6 @@ export const okayama: PlaceSeed[] = [
     station: "kibitsu", walk: 10, tags: ["shrines", "history"], energy: 0.4, crowd: 0.2, discovery: 0.5, signature: 0.45, physical: 0.3,
     taste: 20, typical: 45, full: 75, opens: "05:00", closes: "18:00",
     crowdNote: "Quiet on weekdays.",
-    tip: "Free to walk the grounds. The shrine of Kibitsuhiko, the prince behind the Momotaro legend, with a main hall in a style found nowhere else, a National Treasure, and a long roofed corridor running down the hillside. Fees for the kettle-divination ritual and prayers.",
-    cost: 0, closedWeekdays: [], sources: ["kibitujinja.com", "japan-guide.com/e/e5700.html"] }),
+    tip: "Free to walk the grounds. The shrine of Kibitsuhiko, the prince whose legend is said to have inspired the tale of Momotaro, with a main hall in a style found nowhere else, a National Treasure, and a long roofed corridor running down the hillside. Fees for the kettle-divination ritual and prayers. Wheelchairs can reach the main hall from the upper car park.",
+    cost: 0, closedWeekdays: [], sources: ["kibitujinja.com", "kibitujinja.com/faq/", "japan-guide.com/e/e5700.html"] }),
 ];

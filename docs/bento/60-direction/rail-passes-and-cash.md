@@ -67,7 +67,7 @@ Passes in scope, each verified on its official page at build time (prices found 
 | Pass | Days | Found (to verify) | Covers Bento cities |
 |---|---|---|---|
 | Japan Rail Pass (national) | 7 / 14 / 21 | ¥50,000 / ¥80,000 / ¥100,000 | all JR legs; not Nozomi/Mizuho |
-| JR Kansai-Hiroshima Area Pass | 5 | ¥17,000 | Osaka, Kyoto, Nara, Himeji, Hiroshima; Miyajima ferry (JR West) |
+| JR Kansai-Hiroshima Area Pass | 5 | ¥17,000 | Osaka, Kyoto, Nara, Himeji, Okayama, Hiroshima; Miyajima ferry (JR West). Kibitsu (Kibi Line) not counted: the line isn't named on JR West's page |
 | JR Kansai Area Pass | 1–4 | to verify (sales channel may have changed in Sept 2026) | Osaka, Kyoto, Nara, Himeji |
 | JR TOKYO Wide Pass | 3 | ¥16,000 or ¥15,000 | Tokyo area, Nikko (JR→Tobu direction), Kawaguchiko; not Tokaido Shinkansen |
 
