@@ -142,6 +142,7 @@ describe("luggageNotes", () => {
       "Nishi Kyushu Shinkansen · Kamome",
       "Sanyo Shinkansen · Nozomi",
       "Sanyo Shinkansen · Sakura",
+      "Sanyo Shinkansen · Sakura or Kodama",
       "Tokaido Shinkansen · Hikari",
       "Tokaido Shinkansen · Kodama",
       "Tokaido Shinkansen · Nozomi",
