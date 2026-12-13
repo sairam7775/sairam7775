@@ -76,8 +76,8 @@ export const kagoshima: PlaceSeed[] = [
     tip: "Free. The shrine to Shimazu Nariakira, the lord who brought Western industry to Satsuma, under a huge torii at the foot of Shiroyama. Saigo Takamori's bronze statue stands a few minutes' walk away.",
     cost: 0, closedWeekdays: [], pairs: ["kgs-shiroyama", "kgs-tenmonkan"], sources: ["kagoshima-yokanavi.jp/spot/10026"] }),
 
-  // Hours: 9:00 to 18:00, last entry 17:30. Closed Mondays (the next day
-  // when Monday is a holiday), the 25th of each month unless a weekend or
+  // Hours: 9:00 to 18:00, last entry 17:30. Closed Mondays (the next
+  // weekday that isn't a holiday when Monday is one), the 25th of each month unless a weekend or
   // holiday, and 31 December to 2 January. The second floor of the
   // permanent exhibition is closed from 1 December 2026 to late April 2027
   // (pref.kagoshima.jp/reimeikan, read December 2026).
@@ -85,7 +85,7 @@ export const kagoshima: PlaceSeed[] = [
     station: "kagoshima-shiyakusho-mae", walk: 6, tags: ["history"], energy: 0.3, crowd: 0.2, discovery: 0.4, signature: 0.4, physical: 0.2,
     taste: 30, typical: 60, full: 120, opens: "09:00", closes: "18:00", closedYearly: ["12-31..01-02"],
     crowdNote: "Quiet.",
-    tip: "¥430. The prefecture's museum of history and folk culture, on the site of the Shimazu lords' castle, inside its old moat and walls. Its second floor is closed until late April 2027. Closed Mondays, or the Tuesday when Monday is a public holiday, and on the 25th of each month unless that falls at a weekend or on a holiday. Last entry 30 minutes before closing.",
+    tip: "¥430. The prefecture's museum of history and folk culture, on the site of the Shimazu lords' castle, inside its old moat and walls. Its second floor is closed until late April 2027. Closed Mondays, or the next weekday that isn't a holiday when Monday is one, and on the 25th of each month unless that falls at a weekend or on a holiday. Last entry 30 minutes before closing.",
     cost: 430, closedWeekdays: [1], pairs: ["kgs-goromon", "kgs-senganen"], sources: ["pref.kagoshima.jp/reimeikan", "japan-guide.com/e/e4606.html"] }),
 
   // Lit from sunset to 22:00 (kagoshima-yokanavi.jp, spot/20047). Walk
@@ -105,6 +105,6 @@ export const kagoshima: PlaceSeed[] = [
     station: "suizokukan-guchi", walk: 8, tags: ["nature"], energy: 0.3, crowd: 0.5, discovery: 0.3, signature: 0.4, physical: 0.2,
     taste: 45, typical: 90, full: 150, opens: "09:30", closes: "18:00",
     crowdNote: "Families at weekends and in school holidays.",
-    tip: "¥2,000. The sea life of Kagoshima's bay and the islands to the south, with a whale shark tank and dolphins in a channel outside. Beside the Sakurajima ferry. Last entry an hour before closing. Closed for four days from the first Monday of December.",
+    tip: "¥2,000. The sea life of Kagoshima's bay and the islands to the south, with a whale shark tank and dolphins in a channel outside. Beside the Sakurajima ferry. Last entry an hour before closing. Closed for four days from the first Monday of December, and on 15 and 22 December 2026; check its calendar before you go.",
     cost: 2000, closedWeekdays: [], pairs: ["kgs-sakurajima-visitor"], sources: ["ioworld.jp", "japan-guide.com/e/e4608.html"] }),
 ];
