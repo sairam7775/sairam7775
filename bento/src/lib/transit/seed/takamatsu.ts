@@ -46,7 +46,7 @@ const SHUTTLE = "Yashima summit shuttle";
 /** Its own name, not the Uno boat's: Uno → Miyanoura → Takamatsu is two
  *  boats and two tickets, a change at Naoshima. */
 const FERRY = "Shikoku Kisen ferry (Takamatsu)";
-const c = "takamatsu-city";
+const c = "takamatsu";
 const FERRY_NOTE = "Five a day each way, about 50 minutes to Naoshima and 60 back. No reservations: buy the ticket at the port.";
 
 export const stations: Station[] = [

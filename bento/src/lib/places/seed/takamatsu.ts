@@ -1,6 +1,6 @@
 import { draft, type PlaceSeed } from "./types";
 
-const c = "takamatsu-city";
+const c = "takamatsu";
 
 /** Takamatsu — 8 drafts: Ritsurin Garden, the castle park and the museum by
  *  the harbour, the arcades and the waterfront, and Yashima, the plateau

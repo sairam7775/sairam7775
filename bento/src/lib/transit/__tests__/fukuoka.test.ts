@@ -52,7 +52,7 @@ describe("fukuoka.ts", () => {
   });
 
   it("changes no journey between two other cities", () => {
-    const cities = Object.keys(CITY_HUBS).filter((id) => !["fukuoka-city", "dazaifu", "nagasaki-city", "kumamoto-city", "kagoshima-city", "beppu", "yufuin", "okayama-city", "kurashiki", "naoshima", "takamatsu-city"].includes(id));
+    const cities = Object.keys(CITY_HUBS).filter((id) => !["fukuoka-city", "dazaifu", "nagasaki-city", "kumamoto-city", "kagoshima-city", "beppu", "yufuin", "okayama-city", "kurashiki", "naoshima", "takamatsu"].includes(id));
     expect(cities.length).toBeGreaterThanOrEqual(17);
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;

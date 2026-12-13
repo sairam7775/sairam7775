@@ -259,7 +259,9 @@ Explained in `../docs/bento/50-operations/curation.md` and `../docs/bento/30-sof
   `station: null` and pays the engine's 45-minute fallback; add the stop
   to the transit seed (the network's file in `transit/seed/`) instead when
   the route matters. A new city's file is registered in
-  `places/seed/index.ts`.
+  `places/seed/index.ts`. Its city id is the row `seed_destinations.sql`
+  already has (`takamatsu`, but `okayama-city`), never guessed;
+  `db/seed-city-ids.test.ts` checks places, stations and hubs.
 - `conflicts` and `pairs` must point at existing ids in the same batch;
   the exporter fails otherwise.
 - Hours are same-day: `closes` must be after `opens`. An overnight venue
