@@ -130,6 +130,8 @@ export const CITY_HUBS: Record<string, string> = {
   onomichi: "onomichi",
   // The JR station; the Loople bus starts at the West Exit.
   sendai: "sendai",
+  // The station for the bay; the temples and the pier are a walk away.
+  matsushima: "matsushima-kaigan",
   // The JR stations; Beppu's hells are a bus ride up to Kannawa.
   beppu: "beppu",
   yufuin: "yufuin",
