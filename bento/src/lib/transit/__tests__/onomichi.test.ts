@@ -22,13 +22,13 @@ describe("onomichi.ts", () => {
   });
 
   it.each([
-    ["okayama-city", "Sanyo Shinkansen · Sakura", 2750 + 420],
-    ["hiroshima-city", "Sanyo Shinkansen · Sakura or Kodama", 4510 + 420],
-  ] as const)("%s ↔ Onomichi: the Shinkansen to Fukuyama and the JR Sanyo Line, two tickets", (city, line, yen) => {
+    ["okayama-city", "Sanyo Shinkansen · Sakura", 2750 + 420, 41],
+    ["hiroshima-city", "Sanyo Shinkansen · Sakura (Fukuyama–Hiroshima)", 4510 + 420, 48],
+  ] as const)("%s ↔ Onomichi: the Shinkansen to Fukuyama and the JR Sanyo Line, two tickets", (city, line, yen, minutes) => {
     for (const [a, b] of [[city, "onomichi"], ["onomichi", city]]) {
       const r = routeBetweenCities(a, b, g)!;
       const lines = [line, "JR Sanyo Line"];
-      expect([r.fareJpy, r.fareKind, r.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([yen, "exact", a === "onomichi" ? [...lines].reverse() : lines]);
+      expect([r.fareJpy, r.minutes, r.fareKind, r.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([yen, minutes, "exact", a === "onomichi" ? [...lines].reverse() : lines]);
     }
   });
 
@@ -41,7 +41,11 @@ describe("onomichi.ts", () => {
 
   it("up the hill: a walk to the ropeway and the ride, ¥500", () => {
     const r = route(g, "onomichi", "senkoji-sancho")!;
-    expect([r.fareJpy, r.legs.map((l) => l.line)]).toEqual([500, ["walk", "Senkoji ropeway"]]);
+    expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line)]).toEqual([500, 18, ["walk", "Senkoji ropeway"]]);
+  });
+
+  it("the JR Sanyo Line calls at four stations from Fukuyama, Onomichi the fourth", () => {
+    expect(onomichi.edges.filter((x) => x.line === "JR Sanyo Line").map((x) => x.stops)).toEqual([4, 4]);
   });
 
   it("both passes cover the Shinkansen to Fukuyama; only the Japan Rail Pass is claimed for the line on", () => {
@@ -76,6 +80,15 @@ describe("Onomichi's places", () => {
   it("keeps the facts read from the places' own pages", () => {
     expect([p("onm-museum").closedWeekdays, p("onm-museum").closedYearly]).toEqual([[1], ["12-29..01-03"]]);
     expect([p("onm-jodoji").cost, p("onm-jodoji").closes, p("onm-jodoji").closedYearly]).toEqual([500, "16:00", ["01-01..01-04"]]);
+    expect(p("onm-museum").tip).toContain("the following day when Monday is a holiday");
+    expect(p("onm-jodoji").tip).toContain("Regular admission includes the garden");
+    expect(p("onm-shimanami-cycling").tip).toMatch(/ferry to Mukaishima.*daylight/);
     expect([p("onm-shimanami-cycling").cost, p("onm-shimanami-cycling").closes, p("onm-shimanami-cycling").hoursVary]).toEqual([3000, "18:00", true]);
+  });
+
+  it("keeps the stepped walks and the bike ride from travellers who can't manage steps", () => {
+    for (const id of ["onm-literature-path", "onm-cat-alley", "onm-shimanami-cycling"]) {
+      expect(p(id).skipIf, id).toEqual(["limited_mobility", "wheelchair", "step_free"]);
+    }
   });
 });

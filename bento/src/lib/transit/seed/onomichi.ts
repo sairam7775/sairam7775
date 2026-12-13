@@ -12,7 +12,8 @@
  *    22 to 23 minutes on the fast trains (Ekitan, sf-6858/st-6889).
  *  - Shinkansen km ESTIMATED: Okayama – Hiroshima's 161.3 split at Fukuyama.
  *  - Fukuyama – Onomichi, JR Sanyo Line: ¥420, 19 to 20 minutes, 20.1 km,
- *    no change (NAVITIME, Yahoo! transit, Ekitan).
+ *    no change, calling at Bingo-Akasaka, Matsunaga and Higashi-Onomichi
+ *    (NAVITIME, Yahoo! transit, Ekitan).
  *  - Senkoji ropeway: ¥500 one way, ¥700 return, 3 minutes, every 15
  *    minutes, 9:00 to 17:15, later at busy times; closed 7 to 25 December
  *    2026 for its yearly inspection (mt-senkoji-rw.jp, fare and news pages;
@@ -36,10 +37,10 @@ import { bothWays } from "../graph";
 import type { Edge, Station } from "../types";
 
 const SAKURA = "Sanyo Shinkansen · Sakura";
-/** Fukuyama – Hiroshima: the Nozomi, Sakura and Kodama all stop; the Japan
- *  Rail Pass covers the Sakura and Kodama. Its own name keeps Okayama –
- *  Hiroshima one ticket. */
-const SAKURA_KODAMA = "Sanyo Shinkansen · Sakura or Kodama";
+/** Fukuyama – Hiroshima: the Sakura's 23 minutes (the Kodama, calling at
+ *  every station, takes 38 to 45). Its own name keeps Okayama – Hiroshima
+ *  one ticket. */
+const SAKURA_KODAMA = "Sanyo Shinkansen · Sakura (Fukuyama–Hiroshima)";
 const SANYO = "JR Sanyo Line";
 const ROPEWAY = "Senkoji ropeway";
 const c = "onomichi";
@@ -57,7 +58,7 @@ const e = (partial: Omit<Edge, "mode"> & { mode?: Edge["mode"] }): Edge => ({ mo
 export const edges: Edge[] = [
   ...bothWays(e({ from: "okayama", to: "fukuyama", line: SAKURA, operator: "jr-west", km: 58.6, minutes: 16, fareJpy: 2750, note: BIG_BAGS })),
   ...bothWays(e({ from: "fukuyama", to: "hiroshima", line: SAKURA_KODAMA, operator: "jr-west", km: 102.7, minutes: 23, fareJpy: 4510, note: BIG_BAGS })),
-  ...bothWays(e({ from: "fukuyama", to: "onomichi", line: SANYO, operator: "jr-west", km: 20.1, minutes: 20, stops: 5, fareJpy: 420 })),
+  ...bothWays(e({ from: "fukuyama", to: "onomichi", line: SANYO, operator: "jr-west", km: 20.1, minutes: 20, stops: 4, fareJpy: 420 })),
   ...bothWays(e({ from: "onomichi", to: "senkoji-sanroku", line: "walk", mode: "walk", km: 1.1, minutes: 15 })),
   ...bothWays(e({ from: "senkoji-sanroku", to: "senkoji-sancho", line: ROPEWAY, operator: "senkoji-ropeway", km: 0.4, minutes: 3, fareJpy: 500,
     note: "¥500 one way, ¥700 return, every 15 minutes from 9:00 to 17:15. Closes for some days each winter for inspection; the path up on foot takes about 30 minutes." })),
