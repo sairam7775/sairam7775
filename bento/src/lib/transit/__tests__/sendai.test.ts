@@ -72,5 +72,17 @@ describe("Sendai's places", () => {
     expect([p("sen-city-museum").closedWeekdays, p("sen-city-museum").closedYearly]).toEqual([[1], ["12-28..01-04"]]);
     expect([p("sen-asaichi").closedWeekdays, p("sen-asaichi").closes]).toEqual([[0], "18:00"]);
     expect([p("sen-miyagi-museum").cost, p("sen-miyagi-museum").closedWeekdays]).toEqual([350, [1]]);
+    expect(p("sen-zuihoden").tip).toContain("On 1 January only Zuihoden itself opens");
+  });
+
+  it("keeps the stepped mausoleum and shrine from travellers who can't manage steps", () => {
+    for (const id of ["sen-zuihoden", "sen-osaki-hachimangu"]) {
+      expect(p(id).skipIf, id).toEqual(["limited_mobility", "wheelchair", "step_free"]);
+    }
+    expect(p("sen-osaki-hachimangu").tip).toContain("Steps lead from the bus stop");
+  });
+
+  it("scores Osaki Hachimangu's crowd at its worst, the New Year", () => {
+    expect(p("sen-osaki-hachimangu").crowd).toBeGreaterThanOrEqual(0.7);
   });
 });

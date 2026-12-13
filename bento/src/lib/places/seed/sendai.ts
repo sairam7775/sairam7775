@@ -17,10 +17,10 @@ export const sendai: PlaceSeed[] = [
   // Zuihoden-mae, about 7 minutes' walk; steps on the approach and in the
   // grounds (zuihoden.com and its information page).
   draft({ id: "sen-zuihoden", city: c, name: "Zuihoden", nameJa: "瑞鳳殿", category: "memorial", lat: 38.2505, lon: 140.8667,
-    station: "zuihoden-mae", walk: 7, skipIf: ["limited_mobility"], tags: ["history"], energy: 0.4, crowd: 0.3, discovery: 0.3, signature: 0.75, physical: 0.5,
+    station: "zuihoden-mae", walk: 7, skipIf: ["limited_mobility", "wheelchair", "step_free"], tags: ["history"], energy: 0.4, crowd: 0.3, discovery: 0.3, signature: 0.75, physical: 0.5,
     taste: 30, typical: 45, full: 75, opens: "09:00", closes: "16:20", hoursVary: true,
     crowdNote: "Quiet on weekdays.",
-    tip: "¥570. The mausoleum of Date Masamune, the lord who founded Sendai, on a wooded hill near the river, with the halls of later lords beside it. Steps on the approach and in the grounds. Last entry 20 minutes before closing. Closed 31 December.",
+    tip: "¥570. The mausoleum of Date Masamune, the lord who founded Sendai, on a wooded hill near the river, with the halls of later lords beside it. The approach and grounds have steps; wheelchair visits need several helpers. Last entry 20 minutes before closing. Closed 31 December. On 1 January only Zuihoden itself opens; Kansenden, Zennoden and the museum stay closed.",
     cost: 570, closedWeekdays: [], closedYearly: ["12-31"], pairs: ["sen-castle-site"], sources: ["zuihoden.com", "zuihoden.com/info/"] }),
 
   // Free. The castle's buildings burned in wartime air raids; on the main
@@ -49,14 +49,15 @@ export const sendai: PlaceSeed[] = [
 
   // Free. The main shrine buildings, built 1604–1607 under Date Masamune,
   // are a National Treasure (1952); no visiting hours published
-  // (oosaki-hachiman.or.jp, origin page). Walk from the Loople stop
-  // ESTIMATED.
+  // (oosaki-hachiman.or.jp, origin page). Steps from the bus stop; wheelchair
+  // visitors to use the north approach's car park (sentabi.jp/spots/3).
+  // Walk from the Loople stop ESTIMATED.
   draft({ id: "sen-osaki-hachimangu", city: c, name: "Osaki Hachimangu", nameJa: "大崎八幡宮", category: "shrine", lat: 38.2716, lon: 140.8449,
-    station: "osaki-hachimangu-mae", walk: 3, tags: ["shrines", "history"], energy: 0.3, crowd: 0.3, discovery: 0.3, signature: 0.6, physical: 0.4,
+    station: "osaki-hachimangu-mae", walk: 3, skipIf: ["limited_mobility", "wheelchair", "step_free"], tags: ["shrines", "history"], energy: 0.3, crowd: 0.7, discovery: 0.3, signature: 0.6, physical: 0.4,
     taste: 20, typical: 30, full: 50,
     crowdNote: "Packed at New Year; quiet otherwise.",
-    tip: "Free. A shrine built for Date Masamune in 1604–1607, whose main halls are a National Treasure.",
-    cost: 0, closedWeekdays: [], pairs: ["sen-mediatheque"], sources: ["oosaki-hachiman.or.jp/origin/"] }),
+    tip: "Free. A shrine built for Date Masamune in 1604–1607, whose main halls are a National Treasure. Steps lead from the bus stop to the shrine; wheelchair visitors should come by car or taxi to the north approach's car park.",
+    cost: 0, closedWeekdays: [], pairs: ["sen-mediatheque"], sources: ["oosaki-hachiman.or.jp/origin/", "sentabi.jp/spots/3"] }),
 
   // The building open 9:00 to 22:00, free to enter; closed for upkeep on the
   // fourth Thursday from January to November and 29 December to 3 January.
