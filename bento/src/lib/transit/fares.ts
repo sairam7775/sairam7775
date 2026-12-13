@@ -104,6 +104,9 @@ const BANDS: Record<string, [number, number][]> = {
   /** Naoshima's town bus: ¥100 a ride (its timetable of 1 April 2025,
    *  town.naoshima.lg.jp, read December 2026). */
   "naoshima-bus": [[999, 100]],
+  /** Sendai's Loople sightseeing bus: ¥300 a ride (loople-sendai.jp/about/,
+   *  read December 2026). */
+  "loople-sendai": [[999, 300]],
   "shinki-bus": [[999, 280]],
 };
 
