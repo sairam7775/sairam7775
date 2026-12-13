@@ -7,6 +7,7 @@ import { allPlaces } from "@/lib/places/seed";
 import { checkPasses, type DatedRide } from "@/lib/engine/passes";
 import { RAIL_PASSES } from "../passes";
 import { ridesOf } from "../graph";
+import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
 // Kurashiki and Naoshima join at Okayama, so they go too.
@@ -74,7 +75,7 @@ describe("okayama.ts", () => {
       const then = routeBetweenCities(a, b, old);
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([then?.minutes, then?.fareJpy, then?.legs.map((l) => l.line)]);
     }
-  });
+  }, WHOLE_NETWORK_MS);
 });
 
 describe("Okayama's places", () => {
