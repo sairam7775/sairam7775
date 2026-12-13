@@ -842,6 +842,9 @@ Explained in `../docs/bento/30-software/transit.md`.
 - `seed/kansai-sanyo.ts` is the one source of truth for the corridor; the
   tests, the CLI and `supabase/seed_transit.sql` all derive from it. Never
   edit the SQL by hand.
+- `npm run map` rebuilds `docs/bento/30-software/network-map.geojson`
+  (`transit/network-map.ts`) from both seeds; `network-map.test.ts` fails
+  while it is stale, so a new city's PR carries its map.
 - Every network is registered in `seed/index.ts` (places: `places/seed/index.ts`);
   the exporters, the CLI and the seed tests read only the index, and
   `all-seeds.test.ts` fails on a seed file it doesn't list, a station id

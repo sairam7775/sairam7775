@@ -20,6 +20,7 @@ Run in `bento/`.
 | `npm run lint` | ESLint |
 | `npm test` | Vitest, once |
 | `npm run mascot` | Rebuild Bento Man's animation files after changing the art |
+| `npm run map` | Rebuild the [network map](network-map.md) after changing a transit or places seed |
 
 **Before calling a change done:** `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` all pass.
 

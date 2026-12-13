@@ -6,7 +6,7 @@ code:
   - bento/scripts/route.ts
   - bento/scripts/export-transit-seed.ts
   - bento/src/lib/supabase/select-all.ts
-last_reviewed: 2026-12-12
+last_reviewed: 2026-12-13
 ---
 
 # Transit: train legs a first-timer can follow
@@ -116,6 +116,10 @@ That last clause is the difference between a plan and a guide. **Today** a leg s
   - In Kobe, a ride from Osaka, Shin-Osaka or Kyoto on to Motomachi or Kobe station is one ticket at JR West's published fare (`THROUGH_FARES` in `fares.ts`). To Nada or Sumiyoshi it still goes via Sannomiya and back, with the local fare on top: the seed has no train that stops there on the way. Not modelled: the Hankyu and Hanshin lines, the City Loop bus, the buses to Arima, Mount Rokko, the Port Liner, and the Shinkansen from Shin-Kobe to anywhere but Tokyo.
   - Not modelled for Hakone and Nikko: the Odakyu express (non-Romancecar) trains, the JR Tokaido Line to Odawara, other Tozan bus lines (Gora to the Pola Museum is the museum's free shuttle), the Izuhakone side of Lake Ashi, the World Heritage loop bus and the Nishisando stop in Nikko, and Yumoto Onsen beyond Ryuzu.
   - Not modelled in Kanagawa: the Shonan–Shinjuku Line's trains for Odawara, the Keikyu Line, the Shinkansen and the Tokyu Shin-Yokohama Line to Shin-Yokohama, the Odakyu Line and the Shonan Monorail to Enoshima, and walks between nearby stations in Yokohama.
+
+## See it on a map
+
+Every station, link and place is drawn in [the network map](network-map.md), rebuilt with `npm run map` whenever a seed changes; a test fails while it is stale.
 
 ## Try it
 
