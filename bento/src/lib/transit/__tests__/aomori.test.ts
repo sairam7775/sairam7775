@@ -105,7 +105,8 @@ describe("Aomori's places", () => {
     expect(closedYearlyOn(p("aom-warasse"), "2027-08-09")).not.toBeNull();
     expect([p("aom-aspam").cost, p("aom-aspam").opens, p("aom-aspam").closes]).toEqual([500, "09:00", "18:00"]);
     expect(p("aom-aspam").tip).toContain("14 and 15 January 2027");
-    expect(p("aom-a-factory").hoursVary).toBe(true);
+    expect([p("aom-a-factory").closes, p("aom-a-factory").hoursVary, p("aom-a-factory").closedYearly]).toEqual(["15:00", true, ["01-01"]]);
+    expect(p("aom-aspam").tip).toContain("the 360° theatre charges separately");
     expect(p("aom-hakkoda-maru").tip).toContain("fourth and first decks");
   });
 

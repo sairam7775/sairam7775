@@ -74,16 +74,18 @@ export const aomori: PlaceSeed[] = [
     tip: "Buy a strip of tickets (12 for ¥2,200, or ¥190 each), swap one for a bowl of rice, then walk the market's stalls trading tickets for sashimi, scallops and sides to pile on top. Closed Tuesdays; stalls start packing up in the afternoon.",
     cost: 2200, closedWeekdays: [2], pairs: ["aom-warasse"], sources: ["nokkedon.jp/nokkedon/", "nokkedon.jp/about/"] }),
 
-  // Free to enter. Shops 10:00 to 19:00, restaurants 11:00 to 18:00;
-  // shorter over the New Year, in a notice given only as a picture
-  // (afactory-abc.com, news/2026-2027_business_hours_change). Apple cider made on
+  // Free to enter. Shops 10:00 to 19:00, restaurants 11:00 to 18:00
+  // (afactory-abc.com). Over the New Year (a notice given as a picture,
+  // news/2026-2027_business_hours_change): to 15:00 on 30 and 31 December,
+  // closed 1 January, to 17:00 on 2 and 3 January; the shortest, 15:00, is
+  // stored. Apple cider made on
   // site. By Aomori station; walk ESTIMATED.
   draft({ id: "aom-a-factory", city: c, name: "A-Factory", nameJa: "A-FACTORY", category: "shopping", lat: 40.8302, lon: 140.7352,
     station: "aomori", walk: 3, tags: ["food", "shopping"], energy: 0.1, crowd: 0.4, discovery: 0.2, signature: 0.35, physical: 0.1,
-    taste: 15, typical: 30, full: 60, opens: "10:00", closes: "19:00", hoursVary: true,
+    taste: 15, typical: 30, full: 60, opens: "10:00", closes: "15:00", hoursVary: true,
     crowdNote: "Busy before trains leave.",
-    tip: "Free. A food hall in a harbourside shed by the station, with cider made from Aomori apples brewed on site, local food and souvenirs. Restaurants close at 18:00; hours are shorter over the New Year.",
-    cost: 0, closedWeekdays: [], pairs: ["aom-warasse"], sources: ["afactory-abc.com"] }),
+    tip: "Free. A food hall in a harbourside shed by the station, with cider made from Aomori apples brewed on site, local food and souvenirs. Open into the evening most of the year, but only to 15:00 on 30 and 31 December, and closed on 1 January.",
+    cost: 0, closedWeekdays: [], closedYearly: ["01-01"], pairs: ["aom-warasse"], sources: ["afactory-abc.com", "afactory-abc.com/news/2026-2027_business_hours_change/"] }),
 
   // The prefecture's triangle-shaped tourist centre, with local produce
   // and a 13th-floor viewing deck, ¥500 (aspam/price.html). The deck and
@@ -95,7 +97,7 @@ export const aomori: PlaceSeed[] = [
     station: "aomori", walk: 9, tags: ["shopping"], energy: 0.1, crowd: 0.2, discovery: 0.4, signature: 0.25, physical: 0.1,
     taste: 15, typical: 30, full: 45, opens: "09:00", closes: "18:00", hoursVary: true,
     crowdNote: "Quiet.",
-    tip: "¥500 for the 13th-floor viewing deck over the bay; the rest of the triangular tower is free, with the prefecture's crafts and produce on the lower floors. Open to 18:00 from November to March, later the rest of the year. Closed 31 December, and on 14 and 15 January 2027 for maintenance.",
+    tip: "¥500 for the 13th-floor viewing deck over the bay, and the 360° theatre charges separately; entry to the triangular tower and its shopping floors, with the prefecture's crafts and produce, is free. Open to 18:00 from November to March, later the rest of the year. Closed 31 December, and on 14 and 15 January 2027 for maintenance.",
     cost: 500, closedWeekdays: [], closedYearly: ["12-31"], pairs: ["aom-warasse"], sources: ["aomori-kanko.or.jp/aspam/price.html", "aomori-kanko.or.jp/aspam/img/hours/20261101.pdf"] }),
 
   // Free. The white A-shaped bridge over the harbour by the station, with a
