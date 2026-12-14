@@ -230,3 +230,4 @@ The place counts are estimates from 8 to 12 places per destination. The pace is 
 | 4: Hiraizumi | Built 14 Dec 2026: the Yamabiko from Sendai to Ichinoseki and the Tohoku Line on; 8 drafted places. Waits for the seeds on live, the owner's check of each place, and promotion | |
 | 4: Aomori | Built 14 Dec 2026: the Hayabusa to Shin-Aomori from Tokyo and Sendai, the Ou Line into Aomori, the Nebutan bus; 8 drafted places. Waits for the seeds on live, the owner's check of each place, and promotion | |
 | 4: Kakunodate | Built 14 Dec 2026: the Komachi from Tokyo and Sendai; 8 drafted places. Waits for the seeds on live, the owner's check of each place, and promotion | |
+| Extra: Uji | Built 14 Dec 2026: the JR Nara Line from Kyoto; 8 drafted places. A day trip from Kyoto. Waits for the seeds on live, the owner's check of each place, and promotion | |

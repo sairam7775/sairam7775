@@ -139,6 +139,8 @@ export const CITY_HUBS: Record<string, string> = {
   "aomori-city": "aomori",
   // The Komachi's stop; the samurai street is a 20-minute walk.
   kakunodate: "kakunodate",
+  // JR Uji; Byodoin is a 10-minute walk.
+  uji: "uji",
   // The JR stations; Beppu's hells are a bus ride up to Kannawa.
   beppu: "beppu",
   yufuin: "yufuin",
