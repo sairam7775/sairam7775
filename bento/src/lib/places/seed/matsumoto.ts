@@ -26,14 +26,15 @@ export const matsumoto: PlaceSeed[] = [
 
   // ¥700. 9:00 to 17:00, last entry 16:30. Closed Tuesdays from December
   // to February and the third Tuesday from March to November (the next day
-  // when a holiday), and 29 December to 3 January. Both floors are reached
-  // by stairs only (matsu-haku.com/kaichi, info and home pages). A school of
-  // 1876, a National Treasure (visitmatsumoto.com, spot 1002). Walk ESTIMATED.
+  // when a holiday), and 29 December to 3 January. Both floors are seen by
+  // stairs only. 25 minutes from the station (matsu-haku.com/kaichi, info
+  // and home pages; visitmatsumoto.com, spot 1002). A school of 1876, the
+  // first modern school building made a National Treasure (spot 1002).
   draft({ id: "mtm-kaichi", city: c, name: "Former Kaichi School", nameJa: "旧開智学校校舎", category: "museum", lat: 36.2430, lon: 137.9682,
-    station: "matsumoto", walk: 22, tags: ["history"], energy: 0.3, crowd: 0.4, discovery: 0.4, signature: 0.55, physical: 0.3,
+    station: "matsumoto", walk: 25, skipIf: ["limited_mobility", "wheelchair", "step_free"], tags: ["history"], energy: 0.3, crowd: 0.4, discovery: 0.4, signature: 0.55, physical: 0.3,
     taste: 30, typical: 40, full: 60, opens: "09:00", closes: "17:00",
     crowdNote: "Busy with school groups on weekday mornings.",
-    tip: "¥700. A schoolhouse of 1876 in a mix of Western and Japanese styles, the first school building made a National Treasure, with its classrooms kept as they were. The upper floor is reached only by stairs. Last entry 30 minutes before closing. Closed every Tuesday from December to February (the third Tuesday the rest of the year) and 29 December to 3 January.",
+    tip: "¥700. A schoolhouse of 1876 in a mix of Western and Japanese styles, the first modern school building made a National Treasure, with its classrooms kept as they were. Both floors are seen by stairs only, with no step-free route. Last entry 30 minutes before closing. Closed every Tuesday from December to February (the third Tuesday the rest of the year) and 29 December to 3 January.",
     cost: 700, closedWeekdays: [2], closedYearly: ["12-29..01-03"], pairs: ["mtm-castle"], sources: ["matsu-haku.com/kaichi/info", "matsu-haku.com/kaichi/", "visitmatsumoto.com/spot/detail_1002.html"] }),
 
   // Collection ¥800 at the desk (¥700 by e-ticket). 9:00 to 17:00, last

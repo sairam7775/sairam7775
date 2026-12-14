@@ -95,13 +95,25 @@ describe("Matsumoto's places", () => {
     }
   });
 
-  it("the castle keep's steep stairs keep it from travellers who can't manage steps", () => {
+  it("the Kaichi School: 25 minutes' walk, the first modern school building made a National Treasure", () => {
+    expect(p("mtm-kaichi").walk).toBe(25);
+    expect(p("mtm-kaichi").tip).toContain("first modern school building");
+  });
+
+  it("the Shinano's note says it is all reserved over the New Year", () => {
+    const e = edges.find((x) => x.from === "nagoya" && x.to === "matsumoto" && x.line === SHINANO)!;
+    expect(e.note).toContain("25 December to 5 January");
+  });
+
+  it("the castle keep's and the Kaichi School's stairs keep them from travellers who can't manage steps", () => {
     const ctx = { date: "2027-05-12", weekday: 3, bookedPlaceIds: new Set<string>(), usedPlaceIds: new Set<string>() };
     const anyone = { ...owner, excludes: [], mobility: [] };
-    const place = seedToPlaceInput(p("mtm-castle"), { tier: "outline", status: "verified" });
-    expect(hardFilter(place, anyone, ctx)).toBeNull();
-    for (const need of ["limited_mobility", "wheelchair", "step_free"]) {
-      expect(hardFilter(place, { ...anyone, mobility: [need] }, ctx), need).toMatchObject({ term: "not_suitable" });
+    for (const id of ["mtm-castle", "mtm-kaichi"]) {
+      const place = seedToPlaceInput(p(id), { tier: "outline", status: "verified" });
+      expect(hardFilter(place, anyone, ctx), id).toBeNull();
+      for (const need of ["limited_mobility", "wheelchair", "step_free"]) {
+        expect(hardFilter(place, { ...anyone, mobility: [need] }, ctx), `${id}, ${need}`).toMatchObject({ term: "not_suitable" });
+      }
     }
   });
 });
