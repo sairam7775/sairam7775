@@ -90,11 +90,13 @@ export const kinosaki: PlaceSeed[] = [
   // holidays). Winter, 1 November to 31 January: last ride up 16:30, down
   // 16:50 (kinosaki-spa.gr.jp/news/30784/); 31 December to 3 January 9:20 to
   // 16:10 (news/30832/), the shortest, stored. 20 minutes from the station
-  // (gltjp.com).
+  // (gltjp.com; the operator's FAQ, kinosaki-ropeway.jp/qa/). 97 steps
+  // up from the street to the lower station and stepped platforms at each
+  // station: wheelchair users need a helper (the same FAQ).
   draft({ id: "kns-ropeway", city: c, name: "Kinosaki Onsen Ropeway", nameJa: "城崎温泉ロープウェイ", category: "viewpoint", lat: 35.6240, lon: 134.8006,
-    station: "kinosaki-onsen", walk: 20, tags: ["nature"], energy: 0.3, crowd: 0.5, discovery: 0.3, signature: 0.5, physical: 0.2,
+    station: "kinosaki-onsen", walk: 20, skipIf: ["limited_mobility", "wheelchair", "step_free"], tags: ["nature"], energy: 0.3, crowd: 0.5, discovery: 0.3, signature: 0.5, physical: 0.4,
     taste: 30, typical: 60, full: 90, opens: "09:20", closes: "16:10", hoursVary: true,
     crowdNote: "Queues on autumn weekends.",
-    tip: "¥1,200 return. A 7-minute ride up Daishi-yama over the town to a summit café with a view to the Sea of Japan; you can stop at Onsenji temple on the way. Closed the second and fourth Thursdays (unless a holiday) and in bad weather. Runs to 16:10 over the New Year, later the rest of the year.",
-    cost: 1200, closedWeekdays: [], pairs: ["kns-kono-yu"], sources: ["gltjp.com/ja/directory/item/18558/", "kinosaki-spa.gr.jp/news/30784/", "kinosaki-spa.gr.jp/news/30832/"] }),
+    tip: "¥1,200 return. A 7-minute ride up Daishi-yama over the town to a summit café with a view to the Sea of Japan; you can stop at Onsenji temple on the way. The lower station is up 97 steps from the street and every platform is stepped, so wheelchair users need a helper. Closed the second and fourth Thursdays (unless a holiday) and in bad weather. Runs to 16:10 over the New Year, later the rest of the year.",
+    cost: 1200, closedWeekdays: [], pairs: ["kns-kono-yu"], sources: ["kinosaki-ropeway.jp/qa/", "gltjp.com/ja/directory/item/18558/", "kinosaki-spa.gr.jp/news/30784/", "kinosaki-spa.gr.jp/news/30832/"] }),
 ];

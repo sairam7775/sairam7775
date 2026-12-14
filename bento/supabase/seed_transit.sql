@@ -1948,7 +1948,7 @@ insert into station_edges (from_station, to_station, line, mode, operator, km, m
   ('nagoya', 'matsumoto', 'JR Chuo Line · Shinano', 'rail', 'jr-central', 188.1, 125, 5630, 6, 'Unreserved; a reserved seat costs ¥330 more. From 25 December to 5 January every seat is reserved.'),
   ('matsumoto', 'nagoya', 'JR Chuo Line · Shinano', 'rail', 'jr-central', 188.1, 125, 5630, 6, 'Unreserved; a reserved seat costs ¥330 more. From 25 December to 5 January every seat is reserved.'),
   ('kyoto', 'kinosaki-onsen', 'JR San''in Line · Kinosaki', 'rail', 'jr-west', 158, 144, 5170, 10, 'All seats reserved.'),
-  ('kinosaki-onsen', 'kyoto', 'JR San''in Line · Kinosaki', 'rail', 'jr-west', 158, 144, 5170, 10, 'All seats reserved.'),
+  ('kinosaki-onsen', 'kyoto', 'JR San''in Line · Kinosaki', 'rail', 'jr-west', 158, 151, 5170, 10, 'All seats reserved.'),
   ('hakata', 'beppu', 'Sonic', 'rail', 'jr-kyushu', 190, 125, 6380, 7, 'Unreserved. Every half hour or so.'),
   ('beppu', 'hakata', 'Sonic', 'rail', 'jr-kyushu', 190, 125, 6380, 7, 'Unreserved. Every half hour or so.'),
   ('hakata', 'yufuin', 'Yufuin no Mori', 'rail', 'jr-kyushu', 140, 135, 6130, 5, 'All seats reserved: book ahead. A few trains a day.'),

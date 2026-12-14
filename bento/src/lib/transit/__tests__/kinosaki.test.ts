@@ -7,6 +7,9 @@ import { checkPasses, type DatedRide } from "@/lib/engine/passes";
 import { RAIL_PASSES } from "../passes";
 import { allPlaces } from "@/lib/places/seed";
 import { closedYearlyOn } from "@/lib/engine/closures";
+import { owner } from "@/lib/engine/__fixtures__/kyoto";
+import { hardFilter } from "@/lib/engine/filter";
+import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
@@ -23,11 +26,11 @@ describe("kinosaki.ts", () => {
     expect(stations.find((s) => s.id === "kyoto")!.lines).toContain(KINOSAKI);
   });
 
-  it("Kyoto ↔ Kinosaki Onsen: the Kinosaki, ¥5,170 reserved, 144 minutes, 10 stops, 158.0 km", () => {
-    for (const [a, b] of [["kyoto", "kinosaki-onsen"], ["kinosaki-onsen", "kyoto"]]) {
+  it("Kyoto ↔ Kinosaki Onsen: the Kinosaki, ¥5,170 reserved, 10 stops, 158.0 km; 144 minutes out, 151 back", () => {
+    for (const [a, b, minutes] of [["kyoto", "kinosaki-onsen", 144], ["kinosaki-onsen", "kyoto", 151]] as const) {
       const r = route(g, a, b)!;
       const e = edges.find((x) => x.from === a && x.to === b && x.line === KINOSAKI)!;
-      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line), r.legs[0].stops, e.km], `${a} → ${b}`).toEqual([5170, 144, [KINOSAKI], 10, 158]);
+      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line), r.legs[0].stops, e.km], `${a} → ${b}`).toEqual([5170, minutes, [KINOSAKI], 10, 158]);
     }
   });
 
@@ -84,5 +87,16 @@ describe("Kinosaki's places", () => {
 
   it("the ropeway: ¥1,200 return, its shortest New Year hours", () => {
     expect([p("kns-ropeway").cost, p("kns-ropeway").opens, p("kns-ropeway").closes, p("kns-ropeway").hoursVary]).toEqual([1200, "09:20", "16:10", true]);
+  });
+
+  it("the ropeway's 97 steps and stepped platforms keep it from travellers who can't manage steps", () => {
+    expect(p("kns-ropeway").tip).toContain("97 steps");
+    const ctx = { date: "2027-05-12", weekday: 3, bookedPlaceIds: new Set<string>(), usedPlaceIds: new Set<string>() };
+    const anyone = { ...owner, excludes: [], mobility: [] };
+    const place = seedToPlaceInput(p("kns-ropeway"), { tier: "outline", status: "verified" });
+    expect(hardFilter(place, anyone, ctx)).toBeNull();
+    for (const need of ["limited_mobility", "wheelchair", "step_free"]) {
+      expect(hardFilter(place, { ...anyone, mobility: [need] }, ctx), need).toMatchObject({ term: "not_suitable" });
+    }
   });
 });
