@@ -30,7 +30,7 @@ export const AZUSA = "JR Chuo Line · Azusa";
 export const SHINANO = "JR Chuo Line · Shinano";
 
 export const stations: Station[] = [
-  { id: "matsumoto", name: "Matsumoto", nameJa: "松本", cityId: "matsumoto", lat: 36.2307, lon: 137.9642, lines: [AZUSA, SHINANO] },
+  { id: "matsumoto", name: "Matsumoto", nameJa: "松本", cityId: "matsumoto", lat: 36.2307, lon: 137.9642, lines: [AZUSA, SHINANO, "JR Shinonoi Line · Shinano (Matsumoto–Nagano)"] },
 ];
 
 export const edges: Edge[] = [

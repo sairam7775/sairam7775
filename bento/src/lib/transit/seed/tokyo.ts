@@ -54,7 +54,7 @@ export const stations: Station[] = [
   { id: "yotsuya", name: "Yotsuya", nameJa: "四ツ谷", cityId: "tokyo-city", lat: 35.6861, lon: 139.7306, lines: ["JR Chuo Line · Rapid","JR Chuo-Sobu Line · Local","Tokyo Metro Marunouchi Line","Tokyo Metro Namboku Line"] },
   { id: "kokkai-gijidomae", name: "Kokkai-gijidomae", nameJa: "国会議事堂前", cityId: "tokyo-city", lat: 35.6741, lon: 139.7452, lines: ["Tokyo Metro Chiyoda Line","Tokyo Metro Marunouchi Line"] },
   { id: "kasumigaseki", name: "Kasumigaseki", nameJa: "霞ケ関", cityId: "tokyo-city", lat: 35.6739, lon: 139.7511, lines: ["Tokyo Metro Chiyoda Line","Tokyo Metro Hibiya Line","Tokyo Metro Marunouchi Line"] },
-  { id: "tokyo", name: "Tokyo", nameJa: "東京", cityId: "tokyo-city", lat: 35.6820, lon: 139.7650, lines: ["JR Chuo Line · Rapid","JR Narita Express","JR Yamanote Line","Tokaido Shinkansen","Tokyo Metro Marunouchi Line"] },
+  { id: "tokyo", name: "Tokyo", nameJa: "東京", cityId: "tokyo-city", lat: 35.6820, lon: 139.7650, lines: ["Hokuriku Shinkansen · Kagayaki (Tokyo–Nagano)","JR Chuo Line · Rapid","JR Narita Express","JR Yamanote Line","Tokaido Shinkansen","Tokyo Metro Marunouchi Line"] },
   { id: "otemachi", name: "Otemachi", nameJa: "大手町", cityId: "tokyo-city", lat: 35.6847, lon: 139.7660, lines: ["Toei Mita Line","Tokyo Metro Chiyoda Line","Tokyo Metro Hanzomon Line","Tokyo Metro Marunouchi Line","Tokyo Metro Tozai Line"] },
   { id: "awajicho", name: "Awajicho", nameJa: "淡路町", cityId: "tokyo-city", lat: 35.6949, lon: 139.7675, lines: ["Tokyo Metro Marunouchi Line"] },
   { id: "ochanomizu", name: "Ochanomizu", nameJa: "御茶ノ水", cityId: "tokyo-city", lat: 35.7004, lon: 139.7644, lines: ["JR Chuo Line · Rapid","JR Chuo-Sobu Line · Local","Tokyo Metro Marunouchi Line"] },
