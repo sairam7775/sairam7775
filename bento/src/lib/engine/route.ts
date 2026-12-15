@@ -141,6 +141,8 @@ export const CITY_HUBS: Record<string, string> = {
   kakunodate: "kakunodate",
   // The station; the castle is a 20-minute walk.
   matsumoto: "matsumoto",
+  // The JR station; the castle is a 15-minute walk.
+  hikone: "hikone",
   // The JR stations; Beppu's hells are a bus ride up to Kannawa.
   beppu: "beppu",
   yufuin: "yufuin",
