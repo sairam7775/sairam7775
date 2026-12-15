@@ -61,6 +61,17 @@ describe("beppu-yufuin.ts", () => {
     expect(by("bep-steam-cooking").closes).toBe("19:00");
   });
 
+  it("Yufuin has the 8 places a city needs to be planned, each at a seeded station", () => {
+    const mine = beppuYufuin.filter((p) => p.city === "yufuin");
+    expect(mine.length).toBeGreaterThanOrEqual(8);
+    const ids = new Set(stations.map((s) => s.id));
+    for (const x of mine) expect(ids.has(x.station!), x.id).toBe(true);
+    const by = (id: string) => beppuYufuin.find((p) => p.id === id)!;
+    expect([by("yuf-bussanji").cost, by("yuf-bussanji").walk]).toEqual([0, 20]);
+    expect([by("yuf-unagihime").cost, by("yuf-unagihime").walk]).toEqual([0, 15]);
+    expect(by("yuf-okoshi-cedar").tip).toContain("Natural Monument");
+  });
+
   it("changes no journey between two other cities", () => {
     const cities = Object.keys(CITY_HUBS).filter((id) => id !== "beppu" && id !== "yufuin");
     for (const a of cities) for (const b of cities) {
