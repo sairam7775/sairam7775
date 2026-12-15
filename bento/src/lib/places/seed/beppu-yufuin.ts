@@ -2,10 +2,10 @@ import { draft, type PlaceSeed } from "./types";
 
 /** Beppu — 9 drafts: the hells (boiling hot springs) of Kannawa and
  *  Shibaseki, steam cooking, sand and spring baths, the ropeway up Mount
- *  Tsurumi, and the monkeys and aquarium on the bay. Yufuin — 5 drafts: the
- *  lake, the walking street and its baths; short of the 8 a city needs to be
- *  planned from the main sights. Facts from the places' own pages, Beppu
- *  City and japan-guide.com. Read December 2026. Positions from ja.wikipedia
+ *  Tsurumi, and the monkeys and aquarium on the bay. Yufuin — 8 drafts: the
+ *  lake, the walking street and its baths, a Zen temple, an old shrine and
+ *  its great cedar. Facts from the places' own pages, Beppu City,
+ *  japan-guide.com and tabi-mag.jp. Read December 2026. Positions from ja.wikipedia
  *  where it gives one, the rest from the map by eye. Seed values
  *  throughout. Walks are ESTIMATED from the map. */
 export const beppuYufuin: PlaceSeed[] = [
@@ -134,4 +134,38 @@ export const beppuYufuin: PlaceSeed[] = [
     crowdNote: "Calm on weekdays.",
     tip: "¥800 for day bathing. A ryokan on the hillside with large outdoor baths, men's and women's, looking across to Mount Yufu, among steam rising from the hot spring sources. Last entry 30 minutes before closing. Closed Wednesdays, Thursdays, 31 December and 1 January.",
     cost: 800, closedWeekdays: [3, 4], closedYearly: ["12-31..01-01"], sources: ["tsukanoma.club/pg1348.html", "tsukanoma.club", "japan-guide.com/e/e4750.html"] }),
+
+  // Free. A Rinzai Zen temple near Lake Kinrinko, its thatched bell-tower
+  // gate and main hall from the Genroku years (1688–1704); zazen on
+  // Saturday and Sunday mornings from 7:00, booked by phone, by donation.
+  // 20 minutes on foot from Yufuin station (tabi-mag.jp/ot0163). Position
+  // ESTIMATED from the map.
+  draft({ id: "yuf-bussanji", city: "yufuin", name: "Bussanji", nameJa: "佛山寺", category: "temple", lat: 33.2672, lon: 131.3712,
+    station: "yufuin", walk: 20, tags: ["shrines", "history"], energy: 0.2, crowd: 0.2, discovery: 0.6, signature: 0.3, physical: 0.2,
+    taste: 10, typical: 20, full: 30,
+    crowdNote: "Quiet, even when the lake nearby is busy.",
+    tip: "Free. A Zen temple near Lake Kinrinko, its thatched bell-tower gate and main hall built around 1700, with Mount Yufu above the trees and a stone-walled lane leading in. Zazen on weekend mornings: book by phone, by donation.",
+    cost: 0, closedWeekdays: [], pairs: ["yuf-kinrinko", "yuf-unagihime"], sources: ["tabi-mag.jp/ot0163/"] }),
+
+  // Free. A shrine listed in the Engishiki (10th century), also called
+  // Rokushogu for its six gods; joined with Bussanji until the Meiji
+  // separation of shrines and temples; old cedars in the grounds. 15
+  // minutes on foot from Yufuin station (tabi-mag.jp/ot0164).
+  draft({ id: "yuf-unagihime", city: "yufuin", name: "Unagihime Shrine", nameJa: "宇奈岐日女神社", category: "shrine", lat: 33.2568, lon: 131.3654,
+    station: "yufuin", walk: 15, tags: ["shrines", "history"], energy: 0.2, crowd: 0.1, discovery: 0.7, signature: 0.25, physical: 0.2,
+    taste: 10, typical: 20, full: 30,
+    crowdNote: "Quiet.",
+    tip: "Free. An old shrine south of the town, named in a 10th-century register of shrines and also called Rokushogu for its six gods, among cedars said to be centuries old. Its goddess is said in legend to have drained the lake that once filled the valley, though surveys found no sign of a lake.",
+    cost: 0, closedWeekdays: [], pairs: ["yuf-okoshi-cedar", "yuf-bussanji"], sources: ["tabi-mag.jp/ot0164/"] }),
+
+  // Free. The cedar at Okoshi-sha, a branch shrine of Unagihime Shrine,
+  // about 1 km south of Yufuin station: one of the largest cedars in Kyushu,
+  // the shrine's sacred tree and a national Natural Monument
+  // (tabi-mag.jp/ot0164). Walk ESTIMATED from that distance.
+  draft({ id: "yuf-okoshi-cedar", city: "yufuin", name: "Great cedar of Okoshi-sha", nameJa: "大杵社の大スギ", category: "nature", lat: 33.2527, lon: 131.3576,
+    station: "yufuin", walk: 15, tags: ["nature", "shrines"], energy: 0.2, crowd: 0.1, discovery: 0.7, signature: 0.2, physical: 0.2,
+    taste: 10, typical: 15, full: 20,
+    crowdNote: "Quiet.",
+    tip: "Free. One of the largest cedars in Kyushu, the sacred tree of a small branch shrine of Unagihime Shrine, about a kilometre south of the station; a national Natural Monument.",
+    cost: 0, closedWeekdays: [], pairs: ["yuf-unagihime"], sources: ["tabi-mag.jp/ot0164/"] }),
 ];

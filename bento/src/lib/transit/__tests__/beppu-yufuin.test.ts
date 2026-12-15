@@ -61,11 +61,12 @@ describe("beppu-yufuin.ts", () => {
     expect(by("bep-steam-cooking").closes).toBe("19:00");
   });
 
-  it("Yufuin has the 8 places a city needs to be planned, each at a seeded station", () => {
+  it("Yufuin has the 8 places a city needs to be planned, each at a seeded station or none", () => {
     const mine = beppuYufuin.filter((p) => p.city === "yufuin");
     expect(mine.length).toBeGreaterThanOrEqual(8);
     const ids = new Set(stations.map((s) => s.id));
-    for (const x of mine) expect(ids.has(x.station!), x.id).toBe(true);
+    // Tsuka no Ma is up the hill with no station: the 45-minute fallback.
+    for (const x of mine) if (x.station !== null) expect(ids.has(x.station!), x.id).toBe(true);
     const by = (id: string) => beppuYufuin.find((p) => p.id === id)!;
     expect([by("yuf-bussanji").cost, by("yuf-bussanji").walk]).toEqual([0, 20]);
     expect([by("yuf-unagihime").cost, by("yuf-unagihime").walk]).toEqual([0, 15]);
