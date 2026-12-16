@@ -233,3 +233,4 @@ The place counts are estimates from 8 to 12 places per destination. The pace is 
 | 4: Kakunodate | Built 14 Dec 2026: the Komachi from Tokyo and Sendai; 8 drafted places. Waits for the seeds on live, the owner's check of each place, and promotion | |
 | 5: Matsumoto | Built 14 Dec 2026: the Azusa from Shinjuku and the Shinano from Nagoya; 8 drafted places. Waits for the seeds on live, the owner's check of each place, and promotion | |
 | 5: Kinosaki | Built 14 Dec 2026: the limited express Kinosaki from Kyoto; 8 drafted places (six public baths, the river street, the ropeway). Waits for the seeds on live, the owner's check of each place, and promotion | |
+| Extra: Uji | Built 14 Dec 2026: the JR Nara Line from Kyoto; 8 drafted places. A day trip from Kyoto. Waits for the seeds on live, the owner's check of each place, and promotion | |

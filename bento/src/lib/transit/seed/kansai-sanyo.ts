@@ -13,7 +13,7 @@ import type { Edge, Station } from "../types";
 export const stations: Station[] = [
   // Kyoto
   { id: "kyoto", name: "Kyoto", nameJa: "京都", cityId: "kyoto-city", lat: 34.9858, lon: 135.7588,
-    lines: ["Tokaido Shinkansen", "JR Kyoto Line", "JR Nara Line", "JR Sagano Line", "Kintetsu Kyoto Line", "Kyoto Subway Karasuma", "JR San'in Line · Kinosaki"] },
+    lines: ["Tokaido Shinkansen", "JR Kyoto Line", "JR Nara Line", "JR Sagano Line", "Kintetsu Kyoto Line", "Kyoto Subway Karasuma", "JR San'in Line · Kinosaki", "JR Nara Line · Local"] },
   { id: "tofukuji", name: "Tofukuji", nameJa: "東福寺", cityId: "kyoto-city", lat: 34.9770, lon: 135.7720, lines: ["JR Nara Line", "Keihan Main Line"] },
   { id: "inari", name: "Inari", nameJa: "稲荷", cityId: "kyoto-city", lat: 34.9700, lon: 135.7712, lines: ["JR Nara Line"] },
   { id: "shichijo", name: "Shichijo", nameJa: "七条", cityId: "kyoto-city", lat: 34.9900, lon: 135.7690, lines: ["Keihan Main Line"] },

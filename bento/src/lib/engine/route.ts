@@ -143,6 +143,8 @@ export const CITY_HUBS: Record<string, string> = {
   matsumoto: "matsumoto",
   // The station; the baths are a short walk up the river.
   "kinosaki-onsen": "kinosaki-onsen",
+  // JR Uji; Byodoin is a 10-minute walk.
+  uji: "uji",
   // The JR stations; Beppu's hells are a bus ride up to Kannawa.
   beppu: "beppu",
   yufuin: "yufuin",

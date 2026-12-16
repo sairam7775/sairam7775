@@ -127,7 +127,7 @@ export const RAIL_PASSES: RailPass[] = [
       operators: ["jr-west"],
       stations: [
         "bentencho", "fukuyama", "himeji", "hiroshima", "horyuji", "inari", "kansai-airport", "kyoto", "miyajima-pier",
-        "miyajimaguchi", "nara", "nijo", "okayama", "osaka", "osakajokoen", "saga-arashiyama", "shin-osaka", "tennoji", "tofukuji",
+        "miyajimaguchi", "nara", "nijo", "okayama", "osaka", "osakajokoen", "saga-arashiyama", "shin-osaka", "tennoji", "tofukuji", "uji",
       ],
       excludeLines: ["Tokaido Shinkansen"],
       // Bento's Kyoto through trains run Kyoto–Shin-Osaka on the Tokaido
