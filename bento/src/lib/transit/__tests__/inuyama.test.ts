@@ -44,6 +44,13 @@ describe("inuyama.ts", () => {
     }
   });
 
+  it("says the Shinkansen costs more than shown: Meitetsu isn't part of a JR through ticket", () => {
+    const notes = routeBetweenCities("kyoto-city", "inuyama", g)!.legs.flatMap((l) => l.notes).join(" ");
+    expect(notes).toMatch(/If you go on by JR, buy one ticket for the whole way/);
+    expect(notes).toMatch(/up to ¥880 more than shown/);
+    expect(notes).toMatch(/Cars 1 and 2 are reserved/);
+  });
+
   it("changes no journey between two other cities", () => {
     const cities = Object.keys(CITY_HUBS).filter((id) => id !== "inuyama");
     for (const a of cities) for (const b of cities) {
@@ -78,13 +85,20 @@ describe("Inuyama's places", () => {
     }
   });
 
-  it("the keep's steep stairs keep it from travellers who can't manage steps", () => {
+  it("Sanko Inari keeps its hours, and Donden-kan stands at the station end of the castle town", () => {
+    expect([p("inu-sanko-inari").opens, p("inu-sanko-inari").closes]).toEqual(["08:30", "16:30"]);
+    expect([p("inu-donden").lat, p("inu-donden").lon]).toEqual([35.3811, 136.9397]);
+  });
+
+  it("the keep's and the shrine path's steep stairs keep them from travellers who can't manage steps", () => {
     const ctx = { date: "2027-05-12", weekday: 3, bookedPlaceIds: new Set<string>(), usedPlaceIds: new Set<string>() };
     const anyone = { ...owner, excludes: [], mobility: [] };
-    const place = seedToPlaceInput(p("inu-castle"), { tier: "outline", status: "verified" });
-    expect(hardFilter(place, anyone, ctx)).toBeNull();
-    for (const need of ["limited_mobility", "wheelchair", "step_free"]) {
-      expect(hardFilter(place, { ...anyone, mobility: [need] }, ctx), need).toMatchObject({ term: "not_suitable" });
+    for (const id of ["inu-castle", "inu-sanko-inari"]) {
+      const place = seedToPlaceInput(p(id), { tier: "outline", status: "verified" });
+      expect(hardFilter(place, anyone, ctx), id).toBeNull();
+      for (const need of ["limited_mobility", "wheelchair", "step_free"]) {
+        expect(hardFilter(place, { ...anyone, mobility: [need] }, ctx), `${id}, ${need}`).toMatchObject({ term: "not_suitable" });
+      }
     }
   });
 });

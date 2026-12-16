@@ -9,9 +9,10 @@ const c = "inuyama";
  *  castle's own site (inuyama-castle.jp), Meitetsu's Inuyama pages
  *  (meitetsu.co.jp/pr/inuyama_cp/spot/) and Aichi's official tourism site
  *  (aichinow.pref.aichi.jp), read December 2026. Positions from
- *  OpenStreetMap; the Karakuri Museum's, Donden-kan's, Sanko Inari's and the
- *  castle town's ESTIMATED from the map. Walks from the castle site and Aichi Now
- *  where given, otherwise ESTIMATED from the map. Seed values throughout. */
+ *  OpenStreetMap; Donden-kan's from ja.wikipedia; the Karakuri
+ *  Museum's, Sanko Inari's and the castle town's ESTIMATED from the map.
+ *  Walks from the castle site and Aichi Now where given, otherwise
+ *  ESTIMATED from the map. Seed values throughout. */
 export const inuyama: PlaceSeed[] = [
   // ¥1,000. 9:00 to 17:00, last entry 16:30. Closed 29 to 31 December. The
   // keep has narrow, steep stairs from the second basement to the fourth
@@ -35,7 +36,7 @@ export const inuyama: PlaceSeed[] = [
     station: "inuyama", walk: 15, tags: ["history", "nature"], energy: 0.2, crowd: 0.3, discovery: 0.5, signature: 0.5, physical: 0.2,
     taste: 30, typical: 45, full: 70, opens: "09:30", closes: "17:00",
     crowdNote: "Quiet; the castle's crowds rarely come this far.",
-    tip: "¥1,500 (¥2,000 with the castle). The garden of Jo-an, the National Treasure teahouse built by the tea master Oda Urakusai, with the Shodenin study hall and a rebuilt teahouse; matcha and a sweet in the Koan for ¥600. Last entry 16:30. Closed Wednesdays (the next weekday when Wednesday is a holiday), 29 December to 1 January, and for a maintenance week now and then, next 8 to 12 February 2027: check its site.",
+    tip: "¥1,500 (¥2,000 with the castle). The garden of Jo-an, the National Treasure teahouse built by the tea master Oda Urakusai, with the Shodenin study hall and a rebuilt teahouse; matcha and a sweet in the Koan for ¥600, last orders 16:00. Last entry 16:30. Closed Wednesdays (the next weekday when Wednesday is a holiday), 29 December to 1 January, and for a maintenance week now and then, next 8 to 12 February 2027: check its site.",
     cost: 1500, closedWeekdays: [3], closedYearly: ["12-29..01-01"], pairs: ["inu-castle"], sources: ["meitetsu.co.jp/urakuen/info/index.html", "meitetsu.co.jp/pr/inuyama_cp/spot/index.html"] }),
 
   // Free. Streets the width they were in the Edo period, with the crank
@@ -72,8 +73,9 @@ export const inuyama: PlaceSeed[] = [
 
   // ¥100. 9:00 to 17:00, last entry 16:30. Closed 29 to 31 December. Floats
   // of the Inuyama festival, about 8 m high, on show
-  // (aichinow.pref.aichi.jp/spots/detail/962). Position ESTIMATED.
-  draft({ id: "inu-donden", city: c, name: "Donden-kan float hall", nameJa: "どんでん館", category: "museum", lat: 35.3842, lon: 136.9400,
+  // (aichinow.pref.aichi.jp/spots/detail/962). 10 minutes from the station
+  // (same page).
+  draft({ id: "inu-donden", city: c, name: "Donden-kan float hall", nameJa: "どんでん館", category: "museum", lat: 35.3811, lon: 136.9397,
     station: "inuyama", walk: 10, tags: ["history", "offbeat"], energy: 0.1, crowd: 0.3, discovery: 0.5, signature: 0.3, physical: 0.1,
     taste: 30, typical: 30, full: 40, opens: "09:00", closes: "17:00",
     crowdNote: "Quiet.",
@@ -89,17 +91,17 @@ export const inuyama: PlaceSeed[] = [
     station: "inuyama", walk: 16, tags: ["shrines", "history"], energy: 0.3, crowd: 0.1, discovery: 0.7, signature: 0.2, physical: 0.3,
     taste: 15, typical: 25, full: 40,
     crowdNote: "Quiet.",
-    tip: "A Zen training temple founded in 1415 on the hill by Inuyama-Yuen station, monks still training here; its gate is the castle's old Uchida gate, moved here when the castle was given up in the Meiji years. Zazen on Sunday mornings for ¥300. A working temple: keep quiet.",
+    tip: "A Zen training temple founded in 1415, monks still training here, on a hill near Inuyama-Yuen, the stop after Inuyama station; its gate is the castle's old Uchida gate, moved here when the castle was given up in the Meiji years. Zazen on Sunday mornings for ¥300. A working temple: keep quiet.",
     cost: 0, closedWeekdays: [], pairs: ["inu-urakuen"], sources: ["meitetsu.co.jp/pr/inuyama_cp/spot/index.html"] }),
 
-  // Free. At the foot of the castle hill, its rows of red torii a short
+  // Free, 8:30 to 16:30, with steps and no ramp. At the foot of the castle hill, its rows of red torii a short
   // cut up to the castle; washing coins in the shrine's spring water is
   // said to bring them back many times over (aichinow.pref.aichi.jp/spots/
   // detail/1158). Position ESTIMATED from the map.
   draft({ id: "inu-sanko-inari", city: c, name: "Sanko Inari Shrine", nameJa: "三光稲荷神社", category: "shrine", lat: 35.3868, lon: 136.9395,
-    station: "inuyama", walk: 17, tags: ["shrines"], energy: 0.2, crowd: 0.5, discovery: 0.4, signature: 0.3, physical: 0.2,
-    taste: 10, typical: 15, full: 25,
+    station: "inuyama", walk: 17, skipIf: ["limited_mobility", "wheelchair", "step_free"], tags: ["shrines"], energy: 0.2, crowd: 0.5, discovery: 0.4, signature: 0.3, physical: 0.3,
+    taste: 10, typical: 15, full: 25, opens: "08:30", closes: "16:30",
     crowdNote: "Busy at weekend middays with castle visitors.",
-    tip: "Free. A shrine at the foot of the castle hill, its rows of red torii a short cut up to the castle. Wash coins in a basket in its spring water, and they are said to come back many times over.",
+    tip: "Free. A shrine at the foot of the castle hill, its rows of red torii a short cut up to the castle. Wash coins in a basket in its spring water, and they are said to come back many times over. There are steps and no ramp.",
     cost: 0, closedWeekdays: [], pairs: ["inu-castle"], sources: ["aichinow.pref.aichi.jp/spots/detail/1158"] }),
 ];
