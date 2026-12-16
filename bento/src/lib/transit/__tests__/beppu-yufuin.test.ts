@@ -68,9 +68,11 @@ describe("beppu-yufuin.ts", () => {
     // Tsuka no Ma is up the hill with no station: the 45-minute fallback.
     for (const x of mine) if (x.station !== null) expect(ids.has(x.station!), x.id).toBe(true);
     const by = (id: string) => beppuYufuin.find((p) => p.id === id)!;
-    expect([by("yuf-bussanji").cost, by("yuf-bussanji").walk]).toEqual([0, 20]);
+    expect([by("yuf-bussanji").cost, by("yuf-bussanji").walk, by("yuf-bussanji").opens, by("yuf-bussanji").closes]).toEqual([0, 25, "08:00", "17:00"]);
     expect([by("yuf-unagihime").cost, by("yuf-unagihime").walk]).toEqual([0, 15]);
-    expect(by("yuf-okoshi-cedar").tip).toContain("Natural Monument");
+    expect(by("yuf-unagihime").tip).toContain("typhoon");
+    expect(by("yuf-ogo-cedar").tip).toContain("Natural Monument");
+    expect([by("yuf-ogo-cedar").walk, by("yuf-ogo-cedar").skipIf]).toEqual([30, ["limited_mobility", "wheelchair", "step_free"]]);
   });
 
   it("changes no journey between two other cities", () => {

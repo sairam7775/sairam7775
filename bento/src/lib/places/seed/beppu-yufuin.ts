@@ -5,7 +5,7 @@ import { draft, type PlaceSeed } from "./types";
  *  Tsurumi, and the monkeys and aquarium on the bay. Yufuin — 8 drafts: the
  *  lake, the walking street and its baths, a Zen temple, an old shrine and
  *  its great cedar. Facts from the places' own pages, Beppu City,
- *  japan-guide.com and tabi-mag.jp. Read December 2026. Positions from ja.wikipedia
+ *  japan-guide.com, the city's guide (yufuin.gr.jp) and tabi-mag.jp. Read December 2026. Positions from ja.wikipedia
  *  where it gives one, the rest from the map by eye. Seed values
  *  throughout. Walks are ESTIMATED from the map. */
 export const beppuYufuin: PlaceSeed[] = [
@@ -135,37 +135,41 @@ export const beppuYufuin: PlaceSeed[] = [
     tip: "¥800 for day bathing. A ryokan on the hillside with large outdoor baths, men's and women's, looking across to Mount Yufu, among steam rising from the hot spring sources. Last entry 30 minutes before closing. Closed Wednesdays, Thursdays, 31 December and 1 January.",
     cost: 800, closedWeekdays: [3, 4], closedYearly: ["12-31..01-01"], sources: ["tsukanoma.club/pg1348.html", "tsukanoma.club", "japan-guide.com/e/e4750.html"] }),
 
-  // Free. A Rinzai Zen temple near Lake Kinrinko, its thatched bell-tower
-  // gate and main hall from the Genroku years (1688–1704); zazen on
-  // Saturday and Sunday mornings from 7:00, booked by phone, by donation.
-  // 20 minutes on foot from Yufuin station (tabi-mag.jp/ot0163). Position
-  // ESTIMATED from the map.
-  draft({ id: "yuf-bussanji", city: "yufuin", name: "Bussanji", nameJa: "佛山寺", category: "temple", lat: 33.2672, lon: 131.3712,
-    station: "yufuin", walk: 20, tags: ["shrines", "history"], energy: 0.2, crowd: 0.2, discovery: 0.6, signature: 0.3, physical: 0.2,
-    taste: 10, typical: 20, full: 30,
-    crowdNote: "Quiet, even when the lake nearby is busy.",
-    tip: "Free. A Zen temple near Lake Kinrinko, its thatched bell-tower gate and main hall built around 1700, with Mount Yufu above the trees and a stone-walled lane leading in. Zazen on weekend mornings: book by phone, by donation.",
-    cost: 0, closedWeekdays: [], pairs: ["yuf-kinrinko", "yuf-unagihime"], sources: ["tabi-mag.jp/ot0163/"] }),
+  // Free. 8:00 to 17:00, every day (yufuin.gr.jp/spot/spot-1273, the city's
+  // own guide). A Rinzai Zen temple south of Lake Kinrinko, its thatched
+  // bell-tower gate and main hall from the Genroku years (1688–1704); zazen
+  // on Saturday and Sunday mornings, booked by phone, by donation; known for
+  // autumn leaves (tabi-mag.jp/ot0163). 20 to 25 minutes from the station in
+  // the guides; the longer stored. Position from the city guide's map.
+  draft({ id: "yuf-bussanji", city: "yufuin", name: "Bussanji", nameJa: "佛山寺", category: "temple", lat: 33.2636, lon: 131.3697,
+    station: "yufuin", walk: 25, tags: ["shrines", "history"], energy: 0.2, crowd: 0.3, discovery: 0.6, signature: 0.3, physical: 0.2,
+    taste: 10, typical: 20, full: 30, opens: "08:00", closes: "17:00",
+    crowdNote: "Quiet even when the lake nearby is busy, except on weekends in the autumn colour.",
+    tip: "Free. A Zen temple just south of Lake Kinrinko, its thatched bell-tower gate and main hall built around 1700, with Mount Yufu above the trees and a stone-walled lane leading in. Zazen on weekend mornings: book by phone, by donation.",
+    cost: 0, closedWeekdays: [], pairs: ["yuf-kinrinko", "yuf-unagihime"], sources: ["yufuin.gr.jp/spot/spot-1273/", "tabi-mag.jp/ot0163/"] }),
 
-  // Free. A shrine listed in the Engishiki (10th century), also called
-  // Rokushogu for its six gods; joined with Bussanji until the Meiji
-  // separation of shrines and temples; old cedars in the grounds. 15
-  // minutes on foot from Yufuin station (tabi-mag.jp/ot0164).
+  // Free, every day. A shrine listed in the Engishiki (10th century), also
+  // called Rokushogu for its six gods; joined with Bussanji until the Meiji
+  // separation of shrines and temples; 15 minutes on foot from Yufuin
+  // station (tabi-mag.jp/ot0164). A typhoon in 1991 felled most of its great
+  // cedars, whose stumps are now honoured there
+  // (yufuin.gr.jp/spot/spot-1274).
   draft({ id: "yuf-unagihime", city: "yufuin", name: "Unagihime Shrine", nameJa: "宇奈岐日女神社", category: "shrine", lat: 33.2568, lon: 131.3654,
-    station: "yufuin", walk: 15, tags: ["shrines", "history"], energy: 0.2, crowd: 0.1, discovery: 0.7, signature: 0.25, physical: 0.2,
+    station: "yufuin", walk: 15, tags: ["shrines", "history"], energy: 0.2, crowd: 0.3, discovery: 0.7, signature: 0.25, physical: 0.2,
     taste: 10, typical: 20, full: 30,
-    crowdNote: "Quiet.",
-    tip: "Free. An old shrine south of the town, named in a 10th-century register of shrines and also called Rokushogu for its six gods, among cedars said to be centuries old. Its goddess is said in legend to have drained the lake that once filled the valley, though surveys found no sign of a lake.",
-    cost: 0, closedWeekdays: [], pairs: ["yuf-okoshi-cedar", "yuf-bussanji"], sources: ["tabi-mag.jp/ot0164/"] }),
+    crowdNote: "Quiet, except for first prayers at New Year.",
+    tip: "Free. An old shrine south of the town, named in a 10th-century register of shrines and also called Rokushogu for its six gods. A typhoon in 1991 felled most of its great cedars; the stumps are kept and honoured in the grounds. Legend says its goddess drained the lake that once filled the valley, though surveys found no sign of a lake.",
+    cost: 0, closedWeekdays: [], pairs: ["yuf-ogo-cedar", "yuf-bussanji"], sources: ["yufuin.gr.jp/spot/spot-1274/", "tabi-mag.jp/ot0164/"] }),
 
-  // Free. The cedar at Okoshi-sha, a branch shrine of Unagihime Shrine,
-  // about 1 km south of Yufuin station: one of the largest cedars in Kyushu,
-  // the shrine's sacred tree and a national Natural Monument
-  // (tabi-mag.jp/ot0164). Walk ESTIMATED from that distance.
-  draft({ id: "yuf-okoshi-cedar", city: "yufuin", name: "Great cedar of Okoshi-sha", nameJa: "大杵社の大スギ", category: "nature", lat: 33.2527, lon: 131.3576,
-    station: "yufuin", walk: 15, tags: ["nature", "shrines"], energy: 0.2, crowd: 0.1, discovery: 0.7, signature: 0.2, physical: 0.2,
+  // Free, every day. The cedar at Ogo-sha (おおごしゃ), a branch shrine of
+  // Unagihime Shrine: over 1,000 years old, 38 m tall, 13.3 m round at the
+  // roots, a national Natural Monument; not to be touched; up a steep slope
+  // (yufuin.gr.jp/spot/spot-1276). The guides give 20 to 30 minutes from
+  // Yufuin station; the longest stored.
+  draft({ id: "yuf-ogo-cedar", city: "yufuin", name: "Great cedar of Ogo-sha", nameJa: "大杵社の大スギ", category: "nature", lat: 33.2524, lon: 131.3578,
+    station: "yufuin", walk: 30, skipIf: ["limited_mobility", "wheelchair", "step_free"], tags: ["nature", "shrines"], energy: 0.3, crowd: 0.1, discovery: 0.7, signature: 0.2, physical: 0.4,
     taste: 10, typical: 15, full: 20,
     crowdNote: "Quiet.",
-    tip: "Free. One of the largest cedars in Kyushu, the sacred tree of a small branch shrine of Unagihime Shrine, about a kilometre south of the station; a national Natural Monument.",
-    cost: 0, closedWeekdays: [], pairs: ["yuf-unagihime"], sources: ["tabi-mag.jp/ot0164/"] }),
+    tip: "Free. A cedar over 1,000 years old and 38 m tall, the sacred tree of a small branch shrine of Unagihime Shrine and a national Natural Monument. Look but don't touch: its roots are protected. The last stretch is a steep slope, about 30 minutes on foot from the station.",
+    cost: 0, closedWeekdays: [], pairs: ["yuf-unagihime"], sources: ["yufuin.gr.jp/spot/spot-1276/", "tabi-mag.jp/ot0164/"] }),
 ];
