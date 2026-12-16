@@ -67,7 +67,7 @@ describe("Inuyama's places", () => {
 
   it("keeps the facts read from the places' own pages", () => {
     expect([p("inu-castle").cost, p("inu-castle").opens, p("inu-castle").closes, p("inu-castle").closedYearly]).toEqual([1000, "09:00", "17:00", ["12-29..12-31"]]);
-    expect([p("inu-urakuen").cost, p("inu-urakuen").opens, p("inu-urakuen").closedWeekdays]).toEqual([1500, "09:30", [3]]);
+    expect([p("inu-urakuen").cost, p("inu-urakuen").opens, p("inu-urakuen").closedWeekdays, p("inu-urakuen").closedYearly]).toEqual([1500, "09:30", [3], ["12-29..01-01"]]);
     expect([p("inu-museum").cost, p("inu-karakuri").cost, p("inu-donden").cost]).toEqual([300, 300, 100]);
     for (const id of ["inu-museum", "inu-karakuri", "inu-donden"]) expect(p(id).closedYearly, id).toEqual(["12-29..12-31"]);
   });

@@ -26,15 +26,17 @@ export const inuyama: PlaceSeed[] = [
     tip: "¥1,000. The oldest keep still standing in Japan, one of only five that are National Treasures, high over the Kiso River. Inside are narrow, steep stairs up six levels, shoes off, no large bags (lockers at the ticket office and the station). Last entry 16:30. Closed 29 to 31 December.",
     cost: 1000, closedWeekdays: [], closedYearly: ["12-29..12-31"], pairs: ["inu-urakuen", "inu-jokamachi", "inu-museum"], sources: ["inuyama-castle.jp/guidance/", "inuyama-castle.jp/faq/", "inuyama-castle.jp/access/", "meitetsu.co.jp/pr/inuyama_cp/spot/index.html"] }),
 
-  // ¥1,500. 9:30 to 17:00, last entry 16:30. Closed Wednesdays (open on a
-  // holiday, closed the next weekday instead) and on other days listed on
-  // its site. Tea in the Koan, ¥600 (meitetsu.co.jp/pr/inuyama_cp/spot).
+  // ¥1,500. 9:30 to 17:00, last entry 16:30. Closed Wednesdays, 29 December
+  // to 1 January, and for maintenance (14 to 18 December 2026, 8 to 12
+  // February 2027) (meitetsu.co.jp/urakuen/info). A Wednesday holiday opens
+  // and the next weekday closes; tea in the Koan, ¥600
+  // (meitetsu.co.jp/pr/inuyama_cp/spot).
   draft({ id: "inu-urakuen", city: c, name: "Urakuen garden and the Jo-an teahouse", nameJa: "日本庭園 有楽苑（国宝茶室 如庵）", category: "garden", lat: 35.3880, lon: 136.9422,
     station: "inuyama", walk: 15, tags: ["history", "nature"], energy: 0.2, crowd: 0.3, discovery: 0.5, signature: 0.5, physical: 0.2,
     taste: 30, typical: 45, full: 70, opens: "09:30", closes: "17:00",
     crowdNote: "Quiet; the castle's crowds rarely come this far.",
-    tip: "¥1,500 (¥2,000 with the castle). The garden of Jo-an, the National Treasure teahouse built by the tea master Oda Urakusai, with the Shodenin study hall and a rebuilt teahouse; matcha and a sweet in the Koan for ¥600. Last entry 16:30. Closed Wednesdays (the next weekday when Wednesday is a holiday) and on a few other days it lists.",
-    cost: 1500, closedWeekdays: [3], pairs: ["inu-castle"], sources: ["meitetsu.co.jp/pr/inuyama_cp/spot/index.html"] }),
+    tip: "¥1,500 (¥2,000 with the castle). The garden of Jo-an, the National Treasure teahouse built by the tea master Oda Urakusai, with the Shodenin study hall and a rebuilt teahouse; matcha and a sweet in the Koan for ¥600. Last entry 16:30. Closed Wednesdays (the next weekday when Wednesday is a holiday), 29 December to 1 January, and for a maintenance week now and then, next 8 to 12 February 2027: check its site.",
+    cost: 1500, closedWeekdays: [3], closedYearly: ["12-29..01-01"], pairs: ["inu-castle"], sources: ["meitetsu.co.jp/urakuen/info/index.html", "meitetsu.co.jp/pr/inuyama_cp/spot/index.html"] }),
 
   // Free. Streets the width they were in the Edo period, with the crank
   // turns at the old ward gates, lined with townhouses from the late Edo to
