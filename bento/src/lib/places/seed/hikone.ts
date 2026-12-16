@@ -48,21 +48,22 @@ export const hikone: PlaceSeed[] = [
     cost: 700, closedWeekdays: [], closedYearly: ["12-25..12-31"], pairs: ["hik-castle", "hik-umaya"], sources: ["hikone-castle-museum.jp/guide/", "hikone-castle-museum.jp", "hikonecastle.com/information.html"] }),
 
   // ¥500. 9:00 to 17:00, last entry 16:30. Closed Mondays (the next day when
-  // a holiday) and 20 December to the end of February; may also close in
+  // a holiday) and 20 December to the end of February (21 December 2026 to
+  // 26 February 2027: umoreginoya.com); may also close in
   // summer (hikoneshi.com, umoreginoya).
   draft({ id: "hik-umoregi", city: c, name: "Umoregi-no-ya", nameJa: "埋木舎", category: "museum", lat: 35.2756, lon: 136.2565,
     station: "hikone", walk: 11, tags: ["history"], energy: 0.2, crowd: 0.2, discovery: 0.6, signature: 0.3, physical: 0.1,
     taste: 30, typical: 40, full: 50, opens: "09:00", closes: "17:00",
     crowdNote: "Quiet.",
     tip: "¥500. The modest house by the moat where Ii Naosuke spent his youth in study and practice of arms, before he became the shogun's chief minister and opened Japan to the West. Last entry 16:30. Closed Mondays (the next day when Monday is a holiday) and from 20 December to the end of February.",
-    cost: 500, closedWeekdays: [1], closedYearly: ["12-20..02-28"], pairs: ["hik-kaikoku", "hik-umaya"], sources: ["hikoneshi.com/sightseeing/article/umoreginoya"] }),
+    cost: 500, closedWeekdays: [1], closedYearly: ["12-20..02-29"], pairs: ["hik-kaikoku", "hik-umaya"], sources: ["umoreginoya.com", "hikoneshi.com/sightseeing/article/umoreginoya"] }),
 
-  // Free. 8:30 to 17:00, last entry 16:45, open every day (hikoneshi.com,
-  // umaya; information.html: the stable is free and shuts at 16:45). The
+  // Free. 8:30 to 16:45, open every day: the grounds close at 17:00, the
+  // stable at 16:45 (information.html; hikoneshi.com, umaya). The
   // only large castle stable left in Japan, with stalls for 21 horses.
   draft({ id: "hik-umaya", city: c, name: "Hikone Castle stable (Umaya)", nameJa: "彦根城馬屋", category: "castle", lat: 35.2753, lon: 136.2547,
     station: "hikone", walk: 12, tags: ["history", "offbeat"], energy: 0.1, crowd: 0.2, discovery: 0.6, signature: 0.25, physical: 0.1,
-    taste: 15, typical: 15, full: 25, opens: "08:30", closes: "17:00",
+    taste: 15, typical: 15, full: 25, opens: "08:30", closes: "16:45",
     crowdNote: "Quiet.",
     tip: "Free. A long L-shaped stable by the inner moat with stalls for 21 horses, the only large castle stable still standing in Japan. It shuts at 16:45.",
     cost: 0, closedWeekdays: [], pairs: ["hik-kaikoku", "hik-museum"], sources: ["hikoneshi.com/sightseeing/article/umaya", "hikonecastle.com/information.html"] }),

@@ -71,6 +71,14 @@ describe("hikone.ts", () => {
     expect(covered).toEqual({ "jr-pass-7": 3100 + 190 + 1170 });
   });
 
+  it("the Kansai-Hiroshima Area Pass counts the Biwako Line to Hikone and Maibara, never the Hikari", () => {
+    const trip = ["2027-03-01"];
+    const pass = RAIL_PASSES.filter((x) => x.id === "kansai-hiroshima-5");
+    const covered = (a: string, b: string) => checkPasses(ridesOf(route(g, a, b)!).map((x) => ({ ...x, date: trip[0], journey: 0 })), trip, "2026-12-17", pass).map((r) => r.coveredJpy);
+    expect(covered("kyoto", "hikone")).toEqual([1170]);
+    expect(covered("nagoya", "hikone")).toEqual([190]);
+  });
+
   it("changes no journey between two other cities", () => {
     const cities = Object.keys(CITY_HUBS).filter((id) => id !== "hikone");
     for (const a of cities) for (const b of cities) {
@@ -97,13 +105,14 @@ describe("Hikone's places", () => {
     expect([p("hik-castle").cost, p("hik-castle").opens, p("hik-castle").closes, p("hik-castle").closedYearly]).toEqual([1000, "08:30", "17:00", undefined]);
     expect([p("hik-genkyuen").cost, p("hik-genkyuen").closes]).toEqual([400, "17:00"]);
     expect([p("hik-museum").cost, p("hik-museum").opens, p("hik-museum").closes, p("hik-museum").hoursVary, p("hik-museum").closedYearly]).toEqual([700, "09:00", "16:30", true, ["12-25..12-31"]]);
-    expect([p("hik-umoregi").cost, p("hik-umoregi").closedWeekdays, p("hik-umoregi").closedYearly]).toEqual([500, [1], ["12-20..02-28"]]);
+    expect([p("hik-umoregi").cost, p("hik-umoregi").closedWeekdays, p("hik-umoregi").closedYearly]).toEqual([500, [1], ["12-20..02-29"]]);
     expect([p("hik-kaikoku").cost, p("hik-kaikoku").closedYearly]).toEqual([0, ["12-25..12-31"]]);
-    expect(p("hik-umaya").cost).toBe(0);
+    // The stable itself shuts at 16:45, before the grounds.
+    expect([p("hik-umaya").cost, p("hik-umaya").closes]).toEqual([0, "16:45"]);
   });
 
   it("no shortest visit can start after the last entry", () => {
-    const lastEntryBefore: Record<string, number> = { "hik-castle": 30, "hik-genkyuen": 30, "hik-museum": 30, "hik-umoregi": 30, "hik-umaya": 15, "hik-kaikoku": 15 };
+    const lastEntryBefore: Record<string, number> = { "hik-castle": 30, "hik-genkyuen": 30, "hik-museum": 30, "hik-umoregi": 30, "hik-kaikoku": 15 };
     for (const [id, gap] of Object.entries(lastEntryBefore)) {
       expect(minutes(p(id).closes!) - p(id).taste, id).toBeLessThanOrEqual(minutes(p(id).closes!) - gap);
     }
