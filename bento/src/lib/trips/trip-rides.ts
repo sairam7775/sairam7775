@@ -61,13 +61,14 @@ export async function tripRides(store: Pick<TripStore, "cities" | "graph" | "pla
   const savedByDate = new Map(state.days.map((d) => [d.date, d]));
   const dates = [...new Set([...travelDays.keys(), ...savedByDate.keys()])].sort();
   const route = [...state.cities].sort((a, b) => a.sortOrder - b.sortOrder);
-  const trainMinutes = cityTrainMinutes(graph, factMap);
+  const cheaper = new Set(state.trip.cheaperRides ?? []);
+  const trainMinutes = cityTrainMinutes(graph, factMap, cheaper);
   const nameOf = (id: string) => factMap.get(id)?.name ?? id;
   // A day trip's trains there or back. A way Bento can't route is named:
   // the planner counts no time for a day trip with either train unknown
   // (`travelAround`), but the journey is still made.
   const addTripLeg = (date: string, from: string, to: string) => {
-    const leg = cityLeg(from, to, null, graph, factMap);
+    const leg = cityLeg(from, to, null, graph, factMap, cheaper);
     if (leg.rides) addRides(date, leg.rides);
     else note(copy.plan.passes.noTravel(nameOf(from), nameOf(to)));
   };

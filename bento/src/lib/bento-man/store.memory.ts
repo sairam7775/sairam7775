@@ -17,7 +17,7 @@ import { baseMatches, type DayBaseItem, type Proposal } from "./diff";
 import { isCustomStop } from "./custom-stop";
 import { copy } from "@/copy";
 import { allocateDates } from "@/lib/engine/route";
-import { DEFAULT_PREFS, nightsBetween, planDateChange, shiftDate, StaleDayError, type ChatTurn, type SwapRoute, type SwapWrite, type DayCheck, type DayRow, type Prefs, type PrefsPatch, type TripCityRow, type TripMeta, type TripPatch, type TripState, type TripStore, swapRouteOf } from "./store";
+import { DEFAULT_PREFS, nightsBetween, planDateChange, shiftDate, StaleDayError, type ChatTurn, type RideWrite, type SwapRoute, type SwapWrite, type DayCheck, type DayRow, type Prefs, type PrefsPatch, type TripCityRow, type TripMeta, type TripPatch, type TripState, type TripStore, swapRouteOf } from "./store";
 import type { TicketLike } from "@/lib/vault/match";
 import type { PlaceBackground } from "@/lib/places/backgrounds";
 import { shiftConflicts, shiftRefusal, staleDayDates } from "./shift";
@@ -263,6 +263,19 @@ export class MemoryStore implements TripStore {
       if (!baseMatches(w.base, existing?.items ?? []) || (existing?.cityId ?? null) !== w.wasCity) throw new StaleDayError(copy.day.swap.errors.changed);
     }
     for (const w of days) await this.saveDay(w.day);
+  }
+
+  async chooseRide(choice: RideWrite): Promise<void> {
+    // As choose_ride (0044): the picks, the route and every day checked, then all written.
+    const stale = () => new StaleDayError(copy.trip.travelDay.choice.changed);
+    if (JSON.stringify(this.trip.cheaperRides ?? []) !== JSON.stringify(choice.was)) throw stale();
+    if (JSON.stringify(swapRouteOf(await this.state())) !== JSON.stringify(choice.route)) throw stale();
+    for (const w of choice.days) {
+      const existing = this.days.find((x) => x.date === w.day.date);
+      if (!existing || !baseMatches(w.base, existing.items) || existing.cityId !== w.wasCity) throw stale();
+    }
+    this.trip.cheaperRides = [...choice.rides];
+    for (const w of choice.days) await this.saveDay(w.day);
   }
 
   async applyProposal(p: Proposal, messageId?: string): Promise<void> {

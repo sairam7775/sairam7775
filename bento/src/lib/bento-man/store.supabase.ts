@@ -14,7 +14,7 @@ import { PREF_COLUMNS, prefsFromRow } from "./prefs-row";
 import { clock, ProposalSchema, type DatesDiff, type DayBaseItem, type Proposal } from "./diff";
 import { shiftConflicts, shiftRefusal } from "./shift";
 import { customStopKey, isCustomStop } from "./custom-stop";
-import { DEFAULT_PREFS, OutcomeUnknownError, StaleDayError, planDateChange, type ChatTurn, type DayCheck, type DayRow, type Prefs, type PrefsPatch, type SwapRoute, type SwapWrite, type TripMeta, type TripPatch, type TripState, type TripStore } from "./store";
+import { DEFAULT_PREFS, OutcomeUnknownError, StaleDayError, planDateChange, type ChatTurn, type DayCheck, type DayRow, type Prefs, type PrefsPatch, type RideWrite, type SwapRoute, type SwapWrite, type TripMeta, type TripPatch, type TripState, type TripStore } from "./store";
 import type { TicketLike } from "@/lib/vault/match";
 import { loadBackgrounds, type PlaceBackground } from "@/lib/places/backgrounds";
 import { copy } from "@/copy";
@@ -92,7 +92,7 @@ export class SupabaseStore implements TripStore {
 
   private async loadState(): Promise<TripState> {
     const [trip, prefs, cities, days, pending] = await Promise.all([
-      this.db.from("trips").select("id, title, start_date, end_date, party_size, status").eq("id", this.tripId).maybeSingle(),
+      this.db.from("trips").select("id, title, start_date, end_date, party_size, status, cheaper_rides").eq("id", this.tripId).maybeSingle(),
       this.db.from("user_preferences").select(PREF_COLUMNS).eq("user_id", this.userId).maybeSingle(),
       this.db.from("trip_cities").select("city_id, nights, sort_order, budget_band, reason, arrive_date, depart_date, cities(name, coverage_tier)").eq("trip_id", this.tripId).order("sort_order"),
       this.db.from("itinerary_days").select("id, date, city_id, cities(name, coverage_tier), itinerary_items(id, place_id, custom_name, sort_order, start_time, duration_min, locked, reason, reason_terms, arrive_mode, arrive_minutes, arrive_detail)").eq("trip_id", this.tripId).order("date"),
@@ -143,7 +143,7 @@ export class SupabaseStore implements TripStore {
     }));
 
     return {
-      trip: { id: trip.data.id, title: trip.data.title, startDate: trip.data.start_date, endDate: trip.data.end_date, partySize: trip.data.party_size, status: trip.data.status },
+      trip: { id: trip.data.id, title: trip.data.title, startDate: trip.data.start_date, endDate: trip.data.end_date, partySize: trip.data.party_size, status: trip.data.status, cheaperRides: trip.data.cheaper_rides ?? [] },
       prefs: p ? prefsFromRow(p) : { ...DEFAULT_PREFS },
       cities: (cities.data ?? []).map((c) => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -488,18 +488,26 @@ export class SupabaseStore implements TripStore {
     const { data, error } = await this.db.rpc("swap_day_plans", {
       p_trip: this.tripId,
       p_route: route,
-      p_days: days.map((w) => ({
-        date: w.day.date,
-        city_id: w.day.cityId ?? "",
-        was_city: w.wasCity ?? "",
-        base: w.base,
-        items: w.day.items.map((it, i) => dayItemRow(it, i)),
-      })),
+      p_days: days.map(writeRow),
     });
     // A write that timed out may have committed after the app gave up.
     if (error) throw isSupabaseTimeout(error) ? this.unknownOutcome(copy.day.saveUnknown) : error;
     this.stateCache = null;
     if (data === "stale_day") throw new StaleDayError(copy.day.swap.errors.changed);
+    if (data !== "applied") throw this.unknownOutcome(copy.day.saveUnknown);
+  }
+
+  async chooseRide(choice: RideWrite): Promise<void> {
+    const { data, error } = await this.db.rpc("choose_ride", {
+      p_trip: this.tripId,
+      p_rides: choice.rides,
+      p_was: choice.was,
+      p_route: choice.route,
+      p_days: choice.days.map(writeRow),
+    });
+    if (error) throw isSupabaseTimeout(error) ? this.unknownOutcome(copy.day.saveUnknown) : error;
+    this.stateCache = null;
+    if (data === "stale_day") throw new StaleDayError(copy.trip.travelDay.choice.changed);
     if (data !== "applied") throw this.unknownOutcome(copy.day.saveUnknown);
   }
 
@@ -521,6 +529,17 @@ export class SupabaseStore implements TripStore {
     if (error) throw isSupabaseTimeout(error) ? this.unknownOutcome(copy.day.saveUnknown) : error;
     this.stateCache = null;
   }
+}
+
+/** One day as swap_day_plans and choose_ride take it: "" for no city. */
+function writeRow(w: SwapWrite) {
+  return {
+    date: w.day.date,
+    city_id: w.day.cityId ?? "",
+    was_city: w.wasCity ?? "",
+    base: w.base,
+    items: w.day.items.map((it, i) => dayItemRow(it, i)),
+  };
 }
 
 /** One stop as replace_day_items takes it (empty strings stand for null). */

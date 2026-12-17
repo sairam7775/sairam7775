@@ -712,7 +712,7 @@ export type ReplanFailure =
  *  day box and the ready-made planner agree. */
 export function movesFor(state: TripState, graph: Graph, facts: Map<string, CityFacts>) {
   const route = [...state.cities].sort((a, b) => a.sortOrder - b.sortOrder);
-  return travelDayMoves(state.trip.startDate, state.trip.endDate, route, cityTrainMinutes(graph, facts));
+  return travelDayMoves(state.trip.startDate, state.trip.endDate, route, cityTrainMinutes(graph, facts, new Set(state.trip.cheaperRides ?? [])));
 }
 
 /** One day re-planned around the traveller's pins and the given ops. Used

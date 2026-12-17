@@ -555,6 +555,32 @@ describe("day writes (review)", () => {
   });
 });
 
+describe("0044: a pick between the fastest and the cheaper way", () => {
+  const day = { date: "2026-11-22", cityId: "himeji", items: [] };
+  const choice = {
+    rides: ["kyoto-city>himeji"], was: [], route: { start: "2026-11-20", end: "2026-11-24", cities: [] },
+    days: [{ day, base: [], wasCity: "kyoto-city" }],
+  };
+
+  it("sends the picks, what they were, the route and each day to choose_ride", async () => {
+    const { store, rpc } = fixture();
+    rpc.mockImplementationOnce(async () => ({ data: "applied", error: null }));
+    await store.chooseRide(choice);
+    const [name, args] = rpc.mock.calls.at(-1)!;
+    expect(name).toBe("choose_ride");
+    expect(args).toMatchObject({ p_rides: choice.rides, p_was: [], p_route: choice.route });
+    expect(args.p_days).toEqual([{ date: "2026-11-22", city_id: "himeji", was_city: "kyoto-city", base: [], items: [] }]);
+  });
+
+  it("says stale when the plan moved, and claims nothing when the answer is unclear", async () => {
+    const { store, rpc } = fixture();
+    rpc.mockImplementationOnce(async () => ({ data: "stale_day", error: null }));
+    await expect(store.chooseRide(choice)).rejects.toBeInstanceOf(StaleDayError);
+    rpc.mockImplementationOnce(async () => ({ data: "maybe", error: null }));
+    await expect(store.chooseRide(choice)).rejects.toBeInstanceOf(OutcomeUnknownError);
+  });
+});
+
 describe("the proposal base tells free-text stops apart (F2)", () => {
   const stop = (o: Record<string, unknown>) => ({ placeId: "kyt-gion", name: "x", sortOrder: 0, startMin: 600, locked: false, durationMin: 60, ...o });
 
