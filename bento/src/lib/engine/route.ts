@@ -147,6 +147,8 @@ export const CITY_HUBS: Record<string, string> = {
   uji: "uji",
   // The JR station; the castle is a 15-minute walk.
   hikone: "hikone",
+  // Meitetsu's station; the castle is a 20-minute walk.
+  inuyama: "inuyama",
   // The JR stations; Beppu's hells are a bus ride up to Kannawa.
   beppu: "beppu",
   yufuin: "yufuin",

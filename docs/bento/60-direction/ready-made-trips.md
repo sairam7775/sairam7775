@@ -151,7 +151,7 @@ These are the workspace standards (`knowledge/AI-DEVELOPMENT.md`). In short:
 | Setouchi and Shikoku | Okayama, Kurashiki, Naoshima, Takamatsu, Matsuyama, Onomichi | Ferries matter here. Started: Okayama, Kurashiki, Naoshima, Takamatsu, Matsuyama and Onomichi drafted |
 | Tohoku | Sendai, Matsushima, Hiraizumi, Aomori, Kakunodate | Rail only (the Tohoku Shinkansen), so no flight decision needed. All five drafted: Sendai, Matsushima, Hiraizumi, Aomori and Kakunodate |
 | Okinawa | Naha, the main-island sights, one outer island | No rail beyond the Naha monorail |
-| Central Japan | Matsumoto, Nagano, the Kiso Valley, Nagoya, Ise, Kinosaki, Hikone | Rail only, from Tokyo, Nagoya or Kyoto. Started: Matsumoto, Kinosaki and Hikone drafted |
+| Central Japan | Matsumoto, Nagano, the Kiso Valley, Nagoya, Ise, Kinosaki, Hikone, Inuyama | Rail only, from Tokyo, Nagoya or Kyoto. Started: Matsumoto, Kinosaki, Hikone and Inuyama drafted |
 
 - **A design question to settle first:** the transit graph has trains, a ferry and no flights. A trip that includes Hokkaido or Okinawa needs a flight leg between cities. Decide how a flight is stored and shown before starting those two regions. Car travel (common in Hokkaido and Okinawa) is a second question: say plainly where Bento assumes public transport.
 - **Order:** Kyushu first (rail only, and Fukuoka and Dazaifu were already planned), then Setouchi, then Hokkaido, Tohoku and Okinawa.
@@ -235,3 +235,4 @@ The place counts are estimates from 8 to 12 places per destination. The pace is 
 | 5: Kinosaki | Built 14 Dec 2026: the limited express Kinosaki from Kyoto; 8 drafted places (six public baths, the river street, the ropeway). Waits for the seeds on live, the owner's check of each place, and promotion | |
 | Extra: Uji | Built 14 Dec 2026: the JR Nara Line from Kyoto; 8 drafted places. A day trip from Kyoto. Waits for the seeds on live, the owner's check of each place, and promotion | |
 | 5: Hikone | Built 15 Dec 2026: the Special Rapid from Kyoto and the Hikari from Nagoya to Maibara; 8 drafted places. Waits for the seeds on live, the owner's check of each place, and promotion | |
+| 5: Inuyama | Built 15 Dec 2026: the Meitetsu Inuyama Line from Nagoya; 8 drafted places. Waits for the seeds on live, the owner's check of each place, and promotion | |

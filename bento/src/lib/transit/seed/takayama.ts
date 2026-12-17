@@ -42,7 +42,7 @@ export const stations: Station[] = [
 
 const e = (partial: Omit<Edge, "mode"> & { mode?: Edge["mode"] }): Edge => ({ mode: "rail", stops: 1, ...partial });
 
-const THROUGH = "Unreserved. Buy one ticket for the whole way, changing at Nagoya: the two trains bought apart cost more.";
+const THROUGH = "Unreserved. The fare shown assumes one JR ticket with a change at Nagoya. If both trains are JR, buy one ticket for the whole way. A Shinkansen ticket on its own costs more.";
 
 export const edges: Edge[] = [
   // ---- The Shinkansen to Nagoya carries the rest of the through fare to
