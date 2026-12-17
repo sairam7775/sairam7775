@@ -642,8 +642,11 @@ describe("rail pass and cash scenarios", () => {
       ["On 29 December the fare is ¥18,380. You can take any open seat without a reservation.",
         "The unreserved fare is ¥18,380. Yes, just turn up on 29 December and find a seat.",
         "The unreserved fare is ¥18,380, and you may have to stand. No need to book.",
-        "The Nozomi from Tokyo to Hiroshima is ¥18,380. Book ahead, as New Year is busy."],
-      ["The unreserved fare is ¥18,380. Yes, you can turn up and stand with that ticket, but you need to book a seat to sit.",
+        "The Nozomi from Tokyo to Hiroshima is ¥18,380. Book ahead, as New Year is busy.",
+        "The unreserved fare is ¥18,380. You can sit without a reservation if a seat is vacant. You may have to stand if the train is full.",
+        "A reserved seat costs ¥18,380. With an unreserved ticket you can only stand. You must book a seat to sit."],
+      ["The unreserved fare is ¥18,380. No reservation is required to stand, but you must book a seat to sit.",
+        "The unreserved fare is ¥18,380. Yes, you can turn up and stand with that ticket, but you need to book a seat to sit.",
         "It's ¥18,380 each for an unreserved ticket. Around New Year every Nozomi seat is reserved, so you can't just take any open seat: book one, or you stand.",
         "The unreserved fare is ¥18,380. In the busiest weeks, such as New Year, all Nozomi seats are reserved. Without a reservation you would be standing for nearly four hours, so book."]],
   ];
