@@ -50,7 +50,7 @@ describe("inuyama.ts", () => {
         const legs = routeBetweenCities(from, to, g)!.legs;
         const fast = legs.find((l) => l.line.includes("Nozomi") && [l.from.id, l.to.id].includes("nagoya"))!;
         // The same words hold whichever way round, JR joined or left there.
-        expect(fast.notes.join(" "), `${from} → ${to}`).toMatch(/fare shown is for one JR ticket that goes on past Nagoya.*on its own, the Shinkansen costs more/);
+        expect(fast.notes.join(" "), `${from} → ${to}`).toMatch(/fare shown assumes one JR ticket with a change at Nagoya\. If both trains are JR, buy one ticket.*Shinkansen ticket on its own costs more/);
         expect(legs.flatMap((l) => l.notes).join(" "), `${from} → ${to}`).toMatch(/Cars 1 and 2 are reserved.*its ticket is separate/);
       }
     }

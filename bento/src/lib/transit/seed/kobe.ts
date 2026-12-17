@@ -72,7 +72,7 @@ export const edges: Edge[] = [
   // the rest of the through fare to Takayama (¥12,530, Yahoo), as the other
   // ways there do: see takayama.ts.
   ...bothWays(e({ from: "tokyo", to: "shin-kobe", line: NOZOMI, operator: "jr-central", km: 552.6, minutes: 160, stops: 6, fareJpy: 14420, note: "Unreserved. A reserved seat costs a little more. A case over 160 cm (length, width and height added up) needs a seat with space for big bags, booked ahead." })),
-  ...bothWays(e({ from: "shin-kobe", to: "nagoya", line: NOZOMI, operator: "jr-central", km: 223.5, minutes: 64, stops: 3, fareJpy: 6920, note: "Unreserved. The fare shown is for one JR ticket that goes on past Nagoya: buy one ticket for the whole way, changing there. Bought on its own, the Shinkansen costs more." })),
+  ...bothWays(e({ from: "shin-kobe", to: "nagoya", line: NOZOMI, operator: "jr-central", km: 223.5, minutes: 64, stops: 3, fareJpy: 6920, note: "Unreserved. The fare shown assumes one JR ticket with a change at Nagoya. If both trains are JR, buy one ticket for the whole way. A Shinkansen ticket on its own costs more." })),
   ...bothWays(e({ from: "shin-kobe", to: "sannomiya", line: SUBWAY, operator: "kobe-subway", km: 1.3, minutes: 2, fareJpy: 210 })),
 
   // ---- Arima Onsen: the subway and two Shintetsu trains, the planner
