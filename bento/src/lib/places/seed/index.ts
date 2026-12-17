@@ -28,6 +28,10 @@ import { hiraizumi } from "./hiraizumi";
 import { aomori } from "./aomori";
 import { kakunodate } from "./kakunodate";
 import { matsumoto } from "./matsumoto";
+import { kinosaki } from "./kinosaki";
+import { uji } from "./uji";
+import { hikone } from "./hikone";
+import { inuyama } from "./inuyama";
 import { nagano } from "./nagano";
 import { beppuYufuin } from "./beppu-yufuin";
 import { koyasan } from "./koyasan";
@@ -76,6 +80,10 @@ export const placeSeeds: { file: string; places: PlaceSeed[] }[] = [
   { file: "aomori.ts", places: aomori },
   { file: "kakunodate.ts", places: kakunodate },
   { file: "matsumoto.ts", places: matsumoto },
+  { file: "kinosaki.ts", places: kinosaki },
+  { file: "uji.ts", places: uji },
+  { file: "hikone.ts", places: hikone },
+  { file: "inuyama.ts", places: inuyama },
   { file: "nagano.ts", places: nagano },
   { file: "beppu-yufuin.ts", places: beppuYufuin },
 ];

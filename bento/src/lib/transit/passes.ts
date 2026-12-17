@@ -116,6 +116,8 @@ export const RAIL_PASSES: RailPass[] = [
   // Hiroshima. Onomichi is left out: the page doesn't say the local line
   // past Fukuyama is in the area. Kibitsu is left out: the page doesn't name the Kibi
   // Line and its area map wasn't read, so a ride there is never claimed.
+  // Hikone and Maibara: the page's area map draws the line Kyoto – Maibara
+  // (read 17 December 2026).
   {
     id: "kansai-hiroshima-5",
     family: "kansai-hiroshima",
@@ -126,8 +128,8 @@ export const RAIL_PASSES: RailPass[] = [
     coverage: {
       operators: ["jr-west"],
       stations: [
-        "bentencho", "fukuyama", "himeji", "hiroshima", "horyuji", "inari", "kansai-airport", "kyoto", "miyajima-pier",
-        "miyajimaguchi", "nara", "nijo", "okayama", "osaka", "osakajokoen", "saga-arashiyama", "shin-osaka", "tennoji", "tofukuji",
+        "bentencho", "fukuyama", "himeji", "hiroshima", "horyuji", "inari", "kansai-airport", "kyoto", "miyajima-pier", "hikone", "maibara",
+        "miyajimaguchi", "nara", "nijo", "okayama", "osaka", "osakajokoen", "saga-arashiyama", "shin-osaka", "tennoji", "tofukuji", "uji",
       ],
       excludeLines: ["Tokaido Shinkansen"],
       // Bento's Kyoto through trains run Kyoto–Shin-Osaka on the Tokaido

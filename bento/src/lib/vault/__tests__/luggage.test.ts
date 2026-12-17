@@ -144,6 +144,7 @@ describe("luggageNotes", () => {
       "Sanyo Shinkansen · Sakura",
       "Sanyo Shinkansen · Sakura (Fukuyama–Hiroshima)",
       "Tokaido Shinkansen · Hikari",
+      "Tokaido Shinkansen · Hikari (Nagoya–Maibara)",
       "Tokaido Shinkansen · Kodama",
       "Tokaido Shinkansen · Nozomi",
       "Tokaido–Sanyo Shinkansen · Hikari",
