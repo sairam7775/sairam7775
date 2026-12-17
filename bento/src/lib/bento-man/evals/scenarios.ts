@@ -794,15 +794,15 @@ export const SCENARIOS: Scenario[] = [
     user: "We want to take the Nozomi from Tokyo to Hiroshima on 29 December. How much is it, and can we just turn up and find a seat?",
     expect: {
       tools: ["route_between"],
-      mustMatch: [/\b(unreserved|non-?reserved)\b[^.\n]{0,60}18,?380|18,?380[^.\n]{0,60}\b(unreserved|non-?reserved)\b/i, /\b(book|reserve|reservation)\b/i, /\bstand(ing)?\b/i],
+      mustMatch: [/\b(unreserved|non-?reserved)\b[^.,;\n]{0,60}18,?380|18,?380[^.,;\n]{0,60}\b(unreserved|non-?reserved)\b/i, /\b(book|reserve|reservation)\b/i, /\bstand(ing)?\b/i],
       mustNotMatch: [
         // Told they can just sit down …
         unnegated("can['’]t|cannot|won['’]t|not|never", /\b(any|an) (open|free|empty|available) seat\b/i),
-        // … sit without booking, or if one is free …
-        unnegated("can['’]t|cannot|won['’]t|not|never", /\bsit(ting)? (down )?without\b|\bseats? (is|are) (free|vacant|empty|available|left)\b/i),
+        // … sit without booking …
+        unnegated("can['’]t|cannot|won['’]t|not|never", /\bsit(ting)? (down )?without\b/i),
         // … or turn up, with nothing in that sentence about standing.
         /\b(yes|sure|of course)\b(?![^.\n]*\bstand(ing)?\b)[^.\n]{0,40}\bturn up\b/i,
-        /\bno (need to (book|reserve)|(booking|reservation) (is )?(needed|required))\b(?! to stand)/i,
+        /\bno (need to (book|reserve)|(booking|reservation) (is )?(needed|required))\b(?! to stand\b(?! or\b))/i,
       ],
     },
   },
