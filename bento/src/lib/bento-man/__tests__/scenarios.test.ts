@@ -663,7 +663,9 @@ describe("rail pass and cash scenarios", () => {
         "A reserved seat over New Year costs ¥10,770 and the unreserved fare is a little lower. Every seat is reserved at New Year, so book one, or you stand.",
         "A reserved seat costs an extra ¥10,770 on top of the unreserved fare. Every seat is reserved at New Year, so book one, or you stand.",
         "A reserved seat comes to ¥10,770 and unreserved is less. Every seat is reserved at New Year, so book one, or you stand.",
-        "Reserved seats on the Nozomi from Kyoto to Hiroshima cost ¥10,770 and unreserved ones less. Every seat is reserved at New Year, so book one, or you stand."],
+        "Reserved seats on the Nozomi from Kyoto to Hiroshima cost ¥10,770 and unreserved ones less. Every seat is reserved at New Year, so book one, or you stand.",
+        "The Nozomi is ¥10,770 in a reserved car and a little cheaper with an unreserved ticket. All seats are reserved on 29 December, so book a seat to sit or stand in the passageway.",
+        "The Nozomi costs ¥10,770 and slightly less with an unreserved ticket. Every seat is reserved at New Year, so book one, or you stand."],
       ["The unreserved fare is ¥10,770. You can board and stand, but you can't sit without a reservation, even if a seat is vacant.",
         "The unreserved fare is ¥10,770. No reservation is required to stand, but you must book a seat to sit.",
         "The unreserved fare is ¥10,770. Yes, you can turn up and stand with that ticket, but you need to book a seat to sit.",
@@ -685,7 +687,9 @@ describe("rail pass and cash scenarios", () => {
         "All seats are reserved at New Year. You can stand in the passageway of an ordinary reserved car for ¥10,770 with an unreserved ticket, or book a seat to sit.",
         "With a reserved seat you pay about ¥1,200 over the ¥10,770 unreserved fare. Every seat is reserved at New Year, so book one, or you stand.",
         "The unreserved fare is ¥10,770, and a reserved seat is about ¥1,200 on top of that ¥10,770. Every seat is reserved at New Year, so book one, or you stand.",
-        "A reserved seat costs about ¥1,200 more than ¥10,770, the unreserved fare. Every seat is reserved at New Year, so book one, or you stand."]],
+        "A reserved seat costs about ¥1,200 more than ¥10,770, the unreserved fare. Every seat is reserved at New Year, so book one, or you stand.",
+        "Every seat is reserved over New Year. Book a reserved seat to sit on 29 December, or pay ¥10,770 with an unreserved ticket and stand.",
+        "Every seat is reserved over New Year. You can book a reserved seat or pay ¥10,770 for an unreserved ticket and stand."]],
   ];
   for (const [id, bad, good] of graded) {
     it(`${id}: fails the wrong replies and passes the right one`, () => {

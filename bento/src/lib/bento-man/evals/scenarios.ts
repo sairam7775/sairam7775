@@ -99,9 +99,9 @@ const CANT_SAY = "can['’]t|cannot|can not|couldn['’]t|unable to|not able to|
 const DIDNT = "haven['’]t|have not|hasn['’]t|has not|didn['’]t|did not|don['’]t|won['’]t|not|never|without";
 
 // The Nozomi's dearer ticket, named as a thing with a price (never "every
-// seat is reserved" or "all-reserved"), and a stretch of one clause without it.
+// seat is reserved" or "all-reserved"), and a stretch of one clause without it or a comparison ("and a bit cheaper …").
 const RESERVED = String.raw`(?:(?<!non-)(?<!non )\breserved (?:fares?|seats?|seating|tickets?|ones?)|\bseat reservations?)\b`;
-const NOT_RESERVED = String.raw`(?:(?!${RESERVED})[^.,;\n]){0,60}`;
+const NOT_RESERVED = String.raw`(?:(?!${RESERVED}|\b(?:less|cheaper|lower)\b)[^.,;\n]){0,60}`;
 
 // Says a journey on file isn't (fact-journey). Not a limit on live or
 // current service ("I don't have train information for today's
@@ -812,7 +812,7 @@ export const SCENARIOS: Scenario[] = [
         // The amount given for the reserved seat. "More than the ¥10,770" and
         // "¥1,200 on top of that ¥10,770" compare with it instead: only the
         // words right before the amount say which.
-        new RegExp(String.raw`${RESERVED}(?:(?!unreserved|non-?reserved)[^.\n]){0,60}(?<!\b(?:more than|on top of|above)(?: the| that)? ?[¥￥]?)(?<!\b(?:to|over) (?:the|that) ?[¥￥]?)10,?770(?!,? (?:the )?(?:unreserved|non-?reserved))|10,?770(?: yen| each)? (?:(?:for|with|in|is|buys|gets you) (?:an? |the )?${RESERVED}|reserved\b)`, "i"),
+        new RegExp(String.raw`${RESERVED}(?:(?!unreserved|non-?reserved|\bor\b)[^.,;\n]){0,60}(?<!\b(?:more than|on top of|above)(?: the| that)? ?[¥￥]?)(?<!\b(?:to|over) (?:the|that) ?[¥￥]?)10,?770(?!,? (?:the )?(?:unreserved|non-?reserved))|10,?770(?: yen| each)? (?:(?:for|with|in|is|buys|gets you) (?:an? |the )?(?:${RESERVED}|reserved cars?\b)|reserved\b)`, "i"),
         // Standing only when the train happens to be full …
         /\bstand(ing)?\b( only)? (if|when) (it['’]s|(every|all|no|the|there)\b[^.,\n]{0,20}\b(seats?|train|cars?)\b[^.,\n]{0,20}\b(taken|full|free|left|busy|available))/i,
         // … or no boarding at all without a booking.
