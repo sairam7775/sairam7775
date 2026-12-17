@@ -92,7 +92,7 @@ export class SupabaseStore implements TripStore {
 
   private async loadState(): Promise<TripState> {
     const [trip, prefs, cities, days, pending] = await Promise.all([
-      this.db.from("trips").select("id, title, start_date, end_date, party_size, status, cheaper_rides").eq("id", this.tripId).maybeSingle(),
+      this.db.from("trips").select("id, title, start_date, end_date, party_size, status, ride_picks").eq("id", this.tripId).maybeSingle(),
       this.db.from("user_preferences").select(PREF_COLUMNS).eq("user_id", this.userId).maybeSingle(),
       this.db.from("trip_cities").select("city_id, nights, sort_order, budget_band, reason, arrive_date, depart_date, cities(name, coverage_tier)").eq("trip_id", this.tripId).order("sort_order"),
       this.db.from("itinerary_days").select("id, date, city_id, cities(name, coverage_tier), itinerary_items(id, place_id, custom_name, sort_order, start_time, duration_min, locked, reason, reason_terms, arrive_mode, arrive_minutes, arrive_detail)").eq("trip_id", this.tripId).order("date"),
@@ -143,7 +143,7 @@ export class SupabaseStore implements TripStore {
     }));
 
     return {
-      trip: { id: trip.data.id, title: trip.data.title, startDate: trip.data.start_date, endDate: trip.data.end_date, partySize: trip.data.party_size, status: trip.data.status, cheaperRides: trip.data.cheaper_rides ?? [] },
+      trip: { id: trip.data.id, title: trip.data.title, startDate: trip.data.start_date, endDate: trip.data.end_date, partySize: trip.data.party_size, status: trip.data.status, ridePicks: trip.data.ride_picks ?? [] },
       prefs: p ? prefsFromRow(p) : { ...DEFAULT_PREFS },
       cities: (cities.data ?? []).map((c) => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -500,7 +500,7 @@ export class SupabaseStore implements TripStore {
   async chooseRide(choice: RideWrite): Promise<void> {
     const { data, error } = await this.db.rpc("choose_ride", {
       p_trip: this.tripId,
-      p_rides: choice.rides,
+      p_picks: choice.picks,
       p_was: choice.was,
       p_route: choice.route,
       p_days: choice.days.map(writeRow),

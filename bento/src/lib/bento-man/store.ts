@@ -73,9 +73,9 @@ export interface TripMeta {
   endDate: string | null;
   partySize: number;
   status: TripStatus;
-  /** The journeys made the cheaper way, not the fastest (0044), each by
-   *  `rideKey`. Absent where nothing is picked or it wasn't read. */
-  cheaperRides?: string[];
+  /** The journeys the traveller picked a way for, the fastest or the
+   *  cheaper (0044), each by `ridePick`. Absent where it wasn't read. */
+  ridePicks?: string[];
 }
 
 export interface TripCityRow {
@@ -197,8 +197,8 @@ export interface TripStore {
 
 /** A pick as the store writes it. */
 export interface RideWrite {
-  /** The trip's `cheaperRides` from now on, and as they were read. */
-  rides: string[];
+  /** The trip's `ridePicks` from now on, and as they were read. */
+  picks: string[];
   was: string[];
   route: SwapRoute;
   days: SwapWrite[];

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { bothWays, buildGraph, route, type Graph } from "@/lib/transit/graph";
 import { edges as allEdges, stations as allStations } from "@/lib/transit/seed";
 import type { Edge, Station } from "@/lib/transit/types";
-import { cheaperRoute } from "../cheaper";
+import { cheaperRoute, nearlyAsFast } from "../cheaper";
 import { cityLeg, routeBetweenCities, type CityFacts } from "../route";
 import { cityTrainMinutes } from "../travel-day";
 
@@ -62,11 +62,47 @@ describe("cheaperRoute", () => {
   });
 });
 
+describe("a cheaper way that is nearly as fast", () => {
+  const near = (g: Graph) => nearlyAsFast(g, route(g, "a", "b"))?.minutes ?? null;
+
+  it("is at most ten minutes slower, and saves as much as any offered way must", () => {
+    expect(near(graph(ride("a", "b", "Slow", 110, 6000)))).toBe(110);
+    expect(near(graph(ride("a", "b", "Slow", 111, 6000)))).toBeNull();
+    expect(near(graph(ride("a", "b", "Slow", 103, 7501)))).toBeNull();
+    expect(nearlyAsFast(graph(), null)).toBeNull();
+  });
+
+  it("is the one offered, though a slower way costs a little less still", () => {
+    expect(cheaper(graph(ride("a", "b", "Slow", 103, 6000), ride("a", "b", "Slower", 128, 5500)))).toEqual([103, 6000]);
+  });
+});
+
+describe("the way a journey goes before anyone picks", () => {
+  const facts = new Map<string, CityFacts>([["here", "a"], ["there", "b"]].map(([id, hubStation]) =>
+    [id, { id, name: id, tier: "deep", verifiedPlaces: 30, transitNote: null, hubStation }]));
+  const g = graph(ride("a", "b", "Slow", 103, 6000));
+  const leg = (picks?: ReadonlySet<string>) => cityLeg("here", "there", "there", g, facts, picks);
+
+  it("is the cheaper one when it is nearly as fast, for a route not saved yet too", () => {
+    expect(routeBetweenCities("here", "there", g, facts)!.minutes).toBe(103);
+    expect(cityTrainMinutes(g, facts)("here", "there")).toBe(103);
+    expect(leg()).toMatchObject({ minutes: 103, fareJpy: 6000 });
+    expect(leg().choice).toBeUndefined();
+  });
+
+  it("still offers both, and the fastest when they pick it", () => {
+    expect(leg(new Set())).toMatchObject({ minutes: 103, choice: { picked: "cheaper", fastest: { minutes: 100 }, cheaper: { minutes: 103 } } });
+    const fastest = new Set(["here>there=fastest"]);
+    expect(leg(fastest)).toMatchObject({ minutes: 100, fareJpy: 10000, choice: { picked: "fastest" } });
+    expect(routeBetweenCities("here", "there", g, facts, fastest)!.minutes).toBe(100);
+  });
+});
+
 describe("the traveller's pick", () => {
   const g = graph(ride("a", "b", "Slow", 140, 6000));
   const facts = new Map<string, CityFacts>([["here", "a"], ["there", "b"]].map(([id, hubStation]) =>
     [id, { id, name: id, tier: "deep", verifiedPlaces: 30, transitNote: null, hubStation }]));
-  const picked = new Set(["here>there"]);
+  const picked = new Set(["here>there=cheaper"]);
 
   it("is the fastest way until they pick, and only for the way they picked", () => {
     expect(routeBetweenCities("here", "there", g, facts)!.minutes).toBe(100);

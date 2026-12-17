@@ -134,7 +134,7 @@ async function readSwap(store: TripStore, a: string, b: string): Promise<SwapRea
     traveller: travellerFor(state.prefs, null),
     usualStartMin: usualDayStart(state.prefs.crowdTolerance),
     travel: travelFromGraph(graph, { mobility: state.prefs.mobility }),
-    trainMinutes: cityTrainMinutes(graph, new Map(facts.map((f) => [f.id, f])), new Set(state.trip.cheaperRides ?? [])),
+    trainMinutes: cityTrainMinutes(graph, new Map(facts.map((f) => [f.id, f])), new Set(state.trip.ridePicks ?? [])),
     bookings,
     cityName,
   });

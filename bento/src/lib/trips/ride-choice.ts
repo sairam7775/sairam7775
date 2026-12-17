@@ -1,7 +1,7 @@
 /** Time or money, once the traveller has picked (engine/cheaper.ts): what
  *  the trip then holds, and the days whose start the new train moves. Pure. */
 import { copy } from "@/copy";
-import { rideKey } from "@/lib/engine/cheaper";
+import { ridePick, type RideWayName } from "@/lib/engine/cheaper";
 import type { CityFacts } from "@/lib/engine/route";
 import { retimeDay } from "@/lib/engine/retime";
 import { usualDayStart } from "@/lib/engine/schedule";
@@ -13,10 +13,15 @@ import { clock } from "@/lib/bento-man/diff-text";
 import { byRouteOrder, type SwapWrite, type TripState } from "@/lib/bento-man/store";
 import { retimedRows, retimeItems } from "./swap-days";
 
-/** The trip's picks with one journey set to the fastest or the cheaper way. */
-export function withRide(rides: string[], from: string, to: string, cheaper: boolean): string[] {
-  const others = rides.filter((r) => r !== rideKey(from, to));
-  return (cheaper ? [...others, rideKey(from, to)] : others).sort();
+/** As many picks as the database keeps (0044). A trip has far fewer
+ *  journeys; the oldest are of ones its route no longer has. */
+const MAX_PICKS = 60;
+
+/** The trip's picks with one journey set to the fastest or the cheaper way,
+ *  the newest last. */
+export function withRide(picks: string[], from: string, to: string, way: RideWayName): string[] {
+  const own = [ridePick(from, to, "fastest"), ridePick(from, to, "cheaper")];
+  return [...picks.filter((p) => !own.includes(p)), ridePick(from, to, way)].slice(-MAX_PICKS);
 }
 
 /** The saved days the picks re-time, as the store writes them. A day is
@@ -29,13 +34,13 @@ export function rideChoiceDays(input: {
   places: Map<string, PlaceInput>;
   travel: TravelFn;
   /** The picks as they would be. */
-  rides: string[];
+  picks: string[];
 }): SwapWrite[] {
   const { state, graph, facts, places } = input;
   const route = [...state.cities].sort(byRouteOrder);
-  const movesWith = (rides: string[]) => travelDayMoves(state.trip.startDate, state.trip.endDate, route, cityTrainMinutes(graph, facts, new Set(rides)));
-  const before = movesWith(state.trip.cheaperRides ?? []);
-  const after = movesWith(input.rides);
+  const movesWith = (picks: string[]) => travelDayMoves(state.trip.startDate, state.trip.endDate, route, cityTrainMinutes(graph, facts, new Set(picks)));
+  const before = movesWith(state.trip.ridePicks ?? []);
+  const after = movesWith(input.picks);
   const usual = usualDayStart(state.prefs.crowdTolerance);
   const out: SwapWrite[] = [];
   for (const day of state.days) {
@@ -66,7 +71,7 @@ export function rideChoiceDays(input: {
  *  on every visit which stops the cheaper way gets there too late for. */
 export function rideNotes(input: {
   note: unknown;
-  picked: "fastest" | "cheaper";
+  picked: RideWayName;
   items: { name: string; startMin: number | null }[];
   move: TravelMove | null;
   usualStart: number;

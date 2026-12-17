@@ -6,7 +6,7 @@ import { ridesOf, route, type Graph } from "@/lib/transit/graph";
 import type { Ride, Route } from "@/lib/transit/types";
 import { describeRoute } from "@/lib/transit/describe";
 import type { CoverageTier, InterestTag } from "@/lib/types";
-import { cheaperRoute, rideKey } from "./cheaper";
+import { cheaperRoute, nearlyAsFast, pickedWay, type RideWayName } from "./cheaper";
 import { copy } from "@/copy";
 
 export interface RouteCityInput {
@@ -54,7 +54,8 @@ export interface RideWay {
 }
 
 export interface RideChoice {
-  picked: "fastest" | "cheaper";
+  /** The way the journey goes: the traveller's pick, else Bento's own. */
+  picked: RideWayName;
   fastest: RideWay;
   cheaper: RideWay;
 }
@@ -208,11 +209,24 @@ export function hubFor(cityId: string, graph: Graph): string | null {
 
 /** The train between two cities' hubs: what a route leg shows. Null when
  *  either city has no station or the graph has no route between them. The
- *  fastest way, unless the journey is in `cheaper` (the trip's
- *  `cheaperRides`, by `rideKey`) and there still is a cheaper one. */
-export function routeBetweenCities(a: string, b: string, graph: Graph, facts?: Map<string, CityFacts>, cheaper?: ReadonlySet<string>) {
+ *  way the traveller picked (`picks`, the trip's `ridePicks`) while there
+ *  still is one; with no pick the fastest, or the much cheaper way when it
+ *  is nearly as fast. */
+export function routeBetweenCities(a: string, b: string, graph: Graph, facts?: Map<string, CityFacts>, picks?: ReadonlySet<string>) {
+  const { fastest, other, way } = waysBetween(a, b, graph, facts, picks);
+  return way === "cheaper" ? other : fastest;
+}
+
+/** The fastest way, the cheaper one beside it, and which of them the
+ *  journey goes. `offer` looks for the cheaper one even where it isn't the
+ *  way taken. */
+function waysBetween(a: string, b: string, graph: Graph, facts?: Map<string, CityFacts>, picks?: ReadonlySet<string>, offer = false) {
   const fastest = fastestBetween(a, b, graph, facts);
-  return (cheaper?.has(rideKey(a, b)) ? cheaperRoute(graph, fastest) : null) ?? fastest;
+  const pick = picks ? pickedWay(picks, a, b) : null;
+  const near = nearlyAsFast(graph, fastest);
+  const other = near ?? (offer || pick === "cheaper" ? cheaperRoute(graph, fastest) : null);
+  const way: RideWayName = other ? pick ?? (near ? "cheaper" : "fastest") : "fastest";
+  return { fastest, other, way };
 }
 
 function fastestBetween(a: string, b: string, graph: Graph, facts?: Map<string, CityFacts>) {
@@ -249,13 +263,11 @@ export function stopKinds(cities: RouteCityInput[], dayTrips: { day: number; cit
 
 /** One journey between two cities' hubs, as a route card shows it. With no
  *  train in Bento's data, the leg says so and carries no figures. With
- *  `cheaper` (a trip's own picks, empty or not) it goes the picked way and
- *  carries the choice, where there is one. */
-export function cityLeg(a: string, b: string, movingTo: string | null, graph: Graph, facts: Map<string, CityFacts>, cheaper?: ReadonlySet<string>): RouteLegAssessment {
-  const fastest = fastestBetween(a, b, graph, facts);
-  const other = cheaper ? cheaperRoute(graph, fastest) : null;
-  const picked = other && cheaper!.has(rideKey(a, b)) ? "cheaper" : "fastest";
-  const r = picked === "cheaper" ? other : fastest;
+ *  `picks` (a trip's own, empty or not) it goes the picked way and carries
+ *  the choice, where there is one. */
+export function cityLeg(a: string, b: string, movingTo: string | null, graph: Graph, facts: Map<string, CityFacts>, picks?: ReadonlySet<string>): RouteLegAssessment {
+  const { fastest, other, way } = waysBetween(a, b, graph, facts, picks, Boolean(picks));
+  const r = way === "cheaper" ? other : fastest;
   if (!r) {
     const nameOf = (id: string) => facts.get(id)?.name ?? id;
     return {
@@ -278,7 +290,7 @@ export function cityLeg(a: string, b: string, movingTo: string | null, graph: Gr
     rides: ridesOf(r),
     fromStation: { name: r.from.name, lat: r.from.lat, lon: r.from.lon },
     toStation: { name: r.to.name, lat: r.to.lat, lon: r.to.lon },
-    ...(other ? { choice: { picked, fastest: wayOf(fastest!), cheaper: wayOf(other) } } : {}),
+    ...(picks && other ? { choice: { picked: way, fastest: wayOf(fastest!), cheaper: wayOf(other) } } : {}),
   };
 }
 

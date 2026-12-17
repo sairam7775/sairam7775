@@ -1,11 +1,13 @@
 -- Time or money: on a travel day with a much cheaper way there, the
--- traveller can pick it over the fastest (engine/cheaper.ts).
+-- traveller picks between it and the fastest (engine/cheaper.ts).
 --
 -- What this changes:
---   1. trips.cheaper_rides: the trip's journeys made the cheaper way, each
---      "from-city>to-city", one way only. Empty (the default, and every
---      trip already saved) means the fastest way everywhere, as before. A
---      pick for a journey the route no longer has does nothing.
+--   1. trips.ride_picks: the traveller's picks, each
+--      "from-city>to-city=cheaper" or "...=fastest", one way only. Both are
+--      kept, because Bento itself goes the cheaper way where it is nearly
+--      as fast. A journey with no pick (every trip already saved) goes
+--      Bento's own way. A pick for a journey the route no longer has does
+--      nothing.
 --   2. choose_ride: the picks and the days they re-time, in ONE call under
 --      the trip lock (FOR UPDATE on the trip row, as replace_day_items,
 --      swap_day_plans and apply_proposal take it), and only if the trip is
@@ -24,22 +26,22 @@
 -- Two connections at once are not exercised by any test here.
 --
 -- Release order: this migration BEFORE the code. The code reads
--- cheaper_rides with the trip, and a named column the database doesn't
+-- ride_picks with the trip, and a named column the database doesn't
 -- have fails the whole read: no trip page would open. Code from before
 -- ignores the column.
 
 alter table trips
-  add column cheaper_rides text[] not null default '{}';
+  add column ride_picks text[] not null default '{}';
 
 alter table trips
-  add constraint trips_cheaper_rides_shape check (
-    cardinality(cheaper_rides) <= 60
-    and array_position(cheaper_rides, null) is null
-    and (cardinality(cheaper_rides) = 0
-         or array_to_string(cheaper_rides, ',') ~ '^[a-z0-9-]{1,60}>[a-z0-9-]{1,60}(,[a-z0-9-]{1,60}>[a-z0-9-]{1,60})*$')
+  add constraint trips_ride_picks_shape check (
+    cardinality(ride_picks) <= 60
+    and array_position(ride_picks, null) is null
+    and (cardinality(ride_picks) = 0
+         or array_to_string(ride_picks, ',') ~ '^[a-z0-9-]{1,60}>[a-z0-9-]{1,60}=(cheaper|fastest)(,[a-z0-9-]{1,60}>[a-z0-9-]{1,60}=(cheaper|fastest))*$')
   );
 
-create or replace function choose_ride(p_trip uuid, p_rides text[], p_was text[], p_route jsonb, p_days jsonb)
+create or replace function choose_ride(p_trip uuid, p_picks text[], p_was text[], p_route jsonb, p_days jsonb)
 returns text
 language plpgsql
 security invoker
@@ -49,7 +51,7 @@ declare
   v_trip trips%rowtype;
   v_day  jsonb;
 begin
-  if p_rides is null or p_days is null or jsonb_typeof(p_days) <> 'array' then
+  if p_picks is null or p_days is null or jsonb_typeof(p_days) <> 'array' then
     raise exception 'a choice names its journeys and days';
   end if;
 
@@ -59,7 +61,7 @@ begin
   end if;
 
   -- The picks, and the route the moves came from (store.ts swapRouteOf).
-  if v_trip.cheaper_rides is distinct from p_was
+  if v_trip.ride_picks is distinct from p_was
      or jsonb_build_object(
        'start', v_trip.start_date, 'end', v_trip.end_date,
        'cities', coalesce((
@@ -80,7 +82,7 @@ begin
     end if;
   end loop;
 
-  update trips set cheaper_rides = p_rides where id = p_trip;
+  update trips set ride_picks = p_picks where id = p_trip;
   for v_day in select * from jsonb_array_elements(p_days) loop
     perform replace_day_items(p_trip, (v_day->>'date')::date, nullif(v_day->>'city_id', ''), coalesce(v_day->'items', '[]'::jsonb));
   end loop;

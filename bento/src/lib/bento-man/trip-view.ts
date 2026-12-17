@@ -25,8 +25,8 @@ export async function tripTravelDays(store: Pick<TripStore, "cities" | "graph">,
   if (sorted.length < 2) return out;
   const [list, graph] = await Promise.all([store.cities(), store.graph()]);
   const facts = new Map(list.map((f) => [f.id, f]));
-  const cheaper = new Set(state.trip.cheaperRides ?? []);
-  const leg = (a: string, b: string, stay: string) => cityLeg(a, b, stay, graph, facts, cheaper);
+  const picks = new Set(state.trip.ridePicks ?? []);
+  const leg = (a: string, b: string, stay: string) => cityLeg(a, b, stay, graph, facts, picks);
   const { startDate, endDate } = state.trip;
   const arriving = new Map<string, string>();
   for (const c of allocateDates(startDate, sorted, endDate)) if (c.nights > 0 && c.arriveDate) arriving.set(c.arriveDate, c.cityId);
@@ -54,7 +54,7 @@ export async function tripMoves(store: Pick<TripStore, "cities" | "graph">, stat
   const sorted = [...state.cities].sort((a, b) => a.sortOrder - b.sortOrder);
   if (!sorted.length) return out;
   const [facts, graph] = await Promise.all([store.cities(), store.graph()]);
-  const moveOn = travelDayMoves(state.trip.startDate, state.trip.endDate, sorted, cityTrainMinutes(graph, new Map(facts.map((f) => [f.id, f])), new Set(state.trip.cheaperRides ?? [])));
+  const moveOn = travelDayMoves(state.trip.startDate, state.trip.endDate, sorted, cityTrainMinutes(graph, new Map(facts.map((f) => [f.id, f])), new Set(state.trip.ridePicks ?? [])));
   for (const [date, meta] of tripDates(state)) {
     const m = meta.cityId ? moveOn(date, meta.cityId) : undefined;
     if (m) out.set(date, m);

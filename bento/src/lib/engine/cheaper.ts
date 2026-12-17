@@ -1,6 +1,7 @@
 /** Time or money: the much cheaper way between two stations, where there is
- *  one. The fastest way is always Bento's own; this is what the traveller is
- *  offered beside it (the owner's rule, 17 December 2026). Pure. */
+ *  one. Bento goes the fastest way unless the cheaper one is nearly as fast,
+ *  and the traveller is offered both (the owner's rules, 17 December 2026).
+ *  Pure. */
 import { FEWER_CHANGES_SLACK_MIN, route, type Graph } from "@/lib/transit/graph";
 import type { Route } from "@/lib/transit/types";
 
@@ -10,29 +11,46 @@ export const CHEAPER_MIN_SAVING_JPY = 2000;
 export const CHEAPER_MIN_SHARE = 0.25;
 export const CHEAPER_MAX_SLOWER_MIN = 60;
 
-/** Worked out once per graph and pair: a page asks for the same journey for
+/** At most this much longer, a way worth asking about is the one Bento goes
+ *  until the traveller picks: Kyoto to Nagano by the Shinano, 3 minutes
+ *  slower than through Tokyo and about half the fare. */
+export const NEARLY_AS_FAST_MIN = 10;
+
+/** Worked out once per graph, pair and limit: a page asks for the same journey for
  *  its card, its day, its passes and its bags. */
 const memo = new WeakMap<Graph, Map<string, Route | null>>();
 
-/** The cheapest way that is worth asking about, or null. `fastest` is
+/** The way offered beside the fastest, or null: the cheapest that is nearly
+ *  as fast, else the cheapest worth asking about. (Nara to Nagano: a way 3
+ *  minutes slower, not one 28 minutes slower for ¥560 less.) `fastest` is
  *  `route`'s own answer for the same two stations and graph. The other ways
  *  are found by leaving out one of its lines and asking again, then one of
  *  that way's, so each is a way Bento would itself suggest, not any possible
  *  one.
  *  Only whole fares are compared. */
 export function cheaperRoute(graph: Graph, fastest: Route | null): Route | null {
+  return nearlyAsFast(graph, fastest) ?? cheapestWithin(graph, fastest, CHEAPER_MAX_SLOWER_MIN);
+}
+
+/** The cheaper way when it is nearly as fast: what Bento goes by itself.
+ *  Null where the fastest way is. */
+export function nearlyAsFast(graph: Graph, fastest: Route | null): Route | null {
+  return cheapestWithin(graph, fastest, NEARLY_AS_FAST_MIN);
+}
+
+function cheapestWithin(graph: Graph, fastest: Route | null, maxSlowerMin: number): Route | null {
   if (!fastest || fastest.unpricedRides || fastest.fareJpy < CHEAPER_MIN_SAVING_JPY) return null;
   let known = memo.get(graph);
   if (!known) memo.set(graph, (known = new Map()));
-  const key = `${fastest.from.id}>${fastest.to.id}`;
-  if (!known.has(key)) known.set(key, search(graph, fastest));
+  const key = `${fastest.from.id}>${fastest.to.id}:${maxSlowerMin}`;
+  if (!known.has(key)) known.set(key, search(graph, fastest, maxSlowerMin));
   return known.get(key)!;
 }
 
 /** How many lines may be left out at once. */
 const MAX_AVOIDED = 3;
 
-function search(graph: Graph, fastest: Route): Route | null {
+function search(graph: Graph, fastest: Route, maxSlowerMin: number): Route | null {
   const tried = new Set<string>();
   let best: Route | null = null;
   const look = (from: Route, avoided: string[]) => {
@@ -44,8 +62,8 @@ function search(graph: Graph, fastest: Route): Route | null {
       const r = route(graph, fastest.from.id, fastest.to.id, { avoidLines: new Set(avoid) });
       // Leaving out more only makes it slower, but for the minutes `route`
       // trades for fewer changes.
-      if (!r || r.minutes > fastest.minutes + CHEAPER_MAX_SLOWER_MIN + FEWER_CHANGES_SLACK_MIN) continue;
-      if (!r.unpricedRides && worthAsking(fastest, r) && (!best || r.fareJpy < best.fareJpy || (r.fareJpy === best.fareJpy && r.minutes < best.minutes))) best = r;
+      if (!r || r.minutes > fastest.minutes + maxSlowerMin + FEWER_CHANGES_SLACK_MIN) continue;
+      if (!r.unpricedRides && worthAsking(fastest, r, maxSlowerMin) && (!best || r.fareJpy < best.fareJpy || (r.fareJpy === best.fareJpy && r.minutes < best.minutes))) best = r;
       if (avoid.length < MAX_AVOIDED) look(r, avoid);
     }
   };
@@ -53,12 +71,21 @@ function search(graph: Graph, fastest: Route): Route | null {
   return best;
 }
 
-function worthAsking(fastest: Route, r: Route): boolean {
+function worthAsking(fastest: Route, r: Route, maxSlowerMin: number): boolean {
   const saved = fastest.fareJpy - r.fareJpy;
   const slower = r.minutes - fastest.minutes;
-  return saved >= CHEAPER_MIN_SAVING_JPY && saved >= fastest.fareJpy * CHEAPER_MIN_SHARE && slower > 0 && slower <= CHEAPER_MAX_SLOWER_MIN;
+  return saved >= CHEAPER_MIN_SAVING_JPY && saved >= fastest.fareJpy * CHEAPER_MIN_SHARE && slower > 0 && slower <= maxSlowerMin;
 }
 
-/** How a trip keeps the journeys its traveller wants the cheaper way: one
- *  way only, city to city (0044 `trips.cheaper_rides`). */
-export const rideKey = (fromCityId: string, toCityId: string) => `${fromCityId}>${toCityId}`;
+export type RideWayName = "fastest" | "cheaper";
+
+/** How a trip keeps its traveller's picks: one way only, city to city (0044
+ *  `trips.ride_picks`). Both ways are kept, since either can be the one
+ *  Bento would go by itself. */
+export const ridePick = (fromCityId: string, toCityId: string, way: RideWayName) => `${fromCityId}>${toCityId}=${way}`;
+
+/** What the traveller picked for a journey, or null. */
+export function pickedWay(picks: ReadonlySet<string>, fromCityId: string, toCityId: string): RideWayName | null {
+  if (picks.has(ridePick(fromCityId, toCityId, "cheaper"))) return "cheaper";
+  return picks.has(ridePick(fromCityId, toCityId, "fastest")) ? "fastest" : null;
+}

@@ -268,13 +268,13 @@ export class MemoryStore implements TripStore {
   async chooseRide(choice: RideWrite): Promise<void> {
     // As choose_ride (0044): the picks, the route and every day checked, then all written.
     const stale = () => new StaleDayError(copy.trip.travelDay.choice.changed);
-    if (JSON.stringify(this.trip.cheaperRides ?? []) !== JSON.stringify(choice.was)) throw stale();
+    if (JSON.stringify(this.trip.ridePicks ?? []) !== JSON.stringify(choice.was)) throw stale();
     if (JSON.stringify(swapRouteOf(await this.state())) !== JSON.stringify(choice.route)) throw stale();
     for (const w of choice.days) {
       const existing = this.days.find((x) => x.date === w.day.date);
       if (!existing || !baseMatches(w.base, existing.items) || existing.cityId !== w.wasCity) throw stale();
     }
-    this.trip.cheaperRides = [...choice.rides];
+    this.trip.ridePicks = [...choice.picks];
     for (const w of choice.days) await this.saveDay(w.day);
   }
 

@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SupabaseStore } from "@/lib/bento-man/store.supabase";
 import { OutcomeUnknownError, StaleDayError, swapRouteOf, type TripStore } from "@/lib/bento-man/store";
 import { tripTravelDays } from "@/lib/bento-man/trip-view";
-import { rideKey } from "@/lib/engine/cheaper";
+import type { RideWayName } from "@/lib/engine/cheaper";
 import { travelFromGraph } from "@/lib/engine/travel";
 import { rideChoiceDays, withRide } from "@/lib/trips/ride-choice";
 
@@ -34,7 +34,7 @@ export async function chooseRide(formData: FormData) {
   const parsed = Choice.safeParse(Object.fromEntries(["tripId", "date", "from", "to", "way"].map((k) => [k, formData.get(k)])));
   if (!parsed.success) redirect("/trips");
   const { tripId, date, from, to, way } = parsed.data;
-  const said = await save(new SupabaseStore(db, tripId, user.id), date, from, to, way === "cheaper");
+  const said = await save(new SupabaseStore(db, tripId, user.id), date, from, to, way);
   revalidatePath(`/trips/${tripId}`);
   revalidatePath(`/trips/${tripId}/vault`);
   redirect(`/trips/${tripId}?${new URLSearchParams({ day: date, ...said })}`);
@@ -42,18 +42,19 @@ export async function chooseRide(formData: FormData) {
 
 /** Saves the pick. What the address then carries: the error's words, or a
  *  key for the note: the day's times moved or only the trains did. */
-async function save(store: TripStore, date: string, from: string, to: string, cheaper: boolean): Promise<{ error: string } | { note: "ride-moved" | "ride-changed" } | Record<string, never>> {
+async function save(store: TripStore, date: string, from: string, to: string, way: RideWayName): Promise<{ error: string } | { note: "ride-moved" | "ride-changed" } | Record<string, never>> {
   try {
     const [state, cities, graph] = await Promise.all([store.state(), store.cities(), store.graph()]);
     const legs = (await tripTravelDays(store, state)).get(date) ?? [];
-    if (!legs.some((l) => l.fromCityId === from && l.toCityId === to && l.choice)) return { error: t.gone };
-    const was = state.trip.cheaperRides ?? [];
-    if (was.includes(rideKey(from, to)) === cheaper) return {};
-    const rides = withRide(was, from, to, cheaper);
+    const choice = legs.find((l) => l.fromCityId === from && l.toCityId === to)?.choice;
+    if (!choice) return { error: t.gone };
+    if (choice.picked === way) return {};
+    const was = state.trip.ridePicks ?? [];
+    const picks = withRide(was, from, to, way);
     const cityIds = [...new Set(state.days.map((d) => d.cityId).filter((c): c is string => Boolean(c)))];
     const places = new Map((await Promise.all(cityIds.map((c) => store.places(c)))).flat().map((p) => [p.id, p]));
-    const days = rideChoiceDays({ state, graph, facts: new Map(cities.map((c) => [c.id, c])), places, travel: travelFromGraph(graph, { mobility: state.prefs.mobility }), rides });
-    await store.chooseRide({ rides, was, route: swapRouteOf(state), days });
+    const days = rideChoiceDays({ state, graph, facts: new Map(cities.map((c) => [c.id, c])), places, travel: travelFromGraph(graph, { mobility: state.prefs.mobility }), picks });
+    await store.chooseRide({ picks, was, route: swapRouteOf(state), days });
     return { note: days.some((d) => d.day.date === date) ? "ride-moved" : "ride-changed" };
   } catch (err) {
     if (err instanceof StaleDayError) return { error: t.changed };

@@ -6,6 +6,7 @@ import { MemoryStore } from "@/lib/bento-man/store.memory";
 import { OutcomeUnknownError, StaleDayError, type ItemRow } from "@/lib/bento-man/store";
 import { tripMoves, tripTravelDays } from "@/lib/bento-man/trip-view";
 import { replanDay } from "@/lib/bento-man/tools";
+import { withRide } from "@/lib/trips/ride-choice";
 import { tripRides } from "@/lib/trips/trip-rides";
 
 const mocks = vi.hoisted(() => ({ store: null as unknown, user: { id: "u1" } as { id: string } | null }));
@@ -56,7 +57,7 @@ describe("choosing the cheaper way", () => {
     const to = await choose(store, "cheaper");
     expect(to.searchParams.get("error")).toBeNull();
     expect(to.searchParams.get("note")).toBe("ride-moved");
-    expect((await store.state()).trip.cheaperRides).toEqual(["kyoto-city>himeji"]);
+    expect((await store.state()).trip.ridePicks).toEqual(["kyoto-city>himeji=cheaper"]);
     // There at 11:33: lunch first, as the planner has it, then the garden.
     const [first, second] = await starts(store);
     expect(first).toBe(CHEAP + 60);
@@ -80,7 +81,7 @@ describe("choosing the cheaper way", () => {
     const before = await starts(store);
     await choose(store, "cheaper");
     await choose(store, "fastest");
-    expect((await store.state()).trip.cheaperRides).toEqual([]);
+    expect((await store.state()).trip.ridePicks).toEqual(["kyoto-city>himeji=fastest"]);
     expect((await starts(store))[0]).toBe(before[0]);
   });
 
@@ -113,7 +114,7 @@ describe("choosing the cheaper way", () => {
     const store = new MemoryStore({ trip: { startDate: "2026-11-20", endDate: "2026-11-24" }, cities: [{ cityId: "kyoto-city", nights: 2 }, { cityId: "himeji", nights: 2 }] });
     expect((await choose(store, "cheaper")).searchParams.get("note")).toBe("ride-changed");
     const state = await store.state();
-    expect(state.trip.cheaperRides).toEqual(["kyoto-city>himeji"]);
+    expect(state.trip.ridePicks).toEqual(["kyoto-city>himeji=cheaper"]);
     expect(state.days).toEqual([]);
   });
 
@@ -133,7 +134,20 @@ describe("choosing the cheaper way", () => {
     });
     await choose(store, "cheaper");
     expect(await starts(store)).toEqual([540]);
-    expect((await store.state()).trip.cheaperRides).toEqual(["kyoto-city>himeji"]);
+    expect((await store.state()).trip.ridePicks).toEqual(["kyoto-city>himeji=cheaper"]);
+  });
+});
+
+describe("the picks a trip keeps", () => {
+  it("holds one for each journey, the last one made", () => {
+    const one = withRide([], "a", "b", "cheaper");
+    expect(withRide(withRide(one, "b", "a", "cheaper"), "a", "b", "fastest")).toEqual(["b>a=cheaper", "a>b=fastest"]);
+  });
+
+  it("lets the oldest go past the database's sixty, so a pick never fails for old ones", () => {
+    const full = Array.from({ length: 60 }, (_, i) => `a${i}>b=cheaper`);
+    const next = withRide(full, "x", "y", "fastest");
+    expect([next.length, next[0], next.at(-1)]).toEqual([60, "a1>b=cheaper", "x>y=fastest"]);
   });
 });
 
@@ -143,7 +157,7 @@ describe("what it refuses", () => {
       const store = trip();
       const to = await choose(store, "cheaper", over);
       expect(to.searchParams.get("error")).toBe(copy.trip.travelDay.choice.gone);
-      expect((await store.state()).trip.cheaperRides ?? []).toEqual([]);
+      expect((await store.state()).trip.ridePicks ?? []).toEqual([]);
     }
   });
 
@@ -152,7 +166,7 @@ describe("what it refuses", () => {
     expect((await choose(store, "slowest")).pathname).toBe("/trips");
     mocks.user = null;
     expect((await choose(store, "cheaper")).pathname).toBe("/sign-in");
-    expect((await store.state()).trip.cheaperRides ?? []).toEqual([]);
+    expect((await store.state()).trip.ridePicks ?? []).toEqual([]);
   });
 
   it("says so, and claims nothing, when the plan moved or the write timed out", async () => {
@@ -169,11 +183,11 @@ describe("the write, as the database checks it (0044)", () => {
     const store = trip();
     const state = await store.state();
     const { swapRouteOf } = await import("@/lib/bento-man/store");
-    const base = { rides: ["kyoto-city>himeji"], was: [] as string[], route: swapRouteOf(state), days: [] };
-    await expect(store.chooseRide({ ...base, was: ["a>b"] })).rejects.toBeInstanceOf(StaleDayError);
+    const base = { picks: ["kyoto-city>himeji=cheaper"], was: [] as string[], route: swapRouteOf(state), days: [] };
+    await expect(store.chooseRide({ ...base, was: ["a>b=cheaper"] })).rejects.toBeInstanceOf(StaleDayError);
     await expect(store.chooseRide({ ...base, route: { ...base.route, start: "2026-11-19" } })).rejects.toBeInstanceOf(StaleDayError);
     const day = state.days[0];
     await expect(store.chooseRide({ ...base, days: [{ day, base: [], wasCity: "himeji" }] })).rejects.toBeInstanceOf(StaleDayError);
-    expect((await store.state()).trip.cheaperRides ?? []).toEqual([]);
+    expect((await store.state()).trip.ridePicks ?? []).toEqual([]);
   });
 });
