@@ -69,7 +69,8 @@ export async function rideRetime(store: Pick<TripStore, "cities" | "graph" | "pl
  *  re-time the day. On every visit: the stops the cheaper way gets there too
  *  late for, and the pins the day would then miss. After a pick (the address
  *  carries only a key, never words): the offer, where the day could start at
- *  another time. After re-timing: when the day now starts. */
+ *  another time. After re-timing: when the day now starts, unless the train
+ *  was changed elsewhere meanwhile; then the offer again. */
 export function rideNotes(input: {
   note: unknown;
   picked: RideWayName;
@@ -85,17 +86,17 @@ export function rideNotes(input: {
   const timed = input.items.filter((i): i is { name: string; startMin: number } => i.startMin != null);
   const first = timed.length ? Math.min(...timed.map((i) => i.startMin)) : null;
   const starts = input.plan?.startMin ?? first;
-  if (input.note === "ride-retimed" && starts != null) lines.push(t.nowStarts(clock(toFive(starts))));
+  if (input.note === "ride-retimed" && starts != null && !input.plan?.changes) lines.push(t.nowStarts(clock(toFive(starts))));
   const missed = new Set<string>();
   if (input.picked === "cheaper") {
     const there = arrivalMin(input.usualStart, input.move);
     for (const i of timed) {
       if (i.startMin >= there) continue;
       missed.add(i.name);
-      lines.push(t.tooEarly(i.name, clock(i.startMin), clock(toFive(there)), clock(input.usualStart)));
+      lines.push(t.tooEarly(i.name, clock(i.startMin), clock(toFive(there) > i.startMin ? toFive(there) : there), clock(input.usualStart)));
     }
     for (const p of input.plan?.late ?? []) if (!missed.has(p.name)) lines.push(t.pinLate(p.name, clock(p.pinned), clock(toFive(p.reached)), p.lunch));
   }
-  const couldMove = input.note === "ride-changed" && first !== input.plan?.startMin;
+  const couldMove = input.note === "ride-retimed" || (input.note === "ride-changed" && first !== input.plan?.startMin);
   return { lines, retime: Boolean(input.plan?.changes && (missed.size || couldMove)) };
 }

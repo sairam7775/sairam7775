@@ -3,6 +3,7 @@ import { copy } from "@/copy";
 import type { RideWay, RouteLegAssessment } from "@/lib/engine/route";
 import { clock } from "@/lib/bento-man/diff-text";
 import { toFive } from "@/lib/engine/travel-day";
+import { FocusNote } from "./focus-note";
 import { chooseRide, retimeForRide } from "./ride-actions";
 
 const t = copy.trip.travelDay.choice;
@@ -49,7 +50,7 @@ export function RideChoiceForm({ tripId, date, fromName, toName, leg, saved }: {
       <p className="mt-1.5 text-[0.82rem] leading-snug text-ink-2">
         {t.difference(yen(cheaperBy, false), copy.time.duration(longer))}
       </p>
-      <p role="status" className="mt-1 text-[0.86rem] font-medium leading-snug text-ink">{saved ? t.done : null}</p>
+      <FocusNote arrived={Boolean(saved)}>{saved ? t.done : null}</FocusNote>
     </form>
   );
 }

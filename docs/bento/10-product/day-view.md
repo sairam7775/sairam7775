@@ -103,7 +103,7 @@ On the day a traveller moves to their next stay, the planned day in the new city
 - shows what it does to the day. While the cheaper way is picked, the card names any stop it gets there too late for, and any later pinned stop the day could then not reach in time, with both times;
 - is refused, with nothing saved, when the choice was changed somewhere else in the meantime.
 
-**"Re-time this day to start about 12:35"** appears on the ride there when a stop is too early for the picked train, or just after a pick that would move the day's start (earlier too, back on the faster train). It times the whole day again from the arrival, as the planner does: lunch, openings and the legs between stops. It doesn't keep a later start the traveller had chosen, so it names the new start first. A pinned stop keeps its time. It writes nothing if the day or the trains are no longer what the page showed.
+**"Re-time this day to start about 12:35"** appears on the ride there when a stop is too early for the picked train, or just after a pick that would move the day's start (earlier too, back on the faster train). It times the whole day again from the arrival, as the planner does: lunch, openings and the legs between stops. It doesn't keep a later start the traveller had chosen, so it names the new start first. A pinned stop keeps its time. It writes nothing if the day or the trains are no longer what the page showed, and it says the day was re-timed only while the saved day matches the picked train.
 
 The shared sheet shows the day's times, not the choice.
 

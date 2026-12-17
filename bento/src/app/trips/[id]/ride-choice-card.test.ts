@@ -43,6 +43,10 @@ describe("RideChoiceForm", () => {
       expect(page).toContain(`type="hidden" name="${name}" value="${value}"`);
   });
 
+  it("can take the focus, so the confirmation is read out on the page it lands on", () => {
+    expect(html("cheaper", true)).toMatch(/<p[^>]*role="status"[^>]*tabindex="-1"|<p[^>]*tabindex="-1"[^>]*role="status"/);
+  });
+
   it("confirms a pick on the journey it was made for, and calls neither way the fastest there is", () => {
     // The status is on the page before a pick, or a screen reader may miss it.
     expect(html("cheaper")).toMatch(/role="status"[^>]*><\/p>/);
@@ -78,8 +82,17 @@ describe("rideNotes", () => {
     expect(notes({ picked: "cheaper", items: [{ name: "Koko-en", startMin: 693 }] }).lines).toEqual([]);
   });
 
-  it("blames lunch, not the train, where lunch is what makes a pin late", () => {
-    expect(t.pinLate("X", "12:00", "12:35", true)).toContain("an hour for lunch");
+  it("never shows an arrival at or before the stop it is too late for", () => {
+    expect(notes({ picked: "cheaper", move: { ...move, minutes: 152 }, items: [{ name: "Koko-en", startMin: 691 }] }).lines).toEqual([t.tooEarly("Koko-en", "11:31", "11:32", "09:00")]);
+  });
+
+  it("doesn't say a day is timed for the train when it isn't, and offers it again", () => {
+    expect(notes({ note: "ride-retimed" })).toEqual({ lines: [], retime: true });
+    expect(notes({ note: "ride-retimed", plan: { ...plan, changes: false } }).lines).toEqual([t.nowStarts("12:35")]);
+  });
+
+  it("says lunch is what re-timing would put first, where lunch is what makes a pin late", () => {
+    expect(t.pinLate("X", "12:00", "12:35", true)).toContain("Re-timing this day would put an hour for lunch first");
     expect(t.pinLate("X", "12:00", "12:35", false)).not.toContain("lunch");
   });
 

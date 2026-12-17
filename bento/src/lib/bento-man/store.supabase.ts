@@ -11,7 +11,7 @@ import { isSupabaseTimeout } from "@/lib/supabase/timeout";
 import type { Graph } from "@/lib/transit/graph";
 import type { CoverageTier } from "@/lib/types";
 import { PREF_COLUMNS, prefsFromRow } from "./prefs-row";
-import { clock, ProposalSchema, type DatesDiff, type DayBaseItem, type Proposal } from "./diff";
+import { clock, ProposalSchema, ridePicksMatch, withRidePicks, type DatesDiff, type DayBaseItem, type Proposal } from "./diff";
 import { shiftConflicts, shiftRefusal } from "./shift";
 import { customStopKey, isCustomStop } from "./custom-stop";
 import { DEFAULT_PREFS, OutcomeUnknownError, StaleDayError, planDateChange, type ChatTurn, type DayCheck, type DayRow, type Prefs, type PrefsPatch, type SwapRoute, type SwapWrite, type TripMeta, type TripPatch, type TripState, type TripStore } from "./store";
@@ -363,14 +363,24 @@ export class SupabaseStore implements TripStore {
 
   async append(role: "user" | "assistant", content: string, proposal?: Proposal | null): Promise<{ id: string }> {
     if (proposal) ProposalSchema.parse(proposal);
+    // The picks as this request read them, which the days were timed by.
+    const saved = proposal?.days.length ? withRidePicks(proposal, await this.readPicks()) : proposal;
     const { data, error } = await this.db
       .from("chat_messages")
-      .insert({ trip_id: this.tripId, role, content, proposed_diff: proposal ?? null, diff_status: proposal ? "proposed" : null })
+      .insert({ trip_id: this.tripId, role, content, proposed_diff: saved ?? null, diff_status: proposal ? "proposed" : null })
       .select("id")
       .single();
     if (error) throw error;
     if (proposal) this.stateCache = null;
     return { id: data.id };
+  }
+
+  /** The picks in the state this request read, else as saved now. */
+  private async readPicks(): Promise<string[] | undefined> {
+    if (this.stateCache) return (await this.stateCache).trip.ridePicks;
+    const { data, error } = await this.db.from("trips").select("ride_picks").eq("id", this.tripId).single();
+    if (error) throw error;
+    return (data.ride_picks as string[] | null) ?? undefined;
   }
 
   async applyProposal(p: Proposal, messageId?: string): Promise<void> {
@@ -379,10 +389,11 @@ export class SupabaseStore implements TripStore {
     // The dates on a route proposal are for showing; the route is laid on
     // the calendar as the trip stands now, which may have moved since.
     let meta: { startDate: string | null; endDate: string | null } = { startDate: null, endDate: null };
-    if (p.route) {
-      const { data: trip, error: tripError } = await this.db.from("trips").select("start_date, end_date").eq("id", this.tripId).single();
+    if (p.route || p.days.length) {
+      const { data: trip, error: tripError } = await this.db.from("trips").select("start_date, end_date, ride_picks").eq("id", this.tripId).single();
       if (tripError) throw tripError;
-      meta = { startDate: trip.start_date as string | null, endDate: trip.end_date as string | null };
+      await this.refuseOtherTrain(p, messageId, trip.ride_picks as string[] | null);
+      if (p.route) meta = { startDate: trip.start_date as string | null, endDate: trip.end_date as string | null };
     }
 
     // One transaction: claiming the proposal, the route (and the days it
@@ -413,6 +424,19 @@ export class SupabaseStore implements TripStore {
     throw new OutcomeUnknownError(copy.trip.proposals.outcomeUnknown);
   }
 
+  /** Another train picked since the days were worked out: the proposal is
+   *  closed, as the database closes one whose day changed. Read just before
+   *  the write, not under its lock: a pick in that moment is left to the
+   *  travel card, which checks the saved day against the train on every view. */
+  private async refuseOtherTrain(p: Proposal, messageId: string, picks: string[] | null | undefined): Promise<void> {
+    if (ridePicksMatch(p, picks)) return;
+    const closed = await this.db.from("chat_messages").update({ diff_status: "rejected", resolved_at: new Date().toISOString() })
+      .eq("id", messageId).eq("trip_id", this.tripId).eq("diff_status", "proposed");
+    if (closed.error) throw closed.error;
+    this.stateCache = null;
+    throw new Error(copy.trip.proposals.staleDay);
+  }
+
   /** A proposal that moves the dates: the date change (as setTripDates
    *  would make it), then the route laid on the NEW dates and the days, in
    *  one transaction (0016). Refused if the trip has moved since. */
@@ -422,6 +446,7 @@ export class SupabaseStore implements TripStore {
     if (before.trip.startDate !== d.before.startDate || before.trip.endDate !== d.before.endDate) {
       throw new Error(copy.plan.dates.changedWhileOpen);
     }
+    await this.refuseOtherTrain(p, messageId, before.trip.ridePicks);
     // Only what the proposal itself changes: a title or party size edited
     // while it was open must survive accepting it.
     const prepared = await this.prepareDates(

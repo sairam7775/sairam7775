@@ -6,7 +6,7 @@ import { SupabaseStore } from "../store.supabase";
 import { OutcomeUnknownError, StaleDayError } from "../store";
 import { buildTripView, dayCoverage } from "../trip-view";
 import { planDocument } from "@/lib/trips/plan-document";
-import { baseMatches, computeDayDiff, dayBase } from "../diff";
+import { baseMatches, computeDayDiff, dayBase, type Proposal } from "../diff";
 import { customStopKey } from "../custom-stop";
 
 vi.mock("@/lib/transit/load", () => ({ loadGraph: async () => buildGraph([], []) }));
@@ -21,11 +21,13 @@ function fixture() {
   };
   const errors: Record<string, Error | null> = {};
   const selectCalls: [string, string][] = [];
+  const updates: [string, Record<string, unknown>][] = [];
   const from = vi.fn((table: string) => {
     const query = Object.assign(Promise.resolve({ data: structuredClone(rows[table]), error: errors[table] ?? null }), {
       select: (columns: string) => { selectCalls.push([table, columns]); return query; },
       eq: () => query, in: () => query, order: () => query, limit: () => query, range: () => query,
       maybeSingle: () => query, single: () => query,
+      update: (row: Record<string, unknown>) => { updates.push([table, row]); return query; },
       upsert: async (row: Record<string, unknown>) => {
         rows[table] = row;
         return { error: null };
@@ -51,7 +53,7 @@ function fixture() {
   const db = { from, rpc } as unknown as SupabaseClient;
   const store = new SupabaseStore(db, "trip", "user");
   const count = (table: string) => from.mock.calls.filter(([t]) => t === table).length;
-  return { store, db, rows, errors, count, selectCalls, rpc, rpcErrors };
+  return { store, db, rows, errors, count, selectCalls, updates, rpc, rpcErrors };
 }
 
 describe("request-local SupabaseStore reads", () => {
@@ -70,6 +72,24 @@ describe("request-local SupabaseStore reads", () => {
     delete diff.base;
     await store.applyProposal({ summary: "Old", days: [diff] }, "message");
     expect((rpc.mock.calls.at(-1)![1].p_days as object[])[0]).not.toHaveProperty("base");
+  });
+  it("closes a proposal timed for a train no longer picked, and calls no RPC", async () => {
+    const { store, rows, rpc, updates } = fixture();
+    const diff = computeDayDiff([], {
+      date: "2026-11-21", cityId: "kyoto-city", items: [], meals: [], dayStartMin: 540, dayEndMin: 1140, startMin: 540, endMin: 1020,
+      budgetMin: 480, activeMin: 0, slackMin: 480, placesJpy: 0, faresJpy: 0, costJpy: 0,
+      fareKind: "exact", considered: [], warnings: [],
+    });
+    (rows.trips as Record<string, unknown>).ride_picks = ["kyoto-city>himeji=cheaper"];
+    await store.append("assistant", "Plan", { summary: "Plan", days: [diff] });
+    const saved = (rows.chat_messages as { proposed_diff: Proposal }).proposed_diff;
+    expect(saved.ridePicks).toEqual(["kyoto-city>himeji=cheaper"]);
+    await expect(store.applyProposal(saved, "message")).resolves.toBeUndefined();
+    rpc.mockClear();
+    (rows.trips as Record<string, unknown>).ride_picks = ["kyoto-city>himeji=fastest"];
+    await expect(store.applyProposal(saved, "message")).rejects.toThrow(copy.trip.proposals.staleDay);
+    expect(rpc).not.toHaveBeenCalled();
+    expect(updates).toEqual([["chat_messages", expect.objectContaining({ diff_status: "rejected" })]]);
   });
   it("does not turn an RPC failure into a stale refusal", async () => {
     const { store, rpcErrors } = fixture();

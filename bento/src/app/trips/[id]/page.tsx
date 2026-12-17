@@ -51,6 +51,7 @@ import { arrivalList } from "@/lib/trips/arrival";
 import { ArrivalCard } from "./arrival-card";
 import { BusyCards } from "./busy-cards";
 import { PassesCard } from "./passes-card";
+import { FocusNote } from "./focus-note";
 import { RideChoiceForm, RideRetimeForm } from "./ride-choice-card";
 import { rideNotes, rideRetime } from "@/lib/trips/ride-choice";
 import { usualDayStart } from "@/lib/engine/schedule";
@@ -412,7 +413,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
                     </p>
                   )}
                   {lifted && <p role="status" className="mt-1 text-[0.86rem] font-medium leading-snug text-ink">{lifted}</p>}
-                  <div role="status">{ride.lines.map((line) => <p key={line} className="mt-1 text-[0.86rem] font-medium leading-snug text-ink">{line}</p>)}</div>
+                  {ride.lines.map((line, i) => <FocusNote key={line} arrived={i === 0 && sp.note === "ride-retimed"}>{line}</FocusNote>)}
                   <TrainList legs={trains!.there} tripId={id} date={selected} cityName={cityName} justPicked={justPicked} />
                   {ride.retime && <RideRetimeForm tripId={id} date={selected} seen={daySeen(selectedDay)} startMin={ridePlan!.startMin} />}
                   <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">

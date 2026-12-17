@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { copy } from "@/copy";
 import type { DayPlan } from "@/lib/engine/types";
-import { baseMatches, computeDayDiff, dayBase, parseProposal, type Proposal } from "../diff";
+import { baseMatches, computeDayDiff, dayBase, parseProposal, proposalForClient, type Proposal } from "../diff";
 import { MemoryStore } from "../store.memory";
 import { runTool, type ToolContext } from "../tools";
 import type { DayRow, ItemRow } from "../store";
@@ -39,6 +39,36 @@ describe("stale day proposals", () => {
       await expect(store.applyProposal(p, id)).rejects.toThrow(copy.trip.proposals.answered);
     });
   }
+  describe("and the train the traveller picked", () => {
+    const trainPicks = async (store: MemoryStore) => (await store.state()).trip.ridePicks ?? [];
+    it("is set aside after another train is picked, leaving the day", async () => {
+      const store = new MemoryStore({ days: [day()] });
+      const p = propose(day());
+      const { id } = await store.append("assistant", "Plan", p);
+      await store.chooseRide(["kyoto-city>himeji=cheaper"], await trainPicks(store));
+      const before = await store.state();
+      await expect(store.applyProposal(store.messages[0].proposal!, id)).rejects.toThrow(copy.trip.proposals.staleDay);
+      expect((await store.state()).days).toEqual(before.days);
+      expect(store.messages[0].status).toBe("rejected");
+    });
+    it("applies when planned with the train still picked, and isn't sent to the browser", async () => {
+      const store = new MemoryStore({ days: [day()] });
+      await store.chooseRide(["kyoto-city>himeji=cheaper"], []);
+      const { id } = await store.append("assistant", "Plan", propose(day()));
+      const saved = parseProposal(store.messages[0].proposal)!;
+      expect(saved.ridePicks).toEqual(["kyoto-city>himeji=cheaper"]);
+      expect(proposalForClient(saved)).not.toHaveProperty("ridePicks");
+      await store.applyProposal(saved, id);
+      expect(store.messages[0].status).toBe("accepted");
+    });
+    it("doesn't touch a suggestion with no days in it", async () => {
+      const store = new MemoryStore();
+      const p: Proposal = { summary: "Route", days: [] };
+      const { id } = await store.append("assistant", "Route", p);
+      await store.chooseRide(["kyoto-city>himeji=cheaper"], []);
+      await expect(store.applyProposal(p, id)).resolves.toBeUndefined();
+    });
+  });
   it("applies with no hand edit", async () => {
     const store = new MemoryStore({ days: [day()] });
     const p = propose(day());

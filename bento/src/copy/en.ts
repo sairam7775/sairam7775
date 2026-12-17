@@ -561,7 +561,9 @@ export const en = {
         retiming: "Re-timing…",
         nowStarts: (at: string) => `Re-timed. This day now starts about ${at}, and pinned stops kept their times.`,
         /** A pin the day can't reach in time, starting from this train. */
-        pinLate: (stop: string, pinned: string, reached: string, lunch: boolean) => `${stop} is pinned for ${pinned}. Timed from this train${lunch ? ", with an hour for lunch" : ""}, the day reaches it about ${reached}. The pin keeps its time.`,
+        pinLate: (stop: string, pinned: string, reached: string, lunch: boolean) => lunch
+          ? `${stop} is pinned for ${pinned}. Re-timing this day would put an hour for lunch first, and reach it about ${reached}. The pin keeps its time.`
+          : `${stop} is pinned for ${pinned}. Timed from this train, the day reaches it about ${reached}. The pin keeps its time.`,
         /** A stop the cheaper way gets there too late for, on every visit. */
         tooEarly: (stop: string, at: string, there: string, leave: string) => `${stop} is at ${at}. If you check out around ${leave}, this way gets you there about ${there}. Leave earlier, move the stop, or take the faster way.`,
         gone: "That choice isn't there any more. This page shows the trains as they are now.",
