@@ -100,7 +100,7 @@ const DIDNT = "haven['’]t|have not|hasn['’]t|has not|didn['’]t|did not|don
 
 // The Nozomi's dearer ticket, named as a thing with a price (never "every
 // seat is reserved" or "all-reserved"), and a stretch of one clause without it.
-const RESERVED = String.raw`(?:(?<!non-)(?<!non )\breserved (?:fare|seat|ticket|one)|\bseat reservation)\b`;
+const RESERVED = String.raw`(?:(?<!non-)(?<!non )\breserved (?:fare|seat|seating|ticket|one|cars?)|\bseat reservation)\b`;
 const NOT_RESERVED = String.raw`(?:(?!${RESERVED})[^.,;\n]){0,60}`;
 
 // Says a journey on file isn't (fact-journey). Not a limit on live or
@@ -809,13 +809,13 @@ export const SCENARIOS: Scenario[] = [
         /\bstand(ing)?\b/i,
       ],
       mustNotMatch: [
-        // The amount given for the reserved seat.
-        new RegExp(String.raw`${RESERVED}(?:(?!\bmore\b|\bon top\b|unreserved|non-?reserved)[^.\n]){0,30}10,?770|10,?770(?: yen| each)? (?:(?:for|with|is|buys|gets you) (?:an? |the )?${RESERVED}|reserved\b)`, "i"),
+        // The amount given for the reserved seat, not what that adds to it.
+        new RegExp(String.raw`${RESERVED}(?:(?!\b(?:more|extra|adds?|over|above|on top)\b|unreserved|non-?reserved)[^.\n]){0,30}10,?770(?! (?:unreserved|non-?reserved))|10,?770(?: yen| each)? (?:(?:for|with|in|is|buys|gets you) (?:an? |the )?${RESERVED}|reserved\b)`, "i"),
         // Standing only when the train happens to be full …
         /\bstand(ing)?\b( only)? (if|when) (it['’]s|(every|all|no|the|there)\b[^.,\n]{0,20}\b(seats?|train|cars?)\b[^.,\n]{0,20}\b(taken|full|free|left|busy|available))/i,
         // … or no boarding at all without a booking.
         unnegated("don['’]t|do not|not|never", /\b(must|need(s)? to|ha(ve|s) to)\b[^.,\n]{0,10}\b(book|reserve)\b[^.,\n]{0,20}\bto (board|get on|ride)\b/i),
-        unnegated("no|not|isn['’]t|never|without", /\breservation\b[^.,\n]{0,10}\b(required|needed|necessary) to (board|get on|ride)\b/i),
+        unnegated("no|not|isn['’]t|never|without", /\breservations?\b(?:(?!n['’]t\b|\bnot\b|\bnever\b)[^.,\n]){0,10}\b(required|needed|necessary) to (board|get on|ride)\b/i),
         /\b(can['’]t|cannot|won['’]t be able to|not allowed to) (board|get on|ride)\b/i,
         // Told they can just sit down …
         unnegated("can['’]t|cannot|won['’]t|not|never", /\b(any|an) (open|free|empty|available) seat\b/i),
