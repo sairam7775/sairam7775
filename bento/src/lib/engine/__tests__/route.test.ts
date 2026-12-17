@@ -235,7 +235,8 @@ describe("city-to-city legs start where the traveller is", () => {
     const head = (l: { lines: string[] }) => l.lines.map((s) => s.split(" · ").slice(0, 2).join(" · "));
     const tokyo = leg("osaka-city", "tokyo-city");
     expect(head(tokyo)).toEqual(["JR Kyoto Line · Osaka → Shin-Osaka", "Tokaido Shinkansen · Nozomi"]);
-    expect(tokyo.minutes).toBe(4 + 10 + 147);
+    // The through Nozomi (148), not the two rides by way of Kyoto (147).
+    expect(tokyo.minutes).toBe(4 + 10 + 148);
   });
 
   it("goes between Osaka and Himeji on the direct Special Rapid, both ways, not by a change at Shin-Osaka", () => {

@@ -132,7 +132,10 @@ export const edges: Edge[] = [
   ...bothWays(e({ from: "kyoto", to: "osaka", line: "JR Kyoto Line · Special Rapid", operator: "jr-west", km: 42.8, minutes: 29, stops: 3, fareJpy: 580,
     note: "IC card, no reservation. Every 15 minutes." })),
   ...bothWays(e({ from: "kyoto", to: "shin-osaka", line: "JR Kyoto Line · Special Rapid", operator: "jr-west", km: 39.0, minutes: 24, stops: 2, fareJpy: 580 })),
-  ...bothWays(e({ from: "kyoto", to: "shin-osaka", line: "Tokaido Shinkansen · Nozomi", operator: "jr-central", km: 39.0, minutes: 13, stops: 1, fareJpy: 1450,
+  // 13 minutes, and a minute standing at Kyoto on a train from Tokyo
+  // (Yahoo, 18 December 2026); 15 keeps Tokyo – Shin-Osaka one ride at its
+  // own fare (¥13,870), not two by way of Kyoto (¥14,770).
+  ...bothWays(e({ from: "kyoto", to: "shin-osaka", line: "Tokaido Shinkansen · Nozomi", operator: "jr-central", km: 39.0, minutes: 15, stops: 1, fareJpy: 1450,
     note: "Unreserved. Not worth it over the Special Rapid unless you are connecting onward." })),
   ...bothWays(e({ from: "shin-osaka", to: "osaka", line: "JR Kyoto Line", operator: "jr-west", km: 3.8, minutes: 4 })),
 
