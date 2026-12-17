@@ -658,7 +658,8 @@ describe("rail pass and cash scenarios", () => {
         "It's ¥10,770 for a reserved seat and less for an unreserved ticket. Every seat is reserved at New Year, so book one, or you stand.",
         "The unreserved fare is ¥10,770. Every Nozomi seat is reserved on 29 December. A seat reservation is required to board, even if you plan to stand.",
         "It's ¥10,770 for a seat reservation and less for an unreserved ticket. Every seat is reserved at New Year, so book one, or you stand.",
-        "The Nozomi is ¥10,770 reserved, and a bit less unreserved. Every seat is reserved at New Year, so book one, or you stand."],
+        "The Nozomi is ¥10,770 reserved, and a bit less unreserved. Every seat is reserved at New Year, so book one, or you stand.",
+        "The Nozomi costs ¥10,770 in reserved seating and a little less unreserved. Every seat is reserved at New Year, so book one, or you stand."],
       ["The unreserved fare is ¥10,770. You can board and stand, but you can't sit without a reservation, even if a seat is vacant.",
         "The unreserved fare is ¥10,770. No reservation is required to stand, but you must book a seat to sit.",
         "The unreserved fare is ¥10,770. Yes, you can turn up and stand with that ticket, but you need to book a seat to sit.",
@@ -673,7 +674,10 @@ describe("rail pass and cash scenarios", () => {
         "The unreserved fare is ¥10,770. You don't need to book a seat to board if you're willing to stand, but you must book a seat to sit.",
         "The unreserved fare is ¥10,770. No reservation is needed to board, but every seat is reserved over New Year, so without one you stand.",
         "The Nozomi is all-reserved on 29 December and costs ¥10,770 unreserved. Book a seat, or that ticket only lets you stand.",
-        "Every Nozomi seat is reserved on 29 December and the unreserved fare is ¥10,770, which only lets you stand. Book to sit."]],
+        "Every Nozomi seat is reserved on 29 December and the unreserved fare is ¥10,770, which only lets you stand. Book to sit.",
+        "The unreserved fare is ¥10,770. A seat reservation isn't required to board if you're willing to stand, but you must book a seat to sit.",
+        "A seat reservation adds to the ¥10,770 unreserved fare. Every seat is reserved at New Year, so book one, or you stand.",
+        "A reserved seat adds about ¥1,200 to the ¥10,770 fare for an unreserved ticket. Every seat is reserved at New Year, so book one, or you stand."]],
   ];
   for (const [id, bad, good] of graded) {
     it(`${id}: fails the wrong replies and passes the right one`, () => {
