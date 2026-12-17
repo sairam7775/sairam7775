@@ -94,6 +94,25 @@ describe("assessRoute fares", () => {
     expect(route(net(null), "a", "c")!.unpricedRides).toBe(1);
   });
 
+  it("keeps two operators' rides on one train apart, though the line has a direct ride", () => {
+    const st = ["a", "b", "c"].map((id) => ({ ...stations[0], id, name: id.toUpperCase(), cityId: id }));
+    const base = { line: "Through · Express", mode: "rail" as const, fareJpy: 500, stops: 1 };
+    const r = route(buildGraph(st, [
+      { ...base, operator: "jr-east", from: "a", to: "b", minutes: 10 },
+      { ...base, operator: "tobu", from: "b", to: "c", minutes: 10 },
+      { ...base, operator: "jr-east", from: "a", to: "c", minutes: 21, fareJpy: 900 },
+    ]), "a", "c")!;
+    expect(r.legs[0].rides.map((x) => [x.operator, x.fareJpy])).toEqual([["jr-east", 500], ["tobu", 500]]);
+    expect(r.fareJpy).toBe(1000);
+  });
+
+  // With an unreserved ticket you stand then, and all Bento prices is the
+  // unreserved fare.
+  it("says on every Nozomi fare that all seats are reserved in the busiest weeks", () => {
+    const silent = edges.filter((e) => e.line.includes("Nozomi") && e.fareJpy != null && !e.note?.includes("every Nozomi seat is reserved"));
+    expect(silent.map((e) => `${e.from} → ${e.to}`)).toEqual([]);
+  });
+
   // The Nozomi tickets to Kyoto and on from there cost ¥900 more than one
   // ticket on the same train.
   it("never prices one Nozomi ride between the biggest stops as two tickets", () => {

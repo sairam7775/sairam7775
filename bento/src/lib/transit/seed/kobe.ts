@@ -31,6 +31,7 @@
  *  change. No ODPT data, no Google Maps data. */
 import { bothWays } from "../graph";
 import type { Edge, Station } from "../types";
+import { NOZOMI_UNRESERVED } from "../nozomi-note";
 
 const RAPID = "JR Kobe Line · Special Rapid";
 const LOCAL = "JR Kobe Line · Local";
@@ -71,8 +72,8 @@ export const edges: Edge[] = [
   // ---- The Shinkansen, and the subway down from it. To Nagoya it carries
   // the rest of the through fare to Takayama (¥12,530, Yahoo), as the other
   // ways there do: see takayama.ts.
-  ...bothWays(e({ from: "tokyo", to: "shin-kobe", line: NOZOMI, operator: "jr-central", km: 552.6, minutes: 160, stops: 6, fareJpy: 14420, note: "Unreserved. A reserved seat costs a little more. A case over 160 cm (length, width and height added up) needs a seat with space for big bags, booked ahead." })),
-  ...bothWays(e({ from: "shin-kobe", to: "nagoya", line: NOZOMI, operator: "jr-central", km: 223.5, minutes: 64, stops: 3, fareJpy: 6920, note: "Unreserved. Buy one ticket for the whole way, changing at Nagoya: the two trains bought apart cost more." })),
+  ...bothWays(e({ from: "tokyo", to: "shin-kobe", line: NOZOMI, operator: "jr-central", km: 552.6, minutes: 160, stops: 6, fareJpy: 14420, note: `${NOZOMI_UNRESERVED} A reserved seat costs a little more. A case over 160 cm (length, width and height added up) needs a seat with space for big bags, booked ahead.` })),
+  ...bothWays(e({ from: "shin-kobe", to: "nagoya", line: NOZOMI, operator: "jr-central", km: 223.5, minutes: 64, stops: 3, fareJpy: 6920, note: `${NOZOMI_UNRESERVED} Buy one ticket for the whole way, changing at Nagoya: the two trains bought apart cost more.` })),
   ...bothWays(e({ from: "shin-kobe", to: "sannomiya", line: SUBWAY, operator: "kobe-subway", km: 1.3, minutes: 2, fareJpy: 210 })),
 
   // ---- Arima Onsen: the subway and two Shintetsu trains, the planner

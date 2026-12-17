@@ -31,6 +31,7 @@
  *  change. No ODPT data, no Google Maps data. */
 import { bothWays } from "../graph";
 import type { Edge, Station } from "../types";
+import { NOZOMI_UNRESERVED } from "../nozomi-note";
 
 const NOZOMI = "Sanyo Shinkansen · Nozomi";
 const THROUGH = "Tokaido–Sanyo Shinkansen · Nozomi";
@@ -50,9 +51,9 @@ export const stations: Station[] = [
 ];
 
 const e = (partial: Omit<Edge, "mode"> & { mode?: Edge["mode"] }): Edge => ({ mode: "rail", stops: 1, ...partial });
-const NOTE = "Unreserved. A reserved seat costs a little more. A case over 160 cm (length, width and height added up) needs a seat with space for big bags, booked ahead.";
+const NOTE = `${NOZOMI_UNRESERVED} A reserved seat costs a little more. A case over 160 cm (length, width and height added up) needs a seat with space for big bags, booked ahead.`;
 
-const FROM_TOKYO = "Unreserved. A reserved seat costs a little more. Five hours: flying is usually quicker and often cheaper. A case over 160 cm (length, width and height added up) needs a seat with space for big bags, booked ahead.";
+const FROM_TOKYO = `${NOZOMI_UNRESERVED} A reserved seat costs a little more. Five hours: flying is usually quicker and often cheaper. A case over 160 cm (length, width and height added up) needs a seat with space for big bags, booked ahead.`;
 
 export const edges: Edge[] = [
   // ---- The Shinkansen to Hakata.
