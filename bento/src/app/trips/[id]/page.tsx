@@ -412,7 +412,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
                     </p>
                   )}
                   {lifted && <p role="status" className="mt-1 text-[0.86rem] font-medium leading-snug text-ink">{lifted}</p>}
-                  {ride.lines.length > 0 && <div role="status">{ride.lines.map((line) => <p key={line} className="mt-1 text-[0.86rem] font-medium leading-snug text-ink">{line}</p>)}</div>}
+                  <div role="status">{ride.lines.map((line) => <p key={line} className="mt-1 text-[0.86rem] font-medium leading-snug text-ink">{line}</p>)}</div>
                   <TrainList legs={trains!.there} tripId={id} date={selected} cityName={cityName} justPicked={justPicked} />
                   {ride.retime && <RideRetimeForm tripId={id} date={selected} seen={daySeen(selectedDay)} startMin={ridePlan!.startMin} />}
                   <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">

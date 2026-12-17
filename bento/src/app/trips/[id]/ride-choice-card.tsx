@@ -49,7 +49,7 @@ export function RideChoiceForm({ tripId, date, fromName, toName, leg, saved }: {
       <p className="mt-1.5 text-[0.82rem] leading-snug text-ink-2">
         {t.difference(yen(cheaperBy, false), copy.time.duration(longer))}
       </p>
-      {saved && <p role="status" className="mt-1 text-[0.86rem] font-medium leading-snug text-ink">{t.done}</p>}
+      <p role="status" className="mt-1 text-[0.86rem] font-medium leading-snug text-ink">{saved ? t.done : null}</p>
     </form>
   );
 }

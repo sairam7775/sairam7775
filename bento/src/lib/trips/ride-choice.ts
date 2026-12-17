@@ -33,7 +33,9 @@ export interface RideRetime {
   /** Whether any stop's time would change. */
   changes: boolean;
   /** Pinned stops the day can't reach in time, starting from the arrival. */
-  late: { name: string; pinned: number; reached: number }[];
+  late: { name: string; pinned: number; reached: number;
+    /** The planner's hour for lunch comes before it. */
+    lunch: boolean }[];
 }
 
 /** A travel day timed again from when the traveller gets there by the train
@@ -46,20 +48,20 @@ export async function rideRetime(store: Pick<TripStore, "cities" | "graph" | "pl
   const [graph, list] = await Promise.all([store.graph(), store.places(day.cityId)]);
   const places = new Map(list.map((p) => [p.id, p]));
   const items = [...day.items].sort((a, b) => a.sortOrder - b.sortOrder);
-  const timed = retimeDay({
+  const { items: timed, meals } = retimeDay({
     items: retimeItems(items, places),
     places,
     travel: travelFromGraph(graph, { mobility: state.prefs.mobility }),
     pace: state.prefs.pace,
     dayStartMin: arrivalMin(usualDayStart(state.prefs.crowdTolerance), move),
     moveMin: move.minutes,
-  }).items;
+  });
   const rows = retimedRows(items, timed);
   return {
     rows,
     startMin: timed[0].startMin,
     changes: rows.some((r, i) => r.startMin !== items[i].startMin),
-    late: timed.flatMap((t, i) => (t.pinShortMin > 0 ? [{ name: items[i].name, pinned: items[i].startMin!, reached: t.reachedMin }] : [])),
+    late: timed.flatMap((t, i) => (t.pinShortMin > 0 ? [{ name: items[i].name, pinned: items[i].startMin!, reached: t.reachedMin, lunch: meals.some((m) => m.startMin < t.reachedMin) }] : [])),
   };
 }
 
@@ -86,13 +88,13 @@ export function rideNotes(input: {
   if (input.note === "ride-retimed" && starts != null) lines.push(t.nowStarts(clock(toFive(starts))));
   const missed = new Set<string>();
   if (input.picked === "cheaper") {
-    const there = toFive(arrivalMin(input.usualStart, input.move));
+    const there = arrivalMin(input.usualStart, input.move);
     for (const i of timed) {
-      if (i.startMin >= there - 5) continue;
+      if (i.startMin >= there) continue;
       missed.add(i.name);
-      lines.push(t.tooEarly(i.name, clock(i.startMin), clock(there), clock(input.usualStart)));
+      lines.push(t.tooEarly(i.name, clock(i.startMin), clock(toFive(there)), clock(input.usualStart)));
     }
-    for (const p of input.plan?.late ?? []) if (!missed.has(p.name)) lines.push(t.pinLate(p.name, clock(p.pinned), clock(toFive(p.reached))));
+    for (const p of input.plan?.late ?? []) if (!missed.has(p.name)) lines.push(t.pinLate(p.name, clock(p.pinned), clock(toFive(p.reached)), p.lunch));
   }
   const couldMove = input.note === "ride-changed" && first !== input.plan?.startMin;
   return { lines, retime: Boolean(input.plan?.changes && (missed.size || couldMove)) };

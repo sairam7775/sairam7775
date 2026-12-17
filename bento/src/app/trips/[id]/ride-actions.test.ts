@@ -94,6 +94,19 @@ describe("choosing the cheaper way", () => {
     expect(r.diff.after[0].startMin).toBeGreaterThanOrEqual(CHEAP);
   });
 
+  it("is for the move only: a day trip to the same city goes as Bento suggests", async () => {
+    const store = new MemoryStore({
+      trip: { startDate: "2026-11-20", endDate: "2026-11-24", ridePicks: ["kyoto-city>himeji=cheaper"] },
+      cities: [{ cityId: "kyoto-city", nights: 2 }, { cityId: "himeji", nights: 2 }],
+      days: [{ date: "2026-11-21", cityId: "himeji", items: [row("hmj-castle", 0, { startMin: 600 })] }],
+    });
+    const state = await store.state();
+    const moves = await tripMoves(store, state);
+    expect([moves.get("2026-11-21")!.trainMin, moves.get(MOVE_DAY)!.trainMin]).toEqual([50, 93]);
+    const lines = (await tripRides(store, state)).rides.filter((r) => r.date === "2026-11-21").map((r) => r.line);
+    expect(lines[0]).not.toMatch(/Special Rapid/);
+  });
+
   it("works with nothing planned that day yet", async () => {
     const store = new MemoryStore({ trip: { startDate: "2026-11-20", endDate: "2026-11-24" }, cities: [{ cityId: "kyoto-city", nights: 2 }, { cityId: "himeji", nights: 2 }] });
     expect((await choose(store, "cheaper")).searchParams.get("note")).toBe("ride-changed");
@@ -142,13 +155,23 @@ describe("re-timing the day for the picked train", () => {
     const store = trip([row("hmj-kokoen", 0, { startMin: FAST }), row("hmj-castle", 1, { startMin: 13 * 60, locked: true })]);
     await choose(store, "cheaper");
     const before = await rideRetime(store, await store.state(), MOVE_DAY);
-    expect(before!.late).toEqual([{ name: "hmj-castle", pinned: 780, reached: expect.any(Number) }]);
+    expect(before!.late).toEqual([{ name: "hmj-castle", pinned: 780, reached: expect.any(Number), lunch: true }]);
     expect(before!.late[0].reached).toBeGreaterThan(780);
     await retime(store);
     expect((await starts(store))[1]).toBe(13 * 60);
     // Still said once the day is re-timed, when there is nothing left to change.
     const after = await rideRetime(store, await store.state(), MOVE_DAY);
     expect([after!.changes, after!.late.length]).toEqual([false, 1]);
+  });
+
+  it("doesn't count lunch against a pin it comes after", async () => {
+    const store = trip([row("hmj-castle", 0, { startMin: 600, locked: true })]);
+    await store.savePreferences({ crowdTolerance: 0.2 }); // there at 09:33 by the cheaper way
+    await choose(store, "cheaper");
+    expect((await rideRetime(store, await store.state(), MOVE_DAY))!.late).toEqual([]);
+    const day = (await store.state()).days[0];
+    await store.saveDay({ ...day, items: [{ ...day.items[0], startMin: 560 }] });
+    expect((await rideRetime(store, await store.state(), MOVE_DAY))!.late).toMatchObject([{ lunch: false }]);
   });
 
   it("names the real start, not the time of a first pin it can't make", async () => {

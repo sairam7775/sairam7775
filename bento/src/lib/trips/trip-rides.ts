@@ -68,7 +68,7 @@ export async function tripRides(store: Pick<TripStore, "cities" | "graph" | "pla
   // the planner counts no time for a day trip with either train unknown
   // (`travelAround`), but the journey is still made.
   const addTripLeg = (date: string, from: string, to: string) => {
-    const leg = cityLeg(from, to, null, graph, factMap, picks);
+    const leg = cityLeg(from, to, null, graph, factMap);
     if (leg.rides) addRides(date, leg.rides);
     else note(copy.plan.passes.noTravel(nameOf(from), nameOf(to)));
   };

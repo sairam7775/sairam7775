@@ -44,7 +44,8 @@ describe("RideChoiceForm", () => {
   });
 
   it("confirms a pick on the journey it was made for, and calls neither way the fastest there is", () => {
-    expect(html("cheaper")).not.toContain('role="status"');
+    // The status is on the page before a pick, or a screen reader may miss it.
+    expect(html("cheaper")).toMatch(/role="status"[^>]*><\/p>/);
     expect(html("cheaper", true)).toMatch(new RegExp(`role="status"[^>]*>${t.done.replace(/'/g, "&#x27;")}`));
     expect(html("fastest")).toContain(">Faster<");
     expect(html("fastest")).not.toMatch(/fastest</i);
@@ -63,13 +64,23 @@ describe("RideRetimeForm", () => {
 describe("rideNotes", () => {
   const move = { fromCityId: "kyoto-city", minutes: 153, trainMin: 93 };
   const items = [{ name: "Himeji Castle", startMin: 660 }, { name: "Koko-en", startMin: 780 }];
-  const plan = { startMin: 753, changes: true, late: [] as { name: string; pinned: number; reached: number }[], rows: [] };
+  const plan = { startMin: 753, changes: true, late: [] as { name: string; pinned: number; reached: number; lunch: boolean }[], rows: [] };
   const notes = (o: Partial<Parameters<typeof rideNotes>[0]>) => rideNotes({ note: undefined, picked: "fastest", items, move, usualStart: 540, plan, ...o });
 
   it("says which stop the cheaper way can't make, on every visit, and offers to re-time", () => {
     expect(notes({ picked: "cheaper" })).toEqual({ lines: [t.tooEarly("Himeji Castle", "11:00", "11:35", "09:00")], retime: true });
     expect(notes({ picked: "cheaper", items: [items[1]] })).toEqual({ lines: [], retime: false });
     expect(notes({})).toEqual({ lines: [], retime: false });
+  });
+
+  it("warns about a stop even a few minutes before the arrival, and not about one at it", () => {
+    expect(notes({ picked: "cheaper", items: [{ name: "Koko-en", startMin: 692 }] })).toMatchObject({ lines: [t.tooEarly("Koko-en", "11:32", "11:35", "09:00")], retime: true });
+    expect(notes({ picked: "cheaper", items: [{ name: "Koko-en", startMin: 693 }] }).lines).toEqual([]);
+  });
+
+  it("blames lunch, not the train, where lunch is what makes a pin late", () => {
+    expect(t.pinLate("X", "12:00", "12:35", true)).toContain("an hour for lunch");
+    expect(t.pinLate("X", "12:00", "12:35", false)).not.toContain("lunch");
   });
 
   it("offers to re-time after a pick that would move the start, either way", () => {
@@ -83,11 +94,11 @@ describe("rideNotes", () => {
   });
 
   it("names a later pin the day can't make, before and after it is re-timed, and never a stop twice", () => {
-    const late = [{ name: "Koko-en", pinned: 780, reached: 823 }];
-    const line = t.pinLate("Koko-en", "13:00", "13:45");
+    const late = [{ name: "Koko-en", pinned: 780, reached: 823, lunch: true }];
+    const line = t.pinLate("Koko-en", "13:00", "13:45", true);
     expect(notes({ picked: "cheaper", plan: { ...plan, late } }).lines).toEqual([expect.stringContaining("Himeji Castle"), line]);
     expect(notes({ picked: "cheaper", items: [items[1]], plan: { ...plan, changes: false, late } })).toEqual({ lines: [line], retime: false });
-    expect(notes({ picked: "cheaper", plan: { ...plan, late: [{ name: "Himeji Castle", pinned: 660, reached: 753 }] } }).lines).toHaveLength(1);
+    expect(notes({ picked: "cheaper", plan: { ...plan, late: [{ name: "Himeji Castle", pinned: 660, reached: 753, lunch: true }] } }).lines).toHaveLength(1);
     expect(notes({ plan: { ...plan, late } }).lines).toEqual([]);
   });
 

@@ -30,7 +30,7 @@ import { savedDayProblems } from "@/lib/engine/fit";
 import { retimeDay, type RetimedItem, type RetimeItem } from "@/lib/engine/retime";
 import { allocateDates, FIRST_ARRIVAL_MIN, type RouteCityInput } from "@/lib/engine/route";
 import { eveningFrom } from "@/lib/engine/schedule";
-import { dayTravel, leaveByMin, toFive, travelDayStart } from "@/lib/engine/travel-day";
+import { dayTravel, leaveByMin, toFive, travelDayStart, type TrainMinutes } from "@/lib/engine/travel-day";
 import type { PlaceInput, TravelFn, TravellerInput } from "@/lib/engine/types";
 import { bookedPlaceIds, bookingHoldsPlace, type TicketLike } from "@/lib/vault/match";
 import { DAY_BUDGET_MINUTES } from "@/lib/types";
@@ -81,7 +81,7 @@ export interface SwapInput {
   usualStartMin: number;
   travel: TravelFn;
   /** Hub-to-hub train minutes between two cities, or null (`cityTrainMinutes`). */
-  trainMinutes: (from: string, to: string) => number | null;
+  trainMinutes: TrainMinutes;
   bookings: SwapBooking[];
   cityName: (cityId: string) => string;
 }
