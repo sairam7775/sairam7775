@@ -204,6 +204,10 @@ export const edges: Edge[] = [
   // Nishi-Akashi. Fare: ¥4,740 unreserved (¥2,210 fare + ¥2,530 limited
   // express charge), ekitan.com and jr-shinkansen.net, read 23 Nov 2026;
   // JR West's own fare search could not be read.
+  // The same Special Rapid from Kyoto, one ticket (Yahoo, 18 December 2026:
+  // ¥2,210, 92 or 93 minutes); as two edges it would be priced ¥2,100.
+  ...bothWays(e({ from: "kyoto", to: "himeji", line: "JR Kobe Line · Special Rapid", operator: "jr-west", km: 130.7, minutes: 93, stops: 11, fareJpy: 2210,
+    note: "IC card, no reservation. Every 15 minutes." })),
   ...bothWays(e({ from: "kyoto", to: "himeji", line: "Tokaido–Sanyo Shinkansen · Hikari", operator: "jr-west", km: 130.7, minutes: 50, stops: 4, fareJpy: 4740,
     note: "Unreserved, one ticket, no change. Some Nozomi stop at Himeji too." })),
   ...bothWays(e({ from: "himeji", to: "hiroshima", line: "Sanyo Shinkansen · Nozomi", operator: "jr-west", km: 210.3, minutes: 58, stops: 2, fareJpy: 7500 })),

@@ -103,4 +103,6 @@ export interface RouteOptions {
    *  between stations not in the same city, 0 (the fastest route) inside
    *  one city. */
   fewerChangesSlackMin?: number;
+  /** Lines not to ride, by name: the way there without them. */
+  avoidLines?: ReadonlySet<string>;
 }

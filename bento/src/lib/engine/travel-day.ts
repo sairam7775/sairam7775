@@ -192,12 +192,13 @@ export function travelDayStart(kept: number | null | undefined, usualStart: numb
 }
 
 /** Train minutes between two cities' hubs, as the route's legs count them;
- *  null when Bento has no train between them. */
-export function cityTrainMinutes(graph: Graph, facts?: Map<string, CityFacts>) {
+ *  null when Bento has no train between them. `cheaper`: the journeys the
+ *  trip makes the cheaper way (`cheaperRides`). */
+export function cityTrainMinutes(graph: Graph, facts?: Map<string, CityFacts>, cheaper?: ReadonlySet<string>) {
   const memo = new Map<string, number | null>();
   return (from: string, to: string): number | null => {
     const k = `${from}>${to}`;
-    if (!memo.has(k)) memo.set(k, routeBetweenCities(from, to, graph, facts)?.minutes ?? null);
+    if (!memo.has(k)) memo.set(k, routeBetweenCities(from, to, graph, facts, cheaper)?.minutes ?? null);
     return memo.get(k)!;
   };
 }

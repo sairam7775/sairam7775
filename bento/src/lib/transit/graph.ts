@@ -207,6 +207,7 @@ export function route(g: Graph, fromId: string, toId: string, opts: RouteOptions
       if (!fewestAt.has(bk)) fewestAt.set(bk, c.windowChanges);
     }
     for (const e of g.out.get(s.station) ?? []) {
+      if (opts.avoidLines?.has(e.line)) continue;
       const isTransfer = s.line !== "" && s.line !== e.line && e.mode !== "walk" && s.line !== "walk";
       // The rules `assemble` uses: a new line or a new mode starts a new
       // leg, and a new train after an earlier one is a change, even across

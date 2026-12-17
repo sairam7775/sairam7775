@@ -3,9 +3,10 @@
  *  arithmetic is computed here, in code, and handed to Bento Man as data.
  *  The model narrates a verdict; it never decides one. */
 import { ridesOf, route, type Graph } from "@/lib/transit/graph";
-import type { Ride } from "@/lib/transit/types";
+import type { Ride, Route } from "@/lib/transit/types";
 import { describeRoute } from "@/lib/transit/describe";
 import type { CoverageTier, InterestTag } from "@/lib/types";
+import { cheaperRoute, rideKey } from "./cheaper";
 import { copy } from "@/copy";
 
 export interface RouteCityInput {
@@ -40,6 +41,22 @@ export interface RouteLegAssessment {
   /** Graph endpoints for a directions link; absent when Bento has no route. */
   fromStation?: { name: string; lat?: number | null; lon?: number | null };
   toStation?: { name: string; lat?: number | null; lon?: number | null };
+  /** Both ways, where a much cheaper one exists (`cheaper.ts`), and the one
+   *  this leg is. Only for a trip's own journeys, where it can be picked. */
+  choice?: RideChoice;
+}
+
+/** One way to make a journey, in figures. */
+export interface RideWay {
+  minutes: number;
+  fareJpy: number;
+  fareKind: "exact" | "estimate";
+}
+
+export interface RideChoice {
+  picked: "fastest" | "cheaper";
+  fastest: RideWay;
+  cheaper: RideWay;
 }
 
 export type RouteVerdict = "fine" | "tight" | "overpacked";
@@ -190,8 +207,15 @@ export function hubFor(cityId: string, graph: Graph): string | null {
 }
 
 /** The train between two cities' hubs: what a route leg shows. Null when
- *  either city has no station or the graph has no route between them. */
-export function routeBetweenCities(a: string, b: string, graph: Graph, facts?: Map<string, CityFacts>) {
+ *  either city has no station or the graph has no route between them. The
+ *  fastest way, unless the journey is in `cheaper` (the trip's
+ *  `cheaperRides`, by `rideKey`) and there still is a cheaper one. */
+export function routeBetweenCities(a: string, b: string, graph: Graph, facts?: Map<string, CityFacts>, cheaper?: ReadonlySet<string>) {
+  const fastest = fastestBetween(a, b, graph, facts);
+  return (cheaper?.has(rideKey(a, b)) ? cheaperRoute(graph, fastest) : null) ?? fastest;
+}
+
+function fastestBetween(a: string, b: string, graph: Graph, facts?: Map<string, CityFacts>) {
   const ha = facts?.get(a)?.hubStation ?? hubFor(a, graph);
   const hb = facts?.get(b)?.hubStation ?? hubFor(b, graph);
   return ha && hb ? route(graph, ha, hb) : null;
@@ -224,9 +248,14 @@ export function stopKinds(cities: RouteCityInput[], dayTrips: { day: number; cit
 }
 
 /** One journey between two cities' hubs, as a route card shows it. With no
- *  train in Bento's data, the leg says so and carries no figures. */
-export function cityLeg(a: string, b: string, movingTo: string | null, graph: Graph, facts: Map<string, CityFacts>): RouteLegAssessment {
-  const r = routeBetweenCities(a, b, graph, facts);
+ *  train in Bento's data, the leg says so and carries no figures. With
+ *  `cheaper` (a trip's own picks, empty or not) it goes the picked way and
+ *  carries the choice, where there is one. */
+export function cityLeg(a: string, b: string, movingTo: string | null, graph: Graph, facts: Map<string, CityFacts>, cheaper?: ReadonlySet<string>): RouteLegAssessment {
+  const fastest = fastestBetween(a, b, graph, facts);
+  const other = cheaper ? cheaperRoute(graph, fastest) : null;
+  const picked = other && cheaper!.has(rideKey(a, b)) ? "cheaper" : "fastest";
+  const r = picked === "cheaper" ? other : fastest;
   if (!r) {
     const nameOf = (id: string) => facts.get(id)?.name ?? id;
     return {
@@ -249,8 +278,11 @@ export function cityLeg(a: string, b: string, movingTo: string | null, graph: Gr
     rides: ridesOf(r),
     fromStation: { name: r.from.name, lat: r.from.lat, lon: r.from.lon },
     toStation: { name: r.to.name, lat: r.to.lat, lon: r.to.lon },
+    ...(other ? { choice: { picked, fastest: wayOf(fastest!), cheaper: wayOf(other) } } : {}),
   };
 }
+
+const wayOf = (r: Route): RideWay => ({ minutes: r.minutes, fareJpy: r.fareJpy, fareKind: r.fareKind });
 
 export function assessRoute(
   input: RouteCityInput[],
