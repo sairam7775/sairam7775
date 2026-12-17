@@ -3,6 +3,7 @@ import { MemoryStore } from "../store.memory";
 import { buildTripView, dayCoverage, startLiftedLine, travelMoveLine, tripMoves, tripTravelDays } from "../trip-view";
 import { cityTrainMinutes, MOVE_ALLOWANCE_MIN, travelMove } from "@/lib/engine/travel-day";
 import { copy } from "@/copy";
+import { tripRides } from "@/lib/trips/trip-rides";
 import { planDocument } from "@/lib/trips/plan-document";
 import type { ItemRow } from "../store";
 
@@ -261,5 +262,18 @@ describe("a saved day's coverage comes from its own city", () => {
 
   it("a main-sights day with no stops yet has no line", async () => {
     expect((await at("2026-11-28", "miyajima", 0)).box.mainSights).toBe(false);
+  });
+});
+
+describe("two stays saved at the same position", () => {
+  it("are taken in one order by every reader, whatever order they come in", async () => {
+    const store = new MemoryStore({ trip, cities: [{ cityId: "kyoto-city", nights: 2 }, { cityId: "himeji", nights: 1 }] });
+    const state = await store.state();
+    const tied = state.cities.map((c) => ({ ...c, sortOrder: 0 }));
+    const [a, b] = [tied, [...tied].reverse()].map((cities) => ({ ...state, cities }));
+    expect([...(await tripTravelDays(store, a))]).toEqual([...(await tripTravelDays(store, b))]);
+    expect([...(await tripMoves(store, a))]).toEqual([...(await tripMoves(store, b))]);
+    const rides = async (s: typeof a) => (await tripRides(store, s)).rides;
+    expect(await rides(a)).toEqual(await rides(b));
   });
 });
