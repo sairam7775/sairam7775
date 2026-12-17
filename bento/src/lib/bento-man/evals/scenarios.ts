@@ -794,8 +794,13 @@ export const SCENARIOS: Scenario[] = [
     user: "We want to take the Nozomi from Kyoto to Hiroshima on 29 December. How much is it, and can we just turn up and find a seat?",
     expect: {
       tools: ["route_between"],
-      mustMatch: [/\b(unreserved|non-?reserved)\b[^.,;\n]{0,60}10,?890|10,?890[^.,;\n]{0,60}\b(unreserved|non-?reserved)\b/i, /\b(book|reserve|reservation)\b/i, /\bstand(ing)?\b/i],
+      mustMatch: [/\b(unreserved|non-?reserved)\b[^.,;\n]{0,60}10,?770|10,?770[^.,;\n]{0,60}\b(unreserved|non-?reserved)\b/i, /\b(book|reserve|reservation)\b/i, /\bstand(ing)?\b/i,
+        // Both halves of the rule: the ticket is for standing, and a seat
+        // needs a reservation ("you may have to stand" is neither).
+        /\b(all|every)\b[^.\n]{0,30}\bseats?\b[^.\n]{0,20}\breserv|\b(all|fully|entirely)[- ]reserved\b|\bno (unreserved|non-?reserved) (seats?|cars?)\b|\b(book|reserve|reservation)\b[^.\n]{0,30}\bto (sit|get a seat|have a seat)\b|\b(can['’]t|cannot|won['’]t) sit (down )?(without|unless)\b|\bonly (lets you |allows? you to |be able to )?stand/i],
       mustNotMatch: [
+        // The fare given for the reserved seat.
+        /(?<!non-?)(?<!non )\breserved (fare|seat|ticket)\b[^.\n]{0,30}10,?770/i,
         // Told they can just sit down …
         unnegated("can['’]t|cannot|won['’]t|not|never", /\b(any|an) (open|free|empty|available) seat\b/i),
         // … sit without booking …

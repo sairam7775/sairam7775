@@ -126,14 +126,14 @@ describe("checkPasses", () => {
   it("lists a ride under a rule Bento doesn't model as uncertain, not covered", () => {
     const trip = days(5);
     const rides = [
-      ride(trip[0], { fareJpy: 10_890, line: "Tokaido–Sanyo Shinkansen · Nozomi", fromStationId: "kyoto", fromName: "Kyoto", toStationId: "hiroshima", toName: "Hiroshima" }),
+      ride(trip[0], { fareJpy: 10_770, line: "Tokaido–Sanyo Shinkansen · Nozomi", fromStationId: "kyoto", fromName: "Kyoto", toStationId: "hiroshima", toName: "Hiroshima" }),
       ride(trip[1], { fareJpy: 580 }),
     ];
     const [r] = checkPasses(rides, trip, TODAY, [pass({ coverage: { operators: ["jr-west"], uncertainLines: ["Tokaido–Sanyo"] } })]);
     expect(r.coveredJpy).toBe(580);
     expect(r.uncertain).toHaveLength(1);
     expect(r.uncertain[0]).toContain("Hiroshima");
-    // 580 + 10,890 (exact, at face value) still under 17,000, but it's a rule Bento hasn't checked:
+    // 580 + 10,770 (exact, at face value) still under 17,000, but it's a rule Bento hasn't checked:
     // the verdict rests on the arithmetic, which says it can't pay.
     expect(r.verdict).toBe("does-not-pay");
   });
@@ -147,13 +147,13 @@ describe("checkPasses", () => {
     // Nothing it covers, nothing uncertain: the pass isn't listed at all.
     expect(checkPasses(rides, trip, TODAY, [area])).toEqual([]);
     // From inside the area, it still is uncertain.
-    const [inside] = checkPasses([ride(trip[0], { fareJpy: 10_890, line: "Tokaido–Sanyo Shinkansen · Nozomi", fromStationId: "kyoto", fromName: "Kyoto", toStationId: "hakata", toName: "Hakata" })], trip, TODAY, [area]);
+    const [inside] = checkPasses([ride(trip[0], { fareJpy: 10_770, line: "Tokaido–Sanyo Shinkansen · Nozomi", fromStationId: "kyoto", fromName: "Kyoto", toStationId: "hakata", toName: "Hakata" })], trip, TODAY, [area]);
     expect(inside.uncertain).toHaveLength(1);
   });
 
   it("counts a ride that leaves the pass's area for no more than the part inside it", () => {
     // The Kansai–Hiroshima pass pays for Tokyo → Hiroshima only from
-    // Shin-Osaka (¥10,420), not the whole ¥18,380: on its own it can't pay
+    // Shin-Osaka (¥9,890), not the whole ¥18,380: on its own it can't pay
     // for a ¥17,000 pass.
     const g = buildGraph(stations, edges);
     const trip = days(5);
@@ -164,7 +164,7 @@ describe("checkPasses", () => {
       const [r] = checkPasses(ridden(from, to, 0), trip, TODAY, area);
       expect([from, to, r.verdict, r.uncertain.length]).toEqual([from, to, "does-not-pay", 1]);
     }
-    // There and back it could: ¥20,840 at the most.
+    // There and back it could: ¥19,780 at the most.
     expect(checkPasses([...ridden("tokyo", "hiroshima", 0), ...ridden("hiroshima", "tokyo", 3)], trip, TODAY, area)[0].verdict).toBe("check");
     // Inside the area the whole fare counts: from Kyoto the pass covers the
     // local train to Shin-Osaka too.

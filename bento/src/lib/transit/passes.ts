@@ -144,7 +144,7 @@ export const RAIL_PASSES: RailPass[] = [
       // it ends at Hiroshima. The seeds' own fares for those parts. From
       // Kyoto the whole fare counts: the local train to Shin-Osaka is
       // covered, so all of it can be saved.
-      partFares: { himeji: 3280, okayama: 5610, hiroshima: 10_420, kyoto: 10_890 },
+      partFares: { himeji: 3220, okayama: 5610, hiroshima: 9890, kyoto: 10_770 },
       lineCaps: [MIYAJIMA_FERRY_CAP],
     },
     checkedOn: "2026-12-05",
