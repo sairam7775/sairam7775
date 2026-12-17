@@ -6,8 +6,8 @@ import { copy } from "@/copy";
 import type { RideChoice } from "@/lib/engine/route";
 import { rideNotes } from "@/lib/trips/ride-choice";
 
-vi.mock("./ride-actions", () => ({ chooseRide: vi.fn() }));
-const { RideChoiceForm } = await import("./ride-choice-card");
+vi.mock("./ride-actions", () => ({ chooseRide: vi.fn(), retimeForRide: vi.fn() }));
+const { RideChoiceForm, RideRetimeForm } = await import("./ride-choice-card");
 
 const t = copy.trip.travelDay.choice;
 const choice = (picked: RideChoice["picked"]): RideChoice => ({
@@ -15,8 +15,8 @@ const choice = (picked: RideChoice["picked"]): RideChoice => ({
   fastest: { minutes: 136, fareJpy: 10680, fareKind: "exact" },
   cheaper: { minutes: 177, fareJpy: 6983, fareKind: "estimate" },
 });
-const html = (picked: RideChoice["picked"]) => renderToStaticMarkup(createElement(RideChoiceForm, {
-  tripId: "t1", date: "2026-11-22", fromName: "Tokyo", toName: "Matsumoto", leg: { fromCityId: "tokyo-city", toCityId: "matsumoto", choice: choice(picked) },
+const html = (picked: RideChoice["picked"], saved = false) => renderToStaticMarkup(createElement(RideChoiceForm, {
+  saved, tripId: "t1", date: "2026-11-22", fromName: "Tokyo", toName: "Matsumoto", leg: { fromCityId: "tokyo-city", toCityId: "matsumoto", choice: choice(picked) },
 }));
 const button = (page: string, way: string) => page.match(/<button[^>]*>.*?<\/button>/g)!.find((b) => b.includes(`value="${way}"`))!;
 
@@ -42,26 +42,57 @@ describe("RideChoiceForm", () => {
     for (const [name, value] of [["tripId", "t1"], ["date", "2026-11-22"], ["from", "tokyo-city"], ["to", "matsumoto"]])
       expect(page).toContain(`type="hidden" name="${name}" value="${value}"`);
   });
+
+  it("confirms a pick on the journey it was made for, and calls neither way the fastest there is", () => {
+    expect(html("cheaper")).not.toContain('role="status"');
+    expect(html("cheaper", true)).toMatch(new RegExp(`role="status"[^>]*>${t.done.replace(/'/g, "&#x27;")}`));
+    expect(html("fastest")).toContain(">Faster<");
+    expect(html("fastest")).not.toMatch(/fastest</i);
+  });
+});
+
+describe("RideRetimeForm", () => {
+  it("names the start it would give, and sends the day it was worked out from", () => {
+    const page = renderToStaticMarkup(createElement(RideRetimeForm, { tripId: "t1", date: "2026-11-22", seen: "abc", startMin: 753 }));
+    expect(page).toContain(t.retime("12:35"));
+    for (const [name, value] of [["tripId", "t1"], ["date", "2026-11-22"], ["seen", "abc"], ["start", "753"]])
+      expect(page).toContain(`type="hidden" name="${name}" value="${value}"`);
+  });
 });
 
 describe("rideNotes", () => {
   const move = { fromCityId: "kyoto-city", minutes: 153, trainMin: 93 };
-  const items = [{ name: "Himeji Castle", startMin: 660, locked: true }, { name: "Koko-en", startMin: 780, locked: false }];
-  const notes = (o: Partial<Parameters<typeof rideNotes>[0]>) => rideNotes({ note: undefined, picked: "fastest", items, move, usualStart: 540, ...o });
+  const items = [{ name: "Himeji Castle", startMin: 660 }, { name: "Koko-en", startMin: 780 }];
+  const plan = { startMin: 753, changes: true, late: [] as { name: string; pinned: number; reached: number }[], rows: [] };
+  const notes = (o: Partial<Parameters<typeof rideNotes>[0]>) => rideNotes({ note: undefined, picked: "fastest", items, move, usualStart: 540, plan, ...o });
 
-  it("says when the day now starts, or that it didn't move", () => {
-    expect(notes({ note: "ride-moved", items: [items[1]] })).toEqual([t.nowStarts("13:00")]);
-    expect(notes({ note: "ride-changed" })).toEqual([t.done]);
+  it("says which stop the cheaper way can't make, on every visit, and offers to re-time", () => {
+    expect(notes({ picked: "cheaper" })).toEqual({ lines: [t.tooEarly("Himeji Castle", "11:00", "11:35", "09:00")], retime: true });
+    expect(notes({ picked: "cheaper", items: [items[1]] })).toEqual({ lines: [], retime: false });
+    expect(notes({})).toEqual({ lines: [], retime: false });
   });
 
-  it("says which stop the cheaper way can't make, on every visit", () => {
-    expect(notes({ picked: "cheaper" })).toEqual([t.tooEarly("Himeji Castle", "11:00", "11:35", "09:00")]);
-    expect(notes({ picked: "cheaper", items: [items[1]] })).toEqual([]);
-    expect(notes({ picked: "fastest" })).toEqual([]);
+  it("offers to re-time after a pick that would move the start, either way", () => {
+    expect(notes({ note: "ride-changed" })).toEqual({ lines: [], retime: true });
+    expect(notes({ note: "ride-changed", items: [{ name: "Koko-en", startMin: 753 }] }).retime).toBe(false);
   });
 
-  it("says nothing for a note it doesn't know, or without a move", () => {
-    expect(notes({ note: "start-lifted" })).toEqual([]);
-    expect(notes({ picked: "cheaper", move: null })).toEqual([]);
+  it("offers nothing that would change nothing, or that couldn't be worked out", () => {
+    expect(notes({ picked: "cheaper", plan: { ...plan, changes: false } }).retime).toBe(false);
+    expect(notes({ picked: "cheaper", plan: null })).toMatchObject({ lines: [expect.any(String)], retime: false });
+  });
+
+  it("names a later pin the day can't make, before and after it is re-timed, and never a stop twice", () => {
+    const late = [{ name: "Koko-en", pinned: 780, reached: 823 }];
+    const line = t.pinLate("Koko-en", "13:00", "13:45");
+    expect(notes({ picked: "cheaper", plan: { ...plan, late } }).lines).toEqual([expect.stringContaining("Himeji Castle"), line]);
+    expect(notes({ picked: "cheaper", items: [items[1]], plan: { ...plan, changes: false, late } })).toEqual({ lines: [line], retime: false });
+    expect(notes({ picked: "cheaper", plan: { ...plan, late: [{ name: "Himeji Castle", pinned: 660, reached: 753 }] } }).lines).toHaveLength(1);
+    expect(notes({ plan: { ...plan, late } }).lines).toEqual([]);
+  });
+
+  it("says when a re-timed day starts, and nothing without a move", () => {
+    expect(notes({ note: "ride-retimed", items: [items[1]], plan: null }).lines).toEqual([t.nowStarts("13:00")]);
+    expect(notes({ picked: "cheaper", note: "ride-changed", move: null })).toEqual({ lines: [], retime: false });
   });
 });

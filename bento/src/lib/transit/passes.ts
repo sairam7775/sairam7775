@@ -32,6 +32,10 @@ export interface PassCoverage {
   excludeLines?: string[];
   /** A ride whose line contains one of these is uncertain (rule not modelled, e.g. Tobu through trains). */
   uncertainLines?: string[];
+  /** The most the pass can pay on an uncertain ride with one end outside
+   *  `stations`, by the station at the other end: the fare of the part
+   *  inside. Absent = the ride's whole fare. */
+  partFares?: Record<string, number>;
   /** A covered ride whose line equals `line` counts at most `coveredJpy` per
    *  ride; `note` is shown only when a ride in the window is cut by it. For a part
    *  of the fare the pass doesn't pay, such as a tax. */
@@ -116,6 +120,8 @@ export const RAIL_PASSES: RailPass[] = [
   // Hiroshima. Onomichi is left out: the page doesn't say the local line
   // past Fukuyama is in the area. Kibitsu is left out: the page doesn't name the Kibi
   // Line and its area map wasn't read, so a ride there is never claimed.
+  // Hikone and Maibara: the page's area map draws the line Kyoto – Maibara
+  // (read 17 December 2026).
   {
     id: "kansai-hiroshima-5",
     family: "kansai-hiroshima",
@@ -126,7 +132,7 @@ export const RAIL_PASSES: RailPass[] = [
     coverage: {
       operators: ["jr-west"],
       stations: [
-        "bentencho", "fukuyama", "himeji", "hiroshima", "horyuji", "inari", "kansai-airport", "kyoto", "miyajima-pier",
+        "bentencho", "fukuyama", "himeji", "hiroshima", "horyuji", "inari", "kansai-airport", "kyoto", "miyajima-pier", "hikone", "maibara",
         "miyajimaguchi", "nara", "nijo", "okayama", "osaka", "osakajokoen", "saga-arashiyama", "shin-osaka", "tennoji", "tofukuji", "uji",
       ],
       excludeLines: ["Tokaido Shinkansen"],
@@ -134,6 +140,11 @@ export const RAIL_PASSES: RailPass[] = [
       // Shinkansen (not covered) and on into the Sanyo Shinkansen (covered):
       // one fare, partly covered.
       uncertainLines: ["Tokaido–Sanyo Shinkansen"],
+      // From Tokyo or Nagoya the pass starts at Shin-Osaka; towards Hakata
+      // it ends at Hiroshima. The seeds' own fares for those parts. From
+      // Kyoto the whole fare counts: the local train to Shin-Osaka is
+      // covered, so all of it can be saved.
+      partFares: { himeji: 3280, okayama: 5610, hiroshima: 10_420, kyoto: 10_890 },
       lineCaps: [MIYAJIMA_FERRY_CAP],
     },
     checkedOn: "2026-12-05",

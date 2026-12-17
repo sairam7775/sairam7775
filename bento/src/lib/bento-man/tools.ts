@@ -21,7 +21,7 @@ import { closedMustSees } from "@/lib/trips/ready-made/closed";
 import { describeRoute } from "@/lib/transit/describe";
 import { INTEREST_TAGS, type BudgetBand, type CoverageTier } from "@/lib/types";
 import { clock, computeDayDiff, datesDiff, mergeProposals, routeDiffFrom, type DatesDiff, type Proposal, type RouteCity } from "./diff";
-import { nightsBetween, OutcomeUnknownError, shiftDate, type Prefs, type TripMeta, type TripState, type TripStore } from "./store";
+import { byRouteOrder, nightsBetween, OutcomeUnknownError, shiftDate, type Prefs, type TripMeta, type TripState, type TripStore } from "./store";
 import { CUSTOM_STOP_PREFIX, customStopKey, isCustomStop } from "./custom-stop";
 import { aroundCustomStops, customStopsForPlan } from "./custom-plan";
 import { restoreCustomStops } from "./custom-restore";
@@ -441,7 +441,7 @@ function factsMap(cities: CityFacts[]): Map<string, CityFacts> {
  *  keeps its city only while that city is still on the route. */
 export function plannedDates(state: TripState): Map<string, string> {
   const out = new Map<string, string>();
-  const sorted = [...state.cities].sort((a, b) => a.sortOrder - b.sortOrder);
+  const sorted = [...state.cities].sort(byRouteOrder);
   const inRange = (d: string) => (!state.trip.startDate || d >= state.trip.startDate) && (!state.trip.endDate || d <= state.trip.endDate);
   for (const c of allocateDates(state.trip.startDate, sorted, state.trip.endDate)) {
     for (const d of c.dates) if (inRange(d)) out.set(d, c.cityId);
@@ -711,7 +711,7 @@ export type ReplanFailure =
  *  back), from the route (`travelDayMoves`), so plan_days, a re-plan, the
  *  day box and the ready-made planner agree. */
 export function movesFor(state: TripState, graph: Graph, facts: Map<string, CityFacts>) {
-  const route = [...state.cities].sort((a, b) => a.sortOrder - b.sortOrder);
+  const route = [...state.cities].sort(byRouteOrder);
   return travelDayMoves(state.trip.startDate, state.trip.endDate, route, cityTrainMinutes(graph, facts, new Set(state.trip.ridePicks ?? [])));
 }
 

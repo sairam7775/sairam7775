@@ -97,6 +97,29 @@ describe("a cheaper way that is nearly as fast", () => {
   });
 });
 
+describe("a cheaper way that is just as fast", () => {
+  const facts = new Map<string, CityFacts>([["here", "a"], ["there", "b"]].map(([id, hubStation]) =>
+    [id, { id, name: id, tier: "deep", verifiedPlaces: 30, transitNote: null, hubStation }]));
+  const g = graph(ride("a", "b", "Zlow", 100, 6000));
+
+  it("is simply the way, whatever was picked: there is nothing to choose", () => {
+    expect(route(g, "a", "b")!.fareJpy).toBe(10000); // the tie goes by name
+    for (const picks of [new Set<string>(), new Set(["here>there=fastest"])]) {
+      expect(cityLeg("here", "there", "there", g, facts, picks)).toMatchObject({ minutes: 100, fareJpy: 6000 });
+      expect(cityLeg("here", "there", "there", g, facts, picks).choice).toBeUndefined();
+    }
+  });
+});
+
+describe("two askers with a different fastest way", () => {
+  it("each get the answer for their own", () => {
+    const g = graph(ride("a", "b", "Slow", 140, 6000));
+    const full = route(g, "a", "b")!;
+    expect(cheaperRoute(g, full)!.fareJpy).toBe(6000);
+    expect(cheaperRoute(g, { ...full, fareJpy: 7000 })).toBeNull();
+  });
+});
+
 describe("the way a journey goes before anyone picks", () => {
   const facts = new Map<string, CityFacts>([["here", "a"], ["there", "b"]].map(([id, hubStation]) =>
     [id, { id, name: id, tier: "deep", verifiedPlaces: 30, transitNote: null, hubStation }]));

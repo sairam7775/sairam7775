@@ -187,21 +187,11 @@ export interface TripStore {
    *  null when nothing is saved for it). Otherwise `StaleDayError` and
    *  nothing written (0037 `swap_day_plans`). */
   swapDays(days: [SwapWrite, SwapWrite], route: SwapRoute): Promise<void>;
-  /** The traveller's pick between the fastest and the cheaper way: the
-   *  trip's picks and the days they re-time, written in one call under the
-   *  trip lock, and only if the picks, the route and each day are still what
-   *  they were worked out from. Otherwise `StaleDayError` and nothing
-   *  written (0044 `choose_ride`). */
-  chooseRide(choice: RideWrite): Promise<void>;
-}
-
-/** A pick as the store writes it. */
-export interface RideWrite {
-  /** The trip's `ridePicks` from now on, and as they were read. */
-  picks: string[];
-  was: string[];
-  route: SwapRoute;
-  days: SwapWrite[];
+  /** The trip's picks between the fastest and the cheaper way
+   *  (`TripMeta.ridePicks`), written only over the ones they were worked out
+   *  from (`was`), else `StaleDayError` and nothing written. Moves no saved
+   *  time. */
+  chooseRide(picks: string[], was: string[]): Promise<void>;
 }
 
 /** The day a checked hand edit was worked out from (0038). */

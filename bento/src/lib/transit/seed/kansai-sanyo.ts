@@ -9,11 +9,12 @@
  *  this, and scripts/export-transit-seed.ts turns it into SQL. */
 import { bothWays } from "../graph";
 import type { Edge, Station } from "../types";
+import { NOZOMI_UNRESERVED } from "../nozomi-note";
 
 export const stations: Station[] = [
   // Kyoto
   { id: "kyoto", name: "Kyoto", nameJa: "京都", cityId: "kyoto-city", lat: 34.9858, lon: 135.7588,
-    lines: ["Tokaido Shinkansen", "JR Kyoto Line", "JR Nara Line", "JR Sagano Line", "Kintetsu Kyoto Line", "Kyoto Subway Karasuma", "JR San'in Line · Kinosaki", "JR Nara Line · Local"] },
+    lines: ["Tokaido Shinkansen", "JR Kyoto Line", "JR Nara Line", "JR Sagano Line", "Kintetsu Kyoto Line", "Kyoto Subway Karasuma", "JR San'in Line · Kinosaki", "JR Nara Line · Local", "JR Biwako Line · Special Rapid"] },
   { id: "tofukuji", name: "Tofukuji", nameJa: "東福寺", cityId: "kyoto-city", lat: 34.9770, lon: 135.7720, lines: ["JR Nara Line", "Keihan Main Line"] },
   { id: "inari", name: "Inari", nameJa: "稲荷", cityId: "kyoto-city", lat: 34.9700, lon: 135.7712, lines: ["JR Nara Line"] },
   { id: "shichijo", name: "Shichijo", nameJa: "七条", cityId: "kyoto-city", lat: 34.9900, lon: 135.7690, lines: ["Keihan Main Line"] },
@@ -132,11 +133,8 @@ export const edges: Edge[] = [
   ...bothWays(e({ from: "kyoto", to: "osaka", line: "JR Kyoto Line · Special Rapid", operator: "jr-west", km: 42.8, minutes: 29, stops: 3, fareJpy: 580,
     note: "IC card, no reservation. Every 15 minutes." })),
   ...bothWays(e({ from: "kyoto", to: "shin-osaka", line: "JR Kyoto Line · Special Rapid", operator: "jr-west", km: 39.0, minutes: 24, stops: 2, fareJpy: 580 })),
-  // 13 minutes, and a minute standing at Kyoto on a train from Tokyo
-  // (Yahoo, 18 December 2026); 15 keeps Tokyo – Shin-Osaka one ride at its
-  // own fare (¥13,870), not two by way of Kyoto (¥14,770).
-  ...bothWays(e({ from: "kyoto", to: "shin-osaka", line: "Tokaido Shinkansen · Nozomi", operator: "jr-central", km: 39.0, minutes: 15, stops: 1, fareJpy: 1450,
-    note: "Unreserved. Not worth it over the Special Rapid unless you are connecting onward." })),
+  ...bothWays(e({ from: "kyoto", to: "shin-osaka", line: "Tokaido Shinkansen · Nozomi", operator: "jr-central", km: 39.0, minutes: 13, stops: 1, fareJpy: 1450,
+    note: `${NOZOMI_UNRESERVED} Not worth it over the Special Rapid unless you are connecting onward.` })),
   ...bothWays(e({ from: "shin-osaka", to: "osaka", line: "JR Kyoto Line", operator: "jr-west", km: 3.8, minutes: 4 })),
 
   // ---- Osaka local
@@ -189,7 +187,7 @@ export const edges: Edge[] = [
     note: "Horyu-ji is a 20 min walk or a short bus from the station." })),
 
   // ---- Sanyo corridor
-  ...bothWays(e({ from: "shin-osaka", to: "himeji", line: "Sanyo Shinkansen · Nozomi", operator: "jr-west", km: 91.7, minutes: 30, stops: 2, fareJpy: 3280 })),
+  ...bothWays(e({ from: "shin-osaka", to: "himeji", line: "Sanyo Shinkansen · Nozomi", operator: "jr-west", km: 91.7, minutes: 30, stops: 2, fareJpy: 3280, note: NOZOMI_UNRESERVED })),
   // Osaka ⇄ Himeji direct: the JR Special Rapid (新快速), JR West's
   // timetable (timetable.jr-odekake.net, train 3457M, read 23 Nov 2026):
   // Osaka 13:00 → Himeji 14:02, stopping at Amagasaki, Ashiya, Sannomiya,
@@ -210,10 +208,10 @@ export const edges: Edge[] = [
     note: "IC card, no reservation. Every 15 minutes." })),
   ...bothWays(e({ from: "kyoto", to: "himeji", line: "Tokaido–Sanyo Shinkansen · Hikari", operator: "jr-west", km: 130.7, minutes: 50, stops: 4, fareJpy: 4740,
     note: "Unreserved, one ticket, no change. Some Nozomi stop at Himeji too." })),
-  ...bothWays(e({ from: "himeji", to: "hiroshima", line: "Sanyo Shinkansen · Nozomi", operator: "jr-west", km: 210.3, minutes: 58, stops: 2, fareJpy: 7500 })),
-  ...bothWays(e({ from: "shin-osaka", to: "hiroshima", line: "Sanyo Shinkansen · Nozomi", operator: "jr-west", km: 302.0, minutes: 85, stops: 3, fareJpy: 10420 })),
+  ...bothWays(e({ from: "himeji", to: "hiroshima", line: "Sanyo Shinkansen · Nozomi", operator: "jr-west", km: 210.3, minutes: 58, stops: 2, fareJpy: 7500, note: NOZOMI_UNRESERVED })),
+  ...bothWays(e({ from: "shin-osaka", to: "hiroshima", line: "Sanyo Shinkansen · Nozomi", operator: "jr-west", km: 302.0, minutes: 85, stops: 3, fareJpy: 10420, note: NOZOMI_UNRESERVED })),
   ...bothWays(e({ from: "kyoto", to: "hiroshima", line: "Tokaido–Sanyo Shinkansen · Nozomi", operator: "jr-west", km: 341.0, minutes: 100, stops: 4, fareJpy: 10890,
-    note: "Unreserved. Add ¥530 for a reserved seat — required for a case over 160cm." })),
+    note: `${NOZOMI_UNRESERVED} A reserved seat usually costs ¥530 more and is required for a case over 160 cm.` })),
 
   // ---- Hiroshima local
   ...bothWays(e({ from: "hiroshima", to: "genbaku-domu-mae", line: "Hiroden · Line 2", operator: "hiroden", km: 2.5, minutes: 15, stops: 7,

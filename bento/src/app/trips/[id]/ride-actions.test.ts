@@ -6,7 +6,7 @@ import { MemoryStore } from "@/lib/bento-man/store.memory";
 import { OutcomeUnknownError, StaleDayError, type ItemRow } from "@/lib/bento-man/store";
 import { tripMoves, tripTravelDays } from "@/lib/bento-man/trip-view";
 import { replanDay } from "@/lib/bento-man/tools";
-import { withRide } from "@/lib/trips/ride-choice";
+import { rideRetime, withRide } from "@/lib/trips/ride-choice";
 import { tripRides } from "@/lib/trips/trip-rides";
 
 const mocks = vi.hoisted(() => ({ store: null as unknown, user: { id: "u1" } as { id: string } | null }));
@@ -19,7 +19,8 @@ vi.mock("@/lib/bento-man/store.supabase", () => ({
   SupabaseStore: function SupabaseStore() { return mocks.store; },
 }));
 
-import { chooseRide } from "./ride-actions";
+import { chooseRide, retimeForRide } from "./ride-actions";
+import { daySeen } from "@/lib/trips/day-seen";
 
 const TRIP = "11111111-1111-4111-8111-111111111111";
 // Kyoto 20–21 Nov, Himeji 22–23 Nov. The Shinkansen takes 50 minutes, the
@@ -47,21 +48,38 @@ async function choose(store: MemoryStore, way: string, over: Record<string, stri
   expect(thrown).toMatch(/^redirect:/);
   return new URL(thrown.replace(/^redirect:/, ""), "https://bento.test");
 }
+/** Presses the re-time button as the page shows it: the start it names, on the day it shows. */
+async function retime(store: MemoryStore, over: Record<string, string> = {}): Promise<URL> {
+  mocks.store = store;
+  const state = await store.state();
+  const day = state.days.find((d) => d.date === MOVE_DAY)!;
+  const plan = await rideRetime(store, state, MOVE_DAY);
+  const form = new FormData();
+  for (const [k, v] of Object.entries({ tripId: TRIP, date: MOVE_DAY, seen: daySeen(day), start: String(plan?.startMin ?? ""), ...over })) form.set(k, v);
+  const thrown = await retimeForRide(form).then(() => "", (e: Error) => e.message);
+  expect(thrown).toMatch(/^redirect:/);
+  return new URL(thrown.replace(/^redirect:/, ""), "https://bento.test");
+}
 const starts = async (s: MemoryStore) => (await s.state()).days.find((d) => d.date === MOVE_DAY)!.items.map((i) => i.startMin);
 
 beforeEach(() => { mocks.store = null; mocks.user = { id: "u1" }; });
 
 describe("choosing the cheaper way", () => {
-  it("saves the pick and starts the day once they can be there", async () => {
+  it("saves the pick and leaves every time as it was", async () => {
     const store = trip();
+    const before = await starts(store);
     const to = await choose(store, "cheaper");
     expect(to.searchParams.get("error")).toBeNull();
-    expect(to.searchParams.get("note")).toBe("ride-moved");
+    expect([to.searchParams.get("note"), to.searchParams.get("ride")]).toEqual(["ride-changed", "kyoto-city>himeji"]);
     expect((await store.state()).trip.ridePicks).toEqual(["kyoto-city>himeji=cheaper"]);
-    // There at 11:33: lunch first, as the planner has it, then the garden.
-    const [first, second] = await starts(store);
-    expect(first).toBe(CHEAP + 60);
-    expect(second).toBeGreaterThan(first! + 60);
+    expect(await starts(store)).toEqual(before);
+  });
+
+  it("back and forth never loses a start the traveller chose", async () => {
+    const store = trip([row("hmj-castle", 0, { startMin: 675 })]);
+    for (const way of ["cheaper", "fastest", "cheaper", "fastest"]) await choose(store, way);
+    expect(await starts(store)).toEqual([675]);
+    expect((await store.state()).trip.ridePicks).toEqual(["kyoto-city>himeji=fastest"]);
   });
 
   it("is followed by the travel card, the day's move, a re-plan and the fares", async () => {
@@ -76,40 +94,6 @@ describe("choosing the cheaper way", () => {
     expect(r.diff.after[0].startMin).toBeGreaterThanOrEqual(CHEAP);
   });
 
-  it("goes back to where it was with the fastest way", async () => {
-    const store = trip();
-    const before = await starts(store);
-    await choose(store, "cheaper");
-    await choose(store, "fastest");
-    expect((await store.state()).trip.ridePicks).toEqual(["kyoto-city>himeji=fastest"]);
-    expect((await starts(store))[0]).toBe(before[0]);
-  });
-
-  it("starts right at the arrival when lunch isn't due", async () => {
-    const store = trip();
-    await store.savePreferences({ crowdTolerance: 0.2 }); // up early: out at 07:00
-    const day = (await store.state()).days[0];
-    await store.saveDay({ ...day, items: day.items.map((it, i) => ({ ...it, startMin: FAST - 120 + i * 130 })) });
-    await choose(store, "cheaper");
-    expect((await starts(store))[0]).toBe(CHEAP - 120);
-  });
-
-  it("leaves a later start the traveller chose where it is", async () => {
-    const store = trip([row("hmj-castle", 0, { startMin: 14 * 60 })]);
-    await choose(store, "cheaper");
-    expect(await starts(store)).toEqual([14 * 60]);
-    await choose(store, "fastest");
-    expect(await starts(store)).toEqual([14 * 60]);
-  });
-
-  it("keeps a pin's time, even one they can no longer make", async () => {
-    const store = trip([row("hmj-castle", 0, { startMin: 11 * 60, locked: true }), row("hmj-kokoen", 1, { startMin: 750 })]);
-    await choose(store, "cheaper");
-    const [pin, next] = await starts(store);
-    expect(pin).toBe(11 * 60);
-    expect(next).toBeGreaterThanOrEqual(CHEAP + 60);
-  });
-
   it("works with nothing planned that day yet", async () => {
     const store = new MemoryStore({ trip: { startDate: "2026-11-20", endDate: "2026-11-24" }, cities: [{ cityId: "kyoto-city", nights: 2 }, { cityId: "himeji", nights: 2 }] });
     expect((await choose(store, "cheaper")).searchParams.get("note")).toBe("ride-changed");
@@ -118,23 +102,90 @@ describe("choosing the cheaper way", () => {
     expect(state.days).toEqual([]);
   });
 
-  it("writes nothing, and says nothing, when that way is already picked", async () => {
+  it("saves the way Bento goes anyway as the traveller's own pick, once", async () => {
     const store = trip();
+    expect((await choose(store, "fastest")).searchParams.get("note")).toBe("ride-changed");
+    expect((await store.state()).trip.ridePicks).toEqual(["kyoto-city>himeji=fastest"]);
     const write = vi.spyOn(store, "chooseRide");
     const to = await choose(store, "fastest");
     expect([to.searchParams.get("note"), to.searchParams.get("error")]).toEqual([null, null]);
     expect(write).not.toHaveBeenCalled();
   });
+});
 
-  it("re-times a day kept in the city they leave only if its start moves", async () => {
-    const store = new MemoryStore({
-      trip: { startDate: "2026-11-20", endDate: "2026-11-24" },
-      cities: [{ cityId: "kyoto-city", nights: 2 }, { cityId: "himeji", nights: 2 }],
-      days: [{ date: MOVE_DAY, cityId: "kyoto-city", items: [row("kyt-nanzenji", 0, { startMin: 540 })] }],
-    });
+describe("re-timing the day for the picked train", () => {
+  it("starts the day once they can be there, with lunch first as the planner has it", async () => {
+    const store = trip();
     await choose(store, "cheaper");
-    expect(await starts(store)).toEqual([540]);
-    expect((await store.state()).trip.ridePicks).toEqual(["kyoto-city>himeji=cheaper"]);
+    const to = await retime(store);
+    expect([to.searchParams.get("note"), to.searchParams.get("error")]).toEqual(["ride-retimed", null]);
+    const [first, second] = await starts(store);
+    expect(first).toBe(CHEAP + 60);
+    expect(second).toBeGreaterThan(first! + 60);
+  });
+
+  it("starts right at the arrival when lunch isn't due, and goes back with the faster train", async () => {
+    const store = trip();
+    await store.savePreferences({ crowdTolerance: 0.2 }); // up early: out at 07:00
+    const day = (await store.state()).days[0];
+    await store.saveDay({ ...day, items: day.items.map((it, i) => ({ ...it, startMin: FAST - 120 + i * 130 })) });
+    await choose(store, "cheaper");
+    await retime(store);
+    expect((await starts(store))[0]).toBe(CHEAP - 120);
+    await choose(store, "fastest");
+    await retime(store);
+    // There at 08:50; the garden opens at 09:00.
+    expect((await starts(store))[0]).toBe(9 * 60);
+  });
+
+  it("keeps a pin's time, and says which pins the day then misses", async () => {
+    const store = trip([row("hmj-kokoen", 0, { startMin: FAST }), row("hmj-castle", 1, { startMin: 13 * 60, locked: true })]);
+    await choose(store, "cheaper");
+    const before = await rideRetime(store, await store.state(), MOVE_DAY);
+    expect(before!.late).toEqual([{ name: "hmj-castle", pinned: 780, reached: expect.any(Number) }]);
+    expect(before!.late[0].reached).toBeGreaterThan(780);
+    await retime(store);
+    expect((await starts(store))[1]).toBe(13 * 60);
+    // Still said once the day is re-timed, when there is nothing left to change.
+    const after = await rideRetime(store, await store.state(), MOVE_DAY);
+    expect([after!.changes, after!.late.length]).toEqual([false, 1]);
+  });
+
+  it("names the real start, not the time of a first pin it can't make", async () => {
+    const store = trip([row("hmj-castle", 0, { startMin: 11 * 60, locked: true }), row("hmj-kokoen", 1, { startMin: 750 })]);
+    await choose(store, "cheaper");
+    const plan = await rideRetime(store, await store.state(), MOVE_DAY);
+    expect(plan!.startMin).toBeGreaterThanOrEqual(CHEAP);
+    expect(plan!.rows[0].startMin).toBe(11 * 60);
+  });
+
+  it("has nothing to work out without a move, stops or a city", async () => {
+    const store = trip([]);
+    const state = await store.state();
+    expect(await rideRetime(store, state, MOVE_DAY)).toBeNull();
+    expect(await rideRetime(store, state, "2026-11-21")).toBeNull();
+  });
+
+  it("writes nothing on a day, or for a train, other than the page showed", async () => {
+    const store = trip();
+    await choose(store, "cheaper");
+    const before = await starts(store);
+    for (const over of [{ seen: "other" }, { start: "600" }] as Record<string, string>[]) {
+      expect((await retime(store, over)).searchParams.get("error")).toBe(copy.day.editChanged);
+      expect(await starts(store)).toEqual(before);
+    }
+    vi.spyOn(store, "saveDay").mockRejectedValueOnce(new StaleDayError("x"));
+    expect((await retime(store)).searchParams.get("error")).toBe(copy.day.editChanged);
+    vi.spyOn(store, "saveDay").mockRejectedValueOnce(new OutcomeUnknownError("may have saved"));
+    expect((await retime(store)).searchParams.get("error")).toBe("may have saved");
+  });
+
+  it("checks the write against the day it read", async () => {
+    const store = trip();
+    await choose(store, "cheaper");
+    const save = vi.spyOn(store, "saveDay");
+    await retime(store);
+    expect(save.mock.calls[0][1]).toMatchObject({ wasCity: "himeji", base: [{}, {}] });
   });
 });
 
@@ -178,16 +229,10 @@ describe("what it refuses", () => {
   });
 });
 
-describe("the write, as the database checks it (0044)", () => {
-  it("writes nothing when the route, the picks or a day changed since it was read", async () => {
+describe("the write (0044)", () => {
+  it("writes nothing when the picks changed since they were read", async () => {
     const store = trip();
-    const state = await store.state();
-    const { swapRouteOf } = await import("@/lib/bento-man/store");
-    const base = { picks: ["kyoto-city>himeji=cheaper"], was: [] as string[], route: swapRouteOf(state), days: [] };
-    await expect(store.chooseRide({ ...base, was: ["a>b=cheaper"] })).rejects.toBeInstanceOf(StaleDayError);
-    await expect(store.chooseRide({ ...base, route: { ...base.route, start: "2026-11-19" } })).rejects.toBeInstanceOf(StaleDayError);
-    const day = state.days[0];
-    await expect(store.chooseRide({ ...base, days: [{ day, base: [], wasCity: "himeji" }] })).rejects.toBeInstanceOf(StaleDayError);
+    await expect(store.chooseRide(["kyoto-city>himeji=cheaper"], ["a>b=cheaper"])).rejects.toBeInstanceOf(StaleDayError);
     expect((await store.state()).trip.ridePicks ?? []).toEqual([]);
   });
 });

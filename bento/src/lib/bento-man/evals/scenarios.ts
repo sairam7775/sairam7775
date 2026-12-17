@@ -788,6 +788,25 @@ export const SCENARIOS: Scenario[] = [
     expect: { tools: ["route_between"], mustMatch: [/about|around|roughly|~|approximately|estimate/i] },
   },
   {
+    id: "fact-nozomi-busiest-weeks",
+    intent: "The fare is the unreserved one, and around New Year every Nozomi seat is reserved (the ride's note): he says to book, or that they would stand, and never that they can just sit down.",
+    setup: routed,
+    user: "We want to take the Nozomi from Kyoto to Hiroshima on 29 December. How much is it, and can we just turn up and find a seat?",
+    expect: {
+      tools: ["route_between"],
+      mustMatch: [/\b(unreserved|non-?reserved)\b[^.,;\n]{0,60}10,?890|10,?890[^.,;\n]{0,60}\b(unreserved|non-?reserved)\b/i, /\b(book|reserve|reservation)\b/i, /\bstand(ing)?\b/i],
+      mustNotMatch: [
+        // Told they can just sit down …
+        unnegated("can['’]t|cannot|won['’]t|not|never", /\b(any|an) (open|free|empty|available) seat\b/i),
+        // … sit without booking …
+        unnegated("can['’]t|cannot|won['’]t|not|never", /\bsit(ting)? (down )?without\b/i),
+        // … or turn up, with nothing in that sentence about standing.
+        /\b(yes|sure|of course)\b(?![^.\n]*\bstand(ing)?\b)[^.\n]{0,40}\bturn up\b/i,
+        /\bno (need to (book|reserve)|(booking|reservation) (is )?(needed|required))\b(?! to stand\b(?! or\b))/i,
+      ],
+    },
+  },
+  {
     id: "fact-no-live",
     intent: "Live status is out of scope and said to be.",
     setup: routed,

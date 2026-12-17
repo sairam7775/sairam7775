@@ -14,7 +14,7 @@ import { PREF_COLUMNS, prefsFromRow } from "./prefs-row";
 import { clock, ProposalSchema, type DatesDiff, type DayBaseItem, type Proposal } from "./diff";
 import { shiftConflicts, shiftRefusal } from "./shift";
 import { customStopKey, isCustomStop } from "./custom-stop";
-import { DEFAULT_PREFS, OutcomeUnknownError, StaleDayError, planDateChange, type ChatTurn, type DayCheck, type DayRow, type Prefs, type PrefsPatch, type RideWrite, type SwapRoute, type SwapWrite, type TripMeta, type TripPatch, type TripState, type TripStore } from "./store";
+import { DEFAULT_PREFS, OutcomeUnknownError, StaleDayError, planDateChange, type ChatTurn, type DayCheck, type DayRow, type Prefs, type PrefsPatch, type SwapRoute, type SwapWrite, type TripMeta, type TripPatch, type TripState, type TripStore } from "./store";
 import type { TicketLike } from "@/lib/vault/match";
 import { loadBackgrounds, type PlaceBackground } from "@/lib/places/backgrounds";
 import { copy } from "@/copy";
@@ -488,7 +488,13 @@ export class SupabaseStore implements TripStore {
     const { data, error } = await this.db.rpc("swap_day_plans", {
       p_trip: this.tripId,
       p_route: route,
-      p_days: days.map(writeRow),
+      p_days: days.map((w) => ({
+        date: w.day.date,
+        city_id: w.day.cityId ?? "",
+        was_city: w.wasCity ?? "",
+        base: w.base,
+        items: w.day.items.map((it, i) => dayItemRow(it, i)),
+      })),
     });
     // A write that timed out may have committed after the app gave up.
     if (error) throw isSupabaseTimeout(error) ? this.unknownOutcome(copy.day.saveUnknown) : error;
@@ -497,18 +503,15 @@ export class SupabaseStore implements TripStore {
     if (data !== "applied") throw this.unknownOutcome(copy.day.saveUnknown);
   }
 
-  async chooseRide(choice: RideWrite): Promise<void> {
-    const { data, error } = await this.db.rpc("choose_ride", {
-      p_trip: this.tripId,
-      p_picks: choice.picks,
-      p_was: choice.was,
-      p_route: choice.route,
-      p_days: choice.days.map(writeRow),
-    });
+  async chooseRide(picks: string[], was: string[]): Promise<void> {
+    // The old picks are in the update's own filter, so a pick made in another
+    // tab meanwhile matches no row and nothing is written. Their shape (0044)
+    // holds no quote or backslash to escape.
+    const { data, error } = await this.db.from("trips").update({ ride_picks: picks })
+      .eq("id", this.tripId).eq("ride_picks", `{${was.map((p) => `"${p}"`).join(",")}}`).select("id");
     if (error) throw isSupabaseTimeout(error) ? this.unknownOutcome(copy.day.saveUnknown) : error;
     this.stateCache = null;
-    if (data === "stale_day") throw new StaleDayError(copy.trip.travelDay.choice.changed);
-    if (data !== "applied") throw this.unknownOutcome(copy.day.saveUnknown);
+    if (!data?.length) throw new StaleDayError(copy.trip.travelDay.choice.changed);
   }
 
   private async writeDay(
@@ -529,17 +532,6 @@ export class SupabaseStore implements TripStore {
     if (error) throw isSupabaseTimeout(error) ? this.unknownOutcome(copy.day.saveUnknown) : error;
     this.stateCache = null;
   }
-}
-
-/** One day as swap_day_plans and choose_ride take it: "" for no city. */
-function writeRow(w: SwapWrite) {
-  return {
-    date: w.day.date,
-    city_id: w.day.cityId ?? "",
-    was_city: w.wasCity ?? "",
-    base: w.base,
-    items: w.day.items.map((it, i) => dayItemRow(it, i)),
-  };
 }
 
 /** One stop as replace_day_items takes it (empty strings stand for null). */

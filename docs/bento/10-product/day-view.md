@@ -97,16 +97,17 @@ The traveller can trade two days' plans (owner review, point 3; "any two days").
 
 On the day a traveller moves to their next stay, the planned day in the new city starts after the move (checking out, the train, leaving bags), so its first stop is later and it holds fewer stops ([engine](../30-software/engine.md#travel-days)). The box and the day strip measure it against that shorter day, and the travel-day card says the time the plan allows for it, to five minutes ("The plan allows about 1h 30m to move from Osaka: checking out, the train and leaving your bags."). With no train time it gives no figure: the train card already says Bento has no train for it, and the plan's warning says the guess once. Re-planning or editing the day keeps the move, and a day saved before travel days allowed for it moves after it then; the card says so ("This day now starts about 10:30, after you could arrive from Osaka. Say a start time to change it"). If the city list can't be read, an edit re-times the day with no move rather than failing. A day with no time left after the move reads as full, never as a broken bar. If the train data can't be read, the day is measured as a whole day and the line is left off. On a day spent in a stop on the way (Himeji), the card above the day has the train there, and the train on to the next stay sits below the day's stops ("After the day here: on to Hiroshima"), so it never reads as leaving first.
 
-**Time or money.** The fastest way is what Bento plans with, unless a much cheaper way takes at most 10 minutes longer: then it plans with that one. Where a much cheaper way exists (at least ¥2,000 and a quarter less, at most an hour longer), the travel card shows both under "Time or money?", the one the plan uses marked, with each one's time and fare per adult and the difference in round figures. Picking one:
+**Time or money.** The fastest way is what Bento plans with, unless a much cheaper way takes at most 10 minutes longer: then it plans with that one. Where a much cheaper way exists (at least ¥2,000 and a quarter less, at most an hour longer), the travel card shows both under "Time or money?", the one the plan uses marked, with each one's time and fare per adult and the difference in round figures. The quicker of the two is called "Faster", not "Fastest": Bento's own way can be up to 20 minutes slower than one with more changes ([transit](../30-software/transit.md)). Picking one:
 
-- changes that journey only, and can be changed back;
-- moves the day's start when the old train had set it, and re-times the stops after it. A later start the traveller chose stays, unless they couldn't be there by then. A pinned stop keeps its time;
-- says when the day now starts, or that its times didn't change. While the cheaper way is picked, the card names any stop it gets there too late for;
-- is refused, with nothing saved, when the plan changed in the meantime.
+- is saved for that journey in that direction, and can be changed back. It moves no saved time (the owner's rule, 18 December 2026), and the card says so beside the buttons pressed. Picking the way Bento goes anyway saves it as the traveller's own;
+- shows what it does to the day. While the cheaper way is picked, the card names any stop it gets there too late for, and any later pinned stop the day could then not reach in time, with both times;
+- is refused, with nothing saved, when the choice was changed somewhere else in the meantime.
 
-The shared sheet shows the day's new times, not the choice.
+**"Re-time this day to start about 12:35"** appears on the ride there when a stop is too early for the picked train, or just after a pick that would move the day's start (earlier too, back on the faster train). It times the whole day again from the arrival, as the planner does: lunch, openings and the legs between stops. It doesn't keep a later start the traveller had chosen, so it names the new start first. A pinned stop keeps its time. It writes nothing if the day or the trains are no longer what the page showed.
 
-In code: `engine/cheaper.ts` (which ways are offered), `lib/trips/ride-choice.ts` (the re-timed day and the notes), `ride-actions.ts` and `ride-choice-card.tsx` beside the trip page, `choose_ride` (migration 0044).
+The shared sheet shows the day's times, not the choice.
+
+In code: `engine/cheaper.ts` (which ways are offered), `lib/trips/ride-choice.ts` (the re-timed day and the notes), `ride-actions.ts` and `ride-choice-card.tsx` beside the trip page, `trips.ride_picks` (migration 0044).
 
 ## What it doesn't do
 

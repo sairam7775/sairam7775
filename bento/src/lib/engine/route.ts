@@ -163,6 +163,10 @@ export const CITY_HUBS: Record<string, string> = {
   "kinosaki-onsen": "kinosaki-onsen",
   // JR Uji; Byodoin is a 10-minute walk.
   uji: "uji",
+  // The JR station; the castle is a 15-minute walk.
+  hikone: "hikone",
+  // Meitetsu's station; the castle is a 20-minute walk.
+  inuyama: "inuyama",
   // The JR stations; Beppu's hells are a bus ride up to Kannawa.
   beppu: "beppu",
   yufuin: "yufuin",
@@ -224,6 +228,8 @@ function waysBetween(a: string, b: string, graph: Graph, facts?: Map<string, Cit
   const fastest = fastestBetween(a, b, graph, facts);
   const pick = picks ? pickedWay(picks, a, b) : null;
   const near = nearlyAsFast(graph, fastest);
+  // Much cheaper and just as fast: that is the way, with nothing to pick.
+  if (near && near.minutes === fastest!.minutes) return { fastest: near, other: null, way: "fastest" as RideWayName };
   const other = near ?? (offer || pick === "cheaper" ? cheaperRoute(graph, fastest) : null);
   const way: RideWayName = other ? pick ?? (near ? "cheaper" : "fastest") : "fastest";
   return { fastest, other, way };

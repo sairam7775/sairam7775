@@ -550,17 +550,22 @@ export const en = {
         label: "Time or money?",
         /** Read out instead of the label: which journey the two ways are for. */
         group: (from: string, to: string) => `Time or money, ${from} to ${to}`,
-        fastest: "Fastest",
+        /** Faster than the cheaper way: with more changes there can be a faster one still. */
+        fastest: "Faster",
         cheaper: "Cheaper",
         way: (duration: string, fare: string) => `${duration} · ${fare}`,
         difference: (saved: string, longer: string) => `The cheaper way saves about ${saved} per adult and takes about ${longer} longer.`,
-        /** After a pick that moved the day's start. */
-        nowStarts: (at: string) => `Changed. This day now starts about ${at}.`,
-        done: "Changed. The day's times stay as they were.",
+        done: "Saved. The day's times stay as they were.",
+        /** The button that times the day again for the picked train, and what it did. */
+        retime: (at: string) => `Re-time this day to start about ${at}`,
+        retiming: "Re-timing…",
+        nowStarts: (at: string) => `Re-timed. This day now starts about ${at}, and pinned stops kept their times.`,
+        /** A pin the day can't reach in time, starting from this train. */
+        pinLate: (stop: string, pinned: string, reached: string) => `${stop} is pinned for ${pinned}, but with this train the day only reaches it about ${reached}. The pin keeps its time.`,
         /** A stop the cheaper way gets there too late for, on every visit. */
-        tooEarly: (stop: string, at: string, there: string, leave: string) => `${stop} is at ${at}. If you check out around ${leave}, this way gets you there about ${there}. Leave earlier, move the stop, or go the fastest way.`,
+        tooEarly: (stop: string, at: string, there: string, leave: string) => `${stop} is at ${at}. If you check out around ${leave}, this way gets you there about ${there}. Leave earlier, move the stop, or take the faster way.`,
         gone: "That choice isn't there any more. This page shows the trains as they are now.",
-        changed: "Your plan changed while you were choosing, so nothing was saved. Have another look and pick again.",
+        changed: "Your choice was changed somewhere else meanwhile, so nothing was saved. Have another look and pick again.",
         failed: "Couldn't save your choice. Nothing changed. Please try again.",
       },
     },

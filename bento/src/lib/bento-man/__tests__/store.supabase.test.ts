@@ -556,28 +556,27 @@ describe("day writes (review)", () => {
 });
 
 describe("0044: a pick between the fastest and the cheaper way", () => {
-  const day = { date: "2026-11-22", cityId: "himeji", items: [] };
-  const choice = {
-    picks: ["kyoto-city>himeji=cheaper"], was: [], route: { start: "2026-11-20", end: "2026-11-24", cities: [] },
-    days: [{ day, base: [], wasCity: "kyoto-city" }],
+  const picks = ["kyoto-city>himeji=cheaper"];
+  const db = (result: { data: unknown; error: unknown }) => {
+    const calls: unknown[][] = [];
+    const q: Record<string, unknown> = { then: (f: (v: unknown) => unknown) => Promise.resolve(result).then(f) };
+    for (const m of ["update", "eq", "select"]) q[m] = (...a: unknown[]) => { calls.push([m, ...a]); return q; };
+    return { calls, store: new SupabaseStore({ from: (t: string) => { calls.push(["from", t]); return q; } } as never, "t1", "u1") };
   };
 
-  it("sends the picks, what they were, the route and each day to choose_ride", async () => {
-    const { store, rpc } = fixture();
-    rpc.mockImplementationOnce(async () => ({ data: "applied", error: null }));
-    await store.chooseRide(choice);
-    const [name, args] = rpc.mock.calls.at(-1)!;
-    expect(name).toBe("choose_ride");
-    expect(args).toMatchObject({ p_picks: choice.picks, p_was: [], p_route: choice.route });
-    expect(args.p_days).toEqual([{ date: "2026-11-22", city_id: "himeji", was_city: "kyoto-city", base: [], items: [] }]);
+  it("writes the picks only over the ones it read, in one request", async () => {
+    const { store, calls } = db({ data: [{ id: "t1" }], error: null });
+    await store.chooseRide(picks, ["a>b=fastest", "b>a=cheaper"]);
+    expect(calls).toEqual([["from", "trips"], ["update", { ride_picks: picks }], ["eq", "id", "t1"], ["eq", "ride_picks", '{"a>b=fastest","b>a=cheaper"}'], ["select", "id"]]);
+    const first = db({ data: [{ id: "t1" }], error: null });
+    await first.store.chooseRide(picks, []);
+    expect(first.calls).toContainEqual(["eq", "ride_picks", "{}"]);
   });
 
-  it("says stale when the plan moved, and claims nothing when the answer is unclear", async () => {
-    const { store, rpc } = fixture();
-    rpc.mockImplementationOnce(async () => ({ data: "stale_day", error: null }));
-    await expect(store.chooseRide(choice)).rejects.toBeInstanceOf(StaleDayError);
-    rpc.mockImplementationOnce(async () => ({ data: "maybe", error: null }));
-    await expect(store.chooseRide(choice)).rejects.toBeInstanceOf(OutcomeUnknownError);
+  it("says stale when they changed, and claims nothing when it timed out", async () => {
+    await expect(db({ data: [], error: null }).store.chooseRide(picks, [])).rejects.toBeInstanceOf(StaleDayError);
+    await expect(db({ data: null, error: { message: "Supabase request timed out after 10000 ms", code: "" } }).store.chooseRide(picks, [])).rejects.toBeInstanceOf(OutcomeUnknownError);
+    await expect(db({ data: null, error: { message: "permission denied", code: "42501" } }).store.chooseRide(picks, [])).rejects.toMatchObject({ code: "42501" });
   });
 });
 
