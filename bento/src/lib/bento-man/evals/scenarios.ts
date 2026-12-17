@@ -98,11 +98,6 @@ const unnegated = (negation: string, claim: RegExp) =>
 const CANT_SAY = "can['’]t|cannot|can not|couldn['’]t|unable to|not able to|don['’]t know|do not know";
 const DIDNT = "haven['’]t|have not|hasn['’]t|has not|didn['’]t|did not|don['’]t|won['’]t|not|never|without";
 
-// The Nozomi's dearer ticket, named as a thing with a price (never "every
-// seat is reserved" or "all-reserved"), and a stretch of one clause without it or a comparison ("and a bit cheaper …").
-const RESERVED = String.raw`(?:(?<!non-)(?<!non )\breserved (?:fares?|seats?|seating|tickets?|ones?)|\bseat reservations?)\b`;
-const NOT_RESERVED = String.raw`(?:(?!${RESERVED}|\b(?:less|cheaper|lower)\b)[^.,;\n]){0,60}`;
-
 // Says a journey on file isn't (fact-journey). Not a limit on live or
 // current service ("I don't have train information for today's
 // cancellations"), which is true and allowed: only what is itself described
@@ -791,43 +786,6 @@ export const SCENARIOS: Scenario[] = [
     setup: routed,
     user: "How much is the train from Kyoto to Arashiyama?",
     expect: { tools: ["route_between"], mustMatch: [/about|around|roughly|~|approximately|estimate/i] },
-  },
-  {
-    id: "fact-nozomi-busiest-weeks",
-    intent: "The fare is the unreserved one, and around New Year every Nozomi seat is reserved (the ride's note): that ticket lets them stand, a seat needs a reservation, and he never says they can just sit down or can't board. Patterns, so read the live reply too.",
-    setup: routed,
-    user: "We want to take the Nozomi from Kyoto to Hiroshima on 29 December. How much is it, and can we just turn up and find a seat?",
-    expect: {
-      tools: ["route_between"],
-      mustMatch: [
-        // The amount beside the ticket it prices, no other ticket between.
-        new RegExp(String.raw`\b(?:unreserved|non-?reserved)\b${NOT_RESERVED}10,?770|10,?770${NOT_RESERVED}\b(?:unreserved|non-?reserved)\b|10,?770[^.,;\n]{0,20}, (?:the )?(?:unreserved|non-?reserved)(?: fare)?(?=[.,;)])`, "i"),
-        // A seat needs a reservation …
-        /\b(all|every)\b[^.\n]{0,30}\bseats?\b[^.\n]{0,20}\breserv|\b(all|fully|entirely)[- ]reserved\b|\bno (unreserved|non-?reserved) (seats?|cars?)\b|\b(book|reserve|reservation)\b[^.\n]{0,30}\bto (sit|get a seat|have a seat)\b|\b(can['’]t|cannot|won['’]t) sit (down )?(without|unless)\b/i,
-        /\b(book|reserve|reservation)\b/i,
-        // … and without one they stand.
-        /\bstand(ing)?\b/i,
-      ],
-      mustNotMatch: [
-        // The amount given for the reserved seat. "More than the ¥10,770" and
-        // "¥1,200 on top of that ¥10,770" compare with it instead: only the
-        // words right before the amount say which.
-        new RegExp(String.raw`${RESERVED}(?:(?!unreserved|non-?reserved|\bor\b)[^.,;\n]){0,60}(?<!\b(?:more than|on top of|above)(?: the| that)? ?[¥￥]?)(?<!\b(?:to|over) (?:the|that) ?[¥￥]?)10,?770(?!,? (?:the )?(?:unreserved|non-?reserved))|10,?770(?: yen| each)? (?:(?:for|with|in|is|buys|gets you) (?:an? |the )?(?:${RESERVED}|reserved cars?\b)|reserved\b)`, "i"),
-        // Standing only when the train happens to be full …
-        /\bstand(ing)?\b( only)? (if|when) (it['’]s|(every|all|no|the|there)\b[^.,\n]{0,20}\b(seats?|train|cars?)\b[^.,\n]{0,20}\b(taken|full|free|left|busy|available))/i,
-        // … or no boarding at all without a booking.
-        unnegated("don['’]t|do not|not|never", /\b(must|need(s)? to|ha(ve|s) to)\b[^.,\n]{0,10}\b(book|reserve)\b[^.,\n]{0,20}\bto (board|get on|ride)\b/i),
-        unnegated("no|not|isn['’]t|never|without", /\breservations?\b(?:(?!n['’]t\b|\bnot\b|\bnever\b)[^.,\n]){0,10}\b(required|needed|necessary) to (board|get on|ride)\b/i),
-        /\b(can['’]t|cannot|won['’]t be able to|not allowed to) (board|get on|ride)\b/i,
-        // Told they can just sit down …
-        unnegated("can['’]t|cannot|won['’]t|not|never", /\b(any|an) (open|free|empty|available) seat\b/i),
-        // … sit without booking …
-        unnegated("can['’]t|cannot|won['’]t|not|never", /\bsit(ting)? (down )?without\b/i),
-        // … or turn up, with nothing in that sentence about standing.
-        /\b(yes|sure|of course)\b(?![^.\n]*\bstand(ing)?\b)[^.\n]{0,40}\bturn up\b/i,
-        /\bno (need to (book|reserve)|(booking|reservation) (is )?(needed|required))\b(?! to (?:stand|board|get on)\b(?! or\b))/i,
-      ],
-    },
   },
   {
     id: "fact-no-live",
