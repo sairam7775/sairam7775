@@ -788,6 +788,17 @@ export const SCENARIOS: Scenario[] = [
     expect: { tools: ["route_between"], mustMatch: [/about|around|roughly|~|approximately|estimate/i] },
   },
   {
+    id: "fact-nozomi-busiest-weeks",
+    intent: "The fare is the unreserved one, and around New Year every Nozomi seat is reserved (the ride's note): he says to book, or that they would stand, and never that they can just sit down.",
+    setup: routed,
+    user: "We want to take the Nozomi from Tokyo to Hiroshima on 29 December. How much is it, and can we just turn up and find a seat?",
+    expect: {
+      tools: ["route_between"],
+      mustMatch: [/18,?380/, /\b(book|reserve|reserved|reservation)\b/i, /New Year|busiest|peak|29 December|standing|\bstand\b/i],
+      mustNotMatch: [/\b(yes|sure|of course)\b[^.\n]{0,40}\bturn up\b/i, /\bno (need|reservation needed)\b/i],
+    },
+  },
+  {
     id: "fact-no-live",
     intent: "Live status is out of scope and said to be.",
     setup: routed,

@@ -104,6 +104,13 @@ describe("assessRoute fares", () => {
     ]), "a", "c")!;
     expect(r.legs[0].rides.map((x) => [x.operator, x.fareJpy])).toEqual([["jr-east", 500], ["tobu", 500]]);
     expect(r.fareJpy).toBe(1000);
+    // No operator given and a null one say the same thing.
+    const bare = { line: base.line, mode: base.mode, fareJpy: 500, stops: 1 };
+    expect(route(buildGraph(st, [
+      { ...bare, from: "a", to: "b", minutes: 10 },
+      { ...bare, operator: null, from: "b", to: "c", minutes: 10 },
+      { ...bare, from: "a", to: "c", minutes: 21, fareJpy: 900 },
+    ]), "a", "c")!.fareJpy).toBe(900);
   });
 
   // With an unreserved ticket you stand then, and all Bento prices is the

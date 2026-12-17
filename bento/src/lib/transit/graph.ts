@@ -248,6 +248,8 @@ export function route(g: Graph, fromId: string, toId: string, opts: RouteOptions
 
 // ---------------------------------------------------------------- legs & fares
 
+const sameOperator = (a: Edge, b: Edge) => (a.operator ?? null) === (b.operator ?? null);
+
 /** A train ridden on past a stop is the direct ride between its two ends
  *  where that has an edge and a fare of its own: one ticket and one note,
  *  not a ticket to each stop on the way. The search may go either way round
@@ -263,8 +265,8 @@ function rideThrough(g: Graph, path: Edge[]): Edge[] {
     while (end < path.length && path[end].line === first.line && path[end].mode === first.mode) end++;
     const train = path.slice(i, end);
     const to = train[train.length - 1].to;
-    const direct = train.length > 1 && first.mode !== "walk" && train.every((e) => e.operator === first.operator)
-      ? g.out.get(first.from)?.find((e) => e.to === to && e.line === first.line && e.mode === first.mode && e.operator === first.operator && e.fareJpy != null)
+    const direct = train.length > 1 && first.mode !== "walk" && train.every((e) => sameOperator(e, first))
+      ? g.out.get(first.from)?.find((e) => e.to === to && e.line === first.line && e.mode === first.mode && sameOperator(e, first) && e.fareJpy != null)
       : undefined;
     if (direct) out.push({ ...direct, minutes: train.reduce((sum, e) => sum + e.minutes, 0) });
     else out.push(...train);
