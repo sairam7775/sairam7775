@@ -121,7 +121,9 @@ describe("Nagano's places", () => {
 
   it("keeps the facts read from the places' own pages", () => {
     expect([p("ngn-zenkoji").cost, p("ngn-okaidan").cost]).toEqual([0, 800]);
-    for (const id of ["ngn-zenkoji", "ngn-okaidan"]) expect([p(id).closes, p(id).hoursVary, p(id).closedYearly], id).toEqual(["16:00", true, ["12-28", "12-31"]]);
+    expect([p("ngn-okaidan").closes, p("ngn-okaidan").hoursVary, p("ngn-okaidan").closedYearly]).toEqual(["16:00", true, ["12-28", "12-31"]]);
+    // The short days are published for the paid part only.
+    expect([p("ngn-zenkoji").closes, p("ngn-zenkoji").hoursVary, p("ngn-zenkoji").closedYearly]).toEqual(["16:00", true, undefined]);
     expect([p("ngn-sanmon").cost, p("ngn-sanmon").opens, p("ngn-sanmon").closes, p("ngn-sanmon").closedYearly]).toEqual([800, "09:00", "16:00", ["12-31"]]);
     expect([p("ngn-kyozo").cost, p("ngn-kyozo").closes, p("ngn-kyozo").closedYearly]).toEqual([500, "16:00", ["12-31"]]);
     expect([p("ngn-daihongan").cost, p("ngn-daihongan").opens, p("ngn-daihongan").closes]).toEqual([0, "05:30", "16:00"]);
@@ -129,11 +131,11 @@ describe("Nagano's places", () => {
     expect([p("ngn-art-museum").cost, p("ngn-art-museum").closedWeekdays, p("ngn-art-museum").closedYearly]).toEqual([700, [3], ["12-28..01-03"]]);
   });
 
-  it("plans none of Zenkoji's halls on 31 December, when they shut at 13:00, and all of them the day before", () => {
+  it("plans none of Zenkoji's paid halls on 31 December, when they shut at 13:00; the free hall stays, and all of them the day before", () => {
     const anyone = { ...owner, excludes: [], mobility: [] };
     const on = (date: string, weekday: number) => ["ngn-zenkoji", "ngn-okaidan", "ngn-sanmon", "ngn-kyozo"].map((id) =>
       hardFilter(seedToPlaceInput(p(id), { tier: "outline", status: "verified" }), anyone, { date, weekday, bookedPlaceIds: new Set<string>(), usedPlaceIds: new Set<string>() })?.term ?? null);
-    expect(on("2027-12-31", 5)).toEqual(["closed", "closed", "closed", "closed"]);
+    expect(on("2027-12-31", 5)).toEqual([null, "closed", "closed", "closed"]);
     expect(on("2027-12-30", 4)).toEqual([null, null, null, null]);
   });
 

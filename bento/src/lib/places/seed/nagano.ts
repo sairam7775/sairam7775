@@ -13,8 +13,9 @@ const c = "nagano-city";
  *  map. Seed values throughout. */
 export const nagano: PlaceSeed[] = [
   // The free outer hall; the paid inner part is ngn-okaidan. No hours are
-  // published for the outer hall alone, so it takes the inner part's, with
-  // its two closed days: the safe side. A ramp on the east side takes
+  // published for the outer hall alone, so it takes the inner part's usual
+  // ones: the safe side. The short days (28 and 31 December) are published
+  // for the paid part only, so they are not stored here. A ramp on the east side takes
   // wheelchairs in (meguru/wheelchair), but not to the inner sanctuary or
   // the passage (Nagano's accessibility guide, naganotabi_naganoity.pdf
   // p. 6). 5 minutes from the Daimon stop (access page). The hall of 1707,
@@ -25,8 +26,8 @@ export const nagano: PlaceSeed[] = [
     station: "zenkoji-daimon", walk: 5, tags: ["shrines", "history"], energy: 0.2, crowd: 0.9, discovery: 0.1, signature: 0.95, physical: 0.1,
     taste: 15, typical: 30, full: 45, opens: "09:00", closes: "16:00", hoursVary: true,
     crowdNote: "Packed from 1 to 5 January. Otherwise busiest at the morning service and on weekend middays; quieter in the afternoon on weekdays.",
-    tip: "Free to enter the outer hall. The hall of 1707, a National Treasure, of a temple that belongs to no one sect and welcomes everyone. Just inside is Binzuru, a figure worn smooth by three centuries of visitors touching it where they hurt. A ramp on the east side takes wheelchairs into this part; the inner sanctuary and the passage under it are a separate visit. On 28 December the inner part closes after the morning service and on 31 December at 13:00, so Bento doesn't plan it then.",
-    cost: 0, closedWeekdays: [], closedYearly: ["12-28", "12-31"], pairs: ["ngn-okaidan", "ngn-sanmon", "ngn-nakamise"], sources: ["zenkoji.jp/meguru/sanpai/", "zenkoji.jp/meguru/wheelchair/", "zenkoji.jp/access/", "zenkoji.jp/about/", "zenkoji.jp/about/hondou/", "zenkoji.jp/about/jin/", "zenkoji.jp/newyear-info/newyear-info-access/"] }),
+    tip: "Free to enter the outer hall. The hall of 1707, a National Treasure, of a temple that belongs to no one sect and welcomes everyone. Just inside is Binzuru, a figure worn smooth by three centuries of visitors touching it where they hurt. A ramp on the east side takes wheelchairs into this part; the inner sanctuary and the passage under it are a separate visit, and close early on 28 and 31 December.",
+    cost: 0, closedWeekdays: [], pairs: ["ngn-okaidan", "ngn-sanmon", "ngn-nakamise"], sources: ["zenkoji.jp/meguru/sanpai/", "zenkoji.jp/meguru/wheelchair/", "zenkoji.jp/access/", "zenkoji.jp/about/", "zenkoji.jp/about/hondou/", "zenkoji.jp/about/jin/", "zenkoji.jp/newyear-info/newyear-info-access/"] }),
 
   // ¥800 (meguru/sanpai). Opens an hour before the morning service; closes
   // 16:30 from April to October, 16:15 in March and November and 16:00 from
