@@ -52,14 +52,28 @@ describe("stale day proposals", () => {
       expect(store.messages[0].status).toBe("rejected");
     });
     it("applies when planned with the train still picked, and isn't sent to the browser", async () => {
-      const store = new MemoryStore({ days: [day()] });
+      const store = new MemoryStore({ trip: { startDate: "2026-11-22", endDate: "2026-11-25" }, cities: [{ cityId: "kyoto-city", nights: 3 }] });
       await store.chooseRide(["kyoto-city>himeji=cheaper"], []);
-      const { id } = await store.append("assistant", "Plan", propose(day()));
+      const ctx: ToolContext = { store, today: "2026-11-01", proposal: null };
+      await runTool("plan_days", { dates: [{ date: "2026-11-23", city_id: "kyoto-city" }] }, ctx);
+      const { id } = await store.append("assistant", "Plan", ctx.proposal);
       const saved = parseProposal(store.messages[0].proposal)!;
-      expect(saved.ridePicks).toEqual(["kyoto-city>himeji=cheaper"]);
-      expect(proposalForClient(saved)).not.toHaveProperty("ridePicks");
+      expect(saved.days[0].ridePicks).toEqual(["kyoto-city>himeji=cheaper"]);
+      expect(proposalForClient(saved).days[0]).not.toHaveProperty("ridePicks");
       await store.applyProposal(saved, id);
       expect(store.messages[0].status).toBe("accepted");
+    });
+    it("keeps the train each day was planned with, when another is picked before the reply is saved", async () => {
+      for (const [tool, input] of [["plan_days", { dates: [{ date: "2026-11-23", city_id: "kyoto-city" }] }], ["replan_day", { date: "2026-11-23", ops: [{ op: "start_at", time: "10:00" }] }]] as const) {
+        const store = new MemoryStore({ trip: { startDate: "2026-11-22", endDate: "2026-11-25" }, cities: [{ cityId: "kyoto-city", nights: 3 }] });
+        const ctx: ToolContext = { store, today: "2026-11-01", proposal: null };
+        const r = await runTool(tool, input, ctx);
+        expect(ctx.proposal, r.result.slice(0, 300)).not.toBeNull();
+        await store.chooseRide(["kyoto-city>himeji=cheaper"], []);
+        await runTool("set_preferences", { pace: "relaxed" }, ctx);
+        const { id } = await store.append("assistant", "Plan", ctx.proposal);
+        await expect(store.applyProposal(store.messages[0].proposal!, id), tool).rejects.toThrow(copy.trip.proposals.staleDay);
+      }
     });
     it("doesn't touch a suggestion with no days in it", async () => {
       const store = new MemoryStore();

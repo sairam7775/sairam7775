@@ -81,9 +81,7 @@ describe("request-local SupabaseStore reads", () => {
       fareKind: "exact", considered: [], warnings: [],
     });
     (rows.trips as Record<string, unknown>).ride_picks = ["kyoto-city>himeji=cheaper"];
-    await store.append("assistant", "Plan", { summary: "Plan", days: [diff] });
-    const saved = (rows.chat_messages as { proposed_diff: Proposal }).proposed_diff;
-    expect(saved.ridePicks).toEqual(["kyoto-city>himeji=cheaper"]);
+    const saved: Proposal = { summary: "Plan", days: [{ ...diff, ridePicks: ["kyoto-city>himeji=cheaper"] }] };
     await expect(store.applyProposal(saved, "message")).resolves.toBeUndefined();
     rpc.mockClear();
     (rows.trips as Record<string, unknown>).ride_picks = ["kyoto-city>himeji=fastest"];

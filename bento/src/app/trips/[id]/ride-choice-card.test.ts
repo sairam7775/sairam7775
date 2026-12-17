@@ -86,6 +86,11 @@ describe("rideNotes", () => {
     expect(notes({ picked: "cheaper", move: { ...move, minutes: 152 }, items: [{ name: "Koko-en", startMin: 691 }] }).lines).toEqual([t.tooEarly("Koko-en", "11:31", "11:32", "09:00")]);
   });
 
+  it("nor a pin reached at or before its own time", () => {
+    const late = [{ name: "Koko-en", pinned: 751, reached: 752, lunch: false }];
+    expect(notes({ picked: "cheaper", items: [{ name: "Koko-en", startMin: 751 }], plan: { ...plan, late } }).lines).toEqual([t.pinLate("Koko-en", "12:31", "12:32", false)]);
+  });
+
   it("doesn't say a day is timed for the train when it isn't, and offers it again", () => {
     expect(notes({ note: "ride-retimed" })).toEqual({ lines: [], retime: true });
     expect(notes({ note: "ride-retimed", plan: { ...plan, changes: false } }).lines).toEqual([t.nowStarts("12:35")]);

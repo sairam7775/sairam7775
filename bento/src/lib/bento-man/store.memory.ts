@@ -13,7 +13,7 @@ import { miyajima } from "@/lib/places/seed/miyajima";
 import { himeji } from "@/lib/places/seed/himeji";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import type { CoverageTier } from "@/lib/types";
-import { baseMatches, ridePicksMatch, withRidePicks, type DayBaseItem, type Proposal } from "./diff";
+import { baseMatches, ridePicksMatch, type DayBaseItem, type Proposal } from "./diff";
 import { isCustomStop } from "./custom-stop";
 import { copy } from "@/copy";
 import { allocateDates } from "@/lib/engine/route";
@@ -239,7 +239,7 @@ export class MemoryStore implements TripStore {
 
   async append(role: "user" | "assistant", content: string, proposal?: Proposal | null): Promise<{ id: string }> {
     const id = `m${++this.seq}`;
-    this.messages.push({ id, role, content, proposal: proposal ? withRidePicks(proposal, this.trip.ridePicks) : null, status: proposal ? "proposed" : null });
+    this.messages.push({ id, role, content, proposal: proposal ?? null, status: proposal ? "proposed" : null });
     return { id };
   }
 

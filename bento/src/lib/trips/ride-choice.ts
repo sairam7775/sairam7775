@@ -65,6 +65,10 @@ export async function rideRetime(store: Pick<TripStore, "cities" | "graph" | "pl
   };
 }
 
+/** A time in round fives, or to the minute where rounding would put it at
+ *  or before the one it comes after. */
+const shownAfter = (min: number, after: number) => (toFive(min) > after ? toFive(min) : min);
+
 /** What the travel card says about the picked way, and whether it offers to
  *  re-time the day. On every visit: the stops the cheaper way gets there too
  *  late for, and the pins the day would then miss. After a pick (the address
@@ -93,9 +97,9 @@ export function rideNotes(input: {
     for (const i of timed) {
       if (i.startMin >= there) continue;
       missed.add(i.name);
-      lines.push(t.tooEarly(i.name, clock(i.startMin), clock(toFive(there) > i.startMin ? toFive(there) : there), clock(input.usualStart)));
+      lines.push(t.tooEarly(i.name, clock(i.startMin), clock(shownAfter(there, i.startMin)), clock(input.usualStart)));
     }
-    for (const p of input.plan?.late ?? []) if (!missed.has(p.name)) lines.push(t.pinLate(p.name, clock(p.pinned), clock(toFive(p.reached)), p.lunch));
+    for (const p of input.plan?.late ?? []) if (!missed.has(p.name)) lines.push(t.pinLate(p.name, clock(p.pinned), clock(shownAfter(p.reached, p.pinned)), p.lunch));
   }
   const couldMove = input.note === "ride-retimed" || (input.note === "ride-changed" && first !== input.plan?.startMin);
   return { lines, retime: Boolean(input.plan?.changes && (missed.size || couldMove)) };

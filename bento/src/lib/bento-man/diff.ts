@@ -47,6 +47,10 @@ export const DayDiffSchema = z.object({
   cityId: z.string(),
   /** Absent on legacy proposals; [] means the day was empty. */
   base: z.array(DayBaseItemSchema).optional(),
+  /** The trains the traveller had picked when this day was worked out
+   *  (`TripMeta.ridePicks`); absent for none. Accepting it after another
+   *  pick would save times for the wrong train. */
+  ridePicks: z.array(z.string()).optional(),
   /** The day as it would be, in order, each item flagged against today. */
   after: z.array(DiffItemSchema),
   /** What the proposal drops. */
@@ -120,10 +124,6 @@ export const ProposalSchema = z.object({
   dates: DatesDiffSchema.optional(),
   route: RouteDiffSchema.optional(),
   days: z.array(DayDiffSchema),
-  /** The trains the traveller had picked when the days were worked out
-   *  (`TripMeta.ridePicks`), set as it is saved; absent for none. Accepting
-   *  it after another pick would save times for the wrong train. */
-  ridePicks: z.array(z.string()).optional(),
 });
 export type Proposal = z.infer<typeof ProposalSchema>;
 
@@ -135,27 +135,26 @@ export function parseProposal(raw: unknown): Proposal | null {
   return r.success ? r.data : null;
 }
 
-/** The proposal as it is saved: with the picks its days were timed by. */
-export function withRidePicks(p: Proposal, picks: string[] | undefined): Proposal {
-  return p.days.length && picks?.length ? { ...p, ridePicks: picks } : p;
+/** A day's diff with the trains it was timed by. */
+export function timedBy(diff: DayDiff, picks: string[] | undefined): DayDiff {
+  return picks?.length ? { ...diff, ridePicks: [...picks] } : diff;
 }
 
-/** Whether its days were timed by the trains picked now. */
+/** Whether every day was timed by the trains picked now. */
 export function ridePicksMatch(p: Proposal, picks: string[] | null | undefined): boolean {
-  return !p.days.length || JSON.stringify(p.ridePicks ?? []) === JSON.stringify(picks ?? []);
+  return p.days.every((d) => JSON.stringify(d.ridePicks ?? []) === JSON.stringify(picks ?? []));
 }
 
-/** The proposal as the browser gets it: without the picks and each day's
- *  `base`, which only the accept check on the server reads (from the stored
+/** The proposal as the browser gets it: without each day's `base` and
+ *  picks, which only the accept check on the server reads (from the stored
  *  row). */
 export function proposalForClient(p: Proposal): Proposal {
-  const { ridePicks: _picks, ...rest } = p;
-  void _picks;
   return {
-    ...rest,
+    ...p,
     days: p.days.map((d) => {
       const day = { ...d };
       delete day.base;
+      delete day.ridePicks;
       return day;
     }),
   };
