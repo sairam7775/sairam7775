@@ -248,7 +248,32 @@ export function route(g: Graph, fromId: string, toId: string, opts: RouteOptions
 
 // ---------------------------------------------------------------- legs & fares
 
-function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: number): Route {
+/** A train ridden on past a stop is the direct ride between its two ends
+ *  where that has an edge and a fare of its own: one ticket and one note,
+ *  not a ticket to each stop on the way. The search may go either way round
+ *  (Tokyo → Kyoto → Shin-Osaka is a minute shorter than Tokyo → Shin-Osaka,
+ *  the minute the train stands at Kyoto), so it is settled here and not by
+ *  padding a seed's minutes. The minutes stay those of the way searched. */
+function rideThrough(g: Graph, path: Edge[]): Edge[] {
+  const out: Edge[] = [];
+  for (let i = 0; i < path.length; ) {
+    const first = path[i];
+    let end = i + 1;
+    while (end < path.length && path[end].line === first.line && path[end].mode === first.mode) end++;
+    const train = path.slice(i, end);
+    const to = train[train.length - 1].to;
+    const direct = train.length > 1 && first.mode !== "walk"
+      ? g.out.get(first.from)?.find((e) => e.to === to && e.line === first.line && e.mode === first.mode && e.fareJpy != null)
+      : undefined;
+    if (direct) out.push({ ...direct, minutes: train.reduce((sum, e) => sum + e.minutes, 0) });
+    else out.push(...train);
+    i = end;
+  }
+  return out;
+}
+
+function assemble(g: Graph, from: Station, to: Station, searched: Edge[], minutes: number): Route {
+  const path = rideThrough(g, searched);
   // Consecutive edges on the same line are one leg: one train, one ticket.
   const legs: RouteLeg[] = [];
   const legIndexOfEdge: number[] = [];

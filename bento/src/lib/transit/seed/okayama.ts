@@ -65,6 +65,8 @@ export const edges: Edge[] = [
   ...bothWays(e({ from: "himeji", to: "okayama", line: NOZOMI, operator: "jr-west", km: 88.6, minutes: 19, stops: 1, fareJpy: 3280, note: BIG_BAGS })),
   ...bothWays(e({ from: "kyoto", to: "okayama", line: THROUGH, operator: "jr-west", km: 219.3, minutes: 60, stops: 4, fareJpy: 7140, note: BIG_BAGS })),
   ...bothWays(e({ from: "tokyo", to: "okayama", line: THROUGH, operator: "jr-central", km: 732.9, minutes: 197, stops: 7, fareJpy: 16600, note: BIG_BAGS })),
+  // The same fare as from Tokyo (Yahoo, 18 December 2026).
+  ...bothWays(e({ from: "shinagawa", to: "okayama", line: THROUGH, operator: "jr-central", km: 726.1, minutes: 190, stops: 6, fareJpy: 16600, note: BIG_BAGS })),
   ...bothWays(e({ from: "okayama", to: "hiroshima", line: SAKURA, operator: "jr-west", km: 161.3, minutes: 40, stops: 2, fareJpy: 5610, note: BIG_BAGS })),
   ...bothWays(e({ from: "okayama", to: "hakata", line: SAKURA, operator: "jr-west", km: 442.0, minutes: 108, stops: 6, fareJpy: 12100, note: BIG_BAGS })),
   ...bothWays(e({ from: "okayama", to: "kibitsu", line: KIBI, operator: "jr-west", km: 8.4, minutes: 15, stops: 6, fareJpy: 210 })),

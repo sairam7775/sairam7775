@@ -52,13 +52,16 @@ export const stations: Station[] = [
 const e = (partial: Omit<Edge, "mode"> & { mode?: Edge["mode"] }): Edge => ({ mode: "rail", stops: 1, ...partial });
 const NOTE = "Unreserved. A reserved seat costs a little more. A case over 160 cm (length, width and height added up) needs a seat with space for big bags, booked ahead.";
 
+const FROM_TOKYO = "Unreserved. A reserved seat costs a little more. Five hours: flying is usually quicker and often cheaper. A case over 160 cm (length, width and height added up) needs a seat with space for big bags, booked ahead.";
+
 export const edges: Edge[] = [
   // ---- The Shinkansen to Hakata.
   ...bothWays(e({ from: "hiroshima", to: "hakata", line: NOZOMI, operator: "jr-west", km: 280.7, minutes: 66, stops: 2, fareJpy: 8570, note: NOTE })),
   ...bothWays(e({ from: "shin-osaka", to: "hakata", line: NOZOMI, operator: "jr-west", km: 622.3, minutes: 148, stops: 5, fareJpy: 14750, note: NOTE })),
   ...bothWays(e({ from: "kyoto", to: "hakata", line: THROUGH, operator: "jr-west", km: 661.3, minutes: 164, stops: 6, fareJpy: 15400, note: NOTE })),
-  ...bothWays(e({ from: "tokyo", to: "hakata", line: THROUGH, operator: "jr-central", km: 1174.9, minutes: 297, stops: 10, fareJpy: 22220,
-    note: "Unreserved. A reserved seat costs a little more. Five hours: flying is usually quicker and often cheaper. A case over 160 cm (length, width and height added up) needs a seat with space for big bags, booked ahead." })),
+  ...bothWays(e({ from: "tokyo", to: "hakata", line: THROUGH, operator: "jr-central", km: 1174.9, minutes: 297, stops: 10, fareJpy: 22220, note: FROM_TOKYO })),
+  // The same fare as from Tokyo (Yahoo, 18 December 2026).
+  ...bothWays(e({ from: "shinagawa", to: "hakata", line: THROUGH, operator: "jr-central", km: 1168.1, minutes: 290, stops: 9, fareJpy: 22220, note: FROM_TOKYO })),
 
   // ---- The subway's Airport Line. Km between stations from ja.wikipedia:
   // airport 13.1, Hakata 9.8, Gion 9.1, Nakasu-Kawabata 8.1, Tenjin 7.3,

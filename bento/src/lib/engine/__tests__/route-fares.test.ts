@@ -33,7 +33,9 @@ describe("assessRoute fares", () => {
   it.each([
     ["kyoto-city", 13320],
     // The direct Nozomi ¥13,870, not Tokyo – Kyoto plus Kyoto – Shin-Osaka
-    // (¥14,770), and ¥190 on to Osaka Station.
+    // (¥14,770), and ¥190 on to Osaka Station. JR's one ticket is ¥13,870
+    // all the way: its city-zone rule isn't modelled (transit.md), so this
+    // is ¥190 high and shown as an estimate.
     ["osaka-city", 14060],
     // One through ticket (Yahoo, 18 December 2026), not Tokyo – Shin-Osaka
     // plus Shin-Osaka on (¥24,290 and ¥17,150).
@@ -52,6 +54,45 @@ describe("assessRoute fares", () => {
     const oneWay = ids.flatMap((a) => ids.filter((b) => a < b && unpriced(a, b) !== unpriced(b, a)).map((b) => `${a} ⇄ ${b}`));
     expect(oneWay).toEqual([]);
   }, WHOLE_NETWORK_MS);
+
+  it.each([
+    ["kyoto", 13320, 127],
+    // 141 in the timetable: the search goes by Kyoto, without the minute the
+    // train stands there.
+    ["shin-osaka", 13870, 140],
+    ["himeji", 15400, 170],
+    ["hiroshima", 18380, 223],
+    ["okayama", 16600, 190],
+    ["hakata", 22220, 290],
+  ])("prices Shinagawa and %s as one ticket, the same both ways", (id, yen, minutes) => {
+    for (const [from, to] of [["shinagawa", id], [id, "shinagawa"]]) {
+      const r = route(graph, from, to)!;
+      expect([from, to, r.fareJpy, r.unpricedRides, r.legs.length, r.minutes]).toEqual([from, to, yen, 0, 1, minutes]);
+    }
+  });
+
+  it("keeps the timetable's 13 minutes between Kyoto and Shin-Osaka", () => {
+    expect(edges.find((e) => e.from === "kyoto" && e.to === "shin-osaka" && e.line.includes("Nozomi"))!.minutes).toBe(13);
+  });
+
+  // Staying on one train past a stop is the direct ride, whichever of the
+  // two ways round the search took: its ticket, its note, its one ride.
+  it("prices a train ridden on past a stop as its own direct ticket", () => {
+    const st = ["a", "b", "c"].map((id) => ({ ...stations[0], id, name: id.toUpperCase(), cityId: id }));
+    const base = { line: "Fast · Express", mode: "rail" as const, operator: "jr-central" };
+    const net = (direct: number | null) => buildGraph(st, [
+      { ...base, from: "a", to: "b", minutes: 10, stops: 1, fareJpy: 1000, note: "To B." },
+      { ...base, from: "b", to: "c", minutes: 10, stops: 1, km: 7 },
+      { ...base, from: "a", to: "c", minutes: 21, stops: 2, fareJpy: direct, note: "To C." },
+    ]);
+    const r = route(net(1300), "a", "c")!;
+    expect([r.minutes, r.fareJpy, r.fareKind, r.unpricedRides]).toEqual([20, 1300, "exact", 0]);
+    expect(r.legs).toHaveLength(1);
+    expect(r.legs[0].notes).toEqual(["To C."]);
+    expect(r.legs[0].rides.map((x) => [x.fromStationId, x.toStationId, x.fareJpy, x.fareRun])).toEqual([["a", "c", 1300, null]]);
+    // With no fare of its own the direct ride says nothing about the price.
+    expect(route(net(null), "a", "c")!.unpricedRides).toBe(1);
+  });
 
   // The Nozomi tickets to Kyoto and on from there cost ¥900 more than one
   // ticket on the same train.

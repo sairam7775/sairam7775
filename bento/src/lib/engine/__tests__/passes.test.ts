@@ -151,6 +151,39 @@ describe("checkPasses", () => {
     expect(inside.uncertain).toHaveLength(1);
   });
 
+  it("counts a ride that leaves the pass's area for no more than the part inside it", () => {
+    // The Kansai–Hiroshima pass pays for Tokyo → Hiroshima only from
+    // Shin-Osaka (¥10,420), not the whole ¥18,380: on its own it can't pay
+    // for a ¥17,000 pass.
+    const g = buildGraph(stations, edges);
+    const trip = days(5);
+    const area = RAIL_PASSES.filter((p) => p.id === "kansai-hiroshima-5");
+    const ridden = (from: string, to: string, day: number) =>
+      ridesOf(route(g, from, to)!).map((r) => ({ ...r, date: trip[day], journey: day }));
+    for (const [from, to] of [["tokyo", "hiroshima"], ["hiroshima", "tokyo"], ["shinagawa", "hiroshima"]]) {
+      const [r] = checkPasses(ridden(from, to, 0), trip, TODAY, area);
+      expect([from, to, r.verdict, r.uncertain.length]).toEqual([from, to, "does-not-pay", 1]);
+    }
+    // There and back it could: ¥20,840 at the most.
+    expect(checkPasses([...ridden("tokyo", "hiroshima", 0), ...ridden("hiroshima", "tokyo", 3)], trip, TODAY, area)[0].verdict).toBe("check");
+    // Inside the area the whole fare counts: from Kyoto the pass covers the
+    // local train to Shin-Osaka too.
+    expect(checkPasses([...ridden("kyoto", "hiroshima", 0), ...ridden("hiroshima", "kyoto", 3)], trip, TODAY, area)[0].verdict).toBe("check");
+  });
+
+  it("caps every seeded ride that leaves the Kansai–Hiroshima area, at the seeded fare of the part inside", () => {
+    const { uncertainLines, stations: inside, partFares } = RAIL_PASSES.find((p) => p.id === "kansai-hiroshima-5")!.coverage;
+    const leaving = edges.filter((e) => uncertainLines!.some((l) => e.line.includes(l)) && inside!.includes(e.to) && !inside!.includes(e.from));
+    expect(leaving.length).toBeGreaterThan(0);
+    for (const e of leaving) expect([e.from, e.to, partFares?.[e.to] != null]).toEqual([e.from, e.to, true]);
+    // From the east the part inside starts at Shin-Osaka; from the west
+    // (Hakata) it ends at Hiroshima.
+    const fare = (a: string, b: string) => edges.find((e) => e.from === a && e.to === b && e.line.includes("Nozomi"))!.fareJpy;
+    for (const [id, yen] of Object.entries(partFares ?? {})) {
+      expect([id, yen]).toEqual([id, id === "kyoto" ? fare("kyoto", "hiroshima") : fare("shin-osaka", id)]);
+    }
+  });
+
   it("counts the Nagasaki trains under the Japan Rail Pass: it covers JR Kyushu", () => {
     const g = buildGraph(stations, edges);
     const trip = days(7);
