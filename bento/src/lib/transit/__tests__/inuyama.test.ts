@@ -45,12 +45,14 @@ describe("inuyama.ts", () => {
   });
 
   it("says the Shinkansen costs more than shown: Meitetsu isn't part of a JR through ticket", () => {
-    for (const from of ["kyoto-city", "tokyo-city", "kobe", "himeji", "hiroshima-city"]) {
-      const legs = routeBetweenCities(from, "inuyama", g)!.legs;
-      const fast = legs.find((l) => l.to.id === "nagoya")!;
-      expect(fast.notes.join(" "), from).toMatch(/If you go on by JR, buy one ticket for the whole way/);
-      expect(fast.notes.join(" "), from).toMatch(/If you leave JR there, this ride costs more than shown/);
-      expect(legs[legs.length - 1].notes.join(" "), from).toMatch(/Cars 1 and 2 are reserved.*its ticket is separate/);
+    for (const city of ["kyoto-city", "tokyo-city", "kobe", "himeji", "hiroshima-city"]) {
+      for (const [from, to] of [[city, "inuyama"], ["inuyama", city]]) {
+        const legs = routeBetweenCities(from, to, g)!.legs;
+        const fast = legs.find((l) => l.line.includes("Nozomi") && [l.from.id, l.to.id].includes("nagoya"))!;
+        // The same words hold whichever way round, JR joined or left there.
+        expect(fast.notes.join(" "), `${from} → ${to}`).toMatch(/fare shown is for one JR ticket that goes on past Nagoya.*on its own, the Shinkansen costs more/);
+        expect(legs.flatMap((l) => l.notes).join(" "), `${from} → ${to}`).toMatch(/Cars 1 and 2 are reserved.*its ticket is separate/);
+      }
     }
     // Nothing about a Shinkansen on a ride that has none.
     expect(route(g, "meitetsu-nagoya", "inuyama")!.legs.flatMap((l) => l.notes).join(" ")).not.toMatch(/Shinkansen|more than shown/);
