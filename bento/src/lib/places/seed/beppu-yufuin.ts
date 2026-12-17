@@ -138,15 +138,16 @@ export const beppuYufuin: PlaceSeed[] = [
   // Free. 8:00 to 17:00, every day (yufuin.gr.jp/spot/spot-1273, the city's
   // own guide). A Rinzai Zen temple south of Lake Kinrinko, its thatched
   // bell-tower gate and main hall from the Genroku years (1688–1704); zazen
-  // on Saturday and Sunday mornings, booked by phone, by donation; known for
+  // on Saturday and Sunday mornings, booked by phone, by donation (7:00 to
+  // 8:00 in December 2026: zazenmap.jp/calendar/388); known for
   // autumn leaves (tabi-mag.jp/ot0163). 20 to 25 minutes from the station in
   // the guides; the longer stored. Position from the city guide's map.
   draft({ id: "yuf-bussanji", city: "yufuin", name: "Bussanji", nameJa: "佛山寺", category: "temple", lat: 33.2636, lon: 131.3697,
     station: "yufuin", walk: 25, tags: ["shrines", "history"], energy: 0.2, crowd: 0.3, discovery: 0.6, signature: 0.3, physical: 0.2,
     taste: 10, typical: 20, full: 30, opens: "08:00", closes: "17:00",
-    crowdNote: "Quiet even when the lake nearby is busy, except on weekends in the autumn colour.",
-    tip: "Free. A Zen temple just south of Lake Kinrinko, its thatched bell-tower gate and main hall built around 1700, with Mount Yufu above the trees and a stone-walled lane leading in. Zazen on weekend mornings: book by phone, by donation.",
-    cost: 0, closedWeekdays: [], pairs: ["yuf-kinrinko", "yuf-unagihime"], sources: ["yufuin.gr.jp/spot/spot-1273/", "tabi-mag.jp/ot0163/"] }),
+    crowdNote: "Usually quiet; busier in the autumn colour.",
+    tip: "Free. A Zen temple just south of Lake Kinrinko, its thatched bell-tower gate and main hall built around 1700, with Mount Yufu above the trees and a stone-walled lane leading in. Zazen on weekend mornings is early, before the temple opens to visitors at 8:00: call ahead to book and confirm the time; by donation.",
+    cost: 0, closedWeekdays: [], pairs: ["yuf-kinrinko", "yuf-unagihime"], sources: ["yufuin.gr.jp/spot/spot-1273/", "tabi-mag.jp/ot0163/", "zazenmap.jp/calendar/388/"] }),
 
   // Free, every day. A shrine listed in the Engishiki (10th century), also
   // called Rokushogu for its six gods; joined with Bussanji until the Meiji
@@ -170,6 +171,6 @@ export const beppuYufuin: PlaceSeed[] = [
     station: "yufuin", walk: 30, skipIf: ["limited_mobility", "wheelchair", "step_free"], tags: ["nature", "shrines"], energy: 0.3, crowd: 0.1, discovery: 0.7, signature: 0.2, physical: 0.4,
     taste: 10, typical: 15, full: 20,
     crowdNote: "Quiet.",
-    tip: "Free. A cedar over 1,000 years old and 38 m tall, the sacred tree of a small branch shrine of Unagihime Shrine and a national Natural Monument. Look but don't touch: its roots are protected. The last stretch is a steep slope, about 30 minutes on foot from the station.",
-    cost: 0, closedWeekdays: [], pairs: ["yuf-unagihime"], sources: ["yufuin.gr.jp/spot/spot-1276/", "tabi-mag.jp/ot0164/"] }),
+    tip: "Free. About 30 minutes on foot from the station, the last of it up a steep lane, with stone steps in the grounds. A cedar over 1,000 years old and 38 m tall, the sacred tree of a small branch shrine of Unagihime Shrine and a national Natural Monument. Look but don't touch: its roots are protected.",
+    cost: 0, closedWeekdays: [], pairs: ["yuf-unagihime"], sources: ["yufuin.gr.jp/spot/spot-1276/", "tabi-mag.jp/ot0164/", "ooitanoyama.in.coocan.jp/sub3769.html"] }),
 ];

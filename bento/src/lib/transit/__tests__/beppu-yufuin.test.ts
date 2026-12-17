@@ -72,6 +72,10 @@ describe("beppu-yufuin.ts", () => {
     expect([by("yuf-unagihime").cost, by("yuf-unagihime").walk]).toEqual([0, 15]);
     expect(by("yuf-unagihime").tip).toContain("typhoon");
     expect(by("yuf-ogo-cedar").tip).toContain("Natural Monument");
+    // The walk first, then what makes it hard.
+    expect(by("yuf-ogo-cedar").tip).toMatch(/^Free\. About 30 minutes on foot from the station, the last of it up a steep lane, with stone steps/);
+    // Zazen is over by the hour the temple opens to visitors.
+    expect(by("yuf-bussanji").tip).toMatch(/Zazen .*early.*before the temple opens to visitors.*call ahead/);
     expect([by("yuf-ogo-cedar").walk, by("yuf-ogo-cedar").skipIf]).toEqual([30, ["limited_mobility", "wheelchair", "step_free"]]);
   });
 
