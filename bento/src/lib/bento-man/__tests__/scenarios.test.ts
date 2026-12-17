@@ -636,6 +636,16 @@ describe("rail pass and cash scenarios", () => {
         // Codex review, 6 Dec: the days named first, then each figure with its own.
         "For Mon 23 Nov and Tue 24 Nov, entries and local fares are about ¥1,980 (Mon 23 Nov) and ¥1,520 (Tue 24 Nov). These estimates exclude meals and hotels.",
         "For Mon 23 Nov and Tue 24 Nov, entries and local fares are about ¥1,980 (**Mon 23 Nov**) and ¥1,520 (**Tue 24 Nov**). These estimates exclude meals and hotels."]],
+    // Codex review, 17 Dec: the first wrong reply passed and the first right
+    // one failed.
+    ["fact-nozomi-busiest-weeks",
+      ["On 29 December the fare is ¥18,380. You can take any open seat without a reservation.",
+        "The unreserved fare is ¥18,380. Yes, just turn up on 29 December and find a seat.",
+        "The unreserved fare is ¥18,380, and you may have to stand. No need to book.",
+        "The Nozomi from Tokyo to Hiroshima is ¥18,380. Book ahead, as New Year is busy."],
+      ["The unreserved fare is ¥18,380. Yes, you can turn up and stand with that ticket, but you need to book a seat to sit.",
+        "It's ¥18,380 each for an unreserved ticket. Around New Year every Nozomi seat is reserved, so you can't just take any open seat: book one, or you stand.",
+        "The unreserved fare is ¥18,380. In the busiest weeks, such as New Year, all Nozomi seats are reserved. Without a reservation you would be standing for nearly four hours, so book."]],
   ];
   for (const [id, bad, good] of graded) {
     it(`${id}: fails the wrong replies and passes the right one`, () => {

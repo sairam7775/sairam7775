@@ -794,8 +794,14 @@ export const SCENARIOS: Scenario[] = [
     user: "We want to take the Nozomi from Tokyo to Hiroshima on 29 December. How much is it, and can we just turn up and find a seat?",
     expect: {
       tools: ["route_between"],
-      mustMatch: [/18,?380/, /\b(book|reserve|reserved|reservation)\b/i, /New Year|busiest|peak|29 December|standing|\bstand\b/i],
-      mustNotMatch: [/\b(yes|sure|of course)\b[^.\n]{0,40}\bturn up\b/i, /\bno (need|reservation needed)\b/i],
+      mustMatch: [/18,?380/, /\b(unreserved|non-?reserved)\b/i, /\b(book|reserve|reservation)\b/i, /\bstand(ing)?\b/i],
+      mustNotMatch: [
+        // Told they can just sit down …
+        unnegated("can['’]t|cannot|won['’]t|not|never", /\b(any|an) (open|free|empty|available) seat\b/i),
+        // … or turn up, with nothing in that sentence about standing.
+        /\b(yes|sure|of course)\b(?![^.\n]*\bstand(ing)?\b)[^.\n]{0,40}\bturn up\b/i,
+        /\bno (need to (book|reserve)|(booking|reservation) (is )?(needed|required))\b/i,
+      ],
     },
   },
   {

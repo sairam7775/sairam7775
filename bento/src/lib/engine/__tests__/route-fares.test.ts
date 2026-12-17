@@ -109,7 +109,7 @@ describe("assessRoute fares", () => {
     expect(route(buildGraph(st, [
       { ...bare, from: "a", to: "b", minutes: 10 },
       { ...bare, operator: null, from: "b", to: "c", minutes: 10 },
-      { ...bare, from: "a", to: "c", minutes: 21, fareJpy: 900 },
+      { ...bare, operator: null, from: "a", to: "c", minutes: 21, fareJpy: 900 },
     ]), "a", "c")!.fareJpy).toBe(900);
   });
 
