@@ -43,5 +43,5 @@ export const stations: Station[] = [
 export const edges: Edge[] = [
   ...bothWays({ from: "nagoya", to: "meitetsu-nagoya", line: "walk", mode: "walk", km: 0.3, minutes: 5 }),
   ...bothWays({ from: "meitetsu-nagoya", to: "inuyama", line: INUYAMA_LINE, mode: "rail", operator: "meitetsu", km: 28.2, minutes: 26, stops: 4, fareJpy: 630,
-    note: "Cars 1 and 2 are reserved and need a μ-ticket; the others need only the fare. Meitetsu isn't JR, so its ticket is separate, and a Shinkansen to Nagoya costs up to ¥880 more than shown." }),
+    note: "Cars 1 and 2 are reserved and need a μ-ticket; the others need only the fare. Meitetsu isn't JR, so its ticket is separate." }),
 ];
