@@ -33,7 +33,7 @@ const SARUBOBO = "Sarubobo Bus";
 
 export const stations: Station[] = [
   // ---- Outside Bento's cities: where the Shinkansen meets the Hida.
-  { id: "nagoya", name: "Nagoya", nameJa: "名古屋", cityId: null, lat: 35.1706, lon: 136.8816, lines: [NOZOMI, SANYO, HIDA, "JR Chuo Line · Shinano"] },
+  { id: "nagoya", name: "Nagoya", nameJa: "名古屋", cityId: null, lat: 35.1706, lon: 136.8816, lines: [NOZOMI, SANYO, HIDA, "JR Chuo Line · Shinano", "Tokaido Shinkansen · Hikari (Nagoya–Maibara)"] },
   // ---- Takayama
   { id: "takayama", name: "Takayama", nameJa: "高山", cityId: "takayama", lat: 36.1411, lon: 137.2513, lines: [HIDA, DIRECT, VILLAGE, SARUBOBO] },
   // Approximate: the museum's position, a minute from the stop.

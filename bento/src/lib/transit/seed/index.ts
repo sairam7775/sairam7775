@@ -29,6 +29,7 @@ import * as kakunodate from "./kakunodate";
 import * as matsumoto from "./matsumoto";
 import * as kinosaki from "./kinosaki";
 import * as uji from "./uji";
+import * as hikone from "./hikone";
 import * as beppuYufuin from "./beppu-yufuin";
 import * as koyasan from "./koyasan";
 import * as nikko from "./nikko";
@@ -75,6 +76,7 @@ export const networks: TransitNetwork[] = [
   { file: "matsumoto.ts", label: "Matsumoto", stations: matsumoto.stations, edges: matsumoto.edges },
   { file: "kinosaki.ts", label: "Kinosaki Onsen", stations: kinosaki.stations, edges: kinosaki.edges },
   { file: "uji.ts", label: "Uji", stations: uji.stations, edges: uji.edges },
+  { file: "hikone.ts", label: "Hikone", stations: hikone.stations, edges: hikone.edges },
   { file: "beppu-yufuin.ts", label: "Beppu and Yufuin", stations: beppuYufuin.stations, edges: beppuYufuin.edges },
 ];
 
