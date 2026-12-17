@@ -113,11 +113,19 @@ function capOf(r: Ride, pass: RailPass) {
   return pass.coverage.lineCaps?.find((c) => c.line === r.line);
 }
 
-/** What the pass would save on this ride: its fare, or less where a cap says
- *  part of the fare is paid anyway. */
+/** The most the pass could save on this ride: its fare, or less where a cap
+ *  says part of the fare is paid anyway, or where the ride leaves the
+ *  pass's area (only the part inside can be saved). */
 function cappedFare(r: Ride, pass: RailPass): number {
   const cap = capOf(r, pass);
-  return cap ? Math.min(r.fareJpy, cap.coveredJpy) : r.fareJpy;
+  if (cap) return Math.min(r.fareJpy, cap.coveredJpy);
+  const { stations, partFares } = pass.coverage;
+  if (stations && partFares && rideCover(r, pass) === "uncertain") {
+    const ends = [r.fromStationId, r.toStationId].filter((id) => stations.includes(id));
+    const part = ends.length === 1 ? partFares[ends[0]] : undefined;
+    if (part != null) return Math.min(r.fareJpy, part);
+  }
+  return r.fareJpy;
 }
 
 function classify(unit: Unit, pass: RailPass): Classified {

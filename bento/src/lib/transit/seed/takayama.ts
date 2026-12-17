@@ -23,6 +23,7 @@
  *  change. No ODPT data, no Google Maps data. */
 import { bothWays } from "../graph";
 import type { Edge, Station } from "../types";
+import { NOZOMI_UNRESERVED } from "../nozomi-note";
 
 const NOZOMI = "Tokaido Shinkansen · Nozomi";
 const SANYO = "Tokaido–Sanyo Shinkansen · Nozomi";
@@ -42,7 +43,7 @@ export const stations: Station[] = [
 
 const e = (partial: Omit<Edge, "mode"> & { mode?: Edge["mode"] }): Edge => ({ mode: "rail", stops: 1, ...partial });
 
-const THROUGH = "Unreserved. The fare shown assumes one JR ticket with a change at Nagoya. If both trains are JR, buy one ticket for the whole way. A Shinkansen ticket on its own costs more.";
+const THROUGH = `${NOZOMI_UNRESERVED} The fare shown assumes one JR ticket with a change at Nagoya. If both trains are JR, buy one ticket for the whole way. A Shinkansen ticket on its own costs more.`;
 
 export const edges: Edge[] = [
   // ---- The Shinkansen to Nagoya carries the rest of the through fare to

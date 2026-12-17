@@ -5,6 +5,7 @@
  *  the list, Osaka and Motomachi (¥420 on JR West). */
 import { describe, expect, it } from "vitest";
 import { buildGraph, route } from "../graph";
+import { edges } from "../seed";
 import type { Edge, Station } from "../types";
 
 const st = (id: string): Station => ({ id, name: id, lines: [] });
@@ -88,6 +89,17 @@ describe("the listed through fares", () => {
       const r = route(g, a, b)!;
       expect(r, `${a} → ${b}`).not.toBeNull();
       expect(r.legs.some((l) => /Shinkansen/.test(l.line)), `${a} → ${b}`).toBe(false);
+    }
+  });
+});
+
+// SmartEX's table of unreserved fares, the station's own prices
+// (smart-ex.jp, service_fares_non_reserved.pdf), and Yahoo's route search,
+// both read 18 December 2026.
+describe("the Sanyo Shinkansen's unreserved fares", () => {
+  it.each([["kyoto", "hiroshima", 10770], ["shin-osaka", "hiroshima", 9890], ["himeji", "hiroshima", 7910], ["shin-osaka", "himeji", 3220]])("%s to %s is ¥%i, both ways", (a, b, fare) => {
+    for (const [from, to] of [[a, b], [b, a]]) {
+      expect(edges.filter((e) => e.from === from && e.to === to && e.line.includes("Nozomi")).map((e) => e.fareJpy), `${from} → ${to}`).toEqual([fare]);
     }
   });
 });
