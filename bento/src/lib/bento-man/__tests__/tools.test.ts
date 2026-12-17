@@ -400,10 +400,12 @@ describe("suggest_route and the ready-made trips", () => {
     // hours in the arithmetic (3h 25m → 3h 27m) changed.
     // Refreshed again (17 Dec 2026) for the Nozomi's busiest-weeks note: with
     // it taken off Himeji → Hiroshima, all three hash to the previous values.
+    // Refreshed again (18 Dec 2026): Himeji → Hiroshima is ¥7,910, not ¥7,500.
+    // With the old fare put back, nothing else in the answer differs.
     const store = () => new MemoryStore({ trip: nov, prefs: owner });
-    expect(sha(await suggest(store()))).toBe("e053b83a1e5a172fb00f01870c89ece637ecc34c8bbb16c6a316c7509a416eee");
-    expect(sha(await suggest(store(), { nights: 8 }))).toBe("db11385d3a47dd22f0e307b110bc5852db0151b0850f341b893b8d9b038fadd8");
-    expect(sha(await suggest(store(), { nights: 13 }))).toBe("e56327d9362f5067d189acb05929b85a8af7e7d84255961f2aa36dd539b4a307");
+    expect(sha(await suggest(store()))).toBe("4d1fb3655eb23302820f0b14d644252ccf9e1087e29f092cf4f0820b53f76412");
+    expect(sha(await suggest(store(), { nights: 8 }))).toBe("92434d39398e5df152b0d73d7d010e6c1cbc46ca0d0347b63f2c7eb414bfee60");
+    expect(sha(await suggest(store(), { nights: 13 }))).toBe("3fede791b88ef5a798e3afc42143167b25aed7f7646cdc58f3d7d933e54691b5");
   });
 });
 
@@ -941,14 +943,15 @@ describe("facts", () => {
     expect(parse(await rb("Miyajima", "Hiroshima"))).toMatchObject({ from: "Miyajima Pier", to: "Hiroshima" });
   });
   it("route_between gives the same journey as before for ids and place names", async () => {
-    // Kyoto → Hiroshima refreshed (17 Dec 2026) for the Nozomi's note alone.
+    // Kyoto → Hiroshima refreshed (17 Dec 2026) for the Nozomi's note alone,
+    // and (18 Dec 2026) for its fare, ¥10,770, and what a reserved seat adds.
     const sha = (s: string) => createHash("sha256").update(s).digest("hex");
     const before: [string, string, string][] = [
       ["kyoto", "kyt-fushimi-inari", "62b2500f445f29e27085d87b1aefd0b4eab596109b2a297215c3f6c737db9e07"],
       ["kyoto", "Fushimi Inari", "62b2500f445f29e27085d87b1aefd0b4eab596109b2a297215c3f6c737db9e07"],
       ["kyoto", "Inari", "62b2500f445f29e27085d87b1aefd0b4eab596109b2a297215c3f6c737db9e07"],
       ["kyoto", "inari", "fa16fdf733266622b1a09a6d9ae19ce46c9f4ec410f475b27bf777a16cdcea12"],
-      ["kyoto-city", "hiroshima-city", "65dfc56475d9208197709ed4e8980761a1e942f6b7bb68760378dc9fd3ab3aed"],
+      ["kyoto-city", "hiroshima-city", "fb285925404018bb40f30428b8a0e3aaa5381bd1252a49cfda29f8c101d2b94b"],
       ["kyoto-city", "Arashiyama", "900a082b33ee5fad9cca946b293380346792dcb660163916b934616d1532cae5"],
       ["kyoto", "nara", "bca4326119a9ef91a308577eb84a60126b23cb7c070e6254fa3e51f425865d19"],
       ["osaka-city", "nara-city", "3445a9cf67b0af770e18b7535ac57d335341ce3232bc9498499e32eea05c1593"],

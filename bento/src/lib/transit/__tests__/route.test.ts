@@ -37,7 +37,7 @@ describe("route — Kansai–Sanyo corridor", () => {
     expect(r.transfers).toBe(0);
     expect(r.minutes).toBe(100);
     expect(r.fareKind).toBe("exact");
-    expect(r.fareJpy).toBe(10890);
+    expect(r.fareJpy).toBe(10770);
   });
 
   it("walks between JR Nara and Kintetsu-Nara without a transfer penalty", () => {
@@ -84,6 +84,6 @@ describe("route — Kansai–Sanyo corridor", () => {
 
   it("marks exact fares without a tilde", () => {
     const d = describeRoute(route(g, "kyoto", "hiroshima")!);
-    expect(d.summary).toContain("· ¥10,890 ·");
+    expect(d.summary).toContain("· ¥10,770 ·");
   });
 });

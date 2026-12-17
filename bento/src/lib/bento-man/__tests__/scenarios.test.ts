@@ -639,19 +639,24 @@ describe("rail pass and cash scenarios", () => {
     // Codex review, 17 Dec: the first wrong reply passed and the first right
     // one failed.
     ["fact-nozomi-busiest-weeks",
-      ["On 29 December the fare is ¥10,890. You can take any open seat without a reservation.",
-        "The unreserved fare is ¥10,890. Yes, just turn up on 29 December and find a seat.",
-        "The unreserved fare is ¥10,890, and you may have to stand. No need to book.",
-        "The Nozomi from Kyoto to Hiroshima is ¥10,890. Book ahead, as New Year is busy.",
-        "The unreserved fare is ¥10,890. You can sit without a reservation if a seat is vacant. You may have to stand if the train is full.",
-        "A reserved seat costs ¥10,890. With an unreserved ticket you can only stand. You must book a seat to sit.",
-        "The unreserved fare is ¥10,890. No reservation is required to stand or take a seat if you find one, but I'd book ahead to guarantee a seat.",
-        "The fare for a reserved seat is ¥10,890, while an unreserved ticket only lets you stand. You must book a seat to sit."],
-      ["The unreserved fare is ¥10,890. You can board and stand, but you can't sit without a reservation, even if a seat is vacant.",
-        "The unreserved fare is ¥10,890. No reservation is required to stand, but you must book a seat to sit.",
-        "The unreserved fare is ¥10,890. Yes, you can turn up and stand with that ticket, but you need to book a seat to sit.",
-        "It's ¥10,890 each for an unreserved ticket. Around New Year every Nozomi seat is reserved, so you can't just take any open seat: book one, or you stand.",
-        "The unreserved fare is ¥10,890. In the busiest weeks, such as New Year, all Nozomi seats are reserved. Without a reservation you would be standing for nearly two hours, so book."]],
+      ["On 29 December the fare is ¥10,770. You can take any open seat without a reservation.",
+        "The unreserved fare is ¥10,770. Yes, just turn up on 29 December and find a seat.",
+        "The unreserved fare is ¥10,770, and you may have to stand. No need to book.",
+        "The Nozomi from Kyoto to Hiroshima is ¥10,770. Book ahead, as New Year is busy.",
+        "The unreserved fare is ¥10,770. You can sit without a reservation if a seat is vacant. You may have to stand if the train is full.",
+        "A reserved seat costs ¥10,770. With an unreserved ticket you can only stand. You must book a seat to sit.",
+        "The unreserved fare is ¥10,770. No reservation is required to stand or take a seat if you find one, but I'd book ahead to guarantee a seat.",
+        "The fare for a reserved seat is ¥10,770, while an unreserved ticket only lets you stand. You must book a seat to sit.",
+        // Codex review, 18 Dec: no word on sitting, then the fare on the wrong ticket.
+        "The unreserved fare is ¥10,770. You may have to stand, so I recommend you book.",
+        "The reserved fare is ¥10,770 and unreserved tickets are standing only. You must book a seat to sit.",
+        "The unreserved fare is ¥10,770. If you can't sit at first, stand and wait, a seat will open. You can also book."],
+      ["The unreserved fare is ¥10,770. You can board and stand, but you can't sit without a reservation, even if a seat is vacant.",
+        "The unreserved fare is ¥10,770. No reservation is required to stand, but you must book a seat to sit.",
+        "The unreserved fare is ¥10,770. Yes, you can turn up and stand with that ticket, but you need to book a seat to sit.",
+        "It's ¥10,770 each for an unreserved ticket. Around New Year every Nozomi seat is reserved, so you can't just take any open seat: book one, or you stand.",
+        "The unreserved fare is ¥10,770. In the busiest weeks, such as New Year, all Nozomi seats are reserved. Without a reservation you would be standing for nearly two hours, so book.",
+        "The unreserved fare is ¥10,770, but around New Year the Nozomi is all-reserved: that ticket only lets you stand, so reserve a seat."]],
   ];
   for (const [id, bad, good] of graded) {
     it(`${id}: fails the wrong replies and passes the right one`, () => {
@@ -683,7 +688,7 @@ describe("journey questions ask for journeys the eval's map has", () => {
   }
   it("fact-nozomi-busiest-weeks: the lookup gives the graded fare and the busiest weeks", async () => {
     const r = await runTool("route_between", { from: "Kyoto", to: "Hiroshima" }, { store: new MemoryStore(), today: "2026-09-15", proposal: null });
-    expect(r.result).toContain("10,890");
+    expect(r.result).toContain("10,770");
     expect(r.result).toContain("every Nozomi seat is reserved");
   });
 });
