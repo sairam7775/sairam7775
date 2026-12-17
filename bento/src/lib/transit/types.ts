@@ -105,4 +105,8 @@ export interface RouteOptions {
   fewerChangesSlackMin?: number;
   /** Lines not to ride, by name: the way there without them. */
   avoidLines?: ReadonlySet<string>;
+  /** Only a route of at most this many minutes, else null. Much quicker
+   *  than searching and then looking at the minutes: the search never goes
+   *  where the destination is already out of reach. */
+  withinMin?: number;
 }

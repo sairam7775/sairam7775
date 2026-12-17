@@ -18,6 +18,26 @@ const cheaper = (g: Graph) => {
   return r && [r.minutes, r.fareJpy];
 };
 
+describe("route, within a number of minutes", () => {
+  const g = graph(ride("a", "x", "Local 1", 60, 100), ride("x", "b", "Local 2", 70, 100));
+  const within = (withinMin: number, avoidLines?: Set<string>) => route(g, "a", "b", { withinMin, avoidLines })?.minutes ?? null;
+
+  it("is the usual answer when that fits, change penalty and all, else none", () => {
+    expect([within(100), within(99)]).toEqual([100, null]);
+    const slow = new Set(["Fast"]);
+    expect([within(135, slow), within(134, slow)]).toEqual([135, null]);
+  });
+
+  it("gives the same answer as an unlimited search on Bento's own trains", () => {
+    const real = buildGraph(allStations, allEdges);
+    for (const [a, b] of [["kyoto", "himeji"], ["shinjuku", "hakone-yumoto"], ["kyoto", "hiroshima"], ["osaka", "kanazawa"]]) {
+      const r = route(real, a, b)!;
+      expect(r, `${a} ${b}`).not.toBeNull();
+      expect(route(real, a, b, { withinMin: r.minutes + 30 })).toEqual(r);
+    }
+  });
+});
+
 describe("cheaperRoute", () => {
   it("finds the way that costs much less and takes a little longer", () => {
     expect(cheaper(graph(ride("a", "b", "Slow", 140, 6000)))).toEqual([140, 6000]);

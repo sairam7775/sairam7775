@@ -59,10 +59,10 @@ function search(graph: Graph, fastest: Route, maxSlowerMin: number): Route | nul
       const key = avoid.join("\u0001");
       if (tried.has(key)) continue;
       tried.add(key);
-      const r = route(graph, fastest.from.id, fastest.to.id, { avoidLines: new Set(avoid) });
       // Leaving out more only makes it slower, but for the minutes `route`
       // trades for fewer changes.
-      if (!r || r.minutes > fastest.minutes + maxSlowerMin + FEWER_CHANGES_SLACK_MIN) continue;
+      const r = route(graph, fastest.from.id, fastest.to.id, { avoidLines: new Set(avoid), withinMin: fastest.minutes + maxSlowerMin + FEWER_CHANGES_SLACK_MIN });
+      if (!r) continue;
       if (!r.unpricedRides && worthAsking(fastest, r, maxSlowerMin) && (!best || r.fareJpy < best.fareJpy || (r.fareJpy === best.fareJpy && r.minutes < best.minutes))) best = r;
       if (avoid.length < MAX_AVOIDED) look(r, avoid);
     }
