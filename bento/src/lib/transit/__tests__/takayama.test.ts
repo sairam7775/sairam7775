@@ -8,7 +8,7 @@ import { WHOLE_NETWORK_MS } from "./whole-network";
 const g = buildGraph(stations, edges);
 // The network as it was without Takayama, or Kobe and Matsumoto, whose
 // trains meet Takayama's at Nagoya.
-const before = networks.filter((n) => !["takayama.ts", "kobe.ts", "matsumoto.ts", "hikone.ts", "inuyama.ts"].includes(n.file));
+const before = networks.filter((n) => !["takayama.ts", "kobe.ts", "matsumoto.ts", "hikone.ts", "inuyama.ts", "nagano.ts"].includes(n.file));
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 
 describe("takayama.ts", () => {
@@ -65,7 +65,7 @@ describe("takayama.ts", () => {
   });
 
   it("changes no journey between the other cities", () => {
-    const cities = Object.keys(CITY_HUBS).filter((c) => !["takayama", "kobe", "matsumoto", "hikone", "inuyama"].includes(c));
+    const cities = Object.keys(CITY_HUBS).filter((c) => !["takayama", "kobe", "matsumoto", "hikone", "inuyama", "nagano-city"].includes(c));
     expect(cities).toContain("shirakawa-go");
     for (const a of cities) for (const b of cities) if (a !== b) {
       const now = routeBetweenCities(a, b, g), was = routeBetweenCities(a, b, old);

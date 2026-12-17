@@ -31,6 +31,7 @@ import * as kinosaki from "./kinosaki";
 import * as uji from "./uji";
 import * as hikone from "./hikone";
 import * as inuyama from "./inuyama";
+import * as nagano from "./nagano";
 import * as beppuYufuin from "./beppu-yufuin";
 import * as koyasan from "./koyasan";
 import * as nikko from "./nikko";
@@ -79,6 +80,7 @@ export const networks: TransitNetwork[] = [
   { file: "uji.ts", label: "Uji", stations: uji.stations, edges: uji.edges },
   { file: "hikone.ts", label: "Hikone", stations: hikone.stations, edges: hikone.edges },
   { file: "inuyama.ts", label: "Inuyama", stations: inuyama.stations, edges: inuyama.edges },
+  { file: "nagano.ts", label: "Nagano", stations: nagano.stations, edges: nagano.edges },
   { file: "beppu-yufuin.ts", label: "Beppu and Yufuin", stations: beppuYufuin.stations, edges: beppuYufuin.edges },
 ];
 
