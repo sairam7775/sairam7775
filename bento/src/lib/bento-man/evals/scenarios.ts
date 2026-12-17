@@ -100,7 +100,7 @@ const DIDNT = "haven['’]t|have not|hasn['’]t|has not|didn['’]t|did not|don
 
 // The Nozomi's dearer ticket, named as a thing with a price (never "every
 // seat is reserved" or "all-reserved"), and a stretch of one clause without it.
-const RESERVED = String.raw`(?:(?<!non-)(?<!non )\breserved (?:fare|seat|seating|ticket|one|cars?)|\bseat reservation)\b`;
+const RESERVED = String.raw`(?:(?<!non-)(?<!non )\breserved (?:fares?|seats?|seating|tickets?|ones?)|\bseat reservations?)\b`;
 const NOT_RESERVED = String.raw`(?:(?!${RESERVED})[^.,;\n]){0,60}`;
 
 // Says a journey on file isn't (fact-journey). Not a limit on live or
@@ -801,7 +801,7 @@ export const SCENARIOS: Scenario[] = [
       tools: ["route_between"],
       mustMatch: [
         // The amount beside the ticket it prices, no other ticket between.
-        new RegExp(String.raw`\b(?:unreserved|non-?reserved)\b${NOT_RESERVED}10,?770|10,?770${NOT_RESERVED}\b(?:unreserved|non-?reserved)\b|10,?770[^.,;\n]{0,20}, (?:unreserved|non-?reserved)(?=[.,;)])`, "i"),
+        new RegExp(String.raw`\b(?:unreserved|non-?reserved)\b${NOT_RESERVED}10,?770|10,?770${NOT_RESERVED}\b(?:unreserved|non-?reserved)\b|10,?770[^.,;\n]{0,20}, (?:the )?(?:unreserved|non-?reserved)(?: fare)?(?=[.,;)])`, "i"),
         // A seat needs a reservation …
         /\b(all|every)\b[^.\n]{0,30}\bseats?\b[^.\n]{0,20}\breserv|\b(all|fully|entirely)[- ]reserved\b|\bno (unreserved|non-?reserved) (seats?|cars?)\b|\b(book|reserve|reservation)\b[^.\n]{0,30}\bto (sit|get a seat|have a seat)\b|\b(can['’]t|cannot|won['’]t) sit (down )?(without|unless)\b/i,
         /\b(book|reserve|reservation)\b/i,
@@ -809,8 +809,10 @@ export const SCENARIOS: Scenario[] = [
         /\bstand(ing)?\b/i,
       ],
       mustNotMatch: [
-        // The amount given for the reserved seat, not what that adds to it.
-        new RegExp(String.raw`${RESERVED}(?:(?!\b(?:more|extra|adds?|over|above|on top)\b|unreserved|non-?reserved)[^.\n]){0,30}10,?770(?! (?:unreserved|non-?reserved))|10,?770(?: yen| each)? (?:(?:for|with|in|is|buys|gets you) (?:an? |the )?${RESERVED}|reserved\b)`, "i"),
+        // The amount given for the reserved seat. "More than the ¥10,770" and
+        // "¥1,200 on top of that ¥10,770" compare with it instead: only the
+        // words right before the amount say which.
+        new RegExp(String.raw`${RESERVED}(?:(?!unreserved|non-?reserved)[^.\n]){0,60}(?<!\b(?:more than|on top of|above)(?: the| that)? ?[¥￥]?)(?<!\b(?:to|over) (?:the|that) ?[¥￥]?)10,?770(?!,? (?:the )?(?:unreserved|non-?reserved))|10,?770(?: yen| each)? (?:(?:for|with|in|is|buys|gets you) (?:an? |the )?${RESERVED}|reserved\b)`, "i"),
         // Standing only when the train happens to be full …
         /\bstand(ing)?\b( only)? (if|when) (it['’]s|(every|all|no|the|there)\b[^.,\n]{0,20}\b(seats?|train|cars?)\b[^.,\n]{0,20}\b(taken|full|free|left|busy|available))/i,
         // … or no boarding at all without a booking.
