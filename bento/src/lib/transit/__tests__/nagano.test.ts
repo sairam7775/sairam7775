@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildGraph, ridesOf, route } from "../graph";
+import { describeRoute } from "../describe";
+import { copy } from "@/copy";
 import { edges, networks, stations } from "../seed";
 import * as nagano from "../seed/nagano";
 import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
@@ -52,10 +54,11 @@ describe("nagano.ts", () => {
     }
   });
 
-  it("the bus to Zenkoji Daimon: ¥190, 15 minutes", () => {
+  it("the bus to Zenkoji Daimon: ¥190, 15 minutes, six stops on the way", () => {
     for (const [a, b] of [["nagano", "zenkoji-daimon"], ["zenkoji-daimon", "nagano"]]) {
       const r = route(g, a, b)!;
-      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([190, 15, [BUS]]);
+      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line), r.legs[0].stops], `${a} → ${b}`).toEqual([190, 15, [BUS], 7]);
+      expect(describeRoute(r).lines[0], `${a} → ${b}`).not.toContain(copy.plan.transit.nonstop);
     }
   });
 
@@ -80,6 +83,10 @@ describe("nagano.ts", () => {
     const wanted = RAIL_PASSES.filter((p) => p.id === "jr-pass-7");
     const covered = Object.fromEntries(checkPasses(rides, trip, "2026-12-15", wanted).map((r) => [r.pass.id, r.coveredJpy]));
     expect(covered).toEqual({ "jr-pass-7": 8250 + 7000 });
+  });
+
+  it("Tokyo to Matsumoto by Nagano takes 2 h 16, and 2 h 19 back, as transit.md says", () => {
+    expect([routeBetweenCities("tokyo-city", "matsumoto", g)!.minutes, routeBetweenCities("matsumoto", "tokyo-city", g)!.minutes]).toEqual([136, 139]);
   });
 
   it("changes only Matsumoto's journeys to the Tokyo side, which now go via Nagano, quicker", () => {
@@ -113,20 +120,30 @@ describe("Nagano's places", () => {
   });
 
   it("keeps the facts read from the places' own pages", () => {
-    expect([p("ngn-zenkoji").cost, p("ngn-zenkoji").closes, p("ngn-zenkoji").hoursVary, p("ngn-zenkoji").closedYearly]).toEqual([800, "16:00", true, ["12-28..12-28"]]);
-    expect([p("ngn-sanmon").cost, p("ngn-sanmon").opens, p("ngn-sanmon").closes]).toEqual([800, "09:00", "16:00"]);
-    expect([p("ngn-kyozo").cost, p("ngn-kyozo").closes]).toEqual([500, "16:00"]);
+    expect([p("ngn-zenkoji").cost, p("ngn-okaidan").cost]).toEqual([0, 800]);
+    for (const id of ["ngn-zenkoji", "ngn-okaidan"]) expect([p(id).closes, p(id).hoursVary, p(id).closedYearly], id).toEqual(["16:00", true, ["12-28", "12-31"]]);
+    expect([p("ngn-sanmon").cost, p("ngn-sanmon").opens, p("ngn-sanmon").closes, p("ngn-sanmon").closedYearly]).toEqual([800, "09:00", "16:00", ["12-31"]]);
+    expect([p("ngn-kyozo").cost, p("ngn-kyozo").closes, p("ngn-kyozo").closedYearly]).toEqual([500, "16:00", ["12-31"]]);
     expect([p("ngn-daihongan").cost, p("ngn-daihongan").opens, p("ngn-daihongan").closes]).toEqual([0, "05:30", "16:00"]);
-    expect([p("ngn-daikanjin").cost, p("ngn-daikanjin").opens]).toEqual([500, undefined]);
+    expect([p("ngn-daikanjin").cost, p("ngn-daikanjin").opens, p("ngn-daikanjin").closes]).toEqual([500, "08:30", "14:30"]);
     expect([p("ngn-art-museum").cost, p("ngn-art-museum").closedWeekdays, p("ngn-art-museum").closedYearly]).toEqual([700, [3], ["12-28..01-03"]]);
+  });
+
+  it("plans none of Zenkoji's halls on 31 December, when they shut at 13:00, and all of them the day before", () => {
+    const anyone = { ...owner, excludes: [], mobility: [] };
+    const on = (date: string, weekday: number) => ["ngn-zenkoji", "ngn-okaidan", "ngn-sanmon", "ngn-kyozo"].map((id) =>
+      hardFilter(seedToPlaceInput(p(id), { tier: "outline", status: "verified" }), anyone, { date, weekday, bookedPlaceIds: new Set<string>(), usedPlaceIds: new Set<string>() })?.term ?? null);
+    expect(on("2027-12-31", 5)).toEqual(["closed", "closed", "closed", "closed"]);
+    expect(on("2027-12-30", 4)).toEqual([null, null, null, null]);
   });
 
   it("the art museum's shortest visit starts by its last entry, 30 minutes before closing", () => {
     const m = p("ngn-art-museum");
-    expect(m.taste).toBeGreaterThanOrEqual(30);
+    const [h, min] = m.closes!.split(":").map(Number);
+    expect(h * 60 + min - m.taste).toBeLessThanOrEqual(16 * 60 + 30);
   });
 
-  it("the Sanmon's stairs keep it from travellers who can't manage steps; the sutra hall from wheelchairs", () => {
+  it("the Sanmon's stairs keep it from travellers who can't manage steps; the sutra hall and the inner sanctuary from wheelchairs, not the main hall", () => {
     const ctx = { date: "2027-05-12", weekday: 3, bookedPlaceIds: new Set<string>(), usedPlaceIds: new Set<string>() };
     const anyone = { ...owner, excludes: [], mobility: [] };
     const sanmon = seedToPlaceInput(p("ngn-sanmon"), { tier: "outline", status: "verified" });
@@ -134,8 +151,9 @@ describe("Nagano's places", () => {
     for (const need of ["limited_mobility", "wheelchair", "step_free"]) {
       expect(hardFilter(sanmon, { ...anyone, mobility: [need] }, ctx), need).toMatchObject({ term: "not_suitable" });
     }
-    const kyozo = seedToPlaceInput(p("ngn-kyozo"), { tier: "outline", status: "verified" });
-    expect(hardFilter(kyozo, { ...anyone, mobility: ["wheelchair"] }, ctx)).toMatchObject({ term: "not_suitable" });
+    for (const id of ["ngn-kyozo", "ngn-okaidan"]) {
+      expect(hardFilter(seedToPlaceInput(p(id), { tier: "outline", status: "verified" }), { ...anyone, mobility: ["wheelchair"] }, ctx), id).toMatchObject({ term: "not_suitable" });
+    }
     const hall = seedToPlaceInput(p("ngn-zenkoji"), { tier: "outline", status: "verified" });
     expect(hardFilter(hall, { ...anyone, mobility: ["wheelchair"] }, ctx)).toBeNull();
   });

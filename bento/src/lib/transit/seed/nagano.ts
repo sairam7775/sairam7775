@@ -29,8 +29,9 @@
  *    never quicker than the through train from Nagoya. Its own line name.
  *  - The bus to Zenkoji: from the station's Zenkoji exit, stand 1, to
  *    Zenkoji Daimon, about 15 minutes, ¥190, then 5 minutes on foot to the
- *    main hall (zenkoji.jp/access). The km ESTIMATED from the map; the
- *    number of stops not published, so not set.
+ *    main hall (zenkoji.jp/access). The km ESTIMATED from the map.
+ *    Stops from Alpico's weekday timetable for route 10: six on the way,
+ *    in each direction (alpico.co.jp/traffic, read December 2026).
  *  - Positions: OpenStreetMap (Nominatim).
  *
  *  Not here: the Hokuriku Shinkansen on to Kanazawa (the Kanazawa seed's
@@ -71,5 +72,5 @@ export const edges: Edge[] = [
   shinano("nagano", "nagoya", 181),
   shinanoNorth("matsumoto", "nagano", 54),
   shinanoNorth("nagano", "matsumoto", 51),
-  ...bothWays({ from: "nagano", to: "zenkoji-daimon", line: ZENKOJI_BUS, mode: "bus", operator: "nagano-bus", km: 1.8, minutes: 15, fareJpy: 190 }),
+  ...bothWays({ from: "nagano", to: "zenkoji-daimon", line: ZENKOJI_BUS, mode: "bus", operator: "nagano-bus", km: 1.8, minutes: 15, stops: 7, fareJpy: 190 }),
 ];

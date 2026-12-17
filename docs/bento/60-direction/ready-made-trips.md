@@ -236,4 +236,4 @@ The place counts are estimates from 8 to 12 places per destination. The pace is 
 | Extra: Uji | Built 14 Dec 2026: the JR Nara Line from Kyoto; 8 drafted places. A day trip from Kyoto. Waits for the seeds on live, the owner's check of each place, and promotion | |
 | 5: Hikone | Built 15 Dec 2026: the Special Rapid from Kyoto and the Hikari from Nagoya to Maibara; 8 drafted places. Waits for the seeds on live, the owner's check of each place, and promotion | |
 | 5: Inuyama | Built 15 Dec 2026: the Meitetsu Inuyama Line from Nagoya; 8 drafted places. Waits for the seeds on live, the owner's check of each place, and promotion | |
-| 5: Nagano | Built 15 Dec 2026: the Kagayaki from Tokyo, the Shinano from Nagoya and Matsumoto, the bus to Zenkoji; 8 drafted places. Waits for the seeds on live, the owner's check of each place, and promotion | |
+| 5: Nagano | Built 15 Dec 2026: the Kagayaki from Tokyo, the Shinano from Nagoya and Matsumoto, the bus to Zenkoji; 9 drafted places. Waits for the seeds on live, the owner's check of each place, and promotion | |
