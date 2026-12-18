@@ -202,7 +202,7 @@ export function route(g: Graph, fromId: string, toId: string, opts: RouteOptions
   let limit = Infinity;
   const fewestAt = new Map<string, number>();
   const hopeless = (c: Cost, s: State) =>
-    c.min > limit || c.windowChanges >= bestWindowChanges || (fewestAt.get(baseKey(s)) ?? Infinity) < c.windowChanges;
+    c.min > limit || (opts.maxMinutes != null && c.min > opts.maxMinutes) || c.windowChanges >= bestWindowChanges || (fewestAt.get(baseKey(s)) ?? Infinity) < c.windowChanges;
 
   while (heap.size) {
     const { c, s } = heap.pop();

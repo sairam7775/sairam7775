@@ -2,7 +2,7 @@
  *  and the traveller needs telling with the arithmetic shown — so the
  *  arithmetic is computed here, in code, and handed to Bento Man as data.
  *  The model narrates a verdict; it never decides one. */
-import { ridesOf, route, type Graph } from "@/lib/transit/graph";
+import { FEWER_CHANGES_SLACK_MIN, ridesOf, route, type Graph } from "@/lib/transit/graph";
 import type { Mode, Ride } from "@/lib/transit/types";
 import { describeRoute } from "@/lib/transit/describe";
 import type { CoverageTier, InterestTag } from "@/lib/types";
@@ -219,7 +219,9 @@ export function routeBetweenCities(a: string, b: string, graph: Graph, facts?: M
   if (!ha || !hb) return null;
   if (!graphHasFlights(graph)) return route(graph, ha, hb);
   const ground = route(graph, ha, hb, { avoidModes: NO_FLIGHTS });
-  const flying = route(graph, ha, hb, { requireFlight: true });
+  // Bounded: a flight only counts if it beats the ground way, and the
+  // fewer-changes window above the fastest flight is kept whole.
+  const flying = route(graph, ha, hb, { requireFlight: true, ...(ground ? { maxMinutes: ground.minutes + FEWER_CHANGES_SLACK_MIN } : {}) });
   if (!flying) return ground;
   if (!ground) return flying;
   return flying.minutes < ground.minutes ? flying : ground;

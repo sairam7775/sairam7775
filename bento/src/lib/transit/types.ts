@@ -112,4 +112,8 @@ export interface RouteOptions {
   /** Only a route with a flight: the flying candidate, found whether or not
    *  a train wins the ordinary search. */
   requireFlight?: boolean;
+  /** Leave out any journey slower than this many minutes (penalties and
+   *  airport time included): a bound for a search whose answer only counts
+   *  if it beats another. */
+  maxMinutes?: number;
 }

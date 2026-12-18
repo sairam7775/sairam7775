@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bothWays, buildGraph } from "@/lib/transit/graph";
+import { bothWays, buildGraph, route } from "@/lib/transit/graph";
 import type { Edge, Station } from "@/lib/transit/types";
 import { assessRoute, routeBetweenCities, type CityFacts } from "../route";
 import { travelMoveLine } from "@/lib/bento-man/trip-view";
@@ -36,10 +36,11 @@ describe("flights between cities", () => {
     expect(routeBetweenCities("a", "b", slowFlight, facts)!.legs.map((l) => l.line)).toEqual(["Through Train"]);
   });
 
-  it("says trains and planes in the route's arithmetic when a leg flies", () => {
+  it("calls a flying total travel between cities, not train time", () => {
     const a = assessRoute([{ cityId: "a", nights: 2 }, { cityId: "b", nights: 2 }], facts, g);
     expect(a.legs[0].flies).toBe(true);
-    expect(a.arithmetic).toContain("on trains and planes");
+    expect(a.arithmetic).toContain("travelling between cities");
+    expect(a.arithmetic).not.toContain("on trains");
     const ground = assessRoute([{ cityId: "a", nights: 2 }, { cityId: "b", nights: 2 }], facts, buildGraph(stations, edges.filter((e) => e.mode !== "flight")));
     expect(ground.legs[0].flies).toBeUndefined();
     expect(ground.arithmetic).toContain("on trains is");
@@ -50,5 +51,20 @@ describe("flights between cities", () => {
     expect(travelMoveLine(move, "A", true)).toBe(copy.trip.travelDay.move("A", "5h", true));
     expect(copy.trip.travelDay.move("A", "5h", true)).toContain("the flight");
     expect(travelMoveLine(move, "A")).toContain("the train");
+  });
+
+  it("names the flight in the fallback line too, when the day's onward ride is a guess", () => {
+    const guessed = { fromCityId: "a", trainMin: 180, minutes: 300, guessed: true as const };
+    expect(travelMoveLine(guessed, "A", true)).toContain("the flight");
+    expect(travelMoveLine(guessed, "A", true)).not.toContain("the train");
+  });
+
+  it("stops the flying search once a flight can't beat the ground way", () => {
+    // Same answer with the bound as without it.
+    const r = routeBetweenCities("a", "b", g, facts)!;
+    const unbounded = route(g, "a-hub", "b-hub", { requireFlight: true })!;
+    expect(r.minutes).toBe(unbounded.minutes);
+    expect(route(g, "a-hub", "b-hub", { requireFlight: true, maxMinutes: 150 })).toBeNull();
+    expect(route(g, "a-hub", "b-hub", { requireFlight: true, maxMinutes: 180 })!.minutes).toBe(180);
   });
 });

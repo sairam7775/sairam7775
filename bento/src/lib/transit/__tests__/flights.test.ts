@@ -114,6 +114,15 @@ describe("flights", () => {
     expect(d.summary).toContain("~¥15,500");
   });
 
+  it("keeps each ground leg's own fare mark on a flying route, past an estimated leg too", () => {
+    // On to city-b by the airport bus, which has no fare table.
+    const r = route(g, "city-a", "city-b", { requireFlight: true })!;
+    expect(r.legs.map((l) => l.mode)).toEqual(["rail", "flight", "bus"]);
+    const d = describeRoute(r);
+    expect(d.lines[0]).toContain("¥500");
+    expect(d.lines[0]).not.toContain("~¥500");
+  });
+
   it("describes a flight with its flight time and the airport time apart", () => {
     const d = describeRoute(route(g, "air-a", "air-b")!);
     expect(d.lines[0]).toContain("1h 30m flight");
