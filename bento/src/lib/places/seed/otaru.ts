@@ -108,17 +108,16 @@ export const otaru: PlaceSeed[] = [
   // 21:00 in summer; on 31 December and 2 and 3 January down to 17:00, on
   // 1 January to 16:00; winter 28 November 2026 to 28 March 2027, summer
   // from 22 April 2027, so closed 29 March to 21 April 2027
-  // (tenguyama.ckk.chuo-bus.co.jp/hours-and-fees/). The stored hours are
-  // the winter's, ending ten minutes before the last car down. The four
-  // New Year days are closedDates: there is no way to store a shorter day
-  // for one date, and the year's shortest (15:50) would rule out the night
-  // view, the point of going, every evening. ¥2,000 is the ropeway's
-  // return, the only way up but on foot, sold in both seasons.
+  // (tenguyama.ckk.chuo-bus.co.jp/hours-and-fees/). Stored as the year's
+  // shortest day, 1 January, ending ten minutes before the last car down:
+  // the planner has no shorter hours for one date, so an evening visit is
+  // never planned (a dated-hours field would allow it on other days). The
+  // ropeway's ¥2,000 return is charged on its ride up (transit seed).
   draft({ id: "otr-tenguyama", city: c, name: "Tenguyama viewpoint", nameJa: "天狗山", category: "viewpoint", lat: 43.1684, lon: 140.9698,
     station: "tenguyama-sancho", walk: 1, tags: ["nature"], energy: 0.2, crowd: 0.4, discovery: 0.3, signature: 0.7, physical: 0.1,
-    taste: 30, typical: 60, full: 90, opens: "09:00", closes: "19:50", hoursVary: true, window: ["after 16:00"],
-    closedDates: ["2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", ...datesFrom("2027-03-29", "2027-04-21")],
+    taste: 30, typical: 60, full: 90, opens: "09:00", closes: "15:50", hoursVary: true,
+    closedDates: datesFrom("2027-03-29", "2027-04-21"),
     crowdNote: "Busiest at sunset; the last cars down can queue.",
-    tip: "¥2,000 for the ropeway there and back; in summer it also sells one-way tickets. Otaru's streets spread below, best at dusk and after dark. From 31 December to 3 January the ropeway stops in the afternoon, so Bento leaves it out of those days, and it is shut in spring between its winter and summer seasons.",
-    cost: 2000, pairs: [], sources: ["tenguyama.ckk.chuo-bus.co.jp/hours-and-fees/", "tenguyama.ckk.chuo-bus.co.jp/ropeway/"] }),
+    tip: "Free at the top; the ropeway is ¥2,000 there and back. Otaru's streets and port spread below. On most days the ropeway runs into the evening for the night view, but it stops in the afternoon over New Year and is shut in spring between its seasons, so check its timetable, and the last bus back to the station, before going up.",
+    cost: 0, pairs: [], sources: ["tenguyama.ckk.chuo-bus.co.jp/hours-and-fees/", "tenguyama.ckk.chuo-bus.co.jp/ropeway/"] }),
 ];

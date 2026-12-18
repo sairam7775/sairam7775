@@ -8,8 +8,8 @@
  *  Sources, read 18 December 2026:
  *  - The train: Ekitan route pages for 22 December 2026, Rapid Airport 35
  *    (Sapporo 10:00, Minami-Otaru 10:37, Otaru 10:41; nine stops to
- *    Minami-Otaru: Soen, Kotoni, Teine, Inaho, Hoshimi, Zenibako, Asari,
- *    Otaru-Chikko, Minami-Otaru) and Rapid Airport 64 (Otaru 10:17, Minami-Otaru
+ *    ten stops to Minami-Otaru: Soen, Kotoni, Teine, Inaho, Hoshioki, Hoshimi,
+ *    Zenibako, Asari, Otaru-Chikko, Minami-Otaru) and Rapid Airport 64 (Otaru 10:17, Minami-Otaru
  *    10:20, Sapporo 10:58), the larger time each way. A through train from
  *    New Chitose takes 83 minutes to Otaru and 80 back (Ekitan); the
  *    graph's 81 both ways is the stretches' sum, the stop at Sapporo not
@@ -30,9 +30,9 @@
  *  - The ropeway: 735 m, about 5 minutes, every 12 minutes
  *    (tenguyama.ckk.chuo-bus.co.jp/ropeway/). Summer ¥1,200 one way or
  *    ¥2,000 return, winter only the ¥2,000 return
- *    (tenguyama.ckk.chuo-bus.co.jp/hours-and-fees/). The return is the
- *    viewpoint's price (places/seed/otaru.ts), so the rides themselves
- *    carry no fare and count as unpriced: never half a ticket each.
+ *    (tenguyama.ckk.chuo-bus.co.jp/hours-and-fees/). The return is charged
+ *    on the ride up and the ride down is ¥0, so a day pays it once whether
+ *    or not it comes back down between two stops: never half a ticket each.
  *  Positions: Wikidata for the two JR stations; the bus bay, the ropeway's
  *  foot and summit APPROXIMATE.
  *
@@ -59,15 +59,17 @@ export const stations: Station[] = [
 const e = (partial: Omit<Edge, "mode"> & { mode?: Edge["mode"] }): Edge => ({ mode: "rail", stops: 1, ...partial });
 
 export const edges: Edge[] = [
-  e({ from: "sapporo", to: "minami-otaru", line: AIRPORT, operator: "jr-hokkaido", km: 32.2, minutes: 38, stops: 9, fareJpy: 800,
+  e({ from: "sapporo", to: "minami-otaru", line: AIRPORT, operator: "jr-hokkaido", km: 32.2, minutes: 38, stops: 10, fareJpy: 800,
     note: "Board a train for Otaru: some airport trains end at Sapporo or Teine." }),
-  e({ from: "minami-otaru", to: "sapporo", line: AIRPORT, operator: "jr-hokkaido", km: 32.2, minutes: 38, stops: 9, fareJpy: 800 }),
+  e({ from: "minami-otaru", to: "sapporo", line: AIRPORT, operator: "jr-hokkaido", km: 32.2, minutes: 38, stops: 10, fareJpy: 800 }),
   ...bothWays(e({ from: "minami-otaru", to: "otaru", line: AIRPORT, operator: "jr-hokkaido", km: 1.6, minutes: 4, stops: 1, fareJpy: 210 })),
   ...bothWays(e({ from: "otaru", to: "otaru-ekimae-bus", line: "walk", mode: "walk", operator: null, km: 0.1, minutes: 3 })),
   e({ from: "otaru-ekimae-bus", to: "tenguyama-sanroku", line: BUS, mode: "bus", operator: "chuo-bus", minutes: 20, stops: 13, fareJpy: 240,
     note: "From bay 4, two or three an hour; fewer from 31 December to 3 January." }),
   e({ from: "tenguyama-sanroku", to: "otaru-ekimae-bus", line: BUS, mode: "bus", operator: "chuo-bus", minutes: 17, stops: 13, fareJpy: 240,
     note: "Check the time of the last bus down before going up, above all from 31 December to 3 January." }),
-  ...bothWays(e({ from: "tenguyama-sanroku", to: "tenguyama-sancho", line: ROPEWAY, operator: "tenguyama-ropeway", minutes: 5, stops: 1,
-    note: "Every 12 minutes. ¥2,000 return; in summer also ¥1,200 one way." })),
+  e({ from: "tenguyama-sanroku", to: "tenguyama-sancho", line: ROPEWAY, operator: "tenguyama-ropeway", minutes: 5, stops: 1, fareJpy: 2000,
+    note: "Every 12 minutes. The ¥2,000 return covers the ride down; in summer a one-way ticket is ¥1,200." }),
+  e({ from: "tenguyama-sancho", to: "tenguyama-sanroku", line: ROPEWAY, operator: "tenguyama-ropeway", minutes: 5, stops: 1, fareJpy: 0,
+    note: "On the return bought for the ride up." }),
 ];

@@ -63,16 +63,17 @@ describe("otaru.ts", () => {
     expect(note("tenguyama-sanroku", "otaru-ekimae-bus")).toMatch(/last bus/);
     expect(note("sapporo", "minami-otaru")).toMatch(/for Otaru/);
     expect(note("minami-otaru", "sapporo")).not.toMatch(/for Otaru/);
+    // Rapid Airport 35 and 64 stop ten times each way, Hoshioki included.
+    expect(edges.filter((x) => x.line === AIRPORT && [x.from, x.to].sort().join() === "minami-otaru,sapporo").map((x) => x.stops)).toEqual([10, 10]);
   });
 
-  it("the ropeway's return ticket is counted once, as the viewpoint's price, never as a split fare", () => {
+  it("the ropeway's ¥2,000 return is paid once, on the ride up", () => {
     // ¥2,000 return in both seasons, ¥1,200 one way only in summer.
-    for (const [a, b] of [["tenguyama-sanroku", "tenguyama-sancho"], ["tenguyama-sancho", "tenguyama-sanroku"]]) {
-      const r = route(g, a, b)!;
-      // Counted as unpriced, so no part of it reads as the fare.
-      expect([r.fareJpy, r.unpricedRides], `${a} → ${b}`).toEqual([0, 1]);
-    }
-    expect(allPlaces.find((x) => x.id === "otr-tenguyama")!.cost).toBe(2000);
+    const up = route(g, "tenguyama-sanroku", "tenguyama-sancho")!;
+    const down = route(g, "tenguyama-sancho", "tenguyama-sanroku")!;
+    expect([up.fareJpy, up.unpricedRides, down.fareJpy, down.unpricedRides]).toEqual([2000, 0, 0, 0]);
+    expect(edges.find((x) => x.from === "tenguyama-sancho" && x.to === "tenguyama-sanroku")!.note).toMatch(/return/);
+    expect(route(g, "otaru", "tenguyama-sancho")!.fareJpy! + route(g, "tenguyama-sancho", "otaru")!.fareJpy!).toBe(2000 + 2 * 240);
   });
 
   it("changes no journey between two other cities", () => {
@@ -108,15 +109,17 @@ describe("Otaru's places", () => {
     // New Year: the Music Box 10:00–16:00 on 1 January; Kitaichi 11:00 to 17:00 then.
     expect([p("otr-music-box").opens, p("otr-music-box").closes, p("otr-music-box").hoursVary, p("otr-music-box").walk]).toEqual(["10:00", "16:00", true, 7]);
     expect([p("otr-kitaichi-glass").opens, p("otr-kitaichi-glass").closes, p("otr-kitaichi-glass").hoursVary]).toEqual(["11:00", "17:00", true]);
-    expect([p("otr-tenguyama").opens, p("otr-tenguyama").closes, p("otr-tenguyama").hoursVary]).toEqual(["09:00", "19:50", true]);
+    // The year's shortest day: the last car down at 16:00 on 1 January.
+    expect([p("otr-tenguyama").opens, p("otr-tenguyama").closes, p("otr-tenguyama").hoursVary, p("otr-tenguyama").cost]).toEqual(["09:00", "15:50", true, 0]);
+    expect(p("otr-tenguyama").tip).toMatch(/last bus/);
     expect(p("otr-canal").window).toEqual(["after 16:00"]);
   });
 
   it("the planner leaves a place out on its closing days", () => {
-    // The ropeway stops between its winter and summer seasons, and is left
-    // out of the four New Year days, when the last car down is 16:00 or 17:00.
+    // The ropeway stops between its winter and summer seasons; over New Year
+    // it runs, and the stored 15:50 closing keeps a visit inside its hours.
     expect([closedOn("otr-tenguyama", "2027-03-29"), closedOn("otr-tenguyama", "2027-04-21"), closedOn("otr-tenguyama", "2027-04-22")]).toEqual([true, true, false]);
-    expect(["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04"].map((d) => closedOn("otr-tenguyama", d))).toEqual([false, true, true, true, true, false]);
+    expect(["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04"].map((d) => closedOn("otr-tenguyama", d))).toEqual([false, false, false, false, false, false]);
     // The art museum closes on Wednesdays, and 30 December – 1 January.
     expect([closedOn("otr-nitori-museum", "2027-01-13"), closedOn("otr-nitori-museum", "2026-12-30"), closedOn("otr-nitori-museum", "2027-01-02")]).toEqual([true, true, false]);
     expect(closedYearlyOn(p("otr-canal-museum"), "2027-01-02")).not.toBeNull();
