@@ -159,17 +159,21 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
   const say = (w: string) => {
     if (!plan.warnings.includes(w)) plan.warnings.push(w);
   };
+  // Past midnight is worked out from the final stops, all of them: a line
+  // carries only a name, and two stops can share one.
+  const midnight = new Set(plan.items.map((it) => copy.plan.warnings.pinnedPastMidnight(it.name)));
+  plan.warnings = plan.warnings.filter((w) => !midnight.has(w));
   plan.items.forEach((it, k) => {
     const prev = plan.items[k - 1];
     const at = fixedAt(it.placeId);
     const q = placeOf.get(it.placeId);
-    // The planner's closing lines were about its own timing of a stop that
-    // has moved: take them out, and say past midnight again only from the
-    // final time (closing times are said below, from it too).
+    // The planner's closing line was about its own timing of a stop that
+    // has moved: take it out (the closing is said below, from the final
+    // time). Past-midnight lines are said again after this, for every stop.
     const resay = () => {
-      const lines = [copy.plan.warnings.pinnedPastMidnight(it.name), ...(q ? [pastClosingWarning(q, it.durationMin)] : [])];
-      plan.warnings = plan.warnings.filter((w) => !lines.includes(w));
-      if (q?.closesAt == null && it.endMin > 24 * 60) say(copy.plan.warnings.pinnedPastMidnight(it.name));
+      if (q?.closesAt == null) return;
+      const line = pastClosingWarning(q, it.durationMin);
+      plan.warnings = plan.warnings.filter((w) => w !== line);
     };
     if (at != null || stuck.has(it.placeId)) {
       if (at != null) {
@@ -194,6 +198,9 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
     if (closes && it.endMin > closes.at)
       say(closes.dark ? copy.plan.warnings.afterDark(it.name, clock(closes.at)) : copy.plan.warnings.closesDuring(it.name, clock(closes.at), clock(it.endMin), q?.hoursVary === true));
   });
+
+  for (const it of plan.items)
+    if (placeOf.get(it.placeId)?.closesAt == null && it.endMin > 24 * 60) say(copy.plan.warnings.pinnedPastMidnight(it.name));
 
   // The day's sums, from its final stops and legs.
   plan.activeMin = plan.items.reduce((s, it) => s + it.durationMin + (it.arriveBy?.minutes ?? 0), 0);

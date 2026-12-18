@@ -72,6 +72,14 @@ describe("restoreCustomStops", () => {
     expect(p.warnings).not.toContain(W.pinnedPastMidnight("custom:k"));
   });
 
+  it("keeps another stop's midnight line when it shares the free-text stop's name (Codex, 18 Dec 2026)", () => {
+    const p = restoreCustomStops(
+      plan([stop("custom:k", 1320, 30), stop("b", 1410, 60, { locked: true, name: "custom:k" })], { warnings: [W.pinnedPastMidnight("custom:k")] }),
+      [own("k", 1320, 30)], using({}, { b: 1410 }));
+    expect(p.items.find((i) => i.placeId === "b")!.endMin).toBe(1470);
+    expect(p.warnings).toEqual([W.pinnedPastMidnight("custom:k")]);
+  });
+
   it("gives two Bento stops it no longer sits between their own leg", () => {
     const p = restoreCustomStops(
       plan([stop("b", 1080, 90, { locked: true }), stop("custom:k", 1215, 90, { arriveBy: guess }), stop("d", 1350, 30, { locked: true, arriveBy: guess })]),
