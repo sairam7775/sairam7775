@@ -1567,7 +1567,7 @@ export const en = {
       // `varies`: its hours change with the season and this is the shortest
       // (copy.print.hoursVary). `earlier`: an earlier start would fit the visit.
       pinnedPastClosing: (name: string, closes: string, varies: boolean, earlier: boolean) =>
-        `${name} ${varies ? `may close as early as ${closes} (its hours change with the season)` : `closes at ${closes}`}, before this visit ends: ${earlier ? "start it earlier or check the hours" : "the visit is longer than its opening hours"}`,
+        `${name} ${varies ? `may close as early as ${closes} (its hours change with the season)` : `closes at ${closes}`}, before this visit ends: ${earlier ? "start it earlier or check the hours" : varies ? "the visit is longer than its shortest opening hours, so check its hours for your date" : "the visit is longer than its opening hours"}`,
       pinnedPastMidnight: (name: string) => `${name} runs past midnight on this plan`,
       hoursNotFitted: "Some places could not be fitted to their opening hours",
       unpriced: (n: number) => n === 1
@@ -1579,7 +1579,8 @@ export const en = {
       uncheckedLeg: (min: number) => `Travel time unknown — the day allows ${min} min`,
       pinnedShort: (name: string, pinned: string, prevEnds: string, short: number) => `${name} is pinned at ${pinned} but the previous stop runs until ${prevEnds} — ${short} min short`,
       opensWait: (name: string, time: string, wait: number) => `${name} opens at ${time} — ${wait} min wait`,
-      closesDuring: (name: string, closes: string, ends: string) => `${name} closes at ${closes}; this visit runs to ${ends}`,
+      closesDuring: (name: string, closes: string, ends: string, varies = false) =>
+        `${name} ${varies ? `may close as early as ${closes} (its hours change with the season)` : `closes at ${closes}`}; this visit runs to ${ends}`,
       overDay: (over: string, hours: number) => `${over} over a ${hours}-hour day`,
     },
     // A place the traveller adds by hand (engine/fit.ts). The problems say

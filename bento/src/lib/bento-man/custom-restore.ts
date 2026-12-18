@@ -162,8 +162,20 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
   plan.items.forEach((it, k) => {
     const prev = plan.items[k - 1];
     const at = fixedAt(it.placeId);
+    const q = placeOf.get(it.placeId);
+    // The planner's closing lines were about its own timing of a stop that
+    // has moved: take them out, and say past midnight again only from the
+    // final time (closing times are said below, from it too).
+    const resay = () => {
+      const lines = [copy.plan.warnings.pinnedPastMidnight(it.name), ...(q ? [pastClosingWarning(q, it.durationMin)] : [])];
+      plan.warnings = plan.warnings.filter((w) => !lines.includes(w));
+      if (q?.closesAt == null && it.endMin > 24 * 60) say(copy.plan.warnings.pinnedPastMidnight(it.name));
+    };
     if (at != null || stuck.has(it.placeId)) {
-      if (at != null) unsay(it.name, at);
+      if (at != null) {
+        unsay(it.name, at);
+        resay();
+      }
       const reached = prev ? prev.endMin + (it.arriveBy?.minutes ?? 0) : plan.dayStartMin;
       // Whatever still runs, not only the stop just before: one can hold two others.
       const runs = plan.items.slice(0, k).reduce((m, x) => Math.max(m, x.endMin), 0);
@@ -177,17 +189,10 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
       unsay(it.name, pin);
       if (it.startMin > pin) say(copy.plan.warnings.pinnedLate(it.name, clock(pin), clock(it.startMin)));
     }
-    // The planner's closing line was about its own timing: say it again
-    // only from this one.
-    const q = placeOf.get(it.placeId);
-    if (q) {
-      const said = pastClosingWarning(q, it.durationMin);
-      plan.warnings = plan.warnings.filter((w) => w !== said);
-      if (q.closesAt == null && it.endMin > 24 * 60) say(said);
-    }
+    resay();
     const closes = closesOf(it.placeId);
     if (closes && it.endMin > closes.at)
-      say(closes.dark ? copy.plan.warnings.afterDark(it.name, clock(closes.at)) : copy.plan.warnings.closesDuring(it.name, clock(closes.at), clock(it.endMin)));
+      say(closes.dark ? copy.plan.warnings.afterDark(it.name, clock(closes.at)) : copy.plan.warnings.closesDuring(it.name, clock(closes.at), clock(it.endMin), q?.hoursVary === true));
   });
 
   // The day's sums, from its final stops and legs.

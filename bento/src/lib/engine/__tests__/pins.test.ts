@@ -250,6 +250,12 @@ describe("a pin that runs past closing", () => {
     expect(W.pinnedPastClosing("A", "09:30", false, false)).not.toMatch(/earlier/);
   });
 
+  it("says a visit longer than the season's shortest hours without claiming those are the hours that day", () => {
+    const plan = pinned({ ...base, id: "a", name: "A", opensAt: "09:00", closesAt: "09:30", hoursVary: true }, 9 * 60);
+    expect(plan.warnings).toContain(W.pinnedPastClosing("A", "09:30", true, false));
+    expect(W.pinnedPastClosing("A", "09:30", true, false)).toMatch(/shortest opening hours.*check/);
+  });
+
   it("says a place with no closing time runs past midnight, without saying it closes then", () => {
     const plan = pinned({ ...base, id: "a", name: "A", opensAt: null, closesAt: null }, 23 * 60 + 30);
     expect(plan.warnings).toContain(W.pinnedPastMidnight("A"));
