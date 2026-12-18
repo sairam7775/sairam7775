@@ -175,6 +175,42 @@ const THROUGH_FARES: Record<string, [string, string, number][]> = {
   ],
 };
 
+/** Connecting discounts: a ride on one operator that hands over at `at` to
+ *  a ride on another, between the listed stations on each side, takes `off`
+ *  yen off each side's fare. Only where the operator publishes it.
+ *
+ *  Keikyu IC fare rules, article 6-4 (keikyu.co.jp/ride/ticket/pdf/
+ *  ic_card_rule.pdf, read 18 December 2026): Keikyu's Shinagawa with the
+ *  listed Toei stations, changing at Sengakuji, ¥10 off each side; Keikyu's
+ *  Sengakuji with the listed JR East stations, changing at Shinagawa, ¥10
+ *  off Keikyu's side only. Only the seeded stations of each list are here. */
+interface DiscountSide { operator: string; stations: string[]; off: number }
+const CONNECTING_DISCOUNTS: { at: string; a: DiscountSide; b: DiscountSide }[] = [
+  {
+    at: "sengakuji",
+    a: { operator: "keikyu", stations: ["shinagawa"], off: 10 },
+    b: { operator: "toei-subway", stations: ["daimon", "mita", "takanawadai", "gotanda", "shibakoen", "shirokane-takanawa"], off: 10 },
+  },
+  {
+    at: "shinagawa",
+    a: { operator: "keikyu", stations: ["sengakuji"], off: 10 },
+    b: { operator: "jr-east", stations: ["takanawa-gateway", "tamachi", "osaki", "gotanda", "oimachi"], off: 0 },
+  },
+];
+
+/** The yen off the first and the second of two tickets that meet at `at`,
+ *  or null when no connecting discount covers them. A ticket is one
+ *  operator's stretch: where it starts (or ends) away from `at`. */
+export function connectingDiscount(first: { operator: string; from: string }, at: string, second: { operator: string; to: string }): [number, number] | null {
+  for (const d of CONNECTING_DISCOUNTS) {
+    if (d.at !== at) continue;
+    for (const [x, y] of [[d.a, d.b], [d.b, d.a]]) {
+      if (x.operator === first.operator && y.operator === second.operator && x.stations.includes(first.from) && y.stations.includes(second.to)) return [x.off, y.off];
+    }
+  }
+  return null;
+}
+
 /** Every listed pair, for checks: [operator, a, b, fare]. A through fare
  *  must never join a Shinkansen to another train: a rail pass can cover the
  *  one and not the other (the Japan Rail Pass and the Nozomi), and one

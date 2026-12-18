@@ -115,3 +115,41 @@ describe("Keikyu to Haneda", () => {
     }
   });
 });
+
+describe("Keikyu's connecting discounts", () => {
+  // Keikyu IC fare rules, article 6-4 (keikyu.co.jp ic_card_rule.pdf, read 18
+  // December 2026): ¥10 off each side between Keikyu's Shinagawa and the
+  // listed Toei stations, changing at Sengakuji; ¥10 off Keikyu's side
+  // between Sengakuji and the listed JR East stations, changing at Shinagawa.
+  const load = async (drop?: string) => {
+    const { stations, edges } = await import("../seed");
+    return buildGraph(stations, drop ? edges.filter((e) => e.operator !== drop) : edges);
+  };
+
+  it("takes ¥10 off each side between Toei and Keikyu at Sengakuji", async () => {
+    const g = await load();
+    // (Shinagawa → Daimon isn't here: the router, which doesn't weigh
+    // fares, takes the JR Tokaido Line and Toei from Shimbashi that way.)
+    for (const [a, b] of [["mita", "shinagawa"], ["shinagawa", "mita"], ["daimon", "shinagawa"]] as const) {
+      const r = route(g, a, b)!;
+      expect(r.legs.flatMap((l) => l.rides).map((x) => x.operator).sort(), `${a} → ${b}`).toEqual(["keikyu", "toei-subway"]);
+      expect(r.fareJpy, `${a} → ${b}`).toBe(308);
+    }
+  });
+
+  it("takes ¥10 off Keikyu's side between Keikyu and JR East at Shinagawa", async () => {
+    const g = await load();
+    for (const [a, b] of [["sengakuji", "osaki"], ["osaki", "sengakuji"]] as const) {
+      expect(route(g, a, b)!.fareJpy, `${a} → ${b}`).toBe(295);
+    }
+  });
+
+  it("leaves a ride to Haneda alone: the airport isn't in the discount's list", async () => {
+    const g = await load("tokyo-monorail");
+    const r = route(g, "mita", "haneda-t1-t2")!;
+    const byOperator: Record<string, number> = {};
+    for (const x of r.legs.flatMap((l) => l.rides)) byOperator[x.operator!] = (byOperator[x.operator!] ?? 0) + x.fareJpy;
+    expect(byOperator).toEqual({ "toei-subway": 178, keikyu: 363 });
+    expect(r.fareJpy).toBe(541);
+  });
+});
