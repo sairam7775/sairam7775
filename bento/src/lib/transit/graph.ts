@@ -41,6 +41,9 @@ interface State {
   line: string;
   mode: string;
   rode: boolean;
+  /** A flight has been taken. Bento has no connection times or through
+   *  tickets, so a journey has at most one flight. */
+  flown: boolean;
   /** Window changes so far (see `Cost.windowChanges`), when the window is
    *  on; always 0 when it is off. Part of the state, so the search keeps the
    *  best route to a station for each count, not only the fastest one. */
@@ -50,7 +53,7 @@ interface State {
 // Station ids are slugs, line names use middle dots and modes are single
 // words, so " @ " cannot occur inside any part. After a ride `rode` is
 // always true, so only walk-only states carry the marker.
-const baseKey = (s: State) => `${s.station} @ ${s.line} @ ${s.mode}${s.rode ? "" : " @ -"}`;
+const baseKey = (s: State) => `${s.station} @ ${s.line} @ ${s.mode}${s.rode ? "" : " @ -"}${s.flown ? " @ flown" : ""}`;
 const key = (s: State) => `${baseKey(s)} @ ${s.windowChanges}`;
 
 /** Travellers would rather stay on one train than save a few minutes with a
@@ -61,6 +64,15 @@ const key = (s: State) => `${baseKey(s)} @ ${s.windowChanges}`;
  *  tie rules below. Inside one city it takes the fastest. The owner's
  *  figure. */
 export const FEWER_CHANGES_SLACK_MIN = 20;
+
+/** A flight's time at the airports, added to its scheduled flight time
+ *  before routes are ranked, in place of the change penalty at either end:
+ *  at the airport an hour before departure (JAL's advice with checked
+ *  bags), and about 20 minutes from landing to the exit with bags
+ *  (docs/bento/70-decisions/2026-12-flights.md). */
+export const AIRPORT_BEFORE_MIN = 60;
+export const AIRPORT_AFTER_MIN = 20;
+const AIRPORT_MIN = AIRPORT_BEFORE_MIN + AIRPORT_AFTER_MIN;
 
 /** Stations where a change between the Shinkansen and another line takes
  *  longer than the usual penalty: minutes for that change. At Shin-Osaka
@@ -150,6 +162,8 @@ export function route(g: Graph, fromId: string, toId: string, opts: RouteOptions
   const to = g.stations.get(toId);
   if (!from || !to) return null;
   if (fromId === toId) {
+    // No journey, so no flight: a flight was asked for, and there is none.
+    if (opts.requireFlight) return null;
     return { from, to, legs: [], minutes: 0, fareJpy: 0, fareKind: "exact", transfers: 0 };
   }
 
@@ -170,7 +184,7 @@ export function route(g: Graph, fromId: string, toId: string, opts: RouteOptions
   const prev = new Map<string, { state: State; edge: Edge }>();
   const heap = new MinHeap();
 
-  const start: State = { station: fromId, line: "", mode: "", rode: false, windowChanges: 0 };
+  const start: State = { station: fromId, line: "", mode: "", rode: false, flown: false, windowChanges: 0 };
   dist.set(key(start), ZERO);
   heap.push(ZERO, start);
 
@@ -188,39 +202,46 @@ export function route(g: Graph, fromId: string, toId: string, opts: RouteOptions
   let limit = Infinity;
   const fewestAt = new Map<string, number>();
   const hopeless = (c: Cost, s: State) =>
-    c.min > limit || c.windowChanges >= bestWindowChanges || (fewestAt.get(baseKey(s)) ?? Infinity) < c.windowChanges;
+    c.min > limit || (opts.maxMinutes != null && c.min > opts.maxMinutes) || c.windowChanges >= bestWindowChanges || (fewestAt.get(baseKey(s)) ?? Infinity) < c.windowChanges;
 
   while (heap.size) {
     const { c, s } = heap.pop();
     const known = dist.get(key(s));
     if (known && less(known, c)) continue;
     if (hopeless(c, s)) continue;
-    if (s.station === toId) {
+    if (s.station === toId && (!opts.requireFlight || s.flown)) {
       if (!best) limit = c.min + slack;
       best = s;
       bestWindowChanges = c.windowChanges;
       if (!window || c.windowChanges === 0) break;
       continue;
     }
+    // Reached without the flight asked for: going on from here would only
+    // pass through the destination and come back to it.
+    if (s.station === toId) continue;
     if (window) {
       const bk = baseKey(s);
       if (!fewestAt.has(bk)) fewestAt.set(bk, c.windowChanges);
     }
     for (const e of g.out.get(s.station) ?? []) {
-      const isTransfer = s.line !== "" && s.line !== e.line && e.mode !== "walk" && s.line !== "walk";
+      if (opts.avoidModes?.has(e.mode)) continue;
+      const flight = e.mode === "flight";
+      if (flight && s.flown) continue;
+      // The airport time replaces the change penalty on and off a flight.
+      const isTransfer = s.line !== "" && s.line !== e.line && e.mode !== "walk" && s.line !== "walk" && !flight && s.mode !== "flight";
       // The rules `assemble` uses: a new line or a new mode starts a new
       // leg, and a new train after an earlier one is a change, even across
       // a walk.
       const newLeg = s.line !== e.line || s.mode !== e.mode;
       const newTrain = newLeg && e.mode !== "walk";
       const nc: Cost = {
-        min: c.min + e.minutes + (isTransfer ? changeCost(s.station, s.line, e.line) : 0),
+        min: c.min + e.minutes + (flight ? AIRPORT_MIN : 0) + (isTransfer ? changeCost(s.station, s.line, e.line) : 0),
         changes: c.changes + (newTrain && s.rode ? 1 : 0),
         legs: c.legs + (newLeg ? 1 : 0),
         sig: c.sig === "" ? edgeToken(e) : c.sig + SEP + edgeToken(e),
         windowChanges: window ? c.windowChanges + (newLeg && (e.mode === "walk" || (s.rode && s.line !== "walk")) ? 1 : 0) : 0,
       };
-      const ns: State = { station: e.to, line: e.line, mode: e.mode, rode: s.rode || e.mode !== "walk", windowChanges: nc.windowChanges };
+      const ns: State = { station: e.to, line: e.line, mode: e.mode, rode: s.rode || e.mode !== "walk", flown: s.flown || flight, windowChanges: nc.windowChanges };
       if (hopeless(nc, ns)) continue;
       const nk = key(ns);
       const old = dist.get(nk);
@@ -274,6 +295,7 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
         unpriced: false,
         rides: [],
         notes: e.note ? [e.note] : [],
+        ...(e.mode === "flight" ? { airportMinutes: AIRPORT_MIN } : {}),
       });
     }
     legIndexOfEdge.push(legs.length - 1);
@@ -382,6 +404,12 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
       legs[leg].fareJpy += e.fareJpy;
       const ride = rideFor(e, leg, null);
       ride.fareJpy += e.fareJpy;
+      // A flight's fare is a typical one: priced, but never exact.
+      if (e.mode === "flight") {
+        ride.fareExact = false;
+        legs[leg].fareExact = false;
+        allExact = false;
+      }
       fareJpy += e.fareJpy;
       if (e.operator != null) onTicket(e, ride);
       return;

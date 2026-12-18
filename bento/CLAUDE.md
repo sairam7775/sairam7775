@@ -833,6 +833,10 @@ Explained in `../docs/bento/30-software/transit.md`.
   Legs and changes split where `assemble` splits a leg: a new line or mode.
   A full tie goes to the smaller path signature (line, mode, station per
   edge), so the answer never depends on edge order.
+- Flights (mode `flight`, operator `air`, 0045): `minutes` is the scheduled
+  flight time; the router adds 80 minutes at the airports before ranking
+  (no change penalty on or off), at most one flight a journey, and the fare
+  is typical, so always an estimate. See the flights decision.
 - Line names include the service where it matters: "JR Nara Line · Local"
   and "JR Nara Line · Miyakoji Rapid" are different lines.
 - Fares: a run of consecutive edges on one operator sums km and takes one

@@ -9,15 +9,18 @@ export function describeLeg(leg: RouteLeg, fareKind: Route["fareKind"]): string 
   if (leg.mode === "walk") {
     return copy.plan.transit.walk(leg.from.name, leg.to.name, leg.minutes);
   }
+  if (leg.mode === "flight") {
+    const fare = leg.fareJpy ? yen(leg.fareJpy, "estimate") : "";
+    return copy.plan.transit.flight(leg.line, leg.from.name, leg.to.name, dur(leg.minutes), dur(leg.airportMinutes ?? 0), fare, leg.notes.join(copy.plan.transit.noteJoin));
+  }
   const stops = leg.stops === 1 ? copy.plan.transit.nonstop : copy.plan.transit.stops(leg.stops);
   const fare = leg.fareJpy ? yen(leg.fareJpy, fareKind) : "";
   return copy.plan.transit.ride(leg.line, leg.from.name, leg.to.name, stops, leg.minutes, fare, leg.notes.join(copy.plan.transit.noteJoin));
 }
 
+const dur = (minutes: number) => copy.plan.transit.duration(Math.floor(minutes / 60), minutes % 60);
+
 export function describeRoute(r: Route): { summary: string; lines: string[] } {
-  const h = Math.floor(r.minutes / 60);
-  const m = r.minutes % 60;
-  const dur = copy.plan.transit.duration(h, m);
   const unpriced = r.unpricedRides ?? 0;
   const missing = copy.plan.transit.faresMissing(unpriced);
   const fare = unpriced
@@ -25,7 +28,10 @@ export function describeRoute(r: Route): { summary: string; lines: string[] } {
     : r.fareJpy ? yen(r.fareJpy, r.fareKind) : copy.plan.transit.free;
   const changes = copy.plan.transit.changes(r.transfers);
   return {
-    summary: copy.plan.transit.summary(r.from.name, r.to.name, dur, fare, changes),
-    lines: r.legs.map((l) => describeLeg(l, r.fareKind)),
+    summary: copy.plan.transit.summary(r.from.name, r.to.name, dur(r.minutes), fare, changes),
+    // A route with a flight marks each leg by its own fare, since the
+    // flight's typical fare is an estimate of another kind; a route without
+    // one keeps the route-wide mark it always had.
+    lines: r.legs.map((l) => describeLeg(l, r.legs.some((x) => x.mode === "flight") ? (l.fareExact ? "exact" : "estimate") : r.fareKind)),
   };
 }
