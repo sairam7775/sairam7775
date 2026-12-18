@@ -113,6 +113,11 @@ const BANDS: Record<string, [number, number][]> = {
   /** Aomori's Nebutan shuttle bus: ¥300 a ride (Aomori city's timetable
    *  from 1 April 2026). */
   nebutan: [[999, 300]],
+  /** Hakodate's city trams by distance, from 1 December 2025: ¥250 to 2 km,
+   *  ¥270 to 4 km, ¥290 to 7 km, ¥300 beyond (city.hakodate.hokkaido.jp
+   *  docs/2014012100946/ and its fare table CSV, read December 2026). The
+   *  longest ride on the network is 9.3 km. */
+  "hakodate-tram": [[2, 250], [4, 270], [7, 290], [10, 300]],
   "shinki-bus": [[999, 280]],
 };
 
@@ -218,8 +223,17 @@ export function connectingDiscount(first: { operator: string; from: string }, at
  *  rides keep their own fares, so a pass covering one of them is weighed
  *  right (engine/passes.ts); the route takes the saving. Each entry names
  *  its source and the date read, and holds for an ordinary reserved seat in
- *  the regular season. Empty until a network that needs one is seeded. */
-const TWO_TRAIN_FARES: [string, string, string, string, string, number][] = [];
+ *  the regular season. */
+const TWO_TRAIN_FARES: [string, string, string, string, string, number][] = [
+  // The Hayabusa and the Hakodate Liner, changing at Shin-Hakodate-Hokuto:
+  // one base fare and the Hayabusa's reserved seat (the Liner has no
+  // charge). Ekitan, read 18 December 2026 for travel that day, the same
+  // both ways: Tokyo ¥24,530 (sf-2590/st-392 and back), Sendai ¥18,720
+  // (sf-1021/st-392), Shin-Aomori ¥8,490 (sf-992/st-392).
+  ["Hokkaido Shinkansen · Hayabusa (Tokyo–Shin-Hakodate-Hokuto)", "tokyo", "shin-hakodate-hokuto", "JR Hakodate Line · Hakodate Liner", "hakodate", 24_530],
+  ["Hokkaido Shinkansen · Hayabusa (Sendai–Shin-Hakodate-Hokuto)", "sendai", "shin-hakodate-hokuto", "JR Hakodate Line · Hakodate Liner", "hakodate", 18_720],
+  ["Hokkaido Shinkansen · Hayabusa (Shin-Aomori–Shin-Hakodate-Hokuto)", "shin-aomori", "shin-hakodate-hokuto", "JR Hakodate Line · Hakodate Liner", "hakodate", 8_490],
+];
 
 /** The published through fare for line A from `from` to `at` then line B
  *  on to `to`, either way round; null when none is listed. */

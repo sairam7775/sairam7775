@@ -171,3 +171,15 @@ describe("overlapping connecting discounts", () => {
     expect(r.fareJpy).toBe(463);
   });
 });
+
+describe("the through fares over two trains", () => {
+  it("name real edges: each line between its two stations, in the seeds", async () => {
+    const { twoTrainFareRows } = await import("../fares");
+    const { edges } = await import("../seed");
+    const has = (line: string, a: string, b: string) => edges.some((x) => x.line === line && x.from === a && x.to === b);
+    for (const [la, from, at, lb, to] of twoTrainFareRows()) {
+      expect(has(la, from, at) && has(la, at, from), `${la} ${from}–${at}`).toBe(true);
+      expect(has(lb, at, to) && has(lb, to, at), `${lb} ${at}–${to}`).toBe(true);
+    }
+  });
+});
