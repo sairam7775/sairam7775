@@ -129,13 +129,16 @@ describe("sapporo.ts", () => {
     const fly = routeBetweenCities("tokyo-city", "sapporo", g)!;
     expect(fly.legs.map((l) => l.line)).toEqual(expect.arrayContaining(["Flight · Haneda–New Chitose", AIRPORT]));
     expect(fly.fareKind).toBe("estimate");
-    // From Tokyo's hub to Haneda first, then the flight, then the train.
-    const lines = fly.legs.map((l) => l.line);
-    expect(lines.indexOf("Flight · Haneda–New Chitose")).toBeGreaterThan(0);
-    expect(fly.legs[lines.indexOf("Flight · Haneda–New Chitose")].from.id).toBe("haneda-t1-t2");
-    expect(lines.indexOf(AIRPORT)).toBeGreaterThan(lines.indexOf("Flight · Haneda–New Chitose"));
-    // The 80 airport minutes are in the shown time.
-    expect(fly.minutes).toBeGreaterThanOrEqual(fly.legs.reduce((s, l) => s + l.minutes, 0) + 80);
+    // Tokyo's hub to Haneda by JR and the Keikyu, the flight, the airport
+    // train: in that order, and 80 airport minutes on the flight alone.
+    expect(fly.legs.map((l) => [l.line, l.from.id, l.to.id, l.airportMinutes ?? 0])).toEqual([
+      ["JR Tokaido Line", "tokyo", "shinagawa", 0],
+      ["Keikyu Airport Line · Limited Express", "shinagawa", "haneda-t1-t2", 0],
+      ["Flight · Haneda–New Chitose", "haneda-t1-t2", "new-chitose-airport", 80],
+      [AIRPORT, "new-chitose-airport", "sapporo", 0],
+    ]);
+    // 7 + 15 + 100 + 39 minutes riding, 80 at the airports, 5 to change.
+    expect(fly.minutes).toBe(7 + 15 + 100 + 39 + 80 + 5);
     const train = route(g, CITY_HUBS["tokyo-city"], "sapporo", ground)!;
     expect(train.legs.map((l) => l.line)).toEqual(expect.arrayContaining([HAYABUSA_TOKYO, HOKUTO_SHH]));
     expect(fly.minutes).toBeLessThan(train.minutes);
@@ -175,27 +178,22 @@ describe("sapporo.ts", () => {
     expect([r.fareJpy, new Set(r.legs.flatMap((l) => l.rides).map((x) => x.fareRun)).size]).toEqual([250, 1]);
   });
 
-  it("every pair of seeded subway stations takes the band of the official km between them", () => {
-    // ja.wikipedia's km from each line's first station; Odori and Sapporo
-    // are where the lines meet (the fare counts the shorter way round).
-    const at: Record<string, [string, number][]> = {
-      "sapporo-namboku": [["N", 4.9]], odori: [["N", 5.5], ["T", 8.5], ["H", 7.3]], susukino: [["N", 6.1]],
-      miyanosawa: [["T", 0]], "maruyama-koen": [["T", 5.7]], "bus-center-mae": [["T", 9.3]],
-      "higashi-kuyakusho-mae": [["H", 4.5]], "sapporo-toho": [["H", 6.7]],
-    };
-    const joins: Record<string, Record<string, number>> = { odori: { N: 5.5, T: 8.5, H: 7.3 }, sapporo: { N: 4.9, H: 6.7 } };
-    const km = (a: string, b: string) => {
-      let best = Infinity;
-      for (const [la, xa] of at[a]) for (const [lb, xb] of at[b]) {
-        if (la === lb) best = Math.min(best, Math.abs(xa - xb));
-        for (const j of Object.values(joins)) if (j[la] != null && j[lb] != null) best = Math.min(best, Math.abs(xa - j[la]) + Math.abs(j[lb] - xb));
-      }
-      return Math.round(best * 10) / 10;
-    };
-    const ids = Object.keys(at);
-    for (const a of ids) for (const b of ids) {
-      if (a === b || (a.startsWith("sapporo-") && b.startsWith("sapporo-"))) continue;
-      expect(route(g, a, b)!.fareJpy, `${a} → ${b} (${km(a, b)} km)`).toBe(bandFare("sapporo-subway", km(a, b)));
+  it("every pair of seeded subway stations costs the city's published fare for its zone", () => {
+    // The city's station-pair zone table (地下鉄区数表, city.sapporo.jp/
+    // documents/23572/kusuuhyuo20191001.pdf) and its adult fares (st/s109/
+    // 23572.html), read 18 December 2026. "2m" is the ②, the 5 km zone.
+    const FARE = { 1: 210, "2m": 250, 2: 250, 3: 290, 4: 330, 5: 360, 6: 380 } as const;
+    const ZONES: [string, string, keyof typeof FARE][] = [
+      ["sapporo-namboku", "odori", 1], ["sapporo-namboku", "susukino", 1], ["sapporo-namboku", "miyanosawa", 3],
+      ["sapporo-namboku", "maruyama-koen", "2m"], ["sapporo-namboku", "bus-center-mae", 1], ["sapporo-namboku", "higashi-kuyakusho-mae", 1],
+      ["odori", "susukino", 1], ["odori", "miyanosawa", 3], ["odori", "maruyama-koen", 1], ["odori", "bus-center-mae", 1],
+      ["odori", "higashi-kuyakusho-mae", 1], ["susukino", "miyanosawa", 3], ["susukino", "maruyama-koen", "2m"],
+      ["susukino", "bus-center-mae", 1], ["susukino", "higashi-kuyakusho-mae", "2m"], ["miyanosawa", "maruyama-koen", 2],
+      ["miyanosawa", "bus-center-mae", 3], ["miyanosawa", "higashi-kuyakusho-mae", 4], ["maruyama-koen", "bus-center-mae", "2m"],
+      ["maruyama-koen", "higashi-kuyakusho-mae", 2], ["bus-center-mae", "higashi-kuyakusho-mae", "2m"],
+    ];
+    for (const [a, b, zone] of ZONES) for (const [x, y] of [[a, b], [b, a]]) {
+      expect(route(g, x, y)!.fareJpy, `${x} → ${y}, zone ${zone}`).toBe(FARE[zone]);
     }
   });
 
@@ -278,6 +276,9 @@ describe("Sapporo's places", () => {
     } as unknown as Parameters<typeof hardFilter>[2])?.term ?? null;
     expect([on("spr-shiroi-koibito", "2027-01-02"), on("spr-shiroi-koibito", "2027-01-04")]).toEqual(["closed", null]);
     expect([on("spr-mount-moiwa", "2027-04-01"), on("spr-mount-moiwa", "2027-04-29")]).toEqual(["closed", null]);
+    // The Beer Museum closes over the New Year; 31 December is the day the
+    // safe side stores (see the seed's comment).
+    expect([on("spr-beer-museum", "2026-12-31"), on("spr-beer-museum", "2027-01-05")]).toEqual(["closed", null]);
   });
 
   it("no place's shortest visit can start after its last entry", () => {

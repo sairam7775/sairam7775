@@ -132,7 +132,7 @@ export const edges: Edge[] = [
   ...bothWays(e({ from: "minami-chitose", to: "shin-hakodate-hokuto", line: HOKUTO_MC_SHH, operator: "jr-hokkaido", km: 256.8, minutes: 177, stops: 11, fareJpy: 8560,
     note: "Meets the Shinkansen. All seats reserved since March 2024; the price is with a reserved seat." })),
   ...bothWays(e({ from: "new-chitose-airport", to: "minami-chitose", line: AIRPORT_MC, operator: "jr-hokkaido", km: 2.6, minutes: 3, stops: 1, fareJpy: 230,
-    note: "Change here for the Hokuto to Hakodate." })),
+    note: "One stop between the airport and Minami-Chitose, where the Hokuto stops." })),
   ...bothWays(e({ from: "sapporo", to: "new-chitose-airport", line: AIRPORT, operator: "jr-hokkaido", km: 46.6, minutes: 39, stops: 6, fareJpy: 1230,
     note: "Every 10 minutes or so; the Special Rapid stops less and is a few minutes quicker." })),
   ...walk("sapporo", "sapporo-namboku", 0.3, 5),
