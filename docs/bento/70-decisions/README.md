@@ -34,3 +34,4 @@ One short record per decision: the context, what was decided, the alternatives, 
 |---|---|
 | 2026-10 | [The link is the only key](2026-10-share-links-by-token.md) |
 | 2026-12 | [One travel profile per account](2026-12-profile-per-account.md) |
+| 2026-12 | [Flights between cities](2026-12-flights.md) (proposed) |
