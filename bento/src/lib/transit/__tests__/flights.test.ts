@@ -92,8 +92,26 @@ describe("flights", () => {
     const r = route(slow, "city-a", "city-b", { requireFlight: true })!;
     expect(r.legs.map((l) => l.mode)).toEqual(["rail", "flight", "bus"]);
     expect(r.minutes).toBe(180);
-    expect(route(slow, "city-a", "city-a", { requireFlight: true })?.legs ?? []).toEqual([]);
+    expect(route(slow, "city-a", "city-a", { requireFlight: true })).toBeNull();
     expect(route(buildGraph(stations, edges.filter((e) => e.mode !== "flight")), "city-a", "city-b", { requireFlight: true })).toBeNull();
+  });
+
+  it("never offers a detour through the destination as the flying way", () => {
+    // A to B by train, B to C by air, C back to B by train: not a flight to B.
+    const loop = buildGraph(stations, [
+      { from: "city-a", to: "city-b", line: "Train AB", mode: "rail", operator: "rail-a", minutes: 60, fareJpy: 1000 },
+      flight("city-b", "air-c", 50, 9000),
+      { from: "air-c", to: "city-b", line: "Train CB", mode: "rail", operator: "rail-a", minutes: 30, fareJpy: 800 },
+    ]);
+    expect(route(loop, "city-a", "city-b", { requireFlight: true })).toBeNull();
+  });
+
+  it("marks the ground legs' own fares beside a flight, not the route's estimate", () => {
+    const d = describeRoute(route(g, "city-a", "air-b")!);
+    expect(d.lines[0]).toContain("¥500");
+    expect(d.lines[0]).not.toContain("~¥500");
+    expect(d.lines[1]).toContain("~¥15,000");
+    expect(d.summary).toContain("~¥15,500");
   });
 
   it("describes a flight with its flight time and the airport time apart", () => {

@@ -29,6 +29,8 @@ export function describeRoute(r: Route): { summary: string; lines: string[] } {
   const changes = copy.plan.transit.changes(r.transfers);
   return {
     summary: copy.plan.transit.summary(r.from.name, r.to.name, dur(r.minutes), fare, changes),
-    lines: r.legs.map((l) => describeLeg(l, r.fareKind)),
+    // A flight's fare is always an estimate, and says so on its own line;
+    // it doesn't make the ground legs' exact fares read as estimates.
+    lines: r.legs.map((l) => describeLeg(l, r.legs.every((x) => x.mode === "flight" || x.fareExact) ? "exact" : "estimate")),
   };
 }

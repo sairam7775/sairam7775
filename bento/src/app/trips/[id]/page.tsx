@@ -398,7 +398,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
                   <p className="mono text-[0.62rem] uppercase tracking-[0.1em] text-ink-3">{t.travelDay.label}</p>
                   {move && (
                     <p className="mt-2 text-[0.86rem] leading-snug text-ink-2">
-                      {travelMoveLine(move, fromName)}
+                      {travelMoveLine(move, fromName, trains.there.some((l) => l.flies))}
                     </p>
                   )}
                   {lifted && <p role="status" className="mt-1 text-[0.86rem] font-medium leading-snug text-ink">{lifted}</p>}

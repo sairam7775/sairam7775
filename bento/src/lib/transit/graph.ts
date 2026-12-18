@@ -162,6 +162,8 @@ export function route(g: Graph, fromId: string, toId: string, opts: RouteOptions
   const to = g.stations.get(toId);
   if (!from || !to) return null;
   if (fromId === toId) {
+    // No journey, so no flight: a flight was asked for, and there is none.
+    if (opts.requireFlight) return null;
     return { from, to, legs: [], minutes: 0, fareJpy: 0, fareKind: "exact", transfers: 0 };
   }
 
@@ -214,6 +216,9 @@ export function route(g: Graph, fromId: string, toId: string, opts: RouteOptions
       if (!window || c.windowChanges === 0) break;
       continue;
     }
+    // Reached without the flight asked for: going on from here would only
+    // pass through the destination and come back to it.
+    if (s.station === toId) continue;
     if (window) {
       const bk = baseKey(s);
       if (!fewestAt.has(bk)) fewestAt.set(bk, c.windowChanges);

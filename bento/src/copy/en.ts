@@ -540,7 +540,7 @@ export const en = {
       directions: "Directions",
       openDirections: (from: string, to: string) => `Open directions from ${from} to ${to} in Google Maps`,
       /** The move the plan allows on this day: a duration from `copy.time.duration`. */
-      move: (from: string, about: string) => `The plan allows about ${about} to move from ${from}: checking out, the train and leaving your bags.`,
+      move: (from: string, about: string, flies = false) => `The plan allows about ${about} to move from ${from}: checking out, ${flies ? "the flight" : "the train"} and leaving your bags.`,
       /** No train time: no figure here; the plan's warning says the guess once. */
       moveUnknown: (from: string) => `The plan allows time to move from ${from}: checking out, the train and leaving your bags.`,
       /** Below the day: the ride on to the next stay once the day here is done (Himeji, then Hiroshima). */
@@ -1611,10 +1611,10 @@ export const en = {
       hours: (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, "0")}m` : `${min} min`),
       oneCity: (city: string, nights: number) => `${city}, ${nights} night${nights === 1 ? "" : "s"}, no city changes.`,
       oneCityUnnamed: "One city",
-      arithmetic: (cities: number, nights: number, perCity: string, changes: number, changeHours: number, train: string, moving: string, pct: number) =>
+      arithmetic: (cities: number, nights: number, perCity: string, changes: number, changeHours: number, train: string, moving: string, pct: number, flies = false) =>
         `${cities} cities in ${nights} nights is ${perCity} nights per city. ` +
         `${changes} city change${changes === 1 ? "" : "s"} at about ${changeHours} hours each (check out, station, check in) ` +
-        `plus ${train} on trains is ${moving} moving — about ${pct}% of your waking time.`,
+        `plus ${train} on ${flies ? "trains and planes" : "trains"} is ${moving} moving — about ${pct}% of your waking time.`,
       // The proposal header: "Kyoto, 4 nights → Nara, day trip".
       summaryCity: (city: string, nights: number) => `${city}, ${nights} night${nights === 1 ? "" : "s"}`,
       summaryDayTrip: (city: string) => `${city}, day trip`,
