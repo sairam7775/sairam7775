@@ -216,3 +216,14 @@ describe("planDay and pins", () => {
     expect(y!.endMin).toBeLessThanOrEqual(10 * 60 + 45);
   });
 });
+
+describe("a pin that runs past closing", () => {
+  it("stays, and the proposal says when the place closes", () => {
+    // Nijo Castle, pinned at 16:30: whatever the visit, it runs past 17:00.
+    const nijo = kyoto.find((p) => p.id === "kyt-nijo-castle")!;
+    const closes = parseClock(nijo.closesAt)!;
+    const plan = planDay({ date: "2026-11-24", cityId: "kyoto-city", places: kyoto, traveller, travel, locked: [{ placeId: nijo.id, startMin: closes - 30 }] });
+    expect(plan.items.some((i) => i.placeId === nijo.id)).toBe(true);
+    expect(plan.warnings).toContain(copy.plan.warnings.pinnedPastClosing(nijo.name, nijo.closesAt!));
+  });
+});

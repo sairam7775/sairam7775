@@ -1126,8 +1126,13 @@ export function planDay(input: DayInput): DayPlan {
   // What the returned day's timing found (never a trial's).
   warnings.push(...timed.warnings);
   // A pinned hike stays even when the day reaches it too late for daylight.
-  for (const v of timed.violations)
-    if (v.term === "hours" && daylight.has(v.placeId) && isLocked(v.placeId)) warnings.push(copy.plan.warnings.afterDark(v.name, clock(daylight.get(v.placeId)!)));
+  // Any other pin reached too late for its hours stays too, and says so.
+  for (const v of timed.violations) {
+    if (v.term !== "hours" || !isLocked(v.placeId)) continue;
+    const closesAt = byId.get(v.placeId)?.closesAt;
+    if (daylight.has(v.placeId)) warnings.push(copy.plan.warnings.afterDark(v.name, clock(daylight.get(v.placeId)!)));
+    else if (closesAt) warnings.push(copy.plan.warnings.pinnedPastClosing(v.name, clock(parseClock(closesAt)!)));
+  }
   for (const i of timed.items) {
     const p = byId.get(i.placeId);
     if (p && i.endMin > lastRide(p)) warnings.push(copy.plan.warnings.missesLastRide(p.name, clock(input.move!.leaveByMin!)));
