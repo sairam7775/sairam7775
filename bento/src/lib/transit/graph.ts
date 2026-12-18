@@ -1,4 +1,4 @@
-import { bandFare, throughFare } from "./fares";
+import { bandFare, connectingDiscount, throughFare } from "./fares";
 import type { Edge, Ride, Route, RouteLeg, RouteOptions, Station } from "./types";
 
 export interface Graph {
@@ -440,7 +440,39 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
       r.fareRun = id;
     });
   }
-  if (runs > 0) {
+  // Connecting discounts: one operator's stretch handing over to another's
+  // at a listed station, both priced, each side's fare reduced on the ride
+  // that carries it.
+  const order = legs.flatMap((l) => l.rides);
+  const stretches: { operator: string; from: string; to: string; rides: Ride[] }[] = [];
+  for (const r of order) {
+    const last = stretches[stretches.length - 1];
+    if (last && r.operator != null && last.operator === r.operator && last.to === r.fromStationId) {
+      last.to = r.toStationId;
+      last.rides.push(r);
+    } else stretches.push({ operator: r.operator ?? "unknown", from: r.fromStationId, to: r.toStationId, rides: [r] });
+  }
+  // Where two discounts would fall on one ride, only the one giving the
+  // lower fare applies, the earlier on a tie (Keikyu's IC rules, 15(5)).
+  const payer = (x: (typeof stretches)[number]) => x.rides.find((r) => r.fareJpy > 0);
+  const offers: { at: number; rides: [Ride, Ride]; off: [number, number] }[] = [];
+  for (let i = 0; i + 1 < stretches.length; i++) {
+    const [s, t] = [stretches[i], stretches[i + 1]];
+    if (s.to !== t.from || [...s.rides, ...t.rides].some((r) => r.unpriced)) continue;
+    const off = connectingDiscount(s, s.to, t);
+    const [ps, pt] = [payer(s), payer(t)];
+    if (off && ps && pt) offers.push({ at: i, rides: [ps, pt], off });
+  }
+  offers.sort((x, y) => y.off[0] + y.off[1] - (x.off[0] + x.off[1]) || x.at - y.at);
+  const used = new Set<Ride>();
+  let discounted = false;
+  for (const o of offers) {
+    if (o.rides.some((r) => used.has(r))) continue;
+    o.rides.forEach((r, n) => { r.fareJpy -= o.off[n]; used.add(r); });
+    discounted = true;
+  }
+
+  if (runs > 0 || discounted) {
     // Legs, the route's total and its kind follow from the rides.
     fareJpy = 0;
     for (const l of legs) {

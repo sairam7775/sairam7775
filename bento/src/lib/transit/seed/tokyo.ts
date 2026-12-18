@@ -684,10 +684,12 @@ export const edges: Edge[] = [
   ...bothWays(e({ from: "shibuya", to: "shinjuku", line: "JR Saikyo Line", operator: "jr-east", km: 3.4, minutes: 5, note: "Faster than the Yamanote between Shibuya, Shinjuku and Ikebukuro, and less frequent." })),
   ...bothWays(e({ from: "shinjuku", to: "ikebukuro", line: "JR Saikyo Line", operator: "jr-east", km: 4.8, minutes: 7, note: "Faster than the Yamanote between Shibuya, Shinjuku and Ikebukuro, and less frequent." })),
   // ---- Keikyu Main Line
-  ...bothWays(e({ from: "sengakuji", to: "shinagawa", line: "Keikyu Main Line", operator: "keikyu", km: 1.2, minutes: 2, note: "Most Toei Asakusa Line trains run through onto Keikyu." })),
+  // Keikyu IC fares between the seeded stations (Ekitan, read 18 December
+  // 2026); the rides joining two of these edges have through fares in fares.ts.
+  ...bothWays(e({ from: "sengakuji", to: "shinagawa", line: "Keikyu Main Line", operator: "keikyu", km: 1.2, minutes: 2, fareJpy: 150, note: "Most Toei Asakusa Line trains run through onto Keikyu." })),
   // ---- Keikyu Airport Line
-  ...bothWays(e({ from: "shinagawa", to: "haneda-t3", line: "Keikyu Airport Line · Limited Express", operator: "keikyu", km: 12.5, minutes: 13, stops: 2 })),
-  ...bothWays(e({ from: "haneda-t3", to: "haneda-t1-t2", line: "Keikyu Airport Line · Limited Express", operator: "keikyu", km: 2, minutes: 2 })),
+  ...bothWays(e({ from: "shinagawa", to: "haneda-t3", line: "Keikyu Airport Line · Limited Express", operator: "keikyu", km: 12.5, minutes: 13, stops: 2, fareJpy: 327 })),
+  ...bothWays(e({ from: "haneda-t3", to: "haneda-t1-t2", line: "Keikyu Airport Line · Limited Express", operator: "keikyu", km: 2, minutes: 2, fareJpy: 150 })),
   // ---- Tokyo Monorail
   ...bothWays(e({ from: "hamamatsucho", to: "haneda-t3", line: "Tokyo Monorail · Haneda Express", operator: "tokyo-monorail", km: 14, minutes: 13 })),
   ...bothWays(e({ from: "haneda-t3", to: "haneda-t1-t2", line: "Tokyo Monorail · Haneda Express", operator: "tokyo-monorail", km: 2.9, minutes: 4, stops: 2, note: "The monorail stops at Terminal 1, then Terminal 2: get off at your airline's terminal." })),
