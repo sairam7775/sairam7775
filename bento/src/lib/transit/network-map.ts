@@ -19,6 +19,7 @@ const STROKES: Record<string, [string, number]> = {
   rail: [INK, 2],
   bus: ["#c27c0e", 2],
   ferry: ["#2a7fbf", 2],
+  flight: ["#7a5fb0", 1],
   walk: ["#8a93a3", 1],
 };
 
