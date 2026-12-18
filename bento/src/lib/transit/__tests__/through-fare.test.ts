@@ -153,3 +153,21 @@ describe("Keikyu's connecting discounts", () => {
     expect(r.fareJpy).toBe(541);
   });
 });
+
+describe("overlapping connecting discounts", () => {
+  // Keikyu IC fare rules, article 15(5): where two of its discounts would
+  // apply to one ride, only the one giving the lower fare does (the first,
+  // if they are equal). Mita → Sengakuji → Shinagawa → Ōsaki: ¥20 off at
+  // Sengakuji beats ¥10 at Shinagawa, so ¥168 + ¥140 + ¥155 = ¥463
+  // (NAVITIME's fare for that itinerary).
+  it("takes only the larger discount when two would share a ride", () => {
+    const edges: Edge[] = [
+      { from: "mita", to: "sengakuji", line: "Toei Asakusa Line", mode: "rail", operator: "toei-subway", km: 1.7, minutes: 4 },
+      { from: "sengakuji", to: "shinagawa", line: "Keikyu Main Line", mode: "rail", operator: "keikyu", km: 1.2, minutes: 2, fareJpy: 150 },
+      { from: "shinagawa", to: "osaki", line: "JR Yamanote Line", mode: "rail", operator: "jr-east", km: 2.0, minutes: 4 },
+    ];
+    const r = route(buildGraph(["mita", "sengakuji", "shinagawa", "osaki"].map(st), edges), "mita", "osaki")!;
+    expect(r.legs.flatMap((l) => l.rides).map((x) => x.fareJpy)).toEqual([168, 140, 155]);
+    expect(r.fareJpy).toBe(463);
+  });
+});

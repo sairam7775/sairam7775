@@ -424,17 +424,23 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
       last.rides.push(r);
     } else stretches.push({ operator: r.operator ?? "unknown", from: r.fromStationId, to: r.toStationId, rides: [r] });
   }
-  let discounted = false;
+  // Where two discounts would fall on one ride, only the one giving the
+  // lower fare applies, the earlier on a tie (Keikyu's IC rules, 15(5)).
+  const payer = (x: (typeof stretches)[number]) => x.rides.find((r) => r.fareJpy > 0);
+  const offers: { at: number; rides: [Ride, Ride]; off: [number, number] }[] = [];
   for (let i = 0; i + 1 < stretches.length; i++) {
     const [s, t] = [stretches[i], stretches[i + 1]];
     if (s.to !== t.from || [...s.rides, ...t.rides].some((r) => r.unpriced)) continue;
     const off = connectingDiscount(s, s.to, t);
-    if (!off) continue;
-    const payer = (x: typeof s) => x.rides.find((r) => r.fareJpy > 0);
     const [ps, pt] = [payer(s), payer(t)];
-    if (!ps || !pt) continue;
-    ps.fareJpy -= off[0];
-    pt.fareJpy -= off[1];
+    if (off && ps && pt) offers.push({ at: i, rides: [ps, pt], off });
+  }
+  offers.sort((x, y) => y.off[0] + y.off[1] - (x.off[0] + x.off[1]) || x.at - y.at);
+  const used = new Set<Ride>();
+  let discounted = false;
+  for (const o of offers) {
+    if (o.rides.some((r) => used.has(r))) continue;
+    o.rides.forEach((r, n) => { r.fareJpy -= o.off[n]; used.add(r); });
     discounted = true;
   }
 
