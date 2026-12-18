@@ -28,7 +28,7 @@ export const hakodate: PlaceSeed[] = [
     station: "hakodateyama-sancho", walk: 1, tags: ["nature", "nightlife"], energy: 0.2, crowd: 0.9, discovery: 0.05, signature: 0.95, physical: 0.1,
     taste: 30, typical: 60, full: 90, opens: "10:00", closes: "18:00", hoursVary: true, window: ["after 16:30"],
     crowdNote: "Packed for the half hour after sunset, with queues for the ropeway both ways; calmer an hour later.",
-    tip: "Free; the ropeway up is ¥1,200 one way or ¥1,800 return, every 15 minutes. The night view of the city's lights on the narrow neck of land between two bays is the one Hakodate is known for. Bento plans the visit to end by 18:00, because from 31 December to 3 January the last ropeway up is 17:30. On other days the last one up is at least three hours later, so for the night view, move the visit to just before sunset and stay into the dark. The ropeway stops in high wind and for about three weeks of maintenance each autumn, so check on the day.",
+    tip: "Free; the ropeway up is ¥1,200 one way or ¥1,800 return, every 15 minutes. The night view of the city's lights on the narrow neck of land between two bays is the one Hakodate is known for. Bento plans the visit to end by 18:00, because from 31 December to 3 January the last ropeway up is 17:30. On its regular schedule the ropeway runs later, so for the night view, move the visit to just before sunset and stay into the dark. The ropeway stops in high wind and for about three weeks of maintenance each autumn, so check on the day.",
     cost: 0, closedWeekdays: [], pairs: ["hkd-hachimanzaka", "hkd-red-brick-warehouses"], sources: ["334.co.jp/ropeway/price/", "334.co.jp/news/2026/1123-22350/", "hakobura.jp/spots/468", "hakobura.jp/spots/398"] }),
 
   // 9:00 to 18:00, tickets to 17:50, open every day; adult ¥1,200
@@ -68,7 +68,7 @@ export const hakodate: PlaceSeed[] = [
   draft({ id: "hkd-morning-market", city: c, name: "Hakodate Morning Market", nameJa: "函館朝市", category: "market", lat: 41.7726, lon: 140.7254,
     station: "hakodate", walk: 1, tags: ["food", "shopping"], energy: 0.3, crowd: 0.7, discovery: 0.05, signature: 0.8, physical: 0.2,
     taste: 30, typical: 60, full: 90, opens: "06:00", closes: "14:00", hoursVary: true, window: ["before 09:00"],
-    crowdNote: "Each stall keeps its own hours; in the morning they are all open.",
+    crowdNote: "Each stall and canteen keeps its own hours.",
     tip: "Free to walk. Hundreds of stalls and canteens beside the station selling fish, shellfish, vegetables and everyday goods, with seafood rice bowls for breakfast. Each shop keeps its own hours, from 6:00 (earlier from May) to early afternoon.",
     cost: 0, closedWeekdays: [], sources: ["hakodate-asaichi.com", "hakobura.jp"] }),
 
