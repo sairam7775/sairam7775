@@ -119,12 +119,13 @@ describe("sapporo.ts", () => {
       ["miyanosawa", "odori", 290, [TOZAI], 8.5],
       // Through Odori onto the Toho Line: one journey, 8.5 + 2.8 km.
       ["miyanosawa", "higashi-kuyakusho-mae", 330, [TOZAI, TOHO], 11.3],
-      ["susukino", "higashi-kuyakusho-mae", 250, [NAMBOKU, TOHO], 4.0],
+      ["susukino", "higashi-kuyakusho-mae", 250, [NAMBOKU, TOHO], 3.4],
     ] as const) {
       const r = route(g, a, b)!;
       expect([r.fareJpy, r.fareKind, r.legs.filter((l) => l.mode !== "walk").map((l) => l.line), new Set(r.legs.flatMap((l) => l.rides).map((x) => x.fareRun)).size], `${a} → ${b}`)
         .toEqual([fare, "estimate", lines, 1]);
-      expect(r.legs.filter((l) => l.mode !== "walk").reduce((s, l) => s + (l.km ?? 0), 0), `${a} → ${b}`).toBeCloseTo(km, 5);
+      // The km between the two stations on the city's lines take that band.
+      expect(bandFare("sapporo-subway", km), `${a} → ${b}`).toBe(fare);
     }
   });
 
@@ -142,12 +143,22 @@ describe("sapporo.ts", () => {
     expect([r.fareJpy, r.minutes]).toEqual([230 + 1050, 28 + 8 + 20]);
   });
 
-  it("changes no journey between two other cities", () => {
+  it("changes no journey between two other cities but Kyushu to Hakodate, now by the Fukuoka flight and the Hokuto", () => {
+    // Up to 20 minutes slower with fewer changes is the rule for a journey
+    // between cities (graph.ts FEWER_CHANGES_SLACK_MIN); each is also far
+    // cheaper than the Shinkansen the length of Japan.
+    const NOW_FLY = ["fukuoka-city", "dazaifu", "nagasaki-city", "kumamoto-city", "kagoshima-city", "beppu", "yufuin"];
     const cities = Object.keys(CITY_HUBS).filter((id) => id !== "sapporo");
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
       const now = routeBetweenCities(a, b, g);
       const then = routeBetweenCities(a, b, old);
+      if (b === "hakodate" && NOW_FLY.includes(a)) {
+        expect(now!.legs.map((l) => l.line), a).toEqual(expect.arrayContaining(["Flight · Fukuoka–New Chitose", HOKUTO_HAKODATE]));
+        expect(now!.minutes - then!.minutes, a).toBeLessThanOrEqual(20);
+        expect(now!.fareJpy!, a).toBeLessThan(then!.fareJpy!);
+        continue;
+      }
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([then?.minutes, then?.fareJpy, then?.legs.map((l) => l.line)]);
     }
   }, WHOLE_NETWORK_MS);

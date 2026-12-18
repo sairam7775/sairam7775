@@ -118,6 +118,12 @@ const BANDS: Record<string, [number, number][]> = {
    *  docs/2014012100946/ and its fare table CSV, read December 2026). The
    *  longest ride on the network is 9.3 km. */
   "hakodate-tram": [[2, 250], [4, 270], [7, 290], [10, 300]],
+  /** Sapporo's subway by the km between the two stations: ¥210 to 3 km,
+   *  ¥250 to 7, ¥290 to 11, ¥330 to 15, ¥360 to 19, ¥380 to 21
+   *  (city.sapporo.jp/st/ fare page, read December 2026). The ¥250 zone
+   *  from 3 to 5 km the page calls "maru-2" applies only after a bus, so a
+   *  subway ride alone takes the same ¥250 to 7 km. */
+  "sapporo-subway": [[3, 210], [7, 250], [11, 290], [15, 330], [19, 360], [21, 380]],
   "shinki-bus": [[999, 280]],
 };
 
@@ -233,6 +239,14 @@ const TWO_TRAIN_FARES: [string, string, string, string, string, number][] = [
   ["Hokkaido Shinkansen · Hayabusa (Tokyo–Shin-Hakodate-Hokuto)", "tokyo", "shin-hakodate-hokuto", "JR Hakodate Line · Hakodate Liner", "hakodate", 24_530],
   ["Hokkaido Shinkansen · Hayabusa (Sendai–Shin-Hakodate-Hokuto)", "sendai", "shin-hakodate-hokuto", "JR Hakodate Line · Hakodate Liner", "hakodate", 18_720],
   ["Hokkaido Shinkansen · Hayabusa (Shin-Aomori–Shin-Hakodate-Hokuto)", "shin-aomori", "shin-hakodate-hokuto", "JR Hakodate Line · Hakodate Liner", "hakodate", 8_490],
+  // The Hayabusa and the Hokuto to Sapporo, changing at
+  // Shin-Hakodate-Hokuto: one base fare and both reserved seats. Ekitan,
+  // read 18 December 2026, the same both ways: Tokyo ¥30,120 (1,163.3 km;
+  // sf-2590/st-200), Sendai ¥24,860 (sf-1021/st-200), Shin-Aomori ¥16,280
+  // (sf-992/st-200).
+  ["Hokkaido Shinkansen · Hayabusa (Tokyo–Shin-Hakodate-Hokuto)", "tokyo", "shin-hakodate-hokuto", "JR Limited Express Hokuto (Shin-Hakodate-Hokuto–Sapporo)", "sapporo", 30_120],
+  ["Hokkaido Shinkansen · Hayabusa (Sendai–Shin-Hakodate-Hokuto)", "sendai", "shin-hakodate-hokuto", "JR Limited Express Hokuto (Shin-Hakodate-Hokuto–Sapporo)", "sapporo", 24_860],
+  ["Hokkaido Shinkansen · Hayabusa (Shin-Aomori–Shin-Hakodate-Hokuto)", "shin-aomori", "shin-hakodate-hokuto", "JR Limited Express Hokuto (Shin-Hakodate-Hokuto–Sapporo)", "sapporo", 16_280],
 ];
 
 /** The published through fare for line A from `from` to `at` then line B

@@ -925,6 +925,12 @@ Explained in `../docs/bento/30-software/transit.md`.
   take JR's through fare (`twoTrainFare`). The Sendai and Aomori tests that
   build a graph without their own seed leave Hakodate out too: its edges
   start at their stations.
+- `seed/sapporo.ts` joins Hakodate (the Hokuto, at JR's through fare with
+  the Hayabusa), Haneda and Fukuoka Airport (flights to New Chitose), so
+  tests that build a graph without those seeds leave Sapporo out too.
+  Kyushu → Hakodate now flies to New Chitose and takes the Hokuto: a few
+  minutes slower with fewer changes, the rule for a journey between
+  cities, and far cheaper.
 
 ## Walkthrough
 

@@ -26,6 +26,7 @@ import * as matsushima from "./matsushima";
 import * as hiraizumi from "./hiraizumi";
 import * as aomori from "./aomori";
 import * as hakodate from "./hakodate";
+import * as sapporo from "./sapporo";
 import * as kakunodate from "./kakunodate";
 import * as matsumoto from "./matsumoto";
 import * as kinosaki from "./kinosaki";
@@ -82,6 +83,7 @@ export const networks: TransitNetwork[] = [
   { file: "hikone.ts", label: "Hikone", stations: hikone.stations, edges: hikone.edges },
   { file: "inuyama.ts", label: "Inuyama", stations: inuyama.stations, edges: inuyama.edges },
   { file: "beppu-yufuin.ts", label: "Beppu and Yufuin", stations: beppuYufuin.stations, edges: beppuYufuin.edges },
+  { file: "sapporo.ts", label: "Sapporo", stations: sapporo.stations, edges: sapporo.edges },
 ];
 
 /** Every station of every network. Edges cross networks (Tokyo's
