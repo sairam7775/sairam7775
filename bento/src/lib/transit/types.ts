@@ -109,4 +109,7 @@ export interface RouteOptions {
   fewerChangesSlackMin?: number;
   /** Kinds of transport not to use: `flight` gives the way without flying. */
   avoidModes?: ReadonlySet<Mode>;
+  /** Only a route with a flight: the flying candidate, found whether or not
+   *  a train wins the ordinary search. */
+  requireFlight?: boolean;
 }

@@ -82,6 +82,20 @@ describe("flights", () => {
     expect(r.legs.map((l) => l.line)).toEqual(["Slow Train"]);
   });
 
+  it("finds the best way with a flight even when the train wins the ordinary search", () => {
+    const slow = buildGraph(stations, [
+      ...bothWays({ from: "city-a", to: "air-a", line: "Airport Rail", mode: "rail", operator: "rail-a", minutes: 20, fareJpy: 500 }),
+      ...bothWays({ from: "air-b", to: "city-b", line: "Airport Bus", mode: "bus", operator: "bus-b", minutes: 30, km: 15 }),
+      flight("air-a", "air-b", 50, 15000),
+      ...bothWays({ from: "city-a", to: "city-b", line: "Fast Train", mode: "rail", operator: "rail-a", minutes: 170, fareJpy: 20000 }),
+    ]);
+    const r = route(slow, "city-a", "city-b", { requireFlight: true })!;
+    expect(r.legs.map((l) => l.mode)).toEqual(["rail", "flight", "bus"]);
+    expect(r.minutes).toBe(180);
+    expect(route(slow, "city-a", "city-a", { requireFlight: true })?.legs ?? []).toEqual([]);
+    expect(route(buildGraph(stations, edges.filter((e) => e.mode !== "flight")), "city-a", "city-b", { requireFlight: true })).toBeNull();
+  });
+
   it("describes a flight with its flight time and the airport time apart", () => {
     const d = describeRoute(route(g, "air-a", "air-b")!);
     expect(d.lines[0]).toContain("1h 30m flight");

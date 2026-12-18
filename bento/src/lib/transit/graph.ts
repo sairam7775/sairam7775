@@ -207,7 +207,7 @@ export function route(g: Graph, fromId: string, toId: string, opts: RouteOptions
     const known = dist.get(key(s));
     if (known && less(known, c)) continue;
     if (hopeless(c, s)) continue;
-    if (s.station === toId) {
+    if (s.station === toId && (!opts.requireFlight || s.flown)) {
       if (!best) limit = c.min + slack;
       best = s;
       bestWindowChanges = c.windowChanges;
