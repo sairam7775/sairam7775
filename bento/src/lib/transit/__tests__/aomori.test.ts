@@ -11,7 +11,7 @@ import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
 // Hakodate joins at Shin-Aomori, so it goes with it.
-const before = networks.filter((n) => !["aomori.ts", "hakodate.ts", "sapporo.ts"].includes(n.file));
+const before = networks.filter((n) => !["aomori.ts", "hakodate.ts", "sapporo.ts", "otaru.ts"].includes(n.file));
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 const HAYABUSA = "Tohoku Shinkansen · Hayabusa";
 const HAYABUSA_NORTH = "Tohoku Shinkansen · Hayabusa (Sendai–Shin-Aomori)";
@@ -76,7 +76,7 @@ describe("aomori.ts", () => {
   });
 
   it("changes no journey between two other cities", () => {
-    const cities = Object.keys(CITY_HUBS).filter((id) => !["aomori-city", "hakodate", "sapporo"].includes(id));
+    const cities = Object.keys(CITY_HUBS).filter((id) => !["aomori-city", "hakodate", "sapporo", "otaru"].includes(id));
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
       const now = routeBetweenCities(a, b, g);

@@ -13,7 +13,7 @@ import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
-const before = networks.filter((n) => n.file !== "sapporo.ts");
+const before = networks.filter((n) => !["sapporo.ts", "otaru.ts"].includes(n.file));
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 const HAYABUSA_TOKYO = "Hokkaido Shinkansen · Hayabusa (Tokyo–Shin-Hakodate-Hokuto)";
 const HAYABUSA_SENDAI = "Hokkaido Shinkansen · Hayabusa (Sendai–Shin-Hakodate-Hokuto)";
@@ -217,7 +217,7 @@ describe("sapporo.ts", () => {
     const KYUSHU = ["fukuoka-city", "dazaifu", "nagasaki-city", "kumamoto-city", "kagoshima-city", "beppu", "yufuin"];
     const changes = (a: string, b: string) =>
       (KYUSHU.includes(a) && (b === "hakodate" || b === "aomori-city")) || (a === "hakodate" && KYUSHU.includes(b));
-    const cities = Object.keys(CITY_HUBS).filter((id) => id !== "sapporo");
+    const cities = Object.keys(CITY_HUBS).filter((id) => !["sapporo", "otaru"].includes(id));
     let changed = 0;
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;

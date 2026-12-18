@@ -167,7 +167,11 @@ export function bandFare(operator: string, km: number): number | null {
  *  Keikyu to Haneda, IC fares (Ekitan, read 18 December 2026): Shinagawa –
  *  Haneda Terminal 1·2 ¥327, Sengakuji – Terminal 3 ¥327 and Sengakuji –
  *  Terminal 1·2 ¥363, where the edges' own fares (seed/tokyo.ts: ¥150,
- *  ¥327, ¥150) would add up to more. */
+ *  ¥327, ¥150) would add up to more. *
+ *  JR Hokkaido's airport trains on to Otaru (Ekitan, read 18 December
+ *  2026): Sapporo – Otaru ¥800, New Chitose – Minami-Otaru ¥1,820 and
+ *  New Chitose – Otaru ¥2,040, where the edges' own fares (seed/sapporo.ts,
+ *  seed/otaru.ts) would add up to ¥1,010, ¥2,030 and ¥2,240. */
 const THROUGH_FARES: Record<string, [string, string, number][]> = {
   "jr-west": [
     ["osaka", "motomachi", 420],
@@ -179,6 +183,11 @@ const THROUGH_FARES: Record<string, [string, string, number][]> = {
   ],
   "hakone-tozan": [["odawara", "gora", 770]],
   "kamenoi-bus": [["beppu", "yufuin", 1100]],
+  "jr-hokkaido": [
+    ["sapporo", "otaru", 800],
+    ["new-chitose-airport", "minami-otaru", 1820],
+    ["new-chitose-airport", "otaru", 2040],
+  ],
   keikyu: [
     ["shinagawa", "haneda-t1-t2", 327],
     ["sengakuji", "haneda-t3", 327],
