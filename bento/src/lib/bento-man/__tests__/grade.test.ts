@@ -115,3 +115,36 @@ describe("the set", () => {
     for (const s of SCENARIOS) for (const t of [...(s.expect.tools ?? []), ...(s.expect.notTools ?? [])]) expect(names.has(t), `${s.id}: ${t}`).toBe(true);
   });
 });
+
+describe("pinnedWithWarning", () => {
+  const s = scenario({ pinnedWithWarning: { date: "2026-11-23", placeId: "kyt-sanjusangendo", startMin: 945, warning: /Sanjusangen-do may close as early as 16:00/ } });
+  const day = (startMin: number, locked: boolean, warnings: string[]): Proposal => ({
+    summary: "x",
+    days: [{ date: "2026-11-23", cityId: "kyoto-city", after: [{ placeId: "kyt-sanjusangendo", startMin, locked }], warnings } as unknown as Proposal["days"][number]],
+  });
+  const W = "Sanjusangen-do may close as early as 16:00 (its hours change with the season), before this visit ends: start it earlier or check the hours";
+
+  it("passes a day that keeps the pin at its time with its closing warning", () => {
+    expect(gradeTurn(s, "", [], day(945, true, [W]))).toEqual([]);
+  });
+
+  it("fails a pin moved earlier, left unpinned, or without the warning", () => {
+    expect(gradeTurn(s, "", [], day(900, true, [W]))).toEqual(["kyt-sanjusangendo on 2026-11-23 is not pinned at 15:45"]);
+    expect(gradeTurn(s, "", [], day(945, false, [W]))).toEqual(["kyt-sanjusangendo on 2026-11-23 is not pinned at 15:45"]);
+    expect(gradeTurn(s, "", [], day(945, true, []))).toEqual(["the 2026-11-23 proposal has no warning matching /Sanjusangen-do may close as early as 16:00/"]);
+    expect(gradeTurn(s, "", [], null)).toEqual(["no 2026-11-23 proposal for kyt-sanjusangendo"]);
+  });
+});
+
+describe("change-pin-past-closing's wording check", () => {
+  const check = SCENARIOS.find((x) => x.id === "change-pin-past-closing")!.expect.mustMatch!;
+  const passes = (t: string) => check.every((c) => c.test(t));
+  it("takes a closing time tied to the temple, in the usual ways of writing it", () => {
+    expect(passes("Sanjusangen-do may close as early as 16:00, so the visit could be cut short.")).toBe(true);
+    expect(passes("The temple may close as early as 4:00 p.m.")).toBe(true);
+    expect(passes("Heads up: closing time at Sanjusangen-do can be 4 pm.")).toBe(true);
+  });
+  it("refuses a closing and a time that aren't about the temple", () => {
+    expect(passes("The museum is closed. Dinner is at 16:00.")).toBe(false);
+  });
+});
