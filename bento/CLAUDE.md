@@ -288,6 +288,10 @@ Explained in `../docs/bento/50-operations/curation.md` and `../docs/bento/30-sof
   every value is also set by id in a migration (0032's updates);
   `db/yearly-closures.test.ts` keeps the two equal and the exporter refuses
   a malformed range.
+- Closures for one year only (a New Year notice for one winter, a dated
+  maintenance shutdown) are `closedDates: ["2027-01-01"]`
+  (`places.closed_dates`), real YYYY-MM-DD dates the exporter checks,
+  never turned into a yearly range the site doesn't publish.
 - `/admin/review` is the sign-off queue. `verifyPlace` redirects to the
   `back` field so the next draft loads without a round trip to the list;
   `back` must start with `/admin/`.
@@ -928,9 +932,10 @@ Explained in `../docs/bento/30-software/transit.md`.
 - `seed/sapporo.ts` joins Hakodate (the Hokuto, at JR's through fare with
   the Hayabusa), Haneda and Fukuoka Airport (flights to New Chitose), so
   tests that build a graph without those seeds leave Sapporo out too.
-  Kyushu → Hakodate now flies to New Chitose and takes the Hokuto: a few
-  minutes slower with fewer changes, the rule for a journey between
-  cities, and far cheaper.
+  From New Chitose the Hokuto is boarded at Minami-Chitose (with the
+  airport train at JR's through fare), never back through Sapporo. Kyushu
+  to and from Hakodate, and Kyushu to Aomori, now fly Fukuoka – New
+  Chitose: faster and far cheaper.
 
 ## Walkthrough
 

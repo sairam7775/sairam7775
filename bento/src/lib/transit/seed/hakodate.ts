@@ -82,8 +82,8 @@ const FLIGHT_BACK = "Flight · Hakodate–Haneda";
 const c = "hakodate";
 
 export const stations: Station[] = [
-  { id: "shin-hakodate-hokuto", name: "Shin-Hakodate-Hokuto", nameJa: "新函館北斗", cityId: c, lat: 41.9047, lon: 140.6484, lines: [HAYABUSA_TOKYO, HAYABUSA_SENDAI, HAYABUSA_AOMORI, LINER, "JR Limited Express Hokuto (Shin-Hakodate-Hokuto–Sapporo)"] },
-  { id: "hakodate", name: "Hakodate", nameJa: "函館", cityId: c, lat: 41.7737, lon: 140.7264, lines: [LINER, "JR Limited Express Hokuto (Hakodate–Sapporo)"] },
+  { id: "shin-hakodate-hokuto", name: "Shin-Hakodate-Hokuto", nameJa: "新函館北斗", cityId: c, lat: 41.9047, lon: 140.6484, lines: [HAYABUSA_TOKYO, HAYABUSA_SENDAI, HAYABUSA_AOMORI, LINER, "JR Limited Express Hokuto (Shin-Hakodate-Hokuto–Sapporo)", "JR Limited Express Hokuto (Minami-Chitose–Shin-Hakodate-Hokuto)"] },
+  { id: "hakodate", name: "Hakodate", nameJa: "函館", cityId: c, lat: 41.7737, lon: 140.7264, lines: [LINER, "JR Limited Express Hokuto (Hakodate–Sapporo)", "JR Limited Express Hokuto (Minami-Chitose–Hakodate)"] },
   { id: "hakodate-ekimae", name: "Hakodate-ekimae (tram)", nameJa: "函館駅前", cityId: c, lat: 41.7723, lon: 140.7278, lines: [TRAM_2, TRAM_5] },
   { id: "jujigai", name: "Jujigai", nameJa: "十字街", cityId: c, lat: 41.7641, lon: 140.7190, lines: [TRAM_2, TRAM_5] },
   { id: "suehiro-cho", name: "Suehiro-cho", nameJa: "末広町", cityId: c, lat: 41.7665, lon: 140.7120, lines: [TRAM_5] },

@@ -8,6 +8,8 @@ import { RAIL_PASSES } from "../passes";
 import { bandFare } from "../fares";
 import { allPlaces } from "@/lib/places/seed";
 import { closedYearlyOn } from "@/lib/engine/closures";
+import { hardFilter } from "@/lib/engine/filter";
+import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
@@ -19,6 +21,9 @@ const HAYABUSA_AOMORI = "Hokkaido Shinkansen · Hayabusa (Shin-Aomori–Shin-Hak
 const HOKUTO_HAKODATE = "JR Limited Express Hokuto (Hakodate–Sapporo)";
 const HOKUTO_SHH = "JR Limited Express Hokuto (Shin-Hakodate-Hokuto–Sapporo)";
 const AIRPORT = "JR Rapid Airport";
+const AIRPORT_MC = "JR Rapid Airport (New Chitose–Minami-Chitose)";
+const HOKUTO_MC_HAKODATE = "JR Limited Express Hokuto (Minami-Chitose–Hakodate)";
+const HOKUTO_MC_SHH = "JR Limited Express Hokuto (Minami-Chitose–Shin-Hakodate-Hokuto)";
 const NAMBOKU = "Sapporo Subway · Namboku Line";
 const TOZAI = "Sapporo Subway · Tozai Line";
 const TOHO = "Sapporo Subway · Toho Line";
@@ -74,6 +79,31 @@ describe("sapporo.ts", () => {
     expect(Object.fromEntries(checkPasses(train, trip, "2026-12-14", wanted).map((r) => [r.pass.id, r.coveredJpy]))).toEqual({ "jr-pass-7": 30120 });
   });
 
+  it("New Chitose to Hakodate changes at Minami-Chitose at JR's through fare, never back through Sapporo", () => {
+    // Ekitan, read 18 December 2026: the airport train ¥230, 2.6 km, 3
+    // minutes; the Hokuto from Minami-Chitose ¥8,890 to Hakodate (274.7 km,
+    // 3 h 01 and 3 h 16) and ¥8,560 to Shin-Hakodate-Hokuto (256.8 km,
+    // 2 h 47 and 2 h 57); together ¥8,910 and ¥8,580, both ways.
+    for (const [to, line, own, minutes, total] of [
+      ["hakodate", HOKUTO_MC_HAKODATE, 8890, 196, 8910],
+      ["shin-hakodate-hokuto", HOKUTO_MC_SHH, 8560, 177, 8580],
+    ] as const) {
+      for (const [a, b] of [["new-chitose-airport", to], [to, "new-chitose-airport"]]) {
+        const r = route(g, a, b)!;
+        const rides = r.legs.flatMap((l) => l.rides).map((x) => [x.line, x.fareJpy]);
+        expect(rides, `${a} → ${b}`).toEqual(a === to ? [[line, own], [AIRPORT_MC, 230]] : [[AIRPORT_MC, 230], [line, own]]);
+        expect([r.fareJpy, r.fareKind, r.minutes, r.twoTrainFares?.[0].totalJpy], `${a} → ${b}`).toEqual([total, "exact", 3 + 5 + minutes, total]);
+      }
+    }
+  });
+
+  it("every Hokuto ride says all its seats are reserved", () => {
+    for (const x of edges.filter((e) => e.line.startsWith("JR Limited Express Hokuto"))) {
+      expect(x.note, x.line).toContain("All seats reserved");
+      expect(x.note, x.line).not.toMatch(/unreserved/i);
+    }
+  });
+
   it("the Rapid Airport to New Chitose: ¥1,230, 39 minutes, six stops, both ways", () => {
     for (const [a, b] of [["sapporo", "new-chitose-airport"], ["new-chitose-airport", "sapporo"]]) {
       const r = route(g, a, b)!;
@@ -99,6 +129,13 @@ describe("sapporo.ts", () => {
     const fly = routeBetweenCities("tokyo-city", "sapporo", g)!;
     expect(fly.legs.map((l) => l.line)).toEqual(expect.arrayContaining(["Flight · Haneda–New Chitose", AIRPORT]));
     expect(fly.fareKind).toBe("estimate");
+    // From Tokyo's hub to Haneda first, then the flight, then the train.
+    const lines = fly.legs.map((l) => l.line);
+    expect(lines.indexOf("Flight · Haneda–New Chitose")).toBeGreaterThan(0);
+    expect(fly.legs[lines.indexOf("Flight · Haneda–New Chitose")].from.id).toBe("haneda-t1-t2");
+    expect(lines.indexOf(AIRPORT)).toBeGreaterThan(lines.indexOf("Flight · Haneda–New Chitose"));
+    // The 80 airport minutes are in the shown time.
+    expect(fly.minutes).toBeGreaterThanOrEqual(fly.legs.reduce((s, l) => s + l.minutes, 0) + 80);
     const train = route(g, CITY_HUBS["tokyo-city"], "sapporo", ground)!;
     expect(train.legs.map((l) => l.line)).toEqual(expect.arrayContaining([HAYABUSA_TOKYO, HOKUTO_SHH]));
     expect(fly.minutes).toBeLessThan(train.minutes);
@@ -129,6 +166,39 @@ describe("sapporo.ts", () => {
     }
   });
 
+  it("the walk between the two Sapporo platforms keeps a ride on as one journey", () => {
+    // Without the Toho Line at Odori, Susukino → Higashi-kuyakusho-mae must
+    // ride to Sapporo, walk across and ride on: 1.2 + 2.2 km, one fare.
+    const noOdoriToho = edges.filter((e) => !(e.line === TOHO && (e.from === "odori" || e.to === "odori")));
+    const r = route(buildGraph(stations, noOdoriToho), "susukino", "higashi-kuyakusho-mae")!;
+    expect(r.legs.map((l) => l.line)).toEqual([NAMBOKU, "walk", TOHO]);
+    expect([r.fareJpy, new Set(r.legs.flatMap((l) => l.rides).map((x) => x.fareRun)).size]).toEqual([250, 1]);
+  });
+
+  it("every pair of seeded subway stations takes the band of the official km between them", () => {
+    // ja.wikipedia's km from each line's first station; Odori and Sapporo
+    // are where the lines meet (the fare counts the shorter way round).
+    const at: Record<string, [string, number][]> = {
+      "sapporo-namboku": [["N", 4.9]], odori: [["N", 5.5], ["T", 8.5], ["H", 7.3]], susukino: [["N", 6.1]],
+      miyanosawa: [["T", 0]], "maruyama-koen": [["T", 5.7]], "bus-center-mae": [["T", 9.3]],
+      "higashi-kuyakusho-mae": [["H", 4.5]], "sapporo-toho": [["H", 6.7]],
+    };
+    const joins: Record<string, Record<string, number>> = { odori: { N: 5.5, T: 8.5, H: 7.3 }, sapporo: { N: 4.9, H: 6.7 } };
+    const km = (a: string, b: string) => {
+      let best = Infinity;
+      for (const [la, xa] of at[a]) for (const [lb, xb] of at[b]) {
+        if (la === lb) best = Math.min(best, Math.abs(xa - xb));
+        for (const j of Object.values(joins)) if (j[la] != null && j[lb] != null) best = Math.min(best, Math.abs(xa - j[la]) + Math.abs(j[lb] - xb));
+      }
+      return Math.round(best * 10) / 10;
+    };
+    const ids = Object.keys(at);
+    for (const a of ids) for (const b of ids) {
+      if (a === b || (a.startsWith("sapporo-") && b.startsWith("sapporo-"))) continue;
+      expect(route(g, a, b)!.fareJpy, `${a} → ${b} (${km(a, b)} km)`).toBe(bandFare("sapporo-subway", km(a, b)));
+    }
+  });
+
   it("Odori is one station for all three lines, and the subway's two Sapporo platforms join as one journey", () => {
     expect(sapporo.stations.find((s) => s.id === "odori")!.lines).toEqual(expect.arrayContaining([NAMBOKU, TOZAI, TOHO]));
     const r = route(g, "sapporo-namboku", "higashi-kuyakusho-mae")!;
@@ -143,24 +213,30 @@ describe("sapporo.ts", () => {
     expect([r.fareJpy, r.minutes]).toEqual([230 + 1050, 28 + 8 + 20]);
   });
 
-  it("changes no journey between two other cities but Kyushu to Hakodate, now by the Fukuoka flight and the Hokuto", () => {
-    // Up to 20 minutes slower with fewer changes is the rule for a journey
-    // between cities (graph.ts FEWER_CHANGES_SLACK_MIN); each is also far
-    // cheaper than the Shinkansen the length of Japan.
-    const NOW_FLY = ["fukuoka-city", "dazaifu", "nagasaki-city", "kumamoto-city", "kagoshima-city", "beppu", "yufuin"];
+  it("changes no journey between two other cities but Kyushu to and from Hakodate, and Kyushu to Aomori, each now faster and cheaper by the Fukuoka flight", () => {
+    // Flying Fukuoka – New Chitose and taking the Hokuto from Minami-Chitose
+    // beats the Shinkansen the length of Japan on time and fare alike.
+    const KYUSHU = ["fukuoka-city", "dazaifu", "nagasaki-city", "kumamoto-city", "kagoshima-city", "beppu", "yufuin"];
+    const changes = (a: string, b: string) =>
+      (KYUSHU.includes(a) && (b === "hakodate" || b === "aomori-city")) || (a === "hakodate" && KYUSHU.includes(b));
     const cities = Object.keys(CITY_HUBS).filter((id) => id !== "sapporo");
+    let changed = 0;
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
       const now = routeBetweenCities(a, b, g);
       const then = routeBetweenCities(a, b, old);
-      if (b === "hakodate" && NOW_FLY.includes(a)) {
-        expect(now!.legs.map((l) => l.line), a).toEqual(expect.arrayContaining(["Flight · Fukuoka–New Chitose", HOKUTO_HAKODATE]));
-        expect(now!.minutes - then!.minutes, a).toBeLessThanOrEqual(20);
-        expect(now!.fareJpy!, a).toBeLessThan(then!.fareJpy!);
+      if (changes(a, b)) {
+        changed++;
+        const lines = now!.legs.map((l) => l.line);
+        expect(lines.some((l) => l.startsWith("Flight · ") && l.includes("Fukuoka")), `${a} → ${b}`).toBe(true);
+        expect(lines.some((l) => l.includes("Hokuto (Minami-Chitose")), `${a} → ${b}`).toBe(true);
+        expect(now!.minutes, `${a} → ${b}`).toBeLessThan(then!.minutes);
+        expect(now!.fareJpy!, `${a} → ${b}`).toBeLessThan(then!.fareJpy!);
         continue;
       }
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([then?.minutes, then?.fareJpy, then?.legs.map((l) => l.line)]);
     }
+    expect(changed).toBe(21);
   }, WHOLE_NETWORK_MS);
 });
 
@@ -177,14 +253,31 @@ describe("Sapporo's places", () => {
 
   it("keeps the facts read from the places' own pages", () => {
     expect([p("spr-clock-tower").cost, p("spr-clock-tower").opens, p("spr-clock-tower").closes, p("spr-clock-tower").closedYearly]).toEqual([350, "08:45", "17:10", ["01-01..01-03"]]);
-    expect([p("spr-akarenga").cost, p("spr-akarenga").opens, p("spr-akarenga").closes, p("spr-akarenga").closedYearly]).toEqual([0, "08:45", "21:00", ["12-29..01-03"]]);
+    expect([p("spr-akarenga").cost, p("spr-akarenga").opens, p("spr-akarenga").closes, p("spr-akarenga").closedYearly]).toEqual([300, "08:45", "21:00", ["12-29..01-03"]]);
     expect([p("spr-beer-museum").cost, p("spr-beer-museum").opens, p("spr-beer-museum").closes]).toEqual([1000, "11:00", "18:00"]);
     expect([p("spr-hokkaido-shrine").cost, p("spr-hokkaido-shrine").opens, p("spr-hokkaido-shrine").closes, p("spr-hokkaido-shrine").hoursVary]).toEqual([0, "07:00", "16:00", true]);
-    expect([p("spr-mount-moiwa").opens, p("spr-mount-moiwa").closes, p("spr-mount-moiwa").hoursVary, p("spr-mount-moiwa").closedYearly]).toEqual(["11:00", "22:00", true, ["12-31..01-01"]]);
+    expect([p("spr-mount-moiwa").opens, p("spr-mount-moiwa").closes, p("spr-mount-moiwa").hoursVary, p("spr-mount-moiwa").closedYearly]).toEqual(["11:10", "21:45", true, ["12-31..01-01"]]);
+    // The lifts' yearly inspection, 29 March – 28 April 2027 (mt-moiwa.jp).
+    const shut = p("spr-mount-moiwa").closedDates!;
+    expect([shut.length, shut[0], shut.at(-1), shut.includes("2027-04-15")]).toEqual([31, "2027-03-29", "2027-04-28", true]);
+    // Shiroi Koibito Park's notice: closed 1 and 2 January 2027.
+    expect(p("spr-shiroi-koibito").closedDates).toEqual(["2027-01-01", "2027-01-02"]);
     expect(closedYearlyOn(p("spr-mount-moiwa"), "2027-01-01")).not.toBeNull();
     expect(closedYearlyOn(p("spr-mount-moiwa"), "2027-01-02")).toBeNull();
-    expect([p("spr-shiroi-koibito").cost, p("spr-shiroi-koibito").opens, p("spr-shiroi-koibito").closes]).toEqual([1200, "10:00", "17:00"]);
+    expect([p("spr-shiroi-koibito").cost, p("spr-shiroi-koibito").opens, p("spr-shiroi-koibito").closes]).toEqual([1200, "10:00", "16:15"]);
+    // On 31 December and 3 January tickets are sold until 15:30: the
+    // shortest visit still starts by then.
+    expect(minutes(p("spr-shiroi-koibito").closes!) - p("spr-shiroi-koibito").taste).toBeLessThanOrEqual(minutes("15:30"));
     expect([p("spr-nijo-market").opens, p("spr-nijo-market").closes]).toEqual(["07:00", "17:00"]);
+  });
+
+  it("the planner leaves a place out on its one-off closed dates", () => {
+    const traveller = { pace: "balanced", budgetRemainingJpy: null, excludes: [], mobility: [], interests: [] } as unknown as Parameters<typeof hardFilter>[1];
+    const on = (id: string, date: string) => hardFilter(seedToPlaceInput(p(id), { tier: "deep", status: "verified" }), traveller, {
+      date, weekday: new Date(`${date}T00:00:00Z`).getUTCDay(), bookedPlaceIds: new Set(), usedPlaceIds: new Set(),
+    } as unknown as Parameters<typeof hardFilter>[2])?.term ?? null;
+    expect([on("spr-shiroi-koibito", "2027-01-02"), on("spr-shiroi-koibito", "2027-01-04")]).toEqual(["closed", null]);
+    expect([on("spr-mount-moiwa", "2027-04-01"), on("spr-mount-moiwa", "2027-04-29")]).toEqual(["closed", null]);
   });
 
   it("no place's shortest visit can start after its last entry", () => {

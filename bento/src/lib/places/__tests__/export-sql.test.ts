@@ -21,15 +21,28 @@ describe("placesSeedSql", () => {
 
   it("writes evening_only, false unless the seed sets it", () => {
     const sql = placesSeedSql([castle, { ...castle, id: "osk-test-night", eveningOnly: true }]);
-    expect(sql).toMatch(/insert into places \([^)]*\bclosed_yearly, evening_only\b/);
-    expect(sql).toMatch(/\('osk-osaka-castle', [^\n]*array\['12-28\.\.01-01'\]::text\[\], false,/);
-    expect(sql).toMatch(/\('osk-test-night', [^\n]*::text\[\], true,/);
+    expect(sql).toMatch(/insert into places \([^)]*\bclosed_dates, evening_only\b/);
+    expect(sql).toMatch(/\('osk-osaka-castle', [^\n]*array\['12-28\.\.01-01'\]::text\[\], array\[\]::date\[\], false,/);
+    expect(sql).toMatch(/\('osk-test-night', [^\n]*::date\[\], true,/);
     expect(sql).toContain("evening_only = excluded.evening_only");
   });
 
   it("refuses a closure that isn't MM-DD or MM-DD..MM-DD", () => {
     expect(() => placesSeedSql([{ ...castle, closedYearly: ["28 Dec - 1 Jan"] }])).toThrow(/osk-osaka-castle closed_yearly/);
     expect(() => placesSeedSql([{ ...castle, closedYearly: ["2026-12-28..2027-01-01"] }])).toThrow(/closed_yearly/);
+  });
+
+  it("writes closed_dates, one-off closed days, as a date array", () => {
+    const sql = placesSeedSql([{ ...castle, closedDates: ["2027-01-01", "2027-01-02"] }, { ...castle, id: "osk-test-open", closedDates: undefined }]);
+    expect(sql).toMatch(/insert into places \([^)]*\bclosed_yearly, closed_dates\b/);
+    expect(sql).toContain("array['2027-01-01', '2027-01-02']::date[]");
+    expect(sql).toContain("array[]::date[]");
+    expect(sql).toContain("closed_dates = excluded.closed_dates");
+  });
+
+  it("refuses a one-off closed date that isn't YYYY-MM-DD", () => {
+    expect(() => placesSeedSql([{ ...castle, closedDates: ["01-01"] }])).toThrow(/osk-osaka-castle closed_dates/);
+    expect(() => placesSeedSql([{ ...castle, closedDates: ["2027-02-30"] }])).toThrow(/closed_dates/);
   });
 
   it("still refuses duplicate ids and dangling links", () => {

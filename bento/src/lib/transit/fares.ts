@@ -247,6 +247,10 @@ const TWO_TRAIN_FARES: [string, string, string, string, string, number][] = [
   ["Hokkaido Shinkansen · Hayabusa (Tokyo–Shin-Hakodate-Hokuto)", "tokyo", "shin-hakodate-hokuto", "JR Limited Express Hokuto (Shin-Hakodate-Hokuto–Sapporo)", "sapporo", 30_120],
   ["Hokkaido Shinkansen · Hayabusa (Sendai–Shin-Hakodate-Hokuto)", "sendai", "shin-hakodate-hokuto", "JR Limited Express Hokuto (Shin-Hakodate-Hokuto–Sapporo)", "sapporo", 24_860],
   ["Hokkaido Shinkansen · Hayabusa (Shin-Aomori–Shin-Hakodate-Hokuto)", "shin-aomori", "shin-hakodate-hokuto", "JR Limited Express Hokuto (Shin-Hakodate-Hokuto–Sapporo)", "sapporo", 16_280],
+  // New Chitose to Hakodate and Shin-Hakodate-Hokuto: the airport train to
+  // Minami-Chitose and the Hokuto, ¥8,910 and ¥8,580 (Ekitan, sf-255).
+  ["JR Rapid Airport (New Chitose–Minami-Chitose)", "new-chitose-airport", "minami-chitose", "JR Limited Express Hokuto (Minami-Chitose–Hakodate)", "hakodate", 8_910],
+  ["JR Rapid Airport (New Chitose–Minami-Chitose)", "new-chitose-airport", "minami-chitose", "JR Limited Express Hokuto (Minami-Chitose–Shin-Hakodate-Hokuto)", "shin-hakodate-hokuto", 8_580],
 ];
 
 /** The published through fare for line A from `from` to `at` then line B

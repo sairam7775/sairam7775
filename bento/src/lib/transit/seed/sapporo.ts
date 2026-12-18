@@ -60,6 +60,16 @@
  *    Ropeway-iriguchi, the ropeway); the subway platforms at Sapporo, Odori,
  *    Susukino, the Susukino streetcar stop and the summit APPROXIMATE.
  *
+ *  - New Chitose – Hakodate: Ekitan, read 18 December 2026. The Rapid
+ *    Airport to Minami-Chitose (sf-255/st-500 and back) ¥230, 2.6 km, 3 min;
+ *    the Hokuto from Minami-Chitose (sf-500/st-392, st-85 and back) ¥8,890
+ *    to Hakodate (274.7 km, 3 h 01, back 3 h 16) and ¥8,560 to
+ *    Shin-Hakodate-Hokuto (256.8 km, 2 h 47, back 2 h 57); with the airport
+ *    train, ¥8,910 and ¥8,580 (sf-255/st-392, st-85), JR's through fare.
+ *    Stops: the Hokuto's list above, less Shin-Sapporo and Sapporo.
+ *    Every Hokuto seat is reserved since the March 2024 timetable
+ *    (ja.wikipedia 北斗 (列車)). Minami-Chitose's position APPROXIMATE.
+ *
  *  Not here: the rest of the subway, the city buses (Moerenuma Park, the
  *  Okurayama jump), the Kansai and other flights, JR to Otaru and
  *  Asahikawa, the subway and streetcar transfer fares.
@@ -71,6 +81,9 @@ import type { Edge, Station } from "../types";
 const HOKUTO_HAKODATE = "JR Limited Express Hokuto (Hakodate–Sapporo)";
 const HOKUTO_SHH = "JR Limited Express Hokuto (Shin-Hakodate-Hokuto–Sapporo)";
 const AIRPORT = "JR Rapid Airport";
+const AIRPORT_MC = "JR Rapid Airport (New Chitose–Minami-Chitose)";
+const HOKUTO_MC_HAKODATE = "JR Limited Express Hokuto (Minami-Chitose–Hakodate)";
+const HOKUTO_MC_SHH = "JR Limited Express Hokuto (Minami-Chitose–Shin-Hakodate-Hokuto)";
 const NAMBOKU = "Sapporo Subway · Namboku Line";
 const TOZAI = "Sapporo Subway · Tozai Line";
 const TOHO = "Sapporo Subway · Toho Line";
@@ -84,7 +97,8 @@ const c = "sapporo";
 
 export const stations: Station[] = [
   { id: "sapporo", name: "Sapporo", nameJa: "札幌", cityId: c, lat: 43.0686, lon: 141.3508, lines: [HOKUTO_HAKODATE, HOKUTO_SHH, AIRPORT] },
-  { id: "new-chitose-airport", name: "New Chitose Airport", nameJa: "新千歳空港", cityId: c, lat: 42.7876, lon: 141.6808, lines: [AIRPORT, HND_OUT, HND_BACK, FUK_OUT, FUK_BACK] },
+  { id: "new-chitose-airport", name: "New Chitose Airport", nameJa: "新千歳空港", cityId: c, lat: 42.7876, lon: 141.6808, lines: [AIRPORT, AIRPORT_MC, HND_OUT, HND_BACK, FUK_OUT, FUK_BACK] },
+  { id: "minami-chitose", name: "Minami-Chitose", nameJa: "南千歳", cityId: c, lat: 42.8133, lon: 141.6719, lines: [AIRPORT_MC, HOKUTO_MC_HAKODATE, HOKUTO_MC_SHH] },
   { id: "sapporo-namboku", name: "Sapporo (Namboku Line)", nameJa: "さっぽろ（南北線）", cityId: c, lat: 43.0677, lon: 141.3508, lines: [NAMBOKU] },
   { id: "sapporo-toho", name: "Sapporo (Toho Line)", nameJa: "さっぽろ（東豊線）", cityId: c, lat: 43.0680, lon: 141.3535, lines: [TOHO] },
   { id: "odori", name: "Odori", nameJa: "大通", cityId: c, lat: 43.0607, lon: 141.3545, lines: [NAMBOKU, TOZAI, TOHO] },
@@ -108,9 +122,17 @@ const FLIGHT_NOTE = "A typical fare: it changes with the date and the airline.";
 
 export const edges: Edge[] = [
   ...bothWays(e({ from: "hakodate", to: "sapporo", line: HOKUTO_HAKODATE, operator: "jr-hokkaido", km: 318.7, minutes: 239, stops: 15, fareJpy: 9770,
-    note: "Reserved and unreserved cars; the price is with a reserved seat." })),
+    note: "All seats reserved since March 2024; the price is with a reserved seat." })),
   ...bothWays(e({ from: "shin-hakodate-hokuto", to: "sapporo", line: HOKUTO_SHH, operator: "jr-hokkaido", km: 300.8, minutes: 223, stops: 13, fareJpy: 9770,
-    note: "Meets the Shinkansen. Reserved and unreserved cars; the price is with a reserved seat." })),
+    note: "Meets the Shinkansen. All seats reserved since March 2024; the price is with a reserved seat." })),
+  // From the airport to Hakodate the Hokuto is boarded at Minami-Chitose,
+  // one stop from New Chitose, never back through Sapporo (Ekitan, sf-500).
+  ...bothWays(e({ from: "minami-chitose", to: "hakodate", line: HOKUTO_MC_HAKODATE, operator: "jr-hokkaido", km: 274.7, minutes: 196, stops: 13, fareJpy: 8890,
+    note: "All seats reserved since March 2024; the price is with a reserved seat." })),
+  ...bothWays(e({ from: "minami-chitose", to: "shin-hakodate-hokuto", line: HOKUTO_MC_SHH, operator: "jr-hokkaido", km: 256.8, minutes: 177, stops: 11, fareJpy: 8560,
+    note: "Meets the Shinkansen. All seats reserved since March 2024; the price is with a reserved seat." })),
+  ...bothWays(e({ from: "new-chitose-airport", to: "minami-chitose", line: AIRPORT_MC, operator: "jr-hokkaido", km: 2.6, minutes: 3, stops: 1, fareJpy: 230,
+    note: "Change here for the Hokuto to Hakodate." })),
   ...bothWays(e({ from: "sapporo", to: "new-chitose-airport", line: AIRPORT, operator: "jr-hokkaido", km: 46.6, minutes: 39, stops: 6, fareJpy: 1230,
     note: "Every 10 minutes or so; the Special Rapid stops less and is a few minutes quicker." })),
   ...walk("sapporo", "sapporo-namboku", 0.3, 5),

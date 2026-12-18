@@ -2,6 +2,13 @@ import { draft, type PlaceSeed } from "./types";
 
 const c = "sapporo";
 
+/** Every date from `from` to `to`, both included, as YYYY-MM-DD. */
+function datesFrom(from: string, to: string): string[] {
+  const out: string[] = [];
+  for (let d = new Date(`${from}T00:00:00Z`); d <= new Date(`${to}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1)) out.push(d.toISOString().slice(0, 10));
+  return out;
+}
+
 /** Sapporo — 9 drafts: Odori Park, the clock tower, the red-brick former
  *  government office, the Nijo fish market, Susukino in the evening, the
  *  Sapporo Beer Museum, Hokkaido Shrine in Maruyama Park, the night view
@@ -33,7 +40,8 @@ export const sapporo: PlaceSeed[] = [
     cost: 350, closedYearly: ["01-01..01-03"], pairs: ["spr-odori-park", "spr-akarenga"], sources: ["sapporoshi-tokeidai.jp/inspect/guide.php", "ja.wikipedia.org/wiki/札幌市時計台"] }),
 
   // 8:45 to 21:00, last entry 20:30; closed 29 December to 3 January and on
-  // inspection days. Reopened on 25 July 2025. Entry free; the guided
+  // inspection days. Reopened on 25 July 2025. Adults ¥300 (its top page,
+  // hokkaido-redbrick.jp, read 18 December 2026); the guided
   // tower balcony tour ¥1,200, booked ahead, four times a day. About 4
   // minutes from exit 10 of the subway's Sapporo station
   // (hokkaido-redbrick.jp/information/).
@@ -41,8 +49,8 @@ export const sapporo: PlaceSeed[] = [
     station: "sapporo-namboku", walk: 4, tags: ["history"], energy: 0.2, crowd: 0.4, discovery: 0.2, signature: 0.65, physical: 0.1,
     taste: 30, typical: 45, full: 75, opens: "08:45", closes: "21:00",
     crowdNote: "Busiest at midday; the front garden is quiet early and in the evening.",
-    tip: "Free to go in. The red-brick seat of Hokkaido's government, finished in 1888, reopened in 2025 after restoration, with exhibitions on Hokkaido's history inside. The guided tour up to the octagonal tower's balcony is ¥1,200 and booked ahead. Last entry half an hour before closing; closed 29 December to 3 January and on some inspection days.",
-    cost: 0, closedYearly: ["12-29..01-03"], pairs: ["spr-clock-tower"], sources: ["hokkaido-redbrick.jp/information/"] }),
+    tip: "¥300 to go in. The red-brick seat of Hokkaido's government, finished in 1888, reopened in 2025 after restoration, with exhibitions on Hokkaido's history inside. The guided tour up to the octagonal tower's balcony is ¥1,200 and booked ahead. Last entry half an hour before closing; closed 29 December to 3 January and on some inspection days.",
+    cost: 300, closedYearly: ["12-29..01-03"], pairs: ["spr-clock-tower"], sources: ["hokkaido-redbrick.jp", "hokkaido-redbrick.jp/information/"] }),
 
   // About 7:00 to 17:00, the eateries to about 21:00, each shop its own
   // hours and days off (sapporo.travel/spot/facility/nijo_fish_market/).
@@ -91,28 +99,32 @@ export const sapporo: PlaceSeed[] = [
 
   // The ropeway and mini cable car run 10:30 to 22:00 from April to
   // November and 11:00 to 22:00 from December to March, the last up 21:30;
+  // the mini cable car to the summit 10:30 (winter 11:10) to 21:50, its
+  // last car down at 21:50, so the stored hours end at 21:45;
   // closed 31 December and 1 January, and for yearly maintenance (29 March
   // to 28 April in 2027). ¥1,050 one way, ¥2,100 return (mt-moiwa.jp/
-  // guide/). The stored hours are the winter's, the shortest.
+  // guide/, read 18 December 2026). The stored hours are the winter's, the
+  // shortest; the 2027 maintenance is closedDates.
   draft({ id: "spr-mount-moiwa", city: c, name: "Mount Moiwa viewpoint", nameJa: "もいわ山山頂展望台", category: "viewpoint", lat: 43.0219, lon: 141.3222,
     station: "moiwa-sancho", walk: 1, tags: ["nature", "nightlife"], energy: 0.2, crowd: 0.6, discovery: 0.2, signature: 0.8, physical: 0.1,
-    taste: 30, typical: 60, full: 90, opens: "11:00", closes: "22:00", hoursVary: true, window: ["after 16:00"],
+    taste: 30, typical: 60, full: 90, opens: "11:10", closes: "21:45", hoursVary: true, window: ["after 16:00"],
     crowdNote: "Busiest around sunset and on weekend evenings; the last cars down can queue.",
-    tip: "Free at the top; the ropeway and mini cable car up are ¥1,050 one way or ¥2,100 return. The whole of Sapporo's grid of lights spreads below, the city's night view. The last ride up is 21:30. Closed on 31 December and 1 January and for about a month of maintenance in spring, and the ropeway stops in high wind, so check on the day.",
-    cost: 0, closedYearly: ["12-31..01-01"], pairs: [], sources: ["mt-moiwa.jp/guide/", "mt-moiwa.jp/faq/"] }),
+    tip: "Free at the top; the ropeway and mini cable car up are ¥1,050 one way or ¥2,100 return. The whole of Sapporo's grid of lights spreads below, the city's night view. The last ride up is 21:30; leave the summit in time for the last car down. Closed on 31 December and 1 January and for about a month of maintenance in spring, and the ropeway stops in high wind, so check on the day.",
+    cost: 0, closedYearly: ["12-31..01-01"], closedDates: datesFrom("2027-03-29", "2027-04-28"), pairs: [], sources: ["mt-moiwa.jp/guide/", "mt-moiwa.jp/faq/"] }),
 
   // The park 10:00 to 19:00, the paid area 10:00 to 17:30, last entry
   // 16:30; adult ¥1,200 (shiroikoibitopark.jp, its top page and
   // facility/counter.html). Over the New Year 10:00 to 17:00, closed 1 and
-  // 2 January 2027 (its year-end notice, information/uploads/
-  // a24bc4a731fc1cdad93b7b2df0570023.pdf); the stored hours are those, the
-  // shortest. The courtyard's clock-tower show is stopped for maintenance
+  // 2 January 2027, and on 31 December and 3 January tickets to the paid
+  // area sold only until 15:30 (its year-end notice, information/uploads/
+  // a24bc4a731fc1cdad93b7b2df0570023.pdf). The stored hours end at 16:15,
+  // so the shortest visit starts by that 15:30. The courtyard's clock-tower show is stopped for maintenance
   // from 30 May 2026, end not given. About 7 minutes from Miyanosawa
   // (ja.wikipedia 白い恋人パーク).
   draft({ id: "spr-shiroi-koibito", city: c, name: "Shiroi Koibito Park", nameJa: "白い恋人パーク", category: "museum", lat: 43.0886, lon: 141.2717,
     station: "miyanosawa", walk: 7, tags: ["food", "popculture"], energy: 0.2, crowd: 0.6, discovery: 0.3, signature: 0.5, physical: 0.1,
-    taste: 45, typical: 90, full: 120, opens: "10:00", closes: "17:00", hoursVary: true,
+    taste: 45, typical: 90, full: 120, opens: "10:00", closes: "16:15", hoursVary: true,
     crowdNote: "Busy at weekends and in school holidays; weekday mornings are easiest.",
-    tip: "¥1,200 for the paid area, last entry 16:30: the factory line making Shiroi Koibito, the white-chocolate biscuits Hokkaido is known for, and the company's chocolate history, with a biscuit-making class to book. The garden, shop and café are free. The courtyard's clock-tower show is stopped for maintenance. Closed on 1 and 2 January in 2027.",
-    cost: 1200, pairs: [], sources: ["shiroikoibitopark.jp", "shiroikoibitopark.jp/facility/counter.html", "shiroikoibitopark.jp/information/uploads/a24bc4a731fc1cdad93b7b2df0570023.pdf"] }),
+    tip: "¥1,200 for the paid area, last entry an hour before it closes: the factory line making Shiroi Koibito, the white-chocolate biscuits Hokkaido is known for, and the company's chocolate history, with a biscuit-making class to book. The garden, shop and café are free. The courtyard's clock-tower show is stopped for maintenance. Closed on 1 and 2 January 2027; on 31 December and 3 January tickets are sold until 15:30.",
+    cost: 1200, closedDates: ["2027-01-01", "2027-01-02"], pairs: [], sources: ["shiroikoibitopark.jp", "shiroikoibitopark.jp/facility/counter.html", "shiroikoibitopark.jp/information/uploads/a24bc4a731fc1cdad93b7b2df0570023.pdf"] }),
 ];
