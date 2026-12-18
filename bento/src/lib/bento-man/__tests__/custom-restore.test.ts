@@ -80,6 +80,14 @@ describe("restoreCustomStops", () => {
     expect(p.warnings).toEqual([W.pinnedPastMidnight("custom:k")]);
   });
 
+  it("gives a late hike its daylight warning only, not a midnight one too (Codex, 18 Dec 2026)", () => {
+    const dark = W.afterDark("b", "16:00");
+    const p = restoreCustomStops(
+      plan([stop("custom:k", 1320, 30), stop("b", 1410, 60, { locked: true })], { warnings: [dark] }),
+      [own("k", 1320, 30)], using({ b: { category: "hike", lat: 35.0, lon: 135.7, closesAt: null } }, { b: 1410 }));
+    expect(p.warnings).toEqual([dark]);
+  });
+
   it("gives two Bento stops it no longer sits between their own leg", () => {
     const p = restoreCustomStops(
       plan([stop("b", 1080, 90, { locked: true }), stop("custom:k", 1215, 90, { arriveBy: guess }), stop("d", 1350, 30, { locked: true, arriveBy: guess })]),

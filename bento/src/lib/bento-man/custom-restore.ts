@@ -200,7 +200,9 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
   });
 
   for (const it of plan.items)
-    if (placeOf.get(it.placeId)?.closesAt == null && it.endMin > 24 * 60) say(copy.plan.warnings.pinnedPastMidnight(it.name));
+    // Only with no closing time and no daylight cutoff (`closesOf`): a hike
+    // reached too late already says so.
+    if (closesOf(it.placeId) == null && it.endMin > 24 * 60) say(copy.plan.warnings.pinnedPastMidnight(it.name));
 
   // The day's sums, from its final stops and legs.
   plan.activeMin = plan.items.reduce((s, it) => s + it.durationMin + (it.arriveBy?.minutes ?? 0), 0);
