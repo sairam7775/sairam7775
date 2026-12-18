@@ -1,5 +1,5 @@
 /** Otaru, hand-seeded: the Rapid Airport on from Sapporo to Minami-Otaru
- *  and Otaru, and the Chuo Bus and ropeway up Tenguyama.
+ *  and Otaru, and the Chuo Bus to the Tenguyama Ropeway.
  *
  *  Joined to the Sapporo seed at Sapporo, whose Rapid Airport line this
  *  continues: some airport trains run through from New Chitose to Otaru,
@@ -27,16 +27,12 @@
  *    timetable (chuo-bus.co.jp/feature/dia-winter2026/pdf/otaru_E.pdf)
  *    says many buses don't run from 31 December to 3 January. The walk
  *    from the JR station to bay 4 is ESTIMATED.
- *  - The ropeway: 735 m, about 5 minutes, every 12 minutes
- *    (tenguyama.ckk.chuo-bus.co.jp/ropeway/). Summer ¥1,200 one way or
- *    ¥2,000 return, winter only the ¥2,000 return
- *    (tenguyama.ckk.chuo-bus.co.jp/hours-and-fees/). The return is the
- *    Tenguyama viewpoint's price (places/seed/otaru.ts) and the rides are
- *    ¥0 with a note: a day's budget counts each stop's price once but only
- *    the fares between its stops, so a ticket on a ride would be missed
- *    when the visit starts or ends the day.
- *  Positions: Wikidata for the two JR stations; the bus bay, the ropeway's
- *  foot and summit APPROXIMATE.
+ *  - The ropeway itself is not a ride here: it is part of the Tenguyama
+ *    visit (places/seed/otaru.ts), whose price is its ¥2,000 return. As a
+ *    ride it would read "free" or split the ticket, and a day's budget
+ *    counts fares only between its stops.
+ *  Positions: Wikidata for the two JR stations; the bus bay and the ropeway
+ *  stop APPROXIMATE.
  *
  *  Not here: the city buses to the herring mansion and the aquarium, JR on
  *  to Yoichi, the Otaru – Sapporo highway buses.
@@ -47,15 +43,13 @@ import type { Edge, Station } from "../types";
 
 const AIRPORT = "JR Rapid Airport";
 const BUS = "Chuo Bus · Tenguyama Ropeway Line (9)";
-const ROPEWAY = "Otaru Tenguyama Ropeway";
 const c = "otaru";
 
 export const stations: Station[] = [
   { id: "otaru", name: "Otaru", nameJa: "小樽", cityId: c, lat: 43.1978, lon: 140.9939, lines: [AIRPORT] },
   { id: "minami-otaru", name: "Minami-Otaru", nameJa: "南小樽", cityId: c, lat: 43.1871, lon: 141.0077, lines: [AIRPORT] },
   { id: "otaru-ekimae-bus", name: "Otaru Station bus terminal", nameJa: "小樽駅前ターミナル", cityId: c, lat: 43.1972, lon: 140.9945, lines: [BUS] },
-  { id: "tenguyama-sanroku", name: "Tenguyama Ropeway (foot)", nameJa: "天狗山ロープウエイ山麓駅", cityId: c, lat: 43.1738, lon: 140.9752, lines: [BUS, ROPEWAY] },
-  { id: "tenguyama-sancho", name: "Tenguyama (summit)", nameJa: "天狗山山頂駅", cityId: c, lat: 43.1690, lon: 140.9705, lines: [ROPEWAY] },
+  { id: "tenguyama-sanroku", name: "Tenguyama Ropeway", nameJa: "天狗山ロープウエイ", cityId: c, lat: 43.1738, lon: 140.9752, lines: [BUS] },
 ];
 
 const e = (partial: Omit<Edge, "mode"> & { mode?: Edge["mode"] }): Edge => ({ mode: "rail", stops: 1, ...partial });
@@ -70,6 +64,4 @@ export const edges: Edge[] = [
     note: "From bay 4, two or three an hour; fewer from 31 December to 3 January." }),
   e({ from: "tenguyama-sanroku", to: "otaru-ekimae-bus", line: BUS, mode: "bus", operator: "chuo-bus", minutes: 17, stops: 13, fareJpy: 240,
     note: "Check the time of the last bus down before going up, above all from 31 December to 3 January." }),
-  ...bothWays(e({ from: "tenguyama-sanroku", to: "tenguyama-sancho", line: ROPEWAY, operator: "tenguyama-ropeway", minutes: 5, stops: 1, fareJpy: 0,
-    note: "Paid with Tenguyama's ¥2,000 return ticket; in summer a one-way ticket is ¥1,200." })),
 ];

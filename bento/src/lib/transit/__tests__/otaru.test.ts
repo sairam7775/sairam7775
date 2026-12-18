@@ -7,6 +7,8 @@ import { allPlaces } from "@/lib/places/seed";
 import { closedYearlyOn } from "@/lib/engine/closures";
 import { hardFilter } from "@/lib/engine/filter";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
+import { planDay } from "@/lib/engine/schedule";
+import { travelFromGraph } from "@/lib/engine/travel";
 import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
@@ -51,12 +53,12 @@ describe("otaru.ts", () => {
     }
   });
 
-  it("Tenguyama is the bus from Otaru Station's bay 4 and the ropeway, with notes for each way", () => {
+  it("Tenguyama is the bus from Otaru Station's bay 4 to the ropeway, with notes for each way", () => {
     // Chuo Bus route 9: 20 minutes up, 17 down, 12 stops between.
-    const r = route(g, "otaru", "tenguyama-sancho")!;
-    expect(r.legs.map((l) => [l.line, l.minutes])).toEqual([["walk", 3], [BUS, 20], [ROPEWAY, 5]]);
-    const back = route(g, "tenguyama-sancho", "otaru")!;
-    expect(back.legs.map((l) => [l.line, l.minutes])).toEqual([[ROPEWAY, 5], [BUS, 17], ["walk", 3]]);
+    const r = route(g, "otaru", "tenguyama-sanroku")!;
+    expect([r.legs.map((l) => [l.line, l.minutes]), r.fareJpy]).toEqual([[["walk", 3], [BUS, 20]], 240]);
+    const back = route(g, "tenguyama-sanroku", "otaru")!;
+    expect(back.legs.map((l) => [l.line, l.minutes])).toEqual([[BUS, 17], ["walk", 3]]);
     const note = (a: string, b: string) => edges.find((x) => x.from === a && x.to === b)!.note ?? "";
     expect(note("otaru-ekimae-bus", "tenguyama-sanroku")).toMatch(/bay 4/);
     expect(note("tenguyama-sanroku", "otaru-ekimae-bus")).not.toMatch(/bay 4/);
@@ -67,15 +69,27 @@ describe("otaru.ts", () => {
     expect(edges.filter((x) => x.line === AIRPORT && [x.from, x.to].sort().join() === "minami-otaru,sapporo").map((x) => x.stops)).toEqual([10, 10]);
   });
 
-  it("the ropeway's ¥2,000 return is Tenguyama's price, so a day pays it once wherever the visit falls", () => {
-    // ¥2,000 return in both seasons, ¥1,200 one way only in summer. The day
-    // budget sums each stop's cost once and the fares between stops, so the
-    // ticket can't sit on a ride: a day starting at the summit would miss it.
-    expect(allPlaces.find((x) => x.id === "otr-tenguyama")!.cost).toBe(2000);
-    for (const [a, b] of [["tenguyama-sanroku", "tenguyama-sancho"], ["tenguyama-sancho", "tenguyama-sanroku"]]) {
-      const ride = edges.find((x) => x.from === a && x.to === b)!;
-      expect([ride.fareJpy, ride.note], `${a} → ${b}`).toEqual([0, "Paid with Tenguyama's ¥2,000 return ticket; in summer a one-way ticket is ¥1,200."]);
-    }
+  it("the ropeway is part of the Tenguyama visit, not a ride with a fare of its own", () => {
+    // ¥2,000 return in both seasons (¥1,200 one way only in summer). As a
+    // ride it would read "free" or split the ticket; as the place's price a
+    // day counts it once, wherever the visit falls.
+    expect(edges.some((x) => x.line === ROPEWAY)).toBe(false);
+    const t = allPlaces.find((x) => x.id === "otr-tenguyama")!;
+    expect([t.station, t.cost]).toEqual(["tenguyama-sanroku", 2000]);
+    // The rides up and down (5 minutes each, every 12) are in the visit.
+    expect(t.taste).toBeGreaterThanOrEqual(30 + 10);
+  });
+
+  it("a day pays the ropeway once, with Tenguyama first or as the only stop", () => {
+    const tengu = seedToPlaceInput(allPlaces.find((x) => x.id === "otr-tenguyama")!);
+    const canal = seedToPlaceInput(allPlaces.find((x) => x.id === "otr-canal")!);
+    const travel = travelFromGraph(g);
+    const traveller = { pace: "standard" as const, interestTags: [], energy: 0.5, crowdTolerance: 0.6, discovery: 0.5, excludes: [], mobility: [], budgetBand: null };
+    const only = planDay({ date: "2027-01-12", cityId: "otaru", places: [tengu], traveller, travel, locked: [{ placeId: tengu.id }] });
+    expect([only.items.map((i) => i.placeId), only.costJpy]).toEqual([[tengu.id], 2000]);
+    const first = planDay({ date: "2027-01-12", cityId: "otaru", places: [tengu, canal], traveller, travel, locked: [{ placeId: tengu.id, startMin: 9 * 60 }, { placeId: canal.id }] });
+    // The ropeway, then the bus down (¥240) to the canal, which is free.
+    expect([first.items.map((i) => i.placeId), first.costJpy]).toEqual([[tengu.id, canal.id], 2000 + 240]);
   });
 
   it("changes no journey between two other cities", () => {
@@ -92,7 +106,7 @@ describe("otaru.ts", () => {
 describe("Otaru's places", () => {
   const p = (id: string) => allPlaces.find((x) => x.id === id)!;
   const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
-  const traveller = { pace: "balanced", budgetRemainingJpy: null, excludes: [], mobility: [], interests: [] } as unknown as Parameters<typeof hardFilter>[1];
+  const traveller = { pace: "standard", budgetRemainingJpy: null, excludes: [], mobility: [], interests: [] } as unknown as Parameters<typeof hardFilter>[1];
   const closedOn = (id: string, date: string) => hardFilter(seedToPlaceInput(p(id), { tier: "deep", status: "verified" }), traveller, {
     date, weekday: new Date(`${date}T00:00:00Z`).getUTCDay(), bookedPlaceIds: new Set(), usedPlaceIds: new Set(),
   } as unknown as Parameters<typeof hardFilter>[2])?.term === "closed";
@@ -128,7 +142,7 @@ describe("Otaru's places", () => {
   });
 
   it("no place's shortest visit can start after its last entry", () => {
-    for (const [id, lastEntryBefore] of [["otr-canal-museum", 30], ["otr-nitori-museum", 30], ["otr-tenguyama", 10]] as const) {
+    for (const [id, lastEntryBefore] of [["otr-canal-museum", 30], ["otr-nitori-museum", 30], ["otr-tenguyama", 10 + 10]] as const) {
       expect(p(id).taste, id).toBeGreaterThanOrEqual(lastEntryBefore);
       expect(minutes(p(id).closes!) - p(id).taste, id).toBeGreaterThanOrEqual(minutes(p(id).opens!));
     }

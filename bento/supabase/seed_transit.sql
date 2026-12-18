@@ -533,8 +533,7 @@ insert into stations (id, name, name_ja, city_id, coords, lines) values
   ('otaru', 'Otaru', '小樽', 'otaru', extensions.ST_SetSRID(extensions.ST_MakePoint(140.9939, 43.1978), 4326)::extensions.geography, array['JR Rapid Airport']::text[]),
   ('minami-otaru', 'Minami-Otaru', '南小樽', 'otaru', extensions.ST_SetSRID(extensions.ST_MakePoint(141.0077, 43.1871), 4326)::extensions.geography, array['JR Rapid Airport']::text[]),
   ('otaru-ekimae-bus', 'Otaru Station bus terminal', '小樽駅前ターミナル', 'otaru', extensions.ST_SetSRID(extensions.ST_MakePoint(140.9945, 43.1972), 4326)::extensions.geography, array['Chuo Bus · Tenguyama Ropeway Line (9)']::text[]),
-  ('tenguyama-sanroku', 'Tenguyama Ropeway (foot)', '天狗山ロープウエイ山麓駅', 'otaru', extensions.ST_SetSRID(extensions.ST_MakePoint(140.9752, 43.1738), 4326)::extensions.geography, array['Chuo Bus · Tenguyama Ropeway Line (9)', 'Otaru Tenguyama Ropeway']::text[]),
-  ('tenguyama-sancho', 'Tenguyama (summit)', '天狗山山頂駅', 'otaru', extensions.ST_SetSRID(extensions.ST_MakePoint(140.9705, 43.169), 4326)::extensions.geography, array['Otaru Tenguyama Ropeway']::text[])
+  ('tenguyama-sanroku', 'Tenguyama Ropeway', '天狗山ロープウエイ', 'otaru', extensions.ST_SetSRID(extensions.ST_MakePoint(140.9752, 43.1738), 4326)::extensions.geography, array['Chuo Bus · Tenguyama Ropeway Line (9)']::text[])
 on conflict (id) do update set name = excluded.name, name_ja = excluded.name_ja, city_id = excluded.city_id, coords = excluded.coords, lines = excluded.lines;
 
 insert into station_edges (from_station, to_station, line, mode, operator, km, minutes, fare_jpy, stops, note) values
@@ -2107,7 +2106,5 @@ insert into station_edges (from_station, to_station, line, mode, operator, km, m
   ('otaru', 'otaru-ekimae-bus', 'walk', 'walk', null, 0.1, 3, null, 1, null),
   ('otaru-ekimae-bus', 'otaru', 'walk', 'walk', null, 0.1, 3, null, 1, null),
   ('otaru-ekimae-bus', 'tenguyama-sanroku', 'Chuo Bus · Tenguyama Ropeway Line (9)', 'bus', 'chuo-bus', null, 20, 240, 13, 'From bay 4, two or three an hour; fewer from 31 December to 3 January.'),
-  ('tenguyama-sanroku', 'otaru-ekimae-bus', 'Chuo Bus · Tenguyama Ropeway Line (9)', 'bus', 'chuo-bus', null, 17, 240, 13, 'Check the time of the last bus down before going up, above all from 31 December to 3 January.'),
-  ('tenguyama-sanroku', 'tenguyama-sancho', 'Otaru Tenguyama Ropeway', 'rail', 'tenguyama-ropeway', null, 5, 0, 1, 'Paid with Tenguyama''s ¥2,000 return ticket; in summer a one-way ticket is ¥1,200.'),
-  ('tenguyama-sancho', 'tenguyama-sanroku', 'Otaru Tenguyama Ropeway', 'rail', 'tenguyama-ropeway', null, 5, 0, 1, 'Paid with Tenguyama''s ¥2,000 return ticket; in summer a one-way ticket is ¥1,200.')
+  ('tenguyama-sanroku', 'otaru-ekimae-bus', 'Chuo Bus · Tenguyama Ropeway Line (9)', 'bus', 'chuo-bus', null, 17, 240, 13, 'Check the time of the last bus down before going up, above all from 31 December to 3 January.')
 on conflict (from_station, to_station, line) do update set mode = excluded.mode, operator = excluded.operator, km = excluded.km, minutes = excluded.minutes, fare_jpy = excluded.fare_jpy, stops = excluded.stops, note = excluded.note;
