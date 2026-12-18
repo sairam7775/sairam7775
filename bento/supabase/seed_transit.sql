@@ -2108,6 +2108,6 @@ insert into station_edges (from_station, to_station, line, mode, operator, km, m
   ('otaru-ekimae-bus', 'otaru', 'walk', 'walk', null, 0.1, 3, null, 1, null),
   ('otaru-ekimae-bus', 'tenguyama-sanroku', 'Chuo Bus · Tenguyama Ropeway Line (9)', 'bus', 'chuo-bus', null, 20, 240, 13, 'From bay 4, two or three an hour; fewer from 31 December to 3 January.'),
   ('tenguyama-sanroku', 'otaru-ekimae-bus', 'Chuo Bus · Tenguyama Ropeway Line (9)', 'bus', 'chuo-bus', null, 17, 240, 13, 'Check the time of the last bus down before going up, above all from 31 December to 3 January.'),
-  ('tenguyama-sanroku', 'tenguyama-sancho', 'Otaru Tenguyama Ropeway', 'rail', 'tenguyama-ropeway', null, 5, 2000, 1, 'Every 12 minutes. The ¥2,000 return covers the ride down; in summer a one-way ticket is ¥1,200.'),
-  ('tenguyama-sancho', 'tenguyama-sanroku', 'Otaru Tenguyama Ropeway', 'rail', 'tenguyama-ropeway', null, 5, 0, 1, 'On the return bought for the ride up.')
+  ('tenguyama-sanroku', 'tenguyama-sancho', 'Otaru Tenguyama Ropeway', 'rail', 'tenguyama-ropeway', null, 5, 0, 1, 'Paid with Tenguyama''s ¥2,000 return ticket; in summer a one-way ticket is ¥1,200.'),
+  ('tenguyama-sancho', 'tenguyama-sanroku', 'Otaru Tenguyama Ropeway', 'rail', 'tenguyama-ropeway', null, 5, 0, 1, 'Paid with Tenguyama''s ¥2,000 return ticket; in summer a one-way ticket is ¥1,200.')
 on conflict (from_station, to_station, line) do update set mode = excluded.mode, operator = excluded.operator, km = excluded.km, minutes = excluded.minutes, fare_jpy = excluded.fare_jpy, stops = excluded.stops, note = excluded.note;

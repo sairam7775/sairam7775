@@ -67,13 +67,15 @@ describe("otaru.ts", () => {
     expect(edges.filter((x) => x.line === AIRPORT && [x.from, x.to].sort().join() === "minami-otaru,sapporo").map((x) => x.stops)).toEqual([10, 10]);
   });
 
-  it("the ropeway's ¥2,000 return is paid once, on the ride up", () => {
-    // ¥2,000 return in both seasons, ¥1,200 one way only in summer.
-    const up = route(g, "tenguyama-sanroku", "tenguyama-sancho")!;
-    const down = route(g, "tenguyama-sancho", "tenguyama-sanroku")!;
-    expect([up.fareJpy, up.unpricedRides, down.fareJpy, down.unpricedRides]).toEqual([2000, 0, 0, 0]);
-    expect(edges.find((x) => x.from === "tenguyama-sancho" && x.to === "tenguyama-sanroku")!.note).toMatch(/return/);
-    expect(route(g, "otaru", "tenguyama-sancho")!.fareJpy! + route(g, "tenguyama-sancho", "otaru")!.fareJpy!).toBe(2000 + 2 * 240);
+  it("the ropeway's ¥2,000 return is Tenguyama's price, so a day pays it once wherever the visit falls", () => {
+    // ¥2,000 return in both seasons, ¥1,200 one way only in summer. The day
+    // budget sums each stop's cost once and the fares between stops, so the
+    // ticket can't sit on a ride: a day starting at the summit would miss it.
+    expect(allPlaces.find((x) => x.id === "otr-tenguyama")!.cost).toBe(2000);
+    for (const [a, b] of [["tenguyama-sanroku", "tenguyama-sancho"], ["tenguyama-sancho", "tenguyama-sanroku"]]) {
+      const ride = edges.find((x) => x.from === a && x.to === b)!;
+      expect([ride.fareJpy, ride.note], `${a} → ${b}`).toEqual([0, "Paid with Tenguyama's ¥2,000 return ticket; in summer a one-way ticket is ¥1,200."]);
+    }
   });
 
   it("changes no journey between two other cities", () => {
@@ -110,7 +112,7 @@ describe("Otaru's places", () => {
     expect([p("otr-music-box").opens, p("otr-music-box").closes, p("otr-music-box").hoursVary, p("otr-music-box").walk]).toEqual(["10:00", "16:00", true, 7]);
     expect([p("otr-kitaichi-glass").opens, p("otr-kitaichi-glass").closes, p("otr-kitaichi-glass").hoursVary]).toEqual(["11:00", "17:00", true]);
     // The year's shortest day: the last car down at 16:00 on 1 January.
-    expect([p("otr-tenguyama").opens, p("otr-tenguyama").closes, p("otr-tenguyama").hoursVary, p("otr-tenguyama").cost]).toEqual(["09:00", "15:50", true, 0]);
+    expect([p("otr-tenguyama").opens, p("otr-tenguyama").closes, p("otr-tenguyama").hoursVary]).toEqual(["09:00", "15:50", true]);
     expect(p("otr-tenguyama").tip).toMatch(/last bus/);
     expect(p("otr-canal").window).toEqual(["after 16:00"]);
   });

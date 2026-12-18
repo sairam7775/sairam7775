@@ -112,12 +112,13 @@ export const otaru: PlaceSeed[] = [
   // shortest day, 1 January, ending ten minutes before the last car down:
   // the planner has no shorter hours for one date, so an evening visit is
   // never planned (a dated-hours field would allow it on other days). The
-  // ropeway's ¥2,000 return is charged on its ride up (transit seed).
+  // price is the ropeway's ¥2,000 return, the only way up but on foot; the
+  // rides themselves are ¥0 (transit seed), so a day counts it once.
   draft({ id: "otr-tenguyama", city: c, name: "Tenguyama viewpoint", nameJa: "天狗山", category: "viewpoint", lat: 43.1684, lon: 140.9698,
     station: "tenguyama-sancho", walk: 1, tags: ["nature"], energy: 0.2, crowd: 0.4, discovery: 0.3, signature: 0.7, physical: 0.1,
     taste: 30, typical: 60, full: 90, opens: "09:00", closes: "15:50", hoursVary: true,
     closedDates: datesFrom("2027-03-29", "2027-04-21"),
     crowdNote: "Busiest at sunset; the last cars down can queue.",
-    tip: "Free at the top; the ropeway is ¥2,000 there and back. Otaru's streets and port spread below. On most days the ropeway runs into the evening for the night view, but it stops in the afternoon over New Year and is shut in spring between its seasons, so check its timetable, and the last bus back to the station, before going up.",
-    cost: 0, pairs: [], sources: ["tenguyama.ckk.chuo-bus.co.jp/hours-and-fees/", "tenguyama.ckk.chuo-bus.co.jp/ropeway/"] }),
+    tip: "The price is the ropeway there and back, the way up. Otaru's streets and port spread below. On most days the ropeway runs into the evening for the night view, but it stops in the afternoon over New Year and is shut in spring between its seasons, so check its timetable, and the last bus back to the station, before going up.",
+    cost: 2000, pairs: [], sources: ["tenguyama.ckk.chuo-bus.co.jp/hours-and-fees/", "tenguyama.ckk.chuo-bus.co.jp/ropeway/"] }),
 ];

@@ -7,9 +7,9 @@
  *
  *  Sources, read 18 December 2026:
  *  - The train: Ekitan route pages for 22 December 2026, Rapid Airport 35
- *    (Sapporo 10:00, Minami-Otaru 10:37, Otaru 10:41; nine stops to
- *    ten stops to Minami-Otaru: Soen, Kotoni, Teine, Inaho, Hoshioki, Hoshimi,
- *    Zenibako, Asari, Otaru-Chikko, Minami-Otaru) and Rapid Airport 64 (Otaru 10:17, Minami-Otaru
+ *    (Sapporo 10:00, Minami-Otaru 10:37, Otaru 10:41; ten stops to
+ *    Minami-Otaru: Soen, Kotoni, Teine, Inaho, Hoshioki, Hoshimi, Zenibako,
+ *    Asari, Otaru-Chikko, Minami-Otaru) and Rapid Airport 64 (Otaru 10:17, Minami-Otaru
  *    10:20, Sapporo 10:58), the larger time each way. A through train from
  *    New Chitose takes 83 minutes to Otaru and 80 back (Ekitan); the
  *    graph's 81 both ways is the stretches' sum, the stop at Sapporo not
@@ -30,9 +30,11 @@
  *  - The ropeway: 735 m, about 5 minutes, every 12 minutes
  *    (tenguyama.ckk.chuo-bus.co.jp/ropeway/). Summer ¥1,200 one way or
  *    ¥2,000 return, winter only the ¥2,000 return
- *    (tenguyama.ckk.chuo-bus.co.jp/hours-and-fees/). The return is charged
- *    on the ride up and the ride down is ¥0, so a day pays it once whether
- *    or not it comes back down between two stops: never half a ticket each.
+ *    (tenguyama.ckk.chuo-bus.co.jp/hours-and-fees/). The return is the
+ *    Tenguyama viewpoint's price (places/seed/otaru.ts) and the rides are
+ *    ¥0 with a note: a day's budget counts each stop's price once but only
+ *    the fares between its stops, so a ticket on a ride would be missed
+ *    when the visit starts or ends the day.
  *  Positions: Wikidata for the two JR stations; the bus bay, the ropeway's
  *  foot and summit APPROXIMATE.
  *
@@ -68,8 +70,6 @@ export const edges: Edge[] = [
     note: "From bay 4, two or three an hour; fewer from 31 December to 3 January." }),
   e({ from: "tenguyama-sanroku", to: "otaru-ekimae-bus", line: BUS, mode: "bus", operator: "chuo-bus", minutes: 17, stops: 13, fareJpy: 240,
     note: "Check the time of the last bus down before going up, above all from 31 December to 3 January." }),
-  e({ from: "tenguyama-sanroku", to: "tenguyama-sancho", line: ROPEWAY, operator: "tenguyama-ropeway", minutes: 5, stops: 1, fareJpy: 2000,
-    note: "Every 12 minutes. The ¥2,000 return covers the ride down; in summer a one-way ticket is ¥1,200." }),
-  e({ from: "tenguyama-sancho", to: "tenguyama-sanroku", line: ROPEWAY, operator: "tenguyama-ropeway", minutes: 5, stops: 1, fareJpy: 0,
-    note: "On the return bought for the ride up." }),
+  ...bothWays(e({ from: "tenguyama-sanroku", to: "tenguyama-sancho", line: ROPEWAY, operator: "tenguyama-ropeway", minutes: 5, stops: 1, fareJpy: 0,
+    note: "Paid with Tenguyama's ¥2,000 return ticket; in summer a one-way ticket is ¥1,200." })),
 ];
