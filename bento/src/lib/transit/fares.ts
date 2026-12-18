@@ -113,6 +113,11 @@ const BANDS: Record<string, [number, number][]> = {
   /** Aomori's Nebutan shuttle bus: ¥300 a ride (Aomori city's timetable
    *  from 1 April 2026). */
   nebutan: [[999, 300]],
+  /** Hakodate's city trams by distance, from 1 December 2025: ¥250 to 2 km,
+   *  ¥270 to 4 km, ¥290 to 7 km, ¥300 beyond (city.hakodate.hokkaido.jp
+   *  docs/2014012100946/ and its fare table CSV, read December 2026). The
+   *  longest ride on the network is 9.3 km. */
+  "hakodate-tram": [[2, 250], [4, 270], [7, 290], [10, 300]],
   "shinki-bus": [[999, 280]],
 };
 

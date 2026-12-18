@@ -26,6 +26,7 @@ import { sendai } from "./sendai";
 import { matsushima } from "./matsushima";
 import { hiraizumi } from "./hiraizumi";
 import { aomori } from "./aomori";
+import { hakodate } from "./hakodate";
 import { kakunodate } from "./kakunodate";
 import { matsumoto } from "./matsumoto";
 import { kinosaki } from "./kinosaki";
@@ -77,6 +78,7 @@ export const placeSeeds: { file: string; places: PlaceSeed[] }[] = [
   { file: "matsushima.ts", places: matsushima },
   { file: "hiraizumi.ts", places: hiraizumi },
   { file: "aomori.ts", places: aomori },
+  { file: "hakodate.ts", places: hakodate },
   { file: "kakunodate.ts", places: kakunodate },
   { file: "matsumoto.ts", places: matsumoto },
   { file: "kinosaki.ts", places: kinosaki },

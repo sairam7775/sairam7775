@@ -1,0 +1,151 @@
+import { describe, expect, it } from "vitest";
+import { buildGraph, ridesOf, route } from "../graph";
+import { edges, networks, stations } from "../seed";
+import * as hakodate from "../seed/hakodate";
+import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { checkPasses, type DatedRide } from "@/lib/engine/passes";
+import { RAIL_PASSES } from "../passes";
+import { bandFare } from "../fares";
+import { allPlaces } from "@/lib/places/seed";
+import { closedYearlyOn } from "@/lib/engine/closures";
+import { WHOLE_NETWORK_MS } from "./whole-network";
+
+const g = buildGraph(stations, edges);
+const before = networks.filter((n) => n.file !== "hakodate.ts");
+const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
+const HAYABUSA_TOKYO = "Hokkaido Shinkansen · Hayabusa (Tokyo–Shin-Hakodate-Hokuto)";
+const HAYABUSA_SENDAI = "Hokkaido Shinkansen · Hayabusa (Sendai–Shin-Hakodate-Hokuto)";
+const HAYABUSA_AOMORI = "Hokkaido Shinkansen · Hayabusa (Shin-Aomori–Shin-Hakodate-Hokuto)";
+const LINER = "JR Hakodate Line · Hakodate Liner";
+const TRAM = "Hakodate City Tram";
+const edge = (a: string, b: string, line: string) => edges.find((e) => e.from === a && e.to === b && e.line === line);
+
+describe("hakodate.ts", () => {
+  it("is registered, shares no station id, and Hakodate station is the city's hub", () => {
+    expect(networks.map((n) => n.file)).toContain("hakodate.ts");
+    const others = new Set(before.flatMap((n) => n.stations.map((s) => s.id)));
+    expect(hakodate.stations.filter((s) => others.has(s.id))).toEqual([]);
+    expect(hakodate.stations.every((s) => s.cityId === "hakodate")).toBe(true);
+    expect(CITY_HUBS.hakodate).toBe("hakodate");
+    expect(hubFor("hakodate", g)).toBe("hakodate");
+  });
+
+  it("the Hayabusa from Tokyo, Sendai and Shin-Aomori: each its own line, fare, minutes and stops", () => {
+    for (const [a, line, fare, minutes, stops, km] of [
+      ["tokyo", HAYABUSA_TOKYO, 23460, 231, 5, 862.5],
+      ["sendai", HAYABUSA_SENDAI, 18500, 139, 3, 510.7],
+      ["shin-aomori", HAYABUSA_AOMORI, 8050, 51, 1, 148.8],
+    ] as const) {
+      for (const [x, y] of [[a, "shin-hakodate-hokuto"], ["shin-hakodate-hokuto", a]]) {
+        const r = route(g, x, y, { avoidModes: new Set(["flight"]) })!;
+        expect([r.fareJpy, r.fareKind, r.minutes, r.legs.map((l) => l.line), r.legs[0].stops, edge(x, y, line)!.km], `${x} → ${y}`)
+          .toEqual([fare, "exact", minutes, [line], stops, km]);
+      }
+    }
+  });
+
+  it("the Hakodate Liner: ¥470, 22 minutes, 17.9 km, one stop on the way", () => {
+    for (const [a, b] of [["shin-hakodate-hokuto", "hakodate"], ["hakodate", "shin-hakodate-hokuto"]]) {
+      const r = route(g, a, b)!;
+      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line), r.legs[0].stops, edge(a, b, LINER)!.km], `${a} → ${b}`).toEqual([470, 22, [LINER], 2, 17.9]);
+    }
+  });
+
+  it("the tram is priced by distance from the city's table, never as hops added together", () => {
+    expect([bandFare("hakodate-tram", 1.3), bandFare("hakodate-tram", 2.7), bandFare("hakodate-tram", 6.5), bandFare("hakodate-tram", 9.2)]).toEqual([250, 270, 290, 300]);
+    for (const [a, b, fare, minutes] of [
+      ["hakodate-ekimae", "jujigai", 250, 5],
+      ["hakodate-ekimae", "goryokaku-koen-mae", 270, 17],
+      ["hakodate-ekimae", "yunokawa", 290, 30],
+      ["jujigai", "yunokawa", 300, 35],
+      ["goryokaku-koen-mae", "jujigai", 290, 22],
+      ["hakodate-ekimae", "yachigashira", 270, 12],
+    ] as const) {
+      const r = route(g, a, b)!;
+      expect([r.fareJpy, r.fareKind, r.minutes, r.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([fare, "estimate", minutes, [TRAM]]);
+    }
+  });
+
+  it("Mount Hakodate: tram to Jujigai, the walk and the ropeway, ¥1,200 up", () => {
+    const r = route(g, "jujigai", "hakodateyama-sancho")!;
+    expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line)]).toEqual([1200, 20, ["walk", "Mount Hakodate Ropeway"]]);
+  });
+
+  it("Tokyo → Hakodate flies by default, faster than the Hayabusa; the train is still there without flying", () => {
+    const fly = routeBetweenCities("tokyo-city", "hakodate", g)!;
+    expect(fly.legs.map((l) => l.mode)).toContain("flight");
+    expect(fly.legs.map((l) => l.line)).toEqual(expect.arrayContaining(["Flight · Haneda–Hakodate", "Hakodate Airport shuttle bus"]));
+    expect(fly.fareKind).toBe("estimate");
+    const ground = route(g, CITY_HUBS["tokyo-city"], "hakodate", { avoidModes: new Set(["flight"]) })!;
+    expect(ground.legs.map((l) => l.line)).toEqual(expect.arrayContaining([HAYABUSA_TOKYO, LINER]));
+    expect(fly.minutes).toBeLessThan(ground.minutes);
+    const back = routeBetweenCities("hakodate", "tokyo-city", g)!;
+    expect(back.legs.map((l) => l.line)).toContain("Flight · Hakodate–Haneda");
+  });
+
+  it("Sendai and Aomori → Hakodate stay on the Shinkansen", () => {
+    expect(routeBetweenCities("sendai", "hakodate", g)!.legs.map((l) => l.line)).toEqual([HAYABUSA_SENDAI, LINER]);
+    expect(routeBetweenCities("aomori-city", "hakodate", g)!.legs.map((l) => l.line)).toContain(HAYABUSA_AOMORI);
+  });
+
+  it("the Japan Rail Pass covers the Hayabusa and the Liner, and never the flight", () => {
+    const trip = ["2027-03-01"];
+    const wanted = RAIL_PASSES.filter((p) => p.id === "jr-pass-7");
+    const train: DatedRide[] = ridesOf(route(g, "tokyo", "hakodate", { avoidModes: new Set(["flight"]) })!).map((x) => ({ ...x, date: trip[0], journey: 0 }));
+    expect(Object.fromEntries(checkPasses(train, trip, "2026-12-14", wanted).map((r) => [r.pass.id, r.coveredJpy]))).toEqual({ "jr-pass-7": 23460 + 470 });
+    const flight: DatedRide[] = ridesOf(route(g, "haneda-t1-t2", "hakodate-airport")!).map((x) => ({ ...x, date: trip[0], journey: 0 }));
+    // Nothing a pass covers: no pass is offered for a flight alone.
+    expect(checkPasses(flight, trip, "2026-12-14", wanted)).toEqual([]);
+  });
+
+  it("the flight carries the decision's typical fare and its note", () => {
+    for (const [a, b, minutes] of [["haneda-t1-t2", "hakodate-airport", 85], ["hakodate-airport", "haneda-t1-t2", 95]] as const) {
+      const f = edges.find((e) => e.from === a && e.to === b && e.mode === "flight")!;
+      expect([f.operator, f.fareJpy, f.minutes], `${a} → ${b}`).toEqual(["air", 15000, minutes]);
+      expect(f.note).toContain("typical fare");
+    }
+  });
+
+  it("changes no journey between two other cities", () => {
+    const cities = Object.keys(CITY_HUBS).filter((id) => id !== "hakodate");
+    for (const a of cities) for (const b of cities) {
+      if (a === b) continue;
+      const now = routeBetweenCities(a, b, g);
+      const then = routeBetweenCities(a, b, old);
+      expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([then?.minutes, then?.fareJpy, then?.legs.map((l) => l.line)]);
+    }
+  }, WHOLE_NETWORK_MS);
+});
+
+describe("Hakodate's places", () => {
+  const p = (id: string) => allPlaces.find((x) => x.id === id)!;
+  const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
+
+  it("has at least 12, each at a seeded station but the convent, which only a bus serves", () => {
+    const mine = allPlaces.filter((x) => x.city === "hakodate");
+    expect(mine.length).toBeGreaterThanOrEqual(12);
+    const ids = new Set(stations.map((s) => s.id));
+    for (const x of mine) if (x.id !== "hkd-trappistine") expect(ids.has(x.station!), x.id).toBe(true);
+    expect(p("hkd-trappistine").station).toBeNull();
+  });
+
+  it("keeps the facts read from hakobura and the places' own pages", () => {
+    expect([p("hkd-goryokaku-tower").cost, p("hkd-goryokaku-tower").opens, p("hkd-goryokaku-tower").closes]).toEqual([1200, "09:00", "18:00"]);
+    expect([p("hkd-bugyosho").cost, p("hkd-bugyosho").closes, p("hkd-bugyosho").closedYearly]).toEqual([500, "15:00", ["12-31..01-01"]]);
+    expect([p("hkd-old-public-hall").cost, p("hkd-old-public-hall").closes, p("hkd-old-public-hall").closedYearly]).toEqual([300, "17:00", ["12-31..01-03"]]);
+    expect([p("hkd-orthodox-church").cost, p("hkd-orthodox-church").opens, p("hkd-orthodox-church").closes]).toEqual([200, "13:00", "16:00"]);
+    expect(closedYearlyOn(p("hkd-orthodox-church"), "2027-02-10")).not.toBeNull();
+    expect(closedYearlyOn(p("hkd-orthodox-church"), "2027-04-10")).toBeNull();
+    expect([p("hkd-tropical-botanical-garden").cost, p("hkd-tropical-botanical-garden").closes]).toEqual([300, "16:30"]);
+    expect([p("hkd-trappistine").opens, p("hkd-trappistine").closes, p("hkd-trappistine").closedYearly]).toEqual(["09:00", "16:00", ["12-29..01-02"]]);
+    expect([p("hkd-morning-market").opens, p("hkd-morning-market").closes]).toEqual(["06:00", "14:00"]);
+    expect([p("hkd-mount-hakodate").opens, p("hkd-mount-hakodate").closes]).toEqual(["10:00", "21:00"]);
+  });
+
+  it("no place's shortest visit can start after its last entry", () => {
+    for (const [id, lastEntryBefore] of [["hkd-bugyosho", 15], ["hkd-old-public-hall", 30], ["hkd-british-consulate", 30], ["hkd-goryokaku-tower", 10]] as const) {
+      expect(p(id).taste, id).toBeGreaterThanOrEqual(lastEntryBefore);
+      expect(minutes(p(id).closes!) - p(id).taste, id).toBeGreaterThanOrEqual(minutes(p(id).opens!));
+    }
+  });
+});

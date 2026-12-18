@@ -25,6 +25,7 @@ import * as sendai from "./sendai";
 import * as matsushima from "./matsushima";
 import * as hiraizumi from "./hiraizumi";
 import * as aomori from "./aomori";
+import * as hakodate from "./hakodate";
 import * as kakunodate from "./kakunodate";
 import * as matsumoto from "./matsumoto";
 import * as kinosaki from "./kinosaki";
@@ -73,6 +74,7 @@ export const networks: TransitNetwork[] = [
   { file: "matsushima.ts", label: "Matsushima", stations: matsushima.stations, edges: matsushima.edges },
   { file: "hiraizumi.ts", label: "Hiraizumi", stations: hiraizumi.stations, edges: hiraizumi.edges },
   { file: "aomori.ts", label: "Aomori", stations: aomori.stations, edges: aomori.edges },
+  { file: "hakodate.ts", label: "Hakodate", stations: hakodate.stations, edges: hakodate.edges },
   { file: "kakunodate.ts", label: "Kakunodate", stations: kakunodate.stations, edges: kakunodate.edges },
   { file: "matsumoto.ts", label: "Matsumoto", stations: matsumoto.stations, edges: matsumoto.edges },
   { file: "kinosaki.ts", label: "Kinosaki Onsen", stations: kinosaki.stations, edges: kinosaki.edges },
