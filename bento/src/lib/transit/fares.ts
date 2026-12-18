@@ -156,7 +156,12 @@ export function bandFare(operator: string, km: number): number | null {
  *
  *  Kamenoi Bus 36, Beppu – Yufuin ¥1,100 (busdoko-oita.jp), one ride that
  *  calls at the ropeway, where Beppu – ropeway ¥500 and ropeway – Yufuin
- *  ¥750 (NAVITIME) would make ¥1,250 (seed/beppu-yufuin.ts). */
+ *  ¥750 (NAVITIME) would make ¥1,250 (seed/beppu-yufuin.ts)
+ *
+ *  Keikyu to Haneda, IC fares (Ekitan, read 18 December 2026): Shinagawa –
+ *  Haneda Terminal 1·2 ¥327, Sengakuji – Terminal 3 ¥327 and Sengakuji –
+ *  Terminal 1·2 ¥363, where the edges' own fares (seed/tokyo.ts: ¥150,
+ *  ¥327, ¥150) would add up to more. */
 const THROUGH_FARES: Record<string, [string, string, number][]> = {
   "jr-west": [
     ["osaka", "motomachi", 420],
@@ -168,7 +173,48 @@ const THROUGH_FARES: Record<string, [string, string, number][]> = {
   ],
   "hakone-tozan": [["odawara", "gora", 770]],
   "kamenoi-bus": [["beppu", "yufuin", 1100]],
+  keikyu: [
+    ["shinagawa", "haneda-t1-t2", 327],
+    ["sengakuji", "haneda-t3", 327],
+    ["sengakuji", "haneda-t1-t2", 363],
+  ],
 };
+
+/** Connecting discounts: a ride on one operator that hands over at `at` to
+ *  a ride on another, between the listed stations on each side, takes `off`
+ *  yen off each side's fare. Only where the operator publishes it.
+ *
+ *  Keikyu IC fare rules, article 6-4 (keikyu.co.jp/ride/ticket/pdf/
+ *  ic_card_rule.pdf, read 18 December 2026): Keikyu's Shinagawa with the
+ *  listed Toei stations, changing at Sengakuji, ¥10 off each side; Keikyu's
+ *  Sengakuji with the listed JR East stations, changing at Shinagawa, ¥10
+ *  off Keikyu's side only. Only the seeded stations of each list are here. */
+interface DiscountSide { operator: string; stations: string[]; off: number }
+const CONNECTING_DISCOUNTS: { at: string; a: DiscountSide; b: DiscountSide }[] = [
+  {
+    at: "sengakuji",
+    a: { operator: "keikyu", stations: ["shinagawa"], off: 10 },
+    b: { operator: "toei-subway", stations: ["daimon", "mita", "takanawadai", "gotanda", "shibakoen", "shirokane-takanawa"], off: 10 },
+  },
+  {
+    at: "shinagawa",
+    a: { operator: "keikyu", stations: ["sengakuji"], off: 10 },
+    b: { operator: "jr-east", stations: ["takanawa-gateway", "tamachi", "osaki", "gotanda", "oimachi"], off: 0 },
+  },
+];
+
+/** The yen off the first and the second of two tickets that meet at `at`,
+ *  or null when no connecting discount covers them. A ticket is one
+ *  operator's stretch: where it starts (or ends) away from `at`. */
+export function connectingDiscount(first: { operator: string; from: string }, at: string, second: { operator: string; to: string }): [number, number] | null {
+  for (const d of CONNECTING_DISCOUNTS) {
+    if (d.at !== at) continue;
+    for (const [x, y] of [[d.a, d.b], [d.b, d.a]]) {
+      if (x.operator === first.operator && y.operator === second.operator && x.stations.includes(first.from) && y.stations.includes(second.to)) return [x.off, y.off];
+    }
+  }
+  return null;
+}
 
 /** Every listed pair, for checks: [operator, a, b, fare]. A through fare
  *  must never join a Shinkansen to another train: a rail pass can cover the
