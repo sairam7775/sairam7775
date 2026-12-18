@@ -14,8 +14,16 @@ export function describeLeg(leg: RouteLeg, fareKind: Route["fareKind"]): string 
     return copy.plan.transit.flight(leg.line, leg.from.name, leg.to.name, dur(leg.minutes), dur(leg.airportMinutes ?? 0), fare, leg.notes.join(copy.plan.transit.noteJoin));
   }
   const stops = leg.stops === 1 ? copy.plan.transit.nonstop : copy.plan.transit.stops(leg.stops);
-  const fare = leg.fareJpy ? yen(leg.fareJpy, fareKind) : "";
+  const own = leg.fareJpy ? yen(leg.fareJpy, fareKind) : "";
+  const fare = own && leg.rides.some((r) => r.twoTrainFare) ? copy.plan.transit.fareAlone(own) : own;
   return copy.plan.transit.ride(leg.line, leg.from.name, leg.to.name, stops, leg.minutes, fare, leg.notes.join(copy.plan.transit.noteJoin));
+}
+
+/** One line per through fare over two trains the route takes (the legs
+ *  show each train's own fare). Empty when there are none. */
+export function twoTrainFareLines(r: Route): string[] {
+  return (r.twoTrainFares ?? []).map((f) =>
+    copy.plan.transit.twoTrainFare(f.fromName, f.toName, yen(f.totalJpy, "exact"), yen(f.savingJpy, "exact")));
 }
 
 const dur = (minutes: number) => copy.plan.transit.duration(Math.floor(minutes / 60), minutes % 60);
@@ -32,6 +40,9 @@ export function describeRoute(r: Route): { summary: string; lines: string[] } {
     // A route with a flight marks each leg by its own fare, since the
     // flight's typical fare is an estimate of another kind; a route without
     // one keeps the route-wide mark it always had.
-    lines: r.legs.map((l) => describeLeg(l, r.legs.some((x) => x.mode === "flight") ? (l.fareExact ? "exact" : "estimate") : r.fareKind)),
+    lines: [
+      ...r.legs.map((l) => describeLeg(l, r.legs.some((x) => x.mode === "flight") ? (l.fareExact ? "exact" : "estimate") : r.fareKind)),
+      ...twoTrainFareLines(r),
+    ],
   };
 }

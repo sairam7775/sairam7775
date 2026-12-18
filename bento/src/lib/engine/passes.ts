@@ -179,6 +179,29 @@ function tally(units: Classified[]): Tally {
       t.uncertain.push(describe(c));
     }
   }
+  // A through fare over two trains (`Ride.twoTrainFare`): each ride above
+  // counted its own fare, but without the pass the pair costs its saving
+  // less. A pass covering some of the pair saves those fares less the
+  // saving, never below nothing (the rest is bought on its own; with
+  // nothing left to save, the through fare is bought anyway). The sure
+  // part from the covered rides, the possible part from those it might
+  // cover. Both rides are exact fares in no run, each a unit of its own.
+  const pairs = new Map<string, { saving: number; covered: number; maybe: number }>();
+  for (const c of units) {
+    const r = c.unit.rides[0];
+    if (c.cover === "none" || c.unit.rides.length !== 1 || !r.twoTrainFare) continue;
+    const key = `${r.journey}:${r.twoTrainFare.id}`;
+    const p = pairs.get(key) ?? { saving: r.twoTrainFare.savingJpy, covered: 0, maybe: 0 };
+    if (c.cover === "covered") p.covered += c.fareJpy;
+    else p.maybe += c.fareJpy;
+    pairs.set(key, p);
+  }
+  for (const p of pairs.values()) {
+    const sure = p.covered > 0 ? Math.max(0, p.covered - p.saving) : 0;
+    const most = Math.max(0, p.covered + p.maybe - p.saving);
+    t.exact -= p.covered - sure;
+    t.uncertainExact -= p.maybe - (most - sure);
+  }
   return t;
 }
 

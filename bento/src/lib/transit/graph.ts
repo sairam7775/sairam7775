@@ -1,4 +1,4 @@
-import { bandFare, connectingDiscount, throughFare } from "./fares";
+import { bandFare, connectingDiscount, throughFare, twoTrainFare } from "./fares";
 import type { Edge, Ride, Route, RouteLeg, RouteOptions, Station } from "./types";
 
 export interface Graph {
@@ -485,6 +485,32 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
     allExact = legs.every((l) => l.fareExact);
   }
 
+  // Through fares over two trains (fares.ts `twoTrainFare`): the last ride
+  // of one leg and the first of the next, meeting at one station, each
+  // priced on its own (an exact fare, in no run, not discounted). The
+  // rides keep their fares; the pair carries the saving and the total
+  // drops by it. The pass check weighs each pair on its own
+  // (engine/passes.ts), so pairs must never compete: the table can't name
+  // one line with two change stations (`twoTrainFaresChainFree`, tested),
+  // and should a ride still be shared, it joins neither pair.
+  const alone = (r: Ride | undefined): r is Ride =>
+    r != null && r.fareRun == null && r.fareExact && !r.unpriced && r.fareJpy > 0 && !used.has(r);
+  const pairs: { a: Ride; b: Ride; total: number; saving: number }[] = [];
+  for (let i = 0; i + 1 < legs.length; i++) {
+    const [la, lb] = [legs[i], legs[i + 1]];
+    if (la.mode === "walk" || lb.mode === "walk") continue;
+    const [a, b] = [la.rides[la.rides.length - 1], lb.rides[0]];
+    if (!alone(a) || !alone(b) || a.toStationId !== b.fromStationId) continue;
+    const total = twoTrainFare(a.line, a.fromStationId, a.toStationId, b.line, b.toStationId);
+    if (total != null && a.fareJpy + b.fareJpy - total > 0) pairs.push({ a, b, total, saving: a.fareJpy + b.fareJpy - total });
+  }
+  const shared = (p: (typeof pairs)[number]) => pairs.some((q) => q !== p && (q.a === p.b || q.b === p.a));
+  const taken = pairs.filter((p) => !shared(p));
+  taken.forEach((p, n) => {
+    p.a.twoTrainFare = p.b.twoTrainFare = { id: n + 1, savingJpy: p.saving };
+    fareJpy -= p.saving;
+  });
+
   const ridden = legs.filter((l) => l.mode !== "walk").length;
 
   return {
@@ -496,6 +522,9 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
     fareKind: allExact ? "exact" : "estimate",
     unpricedRides,
     transfers: Math.max(0, ridden - 1),
+    ...(taken.length
+      ? { twoTrainFares: taken.map((p) => ({ fromName: p.a.fromName, toName: p.b.toName, totalJpy: p.total, savingJpy: p.saving })) }
+      : {}),
   };
 }
 

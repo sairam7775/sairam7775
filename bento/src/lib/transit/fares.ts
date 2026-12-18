@@ -216,6 +216,55 @@ export function connectingDiscount(first: { operator: string; from: string }, at
   return null;
 }
 
+/** Through fares over two trains (JR's one base fare over a Shinkansen and
+ *  the train on from it, with each train's own seat charge): [line A, from,
+ *  change at, line B, to, published adult total in yen]. Matched on two
+ *  independently priced rides on consecutive legs, either way round. The
+ *  rides keep their own fares, so a pass covering one of them is weighed
+ *  right (engine/passes.ts); the route takes the saving. Each entry names
+ *  its source and the date read, and holds for an ordinary reserved seat in
+ *  the regular season. Empty until a network that needs one is seeded. */
+const TWO_TRAIN_FARES: [string, string, string, string, string, number][] = [];
+
+/** The published through fare for line A from `from` to `at` then line B
+ *  on to `to`, either way round; null when none is listed. */
+export function twoTrainFare(lineA: string, from: string, at: string, lineB: string, to: string): number | null {
+  return matchTwoTrainFare(TWO_TRAIN_FARES, lineA, from, at, lineB, to);
+}
+
+/** The table's rows, for checks. */
+export const twoTrainFareRows = (): readonly (readonly [string, string, string, string, string, number])[] => TWO_TRAIN_FARES;
+
+/** True when no ride can join two through fares: every row naming a line
+ *  changes trains at the same station. Two through fares sharing a ride
+ *  would meet at its two ends, so they could only come from rows naming
+ *  one line with two change stations. The pass check weighs each pair on
+ *  its own, which is right only while pairs never compete; a test holds
+ *  the real table to this. */
+export function twoTrainFaresChainFree(table: readonly (readonly [string, string, string, string, string, number])[]): boolean {
+  const changeAt = new Map<string, string>();
+  for (const [la, , at, lb] of table) {
+    for (const line of [la, lb]) {
+      if ((changeAt.get(line) ?? at) !== at) return false;
+      changeAt.set(line, at);
+    }
+  }
+  return true;
+}
+
+/** `twoTrainFare`'s lookup in a given table (exported for its tests). */
+export function matchTwoTrainFare(
+  table: readonly (readonly [string, string, string, string, string, number])[],
+  lineA: string, from: string, at: string, lineB: string, to: string,
+): number | null {
+  for (const [la, f, x, lb, t, total] of table) {
+    if (x !== at) continue;
+    if (la === lineA && f === from && lb === lineB && t === to) return total;
+    if (lb === lineA && t === from && la === lineB && f === to) return total;
+  }
+  return null;
+}
+
 /** Every listed pair, for checks: [operator, a, b, fare]. A through fare
  *  must never join a Shinkansen to another train: a rail pass can cover the
  *  one and not the other (the Japan Rail Pass and the Nozomi), and one

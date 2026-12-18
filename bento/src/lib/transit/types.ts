@@ -81,6 +81,10 @@ export interface Ride {
   fareRun: number | null;
   /** The ride (or its run) could not be priced. */
   unpriced: boolean;
+  /** Set on both rides of a published through fare over two trains
+   *  (fares.ts `twoTrainFare`): the pair's id (unique within one Route) and
+   *  what the through fare saves on their two fares, which stay their own. */
+  twoTrainFare?: { id: number; savingJpy: number };
 }
 
 export interface Route {
@@ -97,6 +101,9 @@ export interface Route {
    *  or no distance). Not in fareJpy, and never shown as free. */
   unpricedRides?: number;
   transfers: number;
+  /** Through fares over two trains this route takes, already off fareJpy.
+   *  Absent when there are none. */
+  twoTrainFares?: { fromName: string; toName: string; totalJpy: number; savingJpy: number }[];
 }
 
 export interface RouteOptions {
