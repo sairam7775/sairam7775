@@ -39,25 +39,32 @@ export const otaru: PlaceSeed[] = [
     cost: 0, pairs: ["otr-music-box", "otr-kitaichi-glass"], sources: ["otaru.gr.jp/shop/sakaimachi", "otaru-orgel.co.jp/media/13672.html"] }),
 
   // The main hall 9:00 to 18:00, the 2nd and 3rd floors to 17:45, no
-  // closing day (otaru-orgel.co.jp/shop/). About 7 minutes' walk from
-  // Minami-Otaru, downhill (otaru-orgel.co.jp/media/13672.html).
+  // closing day (otaru-orgel.co.jp/shop/); 9:00 to 17:00 on 31 December and
+  // 10:00 to 16:00 on 1 January (otaru-orgel.co.jp/information/21997.html),
+  // stored as the shortest. The steam clock stands in front of the main
+  // hall and sounds every 15 minutes (otaru-orgel.co.jp/steam-clock). About
+  // 7 minutes' walk from Minami-Otaru, downhill
+  // (otaru-orgel.co.jp/media/13672.html).
   draft({ id: "otr-music-box", city: c, name: "Otaru Music Box Museum (main hall)", nameJa: "小樽オルゴール堂 本館", category: "shopping", lat: 43.1906, lon: 141.0078,
     station: "minami-otaru", walk: 7, tags: ["shopping", "history"], energy: 0.2, crowd: 0.7, discovery: 0.1, signature: 0.7, physical: 0.1,
-    taste: 20, typical: 40, full: 60, opens: "09:00", closes: "18:00",
+    taste: 20, typical: 40, full: 60, opens: "10:00", closes: "16:00", hoursVary: true,
     crowdNote: "Crowded at midday; the first hour after opening is the quietest.",
-    tip: "Free to go in. Three floors of music boxes, one of the largest choices in Japan; the upper floors close a little before the ground floor. The steam clock by its second building plays a tune every 15 minutes. You can make your own music box at its workshop nearby.",
-    cost: 0, pairs: ["otr-sakaimachi", "otr-kitaichi-glass"], sources: ["otaru-orgel.co.jp/shop/", "ja.wikipedia.org/wiki/小樽オルゴール堂"] }),
+    tip: "Free to go in. Three floors of music boxes, one of the largest choices in Japan; the upper floors close a little before the ground floor. The steam clock in front of it plays a tune every 15 minutes. You can make your own music box at its workshop nearby.",
+    cost: 0, pairs: ["otr-sakaimachi", "otr-kitaichi-glass"], sources: ["otaru-orgel.co.jp/shop/", "otaru-orgel.co.jp/information/21997.html", "otaru-orgel.co.jp/steam-clock"] }),
 
   // All shops 10:00 to 18:00 for the time being (usually 8:45 to 18:00,
-  // every day; kitaichiglass.co.jp/shop/). The entry is Kitaichi Glass
+  // every day; kitaichiglass.co.jp/shop/); over New Year the main shops
+  // close at 17:00 from 31 December to 3 January and open at 11:00 on
+  // 1 January, and Kitaichi Hall's last order is 16:30
+  // (kitaichiglass.co.jp/nenmatsunenshi2026_2027/), stored as the shortest. The entry is Kitaichi Glass
   // No. 3, the main shop on Sakaimachi-dori. The walk from Minami-Otaru is
   // ESTIMATED; position APPROXIMATE.
   draft({ id: "otr-kitaichi-glass", city: c, name: "Kitaichi Glass No. 3", nameJa: "北一硝子三号館", category: "shopping", lat: 43.1916, lon: 141.0060,
     station: "minami-otaru", walk: 10, tags: ["shopping", "art"], energy: 0.2, crowd: 0.6, discovery: 0.2, signature: 0.6, physical: 0.1,
-    taste: 20, typical: 40, full: 60, opens: "10:00", closes: "18:00",
+    taste: 20, typical: 40, full: 60, opens: "11:00", closes: "17:00", hoursVary: true,
     crowdNote: "Busy at midday with tour groups.",
-    tip: "Free to go in. Three floors of glassware, lamps and gifts from one of Otaru's glass makers. The Kitaichi Hall café inside is lit by 167 oil lamps, lit by hand each morning at opening; it takes orders until 17:00, with food only on Thursdays and weekends.",
-    cost: 0, pairs: ["otr-sakaimachi", "otr-music-box"], sources: ["kitaichiglass.co.jp/shop/", "kitaichiglass.co.jp/kitaichihall/"] }),
+    tip: "Free to go in. Three floors of glassware, lamps and gifts from one of Otaru's glass makers. The Kitaichi Hall café inside is lit by 167 oil lamps, lit by hand each morning at opening; it takes orders until 17:00 (16:30 from 31 December to 3 January), with food only on Thursdays and weekends.",
+    cost: 0, pairs: ["otr-sakaimachi", "otr-music-box"], sources: ["kitaichiglass.co.jp/shop/", "kitaichiglass.co.jp/kitaichihall/", "kitaichiglass.co.jp/nenmatsunenshi2026_2027/"] }),
 
   // Opened in 1880, Hokkaido's first railway; closed in 1985 (ja.wikipedia
   // 手宮線). The city keeps the steep stairs at the Sushiya-dori end closed
@@ -102,13 +109,16 @@ export const otaru: PlaceSeed[] = [
   // 1 January to 16:00; winter 28 November 2026 to 28 March 2027, summer
   // from 22 April 2027, so closed 29 March to 21 April 2027
   // (tenguyama.ckk.chuo-bus.co.jp/hours-and-fees/). The stored hours are
-  // the winter's, ending ten minutes before the last car down; the four
-  // shorter New Year days are in the tip.
+  // the winter's, ending ten minutes before the last car down. The four
+  // New Year days are closedDates: there is no way to store a shorter day
+  // for one date, and the year's shortest (15:50) would rule out the night
+  // view, the point of going, every evening. ¥2,000 is the ropeway's
+  // return, the only way up but on foot, sold in both seasons.
   draft({ id: "otr-tenguyama", city: c, name: "Tenguyama viewpoint", nameJa: "天狗山", category: "viewpoint", lat: 43.1684, lon: 140.9698,
     station: "tenguyama-sancho", walk: 1, tags: ["nature"], energy: 0.2, crowd: 0.4, discovery: 0.3, signature: 0.7, physical: 0.1,
     taste: 30, typical: 60, full: 90, opens: "09:00", closes: "19:50", hoursVary: true, window: ["after 16:00"],
-    closedDates: datesFrom("2027-03-29", "2027-04-21"),
+    closedDates: ["2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", ...datesFrom("2027-03-29", "2027-04-21")],
     crowdNote: "Busiest at sunset; the last cars down can queue.",
-    tip: "Free at the top; the ropeway is ¥2,000 return. Otaru's streets spread below, best at dusk and after dark. On 31 December and 2 and 3 January the last car down is 17:00, on 1 January 16:00, and the ropeway is shut between its winter and summer seasons in spring.",
-    cost: 0, pairs: [], sources: ["tenguyama.ckk.chuo-bus.co.jp/hours-and-fees/", "tenguyama.ckk.chuo-bus.co.jp/ropeway/"] }),
+    tip: "¥2,000 for the ropeway there and back; in summer it also sells one-way tickets. Otaru's streets spread below, best at dusk and after dark. From 31 December to 3 January the ropeway stops in the afternoon, so Bento leaves it out of those days, and it is shut in spring between its winter and summer seasons.",
+    cost: 2000, pairs: [], sources: ["tenguyama.ckk.chuo-bus.co.jp/hours-and-fees/", "tenguyama.ckk.chuo-bus.co.jp/ropeway/"] }),
 ];

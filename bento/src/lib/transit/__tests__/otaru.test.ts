@@ -51,14 +51,28 @@ describe("otaru.ts", () => {
     }
   });
 
-  it("Tenguyama is the bus from Otaru Station's bay 4 and the ropeway", () => {
+  it("Tenguyama is the bus from Otaru Station's bay 4 and the ropeway, with notes for each way", () => {
+    // Chuo Bus route 9: 20 minutes up, 17 down, 12 stops between.
     const r = route(g, "otaru", "tenguyama-sancho")!;
-    expect(r.legs.map((l) => [l.line, l.minutes])).toEqual([["walk", 3], [BUS, 17], [ROPEWAY, 5]]);
-    expect(r.fareJpy).toBe(240 + 1000);
+    expect(r.legs.map((l) => [l.line, l.minutes])).toEqual([["walk", 3], [BUS, 20], [ROPEWAY, 5]]);
     const back = route(g, "tenguyama-sancho", "otaru")!;
-    expect(back.legs.map((l) => l.line)).toEqual([ROPEWAY, BUS, "walk"]);
-    // A round trip costs the ¥2,000 return, the only winter ticket.
-    expect(r.fareJpy! + back.fareJpy! - 2 * 240).toBe(2000);
+    expect(back.legs.map((l) => [l.line, l.minutes])).toEqual([[ROPEWAY, 5], [BUS, 17], ["walk", 3]]);
+    const note = (a: string, b: string) => edges.find((x) => x.from === a && x.to === b)!.note ?? "";
+    expect(note("otaru-ekimae-bus", "tenguyama-sanroku")).toMatch(/bay 4/);
+    expect(note("tenguyama-sanroku", "otaru-ekimae-bus")).not.toMatch(/bay 4/);
+    expect(note("tenguyama-sanroku", "otaru-ekimae-bus")).toMatch(/last bus/);
+    expect(note("sapporo", "minami-otaru")).toMatch(/for Otaru/);
+    expect(note("minami-otaru", "sapporo")).not.toMatch(/for Otaru/);
+  });
+
+  it("the ropeway's return ticket is counted once, as the viewpoint's price, never as a split fare", () => {
+    // ¥2,000 return in both seasons, ¥1,200 one way only in summer.
+    for (const [a, b] of [["tenguyama-sanroku", "tenguyama-sancho"], ["tenguyama-sancho", "tenguyama-sanroku"]]) {
+      const r = route(g, a, b)!;
+      // Counted as unpriced, so no part of it reads as the fare.
+      expect([r.fareJpy, r.unpricedRides], `${a} → ${b}`).toEqual([0, 1]);
+    }
+    expect(allPlaces.find((x) => x.id === "otr-tenguyama")!.cost).toBe(2000);
   });
 
   it("changes no journey between two other cities", () => {
@@ -91,14 +105,18 @@ describe("Otaru's places", () => {
     expect([p("otr-canal-museum").cost, p("otr-canal-museum").opens, p("otr-canal-museum").closes, p("otr-canal-museum").closedYearly]).toEqual([300, "09:30", "17:00", ["12-29..01-03"]]);
     expect([p("otr-nitori-museum").cost, p("otr-nitori-museum").opens, p("otr-nitori-museum").closes, p("otr-nitori-museum").closedWeekdays]).toEqual([1200, "10:00", "17:00", [3]]);
     expect(p("otr-nitori-museum").closedDates).toEqual(["2026-12-30", "2026-12-31", "2027-01-01"]);
-    expect([p("otr-music-box").opens, p("otr-music-box").closes, p("otr-music-box").walk]).toEqual(["09:00", "18:00", 7]);
+    // New Year: the Music Box 10:00–16:00 on 1 January; Kitaichi 11:00 to 17:00 then.
+    expect([p("otr-music-box").opens, p("otr-music-box").closes, p("otr-music-box").hoursVary, p("otr-music-box").walk]).toEqual(["10:00", "16:00", true, 7]);
+    expect([p("otr-kitaichi-glass").opens, p("otr-kitaichi-glass").closes, p("otr-kitaichi-glass").hoursVary]).toEqual(["11:00", "17:00", true]);
     expect([p("otr-tenguyama").opens, p("otr-tenguyama").closes, p("otr-tenguyama").hoursVary]).toEqual(["09:00", "19:50", true]);
     expect(p("otr-canal").window).toEqual(["after 16:00"]);
   });
 
   it("the planner leaves a place out on its closing days", () => {
-    // The ropeway stops between its winter and summer seasons.
+    // The ropeway stops between its winter and summer seasons, and is left
+    // out of the four New Year days, when the last car down is 16:00 or 17:00.
     expect([closedOn("otr-tenguyama", "2027-03-29"), closedOn("otr-tenguyama", "2027-04-21"), closedOn("otr-tenguyama", "2027-04-22")]).toEqual([true, true, false]);
+    expect(["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04"].map((d) => closedOn("otr-tenguyama", d))).toEqual([false, true, true, true, true, false]);
     // The art museum closes on Wednesdays, and 30 December – 1 January.
     expect([closedOn("otr-nitori-museum", "2027-01-13"), closedOn("otr-nitori-museum", "2026-12-30"), closedOn("otr-nitori-museum", "2027-01-02")]).toEqual([true, true, false]);
     expect(closedYearlyOn(p("otr-canal-museum"), "2027-01-02")).not.toBeNull();

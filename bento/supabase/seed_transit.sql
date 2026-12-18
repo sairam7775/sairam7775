@@ -2101,13 +2101,13 @@ insert into station_edges (from_station, to_station, line, mode, operator, km, m
   ('fukuoka-airport', 'new-chitose-airport', 'Flight · Fukuoka–New Chitose', 'flight', 'air', null, 140, 14000, 1, 'A typical fare: it changes with the date and the airline.'),
   ('new-chitose-airport', 'fukuoka-airport', 'Flight · New Chitose–Fukuoka', 'flight', 'air', null, 180, 14000, 1, 'A typical fare: it changes with the date and the airline.'),
   ('sapporo', 'minami-otaru', 'JR Rapid Airport', 'rail', 'jr-hokkaido', 32.2, 38, 800, 9, 'Board a train for Otaru: some airport trains end at Sapporo or Teine.'),
-  ('minami-otaru', 'sapporo', 'JR Rapid Airport', 'rail', 'jr-hokkaido', 32.2, 38, 800, 9, 'Board a train for Otaru: some airport trains end at Sapporo or Teine.'),
+  ('minami-otaru', 'sapporo', 'JR Rapid Airport', 'rail', 'jr-hokkaido', 32.2, 38, 800, 9, null),
   ('minami-otaru', 'otaru', 'JR Rapid Airport', 'rail', 'jr-hokkaido', 1.6, 4, 210, 1, null),
   ('otaru', 'minami-otaru', 'JR Rapid Airport', 'rail', 'jr-hokkaido', 1.6, 4, 210, 1, null),
   ('otaru', 'otaru-ekimae-bus', 'walk', 'walk', null, 0.1, 3, null, 1, null),
   ('otaru-ekimae-bus', 'otaru', 'walk', 'walk', null, 0.1, 3, null, 1, null),
-  ('otaru-ekimae-bus', 'tenguyama-sanroku', 'Chuo Bus · Tenguyama Ropeway Line (9)', 'bus', 'chuo-bus', null, 17, 240, 8, 'From bay 4, two or three an hour; few run from 31 December to 3 January.'),
-  ('tenguyama-sanroku', 'otaru-ekimae-bus', 'Chuo Bus · Tenguyama Ropeway Line (9)', 'bus', 'chuo-bus', null, 17, 240, 8, 'From bay 4, two or three an hour; few run from 31 December to 3 January.'),
-  ('tenguyama-sanroku', 'tenguyama-sancho', 'Otaru Tenguyama Ropeway', 'rail', 'tenguyama-ropeway', null, 5, 1000, 1, 'Every 12 minutes. In winter only the ¥2,000 return is sold; in summer ¥1,200 one way.'),
-  ('tenguyama-sancho', 'tenguyama-sanroku', 'Otaru Tenguyama Ropeway', 'rail', 'tenguyama-ropeway', null, 5, 1000, 1, 'Every 12 minutes. In winter only the ¥2,000 return is sold; in summer ¥1,200 one way.')
+  ('otaru-ekimae-bus', 'tenguyama-sanroku', 'Chuo Bus · Tenguyama Ropeway Line (9)', 'bus', 'chuo-bus', null, 20, 240, 13, 'From bay 4, two or three an hour; fewer from 31 December to 3 January.'),
+  ('tenguyama-sanroku', 'otaru-ekimae-bus', 'Chuo Bus · Tenguyama Ropeway Line (9)', 'bus', 'chuo-bus', null, 17, 240, 13, 'Check the time of the last bus down before going up, above all from 31 December to 3 January.'),
+  ('tenguyama-sanroku', 'tenguyama-sancho', 'Otaru Tenguyama Ropeway', 'rail', 'tenguyama-ropeway', null, 5, null, 1, 'Every 12 minutes. ¥2,000 return; in summer also ¥1,200 one way.'),
+  ('tenguyama-sancho', 'tenguyama-sanroku', 'Otaru Tenguyama Ropeway', 'rail', 'tenguyama-ropeway', null, 5, null, 1, 'Every 12 minutes. ¥2,000 return; in summer also ¥1,200 one way.')
 on conflict (from_station, to_station, line) do update set mode = excluded.mode, operator = excluded.operator, km = excluded.km, minutes = excluded.minutes, fare_jpy = excluded.fare_jpy, stops = excluded.stops, note = excluded.note;

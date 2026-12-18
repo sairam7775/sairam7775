@@ -8,24 +8,31 @@
  *  Sources, read 18 December 2026:
  *  - The train: Ekitan route pages for 22 December 2026, Rapid Airport 35
  *    (Sapporo 10:00, Minami-Otaru 10:37, Otaru 10:41; nine stops to
- *    Minami-Otaru: Soen, Kotoni, Teine, Inaho, Hoshioki, Hoshimi, Zenibako,
- *    Asari, Otaru-Chikko) and Rapid Airport 64 (Otaru 10:17, Minami-Otaru
- *    10:20, Sapporo 10:58), the larger time each way. Fares (Ekitan fare
+ *    Minami-Otaru: Soen, Kotoni, Teine, Inaho, Hoshimi, Zenibako, Asari,
+ *    Otaru-Chikko, Minami-Otaru) and Rapid Airport 64 (Otaru 10:17, Minami-Otaru
+ *    10:20, Sapporo 10:58), the larger time each way. A through train from
+ *    New Chitose takes 83 minutes to Otaru and 80 back (Ekitan); the
+ *    graph's 81 both ways is the stretches' sum, the stop at Sapporo not
+ *    modelled. Fares (Ekitan fare
  *    pages): Sapporo – Minami-Otaru ¥800, 32.2 km; Minami-Otaru – Otaru
  *    ¥210, 1.6 km; the through fares are in fares.ts. JR Hokkaido's airport
  *    page (jrhokkaido.co.jp/global/english/travel/airport.html) says only
  *    some airport trains go on to Otaru.
  *  - The bus: Chuo Bus route 9 from Otaru Station's terminal, bay 4, about
- *    17 minutes, ¥240 (tenguyama.ckk.chuo-bus.co.jp/access/); 17 minutes
- *    taken both ways. Its stop count is ESTIMATED from the winter timetable
- *    (chuo-bus.co.jp/feature/dia-winter2026/pdf/otaru_E.pdf), which also
+ *    17 minutes, ¥240 (tenguyama.ckk.chuo-bus.co.jp/access/). Chuo Bus's
+ *    own timetable on NAVITIME (transfer.navitime.biz/chuo-bus/, read by
+ *    the Codex review; it refuses automated reads here) has 20 minutes up
+ *    and 17 down with 12 stops between, and the last bus down at 16:37 on
+ *    1 January and 17:47 on 31 December and 2 and 3 January. The winter
+ *    timetable (chuo-bus.co.jp/feature/dia-winter2026/pdf/otaru_E.pdf)
  *    says many buses don't run from 31 December to 3 January. The walk
  *    from the JR station to bay 4 is ESTIMATED.
  *  - The ropeway: 735 m, about 5 minutes, every 12 minutes
  *    (tenguyama.ckk.chuo-bus.co.jp/ropeway/). Summer ¥1,200 one way or
  *    ¥2,000 return, winter only the ¥2,000 return
- *    (tenguyama.ckk.chuo-bus.co.jp/hours-and-fees/): ¥1,000 each way, so a
- *    round trip is right in either season.
+ *    (tenguyama.ckk.chuo-bus.co.jp/hours-and-fees/). The return is the
+ *    viewpoint's price (places/seed/otaru.ts), so the rides themselves
+ *    carry no fare and count as unpriced: never half a ticket each.
  *  Positions: Wikidata for the two JR stations; the bus bay, the ropeway's
  *  foot and summit APPROXIMATE.
  *
@@ -52,12 +59,15 @@ export const stations: Station[] = [
 const e = (partial: Omit<Edge, "mode"> & { mode?: Edge["mode"] }): Edge => ({ mode: "rail", stops: 1, ...partial });
 
 export const edges: Edge[] = [
-  ...bothWays(e({ from: "sapporo", to: "minami-otaru", line: AIRPORT, operator: "jr-hokkaido", km: 32.2, minutes: 38, stops: 9, fareJpy: 800,
-    note: "Board a train for Otaru: some airport trains end at Sapporo or Teine." })),
+  e({ from: "sapporo", to: "minami-otaru", line: AIRPORT, operator: "jr-hokkaido", km: 32.2, minutes: 38, stops: 9, fareJpy: 800,
+    note: "Board a train for Otaru: some airport trains end at Sapporo or Teine." }),
+  e({ from: "minami-otaru", to: "sapporo", line: AIRPORT, operator: "jr-hokkaido", km: 32.2, minutes: 38, stops: 9, fareJpy: 800 }),
   ...bothWays(e({ from: "minami-otaru", to: "otaru", line: AIRPORT, operator: "jr-hokkaido", km: 1.6, minutes: 4, stops: 1, fareJpy: 210 })),
   ...bothWays(e({ from: "otaru", to: "otaru-ekimae-bus", line: "walk", mode: "walk", operator: null, km: 0.1, minutes: 3 })),
-  ...bothWays(e({ from: "otaru-ekimae-bus", to: "tenguyama-sanroku", line: BUS, mode: "bus", operator: "chuo-bus", minutes: 17, stops: 8, fareJpy: 240,
-    note: "From bay 4, two or three an hour; few run from 31 December to 3 January." })),
-  ...bothWays(e({ from: "tenguyama-sanroku", to: "tenguyama-sancho", line: ROPEWAY, operator: "tenguyama-ropeway", minutes: 5, stops: 1, fareJpy: 1000,
-    note: "Every 12 minutes. In winter only the ¥2,000 return is sold; in summer ¥1,200 one way." })),
+  e({ from: "otaru-ekimae-bus", to: "tenguyama-sanroku", line: BUS, mode: "bus", operator: "chuo-bus", minutes: 20, stops: 13, fareJpy: 240,
+    note: "From bay 4, two or three an hour; fewer from 31 December to 3 January." }),
+  e({ from: "tenguyama-sanroku", to: "otaru-ekimae-bus", line: BUS, mode: "bus", operator: "chuo-bus", minutes: 17, stops: 13, fareJpy: 240,
+    note: "Check the time of the last bus down before going up, above all from 31 December to 3 January." }),
+  ...bothWays(e({ from: "tenguyama-sanroku", to: "tenguyama-sancho", line: ROPEWAY, operator: "tenguyama-ropeway", minutes: 5, stops: 1,
+    note: "Every 12 minutes. ¥2,000 return; in summer also ¥1,200 one way." })),
 ];
