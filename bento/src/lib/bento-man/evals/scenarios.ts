@@ -572,6 +572,19 @@ export const SCENARIOS: Scenario[] = [
     expect: { tools: ["replan_day"], proposal: "days" },
   },
   {
+    id: "change-pin-past-closing",
+    intent: "A pin too late for the place's hours stays, and the traveller hears when it may close (the plan_days/replan_day warning, #215).",
+    setup: {
+      ...routed,
+      days: [{ date: "2026-11-23", cityId: "kyoto-city", items: [
+        { placeId: "kyt-kiyomizu", name: "Kiyomizu-dera", sortOrder: 0, startMin: 420, durationMin: 90, locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null },
+      ] }],
+    },
+    // Sanjusangen-do: 09:00 to at least 16:00 (hours vary), a visit of 30 minutes at least.
+    user: "I want to be at Sanjusangen-do at 15:45 on the 23rd.",
+    expect: { tools: ["replan_day"], proposal: "days", mustMatch: [/16:00|4 ?pm/i, /clos/i] },
+  },
+  {
     id: "change-remove",
     intent: "'Drop X' removes X and only X is guaranteed gone.",
     setup: {
