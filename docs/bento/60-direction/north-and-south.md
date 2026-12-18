@@ -25,7 +25,7 @@ One code PR: the `flight` mode, the airport time added before routes are ranked,
 
 ## Hokkaido
 
-Progress: step 1 (flights) is PR #209; step 2 (Hakodate: the Hayabusa, the Liner, the trams, the ropeway, the Haneda flight and 13 places) is the PR after it. The Keikyu fare to Haneda follows as its own PR; until then a Tokyo → Hakodate total says a fare is missing.
+Progress: step 1 (flights) merged in #209; step 2 (Hakodate: the Hayabusa, the Liner, the trams, the ropeway, the Haneda flight and 13 places) is the PR after it. The Keikyu fare to Haneda follows as its own PR; until then a Tokyo → Hakodate total says a fare is missing.
 
 Reached by air (New Chitose for Sapporo, Hakodate's own airport) or by train: the Hokkaido Shinkansen from Shin-Aomori, which Bento already has, to Shin-Hakodate-Hokuto, then the Limited Express Hokuto to Sapporo.
 

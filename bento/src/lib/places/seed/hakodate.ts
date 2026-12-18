@@ -59,7 +59,7 @@ export const hakodate: PlaceSeed[] = [
     station: "goryokaku-koen-mae", walk: 18, tags: ["history"], energy: 0.3, crowd: 0.3, discovery: 0.3, signature: 0.6, physical: 0.2,
     taste: 30, typical: 50, full: 75, opens: "09:00", closes: "15:00", hoursVary: true,
     crowdNote: "Rarely crowded; tour groups come through at midday.",
-    tip: "¥500. A third of the shogunate's magistrate's office, rebuilt in 2010 inside Goryokaku with the original kinds of wood and tile, after excavation and old plans. The stored closing is 2 and 3 January's; on other days it stays open two to three hours later. Last entry 15 minutes before closing. Closed 31 December and 1 January.",
+    tip: "¥500. A third of the shogunate's magistrate's office, rebuilt in 2010 inside Goryokaku with the original kinds of wood and tile, after excavation and old plans. It closes earliest on 2 and 3 January; on other days it stays open two to three hours later. Last entry 15 minutes before closing. Closed 31 December and 1 January.",
     cost: 500, closedWeekdays: [], closedYearly: ["12-31..01-01"], pairs: ["hkd-goryokaku-park", "hkd-goryokaku-tower"], sources: ["hakobura.jp/spots/502"] }),
 
   // Open every day, shops' own hours: 6:00 to after 14:00 January to
@@ -80,7 +80,7 @@ export const hakodate: PlaceSeed[] = [
     station: "jujigai", walk: 5, tags: ["shopping", "history"], energy: 0.3, crowd: 0.6, discovery: 0.1, signature: 0.65, physical: 0.2,
     taste: 20, typical: 45, full: 90, opens: "10:00", closes: "17:00", hoursVary: true,
     crowdNote: "Busy on weekend afternoons and around the Christmas Fantasy in December.",
-    tip: "Free. Brick warehouses of 1909 on the harbour, rebuilt after the great fire of 1907, now shops, a beer hall and cafés; a few are still working warehouses. In December the Hakodate Christmas Fantasy is held in front. Most days the shops open 9:30 to 19:00, later around Christmas and shorter over New Year.",
+    tip: "Free. Brick warehouses of 1909 on the harbour, rebuilt after the great fire of 1907, now shops, a beer hall and cafés; a few are still working warehouses. In December the Hakodate Christmas Fantasy is held in front. Most days the shops open earlier and stay open two hours later; New Year's days are the shortest.",
     cost: 0, closedWeekdays: [], pairs: ["hkd-hachimanzaka", "hkd-mount-hakodate"], sources: ["hakobura.jp/spots/899", "hakodate-kanemori.com"] }),
 
   // A public street: always open, free (hakobura spots/478). One minute from
