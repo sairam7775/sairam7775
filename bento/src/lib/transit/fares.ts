@@ -224,7 +224,15 @@ const TWO_TRAIN_FARES: [string, string, string, string, string, number][] = [];
 /** The published through fare for line A from `from` to `at` then line B
  *  on to `to`, either way round; null when none is listed. */
 export function twoTrainFare(lineA: string, from: string, at: string, lineB: string, to: string): number | null {
-  for (const [la, f, x, lb, t, total] of TWO_TRAIN_FARES) {
+  return matchTwoTrainFare(TWO_TRAIN_FARES, lineA, from, at, lineB, to);
+}
+
+/** `twoTrainFare`'s lookup in a given table (exported for its tests). */
+export function matchTwoTrainFare(
+  table: readonly (readonly [string, string, string, string, string, number])[],
+  lineA: string, from: string, at: string, lineB: string, to: string,
+): number | null {
+  for (const [la, f, x, lb, t, total] of table) {
     if (x !== at) continue;
     if (la === lineA && f === from && lb === lineB && t === to) return total;
     if (lb === lineA && t === from && la === lineB && f === to) return total;

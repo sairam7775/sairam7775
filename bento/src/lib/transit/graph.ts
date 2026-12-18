@@ -489,8 +489,9 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
   // of one leg and the first of the next, meeting at one station, each
   // priced on its own (an exact fare, in no run, not discounted). The
   // rides keep their fares; the pair carries the saving and the total
-  // drops by it. Where candidates share a ride, the set saving the most
-  // together wins (a chain, so the best of "skip" and "take" at each).
+  // drops by it. A ride two candidates would share joins neither: the pass
+  // check weighs each pair on its own (engine/passes.ts), so pairs must
+  // never compete, and leaving both out can only leave a fare a little high.
   const alone = (r: Ride | undefined): r is Ride =>
     r != null && r.fareRun == null && r.fareExact && !r.unpriced && r.fareJpy > 0 && !used.has(r);
   const pairs: { a: Ride; b: Ride; total: number; saving: number }[] = [];
@@ -502,19 +503,8 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
     const total = twoTrainFare(a.line, a.fromStationId, a.toStationId, b.line, b.toStationId);
     if (total != null && a.fareJpy + b.fareJpy - total > 0) pairs.push({ a, b, total, saving: a.fareJpy + b.fareJpy - total });
   }
-  // best[k]: the most saved with the first k candidates; a candidate
-  // conflicts only with the one before it, when they share a ride.
-  const best = [0];
-  for (let k = 0; k < pairs.length; k++) {
-    const prev = k > 0 && pairs[k - 1].b === pairs[k].a ? best[k - 1] : best[k];
-    best.push(Math.max(best[k], prev + pairs[k].saving));
-  }
-  const taken: typeof pairs = [];
-  for (let k = pairs.length; k > 0; ) {
-    if (best[k] === best[k - 1]) { k--; continue; }
-    taken.unshift(pairs[k - 1]);
-    k -= k > 1 && pairs[k - 2].b === pairs[k - 1].a ? 2 : 1;
-  }
+  const shared = (p: (typeof pairs)[number]) => pairs.some((q) => q !== p && (q.a === p.b || q.b === p.a));
+  const taken = pairs.filter((p) => !shared(p));
   taken.forEach((p, n) => {
     p.a.twoTrainFare = p.b.twoTrainFare = { id: n + 1, savingJpy: p.saving };
     fareJpy -= p.saving;

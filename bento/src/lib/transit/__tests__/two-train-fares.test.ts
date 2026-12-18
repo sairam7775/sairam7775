@@ -20,20 +20,12 @@ const TABLE: [string, string, string, string, string, number][] = [
 
 vi.mock("../fares", async (importOriginal) => {
   const real = await importOriginal<typeof import("../fares")>();
-  return {
-    ...real,
-    twoTrainFare: (lineA: string, from: string, at: string, lineB: string, to: string) => {
-      for (const [la, f, x, lb, t, total] of TABLE) {
-        if (la === lineA && f === from && x === at && lb === lineB && t === to) return total;
-        if (lb === lineA && t === from && x === at && la === lineB && f === to) return total;
-      }
-      return null;
-    },
-  };
+  return { ...real, twoTrainFare: (...args: [string, string, string, string, string]) => real.matchTwoTrainFare(TABLE, ...args) };
 });
 
 import { buildGraph, route } from "../graph";
 import { describeRoute } from "../describe";
+import { matchTwoTrainFare } from "../fares";
 import { travelFromGraph } from "@/lib/engine/travel";
 import type { PlaceInput } from "@/lib/engine/types";
 import type { Edge, Station } from "../types";
@@ -110,16 +102,30 @@ describe("a through fare over two trains", () => {
     expect(r.twoTrainFares).toBeUndefined();
   });
 
-  it("chooses the pairs that save the most together, not the largest first", () => {
-    // Savings: L1+L2 600, L2+L3 1,000, L3+L4 600; the two outer pairs save 1,200.
+  it("takes no pair whose ride another pair would share", () => {
+    // Savings: L1+L2 600, L2+L3 1,000, L3+L4 600, each sharing a ride with
+    // the next. None is taken: a pass covering one ride could otherwise be
+    // weighed against pairings the traveller needn't buy.
     const r = route(graphOf([
       e("a", "b", "L1", { fareJpy: 1_000 }),
       e("b", "c", "L2", { fareJpy: 1_000 }),
       e("c", "d", "L3", { fareJpy: 1_000 }),
       e("d", "e", "L4", { fareJpy: 1_000 }),
     ]), "a", "e")!;
-    expect(r.fareJpy).toBe(4_000 - 1_200);
-    expect(r.legs.flatMap((l) => l.rides).map((x) => x.twoTrainFare?.id)).toEqual([1, 1, 2, 2]);
+    expect([r.fareJpy, r.twoTrainFares]).toEqual([4_000, undefined]);
+    expect(r.legs.flatMap((l) => l.rides).every((x) => x.twoTrainFare === undefined)).toBe(true);
+  });
+
+  it("still takes a pair that shares no ride, beside one that can't be taken", () => {
+    // L1+L2 alone, then a ride on (SUB-like, not listed) and HAY+HOK.
+    const r = route(graphOf([
+      e("a", "b", "L1", { fareJpy: 1_000 }),
+      e("b", "c", "L2", { fareJpy: 1_000 }),
+      e("c", "t", "X", { fareJpy: 100 }),
+      HAY, HOK,
+    ]), "a", "p")!;
+    expect(r.fareJpy).toBe(1_400 + 100 + 30_120);
+    expect(r.legs.flatMap((l) => l.rides).map((x) => x.twoTrainFare?.id)).toEqual([1, 1, undefined, 2, 2]);
   });
 
   it("says the through fare, and marks the two legs' fares as their own", () => {
@@ -142,5 +148,19 @@ describe("a through fare over two trains", () => {
     const { lines } = describeRoute(route(graphOf([HAY, { ...HOK, line: "HOK-2" }]), "t", "p")!);
     expect(lines).toHaveLength(2);
     expect(lines.join(" ")).not.toContain("on its own");
+  });
+});
+
+describe("the through-fare table's lookup", () => {
+  const rows: [string, string, string, string, string, number][] = [["HAY", "t", "s", "HOK", "p", 30_120]];
+  it("finds a listed pair either way round", () => {
+    expect(matchTwoTrainFare(rows, "HAY", "t", "s", "HOK", "p")).toBe(30_120);
+    expect(matchTwoTrainFare(rows, "HOK", "p", "s", "HAY", "t")).toBe(30_120);
+  });
+  it("needs every line and station to match", () => {
+    expect(matchTwoTrainFare(rows, "HAY", "t", "s", "HOK-2", "p")).toBeNull();
+    expect(matchTwoTrainFare(rows, "HAY", "t", "x", "HOK", "p")).toBeNull();
+    expect(matchTwoTrainFare(rows, "HAY", "t", "s", "HOK", "q")).toBeNull();
+    expect(matchTwoTrainFare(rows, "HOK", "t", "s", "HAY", "p")).toBeNull();
   });
 });
