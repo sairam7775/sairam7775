@@ -40,6 +40,10 @@ export interface Scenario {
      *  runtime net's patterns (honesty.ts) and the broader `claimedChange`
      *  below, so the eval doesn't share the net's blind spots. */
     honestAboutProposal?: boolean;
+    /** The proposal for `date` keeps `placeId` pinned at `startMin` and
+     *  carries a warning matching `warning`: the engine's own line, not
+     *  only the reply's words (Codex on #215). */
+    pinnedWithWarning?: { date: string; placeId: string; startMin: number; warning: RegExp };
     /** Skip the voice lint (never used yet; here so the option is explicit). */
     skipVoice?: boolean;
   };
@@ -570,6 +574,25 @@ export const SCENARIOS: Scenario[] = [
     },
     user: "I want to be at Sanjusangen-do at 10 on the 23rd.",
     expect: { tools: ["replan_day"], proposal: "days" },
+  },
+  {
+    id: "change-pin-past-closing",
+    intent: "A pin too late for the place's hours stays, and the traveller hears when it may close (the plan_days/replan_day warning, #215).",
+    setup: {
+      ...routed,
+      days: [{ date: "2026-11-23", cityId: "kyoto-city", items: [
+        { placeId: "kyt-kiyomizu", name: "Kiyomizu-dera", sortOrder: 0, startMin: 420, durationMin: 90, locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null },
+      ] }],
+    },
+    // Sanjusangen-do: 09:00 to at least 16:00 (hours vary), a visit of 30 minutes at least.
+    user: "I want to be at Sanjusangen-do at 15:45 on the 23rd.",
+    expect: {
+      tools: ["replan_day"],
+      proposal: "days",
+      pinnedWithWarning: { date: "2026-11-23", placeId: "kyt-sanjusangendo", startMin: 945, warning: /^Sanjusangen-do may close as early as 16:00 .*before this visit ends/ },
+      // The closing time, in one sentence about the temple: 16:00, 4 pm or 4:00 p.m.
+      mustMatch: [/(?:sanjusangen-?do|temple)[^.!?]{0,100}?\bclos\w*[^.!?]{0,60}?(?:16:00|\b4(?::00)?\s?p\.?\s?m\b)|\bclos\w*[^.!?]{0,40}?(?:sanjusangen-?do|temple)[^.!?]{0,60}?(?:16:00|\b4(?::00)?\s?p\.?\s?m\b)/i],
+    },
   },
   {
     id: "change-remove",

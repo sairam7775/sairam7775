@@ -56,6 +56,18 @@ const FREE_TIME_NOTE_MIN = 120;
 
 const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
+/** What a pinned stop the day can't finish before closing says: hedged
+ *  when its stored hours are the season's shortest, with no "start it
+ *  earlier" when the visit is longer than the hours, and only "past
+ *  midnight" for a place with no closing time. The custom-stop restore
+ *  takes the same line out before timing the stop again. */
+export function pastClosingWarning(p: PlaceInput, durationMin: number): string {
+  const closes = parseClock(p.closesAt);
+  if (closes == null) return copy.plan.warnings.pinnedPastMidnight(p.name);
+  const opens = parseClock(p.opensAt) ?? 0;
+  return copy.plan.warnings.pinnedPastClosing(p.name, clock(closes), p.hoursVary === true, durationMin <= closes - opens);
+}
+
 /** When a place's evening best time starts, if every best window it has is
  *  "after" a time in the evening ("after 17:30"). Null for any other place,
  *  a dawn-or-dusk one (Fushimi Inari) included. A soft preference on its
@@ -1126,8 +1138,14 @@ export function planDay(input: DayInput): DayPlan {
   // What the returned day's timing found (never a trial's).
   warnings.push(...timed.warnings);
   // A pinned hike stays even when the day reaches it too late for daylight.
-  for (const v of timed.violations)
-    if (v.term === "hours" && daylight.has(v.placeId) && isLocked(v.placeId)) warnings.push(copy.plan.warnings.afterDark(v.name, clock(daylight.get(v.placeId)!)));
+  // Any other pin reached too late for its hours stays too, and says so.
+  for (const v of timed.violations) {
+    if (v.term !== "hours" || !isLocked(v.placeId)) continue;
+    const p = byId.get(v.placeId);
+    const item = timed.items.find((i) => i.placeId === v.placeId);
+    if (daylight.has(v.placeId)) warnings.push(copy.plan.warnings.afterDark(v.name, clock(daylight.get(v.placeId)!)));
+    else if (p && item) warnings.push(pastClosingWarning(p, item.durationMin));
+  }
   for (const i of timed.items) {
     const p = byId.get(i.placeId);
     if (p && i.endMin > lastRide(p)) warnings.push(copy.plan.warnings.missesLastRide(p.name, clock(input.move!.leaveByMin!)));

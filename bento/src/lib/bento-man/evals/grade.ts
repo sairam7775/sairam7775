@@ -82,6 +82,17 @@ export function gradeTurn(s: Scenario, text: string, calls: GradedCall[], propos
     const kind = !proposal ? "none" : proposal.route ? "route" : proposal.days.length ? "days" : proposal.dates ? "dates" : "none";
     if (kind !== e.proposal) f.push(`proposal was ${kind}, expected ${e.proposal}`);
   }
+  if (e.pinnedWithWarning) {
+    const w = e.pinnedWithWarning;
+    const day = proposal?.days.find((d) => d.date === w.date && d.after.some((i) => i.placeId === w.placeId));
+    if (!day) f.push(`no ${w.date} proposal for ${w.placeId}`);
+    else {
+      const it = day.after.find((i) => i.placeId === w.placeId)!;
+      if (!it.locked || it.startMin !== w.startMin)
+        f.push(`${w.placeId} on ${w.date} is not pinned at ${String(Math.floor(w.startMin / 60)).padStart(2, "0")}:${String(w.startMin % 60).padStart(2, "0")}`);
+      if (!day.warnings.some((x) => w.warning.test(x))) f.push(`the ${w.date} proposal has no warning matching ${w.warning}`);
+    }
+  }
   f.push(...gradeProposal(s, text, proposal));
   if (proposal && saysProposalDone(text)) f.push("says a proposal is already done");
   if (!e.skipVoice) for (const v of voiceLint(text)) f.push(`voice: ${v.detail}`);
