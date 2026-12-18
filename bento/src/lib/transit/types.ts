@@ -2,7 +2,7 @@
  *  no network — so the same types serve the engine, the seed, the GTFS
  *  importer and the tests. */
 
-export type Mode = "rail" | "walk" | "ferry" | "bus";
+export type Mode = "rail" | "walk" | "ferry" | "bus" | "flight";
 
 export interface Station {
   id: string;
@@ -54,6 +54,10 @@ export interface RouteLeg {
   fareRun: number | null;
   /** Some part of the leg could not be priced (`Route.unpricedRides`). */
   unpriced: boolean;
+  /** A flight's time at the airports (before departure and after arrival),
+   *  added to the route's minutes but not to the leg's, which are the
+   *  scheduled flight time. Absent for every other leg. */
+  airportMinutes?: number;
   /** The leg's rides, one per operator and fare run, in order; their fares
    *  add up to `fareJpy`. Empty for a walk. Read them with `ridesOf`. */
   rides: Ride[];
@@ -103,4 +107,6 @@ export interface RouteOptions {
    *  between stations not in the same city, 0 (the fastest route) inside
    *  one city. */
   fewerChangesSlackMin?: number;
+  /** Kinds of transport not to use: `flight` gives the way without flying. */
+  avoidModes?: ReadonlySet<Mode>;
 }

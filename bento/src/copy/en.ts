@@ -1679,6 +1679,10 @@ export const en = {
       stops: (n: number) => `${n} stops`,
       ride: (line: string, from: string, to: string, stops: string, min: number, fare: string, notes: string) =>
         `${line} · ${from} → ${to} · ${stops} · ${min} min${fare ? ` · ${fare}` : ""}${notes ? ` — ${notes}` : ""}`,
+      /** A flight: its scheduled time and the time at the airports apart,
+       *  so the traveller sees where the hours go. The fare is a typical one. */
+      flight: (line: string, from: string, to: string, flight: string, airports: string, fare: string, notes: string) =>
+        `${line} · ${from} → ${to} · ${flight} flight, plus about ${airports} at the airports${fare ? ` · ${fare}` : ""}${notes ? ` — ${notes}` : ""}`,
       noteJoin: "; ",
       duration: (h: number, m: number) => (h ? `${h}h ${String(m).padStart(2, "0")}m` : `${m} min`),
       faresMissing: (n: number) => `${n === 1 ? "a fare" : `${n} fares`} not in Bento yet`,
