@@ -17,7 +17,8 @@ const HAYABUSA_TOKYO = "Hokkaido Shinkansen · Hayabusa (Tokyo–Shin-Hakodate-H
 const HAYABUSA_SENDAI = "Hokkaido Shinkansen · Hayabusa (Sendai–Shin-Hakodate-Hokuto)";
 const HAYABUSA_AOMORI = "Hokkaido Shinkansen · Hayabusa (Shin-Aomori–Shin-Hakodate-Hokuto)";
 const LINER = "JR Hakodate Line · Hakodate Liner";
-const TRAM = "Hakodate City Tram";
+const TRAM_2 = "Hakodate City Tram · Route 2 (Yunokawa–Yachigashira)";
+const TRAM_5 = "Hakodate City Tram · Route 5 (Yunokawa–Dock-mae)";
 const edge = (a: string, b: string, line: string) => edges.find((e) => e.from === a && e.to === b && e.line === line);
 
 describe("hakodate.ts", () => {
@@ -32,9 +33,9 @@ describe("hakodate.ts", () => {
 
   it("the Hayabusa from Tokyo, Sendai and Shin-Aomori: each its own line, fare, minutes and stops", () => {
     for (const [a, line, fare, minutes, stops, km] of [
-      ["tokyo", HAYABUSA_TOKYO, 23460, 231, 5, 862.5],
-      ["sendai", HAYABUSA_SENDAI, 18500, 139, 3, 510.7],
-      ["shin-aomori", HAYABUSA_AOMORI, 8050, 51, 1, 148.8],
+      ["tokyo", HAYABUSA_TOKYO, 24200, 237, 5, 862.5],
+      ["sendai", HAYABUSA_SENDAI, 18500, 147, 3, 510.7],
+      ["shin-aomori", HAYABUSA_AOMORI, 8050, 57, 1, 148.8],
     ] as const) {
       for (const [x, y] of [[a, "shin-hakodate-hokuto"], ["shin-hakodate-hokuto", a]]) {
         const r = route(g, x, y, { avoidModes: new Set(["flight"]) })!;
@@ -44,26 +45,33 @@ describe("hakodate.ts", () => {
     }
   });
 
-  it("the Hakodate Liner: ¥470, 22 minutes, 17.9 km, one stop on the way", () => {
+  it("the Hakodate Liner: ¥470, 22 minutes, 17.9 km, the local's five stops", () => {
     for (const [a, b] of [["shin-hakodate-hokuto", "hakodate"], ["hakodate", "shin-hakodate-hokuto"]]) {
       const r = route(g, a, b)!;
-      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line), r.legs[0].stops, edge(a, b, LINER)!.km], `${a} → ${b}`).toEqual([470, 22, [LINER], 2, 17.9]);
+      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line), r.legs[0].stops, edge(a, b, LINER)!.km], `${a} → ${b}`).toEqual([470, 22, [LINER], 5, 17.9]);
     }
   });
 
   it("the tram is priced by distance from the city's table, never as hops added together", () => {
     expect([bandFare("hakodate-tram", 1.3), bandFare("hakodate-tram", 2.7), bandFare("hakodate-tram", 6.5), bandFare("hakodate-tram", 9.2)]).toEqual([250, 270, 290, 300]);
-    for (const [a, b, fare, minutes] of [
-      ["hakodate-ekimae", "jujigai", 250, 5],
-      ["hakodate-ekimae", "goryokaku-koen-mae", 270, 17],
-      ["hakodate-ekimae", "yunokawa", 290, 30],
-      ["jujigai", "yunokawa", 300, 35],
-      ["goryokaku-koen-mae", "jujigai", 290, 22],
-      ["hakodate-ekimae", "yachigashira", 270, 12],
+    for (const [a, b, fare, minutes, stops] of [
+      ["hakodate-ekimae", "jujigai", 250, 6, 3],
+      ["hakodate-ekimae", "goryokaku-koen-mae", 270, 17, 8],
+      ["hakodate-ekimae", "yunokawa", 290, 30, 16],
+      ["jujigai", "yunokawa", 300, 36, 19],
+      ["goryokaku-koen-mae", "jujigai", 290, 23, 11],
+      ["hakodate-ekimae", "yachigashira", 270, 15, 6],
     ] as const) {
       const r = route(g, a, b)!;
-      expect([r.fareJpy, r.fareKind, r.minutes, r.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([fare, "estimate", minutes, [TRAM]]);
+      expect([r.fareJpy, r.fareKind, r.minutes, r.legs.length, r.legs[0].stops], `${a} → ${b}`).toEqual([fare, "estimate", minutes, 1, stops]);
+      expect([TRAM_2, TRAM_5], `${a} → ${b}`).toContain(r.legs[0].line);
     }
+  });
+
+  it("shows the change from Route 5 to Route 2 at Jujigai, and keeps one fare by the whole distance", () => {
+    const r = route(g, "suehiro-cho", "yachigashira")!;
+    expect(r.legs.map((l) => l.line)).toEqual([TRAM_5, TRAM_2]);
+    expect([r.transfers, r.fareJpy, new Set(r.legs.flatMap((l) => l.rides).map((x) => x.fareRun)).size]).toEqual([1, 250, 1]);
   });
 
   it("Mount Hakodate: tram to Jujigai, the walk and the ropeway, ¥1,200 up", () => {
@@ -92,7 +100,7 @@ describe("hakodate.ts", () => {
     const trip = ["2027-03-01"];
     const wanted = RAIL_PASSES.filter((p) => p.id === "jr-pass-7");
     const train: DatedRide[] = ridesOf(route(g, "tokyo", "hakodate", { avoidModes: new Set(["flight"]) })!).map((x) => ({ ...x, date: trip[0], journey: 0 }));
-    expect(Object.fromEntries(checkPasses(train, trip, "2026-12-14", wanted).map((r) => [r.pass.id, r.coveredJpy]))).toEqual({ "jr-pass-7": 23460 + 470 });
+    expect(Object.fromEntries(checkPasses(train, trip, "2026-12-14", wanted).map((r) => [r.pass.id, r.coveredJpy]))).toEqual({ "jr-pass-7": 24200 + 470 });
     const flight: DatedRide[] = ridesOf(route(g, "haneda-t1-t2", "hakodate-airport")!).map((x) => ({ ...x, date: trip[0], journey: 0 }));
     // Nothing a pass covers: no pass is offered for a flight alone.
     expect(checkPasses(flight, trip, "2026-12-14", wanted)).toEqual([]);
@@ -135,11 +143,13 @@ describe("Hakodate's places", () => {
     expect([p("hkd-old-public-hall").cost, p("hkd-old-public-hall").closes, p("hkd-old-public-hall").closedYearly]).toEqual([300, "17:00", ["12-31..01-03"]]);
     expect([p("hkd-orthodox-church").cost, p("hkd-orthodox-church").opens, p("hkd-orthodox-church").closes]).toEqual([200, "13:00", "16:00"]);
     expect(closedYearlyOn(p("hkd-orthodox-church"), "2027-02-10")).not.toBeNull();
-    expect(closedYearlyOn(p("hkd-orthodox-church"), "2027-04-10")).toBeNull();
+    expect(closedYearlyOn(p("hkd-orthodox-church"), "2028-02-29")).not.toBeNull();
+    expect(closedYearlyOn(p("hkd-orthodox-church"), "2027-03-01")).toBeNull();
+    expect([p("hkd-red-brick-warehouses").opens, p("hkd-red-brick-warehouses").closes]).toEqual(["10:00", "17:00"]);
     expect([p("hkd-tropical-botanical-garden").cost, p("hkd-tropical-botanical-garden").closes]).toEqual([300, "16:30"]);
     expect([p("hkd-trappistine").opens, p("hkd-trappistine").closes, p("hkd-trappistine").closedYearly]).toEqual(["09:00", "16:00", ["12-29..01-02"]]);
     expect([p("hkd-morning-market").opens, p("hkd-morning-market").closes]).toEqual(["06:00", "14:00"]);
-    expect([p("hkd-mount-hakodate").opens, p("hkd-mount-hakodate").closes]).toEqual(["10:00", "21:00"]);
+    expect([p("hkd-mount-hakodate").opens, p("hkd-mount-hakodate").closes]).toEqual(["10:00", "18:00"]);
   });
 
   it("no place's shortest visit can start after its last entry", () => {

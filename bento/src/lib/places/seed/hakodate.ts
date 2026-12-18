@@ -14,20 +14,27 @@ const c = "hakodate";
  *  APPROXIMATE. Walks from hakobura's access lines where given, otherwise
  *  ESTIMATED from the map. Seed values throughout. */
 export const hakodate: PlaceSeed[] = [
-  // The observatory's roof is open whenever the summit is; the building
-  // follows the ropeway: 10:00 to 21:00 from 1 October to 19 April (last
-  // up 20:30), to 22:00 in summer (334.co.jp/ropeway/price/; hakobura
-  // spots/468 and 398). Free; the ropeway is ¥1,200 one way, ¥1,800 return.
+  // The observatory follows the ropeway: 10:00 to 21:00 from 1 October to
+  // 19 April (last up 20:30), to 22:00 in summer (334.co.jp/ropeway/price/;
+  // hakobura spots/468 and 398). From 31 December to 3 January the last
+  // ropeway up is 17:30, the last down and the observatory's closing 19:00
+  // (334.co.jp/news/2026/1123-22350/). The stored closing is 18:00, so a
+  // visit of at least its 30 minutes starts by 17:30, the year's last
+  // ascent: the planner knows no ropeway times. Yearly maintenance stops
+  // the ropeway for about three weeks in autumn (20 October to 8 November
+  // in 2026, 334.co.jp/news/2026/0406-22668/). Free; the ropeway is ¥1,200
+  // one way, ¥1,800 return. The walk from the summit station is ESTIMATED.
   draft({ id: "hkd-mount-hakodate", city: c, name: "Mount Hakodate night view", nameJa: "函館山展望台", category: "viewpoint", lat: 41.7590, lon: 140.7044,
     station: "hakodateyama-sancho", walk: 1, tags: ["nature", "nightlife"], energy: 0.2, crowd: 0.9, discovery: 0.05, signature: 0.95, physical: 0.1,
-    taste: 30, typical: 60, full: 90, opens: "10:00", closes: "21:00", hoursVary: true, window: ["after 17:30"],
+    taste: 30, typical: 60, full: 90, opens: "10:00", closes: "18:00", hoursVary: true, window: ["after 16:30"],
     crowdNote: "Packed for the half hour after sunset, with queues for the ropeway both ways; calmer an hour later.",
-    tip: "Free; the ropeway up is ¥1,200 one way or ¥1,800 return, every 15 minutes. The view of the city's lights on the narrow neck of land between two bays is the one Hakodate is known for: go up just before sunset and stay into the dark. The last ropeway up is 20:30 from October to mid-April and an hour later in summer. It stops in high wind, so check on the day. Bring a warm layer: the summit is windy all year.",
-    cost: 0, closedWeekdays: [], pairs: ["hkd-hachimanzaka", "hkd-red-brick-warehouses"], sources: ["334.co.jp/ropeway/price/", "hakobura.jp/spots/468", "hakobura.jp/spots/398"] }),
+    tip: "Free; the ropeway up is ¥1,200 one way or ¥1,800 return, every 15 minutes. The view of the city's lights on the narrow neck of land between two bays is the one Hakodate is known for: go up just before sunset and stay into the dark. Bento plans it by 18:00, since from 31 December to 3 January the last ropeway up is 17:30; most days it runs much later, into the night. It stops in high wind and for about three weeks of maintenance each autumn, so check on the day. Bring a warm layer: the summit is windy all year.",
+    cost: 0, closedWeekdays: [], pairs: ["hkd-hachimanzaka", "hkd-red-brick-warehouses"], sources: ["334.co.jp/ropeway/price/", "334.co.jp/news/2026/1123-22350/", "hakobura.jp/spots/468", "hakobura.jp/spots/398"] }),
 
   // 9:00 to 18:00, tickets to 17:50, open every day; adult ¥1,200
-  // (hakobura spots/470). Summer opening may be longer: the stored hours
-  // are the shortest.
+  // (hakobura spots/470). It has opened longer for the cherry blossom and
+  // Golden Week (hakobura.jp/news/938): the stored hours are the ordinary
+  // ones.
   draft({ id: "hkd-goryokaku-tower", city: c, name: "Goryokaku Tower", nameJa: "五稜郭タワー", category: "viewpoint", lat: 41.7947, lon: 140.7540,
     station: "goryokaku-koen-mae", walk: 13, tags: ["history"], energy: 0.2, crowd: 0.6, discovery: 0.1, signature: 0.8, physical: 0.1,
     taste: 30, typical: 45, full: 75, opens: "09:00", closes: "18:00", hoursVary: true,
@@ -41,7 +48,7 @@ export const hakodate: PlaceSeed[] = [
     station: "goryokaku-koen-mae", walk: 15, tags: ["history", "nature"], energy: 0.4, crowd: 0.4, discovery: 0.2, signature: 0.75, physical: 0.3,
     taste: 20, typical: 45, full: 90, opens: "05:00", closes: "18:00", hoursVary: true,
     crowdNote: "Busy in late April and May for the cherry blossom; spacious otherwise.",
-    tip: "Free. The star-shaped fort the shogunate built on a European model, finished in 1864 after about seven years, and held by the shogunate's last holdouts until the new government took Hakodate in 1869. Walk the moat and the earthworks; the rebuilt magistrate's office stands in the middle. Inside the walls until 18:00 from November to March, an hour later in summer.",
+    tip: "Free. The star-shaped fort the shogunate built on a European model, finished in 1864 after about seven years, and held by the shogunate's last holdouts until the new government took Hakodate in 1869. Walk the moat and the earthworks; the rebuilt magistrate's office stands in the middle. Inside the walls until 18:00 from November to March, an hour later from April to October.",
     cost: 0, closedWeekdays: [], pairs: ["hkd-goryokaku-tower", "hkd-bugyosho"], sources: ["hakobura.jp/spots/555"] }),
 
   // 9:00 to 18:00 April to October, 9:00 to 17:00 November to March, 9:00
@@ -61,18 +68,20 @@ export const hakodate: PlaceSeed[] = [
   draft({ id: "hkd-morning-market", city: c, name: "Hakodate Morning Market", nameJa: "函館朝市", category: "market", lat: 41.7726, lon: 140.7254,
     station: "hakodate", walk: 1, tags: ["food", "shopping"], energy: 0.3, crowd: 0.7, discovery: 0.05, signature: 0.8, physical: 0.2,
     taste: 30, typical: 60, full: 90, opens: "06:00", closes: "14:00", hoursVary: true, window: ["before 09:00"],
-    crowdNote: "Busiest from 8:00 to 10:00 with tour groups; early is calmer and the stalls are fuller.",
+    crowdNote: "Usually busiest mid-morning; earlier is calmer and the stalls are fuller.",
     tip: "Free to walk. Hundreds of stalls and canteens beside the station selling fish, shellfish, vegetables and everyday goods, with seafood rice bowls for breakfast. Each shop keeps its own hours, from 6:00 (earlier from May) to early afternoon.",
     cost: 0, closedWeekdays: [], sources: ["hakodate-asaichi.com", "hakobura.jp"] }),
 
-  // 9:30 to 19:00 for the shops, varying with the season; open every day;
-  // free (hakobura spots/899). Five minutes from Jujigai.
+  // 9:30 to 19:00 for the shops; open every day; free (hakobura spots/
+  // 899). Shortest days: 30 and 31 December 9:30 to 17:00, 1 January 10:00
+  // to 17:00 (hakodate-kanemori.com, the New Year notice of 5 December
+  // 2026), so 10:00 to 17:00 is stored. Five minutes from Jujigai.
   draft({ id: "hkd-red-brick-warehouses", city: c, name: "Kanemori Red Brick Warehouses", nameJa: "金森赤レンガ倉庫", category: "shopping", lat: 41.7661, lon: 140.7176,
     station: "jujigai", walk: 5, tags: ["shopping", "history"], energy: 0.3, crowd: 0.6, discovery: 0.1, signature: 0.65, physical: 0.2,
-    taste: 20, typical: 45, full: 90, opens: "09:30", closes: "19:00", hoursVary: true,
+    taste: 20, typical: 45, full: 90, opens: "10:00", closes: "17:00", hoursVary: true,
     crowdNote: "Busy on weekend afternoons and around the Christmas Fantasy in December.",
-    tip: "Free. Brick warehouses of 1909 on the harbour, rebuilt after the great fire of 1907, now shops, a beer hall and cafés; a few are still working warehouses. In December the Hakodate Christmas Fantasy is held in front. Shop hours change a little with the season.",
-    cost: 0, closedWeekdays: [], pairs: ["hkd-hachimanzaka", "hkd-mount-hakodate"], sources: ["hakobura.jp/spots/899"] }),
+    tip: "Free. Brick warehouses of 1909 on the harbour, rebuilt after the great fire of 1907, now shops, a beer hall and cafés; a few are still working warehouses. In December the Hakodate Christmas Fantasy is held in front. Most days the shops open 9:30 to 19:00, later around Christmas and shorter over New Year.",
+    cost: 0, closedWeekdays: [], pairs: ["hkd-hachimanzaka", "hkd-mount-hakodate"], sources: ["hakobura.jp/spots/899", "hakodate-kanemori.com"] }),
 
   // A public street: always open, free (hakobura spots/478). One minute from
   // Suehiro-cho. Position APPROXIMATE (the slope's middle, from the map).
@@ -93,16 +102,18 @@ export const hakodate: PlaceSeed[] = [
     tip: "¥300. The blue-and-yellow Western-style hall of 1910 at the top of Motoi-zaka, an Important Cultural Property, with its period furniture and a balcony over the harbour; you can hire period dresses to wear inside. Entry by 30 minutes before closing, which is 17:00 from November to March and later in summer. Closed 31 December to 3 January.",
     cost: 300, closedWeekdays: [], closedYearly: ["12-31..01-03"], pairs: ["hkd-hachimanzaka", "hkd-british-consulate"], sources: ["hakobura.jp/spots/512"] }),
 
-  // Monday to Friday 10:00 to 17:00, Saturday 10:00 to 16:00, Sunday 13:00
-  // to 16:00; closed to visits from the afternoon of 25 December to 24
-  // March; ¥200 offering (hakobura spots/524). Stored hours are Sunday's,
-  // the shortest; the closed season is stored from 25 December.
+  // The church's own guide (orthodox-hakodate.jp/services, read 18
+  // December 2026): Monday to Friday 10:00 to 17:00 (16:00 in November,
+  // December and March), Saturday 10:00 to 16:00, Sunday 13:00 to 16:00;
+  // no visits outside the services from 25 December to the end of
+  // February. ¥200 offering. Stored hours are Sunday's, the shortest; the
+  // closed season runs to 29 February so a leap year's last day is in it.
   draft({ id: "hkd-orthodox-church", city: c, name: "Hakodate Orthodox Church", nameJa: "函館ハリストス正教会", category: "memorial", lat: 41.7628, lon: 140.7122,
     station: "jujigai", walk: 10, tags: ["history", "art"], energy: 0.2, crowd: 0.4, discovery: 0.2, signature: 0.55, physical: 0.3,
     taste: 15, typical: 20, full: 30, opens: "13:00", closes: "16:00", hoursVary: true,
     crowdNote: "Small inside, so a coach group fills it; between groups it is quiet.",
-    tip: "¥200 offering. The white church with green domes, rebuilt in 1916 where Russia's consulate chapel stood, an Important Cultural Property; its bells are known as the 'gan-gan' church's. Sunday's visiting hours are the shortest; on other days it opens in the morning. Closed to visits from the afternoon of 25 December to 24 March, though anyone may attend the Saturday evening and Sunday morning services. The outside is the best of it in any season.",
-    cost: 200, closedWeekdays: [], closedYearly: ["12-25..03-24"], pairs: ["hkd-hachimanzaka", "hkd-old-public-hall"], sources: ["hakobura.jp/spots/524"] }),
+    tip: "¥200 offering. The white church with green domes, rebuilt in 1916 where Russia's consulate chapel stood, an Important Cultural Property; its bells are known as the 'gan-gan' church's. Sunday's visiting hours are the shortest; on other days it opens in the morning. Closed to visits from 25 December to the end of February, though anyone may attend the services (the church lists their times). The outside is the best of it in any season.",
+    cost: 200, closedWeekdays: [], closedYearly: ["12-25..02-29"], pairs: ["hkd-hachimanzaka", "hkd-old-public-hall"], sources: ["orthodox-hakodate.jp/services", "hakobura.jp/spots/524"] }),
 
   // 9:00 to 19:00 April to October, 9:00 to 17:00 November to March; entry
   // by 30 minutes before. Closed 31 December and 1 January. ¥300 (hakobura
@@ -120,19 +131,21 @@ export const hakodate: PlaceSeed[] = [
     station: "yachigashira", walk: 20, tags: ["nature", "offbeat"], energy: 0.4, crowd: 0.2, discovery: 0.6, signature: 0.4, physical: 0.4,
     taste: 15, typical: 30, full: 45,
     crowdNote: "Quiet; a few cars at sunset in summer.",
-    tip: "Free. A cliff 30 m above the Tsugaru Strait at the foot of Mount Hakodate, looking along the coast to Yunokawa, with a poem stone to the poets Yosano Hiroshi and Akiko. 20 minutes' walk from the Yachigashira tram stop, partly uphill; exposed and windy in winter.",
+    tip: "Free. A cliff 30 m above the Tsugaru Strait at the foot of Mount Hakodate, looking along the coast to Yunokawa, with a poem stone to the poets Yosano Hiroshi and Akiko. 20 minutes' walk from the Yachigashira tram stop, partly uphill.",
     cost: 0, closedWeekdays: [], sources: ["hakobura.jp/spots/587"] }),
 
   // 9:30 to 18:00 April to October, 9:30 to 16:30 November to March.
-  // Closed 29 December to 1 January. Adult ¥300. The monkeys bathe from
-  // December to May (hakobura spots/362). Walk from Yunokawa-onsen
-  // ESTIMATED from the map.
+  // Closed 29 December to 1 January. Adult ¥300 (hakobura spots/362). The
+  // monkeys bathe from 1 December to about Golden Week (hakobura.jp/news/
+  // 1069); the footbath is for visitors to the garden (spots/451). 15
+  // minutes' walk from the Yunokawa tram terminus (the city's access page,
+  // city.hakodate.hokkaido.jp/docs/2014022500149/).
   draft({ id: "hkd-tropical-botanical-garden", city: c, name: "Hakodate Tropical Botanical Garden", nameJa: "函館市熱帯植物園", category: "garden", lat: 41.7741, lon: 140.7897,
-    station: "yunokawa-onsen", walk: 12, tags: ["nature"], energy: 0.2, crowd: 0.4, discovery: 0.4, signature: 0.45, physical: 0.2,
+    station: "yunokawa", walk: 15, tags: ["nature"], energy: 0.2, crowd: 0.4, discovery: 0.4, signature: 0.45, physical: 0.2,
     taste: 20, typical: 45, full: 75, opens: "09:30", closes: "16:30", hoursVary: true,
     crowdNote: "Families at weekends; the monkey pool draws a crowd around feeding.",
-    tip: "¥300. A glasshouse of tropical plants, and from December to May the Japanese macaques soaking in a hot-spring pool outside, the reason most people come. A free footbath sits opposite the monkeys. Open to 16:30 from November to March, later in summer. Closed 29 December to 1 January.",
-    cost: 300, closedWeekdays: [], closedYearly: ["12-29..01-01"], pairs: ["hkd-trappistine"], sources: ["hakobura.jp/spots/362"] }),
+    tip: "¥300. A glasshouse of tropical plants, and from December to about Golden Week (early May) the Japanese macaques soaking in a hot-spring pool outside. Visitors can use a footbath opposite the monkeys, fed by the same spring. Open to 16:30 from November to March, later in summer. Closed 29 December to 1 January.",
+    cost: 300, closedWeekdays: [], closedYearly: ["12-29..01-01"], pairs: ["hkd-trappistine"], sources: ["hakobura.jp/spots/362", "hakobura.jp/news/1069", "city.hakodate.hokkaido.jp/docs/2014022500149/"] }),
 
   // Gate, shop and display room 8:30 to 16:30 in March, April, October and
   // November, 8:30 to 17:00 May to September, 9:00 to 16:00 December to
