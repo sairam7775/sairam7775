@@ -227,6 +227,26 @@ export function twoTrainFare(lineA: string, from: string, at: string, lineB: str
   return matchTwoTrainFare(TWO_TRAIN_FARES, lineA, from, at, lineB, to);
 }
 
+/** The table's rows, for checks. */
+export const twoTrainFareRows = (): readonly (readonly [string, string, string, string, string, number])[] => TWO_TRAIN_FARES;
+
+/** True when no ride can join two through fares: every row naming a line
+ *  changes trains at the same station. Two through fares sharing a ride
+ *  would meet at its two ends, so they could only come from rows naming
+ *  one line with two change stations. The pass check weighs each pair on
+ *  its own, which is right only while pairs never compete; a test holds
+ *  the real table to this. */
+export function twoTrainFaresChainFree(table: readonly (readonly [string, string, string, string, string, number])[]): boolean {
+  const changeAt = new Map<string, string>();
+  for (const [la, , at, lb] of table) {
+    for (const line of [la, lb]) {
+      if ((changeAt.get(line) ?? at) !== at) return false;
+      changeAt.set(line, at);
+    }
+  }
+  return true;
+}
+
 /** `twoTrainFare`'s lookup in a given table (exported for its tests). */
 export function matchTwoTrainFare(
   table: readonly (readonly [string, string, string, string, string, number])[],

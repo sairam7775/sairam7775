@@ -489,9 +489,10 @@ function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: n
   // of one leg and the first of the next, meeting at one station, each
   // priced on its own (an exact fare, in no run, not discounted). The
   // rides keep their fares; the pair carries the saving and the total
-  // drops by it. A ride two candidates would share joins neither: the pass
-  // check weighs each pair on its own (engine/passes.ts), so pairs must
-  // never compete, and leaving both out can only leave a fare a little high.
+  // drops by it. The pass check weighs each pair on its own
+  // (engine/passes.ts), so pairs must never compete: the table can't name
+  // one line with two change stations (`twoTrainFaresChainFree`, tested),
+  // and should a ride still be shared, it joins neither pair.
   const alone = (r: Ride | undefined): r is Ride =>
     r != null && r.fareRun == null && r.fareExact && !r.unpriced && r.fareJpy > 0 && !used.has(r);
   const pairs: { a: Ride; b: Ride; total: number; saving: number }[] = [];

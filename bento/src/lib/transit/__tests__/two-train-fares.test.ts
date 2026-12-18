@@ -25,7 +25,7 @@ vi.mock("../fares", async (importOriginal) => {
 
 import { buildGraph, route } from "../graph";
 import { describeRoute } from "../describe";
-import { matchTwoTrainFare } from "../fares";
+import { matchTwoTrainFare, twoTrainFareRows, twoTrainFaresChainFree } from "../fares";
 import { travelFromGraph } from "@/lib/engine/travel";
 import type { PlaceInput } from "@/lib/engine/types";
 import type { Edge, Station } from "../types";
@@ -116,16 +116,18 @@ describe("a through fare over two trains", () => {
     expect(r.legs.flatMap((l) => l.rides).every((x) => x.twoTrainFare === undefined)).toBe(true);
   });
 
-  it("still takes a pair that shares no ride, beside one that can't be taken", () => {
-    // L1+L2 alone, then a ride on (SUB-like, not listed) and HAY+HOK.
+  it("still takes a pair that shares no ride, on a route where others overlap", () => {
+    // The L1–L4 chain (every pair overlapping), a ride on, then HAY+HOK.
     const r = route(graphOf([
       e("a", "b", "L1", { fareJpy: 1_000 }),
       e("b", "c", "L2", { fareJpy: 1_000 }),
-      e("c", "t", "X", { fareJpy: 100 }),
+      e("c", "d", "L3", { fareJpy: 1_000 }),
+      e("d", "e", "L4", { fareJpy: 1_000 }),
+      e("e", "t", "X", { fareJpy: 100 }),
       HAY, HOK,
     ]), "a", "p")!;
-    expect(r.fareJpy).toBe(1_400 + 100 + 30_120);
-    expect(r.legs.flatMap((l) => l.rides).map((x) => x.twoTrainFare?.id)).toEqual([1, 1, undefined, 2, 2]);
+    expect(r.fareJpy).toBe(4_000 + 100 + 30_120);
+    expect(r.legs.flatMap((l) => l.rides).map((x) => x.twoTrainFare?.id)).toEqual([undefined, undefined, undefined, undefined, undefined, 1, 1]);
   });
 
   it("says the through fare, and marks the two legs' fares as their own", () => {
@@ -162,5 +164,17 @@ describe("the through-fare table's lookup", () => {
     expect(matchTwoTrainFare(rows, "HAY", "t", "x", "HOK", "p")).toBeNull();
     expect(matchTwoTrainFare(rows, "HAY", "t", "s", "HOK", "q")).toBeNull();
     expect(matchTwoTrainFare(rows, "HOK", "t", "s", "HAY", "p")).toBeNull();
+  });
+});
+
+describe("the through-fare table", () => {
+  it("never lets one ride join two through fares", () => {
+    expect(twoTrainFaresChainFree(twoTrainFareRows())).toBe(true);
+  });
+  it("is caught when a line changes trains at two stations", () => {
+    // L2 changes at b with L1 and at c with L3: a ride on it could join both.
+    expect(twoTrainFaresChainFree([["L1", "a", "b", "L2", "c", 1], ["L2", "b", "c", "L3", "d", 1]])).toBe(false);
+    // Tokyo's and Sendai's Hayabusa both change at Shin-Hakodate-Hokuto: fine.
+    expect(twoTrainFaresChainFree([["HAY-T", "tokyo", "shh", "HOK", "sapporo", 1], ["HAY-S", "sendai", "shh", "HOK", "sapporo", 1], ["HAY-T", "tokyo", "shh", "LIN", "hakodate", 1]])).toBe(true);
   });
 });
