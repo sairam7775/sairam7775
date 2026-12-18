@@ -5,7 +5,7 @@ import type { DayPlan, LockedItem, PlaceInput, PlannedItem, TravelFn, TravelLeg 
 import { daylightEndMin } from "@/lib/engine/daylight";
 import { parseClock } from "@/lib/engine/filter";
 import { uncheckedLeg } from "@/lib/engine/retime";
-import { eveningFrom, eveningWindow } from "@/lib/engine/schedule";
+import { eveningFrom, eveningWindow, pastClosingWarning } from "@/lib/engine/schedule";
 import { copy } from "@/copy";
 import { isCustomStop } from "./custom-stop";
 import type { ItemRow } from "./store";
@@ -176,6 +176,14 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
     if (pin != null) {
       unsay(it.name, pin);
       if (it.startMin > pin) say(copy.plan.warnings.pinnedLate(it.name, clock(pin), clock(it.startMin)));
+    }
+    // The planner's closing line was about its own timing: say it again
+    // only from this one.
+    const q = placeOf.get(it.placeId);
+    if (q) {
+      const said = pastClosingWarning(q, it.durationMin);
+      plan.warnings = plan.warnings.filter((w) => w !== said);
+      if (q.closesAt == null && it.endMin > 24 * 60) say(said);
     }
     const closes = closesOf(it.placeId);
     if (closes && it.endMin > closes.at)

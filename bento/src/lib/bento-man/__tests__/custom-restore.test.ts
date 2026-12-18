@@ -43,6 +43,16 @@ describe("restoreCustomStops", () => {
     expect(p.items.map((i) => i.arriveBy?.mode ?? null)).toEqual([null, "estimate"]);
   });
 
+  it("replaces the planner's closing warning for a stop it moves, so it is said once (Codex, 18 Dec 2026)", () => {
+    // Closing at 19:45: the planner's 19:30–20:00 pin ran past it, and so does
+    // the restored 21:15–21:45 visit. One warning, from the final timing.
+    const p = restoreCustomStops(
+      plan([stop("b", 1170, 30, { locked: true }), stop("custom:k", 1245, 90, { arriveBy: guess })],
+        { warnings: [W.pinnedLate("custom:k", "19:00", "20:45"), W.pinnedPastClosing("b", "19:45", false, true)] }),
+      [own("k", 1140, 90)], using({ b: { closesAt: "19:45", opensAt: "09:00", name: "b" } }, { b: 1170 }));
+    expect(p.warnings).toEqual([W.pinnedLate("b", "19:30", "21:15"), W.closesDuring("b", "19:45", "21:45")]);
+  });
+
   it("gives two Bento stops it no longer sits between their own leg", () => {
     const p = restoreCustomStops(
       plan([stop("b", 1080, 90, { locked: true }), stop("custom:k", 1215, 90, { arriveBy: guess }), stop("d", 1350, 30, { locked: true, arriveBy: guess })]),

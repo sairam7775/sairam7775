@@ -1564,7 +1564,11 @@ export const en = {
       moveUnknown: (min: number) => `This day allows ${Math.floor(min / 60)}h ${min % 60}m for the move: checking out, the train and leaving your bags. Bento doesn't have this train's time yet, so check it`,
       opensLate: (name: string, time: string, wait: number) => `${name} opens at ${time} — the day waits ${wait} min for it`,
       pinnedLate: (name: string, pinned: string, reached: string) => `${name} is pinned for ${pinned} but the day only reaches it by ${reached}`,
-      pinnedPastClosing: (name: string, closes: string) => `${name} closes at ${closes}, before this visit ends: start it earlier or check the hours`,
+      // `varies`: its hours change with the season and this is the shortest
+      // (copy.print.hoursVary). `earlier`: an earlier start would fit the visit.
+      pinnedPastClosing: (name: string, closes: string, varies: boolean, earlier: boolean) =>
+        `${name} ${varies ? `may close as early as ${closes} (its hours change with the season)` : `closes at ${closes}`}, before this visit ends: ${earlier ? "start it earlier or check the hours" : "the visit is longer than its opening hours"}`,
+      pinnedPastMidnight: (name: string) => `${name} runs past midnight on this plan`,
       hoursNotFitted: "Some places could not be fitted to their opening hours",
       unpriced: (n: number) => n === 1
         ? "One ride's fare isn't in Bento yet, so the day's cost leaves it out"
