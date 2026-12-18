@@ -141,6 +141,7 @@ export const CITY_HUBS: Record<string, string> = {
   "aomori-city": "aomori",
   hakodate: "hakodate",
   sapporo: "sapporo",
+  otaru: "otaru",
   // The Komachi's stop; the samurai street is a 20-minute walk.
   kakunodate: "kakunodate",
   // The station; the castle is a 20-minute walk.

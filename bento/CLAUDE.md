@@ -936,6 +936,10 @@ Explained in `../docs/bento/30-software/transit.md`.
   airport train at JR's through fare), never back through Sapporo. Kyushu
   to and from Hakodate, and Kyushu to Aomori, now fly Fukuoka – New
   Chitose: faster and far cheaper.
+- `seed/otaru.ts` continues Sapporo's "JR Rapid Airport" line to Otaru, so
+  New Chitose to Otaru is one ride; JR's through fares for its stretches
+  are `THROUGH_FARES["jr-hokkaido"]`. Tests that build a graph without
+  Sapporo leave Otaru out too: its edges start at Sapporo station.
 
 ## Walkthrough
 
