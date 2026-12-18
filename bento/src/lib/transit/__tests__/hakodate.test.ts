@@ -11,7 +11,7 @@ import { closedYearlyOn } from "@/lib/engine/closures";
 import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
-const before = networks.filter((n) => n.file !== "hakodate.ts");
+const before = networks.filter((n) => !["hakodate.ts", "sapporo.ts"].includes(n.file));
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 const HAYABUSA_TOKYO = "Hokkaido Shinkansen · Hayabusa (Tokyo–Shin-Hakodate-Hokuto)";
 const HAYABUSA_SENDAI = "Hokkaido Shinkansen · Hayabusa (Sendai–Shin-Hakodate-Hokuto)";
@@ -132,10 +132,13 @@ describe("hakodate.ts", () => {
   });
 
   it("changes no journey between two other cities", () => {
-    const cities = Object.keys(CITY_HUBS).filter((id) => id !== "hakodate");
+    // Hakodate's own effect: Sapporo's (Kyushu by air) is in sapporo.test.ts.
+    const mine = networks.filter((n) => n.file !== "sapporo.ts");
+    const withHakodate = buildGraph(mine.flatMap((n) => n.stations), mine.flatMap((n) => n.edges));
+    const cities = Object.keys(CITY_HUBS).filter((id) => !["hakodate", "sapporo"].includes(id));
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
-      const now = routeBetweenCities(a, b, g);
+      const now = routeBetweenCities(a, b, withHakodate);
       const then = routeBetweenCities(a, b, old);
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([then?.minutes, then?.fareJpy, then?.legs.map((l) => l.line)]);
     }

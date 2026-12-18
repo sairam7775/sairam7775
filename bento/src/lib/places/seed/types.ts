@@ -68,6 +68,10 @@ export interface PlaceSeed {
    *  "MM-DD..MM-DD" (an end before the start wraps the year: "12-28..01-01")
    *  or one "MM-DD". Only from the place's own published closing days. */
   closedYearly?: string[];
+  /** Closed on these dates only, "YYYY-MM-DD": a one-off notice such as a
+   *  New Year closure published for one year, or a dated maintenance
+   *  shutdown. Only from the place's own page, with a comment naming it. */
+  closedDates?: string[];
   conflicts?: string[];
   pairs?: string[];
   seasons?: string[];
