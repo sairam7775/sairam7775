@@ -76,17 +76,16 @@ export const sapporo: PlaceSeed[] = [
   // children free); the guided tour with two tastings ¥2,000
   // (sapporobreweries.com/newsroom/release/detail/20260527000010.html; the
   // museum's own pages were down for maintenance). About 10 minutes from
-  // Higashi-kuyakusho-mae (ja.wikipedia サッポロビール博物館). Its New Year
-  // closure has no published dates in what could be read (the release says
-  // only 年末年始); a reviewer read 31 December as a yearly closure on the
-  // museum's access page (s_museum/access/), down for maintenance when
-  // checked on 18 December 2026. 31 December is stored as the safe side;
-  // re-check the dates when the page is back.
+  // Higashi-kuyakusho-mae (ja.wikipedia サッポロビール博物館). Its access
+  // page (s_museum/access/), as indexed: 「年中無休（※ただし、12月31日は全館
+  // 休業、ならびに臨時休館する場合があります）」, open every day but 31
+  // December, with occasional closures (quoted by the reviewer; the page
+  // was down for maintenance when read on 18 December 2026).
   draft({ id: "spr-beer-museum", city: c, name: "Sapporo Beer Museum", nameJa: "サッポロビール博物館", category: "museum", lat: 43.0717, lon: 141.3689,
     station: "higashi-kuyakusho-mae", walk: 10, tags: ["history", "food"], energy: 0.2, crowd: 0.6, discovery: 0.2, signature: 0.6, physical: 0.1,
     taste: 30, typical: 60, full: 90, opens: "11:00", closes: "18:00",
     crowdNote: "Busy on weekend afternoons; the beer garden next door fills in the evening.",
-    tip: "¥1,000, with an audio guide on your phone; the guided tour with two tastings, including a revival of the 1876 brewery's beer, is ¥2,000. The red-brick building went up in 1890 as a sugar factory and passed to the brewery; Sapporo's beer began here with the colonial government's brewery in 1876. Last entry half an hour before closing. Closed on 31 December, around the New Year and on some other days, so check before you go.",
+    tip: "¥1,000, with an audio guide on your phone; the guided tour with two tastings, including a revival of the 1876 brewery's beer, is ¥2,000. The red-brick building went up in 1890 as a sugar factory and passed to the brewery; Sapporo's beer began here with the colonial government's brewery in 1876. Last entry half an hour before closing. Open every day but 31 December, though it sometimes closes at short notice, so check before you go over the holidays.",
     cost: 1000, closedYearly: ["12-31"], pairs: [], sources: ["sapporobeer.jp/brewery/s_museum/access/", "sapporobreweries.com/newsroom/release/detail/20260527000010.html", "ja.wikipedia.org/wiki/サッポロビール博物館"] }),
 
   // Gates 7:00 to 16:00 from November to February, to 17:00 in March, 6:00
