@@ -1677,6 +1677,12 @@ export const en = {
       walkStraight: (min: number) => `Walk · about ${min} min`,
       nonstop: "nonstop",
       stops: (n: number) => `${n} stops`,
+      /** A leg's own fare where a through fare over two trains applies. */
+      fareAlone: (fare: string) => `${fare} on its own`,
+      /** JR's through fare over two trains: one base fare and each train's
+       *  seat charge, less than the two fares on their own. */
+      twoTrainFare: (from: string, to: string, total: string, saving: string) =>
+        `Through fare ${from} → ${to}: ${total}, ${saving} less than the two on their own`,
       ride: (line: string, from: string, to: string, stops: string, min: number, fare: string, notes: string) =>
         `${line} · ${from} → ${to} · ${stops} · ${min} min${fare ? ` · ${fare}` : ""}${notes ? ` — ${notes}` : ""}`,
       /** A flight: its scheduled time and the time at the airports apart,
