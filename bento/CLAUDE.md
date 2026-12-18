@@ -921,7 +921,8 @@ Explained in `../docs/bento/30-software/transit.md`.
 - `seed/hakodate.ts` holds the first real flight (Haneda – Hakodate, a
   typical fare) beside the Hayabusa, whose Tokyo, Sendai and Shin-Aomori
   rides are each one exact through edge, so the Japan Rail Pass (which now
-  lists `jr-hokkaido`) covers them whole. The Sendai and Aomori tests that
+  lists `jr-hokkaido`) covers them whole. On to Hakodate by the Liner they
+  take JR's through fare (`twoTrainFare`). The Sendai and Aomori tests that
   build a graph without their own seed leave Hakodate out too: its edges
   start at their stations.
 

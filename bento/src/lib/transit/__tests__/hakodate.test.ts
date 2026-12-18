@@ -96,11 +96,28 @@ describe("hakodate.ts", () => {
     expect(routeBetweenCities("aomori-city", "hakodate", g)!.legs.map((l) => l.line)).toContain(HAYABUSA_AOMORI);
   });
 
+  it("the Hayabusa and the Liner take JR's through fare, both ways, each keeping its own fare", () => {
+    // Ekitan, read 18 December 2026: Tokyo ¥24,530, Sendai ¥18,720,
+    // Shin-Aomori ¥8,490, the same both ways.
+    for (const [from, line, own, total] of [
+      ["tokyo", HAYABUSA_TOKYO, 24200, 24530],
+      ["sendai", HAYABUSA_SENDAI, 18500, 18720],
+      ["shin-aomori", HAYABUSA_AOMORI, 8050, 8490],
+    ] as const) {
+      for (const [a, b] of [[from, "hakodate"], ["hakodate", from]]) {
+        const r = route(g, a, b, { avoidModes: new Set(["flight"]) })!;
+        const rides = r.legs.flatMap((l) => l.rides);
+        expect(rides.map((x) => [x.line, x.fareJpy]), `${a} → ${b}`).toEqual(a === from ? [[line, own], [LINER, 470]] : [[LINER, 470], [line, own]]);
+        expect([r.fareJpy, r.fareKind, r.twoTrainFares?.[0].totalJpy], `${a} → ${b}`).toEqual([total, "exact", total]);
+      }
+    }
+  });
+
   it("the Japan Rail Pass covers the Hayabusa and the Liner, and never the flight", () => {
     const trip = ["2027-03-01"];
     const wanted = RAIL_PASSES.filter((p) => p.id === "jr-pass-7");
     const train: DatedRide[] = ridesOf(route(g, "tokyo", "hakodate", { avoidModes: new Set(["flight"]) })!).map((x) => ({ ...x, date: trip[0], journey: 0 }));
-    expect(Object.fromEntries(checkPasses(train, trip, "2026-12-14", wanted).map((r) => [r.pass.id, r.coveredJpy]))).toEqual({ "jr-pass-7": 24200 + 470 });
+    expect(Object.fromEntries(checkPasses(train, trip, "2026-12-14", wanted).map((r) => [r.pass.id, r.coveredJpy]))).toEqual({ "jr-pass-7": 24530 });
     const flight: DatedRide[] = ridesOf(route(g, "haneda-t1-t2", "hakodate-airport")!).map((x) => ({ ...x, date: trip[0], journey: 0 }));
     // Nothing a pass covers: no pass is offered for a flight alone.
     expect(checkPasses(flight, trip, "2026-12-14", wanted)).toEqual([]);
