@@ -151,7 +151,12 @@ export function bandFare(operator: string, km: number): number | null {
  *
  *  Kamenoi Bus 36, Beppu – Yufuin ¥1,100 (busdoko-oita.jp), one ride that
  *  calls at the ropeway, where Beppu – ropeway ¥500 and ropeway – Yufuin
- *  ¥750 (NAVITIME) would make ¥1,250 (seed/beppu-yufuin.ts). */
+ *  ¥750 (NAVITIME) would make ¥1,250 (seed/beppu-yufuin.ts)
+ *
+ *  Keikyu to Haneda, IC fares (Ekitan, read 18 December 2026): Shinagawa –
+ *  Haneda Terminal 1·2 ¥327, Sengakuji – Terminal 3 ¥327 and Sengakuji –
+ *  Terminal 1·2 ¥363, where the edges' own fares (seed/tokyo.ts: ¥150,
+ *  ¥327, ¥150) would add up to more. */
 const THROUGH_FARES: Record<string, [string, string, number][]> = {
   "jr-west": [
     ["osaka", "motomachi", 420],
@@ -163,6 +168,11 @@ const THROUGH_FARES: Record<string, [string, string, number][]> = {
   ],
   "hakone-tozan": [["odawara", "gora", 770]],
   "kamenoi-bus": [["beppu", "yufuin", 1100]],
+  keikyu: [
+    ["shinagawa", "haneda-t1-t2", 327],
+    ["sengakuji", "haneda-t3", 327],
+    ["sengakuji", "haneda-t1-t2", 363],
+  ],
 };
 
 /** Every listed pair, for checks: [operator, a, b, fare]. A through fare

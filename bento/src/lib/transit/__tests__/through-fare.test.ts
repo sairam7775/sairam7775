@@ -91,3 +91,27 @@ describe("the listed through fares", () => {
     }
   });
 });
+
+describe("Keikyu to Haneda", () => {
+  // Keikyu's IC fares between the four seeded stations (Ekitan, read 18
+  // December 2026): the airport line's surcharge makes them station pairs,
+  // not a distance band.
+  it("prices every ride between Sengakuji, Shinagawa and the two Haneda stations as one exact ticket", async () => {
+    const { stations, edges } = await import("../seed");
+    const g = buildGraph(stations, edges);
+    for (const [a, b, fare] of [
+      ["sengakuji", "shinagawa", 150],
+      ["shinagawa", "haneda-t3", 327],
+      ["haneda-t3", "haneda-t1-t2", 150],
+      ["shinagawa", "haneda-t1-t2", 327],
+      ["sengakuji", "haneda-t3", 327],
+      ["sengakuji", "haneda-t1-t2", 363],
+    ] as const) {
+      for (const [x, y] of [[a, b], [b, a]]) {
+        const r = route(g, x, y)!;
+        const keikyu = r.legs.flatMap((l) => l.rides).filter((ride) => ride.operator === "keikyu");
+        expect([keikyu.reduce((s, ride) => s + ride.fareJpy, 0), keikyu.every((ride) => ride.fareExact && !ride.unpriced), new Set(keikyu.map((ride) => ride.fareRun)).size], `${x} → ${y}`).toEqual([fare, true, 1]);
+      }
+    }
+  });
+});
