@@ -61,7 +61,10 @@ const closingOn = (day: number, good: RegExp, bad: RegExp): ProseCheck => ({
     const claims: { day: number; time: string }[] = [];
     for (const s of flat.split(/[.;!?\n]/)) {
       const found: { day: number; time: string; comparison: boolean }[] = [];
-      const dates = [...s.matchAll(DATE_RE)].map((m) => ({ at: m.index!, end: m.index! + m[0].length, day: Number(m[1] ?? m[2] ?? m[3]) }));
+      // "that day" is the day asked about.
+      const dates = [...s.matchAll(DATE_RE)].map((m) => ({ at: m.index!, end: m.index! + m[0].length, day: Number(m[1] ?? m[2] ?? m[3]) }))
+        .concat([...s.matchAll(/\bthat (?:day|date)\b/gi)].map((m) => ({ at: m.index!, end: m.index! + m[0].length, day })))
+        .sort((x, y) => x.at - y.at);
       const closeAt = s.search(/\bclos\w*|\buntil\b|\btill\b/i);
       for (const m of s.matchAll(TIME_RE)) {
         const at = m.index!, end = at + m[0].length;
