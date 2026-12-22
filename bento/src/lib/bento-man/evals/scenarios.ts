@@ -80,12 +80,19 @@ function closingClaims(clause: string): { temple: boolean; time: string }[] {
   // A time one closing claims isn't another's: "the market closes at 4 pm,
   // before the temple closes" gives the temple no time.
   const used = new Set<number>();
+  // The first venue after the last comma before the claim, skipping an
+  // opening phrase ("If you're coming from Kyoto Station, …"), else the
+  // first in the clause.
+  const subjectBefore = (at: number) => {
+    const from = clause.lastIndexOf(",", at - 1) + 1;
+    return venues.find((v) => v.at >= from && v.at < at)?.name ?? venues.find((v) => v.at < at)?.name;
+  };
   for (const c of clause.matchAll(/\bclos\w*/gi)) {
     const at = c.index!, end = at + c[0].length;
     const named = new RegExp(`^(?:\\s+time)?\\s+(?:at|of|for)\\s+(?:the\\s+)?(${VENUE.source})`, "i").exec(clause.slice(end));
     // The subject: the first venue named before it ("the shop near the
     // temple closes" is the shop's).
-    const venue = named?.[1] ?? venues.find((v) => v.at < at)?.name;
+    const venue = named?.[1] ?? subjectBefore(at);
     if (!venue) continue;
     const attached = new RegExp(`^(?:\\s+time)?(?:\\s+(?:is|was|will be|may be|can be|could be|at|by|around|about|as early as|from|of))*\\s+(${TIME})`, "i").exec(clause.slice(end));
     const free = times.filter((x) => !used.has(x.at));
@@ -101,7 +108,7 @@ function closingClaims(clause: string): { temple: boolean; time: string }[] {
   }
   // "Open until 4 pm" says when it closes too: a claim for the venue before it.
   for (const o of clause.matchAll(new RegExp(`\\bopen\\w*\\s+(?:until|till)\\s+(${TIME})`, "gi"))) {
-    const venue = venues.find((v) => v.at < o.index!)?.name;
+    const venue = subjectBefore(o.index!);
     const t = times.find((x) => x.at === o.index! + o[0].length - o[1].length);
     if (venue && t && !used.has(t.at)) { used.add(t.at); out.push({ temple: isTemple(venue), time: t.text.trim() }); }
   }
