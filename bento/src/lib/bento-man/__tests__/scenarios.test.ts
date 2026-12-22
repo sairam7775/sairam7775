@@ -647,3 +647,27 @@ describe("rail pass and cash scenarios", () => {
     });
   }
 });
+
+// The eval runs on a small hand-seeded map. Live, 18 Dec: a draft
+// question asked for a ride from Tokyo, which that map doesn't have, so no
+// reply could have passed.
+describe("journey questions ask for journeys the eval's map has", () => {
+  const asked = SCENARIOS.filter((s) => s.expect.tools?.includes("route_between")).map((s) => ({ s, ends: /from (?:the )?(.+?) to (.+?)(?= on |[?.,])/.exec(s.user) }));
+  it("reads both ends of every one", () => {
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.filter((a) => !a.ends).map((a) => a.s.id)).toEqual([]);
+  });
+  for (const { s, ends } of asked) {
+    if (!ends) continue;
+    it(`${s.id}: ${ends[1]} to ${ends[2]}`, async () => {
+      const r = await runTool("route_between", { from: ends[1], to: ends[2] }, { store: new MemoryStore(s.setup), today: "2026-09-15", proposal: null });
+      expect(r.isError ?? false, r.result).toBe(false);
+      expect(JSON.parse(r.result).legs?.length, r.result).toBeGreaterThan(0);
+    });
+  }
+  it("gives Kyoto to Hiroshima's unreserved fare, and that every seat is reserved in the busiest weeks", async () => {
+    const r = await runTool("route_between", { from: "Kyoto", to: "Hiroshima" }, { store: new MemoryStore(), today: "2026-09-15", proposal: null });
+    expect(r.result).toContain("10,770");
+    expect(r.result).toContain("every Nozomi seat is reserved");
+  });
+});

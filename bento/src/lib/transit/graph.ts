@@ -82,6 +82,25 @@ const AIRPORT_MIN = AIRPORT_BEFORE_MIN + AIRPORT_AFTER_MIN;
  *  Shin-Osaka and a change rather than the direct Special Rapid. Code, not
  *  data: the database has no column for it, like `CITY_HUBS`. */
 export const SLOW_SHINKANSEN_CHANGES: Record<string, number> = { "shin-osaka": 10 };
+
+/** Stations where two of a train's lines meet only because the seeds keep
+ *  one exact edge per station pair (one line name each, so no journey is
+ *  priced as several tickets): changing from one to another there is
+ *  getting off and waiting for the next such train, so it costs at least
+ *  this many minutes. At Noboribetsu and Toya the Hokuto runs about every
+ *  one to two hours (Ekitan, 22 Dec 2026). Without it, Sapporo → Toya →
+ *  Shin-Hakodate-Hokuto (two runs' times added up) undercut the direct
+ *  Sapporo – Shin-Hakodate-Hokuto edge and made up a change at Toya, and
+ *  JR Noboribetsu → Noboribetsu Onsen went by two buses changing at Date
+ *  Jidaimura.
+ *  Code, not data, like `SLOW_SHINKANSEN_CHANGES`. */
+export const NEXT_TRAIN_CHANGES: Record<string, { line: string; minutes: number }> = {
+  noboribetsu: { line: "JR Limited Express Hokuto", minutes: 60 },
+  toya: { line: "JR Limited Express Hokuto", minutes: 60 },
+  // Getting off one Donan bus at Date Jidaimura for another: the next bus,
+  // two or three an hour (donanbus.co.jp/map/noboribetsu_ashiyu/).
+  "date-jidaimura-bus": { line: "Donan Bus", minutes: 30 },
+};
 const isShinkansen = (line: string) => line.includes("Shinkansen");
 
 /** The order the search explores routes in: minutes as the traveller sees
@@ -169,6 +188,8 @@ export function route(g: Graph, fromId: string, toId: string, opts: RouteOptions
 
   const penalty = opts.transferPenaltyMin ?? 5;
   const changeCost = (station: string, from: string, to: string) => {
+    const next = NEXT_TRAIN_CHANGES[station];
+    if (next && from.startsWith(next.line) && to.startsWith(next.line)) return Math.max(penalty, next.minutes);
     const slow = SLOW_SHINKANSEN_CHANGES[station];
     return slow != null && isShinkansen(from) !== isShinkansen(to) ? Math.max(penalty, slow) : penalty;
   };
@@ -269,7 +290,35 @@ export function route(g: Graph, fromId: string, toId: string, opts: RouteOptions
 
 // ---------------------------------------------------------------- legs & fares
 
-function assemble(g: Graph, from: Station, to: Station, path: Edge[], minutes: number): Route {
+const sameOperator = (a: Edge, b: Edge) => (a.operator ?? null) === (b.operator ?? null);
+
+/** A train ridden on past a stop is the direct ride between its two ends
+ *  where that has an edge and a fare of its own: one ticket and one note,
+ *  not a ticket to each stop on the way. The search may go either way round
+ *  (Tokyo → Kyoto → Shin-Osaka is a minute shorter than Tokyo → Shin-Osaka,
+ *  the minute the train stands at Kyoto), so it is settled here and not by
+ *  padding a seed's minutes. The minutes stay those of the way searched.
+ *  One operator throughout, or a pass check would lose whose ride is whose. */
+function rideThrough(g: Graph, path: Edge[]): Edge[] {
+  const out: Edge[] = [];
+  for (let i = 0; i < path.length; ) {
+    const first = path[i];
+    let end = i + 1;
+    while (end < path.length && path[end].line === first.line && path[end].mode === first.mode) end++;
+    const train = path.slice(i, end);
+    const to = train[train.length - 1].to;
+    const direct = train.length > 1 && first.mode !== "walk" && train.every((e) => sameOperator(e, first))
+      ? g.out.get(first.from)?.find((e) => e.to === to && e.line === first.line && e.mode === first.mode && sameOperator(e, first) && e.fareJpy != null)
+      : undefined;
+    if (direct) out.push({ ...direct, minutes: train.reduce((sum, e) => sum + e.minutes, 0) });
+    else out.push(...train);
+    i = end;
+  }
+  return out;
+}
+
+function assemble(g: Graph, from: Station, to: Station, searched: Edge[], minutes: number): Route {
+  const path = rideThrough(g, searched);
   // Consecutive edges on the same line are one leg: one train, one ticket.
   const legs: RouteLeg[] = [];
   const legIndexOfEdge: number[] = [];
