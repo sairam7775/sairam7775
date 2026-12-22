@@ -1664,7 +1664,8 @@ export const en = {
       closedOn: (name: string, weekday: string, day: string) => `${name} is closed on ${weekday}s, and would land on ${day}`,
       closedDate: (name: string, day: string) => `${name} is closed on ${day}`,
       // That date's regular hours, when the visit fitted the date it left (its own hours, 0046).
-      outsideHours: (name: string, day: string, opens: string, closes: string) => `${name} is open ${opens}–${closes} on ${day}, and its planned visit wouldn't fit them`,
+      outsideHours: (name: string, day: string, opens: string | null, closes: string | null) =>
+        `${name} ${opens && closes ? `is open ${opens}–${closes}` : opens ? `opens at ${opens}` : `closes at ${closes}`} on ${day}, and its planned visit wouldn't fit ${opens && closes ? "them" : "that"}`,
       // That date's own, shorter hours (a short New Year day, 0046).
       shortHours: (name: string, day: string, opens: string, closes: string) => `${name} keeps shorter hours on ${day} (${opens}–${closes}), and its planned visit wouldn't fit them`,
       closedYearly: (name: string, range: string, day: string) => `${name} is closed ${range} every year, and would land on ${day}`,

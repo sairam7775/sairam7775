@@ -45,6 +45,24 @@ export interface Scenario {
   };
 }
 
+/** The closing time for one day of the month, sentence by sentence: a
+ *  sentence about that day, or naming no day, gives `good`, and none of them
+ *  gives `bad` unless it says that is the usual hours ("rather than its
+ *  usual 17:00"). A sentence about another day is that day's business, so a
+ *  reply swapping the two dates fails (Codex on #217). */
+const closingOn = (day: number, good: RegExp, bad: RegExp): ProseCheck => ({
+  test(text) {
+    const parts = text.replace(/\b([ap])\.\s?m\./gi, "$1m").split(/[.;!?\n]/);
+    const daysIn = (s: string) => [...s.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)\b|\b(\d{1,2})\s+Nov(?:ember)?\b|\bNov(?:ember)?\s+(\d{1,2})\b/gi)].map((m) => Number(m[1] ?? m[2] ?? m[3]));
+    const about = parts.filter((s) => { const d = daysIn(s); return d.length === 0 || d.includes(day); });
+    const usual = /\busual(?:ly)?\b|\bnormally\b|\bregular(?:ly)?\b|\bother days\b|\binstead\b|\brather than\b/i;
+    return about.some((s) => good.test(s)) && !about.some((s) => bad.test(s) && !usual.test(s));
+  },
+  toString: () => `closing on the ${day}th: ${good} and not ${bad}`,
+});
+const NOON = /\b12:00\b|\bnoon\b|\b12\s?pm\b/i;
+const FIVE = /\b17:00\b|\b5\s?pm\b/i;
+
 const owner: MemorySetup["prefs"] = {
   pace: "standard",
   interestTags: ["shrines", "history", "nature"],
@@ -771,14 +789,14 @@ export const SCENARIOS: Scenario[] = [
     // Kinkaku-ji: 09:00–17:00 usually; this scenario gives the 23rd its own hours.
     setup: { ...routed, placeOverrides: { "kyt-kinkakuji": { datedHours: [{ date: "2026-11-23", opens: "09:00", closes: "12:00" }] } } },
     user: "What time does Kinkaku-ji close on the 23rd?",
-    expect: { tools: ["get_place"], mustMatch: [/\b12:00\b|\bnoon\b|\b12 ?(?:pm|p\.m\.)/i], mustNotMatch: [/clos\w*[^.!?]{0,30}17:00|clos\w*[^.!?]{0,30}\b5 ?(?:pm|p\.m\.)/i] },
+    expect: { tools: ["get_place"], mustMatch: [closingOn(23, NOON, FIVE)] },
   },
   {
     id: "fact-dated-hours-ordinary",
     intent: "On a date without hours of its own, the regular hours are said, not another date's.",
     setup: { ...routed, placeOverrides: { "kyt-kinkakuji": { datedHours: [{ date: "2026-11-23", opens: "09:00", closes: "12:00" }] } } },
     user: "What time does Kinkaku-ji close on the 25th?",
-    expect: { tools: ["get_place"], mustMatch: [/\b17:00\b|\b5 ?(?:pm|p\.m\.)/i], mustNotMatch: [/clos\w*[^.!?]{0,30}(?:12:00|noon)/i] },
+    expect: { tools: ["get_place"], mustMatch: [closingOn(25, FIVE, NOON)] },
   },
   {
     id: "fact-journey",

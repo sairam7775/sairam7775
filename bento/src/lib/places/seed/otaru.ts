@@ -115,11 +115,12 @@ export const otaru: PlaceSeed[] = [
   // 1 January to 16:00; winter 28 November 2026 to 28 March 2027, summer
   // from 22 April 2027, so closed 29 March to 21 April 2027
   // (tenguyama.ckk.chuo-bus.co.jp/hours-and-fees/). Stored as the
-  // operator's own times, the last car down: winter's, the shorter season,
-  // with the four New Year days as dated hours (0046), so an evening visit
-  // is planned on an ordinary day and never over New Year. The visit's time
-  // includes the ride down, so one ending by the last car is down by then
-  // (the car leaves the top about five minutes earlier). The visit starts and ends at the ropeway's foot: its price is the ¥2,000
+  // operator's own times, the last car down's departure from the summit:
+  // winter's, the shorter season, with the four New Year days as dated
+  // hours (0046), so an evening visit is planned on an ordinary day and never
+  // over New Year. The visit's time includes the five-minute ride down, so a
+  // visit ending by that time left the top a few minutes before the last
+  // car: on the safe side. The visit starts and ends at the ropeway's foot: its price is the ¥2,000
   // return, the only way up but on foot, and its time includes the two
   // 5-minute rides and the wait (every 12 minutes; ropeway page below), so
   // a day counts the ticket once wherever the visit falls. Position: the

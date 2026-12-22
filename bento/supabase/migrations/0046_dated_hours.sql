@@ -4,7 +4,7 @@
 -- on 1 January, 20:00 the rest of the winter) was stored at those hours all
 -- year, so its evening was never planned. dated_hours holds the one-off
 -- dates, from the place's own notice: [{"date": "2027-01-01", "opens":
--- "09:00", "closes": "15:50"}]. opens_at/closes_at stay the regular hours
+-- "09:00", "closes": "16:00"}]. opens_at/closes_at stay the regular hours
 -- (the shortest of the regular seasons, with hours_vary); a dated entry
 -- replaces them on its date. A full closure (closed_dates, closed_weekdays,
 -- closed_yearly) wins over a dated entry.

@@ -40,7 +40,8 @@ export function shiftConflicts(
       }
       else if (outsideHoursOn(p, to, it) && !outsideHoursOn(p, d.date, it)) {
         const h = hoursOn(p, to);
-        out.push((h.hoursOnDate === to ? copy.plan.dates.shortHours : copy.plan.dates.outsideHours)(p.name, fmt(to), h.opensAt!, h.closesAt!));
+        // A dated entry has both times; regular hours may have only one.
+        out.push(h.hoursOnDate === to ? copy.plan.dates.shortHours(p.name, fmt(to), h.opensAt!, h.closesAt!) : copy.plan.dates.outsideHours(p.name, fmt(to), h.opensAt, h.closesAt));
       }
     }
   }

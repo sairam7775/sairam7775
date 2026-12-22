@@ -145,3 +145,15 @@ describe("shiftConflicts moving off a date with its own hours (Codex on #217)", 
     expect(shiftConflicts([already], new Map([["k", shop]]), [], 5)).toEqual([]);
   });
 });
+
+describe("shiftConflicts with only one of a place's hours on record (Codex on #217)", () => {
+  const base = { ...seedToPlaceInput(osaka.find((p) => p.id === "osk-osaka-castle")!), id: "o", name: "Market", closedWeekdays: [], closedDates: [], closedYearly: [] };
+  it("names the one it has, never a missing one", () => {
+    const opensOnly = { ...base, opensAt: "10:00", closesAt: null, datedHours: [{ date: "2026-12-31", opens: "09:00", closes: "17:00" }] };
+    const day = { date: "2026-12-31", items: [{ ...item("o", "Market"), startMin: 9 * 60 + 15, durationMin: 40 }] };
+    const out = shiftConflicts([day], new Map([["o", opensOnly]]), [], 4);
+    expect(out).toEqual([copy.plan.dates.outsideHours("Market", "Mon 4 Jan", "10:00", null)]);
+    expect(out[0]).not.toMatch(/null/);
+    expect(copy.plan.dates.outsideHours("Market", "Mon 4 Jan", null, "16:00")).toMatch(/closes at 16:00/);
+  });
+});
