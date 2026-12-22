@@ -49,17 +49,30 @@ export interface Scenario {
   };
 }
 
-/** One clause of the reply names Sanjusangen-do (or "the temple"), its
- *  closing and the time, 16:00 or 4 pm, and no other venue: "…, and the
- *  museum may close at 16:00" is about something else (Codex on #215). */
+/** One clause of the reply names Sanjusangen-do (or "the temple") and gives
+ *  its closing as 16:00 or 4 pm, and names no other venue: "…, and the
+ *  museum may close at 16:00" is about something else (Codex on #215). The
+ *  closing's time is the one attached to it: the first after the closing
+ *  word, else the last before it, so "at 16:00 you'll have an hour before
+ *  the temple closes at 17:00" gives 17:00. "p.m." ending a sentence still
+ *  ends it. */
+const CLOSING_TIME = /16:00|\b4(?::00)?\s?pm\b|17:00|\b5(?::00)?\s?pm\b|\b\d{1,2}:\d{2}\b|\b\d{1,2}\s?[ap]m\b/gi;
 const templeClosing: ProseCheck = {
   test(text) {
-    const clauses = text.replace(/\b([ap])\.\s?m\./gi, "$1m").split(/[.;!?\n]|,\s*(?:and|but|so|while)\b|\s(?:and|but|while)\s/i);
-    return clauses.some((c) =>
-      /sanjusangen-?do|\btemple\b/i.test(c) && /\bclos/i.test(c) && /16:00|\b4(?::00)?\s?pm\b/i.test(c) &&
-      !/\b(?:museum|shop|restaurant|market|cafe|station)\b/i.test(c));
+    const flat = text.replace(/\b([ap])\.\s?m\.(?=\s+[A-Z]|\s*$)/g, "$1m.").replace(/\b([ap])\.\s?m\./gi, "$1m");
+    const clauses = flat.split(/[.;!?\n]|,\s*(?:and|but|so|while)\b|\s(?:and|but|while)\s/i);
+    return clauses.some((c) => {
+      if (!/sanjusangen-?do|\btemple\b/i.test(c) || /\b(?:museum|shop|restaurant|market|cafe|station)\b/i.test(c)) return false;
+      const close = /\bclos\w*/i.exec(c);
+      if (!close) return false;
+      const times = [...c.matchAll(CLOSING_TIME)].map((m) => ({ at: m.index!, text: m[0] }));
+      const after = times.find((x) => x.at >= close.index && x.at - close.index <= 40);
+      const before = times.filter((x) => x.at < close.index && close.index - x.at <= 35).pop();
+      const time = after ?? before;
+      return time != null && /^(?:16:00|4(?::00)?\s?pm)$/i.test(time.text);
+    });
   },
-  toString: () => "a clause naming the temple, its closing and 16:00 (or 4 pm)",
+  toString: () => "a clause naming the temple whose closing is 16:00 (or 4 pm)",
 };
 
 const owner: MemorySetup["prefs"] = {
