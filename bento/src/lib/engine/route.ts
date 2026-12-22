@@ -2,8 +2,8 @@
  *  and the traveller needs telling with the arithmetic shown — so the
  *  arithmetic is computed here, in code, and handed to Bento Man as data.
  *  The model narrates a verdict; it never decides one. */
-import { ridesOf, route, type Graph } from "@/lib/transit/graph";
-import type { Ride } from "@/lib/transit/types";
+import { FEWER_CHANGES_SLACK_MIN, ridesOf, route, type Graph } from "@/lib/transit/graph";
+import type { Mode, Ride } from "@/lib/transit/types";
 import { describeRoute } from "@/lib/transit/describe";
 import type { CoverageTier, InterestTag } from "@/lib/types";
 import { copy } from "@/copy";
@@ -40,6 +40,8 @@ export interface RouteLegAssessment {
   /** Graph endpoints for a directions link; absent when Bento has no route. */
   fromStation?: { name: string; lat?: number | null; lon?: number | null };
   toStation?: { name: string; lat?: number | null; lon?: number | null };
+  /** The journey includes a flight. */
+  flies?: true;
 }
 
 export type RouteVerdict = "fine" | "tight" | "overpacked";
@@ -137,6 +139,9 @@ export const CITY_HUBS: Record<string, string> = {
   // The city station by the harbour; the Shinkansen stops at Shin-Aomori,
   // one stop away.
   "aomori-city": "aomori",
+  hakodate: "hakodate",
+  sapporo: "sapporo",
+  otaru: "otaru",
   // The Komachi's stop; the samurai street is a 20-minute walk.
   kakunodate: "kakunodate",
   // The station; the castle is a 20-minute walk.
@@ -193,12 +198,36 @@ export function hubFor(cityId: string, graph: Graph): string | null {
   return first;
 }
 
-/** The train between two cities' hubs: what a route leg shows. Null when
- *  either city has no station or the graph has no route between them. */
+const NO_FLIGHTS: ReadonlySet<Mode> = new Set<Mode>(["flight"]);
+const hasFlights = new WeakMap<Graph, boolean>();
+function graphHasFlights(g: Graph): boolean {
+  let v = hasFlights.get(g);
+  if (v === undefined) {
+    v = false;
+    for (const es of g.out.values()) if (es.some((e) => e.mode === "flight")) { v = true; break; }
+    hasFlights.set(g, v);
+  }
+  return v;
+}
+
+/** The journey between two cities' hubs: what a route leg shows. Null when
+ *  either city has no station or the graph has no route between them.
+ *  With flights in the graph, two searches (the flights decision): the
+ *  best way with a flight and the best way without, and the faster is the
+ *  answer (the ground way on a tie). The ordinary search alone could keep
+ *  a direct train within its fewer-changes window of a faster flight. */
 export function routeBetweenCities(a: string, b: string, graph: Graph, facts?: Map<string, CityFacts>) {
   const ha = facts?.get(a)?.hubStation ?? hubFor(a, graph);
   const hb = facts?.get(b)?.hubStation ?? hubFor(b, graph);
-  return ha && hb ? route(graph, ha, hb) : null;
+  if (!ha || !hb) return null;
+  if (!graphHasFlights(graph)) return route(graph, ha, hb);
+  const ground = route(graph, ha, hb, { avoidModes: NO_FLIGHTS });
+  // Bounded: a flight only counts if it beats the ground way, and the
+  // fewer-changes window above the fastest flight is kept whole.
+  const flying = route(graph, ha, hb, { requireFlight: true, ...(ground ? { maxMinutes: ground.minutes + FEWER_CHANGES_SLACK_MIN } : {}) });
+  if (!flying) return ground;
+  if (!ground) return flying;
+  return flying.minutes < ground.minutes ? flying : ground;
 }
 
 const PLANNING: Record<CoverageTier, string> = copy.plan.route.canPlan;
@@ -253,6 +282,7 @@ export function cityLeg(a: string, b: string, movingTo: string | null, graph: Gr
     rides: ridesOf(r),
     fromStation: { name: r.from.name, lat: r.from.lat, lon: r.from.lon },
     toStation: { name: r.to.name, lat: r.to.lat, lon: r.to.lon },
+    ...(r.legs.some((l) => l.mode === "flight") ? { flies: true as const } : {}),
   };
 }
 
@@ -358,7 +388,7 @@ export function assessRoute(
   const arithmetic =
     staying <= 1
       ? copy.plan.route.oneCity(staying === 1 ? cities.find((c) => c.nights > 0)!.name : copy.plan.route.oneCityUnnamed, totalNights)
-      : copy.plan.route.arithmetic(staying, totalNights, nightsPerCity.toFixed(1), cityChanges, CHANGE_COST_MIN / 60, h(trainMinutes), h(movingMinutes), Math.round(movingShare * 100));
+      : copy.plan.route.arithmetic(staying, totalNights, nightsPerCity.toFixed(1), cityChanges, CHANGE_COST_MIN / 60, h(trainMinutes), h(movingMinutes), Math.round(movingShare * 100), legs.some((l) => l.flies));
 
   return { cities, legs, totalNights, cityChanges, trainMinutes, movingMinutes, movingShare, nightsPerCity, verdict, reasons, arithmetic, tripNights, nightsMismatch };
 }

@@ -65,9 +65,9 @@ export async function tripMoves(store: Pick<TripStore, "cities" | "graph">, stat
  *  train in it (`TravelMove.guessed`, the first or the ride on) it gives no
  *  figure: the train card says there is no train in
  *  Bento's data, and the plan's warning says the guess, once. */
-export function travelMoveLine(move: TravelMove, fromName: string): string {
-  if (move.guessed) return copy.trip.travelDay.moveUnknown(fromName);
-  return copy.trip.travelDay.move(fromName, copy.time.duration(Math.round((move.beforeMin ?? move.minutes) / 5) * 5));
+export function travelMoveLine(move: TravelMove, fromName: string, flies = false): string {
+  if (move.guessed) return copy.trip.travelDay.moveUnknown(fromName, flies);
+  return copy.trip.travelDay.move(fromName, copy.time.duration(Math.round((move.beforeMin ?? move.minutes) / 5) * 5), flies);
 }
 
 /** After an edit lifted a travel day's start to the arrival (the address
