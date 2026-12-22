@@ -23,7 +23,7 @@ The transit graph has trains, buses, ferries and walks, and no flights. Most vis
 8. **Bento never books or sells a flight.** The traveller adds their own booking to the vault, which already has a flight type ([D13](d13-booking-types.md)).
 9. **Car travel:** Bento plans with public transport only. A city where most visitors drive (Okinawa outside Naha, eastern Hokkaido) says so on its city page, and a place that only a car reaches is left out.
 
-The database's check on `transit_edges.mode` allows only rail, walk, ferry and bus, so one migration widens it to `flight`. It changes nothing else.
+The database's check on `station_edges.mode` (`station_edges_mode_check`) allows only rail, walk, ferry and bus, so one migration widens it to `flight`. It changes nothing else.
 
 ## Alternatives considered
 

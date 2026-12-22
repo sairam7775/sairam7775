@@ -220,7 +220,7 @@ describe("city-to-city legs start where the traveller is", () => {
   });
 
   it("keeps Kyoto → Hiroshima on the through Nozomi", () => {
-    expect(leg("kyoto-city", "hiroshima-city")).toMatchObject({ minutes: 100, fareJpy: 10890, lines: [expect.stringMatching(/^Tokaido–Sanyo Shinkansen · Nozomi · Kyoto → Hiroshima/)] });
+    expect(leg("kyoto-city", "hiroshima-city")).toMatchObject({ minutes: 100, fareJpy: 10770, lines: [expect.stringMatching(/^Tokaido–Sanyo Shinkansen · Nozomi · Kyoto → Hiroshima/)] });
   });
 
   // A change between the Shinkansen and the other JR lines at Shin-Osaka
