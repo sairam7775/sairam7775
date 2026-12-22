@@ -1,33 +1,35 @@
-/** For the eval report: what the model was handed in a turn. The chat
- *  keeps tool inputs, not results, so the runner replays the calls in order
- *  on a fresh memory store built from the scenario's setup, with one tool
- *  context for the turn as `runBentoMan` has. Tools are deterministic over
- *  the memory store, so this is the same result the model read (the guard's
- *  cleaning aside, which changes nothing in these). Never used by the app. */
-import { MemoryStore, type MemorySetup } from "../store.memory";
-import { runTool, type ToolContext } from "../tools";
+/** For the eval report: what the model was handed in a turn. The provider
+ *  is wrapped so each tool result is recorded as it went into a model
+ *  request (after the chat's cleaning), paired with the call's input by its
+ *  id. A call whose result never reached the model (the turn ended first)
+ *  isn't listed. Never used by the app. */
+import type { ChatProvider, ModelRequest, ToolCall } from "../provider";
 import type { Proposal } from "../diff";
 
-export interface ReplayedCall {
+export interface SentResult {
   name: string;
   input: unknown;
   result: string;
   isError: boolean;
 }
 
-export async function replayToolCalls(setup: MemorySetup, today: string, calls: { name: string; input: unknown }[]): Promise<{ calls: ReplayedCall[]; proposal: Proposal | null }> {
-  const ctx: ToolContext = { store: new MemoryStore(setup), today, proposal: null };
-  const out: ReplayedCall[] = [];
-  for (const c of calls) {
-    let r: { result: string; isError?: boolean };
-    try {
-      r = await runTool(c.name, c.input, ctx);
-    } catch (e) {
-      r = { result: `tool failed: ${e instanceof Error ? e.message : String(e)}`, isError: true };
+export function recordingProvider(inner: ChatProvider): { provider: ChatProvider; sent: () => SentResult[] } {
+  const seen = new Map<string, SentResult>();
+  const record = (r: ModelRequest) => {
+    const inputs = new Map<string, ToolCall>();
+    for (const m of r.messages) {
+      if (m.role === "assistant") for (const c of m.toolCalls ?? []) inputs.set(c.id, c);
+      if (m.role === "user" && Array.isArray(m.content)) {
+        for (const t of m.content) if (!seen.has(t.id)) seen.set(t.id, { name: t.name, input: inputs.get(t.id)?.input, result: t.content, isError: t.isError === true });
+      }
     }
-    out.push({ name: c.name, input: c.input, result: r.result, isError: r.isError === true });
-  }
-  return { calls: out, proposal: ctx.proposal };
+  };
+  const provider: ChatProvider = {
+    get model() { return inner.model; },
+    call: (r) => { record(r); return inner.call(r); },
+    ...(inner.inputTokens ? { inputTokens: (r: Pick<ModelRequest, "system" | "messages" | "tools">) => inner.inputTokens!(r) } : {}),
+  };
+  return { provider, sent: () => [...seen.values()] };
 }
 
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;

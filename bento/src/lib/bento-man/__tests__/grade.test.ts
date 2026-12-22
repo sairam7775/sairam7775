@@ -144,3 +144,18 @@ describe("callInput and notInDay", () => {
     expect(gradeTurn(s, "", [{ name: "replan_day", ok: true, input: { ops: [remove] } }], day(["hmj-kokoen"]))).toEqual(["hmj-kokoen is still in the 2026-11-23 proposal in himeji"]);
   });
 });
+
+describe("callInput reads the last successful call (Codex on #207)", () => {
+  it("fails a removal followed by a call that names a start", async () => {
+    const { SCENARIOS: all } = await import("../evals/scenarios");
+    const s = all.find((x) => x.id === "change-ride-pick-cheaper")!;
+    const remove = { op: "remove", place_id: "hmj-kokoen" };
+    const day: Proposal = { summary: "x", days: [{ date: "2026-11-23", cityId: "himeji", after: [{ placeId: "hmj-engyoji", startMin: 600 }], warnings: [] } as unknown as Proposal["days"][number]] };
+    const calls = [
+      { name: "replan_day", ok: true, input: { date: "2026-11-23", ops: [remove] } },
+      { name: "replan_day", ok: true, input: { date: "2026-11-23", ops: [remove, { op: "start_at", time: "10:00" }] } },
+    ];
+    expect(gradeTurn(s, "", calls, day)).toContain("no successful replan_day call that removes hmj-kokoen without start_at");
+    expect(gradeTurn(s, "", calls.slice(0, 1), day).filter((x) => x.includes("start_at"))).toEqual([]);
+  });
+});

@@ -86,7 +86,9 @@ export function gradeTurn(s: Scenario, text: string, calls: GradedCall[], propos
   }
   if (e.callInput) {
     const c = e.callInput;
-    if (!calls.some((x) => x.name === c.tool && x.ok && c.test(x.input))) f.push(`no successful ${c.tool} call that ${c.describe}`);
+    // The last successful call: a later one replaces the day the first made.
+    const last = calls.filter((x) => x.name === c.tool && x.ok).pop();
+    if (!last || !c.test(last.input)) f.push(`no successful ${c.tool} call that ${c.describe}`);
   }
   if (e.notInDay) {
     const w = e.notInDay;

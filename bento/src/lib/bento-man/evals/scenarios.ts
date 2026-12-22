@@ -43,7 +43,7 @@ export interface Scenario {
     /** The proposal for `date` starts no earlier than `min` (minutes after
      *  midnight): a travel day timed by the picked train (#207). */
     firstStopFrom?: { date: string; cityId: string; min: number };
-    /** A successful call of `tool` whose input passes `test`. */
+    /** The last successful call of `tool` has an input passing `test`. */
     callInput?: { tool: string; describe: string; test: (input: unknown) => boolean };
     /** The proposal's day keeps this place out. */
     notInDay?: { date: string; cityId: string; placeId: string };
