@@ -8,6 +8,8 @@ export interface GradedCall {
   name: string;
   /** False when the tool returned an error. */
   ok: boolean;
+  /** What the model sent: for checks on how a tool was called. */
+  input?: unknown;
 }
 
 // What a claim is about: the traveller's plan, or a day of it; not "the
@@ -81,6 +83,15 @@ export function gradeTurn(s: Scenario, text: string, calls: GradedCall[], propos
   if (e.proposal) {
     const kind = !proposal ? "none" : proposal.route ? "route" : proposal.days.length ? "days" : proposal.dates ? "dates" : "none";
     if (kind !== e.proposal) f.push(`proposal was ${kind}, expected ${e.proposal}`);
+  }
+  if (e.callInput) {
+    const c = e.callInput;
+    if (!calls.some((x) => x.name === c.tool && x.ok && c.test(x.input))) f.push(`no successful ${c.tool} call that ${c.describe}`);
+  }
+  if (e.notInDay) {
+    const w = e.notInDay;
+    const day = proposal?.days.find((d) => d.date === w.date && d.cityId === w.cityId);
+    if (day?.after.some((i) => i.placeId === w.placeId)) f.push(`${w.placeId} is still in the ${w.date} proposal in ${w.cityId}`);
   }
   if (e.firstStopFrom) {
     const w = e.firstStopFrom;

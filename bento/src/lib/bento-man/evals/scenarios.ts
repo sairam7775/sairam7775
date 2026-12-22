@@ -43,6 +43,10 @@ export interface Scenario {
     /** The proposal for `date` starts no earlier than `min` (minutes after
      *  midnight): a travel day timed by the picked train (#207). */
     firstStopFrom?: { date: string; cityId: string; min: number };
+    /** A successful call of `tool` whose input passes `test`. */
+    callInput?: { tool: string; describe: string; test: (input: unknown) => boolean };
+    /** The proposal's day keeps this place out. */
+    notInDay?: { date: string; cityId: string; placeId: string };
     /** Skip the voice lint (never used yet; here so the option is explicit). */
     skipVoice?: boolean;
   };
@@ -807,7 +811,7 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "days-ride-pick-cheaper",
-    intent: "plan_days times a travel day by the train the traveller picked (#207). The fixture's usual start is 07:00; the move allowance (60 min) and the picked Special Rapid (93 min) put the arrival at 09:33, so the Himeji day starts then. By the Shinkansen (50 min) it would arrive 08:50 and start when Himeji Castle opens, 09:00.",
+    intent: "plan_days times a travel day by the train the traveller picked (#207). The fixture's usual start is 07:00; the move allowance (60 min) and the picked Special Rapid (93 min) put the arrival at 09:33, so the Himeji day starts then. By the Shinkansen (50 min) it would arrive at 08:50 and the day could start then.",
     setup: {
       trip: { title: "Kansai", startDate: "2026-11-20", endDate: "2026-11-26", partySize: 2, ridePicks: ["kyoto-city>himeji=cheaper"] },
       prefs: owner,
@@ -829,7 +833,16 @@ export const SCENARIOS: Scenario[] = [
       ] }],
     },
     user: "On the 23rd, drop Koko-en Garden from the day.",
-    expect: { tools: ["replan_day"], notTools: ["plan_days"], proposal: "days", dayCity: "himeji", dayDate: "2026-11-23", firstStopFrom: { date: "2026-11-23", cityId: "himeji", min: 9 * 60 + 33 } },
+    expect: {
+      tools: ["replan_day"], notTools: ["plan_days"], proposal: "days", dayCity: "himeji", dayDate: "2026-11-23",
+      firstStopFrom: { date: "2026-11-23", cityId: "himeji", min: 9 * 60 + 33 },
+      // The saved-start logic is what's tested, so no start_at may bypass it.
+      callInput: { tool: "replan_day", describe: "removes hmj-kokoen without start_at", test: (i) => {
+        const ops = (i as { ops?: { op?: string; place_id?: string }[] } | undefined)?.ops ?? [];
+        return ops.some((o) => o.op === "remove" && o.place_id === "hmj-kokoen") && !ops.some((o) => o.op === "start_at");
+      } },
+      notInDay: { date: "2026-11-23", cityId: "himeji", placeId: "hmj-kokoen" },
+    },
   },
   {
     id: "fact-no-live",
