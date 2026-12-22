@@ -14,7 +14,10 @@ describe("0044 ride_picks", () => {
     expect(body).toContain("add column ride_picks text[] not null default '{}'");
     expect(body).toContain("cardinality(ride_picks) <= 60");
     expect(body).toContain("array_position(ride_picks, null) is null");
-    expect(body).toContain("=(cheaper|fastest)");
+    // Four words, so the flight-or-ground chooser needs no second
+    // migration: one pick per journey (Codex's plan review, 22 Dec 2026).
+    expect(body.match(/=\(cheaper\|fastest\|ground\|flight\)/g)).toHaveLength(2);
+    expect(body).not.toContain("=(cheaper|fastest)");
   });
 
   it("holds one pick an element, so sixty is sixty", () => {

@@ -2,7 +2,10 @@
 -- traveller picks between it and the fastest (engine/cheaper.ts).
 --
 -- What this changes: trips.ride_picks, the traveller's picks, each
--- "from-city>to-city=cheaper" or "...=fastest", one way only. Both are
+-- "from-city>to-city=cheaper" or "...=fastest", one way only. "ground" and
+-- "flight" are allowed too, for the flight-or-ground choice to come: one
+-- pick per journey, so it needs no second migration. Code that knows only
+-- the first two treats either as no pick. Both are
 -- kept, because Bento itself goes the cheaper way where it is nearly as
 -- fast. A journey with no pick (every trip already saved) goes Bento's own
 -- way. A pick for a journey the route no longer has does nothing.
@@ -36,5 +39,5 @@ alter table trips
     and array_position(ride_picks, null) is null
     and (cardinality(ride_picks) = 0
          or (string_to_array(array_to_string(ride_picks, ','), ',') = ride_picks
-             and array_to_string(ride_picks, ',') ~ '^[a-z0-9-]{1,60}>[a-z0-9-]{1,60}=(cheaper|fastest)(,[a-z0-9-]{1,60}>[a-z0-9-]{1,60}=(cheaper|fastest))*$'))
+             and array_to_string(ride_picks, ',') ~ '^[a-z0-9-]{1,60}>[a-z0-9-]{1,60}=(cheaper|fastest|ground|flight)(,[a-z0-9-]{1,60}>[a-z0-9-]{1,60}=(cheaper|fastest|ground|flight))*$'))
   );
