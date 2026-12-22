@@ -41,27 +41,33 @@ export const otaru: PlaceSeed[] = [
   // The main hall 9:00 to 18:00, the 2nd and 3rd floors to 17:45, no
   // closing day (otaru-orgel.co.jp/shop/); 9:00 to 17:00 on 31 December and
   // 10:00 to 16:00 on 1 January (otaru-orgel.co.jp/information/21997.html),
-  // stored as the shortest. The steam clock stands in front of the main
+  // stored as dated hours (0046). The steam clock stands in front of the main
   // hall and sounds every 15 minutes (otaru-orgel.co.jp/steam-clock). About
   // 7 minutes' walk from Minami-Otaru, downhill
   // (otaru-orgel.co.jp/media/13672.html).
   draft({ id: "otr-music-box", city: c, name: "Otaru Music Box Museum (main hall)", nameJa: "小樽オルゴール堂 本館", category: "shopping", lat: 43.1906, lon: 141.0078,
     station: "minami-otaru", walk: 7, tags: ["shopping", "history"], energy: 0.2, crowd: 0.7, discovery: 0.1, signature: 0.7, physical: 0.1,
-    taste: 20, typical: 40, full: 60, opens: "10:00", closes: "16:00", hoursVary: true,
+    taste: 20, typical: 40, full: 60, opens: "09:00", closes: "18:00",
+    datedHours: [{ date: "2026-12-31", opens: "09:00", closes: "17:00" }, { date: "2027-01-01", opens: "10:00", closes: "16:00" }],
     crowdNote: "Crowded at midday; the first hour after opening is the quietest.",
     tip: "Free to go in. Three floors of music boxes, one of the largest choices in Japan; the upper floors close a little before the ground floor. The steam clock in front of it plays a tune every 15 minutes. You can make your own music box at its workshop nearby.",
     cost: 0, pairs: ["otr-sakaimachi", "otr-kitaichi-glass"], sources: ["otaru-orgel.co.jp/shop/", "otaru-orgel.co.jp/information/21997.html", "otaru-orgel.co.jp/steam-clock"] }),
 
   // All shops 10:00 to 18:00 for the time being (usually 8:45 to 18:00,
-  // every day; kitaichiglass.co.jp/shop/); over New Year the main shops
-  // close at 17:00 from 31 December to 3 January and open at 11:00 on
-  // 1 January, and Kitaichi Hall's last order is 16:30
-  // (kitaichiglass.co.jp/nenmatsunenshi2026_2027/), stored as the shortest. The entry is Kitaichi Glass
+  // every day; kitaichiglass.co.jp/shop/). Over New Year the main shops
+  // open 9:00 to 17:00 on 31 December, 11:00 to 17:00 on 1 January and
+  // 10:00 to 17:00 on 2 and 3 January, and Kitaichi Hall's last order is
+  // 16:30 (kitaichiglass.co.jp/nenmatsunenshi2026_2027/), stored as dated
+  // hours (0046). The entry is Kitaichi Glass
   // No. 3, the main shop on Sakaimachi-dori. The walk from Minami-Otaru is
   // ESTIMATED; position APPROXIMATE.
   draft({ id: "otr-kitaichi-glass", city: c, name: "Kitaichi Glass No. 3", nameJa: "北一硝子三号館", category: "shopping", lat: 43.1916, lon: 141.0060,
     station: "minami-otaru", walk: 10, tags: ["shopping", "art"], energy: 0.2, crowd: 0.6, discovery: 0.2, signature: 0.6, physical: 0.1,
-    taste: 20, typical: 40, full: 60, opens: "11:00", closes: "17:00", hoursVary: true,
+    taste: 20, typical: 40, full: 60, opens: "10:00", closes: "18:00",
+    datedHours: [
+      { date: "2026-12-31", opens: "09:00", closes: "17:00" }, { date: "2027-01-01", opens: "11:00", closes: "17:00" },
+      { date: "2027-01-02", opens: "10:00", closes: "17:00" }, { date: "2027-01-03", opens: "10:00", closes: "17:00" },
+    ],
     crowdNote: "Busy at midday with tour groups.",
     tip: "Free to go in. Three floors of glassware, lamps and gifts from one of Otaru's glass makers. The Kitaichi Hall café inside is lit by 167 oil lamps, lit by hand each morning at opening; it takes orders until 17:00 (16:30 from 31 December to 3 January), with food only on Thursdays and weekends.",
     cost: 0, pairs: ["otr-sakaimachi", "otr-music-box"], sources: ["kitaichiglass.co.jp/shop/", "kitaichiglass.co.jp/kitaichihall/", "kitaichiglass.co.jp/nenmatsunenshi2026_2027/"] }),
@@ -108,20 +114,23 @@ export const otaru: PlaceSeed[] = [
   // 21:00 in summer; on 31 December and 2 and 3 January down to 17:00, on
   // 1 January to 16:00; winter 28 November 2026 to 28 March 2027, summer
   // from 22 April 2027, so closed 29 March to 21 April 2027
-  // (tenguyama.ckk.chuo-bus.co.jp/hours-and-fees/). Stored as the year's
-  // shortest day, 1 January, ending ten minutes before the last car down:
-  // the planner has no shorter hours for one date, so an evening visit is
-  // never planned (a dated-hours field would allow it on other days). The
-  // visit starts and ends at the ropeway's foot: its price is the ¥2,000
+  // (tenguyama.ckk.chuo-bus.co.jp/hours-and-fees/). Stored as winter's
+  // hours, the shorter season, ending ten minutes before the last car down,
+  // with the four New Year days as dated hours (0046), so an evening visit
+  // is planned on an ordinary day and never over New Year. The visit starts and ends at the ropeway's foot: its price is the ¥2,000
   // return, the only way up but on foot, and its time includes the two
   // 5-minute rides and the wait (every 12 minutes; ropeway page below), so
   // a day counts the ticket once wherever the visit falls. Position: the
   // summit, APPROXIMATE.
   draft({ id: "otr-tenguyama", city: c, name: "Tenguyama (ropeway and viewpoint)", nameJa: "天狗山ロープウエイ", category: "viewpoint", lat: 43.1684, lon: 140.9698,
     station: "tenguyama-sanroku", walk: 1, tags: ["nature"], energy: 0.2, crowd: 0.4, discovery: 0.3, signature: 0.7, physical: 0.1,
-    taste: 45, typical: 75, full: 105, opens: "09:00", closes: "15:50", hoursVary: true,
+    taste: 45, typical: 75, full: 105, opens: "09:00", closes: "19:50", hoursVary: true, window: ["after 16:00"],
+    datedHours: [
+      { date: "2026-12-31", opens: "09:00", closes: "16:50" }, { date: "2027-01-01", opens: "09:00", closes: "15:50" },
+      { date: "2027-01-02", opens: "09:00", closes: "16:50" }, { date: "2027-01-03", opens: "09:00", closes: "16:50" },
+    ],
     closedDates: datesFrom("2027-03-29", "2027-04-21"),
     crowdNote: "Busiest at sunset; the last cars down can queue.",
-    tip: "The price is the ropeway up and back down, about five minutes each way, every 12 minutes; the time here includes both rides. Otaru's streets and port spread below. On most days the ropeway runs into the evening for the night view, but it stops in the afternoon over New Year and is shut in spring between its seasons, so check its timetable, and the last bus back to the station, before going up.",
+    tip: "The price is the ropeway up and back down, about five minutes each way, every 12 minutes; the time here includes both rides. Otaru's streets and port spread below, best at dusk and after dark. The ropeway stops earlier from 31 December to 3 January and is shut in spring between its seasons; check the last bus back to the station before going up.",
     cost: 2000, pairs: [], sources: ["tenguyama.ckk.chuo-bus.co.jp/hours-and-fees/", "tenguyama.ckk.chuo-bus.co.jp/ropeway/"] }),
 ];

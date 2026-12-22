@@ -32,7 +32,8 @@ Adding or correcting places for a city, or promoting a city's coverage.
    - A `station` must be a station id in the transit seed; a place reached only by bus or on foot gets `station: null` (and the engine's 45-minute fallback), or add the stop to the transit seed.
    - `conflicts` and `pairs` must point at ids in the same batch.
    - Hours are same-day: `closes` after `opens`. An overnight venue gets `closes: "23:59"`, with the real time in the tip.
-   - Seasonal hours: store the **shortest** hours of the year with `hoursVary: true`.
+   - Seasonal hours: store the **shortest** hours of the regular seasons with `hoursVary: true`.
+   - A few one-off short days from the place's own notice (a New Year day that closes early or opens late): `datedHours: [{ date: "2027-01-01", opens: "10:00", closes: "16:00" }]`, not the place's hours all year. The exporter refuses a date that isn't real, times that aren't HH:MM, a closing not after the opening, a date given twice or a date that is also in `closedDates`. A verified row isn't reached by the seed: a correction there is an owner-approved migration, as for `closed_yearly`. The review card shows them ("Hours on set dates").
    - Evening-only: `eveningOnly: true` only when the place's own notes say it is dead or closed by day (Pontocho, "Dead by day"), never for an evening best window alone. A verified place doesn't get it from the seed: add the update by id to a migration, as 0033 and 0035 do (a test keeps the two equal).
    - Many shops closed: `manyClosedWeekdays` for a place that stays open while many of its shops take that day off (a market); a real closing day stays `closedWeekdays`.
    - Prices: `cost` is adult entry to the main paid part; change it only when the price moves to another band.

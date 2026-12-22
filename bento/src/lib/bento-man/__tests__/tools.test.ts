@@ -1097,3 +1097,17 @@ describe("context", () => {
     expect(text).not.toMatch(/Takayama \(/);
   });
 });
+
+describe("get_place and a place's hours on one-off dates (0046)", () => {
+  it("labels the hours as regular and lists the dates that replace them, only for a place that has some", async () => {
+    const { placeFacts } = await import("../tools");
+    const { kyoto } = await import("@/lib/places/seed/kyoto");
+    const { seedToPlaceInput } = await import("@/lib/places/seed/to-input");
+    const nanzen = seedToPlaceInput(kyoto.find((p) => p.id === "kyt-nanzenji")!, { tier: "deep", status: "verified" });
+    const plain = placeFacts(nanzen);
+    expect(plain).not.toHaveProperty("hours_on_dates");
+    const dated = placeFacts({ ...nanzen, datedHours: [{ date: "2027-01-01", opens: "10:00", closes: "15:00" }] });
+    expect(dated.hours).toBe(`${plain.hours} on regular days; the dates in hours_on_dates have their own hours instead`);
+    expect(dated).toMatchObject({ hours_on_dates: [{ date: "2027-01-01", hours: "10:00–15:00" }] });
+  });
+});

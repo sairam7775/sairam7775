@@ -251,3 +251,19 @@ describe("what's off about a stop on the shared sheet", () => {
     expect(lines(monday([at("i1", "a", "16:30:00", 0), free], [bare("a", "A")]))).toEqual([[], []]);
   });
 });
+
+describe("a place's hours on one-off dates, shared (0046)", () => {
+  it("reads dated_hours from shared_trip, and prints that day's hours as that day's", () => {
+    const dated = { ...json, places: json.places.map((p) => (p.id === "kyt-kiyomizu" ? { ...p, verification_status: "verified", dated_hours: [{ date: "2026-11-21", opens: "06:00", closes: "08:30" }] } : p)) };
+    const plan = sharedPlanFromJson(dated)!;
+    expect(plan.places.get("kyt-kiyomizu")?.datedHours).toEqual([{ date: "2026-11-21", opens: "06:00", closes: "08:30" }]);
+    const doc = planDocument(plan.state, buildTripView(plan.state, null).dayList, plan.bookings, plan.places, plan.stations);
+    expect(doc.days[1].entries[0]).toMatchObject({ kind: "stop", hours: { opens: "06:00", closes: "08:30", thatDay: true } });
+    // The 07:00 visit of two hours runs past that day's closing: the shared sheet says so.
+    expect(sharedStopWarnings(plan).get("2026-11-21")?.get("kyt-kiyomizu")).toContain(copy.plan.warnings.closesDuringDated("Kiyomizu-dera", "08:30", "09:00"));
+  });
+
+  it("reads a function from before 0046, with no dated_hours, as none", () => {
+    expect(sharedPlanFromJson(json)!.places.get("kyt-kiyomizu")?.datedHours).toEqual([]);
+  });
+});

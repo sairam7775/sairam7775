@@ -2,6 +2,8 @@ import { bookingHoldsPlace } from "@/lib/vault/match";
 import type { TicketLike } from "@/lib/vault/match";
 import type { PlaceInput } from "@/lib/engine/types";
 import { closedYearlyOn, yearlyRangeWords } from "@/lib/engine/closures";
+import { parseClock } from "@/lib/engine/filter";
+import { hoursOn } from "@/lib/engine/hours";
 import { shiftDate, type DayRow, type TripCityRow } from "./store";
 import { copy } from "@/copy";
 
@@ -36,9 +38,22 @@ export function shiftConflicts(
       else if (p.bookingReq === "required" && !bookings.some((b) => bookingHoldsPlace(b, p, to))) {
         out.push(copy.plan.dates.noTicket(p.name, fmt(to)));
       }
+      else if (outsideHoursOn(p, to, it)) {
+        const h = hoursOn(p, to);
+        out.push(copy.plan.dates.shortHours(p.name, fmt(to), h.opensAt!, h.closesAt!));
+      }
     }
   }
   return out;
+}
+
+/** A saved visit that the date's own hours (0046) don't hold: regular
+ *  hours are the same on every date, so only a dated entry can break one. */
+function outsideHoursOn(p: PlaceInput, date: string, it: { startMin: number | null; durationMin: number | null }): boolean {
+  const h = hoursOn(p, date);
+  if (h.hoursOnDate !== date || it.startMin == null) return false;
+  const opens = parseClock(h.opensAt), closes = parseClock(h.closesAt);
+  return (opens != null && it.startMin < opens) || (closes != null && it.startMin + (it.durationMin ?? 0) > closes);
 }
 
 export function shiftRefusal(conflicts: string[]): string {

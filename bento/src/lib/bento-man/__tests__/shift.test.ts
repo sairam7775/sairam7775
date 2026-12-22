@@ -113,3 +113,19 @@ describe("accepting a reordered route", () => {
     expect((await s.state()).days).toHaveLength(0);
   });
 });
+
+describe("shiftConflicts and a date with its own hours (0046)", () => {
+  const view = { ...seedToPlaceInput(osaka.find((p) => p.id === "osk-osaka-castle")!), id: "v", name: "Viewpoint", opensAt: "09:00", closesAt: "19:50",
+    closedWeekdays: [], closedDates: [], closedYearly: [], datedHours: [{ date: "2027-01-01", opens: "09:00", closes: "15:50" }] };
+  const evening = { date: "2026-12-30", items: [{ ...item("v", "Viewpoint"), startMin: 17 * 60, durationMin: 60 }] };
+
+  it("refuses a move that puts a saved visit outside the new date's own hours", () => {
+    expect(shiftConflicts([evening], new Map([["v", view]]), [], 2)).toEqual([copy.plan.dates.shortHours("Viewpoint", "Fri 1 Jan", "09:00", "15:50")]);
+  });
+
+  it("lets it move to an ordinary date, or keep a visit that fits the short day", () => {
+    expect(shiftConflicts([evening], new Map([["v", view]]), [], 3)).toEqual([]);
+    const morning = { ...evening, items: [{ ...evening.items[0], startMin: 10 * 60 }] };
+    expect(shiftConflicts([morning], new Map([["v", view]]), [], 2)).toEqual([]);
+  });
+});

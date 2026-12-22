@@ -135,6 +135,7 @@ async function editDay(store: TripStore, date: string, edit: (items: ItemRow[]) 
   const items = edit(day.items);
 
   const timed = retimeDay({
+    date,
     items: retimeItems(items, places),
     places,
     travel: ctx.travel,

@@ -39,3 +39,12 @@ describe("what's off about a stop, printed", () => {
     expect(html).not.toContain(esc(copy.day.unchecked));
   });
 });
+
+describe("a stop's hours on a date with its own (0046)", () => {
+  it("prints that day's hours as that day's, the regular ones as before", () => {
+    const html = sheet([stop("Tenguyama", { hours: { opens: "09:00", closes: "15:50", varies: false, thatDay: true } }), stop("Kiyomizu-dera", { hours: { opens: "06:00", closes: "18:00", varies: false, thatDay: false } })]);
+    expect(html).toContain(esc(copy.print.hoursThatDay("09:00", "15:50")));
+    expect(html).toContain(esc(copy.print.hours("06:00", "18:00")));
+    expect(copy.print.hoursThatDay("09:00", "15:50")).toMatch(/this day/);
+  });
+});

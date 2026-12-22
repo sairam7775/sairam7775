@@ -72,6 +72,8 @@ export const SharedPlanSchema = z.object({
     booking_lead_days: count.optional(),
     closed_weekdays: z.array(z.number().int()).nullable().optional(),
     closed_dates: z.array(z.string()).nullable().optional(),
+    // A place's hours on one-off dates (0046); a function from before sends none.
+    dated_hours: z.array(z.object({ date: z.string(), opens: z.string(), closes: z.string() })).nullable().optional(),
     closed_yearly: z.array(z.string()).nullable().optional(),
     many_closed_weekdays: z.array(z.number().int()).nullable().optional(),
     conflicts_with: z.array(z.string()).nullable().optional(),

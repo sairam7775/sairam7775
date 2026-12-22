@@ -4,6 +4,7 @@
 import type { DayPlan, LockedItem, PlaceInput, PlannedItem, TravelFn, TravelLeg } from "@/lib/engine/types";
 import { daylightEndMin } from "@/lib/engine/daylight";
 import { parseClock } from "@/lib/engine/filter";
+import { hoursOn } from "@/lib/engine/hours";
 import { uncheckedLeg } from "@/lib/engine/retime";
 import { eveningFrom, eveningWindow } from "@/lib/engine/schedule";
 import { copy } from "@/copy";
@@ -43,7 +44,8 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
   }
   if (!plan.items.some((it) => fixedAt(it.placeId) != null)) return plan;
 
-  const placeOf = new Map(places.map((p) => [p.id, p]));
+  // Each place with the plan's date's own hours, when it has them (0046).
+  const placeOf = new Map(places.map((p) => [p.id, hoursOn(p, plan.date)]));
   const pinAt = new Map(locked.map((l) => [l.placeId, l.startMin ?? null]));
   const planned = new Map(plan.items.map((it, k) => [it.placeId, { startMin: it.startMin, leg: it.arriveBy, prev: plan.items[k - 1]?.placeId ?? null }]));
 
@@ -179,7 +181,7 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
     }
     const closes = closesOf(it.placeId);
     if (closes && it.endMin > closes.at)
-      say(closes.dark ? copy.plan.warnings.afterDark(it.name, clock(closes.at)) : copy.plan.warnings.closesDuring(it.name, clock(closes.at), clock(it.endMin)));
+      say(closes.dark ? copy.plan.warnings.afterDark(it.name, clock(closes.at)) : (placeOf.get(it.placeId)?.hoursOnDate === plan.date ? copy.plan.warnings.closesDuringDated : copy.plan.warnings.closesDuring)(it.name, clock(closes.at), clock(it.endMin)));
   });
 
   // The day's sums, from its final stops and legs.

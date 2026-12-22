@@ -10,6 +10,7 @@
  *  and the praise is `scorePlace`'s clauses and the scheduler's timing
  *  clauses. If it doesn't fit, the traveller may still add it, and the day
  *  shows its usual warnings. Pure: no network, no model. */
+import { hoursOn } from "./hours";
 import { copy } from "@/copy";
 import { hardFilter, parseClock, parseWindow } from "./filter";
 import { buildReason, chooseDuration, scorePlace } from "./score";
@@ -88,7 +89,9 @@ const FALLBACK_VISIT_MIN = 60;
 function daylit(places: Map<string, PlaceInput>, date: string): { places: Map<string, PlaceInput>; dark: Set<string> } {
   const out = new Map<string, PlaceInput>();
   const dark = new Set<string>();
-  for (const [id, p] of places) {
+  // The date's own hours first (0046), then the daylight cap on them.
+  for (const [id, dayless] of places) {
+    const p = hoursOn(dayless, date);
     const end = daylightEndMin(p, date);
     const own = parseClock(p.closesAt);
     if (end == null || (own != null && own <= end)) out.set(id, p);
@@ -183,7 +186,7 @@ export function fitPlace(input: FitInput): PlaceFit {
   const durationMin = chooseDuration(place, t.pace) ?? FALLBACK_VISIT_MIN;
   const evening = eveningFrom(place);
   const dayEnd = dayEndFor(input.dayStartMin, t.pace, input.moveMin ?? 0);
-  const retime = (items: RetimeItem[]) => retimeDay({ items, places, travel: input.travel, pace: t.pace, dayStartMin: input.dayStartMin, moveMin: input.moveMin });
+  const retime = (items: RetimeItem[]) => retimeDay({ date, items, places, travel: input.travel, pace: t.pace, dayStartMin: input.dayStartMin, moveMin: input.moveMin });
   const before = retime(input.items);
   // The day's shape is measured on the stops Bento knows where to find.
   const known = input.items.map((it) => ({ place: it.unchecked ? undefined : places.get(it.placeId), locked: it.locked }));
@@ -356,13 +359,13 @@ export function fitUnchecked(input: {
   pace: TravellerInput["pace"];
   dayStartMin: number;
   moveMin?: number;
-  /** The day, for hikes' daylight. Without it, hikes keep their own hours. */
-  date?: string;
+  /** The day: its places' hours on it (0046) and hikes' daylight. */
+  date: string;
 }): { checked: false; at: number; item: RetimeItem; startMin: number; endMin: number; problems: FitProblem[]; notes: string[] } {
   const item: RetimeItem = { placeId: input.key, name: input.name, durationMin: input.durationMin, locked: false, startMin: null, unchecked: true };
   const at = input.items.length;
-  const { places, dark } = input.date ? daylit(input.places, input.date) : { places: input.places, dark: new Set<string>() };
-  const retime = (items: RetimeItem[]) => retimeDay({ items, places, travel: input.travel, pace: input.pace, dayStartMin: input.dayStartMin, moveMin: input.moveMin });
+  const { places, dark } = daylit(input.places, input.date);
+  const retime = (items: RetimeItem[]) => retimeDay({ date: input.date, items, places, travel: input.travel, pace: input.pace, dayStartMin: input.dayStartMin, moveMin: input.moveMin });
   const before = retime(input.items);
   const after = retime([...input.items, item]);
   const mine = after.items[at];
@@ -431,9 +434,14 @@ export function savedDayProblems(input: {
     });
     if (it.startMin != null && it.durationMin != null) {
       const end = it.startMin + it.durationMin;
+      const dated = p.hoursOnDate === input.date;
+      const opens = parseClock(p.opensAt);
+      if (opens != null && it.startMin < opens) out.push(copy.plan.fit.beforeOpening(p.opensAt!, dated));
       const closes = parseClock(p.closesAt);
       if (closes != null && end > closes) {
-        out.push(dark.has(p.id) ? copy.plan.warnings.afterDark(p.name, p.closesAt!) : copy.plan.warnings.closesDuring(p.name, p.closesAt!, clock(end)));
+        out.push(dark.has(p.id) ? copy.plan.warnings.afterDark(p.name, p.closesAt!)
+          : dated ? copy.plan.warnings.closesDuringDated(p.name, p.closesAt!, clock(end))
+          : copy.plan.warnings.closesDuring(p.name, p.closesAt!, clock(end)));
       }
       const evening = eveningFrom(p);
       if (evening != null && it.startMin < evening) out.push(copy.plan.fit.beforeEvening(clock(evening)));

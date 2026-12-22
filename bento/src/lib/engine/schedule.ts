@@ -7,6 +7,7 @@ import { CITY_HUBS, SIGHTS_END_MIN } from "./route";
 import { arrivalMin, toFive, visitEndBy } from "./travel-day";
 import { metresBetween } from "./travel";
 import { daylightEndMin } from "./daylight";
+import { hoursOn } from "./hours";
 
 /** When the graph cannot say, assume this and warn. Never silently zero. */
 const FALLBACK_TRAVEL_MIN = 45;
@@ -187,7 +188,9 @@ export function planDay(input: DayInput): DayPlan {
   // is the earlier of its own and that, so every hours check (growth,
   // ordering, timing, validation) keeps it in daylight.
   const daylight = new Map<string, number>();
-  const places = input.places.map((p) => {
+  // The date's own hours first (0046), then the daylight cap on them.
+  const places = input.places.map((dayless) => {
+    const p = hoursOn(dayless, date);
     const end = daylightEndMin(p, date);
     const own = parseClock(p.closesAt);
     if (end == null || (own != null && own <= end)) return p;

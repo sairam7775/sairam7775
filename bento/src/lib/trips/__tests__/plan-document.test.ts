@@ -125,3 +125,15 @@ describe("what's off about a stop, on the sheet", () => {
     expect(d.entries.flatMap((e) => (e.kind === "stop" ? e.problems : []))).toEqual([]);
   });
 });
+
+describe("a stop's hours on a date with its own (0046)", () => {
+  it("gives that date's hours, marked as that day's, and the regular hours on other days", () => {
+    const tengu = place("kyt-kiyomizu", { name: "Kiyomizu-dera", opensAt: "06:00", closesAt: "18:00", datedHours: [{ date: "2026-11-21", opens: "06:00", closes: "15:00" }] });
+    const one = planDocument(state, dayList, [], new Map([["kyt-kiyomizu", tengu]]), new Map());
+    const stop = one.days.find((d) => d.date === "2026-11-21")!.entries.find((e) => e.kind === "stop" && e.name === "Kiyomizu-dera");
+    expect(stop?.kind === "stop" && stop.hours).toEqual({ opens: "06:00", closes: "15:00", varies: false, thatDay: true });
+    const plain = planDocument(state, dayList, [], new Map([["kyt-kiyomizu", { ...tengu, datedHours: [] }]]), new Map());
+    const again = plain.days.find((d) => d.date === "2026-11-21")!.entries.find((e) => e.kind === "stop" && e.name === "Kiyomizu-dera");
+    expect(again?.kind === "stop" && again.hours).toEqual({ opens: "06:00", closes: "18:00", varies: false, thatDay: false });
+  });
+});

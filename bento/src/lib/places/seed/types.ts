@@ -6,6 +6,13 @@
  *  Both are seed values until signed off. */
 import type { BookingRequirement, InterestTag } from "@/lib/types";
 
+/** One date's hours, "YYYY-MM-DD" and "HH:MM", closing after opening. */
+export interface DatedHours {
+  date: string;
+  opens: string;
+  closes: string;
+}
+
 export interface PlaceSeed {
   id: string;
   city: string;
@@ -68,6 +75,11 @@ export interface PlaceSeed {
    *  "MM-DD..MM-DD" (an end before the start wraps the year: "12-28..01-01")
    *  or one "MM-DD". Only from the place's own published closing days. */
   closedYearly?: string[];
+  /** Different hours on these dates only, from a one-off notice on the
+   *  place's own page (a short New Year day): `opens`/`closes` above are the
+   *  regular hours and these replace them on the date. A full closure is
+   *  `closedDates`, `closedWeekdays` or `closedYearly`, which win. */
+  datedHours?: DatedHours[];
   /** Closed on these dates only, "YYYY-MM-DD": a one-off notice such as a
    *  New Year closure published for one year, or a dated maintenance
    *  shutdown. Only from the place's own page, with a comment naming it. */
