@@ -1,18 +1,25 @@
-/** 0045: transit_edges.mode may be 'flight'. Read as text: no database runs
- *  here (it was run on PGlite with the workspace harness: a flight row goes
- *  in, a 'plane' row is refused, existing rows stay). */
-import { readFileSync } from "node:fs";
+/** 0045: station_edges.mode may be 'flight'. Read as text: no database runs
+ *  here. The table is station_edges (0001), and 0007's inline mode check is
+ *  named station_edges_mode_check, as the live database has it (read 22 Dec
+ *  2026). The first version named a table that doesn't exist. */
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 
-const flat = readFileSync(join(process.cwd(), "supabase/migrations/0045_flight_mode.sql"), "utf8")
-  .replace(/--[^\n]*/g, "")
-  .replace(/\s+/g, " ")
-  .trim();
+const dir = join(process.cwd(), "supabase/migrations");
+const strip = (s: string) => s.replace(/--[^\n]*/g, "").replace(/\s+/g, " ").trim();
+const flat = strip(readFileSync(join(dir, "0045_flight_mode.sql"), "utf8"));
 
-it("replaces 0007's mode check with one that also allows a flight", () => {
-  expect(flat).toContain("alter table public.transit_edges drop constraint if exists transit_edges_mode_check;");
-  expect(flat).toContain("add constraint transit_edges_mode_check check (mode in ('rail', 'walk', 'ferry', 'bus', 'flight'));");
+it("replaces 0007's mode check on station_edges with one that also allows a flight", () => {
+  expect(flat).toContain("alter table public.station_edges drop constraint if exists station_edges_mode_check;");
+  expect(flat).toContain("alter table public.station_edges add constraint station_edges_mode_check check (mode in ('rail', 'walk', 'ferry', 'bus', 'flight'));");
+});
+
+it("alters only a table an earlier migration creates", () => {
+  const earlier = readdirSync(dir).filter((f) => f.endsWith(".sql") && f < "0045").map((f) => strip(readFileSync(join(dir, f), "utf8"))).join(" ");
+  for (const [, table] of flat.matchAll(/alter table (?:public\.)?([a-z_]+)/g)) {
+    expect(earlier, table).toMatch(new RegExp(`create table (?:if not exists )?(?:public\\.)?${table}\\b`));
+  }
 });
 
 it("changes nothing else", () => {
