@@ -1,7 +1,8 @@
 /** For the eval report: what the model was handed in a turn. The provider
  *  is wrapped so each tool result is recorded as it went into a model
  *  request (after the chat's cleaning), paired with the call's input by its
- *  id. A call whose result never reached the model (the turn ended first)
+ *  id, once the provider has answered that request. A call whose result
+ *  never reached a model (the turn ended first, or the request was refused)
  *  isn't listed. Never used by the app. */
 import type { ChatProvider, ModelRequest, ToolCall } from "../provider";
 import type { Proposal } from "../diff";
@@ -26,7 +27,9 @@ export function recordingProvider(inner: ChatProvider): { provider: ChatProvider
   };
   const provider: ChatProvider = {
     get model() { return inner.model; },
-    call: (r) => { record(r); return inner.call(r); },
+    // Only once the provider has answered: a rejected request (a 429)
+    // reached no model, so its tool results weren't handed to one.
+    call: async (r) => { const out = await inner.call(r); record(r); return out; },
     ...(inner.inputTokens ? { inputTokens: (r: Pick<ModelRequest, "system" | "messages" | "tools">) => inner.inputTokens!(r) } : {}),
   };
   return { provider, sent: () => [...seen.values()] };

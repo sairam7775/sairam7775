@@ -38,6 +38,22 @@ describe("recordingProvider", () => {
   });
 });
 
+describe("recordingProvider when the model refuses the request", () => {
+  it("records nothing from a request the provider rejected (a 429 after a tool round)", async () => {
+    let n = 0;
+    const inner: ChatProvider = { model: "fake", async call() {
+      n++;
+      if (n === 1) return { text: "", toolCalls: [{ id: "a", name: "replan_day", input: {} }], stopReason: "tool_use", usage, model: "fake" };
+      throw new Error("429");
+    } };
+    const { provider, sent } = recordingProvider(inner);
+    const base = { system: "s", tools: [], maxOutputTokens: 10 };
+    const first = await provider.call({ ...base, messages: [{ role: "user", content: "hi" }] });
+    await expect(provider.call({ ...base, messages: [{ role: "user", content: "hi" }, { role: "assistant", content: "", toolCalls: first.toolCalls }, { role: "user", content: [{ id: "a", name: "replan_day", content: "R1" }] }] })).rejects.toThrow("429");
+    expect(sent()).toEqual([]);
+  });
+});
+
 describe("proposalDays", () => {
   it("lists each day's stops with times, warnings and budget", () => {
     const p = { summary: "x", days: [{ date: "2026-11-23", cityId: "himeji", after: [{ placeId: "hmj-castle", name: "Himeji Castle", startMin: 573, endMin: 693, locked: false }], warnings: ["w"], activeMin: 200, budgetMin: 400 }] } as unknown as Proposal;
