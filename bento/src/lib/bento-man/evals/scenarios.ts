@@ -87,8 +87,9 @@ function closingClaims(clause: string): { temple: boolean; time: string }[] {
     const from = clause.lastIndexOf(",", at - 1) + 1;
     return venues.find((v) => v.at >= from && v.at < at)?.name ?? venues.find((v) => v.at < at)?.name;
   };
-  // Closing, not nearness: "close by", "close to" and "closer" aren't claims.
-  for (const c of clause.matchAll(/\bclos(?:e|es|ed|ing)\b(?!\s+(?:by|to)\b)/gi)) {
+  // Closing, not nearness: "close by" or "close to" with no time after it
+  // isn't a claim ("the temple is close by"); "close by 4 pm" is.
+  for (const c of clause.matchAll(new RegExp(`\\bclos(?:e|es|ed|ing)\\b(?!\\s+(?:by|to)\\b(?!\\s+${TIME}))`, "gi"))) {
     const at = c.index!, end = at + c[0].length;
     const named = new RegExp(`^(?:\\s+time)?\\s+(?:at|of|for)\\s+(?:the\\s+)?(${VENUE.source})`, "i").exec(clause.slice(end));
     // The subject: the first venue named before it ("the shop near the
