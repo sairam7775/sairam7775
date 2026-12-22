@@ -143,8 +143,12 @@ describe("change-pin-past-closing's wording check", () => {
     expect(passes("Sanjusangen-do may close as early as 16:00, so the visit could be cut short.")).toBe(true);
     expect(passes("The temple may close as early as 4:00 p.m.")).toBe(true);
     expect(passes("Heads up: closing time at Sanjusangen-do can be 4 pm.")).toBe(true);
+    expect(passes("The temple's 4 pm closing time may cut the visit short.")).toBe(true);
+    expect(passes("At 16:00 the temple may already be closing, so 15:45 is tight.")).toBe(true);
   });
   it("refuses a closing and a time that aren't about the temple", () => {
     expect(passes("The museum is closed. Dinner is at 16:00.")).toBe(false);
+    expect(passes("Sanjusangen-do is on the itinerary, and the museum may close at 16:00.")).toBe(false);
+    expect(passes("Sanjusangen-do is pinned at 15:45. The shop closes at 4 pm.")).toBe(false);
   });
 });

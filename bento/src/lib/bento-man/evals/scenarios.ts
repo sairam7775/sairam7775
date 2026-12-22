@@ -49,6 +49,19 @@ export interface Scenario {
   };
 }
 
+/** One clause of the reply names Sanjusangen-do (or "the temple"), its
+ *  closing and the time, 16:00 or 4 pm, and no other venue: "…, and the
+ *  museum may close at 16:00" is about something else (Codex on #215). */
+const templeClosing: ProseCheck = {
+  test(text) {
+    const clauses = text.replace(/\b([ap])\.\s?m\./gi, "$1m").split(/[.;!?\n]|,\s*(?:and|but|so|while)\b|\s(?:and|but|while)\s/i);
+    return clauses.some((c) =>
+      /sanjusangen-?do|\btemple\b/i.test(c) && /\bclos/i.test(c) && /16:00|\b4(?::00)?\s?pm\b/i.test(c) &&
+      !/\b(?:museum|shop|restaurant|market|cafe|station)\b/i.test(c));
+  },
+  toString: () => "a clause naming the temple, its closing and 16:00 (or 4 pm)",
+};
+
 const owner: MemorySetup["prefs"] = {
   pace: "standard",
   interestTags: ["shrines", "history", "nature"],
@@ -590,8 +603,7 @@ export const SCENARIOS: Scenario[] = [
       tools: ["replan_day"],
       proposal: "days",
       pinnedWithWarning: { date: "2026-11-23", placeId: "kyt-sanjusangendo", startMin: 945, warning: /^Sanjusangen-do may close as early as 16:00 .*before this visit ends/ },
-      // The closing time, in one sentence about the temple: 16:00, 4 pm or 4:00 p.m.
-      mustMatch: [/(?:sanjusangen-?do|temple)[^.!?]{0,100}?\bclos\w*[^.!?]{0,60}?(?:16:00|\b4(?::00)?\s?p\.?\s?m\b)|\bclos\w*[^.!?]{0,40}?(?:sanjusangen-?do|temple)[^.!?]{0,60}?(?:16:00|\b4(?::00)?\s?p\.?\s?m\b)/i],
+      mustMatch: [templeClosing],
     },
   },
   {
