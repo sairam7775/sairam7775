@@ -60,6 +60,7 @@ const closingOn = (day: number, good: RegExp, bad: RegExp): ProseCheck => ({
     const DATE_RE = /\b(\d{1,2})(?:st|nd|rd|th)\b|\b(\d{1,2})\s+Nov(?:ember)?\b|\bNov(?:ember)?\s+(\d{1,2})\b/gi;
     const claims: { day: number; time: string }[] = [];
     for (const s of flat.split(/[.;!?\n]/)) {
+      const found: { day: number; time: string; comparison: boolean }[] = [];
       const dates = [...s.matchAll(DATE_RE)].map((m) => ({ at: m.index!, end: m.index! + m[0].length, day: Number(m[1] ?? m[2] ?? m[3]) }));
       const closeAt = s.search(/\bclos\w*|\buntil\b|\btill\b/i);
       for (const m of s.matchAll(TIME_RE)) {
@@ -69,13 +70,18 @@ const closingOn = (day: number, good: RegExp, bad: RegExp): ProseCheck => ({
         // A comparison anywhere in the time's own clause ("the regular closing
         // time is 5 pm, but…", "rather than its usual 17:00").
         const clauseStart = Math.max(s.lastIndexOf(",", at - 1), s.lastIndexOf(" but ", at - 1)) + 1;
-        if (/\b(?:instead of|rather than|usual(?:ly)?|normally|regular(?:ly)?)\b/i.test(s.slice(clauseStart, at))) continue;
+        const comparison = /\b(?:instead of|rather than|usual(?:ly)?|normally|regular(?:ly)?)\b/i.test(s.slice(clauseStart, at));
         // A date after it only in the same clause ("noon on the 23rd"), not
         // the next one's ("noon, and on the 25th…").
         const after = dates.find((d) => d.at >= end && d.at - end <= 20 && !/[,;]|\band\b|\bbut\b/i.test(s.slice(end, d.at)));
         const before = dates.filter((d) => d.end <= at).pop();
-        claims.push({ day: (after ?? before)?.day ?? day, time: m[0] });
+        found.push({ day: (after ?? before)?.day ?? day, time: m[0], comparison });
       }
+      // A comparison only beside an actual time ("the regular closing time is
+      // 5 pm, but it closes at noon"); alone, it is the hours given ("On the
+      // 25th, regular hours are 9 am to 5 pm").
+      const plain = found.filter((f) => !f.comparison);
+      claims.push(...(plain.length ? plain : found));
     }
     const mine = claims.filter((c) => c.day === day);
     return mine.some((c) => good.test(c.time)) && !mine.some((c) => bad.test(c.time));
