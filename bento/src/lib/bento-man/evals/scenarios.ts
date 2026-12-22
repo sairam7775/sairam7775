@@ -80,8 +80,10 @@ const closingOn = (day: number, good: RegExp, bad: RegExp): ProseCheck => ({
       // A comparison only beside an actual time ("the regular closing time is
       // 5 pm, but it closes at noon"); alone, it is the hours given ("On the
       // 25th, regular hours are 9 am to 5 pm").
+      // Only in a sentence that names a date: "It normally closes at 5 pm" on
+      // its own is no claim about the day asked.
       const plain = found.filter((f) => !f.comparison);
-      claims.push(...(plain.length ? plain : found));
+      claims.push(...(plain.length || !dates.length ? plain : found));
     }
     const mine = claims.filter((c) => c.day === day);
     return mine.some((c) => good.test(c.time)) && !mine.some((c) => bad.test(c.time));

@@ -129,6 +129,7 @@ describe("the dated-hours scenarios' wording checks (Codex on #217)", () => {
     expect(passes("fact-dated-hours-holiday", "On the 23rd it closes at noon, and on the 25th you can visit until 5 pm.")).toBe(true);
     expect(passes("fact-dated-hours-holiday", "On the 23rd the regular closing time is 5 pm, but it closes at noon that day.")).toBe(true);
     expect(passes("fact-dated-hours-holiday", "On the 23rd: 09:00—12:00.")).toBe(true);
+    expect(passes("fact-dated-hours-holiday", "Kinkaku-ji closes at noon on the 23rd. It normally closes at 5 pm.")).toBe(true);
   });
   it("ordinary: 17:00 for the 25th, never noon for it, and a swapped reply fails", () => {
     expect(passes("fact-dated-hours-ordinary", "On the 25th Kinkaku-ji closes at 17:00.")).toBe(true);
@@ -138,5 +139,6 @@ describe("the dated-hours scenarios' wording checks (Codex on #217)", () => {
     expect(passes("fact-dated-hours-ordinary", "On the 25th Kinkaku-ji closes at noon instead of 5 pm.")).toBe(false);
     expect(passes("fact-dated-hours-ordinary", "Kinkaku-ji closes at noon on the 23rd and at 5 pm on the 25th.")).toBe(true);
     expect(passes("fact-dated-hours-ordinary", "On the 25th, regular hours are 9 am to 5 pm.")).toBe(true);
+    expect(passes("fact-dated-hours-ordinary", "Kinkaku-ji normally closes at 5 pm. Bento's records don't confirm the hours for the 25th.")).toBe(false);
   });
 });
