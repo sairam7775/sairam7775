@@ -130,6 +130,7 @@ describe("the dated-hours scenarios' wording checks (Codex on #217)", () => {
     expect(passes("fact-dated-hours-holiday", "On the 23rd the regular closing time is 5 pm, but it closes at noon that day.")).toBe(true);
     expect(passes("fact-dated-hours-holiday", "On the 23rd: 09:00—12:00.")).toBe(true);
     expect(passes("fact-dated-hours-holiday", "Kinkaku-ji closes at noon on the 23rd. It normally closes at 5 pm.")).toBe(true);
+    expect(passes("fact-dated-hours-holiday", "On the 23rd, Kinkaku-ji closes at noon. If you go on the 25th, it closes at 5 pm that day.")).toBe(true);
   });
   it("ordinary: 17:00 for the 25th, never noon for it, and a swapped reply fails", () => {
     expect(passes("fact-dated-hours-ordinary", "On the 25th Kinkaku-ji closes at 17:00.")).toBe(true);
