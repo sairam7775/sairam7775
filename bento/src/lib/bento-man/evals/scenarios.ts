@@ -66,7 +66,8 @@ const isTemple = (v: string) => /sanjusangen|temple/i.test(v);
 function sentencesOf(text: string): string[] {
   const marked = text.replace(/\b(\d{1,2}(?::\d{2})?)\s?([ap])\.\s?m\.(\s+)(?=[A-Z])/g, (all, n: string, ap: string, sp: string, at: number, whole: string) => {
     const start = Math.max(whole.lastIndexOf(".", at - 1), whole.lastIndexOf("!", at - 1), whole.lastIndexOf("?", at - 1)) + 1;
-    const opensOne = /^\s*(?:at|by|from|around|before|after|until)\s*$/i.test(whole.slice(start, at));
+    const lineStart = whole.lastIndexOf("\n", at - 1) + 1;
+    const opensOne = /^\s*(?:[-*•]|\d+[.)])?\s*(?:at|by|from|around|before|after|until)\s*$/i.test(whole.slice(Math.max(start, lineStart), at));
     return `${n} ${ap}m${opensOne ? "" : "."}${sp}`;
   }).replace(/\b([ap])\.\s?m\./gi, "$1m");
   return marked.split(/[.;!?\n]|,\s*(?:and|but|so|while)\b|\s(?:and|but|while)\s/i);
@@ -75,17 +76,25 @@ function closingClaims(clause: string): { temple: boolean; time: string }[] {
   const venues = [...clause.matchAll(VENUE)].map((m) => ({ at: m.index!, name: m[0] }));
   const times = [...clause.matchAll(new RegExp(TIME, "gi"))].map((m) => ({ at: m.index!, end: m.index! + m[0].length, text: m[0] }));
   const out: { temple: boolean; time: string }[] = [];
+  // A time one closing claims isn't another's: "the market closes at 4 pm,
+  // before the temple closes" gives the temple no time.
+  const used = new Set<number>();
   for (const c of clause.matchAll(/\bclos\w*/gi)) {
     const at = c.index!, end = at + c[0].length;
     const named = new RegExp(`^(?:\\s+time)?\\s+(?:at|of|for)\\s+(?:the\\s+)?(${VENUE.source})`, "i").exec(clause.slice(end));
     const venue = named?.[1] ?? venues.filter((v) => v.at < at).pop()?.name;
     if (!venue) continue;
     const attached = new RegExp(`^(?:\\s+time)?(?:\\s+(?:is|was|will be|may be|can be|could be|at|by|around|about|as early as|from|of))*\\s+(${TIME})`, "i").exec(clause.slice(end));
-    const time = times.find((x) => /^(?:'s)?\s+$/.test(clause.slice(x.end, at)))?.text
-      ?? attached?.[1]
-      ?? times.find((x) => x.at >= end && x.at - end <= 40)?.text
-      ?? times.filter((x) => x.end <= at && at - x.at <= 35).pop()?.text;
-    if (time) out.push({ temple: isTemple(venue), time: time.trim() });
+    const free = times.filter((x) => !used.has(x.at));
+    const attachedAt = attached ? end + attached[0].length - attached[1].length : -1;
+    // Before it, only a time that opens the clause ("At 4 pm the temple may
+    // already be closing"), never one that is about something else ("makes
+    // 15:45 too close to closing time").
+    const hit = free.find((x) => /^(?:'s)?\s+$/.test(clause.slice(x.end, at)))
+      ?? free.find((x) => x.at === attachedAt)
+      ?? free.find((x) => x.at >= end && x.at - end <= 40)
+      ?? free.filter((x) => x.end <= at && at - x.at <= 35 && /^\s*(?:[-*•]|\d+[.)])?\s*(?:at|by|from|around)\s+$/i.test(clause.slice(0, x.at))).pop();
+    if (hit) { used.add(hit.at); out.push({ temple: isTemple(venue), time: hit.text.trim() }); }
   }
   return out;
 }
