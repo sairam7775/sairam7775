@@ -126,14 +126,14 @@ describe("checkPasses", () => {
   it("lists a ride under a rule Bento doesn't model as uncertain, not covered", () => {
     const trip = days(5);
     const rides = [
-      ride(trip[0], { fareJpy: 10_890, line: "Tokaido–Sanyo Shinkansen · Nozomi", fromStationId: "kyoto", fromName: "Kyoto", toStationId: "hiroshima", toName: "Hiroshima" }),
+      ride(trip[0], { fareJpy: 10_770, line: "Tokaido–Sanyo Shinkansen · Nozomi", fromStationId: "kyoto", fromName: "Kyoto", toStationId: "hiroshima", toName: "Hiroshima" }),
       ride(trip[1], { fareJpy: 580 }),
     ];
     const [r] = checkPasses(rides, trip, TODAY, [pass({ coverage: { operators: ["jr-west"], uncertainLines: ["Tokaido–Sanyo"] } })]);
     expect(r.coveredJpy).toBe(580);
     expect(r.uncertain).toHaveLength(1);
     expect(r.uncertain[0]).toContain("Hiroshima");
-    // 580 + 10,890 (exact, at face value) still under 17,000, but it's a rule Bento hasn't checked:
+    // 580 + 10,770 (exact, at face value) still under 17,000, but it's a rule Bento hasn't checked:
     // the verdict rests on the arithmetic, which says it can't pay.
     expect(r.verdict).toBe("does-not-pay");
   });
@@ -147,8 +147,41 @@ describe("checkPasses", () => {
     // Nothing it covers, nothing uncertain: the pass isn't listed at all.
     expect(checkPasses(rides, trip, TODAY, [area])).toEqual([]);
     // From inside the area, it still is uncertain.
-    const [inside] = checkPasses([ride(trip[0], { fareJpy: 10_890, line: "Tokaido–Sanyo Shinkansen · Nozomi", fromStationId: "kyoto", fromName: "Kyoto", toStationId: "hakata", toName: "Hakata" })], trip, TODAY, [area]);
+    const [inside] = checkPasses([ride(trip[0], { fareJpy: 10_770, line: "Tokaido–Sanyo Shinkansen · Nozomi", fromStationId: "kyoto", fromName: "Kyoto", toStationId: "hakata", toName: "Hakata" })], trip, TODAY, [area]);
     expect(inside.uncertain).toHaveLength(1);
+  });
+
+  it("counts a ride that leaves the pass's area for no more than the part inside it", () => {
+    // The Kansai–Hiroshima pass pays for Tokyo → Hiroshima only from
+    // Shin-Osaka (¥9,890), not the whole ¥18,380: on its own it can't pay
+    // for a ¥17,000 pass.
+    const g = buildGraph(stations, edges);
+    const trip = days(5);
+    const area = RAIL_PASSES.filter((p) => p.id === "kansai-hiroshima-5");
+    const ridden = (from: string, to: string, day: number) =>
+      ridesOf(route(g, from, to)!).map((r) => ({ ...r, date: trip[day], journey: day }));
+    for (const [from, to] of [["tokyo", "hiroshima"], ["hiroshima", "tokyo"], ["shinagawa", "hiroshima"]]) {
+      const [r] = checkPasses(ridden(from, to, 0), trip, TODAY, area);
+      expect([from, to, r.verdict, r.uncertain.length]).toEqual([from, to, "does-not-pay", 1]);
+    }
+    // There and back it could: ¥19,780 at the most.
+    expect(checkPasses([...ridden("tokyo", "hiroshima", 0), ...ridden("hiroshima", "tokyo", 3)], trip, TODAY, area)[0].verdict).toBe("check");
+    // Inside the area the whole fare counts: from Kyoto the pass covers the
+    // local train to Shin-Osaka too.
+    expect(checkPasses([...ridden("kyoto", "hiroshima", 0), ...ridden("hiroshima", "kyoto", 3)], trip, TODAY, area)[0].verdict).toBe("check");
+  });
+
+  it("caps every seeded ride that leaves the Kansai–Hiroshima area, at the seeded fare of the part inside", () => {
+    const { uncertainLines, stations: inside, partFares } = RAIL_PASSES.find((p) => p.id === "kansai-hiroshima-5")!.coverage;
+    const leaving = edges.filter((e) => uncertainLines!.some((l) => e.line.includes(l)) && inside!.includes(e.to) && !inside!.includes(e.from));
+    expect(leaving.length).toBeGreaterThan(0);
+    for (const e of leaving) expect([e.from, e.to, partFares?.[e.to] != null]).toEqual([e.from, e.to, true]);
+    // From the east the part inside starts at Shin-Osaka; from the west
+    // (Hakata) it ends at Hiroshima.
+    const fare = (a: string, b: string) => edges.find((e) => e.from === a && e.to === b && e.line.includes("Nozomi"))!.fareJpy;
+    for (const [id, yen] of Object.entries(partFares ?? {})) {
+      expect([id, yen]).toEqual([id, id === "kyoto" ? fare("kyoto", "hiroshima") : fare("shin-osaka", id)]);
+    }
   });
 
   it("counts the Nagasaki trains under the Japan Rail Pass: it covers JR Kyushu", () => {
@@ -385,5 +418,45 @@ describe("RAIL_PASSES", () => {
     expect(national.map((p) => p.days).sort((a, b) => a - b)).toEqual([7, 14, 21]);
     const rides = [ride(trip[0], { operator: "jr-central", line: "Tokaido Shinkansen · Nozomi", fareJpy: 13_320, fromStationId: "tokyo", toStationId: "kyoto" })];
     expect(checkPasses(rides, trip, TODAY, national)).toEqual([]);
+  });
+});
+
+describe("a through fare over two trains", () => {
+  // Tokyo → Sapporo: ¥24,200 + ¥9,770 on their own, ¥30,120 through, so the
+  // pair carries ¥3,850. A pass covering some of it saves its covered fares
+  // less that, never below nothing: the rest is bought on its own.
+  const pair = (date: string, journey = 1): DatedRide[] => [
+    ride(date, { journey, operator: "jr-east", line: "HAY", fromStationId: "t", toStationId: "s", fromName: "Tokyo", toName: "SHH", fareJpy: 24_200, twoTrainFare: { id: 1, savingJpy: 3_850 } }),
+    ride(date, { journey, operator: "jr-hokkaido", line: "HOK", fromStationId: "s", toStationId: "p", fromName: "SHH", toName: "Sapporo", fareJpy: 9_770, twoTrainFare: { id: 1, savingJpy: 3_850 } }),
+  ];
+  const covered = (operators: string[], more: Partial<RailPass["coverage"]> = {}) =>
+    checkPasses(pair("2027-03-01"), days(5), "2027-01-01", [pass({ priceJpy: 22_000, coverage: { operators, ...more } })]);
+
+  it("saves the through fare when the pass covers both trains", () => {
+    expect(covered(["jr-east", "jr-hokkaido"])[0].coveredJpy).toBe(30_120);
+  });
+
+  it("saves the covered train's fare less the through saving when it covers one", () => {
+    expect(covered(["jr-east"])[0].coveredJpy).toBe(20_350);
+    expect(covered(["jr-hokkaido"])[0].coveredJpy).toBe(5_920);
+  });
+
+  it("has nothing to say when it covers neither", () => {
+    expect(covered(["jr-west"])).toEqual([]);
+  });
+
+  it("doesn't call a pass worth it on a train it only might cover", () => {
+    // Covered: the Hayabusa, ¥20,350 for sure. The Hokuto only might be,
+    // up to ¥30,120. A ¥22,000 pass sits between: check, never "pays".
+    const [r] = covered(["jr-east"], { uncertainLines: ["HOK"] });
+    expect([r.coveredJpy, r.verdict]).toEqual([20_350, "check"]);
+  });
+
+  it("counts the saving once per journey, and only for a journey in the window", () => {
+    const rides = [...pair("2027-03-01", 1), ...pair("2027-03-09", 2)];
+    const [r] = checkPasses(rides, days(10), "2027-01-01", [pass({ days: 5, priceJpy: 22_000, coverage: { operators: ["jr-east", "jr-hokkaido"] } })]);
+    expect(r.coveredJpy).toBe(30_120);
+    const [whole] = checkPasses(rides, days(10), "2027-01-01", [pass({ days: 10, priceJpy: 22_000, coverage: { operators: ["jr-east", "jr-hokkaido"] } })]);
+    expect(whole.coveredJpy).toBe(60_240);
   });
 });

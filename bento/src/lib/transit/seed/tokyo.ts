@@ -3,7 +3,7 @@
  *  Every Tokyo Metro, Toei Subway and JR Yamanote station, the JR Chuo
  *  Rapid and Chuo-Sobu Local through the centre, Yurikamome and Rinkai to
  *  Odaiba, both airports, the private-railway runs the drafted places need,
- *  and the Tokaido Shinkansen to Kyoto and Shin-Osaka.
+ *  and the Nozomi to Kyoto, Shin-Osaka, Himeji and Hiroshima.
  *
  *  Sources: station order and operating km from each line's station table
  *  on ja.wikipedia; positions from Wikidata (CC0). Minutes are worked out
@@ -19,6 +19,7 @@
  *  this file directly from now on. */
 import { bothWays } from "../graph";
 import type { Edge, Station } from "../types";
+import { NOZOMI_UNRESERVED } from "../nozomi-note";
 
 export const stations: Station[] = [
   { id: "shibuya", name: "Shibuya", nameJa: "渋谷", cityId: "tokyo-city", lat: 35.6580, lon: 139.7017, lines: ["JR Saikyo Line","JR Yamanote Line","Keio Inokashira Line","Tokyo Metro Fukutoshin Line","Tokyo Metro Ginza Line","Tokyo Metro Hanzomon Line","Tokyu Den-en-toshi Line"] },
@@ -291,6 +292,8 @@ export const stations: Station[] = [
 ];
 
 const e = (partial: Omit<Edge, "mode"> & { mode?: Edge["mode"] }): Edge => ({ mode: "rail", stops: 1, ...partial });
+
+const BIG_CASE = "A case over 160 cm (length, width and height added up) needs a seat with space for big bags, booked ahead.";
 
 export const edges: Edge[] = [
   // ---- Tokyo Metro Ginza Line
@@ -684,10 +687,12 @@ export const edges: Edge[] = [
   ...bothWays(e({ from: "shibuya", to: "shinjuku", line: "JR Saikyo Line", operator: "jr-east", km: 3.4, minutes: 5, note: "Faster than the Yamanote between Shibuya, Shinjuku and Ikebukuro, and less frequent." })),
   ...bothWays(e({ from: "shinjuku", to: "ikebukuro", line: "JR Saikyo Line", operator: "jr-east", km: 4.8, minutes: 7, note: "Faster than the Yamanote between Shibuya, Shinjuku and Ikebukuro, and less frequent." })),
   // ---- Keikyu Main Line
-  ...bothWays(e({ from: "sengakuji", to: "shinagawa", line: "Keikyu Main Line", operator: "keikyu", km: 1.2, minutes: 2, note: "Most Toei Asakusa Line trains run through onto Keikyu." })),
+  // Keikyu IC fares between the seeded stations (Ekitan, read 18 December
+  // 2026); the rides joining two of these edges have through fares in fares.ts.
+  ...bothWays(e({ from: "sengakuji", to: "shinagawa", line: "Keikyu Main Line", operator: "keikyu", km: 1.2, minutes: 2, fareJpy: 150, note: "Most Toei Asakusa Line trains run through onto Keikyu." })),
   // ---- Keikyu Airport Line
-  ...bothWays(e({ from: "shinagawa", to: "haneda-t3", line: "Keikyu Airport Line · Limited Express", operator: "keikyu", km: 12.5, minutes: 13, stops: 2 })),
-  ...bothWays(e({ from: "haneda-t3", to: "haneda-t1-t2", line: "Keikyu Airport Line · Limited Express", operator: "keikyu", km: 2, minutes: 2 })),
+  ...bothWays(e({ from: "shinagawa", to: "haneda-t3", line: "Keikyu Airport Line · Limited Express", operator: "keikyu", km: 12.5, minutes: 13, stops: 2, fareJpy: 327 })),
+  ...bothWays(e({ from: "haneda-t3", to: "haneda-t1-t2", line: "Keikyu Airport Line · Limited Express", operator: "keikyu", km: 2, minutes: 2, fareJpy: 150 })),
   // ---- Tokyo Monorail
   ...bothWays(e({ from: "hamamatsucho", to: "haneda-t3", line: "Tokyo Monorail · Haneda Express", operator: "tokyo-monorail", km: 14, minutes: 13 })),
   ...bothWays(e({ from: "haneda-t3", to: "haneda-t1-t2", line: "Tokyo Monorail · Haneda Express", operator: "tokyo-monorail", km: 2.9, minutes: 4, stops: 2, note: "The monorail stops at Terminal 1, then Terminal 2: get off at your airline's terminal." })),
@@ -722,10 +727,16 @@ export const edges: Edge[] = [
   ...bothWays(e({ from: "sangen-jaya", to: "miyanosaka", line: "Tokyu Setagaya Line", operator: "tokyu", km: 2.7, minutes: 12, stops: 6, note: "A two-car tram-like line. One flat fare." })),
   // ---- Tokaido Shinkansen
   ...bothWays(e({ from: "tokyo", to: "shinagawa", line: "Tokaido Shinkansen · Nozomi", operator: "jr-central", km: 6.8, minutes: 7 })),
-  ...bothWays(e({ from: "tokyo", to: "kyoto", line: "Tokaido Shinkansen · Nozomi", operator: "jr-central", km: 476.3, minutes: 134, stops: 4, fareJpy: 13320, note: "Unreserved. A reserved seat costs ¥850 more and is required for a case over 160 cm." })),
-  ...bothWays(e({ from: "tokyo", to: "shin-osaka", line: "Tokaido Shinkansen · Nozomi", operator: "jr-central", km: 515.4, minutes: 148, stops: 5, fareJpy: 13870, note: "Unreserved. A reserved seat costs ¥850 more and is required for a case over 160 cm." })),
-  ...bothWays(e({ from: "shinagawa", to: "kyoto", line: "Tokaido Shinkansen · Nozomi", operator: "jr-central", km: 469.5, minutes: 127, stops: 3, fareJpy: 13320, note: "Unreserved. A reserved seat costs ¥850 more and is required for a case over 160 cm." })),
-  ...bothWays(e({ from: "shinagawa", to: "shin-osaka", line: "Tokaido Shinkansen · Nozomi", operator: "jr-central", km: 508.6, minutes: 141, stops: 4, fareJpy: 13870, note: "Unreserved. A reserved seat costs ¥850 more and is required for a case over 160 cm." })),
+  ...bothWays(e({ from: "tokyo", to: "kyoto", line: "Tokaido Shinkansen · Nozomi", operator: "jr-central", km: 476.3, minutes: 134, stops: 4, fareJpy: 13320, note: `${NOZOMI_UNRESERVED} A reserved seat usually costs ¥850 more and is required for a case over 160 cm.` })),
+  ...bothWays(e({ from: "tokyo", to: "shin-osaka", line: "Tokaido Shinkansen · Nozomi", operator: "jr-central", km: 515.4, minutes: 148, stops: 5, fareJpy: 13870, note: `${NOZOMI_UNRESERVED} A reserved seat usually costs ¥850 more and is required for a case over 160 cm.` })),
+  ...bothWays(e({ from: "shinagawa", to: "kyoto", line: "Tokaido Shinkansen · Nozomi", operator: "jr-central", km: 469.5, minutes: 127, stops: 3, fareJpy: 13320, note: `${NOZOMI_UNRESERVED} A reserved seat usually costs ¥850 more and is required for a case over 160 cm.` })),
+  ...bothWays(e({ from: "shinagawa", to: "shin-osaka", line: "Tokaido Shinkansen · Nozomi", operator: "jr-central", km: 508.6, minutes: 141, stops: 4, fareJpy: 13870, note: `${NOZOMI_UNRESERVED} A reserved seat usually costs ¥850 more and is required for a case over 160 cm.` })),
+  // On past Shin-Osaka, one through ticket: Yahoo, 18 December 2026. Bought
+  // as two, Tokyo – Hiroshima would be ¥24,290.
+  ...bothWays(e({ from: "tokyo", to: "hiroshima", line: "Tokaido–Sanyo Shinkansen · Nozomi", operator: "jr-central", km: 894.2, minutes: 230, stops: 8, fareJpy: 18380, note: `${NOZOMI_UNRESERVED} ${BIG_CASE}` })),
+  ...bothWays(e({ from: "shinagawa", to: "hiroshima", line: "Tokaido–Sanyo Shinkansen · Nozomi", operator: "jr-central", km: 887.4, minutes: 223, stops: 7, fareJpy: 18380, note: `${NOZOMI_UNRESERVED} ${BIG_CASE}` })),
+  ...bothWays(e({ from: "tokyo", to: "himeji", line: "Tokaido–Sanyo Shinkansen · Nozomi", operator: "jr-central", km: 644.3, minutes: 177, stops: 7, fareJpy: 15400, note: `${NOZOMI_UNRESERVED} Some run straight through; on the others change at Shin-Osaka, on the same ticket. ${BIG_CASE}` })),
+  ...bothWays(e({ from: "shinagawa", to: "himeji", line: "Tokaido–Sanyo Shinkansen · Nozomi", operator: "jr-central", km: 637.5, minutes: 170, stops: 6, fareJpy: 15400, note: `${NOZOMI_UNRESERVED} Some run straight through; on the others change at Shin-Osaka, on the same ticket. ${BIG_CASE}` })),
   // ---- Walking transfers. One with an operator is that operator's
   // designated transfer: the fare carries on as one journey.
   ...bothWays(e({ from: "harajuku", to: "meiji-jingumae", line: "walk", mode: "walk", minutes: 6 })),

@@ -25,6 +25,11 @@ import * as sendai from "./sendai";
 import * as matsushima from "./matsushima";
 import * as hiraizumi from "./hiraizumi";
 import * as aomori from "./aomori";
+import * as hakodate from "./hakodate";
+import * as sapporo from "./sapporo";
+import * as otaru from "./otaru";
+import * as noboribetsu from "./noboribetsu";
+import * as lakeToya from "./lake-toya";
 import * as kakunodate from "./kakunodate";
 import * as matsumoto from "./matsumoto";
 import * as kinosaki from "./kinosaki";
@@ -74,6 +79,7 @@ export const networks: TransitNetwork[] = [
   { file: "matsushima.ts", label: "Matsushima", stations: matsushima.stations, edges: matsushima.edges },
   { file: "hiraizumi.ts", label: "Hiraizumi", stations: hiraizumi.stations, edges: hiraizumi.edges },
   { file: "aomori.ts", label: "Aomori", stations: aomori.stations, edges: aomori.edges },
+  { file: "hakodate.ts", label: "Hakodate", stations: hakodate.stations, edges: hakodate.edges },
   { file: "kakunodate.ts", label: "Kakunodate", stations: kakunodate.stations, edges: kakunodate.edges },
   { file: "matsumoto.ts", label: "Matsumoto", stations: matsumoto.stations, edges: matsumoto.edges },
   { file: "kinosaki.ts", label: "Kinosaki Onsen", stations: kinosaki.stations, edges: kinosaki.edges },
@@ -82,6 +88,10 @@ export const networks: TransitNetwork[] = [
   { file: "inuyama.ts", label: "Inuyama", stations: inuyama.stations, edges: inuyama.edges },
   { file: "nagano.ts", label: "Nagano", stations: nagano.stations, edges: nagano.edges },
   { file: "beppu-yufuin.ts", label: "Beppu and Yufuin", stations: beppuYufuin.stations, edges: beppuYufuin.edges },
+  { file: "sapporo.ts", label: "Sapporo", stations: sapporo.stations, edges: sapporo.edges },
+  { file: "otaru.ts", label: "Otaru", stations: otaru.stations, edges: otaru.edges },
+  { file: "noboribetsu.ts", label: "Noboribetsu", stations: noboribetsu.stations, edges: noboribetsu.edges },
+  { file: "lake-toya.ts", label: "Lake Toya", stations: lakeToya.stations, edges: lakeToya.edges },
 ];
 
 /** Every station of every network. Edges cross networks (Tokyo's

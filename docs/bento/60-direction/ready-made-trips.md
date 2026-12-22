@@ -153,7 +153,7 @@ These are the workspace standards (`knowledge/AI-DEVELOPMENT.md`). In short:
 | Okinawa | Naha, the main-island sights, one outer island | No rail beyond the Naha monorail |
 | Central Japan | Matsumoto, Nagano, the Kiso Valley, Nagoya, Ise, Kinosaki, Hikone, Inuyama | Rail only, from Tokyo, Nagoya or Kyoto. Started: Matsumoto, Kinosaki, Hikone, Inuyama and Nagano drafted |
 
-- **A design question to settle first:** the transit graph has trains, a ferry and no flights. A trip that includes Hokkaido or Okinawa needs a flight leg between cities. Decide how a flight is stored and shown before starting those two regions. Car travel (common in Hokkaido and Okinawa) is a second question: say plainly where Bento assumes public transport.
+- **A design question to settle first:** the transit graph has trains, a ferry and no flights. A trip that includes Hokkaido or Okinawa needs a flight leg between cities. Proposed in [flights between cities](../70-decisions/2026-12-flights.md), with the order of work in [the north and south plan](north-and-south.md). Car travel (common in Hokkaido and Okinawa) is a second question: say plainly where Bento assumes public transport.
 - **Order:** Kyushu first (rail only, and Fukuoka and Dazaifu were already planned), then Setouchi, then Hokkaido, Tohoku and Okinawa.
 - About 25 destinations at 8 to 10 places, so about 200 to 250 places (an estimate).
 - **Done when:** as Phase 2, per region.
@@ -188,7 +188,7 @@ The place counts are estimates from 8 to 12 places per destination. The pace is 
 1. The Phase 1 trip list (1B): the owner edits and approves it.
 2. ~~Where the picker sits for a new traveller (1C).~~ Decided: beside the current form.
 3. Whether a signed-out visitor can read a ready-made trip before making an account. It would help people find Bento, and it needs its own design.
-4. How a flight between cities is stored and shown (Phase 3).
+4. How a flight between cities is stored and shown (Phase 3): proposed in [flights between cities](../70-decisions/2026-12-flights.md).
 5. Which models may draft places, beyond the current recipe.
 
 ## Picking this up

@@ -105,7 +105,11 @@ describe("nagano.ts", () => {
     }
     expect(changed).toContain("tokyo-city>matsumoto");
     expect(changed).toContain("matsumoto>tokyo-city");
-    expect(changed).toHaveLength(20);
+    // 20 before Hokkaido; Hakodate, Sapporo, Otaru, Noboribetsu and Lake
+    // Toya reach Matsumoto through Tokyo too: ten more, both ways.
+    const hokkaido = ["hakodate", "sapporo", "otaru", "noboribetsu", "lake-toya"];
+    expect(changed.filter((x) => hokkaido.some((h) => x.split(">").includes(h))).sort()).toEqual(hokkaido.flatMap((h) => [`${h}>matsumoto`, `matsumoto>${h}`]).sort());
+    expect(changed).toHaveLength(30);
   }, WHOLE_NETWORK_MS);
 });
 

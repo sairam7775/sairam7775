@@ -113,6 +113,17 @@ const BANDS: Record<string, [number, number][]> = {
   /** Aomori's Nebutan shuttle bus: ¥300 a ride (Aomori city's timetable
    *  from 1 April 2026). */
   nebutan: [[999, 300]],
+  /** Hakodate's city trams by distance, from 1 December 2025: ¥250 to 2 km,
+   *  ¥270 to 4 km, ¥290 to 7 km, ¥300 beyond (city.hakodate.hokkaido.jp
+   *  docs/2014012100946/ and its fare table CSV, read December 2026). The
+   *  longest ride on the network is 9.3 km. */
+  "hakodate-tram": [[2, 250], [4, 270], [7, 290], [10, 300]],
+  /** Sapporo's subway by the km between the two stations: ¥210 to 3 km,
+   *  ¥250 to 7, ¥290 to 11, ¥330 to 15, ¥360 to 19, ¥380 to 21
+   *  (city.sapporo.jp/st/ fare page, read December 2026). The ¥250 zone
+   *  from 3 to 5 km the page calls "maru-2" applies only after a bus, so a
+   *  subway ride alone takes the same ¥250 to 7 km. */
+  "sapporo-subway": [[3, 210], [7, 250], [11, 290], [15, 330], [19, 360], [21, 380]],
   "shinki-bus": [[999, 280]],
 };
 
@@ -151,7 +162,16 @@ export function bandFare(operator: string, km: number): number | null {
  *
  *  Kamenoi Bus 36, Beppu – Yufuin ¥1,100 (busdoko-oita.jp), one ride that
  *  calls at the ropeway, where Beppu – ropeway ¥500 and ropeway – Yufuin
- *  ¥750 (NAVITIME) would make ¥1,250 (seed/beppu-yufuin.ts). */
+ *  ¥750 (NAVITIME) would make ¥1,250 (seed/beppu-yufuin.ts)
+ *
+ *  Keikyu to Haneda, IC fares (Ekitan, read 18 December 2026): Shinagawa –
+ *  Haneda Terminal 1·2 ¥327, Sengakuji – Terminal 3 ¥327 and Sengakuji –
+ *  Terminal 1·2 ¥363, where the edges' own fares (seed/tokyo.ts: ¥150,
+ *  ¥327, ¥150) would add up to more. *
+ *  JR Hokkaido's airport trains on to Otaru (Ekitan, read 18 December
+ *  2026): Sapporo – Otaru ¥800, New Chitose – Minami-Otaru ¥1,820 and
+ *  New Chitose – Otaru ¥2,040, where the edges' own fares (seed/sapporo.ts,
+ *  seed/otaru.ts) would add up to ¥1,010, ¥2,030 and ¥2,240. */
 const THROUGH_FARES: Record<string, [string, string, number][]> = {
   "jr-west": [
     ["osaka", "motomachi", 420],
@@ -163,7 +183,139 @@ const THROUGH_FARES: Record<string, [string, string, number][]> = {
   ],
   "hakone-tozan": [["odawara", "gora", 770]],
   "kamenoi-bus": [["beppu", "yufuin", 1100]],
+  "jr-hokkaido": [
+    ["sapporo", "otaru", 800],
+    ["new-chitose-airport", "minami-otaru", 1820],
+    ["new-chitose-airport", "otaru", 2040],
+  ],
+  keikyu: [
+    ["shinagawa", "haneda-t1-t2", 327],
+    ["sengakuji", "haneda-t3", 327],
+    ["sengakuji", "haneda-t1-t2", 363],
+  ],
 };
+
+/** Connecting discounts: a ride on one operator that hands over at `at` to
+ *  a ride on another, between the listed stations on each side, takes `off`
+ *  yen off each side's fare. Only where the operator publishes it.
+ *
+ *  Keikyu IC fare rules, article 6-4 (keikyu.co.jp/ride/ticket/pdf/
+ *  ic_card_rule.pdf, read 18 December 2026): Keikyu's Shinagawa with the
+ *  listed Toei stations, changing at Sengakuji, ¥10 off each side; Keikyu's
+ *  Sengakuji with the listed JR East stations, changing at Shinagawa, ¥10
+ *  off Keikyu's side only. Only the seeded stations of each list are here. */
+interface DiscountSide { operator: string; stations: string[]; off: number }
+const CONNECTING_DISCOUNTS: { at: string; a: DiscountSide; b: DiscountSide }[] = [
+  {
+    at: "sengakuji",
+    a: { operator: "keikyu", stations: ["shinagawa"], off: 10 },
+    b: { operator: "toei-subway", stations: ["daimon", "mita", "takanawadai", "gotanda", "shibakoen", "shirokane-takanawa"], off: 10 },
+  },
+  {
+    at: "shinagawa",
+    a: { operator: "keikyu", stations: ["sengakuji"], off: 10 },
+    b: { operator: "jr-east", stations: ["takanawa-gateway", "tamachi", "osaki", "gotanda", "oimachi"], off: 0 },
+  },
+];
+
+/** The yen off the first and the second of two tickets that meet at `at`,
+ *  or null when no connecting discount covers them. A ticket is one
+ *  operator's stretch: where it starts (or ends) away from `at`. */
+export function connectingDiscount(first: { operator: string; from: string }, at: string, second: { operator: string; to: string }): [number, number] | null {
+  for (const d of CONNECTING_DISCOUNTS) {
+    if (d.at !== at) continue;
+    for (const [x, y] of [[d.a, d.b], [d.b, d.a]]) {
+      if (x.operator === first.operator && y.operator === second.operator && x.stations.includes(first.from) && y.stations.includes(second.to)) return [x.off, y.off];
+    }
+  }
+  return null;
+}
+
+/** Through fares over two trains (JR's one base fare over a Shinkansen and
+ *  the train on from it, with each train's own seat charge): [line A, from,
+ *  change at, line B, to, published adult total in yen]. Matched on two
+ *  independently priced rides on consecutive legs, either way round. The
+ *  rides keep their own fares, so a pass covering one of them is weighed
+ *  right (engine/passes.ts); the route takes the saving. Each entry names
+ *  its source and the date read, and holds for an ordinary reserved seat in
+ *  the regular season. */
+const TWO_TRAIN_FARES: [string, string, string, string, string, number][] = [
+  // The Hayabusa and the Hakodate Liner, changing at Shin-Hakodate-Hokuto:
+  // one base fare and the Hayabusa's reserved seat (the Liner has no
+  // charge). Ekitan, read 18 December 2026 for travel that day, the same
+  // both ways: Tokyo ¥24,530 (sf-2590/st-392 and back), Sendai ¥18,720
+  // (sf-1021/st-392), Shin-Aomori ¥8,490 (sf-992/st-392).
+  ["Hokkaido Shinkansen · Hayabusa (Tokyo–Shin-Hakodate-Hokuto)", "tokyo", "shin-hakodate-hokuto", "JR Hakodate Line · Hakodate Liner", "hakodate", 24_530],
+  ["Hokkaido Shinkansen · Hayabusa (Sendai–Shin-Hakodate-Hokuto)", "sendai", "shin-hakodate-hokuto", "JR Hakodate Line · Hakodate Liner", "hakodate", 18_720],
+  ["Hokkaido Shinkansen · Hayabusa (Shin-Aomori–Shin-Hakodate-Hokuto)", "shin-aomori", "shin-hakodate-hokuto", "JR Hakodate Line · Hakodate Liner", "hakodate", 8_490],
+  // The Hayabusa and the Hokuto to Sapporo, changing at
+  // Shin-Hakodate-Hokuto: one base fare and both reserved seats. Ekitan,
+  // read 18 December 2026, the same both ways: Tokyo ¥30,120 (1,163.3 km;
+  // sf-2590/st-200), Sendai ¥24,860 (sf-1021/st-200), Shin-Aomori ¥16,280
+  // (sf-992/st-200).
+  ["Hokkaido Shinkansen · Hayabusa (Tokyo–Shin-Hakodate-Hokuto)", "tokyo", "shin-hakodate-hokuto", "JR Limited Express Hokuto (Shin-Hakodate-Hokuto–Sapporo)", "sapporo", 30_120],
+  ["Hokkaido Shinkansen · Hayabusa (Sendai–Shin-Hakodate-Hokuto)", "sendai", "shin-hakodate-hokuto", "JR Limited Express Hokuto (Shin-Hakodate-Hokuto–Sapporo)", "sapporo", 24_860],
+  ["Hokkaido Shinkansen · Hayabusa (Shin-Aomori–Shin-Hakodate-Hokuto)", "shin-aomori", "shin-hakodate-hokuto", "JR Limited Express Hokuto (Shin-Hakodate-Hokuto–Sapporo)", "sapporo", 16_280],
+  // New Chitose to Hakodate and Shin-Hakodate-Hokuto: the airport train to
+  // Minami-Chitose and the Hokuto, ¥8,910 and ¥8,580 (Ekitan, sf-255).
+  ["JR Rapid Airport (New Chitose–Minami-Chitose)", "new-chitose-airport", "minami-chitose", "JR Limited Express Hokuto (Minami-Chitose–Hakodate)", "hakodate", 8_910],
+  ["JR Rapid Airport (New Chitose–Minami-Chitose)", "new-chitose-airport", "minami-chitose", "JR Limited Express Hokuto (Minami-Chitose–Shin-Hakodate-Hokuto)", "shin-hakodate-hokuto", 8_580],
+  // To Toya and Noboribetsu (Ekitan, read 22 December 2026 for that day):
+  // the airport train and the Hokuto through Minami-Chitose, ¥5,460 to Toya
+  // (to Noboribetsu ¥3,500, the two fares added up, so no row); the
+  // Hayabusa and the Hokuto through Shin-Hakodate-Hokuto: Tokyo – Toya
+  // ¥27,570, Sendai – Toya ¥22,530 and – Noboribetsu ¥23,230, Shin-Aomori
+  // – Toya ¥12,960 and – Noboribetsu ¥13,880. Tokyo – Noboribetsu: Ekitan
+  // offered only flights at every time tried; ¥28,600 is Jorudan's
+  // (Hayabusa 5 and Hokuto 11, one base fare and both seats), as the Codex
+  // review read it on 22 December 2026 (Jorudan refuses automated reads).
+  ["JR Rapid Airport (New Chitose–Minami-Chitose)", "new-chitose-airport", "minami-chitose", "JR Limited Express Hokuto (Minami-Chitose–Toya)", "toya", 5_460],
+  ["Hokkaido Shinkansen · Hayabusa (Tokyo–Shin-Hakodate-Hokuto)", "tokyo", "shin-hakodate-hokuto", "JR Limited Express Hokuto (Toya–Shin-Hakodate-Hokuto)", "toya", 27_570],
+  ["Hokkaido Shinkansen · Hayabusa (Tokyo–Shin-Hakodate-Hokuto)", "tokyo", "shin-hakodate-hokuto", "JR Limited Express Hokuto (Noboribetsu–Shin-Hakodate-Hokuto)", "noboribetsu", 28_600],
+  ["Hokkaido Shinkansen · Hayabusa (Sendai–Shin-Hakodate-Hokuto)", "sendai", "shin-hakodate-hokuto", "JR Limited Express Hokuto (Toya–Shin-Hakodate-Hokuto)", "toya", 22_530],
+  ["Hokkaido Shinkansen · Hayabusa (Sendai–Shin-Hakodate-Hokuto)", "sendai", "shin-hakodate-hokuto", "JR Limited Express Hokuto (Noboribetsu–Shin-Hakodate-Hokuto)", "noboribetsu", 23_230],
+  ["Hokkaido Shinkansen · Hayabusa (Shin-Aomori–Shin-Hakodate-Hokuto)", "shin-aomori", "shin-hakodate-hokuto", "JR Limited Express Hokuto (Toya–Shin-Hakodate-Hokuto)", "toya", 12_960],
+  ["Hokkaido Shinkansen · Hayabusa (Shin-Aomori–Shin-Hakodate-Hokuto)", "shin-aomori", "shin-hakodate-hokuto", "JR Limited Express Hokuto (Noboribetsu–Shin-Hakodate-Hokuto)", "noboribetsu", 13_880],
+];
+
+/** The published through fare for line A from `from` to `at` then line B
+ *  on to `to`, either way round; null when none is listed. */
+export function twoTrainFare(lineA: string, from: string, at: string, lineB: string, to: string): number | null {
+  return matchTwoTrainFare(TWO_TRAIN_FARES, lineA, from, at, lineB, to);
+}
+
+/** The table's rows, for checks. */
+export const twoTrainFareRows = (): readonly (readonly [string, string, string, string, string, number])[] => TWO_TRAIN_FARES;
+
+/** True when no ride can join two through fares: every row naming a line
+ *  changes trains at the same station. Two through fares sharing a ride
+ *  would meet at its two ends, so they could only come from rows naming
+ *  one line with two change stations. The pass check weighs each pair on
+ *  its own, which is right only while pairs never compete; a test holds
+ *  the real table to this. */
+export function twoTrainFaresChainFree(table: readonly (readonly [string, string, string, string, string, number])[]): boolean {
+  const changeAt = new Map<string, string>();
+  for (const [la, , at, lb] of table) {
+    for (const line of [la, lb]) {
+      if ((changeAt.get(line) ?? at) !== at) return false;
+      changeAt.set(line, at);
+    }
+  }
+  return true;
+}
+
+/** `twoTrainFare`'s lookup in a given table (exported for its tests). */
+export function matchTwoTrainFare(
+  table: readonly (readonly [string, string, string, string, string, number])[],
+  lineA: string, from: string, at: string, lineB: string, to: string,
+): number | null {
+  for (const [la, f, x, lb, t, total] of table) {
+    if (x !== at) continue;
+    if (la === lineA && f === from && lb === lineB && t === to) return total;
+    if (lb === lineA && t === from && la === lineB && f === to) return total;
+  }
+  return null;
+}
 
 /** Every listed pair, for checks: [operator, a, b, fare]. A through fare
  *  must never join a Shinkansen to another train: a rail pass can cover the

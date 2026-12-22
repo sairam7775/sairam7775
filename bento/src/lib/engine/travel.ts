@@ -1,5 +1,5 @@
 import { placeRoute, ridesOf, type Graph } from "@/lib/transit/graph";
-import { describeLeg } from "@/lib/transit/describe";
+import { describeLeg, twoTrainFareLines } from "@/lib/transit/describe";
 import { HARD_MOBILITY } from "./score";
 import type { PlaceInput, TravelFn, TravelLeg } from "./types";
 import { copy } from "@/copy";
@@ -103,7 +103,7 @@ export function travelFromGraph(graph: Graph, opts: { mobility?: readonly string
         // between cities, and 20 minutes would double a short hop.
         const r = placeRoute(graph, { stationId: a.nearestStation, walkMin: wa }, { stationId: b.nearestStation, walkMin: wb }, { fewerChangesSlackMin: 0 });
         if (r) {
-          const lines = r.legs.map((l) => describeLeg(l, r.fareKind));
+          const lines = [...r.legs.map((l) => describeLeg(l, r.fareKind)), ...twoTrainFareLines(r)];
           const first = r.legs.find((l) => l.mode !== "walk");
           leg = {
             mode: first ? first.mode : "walk",
