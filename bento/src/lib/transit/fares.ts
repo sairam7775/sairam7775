@@ -266,10 +266,12 @@ const TWO_TRAIN_FARES: [string, string, string, string, string, number][] = [
   // Hayabusa and the Hokuto through Shin-Hakodate-Hokuto: Tokyo – Toya
   // ¥27,570, Sendai – Toya ¥22,530 and – Noboribetsu ¥23,230, Shin-Aomori
   // – Toya ¥12,960 and – Noboribetsu ¥13,880. Tokyo – Noboribetsu: Ekitan
-  // offered only flights at every time tried, so no fare was read and the
-  // two tickets are added up (an overstatement).
+  // offered only flights at every time tried; ¥28,600 is Jorudan's
+  // (Hayabusa 5 and Hokuto 11, one base fare and both seats), as the Codex
+  // review read it on 22 December 2026 (Jorudan refuses automated reads).
   ["JR Rapid Airport (New Chitose–Minami-Chitose)", "new-chitose-airport", "minami-chitose", "JR Limited Express Hokuto (Minami-Chitose–Toya)", "toya", 5_460],
   ["Hokkaido Shinkansen · Hayabusa (Tokyo–Shin-Hakodate-Hokuto)", "tokyo", "shin-hakodate-hokuto", "JR Limited Express Hokuto (Toya–Shin-Hakodate-Hokuto)", "toya", 27_570],
+  ["Hokkaido Shinkansen · Hayabusa (Tokyo–Shin-Hakodate-Hokuto)", "tokyo", "shin-hakodate-hokuto", "JR Limited Express Hokuto (Noboribetsu–Shin-Hakodate-Hokuto)", "noboribetsu", 28_600],
   ["Hokkaido Shinkansen · Hayabusa (Sendai–Shin-Hakodate-Hokuto)", "sendai", "shin-hakodate-hokuto", "JR Limited Express Hokuto (Toya–Shin-Hakodate-Hokuto)", "toya", 22_530],
   ["Hokkaido Shinkansen · Hayabusa (Sendai–Shin-Hakodate-Hokuto)", "sendai", "shin-hakodate-hokuto", "JR Limited Express Hokuto (Noboribetsu–Shin-Hakodate-Hokuto)", "noboribetsu", 23_230],
   ["Hokkaido Shinkansen · Hayabusa (Shin-Aomori–Shin-Hakodate-Hokuto)", "shin-aomori", "shin-hakodate-hokuto", "JR Limited Express Hokuto (Toya–Shin-Hakodate-Hokuto)", "toya", 12_960],

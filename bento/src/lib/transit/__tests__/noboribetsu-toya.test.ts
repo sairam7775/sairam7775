@@ -56,23 +56,40 @@ describe("noboribetsu.ts and lake-toya.ts", () => {
       ["new-chitose-airport", "noboribetsu", 3500], ["new-chitose-airport", "toya", 5460],
       ["tokyo", "toya", 27570], ["sendai", "toya", 22530], ["sendai", "noboribetsu", 23230],
       ["shin-aomori", "toya", 12960], ["shin-aomori", "noboribetsu", 13880],
+      // Jorudan, as the Codex review read it (22 Dec 2026): Hayabusa 5 and
+      // Hokuto 11, one base fare and both reserved seats.
+      ["tokyo", "noboribetsu", 28600],
     ] as const) {
       for (const [x, y] of [[a, b], [b, a]]) expect(route(g, x, y, { avoidModes: new Set(["flight"] as const) })!.fareJpy, `${x} → ${y}`).toBe(fare);
     }
   });
 
   it("the Donan buses: station to onsen town, and on to the ropeway foot at Showa-shinzan", () => {
-    for (const [a, b, fare, min] of [
-      ["noboribetsu", "noboribetsu-onsen-bus", 450, 27],
-      ["toya", "toyako-onsen-bus", 400, 26],
-      ["toyako-onsen-bus", "showa-shinzan-bus", 400, 15],
+    // The larger time of the operator's timetable rows each way.
+    for (const [a, b, fare, there, back] of [
+      ["noboribetsu", "noboribetsu-onsen-bus", 450, 27, 27],
+      ["noboribetsu", "date-jidaimura-bus", 450, 6, 6],
+      ["noboribetsu-onsen-bus", "date-jidaimura-bus", 450, 18, 18],
+      ["toya", "toyako-onsen-bus", 400, 29, 22],
+      ["toyako-onsen-bus", "showa-shinzan-bus", 400, 15, 16],
     ] as const) {
-      for (const [x, y] of [[a, b], [b, a]]) {
+      for (const [x, y, min] of [[a, b, there], [b, a, back]] as const) {
         const r = route(g, x, y)!;
         expect([r.legs.map((l) => l.mode), r.fareJpy, r.minutes], `${x} → ${y}`).toEqual([["bus"], fare, min]);
       }
     }
   });
+
+  it("changes no journey between the existing stations it touches, leg by leg", () => {
+    const ids = ["sapporo", "minami-chitose", "new-chitose-airport", "shin-hakodate-hokuto", "hakodate", "tokyo", "sendai", "shin-aomori", "otaru", "hakata"];
+    const legs = (r: ReturnType<typeof route>) => r?.legs.map((l) => [l.from.id, l.to.id, l.line, l.minutes]);
+    for (const a of ids) for (const b of ids) {
+      if (a === b) continue;
+      const now = route(g, a, b);
+      const then = route(old, a, b);
+      expect([now?.minutes, now?.transfers, now?.fareJpy, legs(now)], `${a} → ${b}`).toEqual([then?.minutes, then?.transfers, then?.fareJpy, legs(then)]);
+    }
+  }, WHOLE_NETWORK_MS);
 
   it("changes no journey between two other cities", () => {
     const cities = Object.keys(CITY_HUBS).filter((id) => !["noboribetsu", "lake-toya"].includes(id));
@@ -108,7 +125,10 @@ describe("Noboribetsu's and Lake Toya's places", () => {
     expect([p("toy-usuzan-ropeway").cost, p("toy-usuzan-ropeway").opens, p("toy-usuzan-ropeway").closes]).toEqual([2000, "09:00", "16:00"]);
     expect([p("toy-cruise").cost, p("toy-cruise").opens, p("toy-cruise").closes, p("toy-cruise").hoursVary]).toEqual([1800, "09:00", "16:00", true]);
     expect([p("toy-volcano-museum").cost, p("toy-volcano-museum").opens, p("toy-volcano-museum").closes, p("toy-volcano-museum").closedWeekdays]).toEqual([800, "10:00", "16:00", [1]]);
-    expect(p("toy-usuzan-ropeway").tip).toMatch(/15:45/);
+    expect(p("toy-usuzan-ropeway").tip).toMatch(/15:35[^.]*15:45/);
+    expect(p("toy-usuzan-ropeway").tip).toMatch(/winter/);
+    expect(p("toy-cruise").tip).toMatch(/45 minutes[^.]*winter|winter[^.]*45 minutes/);
+    expect(p("toy-cruise").tip).toMatch(/80 minutes/);
   });
 
   it("the planner leaves a place out on its published closing days", () => {

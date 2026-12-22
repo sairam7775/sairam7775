@@ -535,8 +535,8 @@ insert into stations (id, name, name_ja, city_id, coords, lines) values
   ('otaru-ekimae-bus', 'Otaru Station bus terminal', '小樽駅前ターミナル', 'otaru', extensions.ST_SetSRID(extensions.ST_MakePoint(140.9945, 43.1972), 4326)::extensions.geography, array['Chuo Bus · Tenguyama Ropeway Line (9)']::text[]),
   ('tenguyama-sanroku', 'Tenguyama Ropeway', '天狗山ロープウエイ', 'otaru', extensions.ST_SetSRID(extensions.ST_MakePoint(140.9752, 43.1738), 4326)::extensions.geography, array['Chuo Bus · Tenguyama Ropeway Line (9)']::text[]),
   ('noboribetsu', 'Noboribetsu', '登別', 'noboribetsu', extensions.ST_SetSRID(extensions.ST_MakePoint(141.1804, 42.4521), 4326)::extensions.geography, array['JR Limited Express Hokuto (Sapporo–Noboribetsu)', 'JR Limited Express Hokuto (Minami-Chitose–Noboribetsu)', 'JR Limited Express Hokuto (Noboribetsu–Hakodate)', 'JR Limited Express Hokuto (Noboribetsu–Shin-Hakodate-Hokuto)', 'JR Limited Express Hokuto (Noboribetsu–Toya)', 'Donan Bus · Noboribetsu Onsen Line', 'Donan Bus · to Date Jidaimura']::text[]),
-  ('noboribetsu-onsen-bus', 'Noboribetsu Onsen bus terminal', '登別温泉', 'noboribetsu', extensions.ST_SetSRID(extensions.ST_MakePoint(141.1441, 42.4951), 4326)::extensions.geography, array['Donan Bus · Noboribetsu Onsen Line']::text[]),
-  ('date-jidaimura-bus', 'Date Jidaimura bus stop', '登別伊達時代村前', 'noboribetsu', extensions.ST_SetSRID(extensions.ST_MakePoint(141.1607, 42.4639), 4326)::extensions.geography, array['Donan Bus · to Date Jidaimura']::text[]),
+  ('noboribetsu-onsen-bus', 'Noboribetsu Onsen bus terminal', '登別温泉', 'noboribetsu', extensions.ST_SetSRID(extensions.ST_MakePoint(141.1441, 42.4951), 4326)::extensions.geography, array['Donan Bus · Noboribetsu Onsen Line', 'Donan Bus · Date Jidaimura – Noboribetsu Onsen']::text[]),
+  ('date-jidaimura-bus', 'Date Jidaimura bus stop', '登別伊達時代村前', 'noboribetsu', extensions.ST_SetSRID(extensions.ST_MakePoint(141.1607, 42.4639), 4326)::extensions.geography, array['Donan Bus · to Date Jidaimura', 'Donan Bus · Date Jidaimura – Noboribetsu Onsen']::text[]),
   ('toya', 'Toya', '洞爺', 'lake-toya', extensions.ST_SetSRID(extensions.ST_MakePoint(140.764, 42.5507), 4326)::extensions.geography, array['JR Limited Express Hokuto (Sapporo–Toya)', 'JR Limited Express Hokuto (Minami-Chitose–Toya)', 'JR Limited Express Hokuto (Toya–Hakodate)', 'JR Limited Express Hokuto (Toya–Shin-Hakodate-Hokuto)', 'JR Limited Express Hokuto (Noboribetsu–Toya)', 'Donan Bus · Toyako Onsen Line']::text[]),
   ('toyako-onsen-bus', 'Toyako Onsen bus terminal', '洞爺湖温泉', 'lake-toya', extensions.ST_SetSRID(extensions.ST_MakePoint(140.8178, 42.5642), 4326)::extensions.geography, array['Donan Bus · Toyako Onsen Line', 'Donan Bus · Showa-shinzan Line']::text[]),
   ('showa-shinzan-bus', 'Showa-shinzan', '昭和新山', 'lake-toya', extensions.ST_SetSRID(extensions.ST_MakePoint(140.8552, 42.5405), 4326)::extensions.geography, array['Donan Bus · Showa-shinzan Line']::text[])
@@ -2125,8 +2125,10 @@ insert into station_edges (from_station, to_station, line, mode, operator, km, m
   ('toya', 'noboribetsu', 'JR Limited Express Hokuto (Noboribetsu–Toya)', 'rail', 'jr-hokkaido', 53.2, 43, 3060, 3, 'All seats reserved since March 2024; the price is with a reserved seat.'),
   ('noboribetsu', 'noboribetsu-onsen-bus', 'Donan Bus · Noboribetsu Onsen Line', 'bus', 'donan-bus', null, 27, 450, 6, 'From the station front. IC cards aren''t accepted; pay in cash or by Visa touch on some buses.'),
   ('noboribetsu-onsen-bus', 'noboribetsu', 'Donan Bus · Noboribetsu Onsen Line', 'bus', 'donan-bus', null, 27, 450, 6, 'From the station front. IC cards aren''t accepted; pay in cash or by Visa touch on some buses.'),
-  ('noboribetsu', 'date-jidaimura-bus', 'Donan Bus · to Date Jidaimura', 'bus', 'donan-bus', null, 6, null, 2, null),
-  ('date-jidaimura-bus', 'noboribetsu', 'Donan Bus · to Date Jidaimura', 'bus', 'donan-bus', null, 6, null, 2, null),
+  ('noboribetsu', 'date-jidaimura-bus', 'Donan Bus · to Date Jidaimura', 'bus', 'donan-bus', null, 6, 450, 2, null),
+  ('date-jidaimura-bus', 'noboribetsu', 'Donan Bus · to Date Jidaimura', 'bus', 'donan-bus', null, 6, 450, 2, null),
+  ('noboribetsu-onsen-bus', 'date-jidaimura-bus', 'Donan Bus · Date Jidaimura – Noboribetsu Onsen', 'bus', 'donan-bus', null, 18, 450, 4, null),
+  ('date-jidaimura-bus', 'noboribetsu-onsen-bus', 'Donan Bus · Date Jidaimura – Noboribetsu Onsen', 'bus', 'donan-bus', null, 18, 450, 4, null),
   ('sapporo', 'toya', 'JR Limited Express Hokuto (Sapporo–Toya)', 'rail', 'jr-hokkaido', 164.9, 113, 6690, 8, 'All seats reserved since March 2024; the price is with a reserved seat.'),
   ('toya', 'sapporo', 'JR Limited Express Hokuto (Sapporo–Toya)', 'rail', 'jr-hokkaido', 164.9, 115, 6690, 8, 'All seats reserved since March 2024; the price is with a reserved seat.'),
   ('minami-chitose', 'toya', 'JR Limited Express Hokuto (Minami-Chitose–Toya)', 'rail', 'jr-hokkaido', 120.9, 86, 5440, 6, 'All seats reserved since March 2024; the price is with a reserved seat.'),
@@ -2135,8 +2137,8 @@ insert into station_edges (from_station, to_station, line, mode, operator, km, m
   ('toya', 'hakodate', 'JR Limited Express Hokuto (Toya–Hakodate)', 'rail', 'jr-hokkaido', 153.8, 114, 6250, 7, 'All seats reserved since March 2024; the price is with a reserved seat.'),
   ('shin-hakodate-hokuto', 'toya', 'JR Limited Express Hokuto (Toya–Shin-Hakodate-Hokuto)', 'rail', 'jr-hokkaido', 135.9, 94, 5440, 5, 'All seats reserved since March 2024; the price is with a reserved seat.'),
   ('toya', 'shin-hakodate-hokuto', 'JR Limited Express Hokuto (Toya–Shin-Hakodate-Hokuto)', 'rail', 'jr-hokkaido', 135.9, 98, 5440, 5, 'All seats reserved since March 2024; the price is with a reserved seat.'),
-  ('toya', 'toyako-onsen-bus', 'Donan Bus · Toyako Onsen Line', 'bus', 'donan-bus', null, 26, 400, 5, null),
-  ('toyako-onsen-bus', 'toya', 'Donan Bus · Toyako Onsen Line', 'bus', 'donan-bus', null, 26, 400, 5, null),
+  ('toya', 'toyako-onsen-bus', 'Donan Bus · Toyako Onsen Line', 'bus', 'donan-bus', null, 29, 400, 5, null),
+  ('toyako-onsen-bus', 'toya', 'Donan Bus · Toyako Onsen Line', 'bus', 'donan-bus', null, 22, 400, 5, null),
   ('toyako-onsen-bus', 'showa-shinzan-bus', 'Donan Bus · Showa-shinzan Line', 'bus', 'donan-bus', null, 15, 400, 8, 'About seven a day; check the time of the last bus back before going up the ropeway.'),
-  ('showa-shinzan-bus', 'toyako-onsen-bus', 'Donan Bus · Showa-shinzan Line', 'bus', 'donan-bus', null, 15, 400, 8, 'About six a day; in winter the last leaves Showa-shinzan at 15:45.')
+  ('showa-shinzan-bus', 'toyako-onsen-bus', 'Donan Bus · Showa-shinzan Line', 'bus', 'donan-bus', null, 16, 400, 8, 'About six a day; in winter the last leaves Showa-shinzan at 15:45, New Year included.')
 on conflict (from_station, to_station, line) do update set mode = excluded.mode, operator = excluded.operator, km = excluded.km, minutes = excluded.minutes, fare_jpy = excluded.fare_jpy, stops = excluded.stops, note = excluded.note;

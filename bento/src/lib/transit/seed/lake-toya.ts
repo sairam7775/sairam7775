@@ -16,9 +16,12 @@
  *    Chitose and the Shinkansen are in fares.ts.
  *  - Donan Bus (donanbus.co.jp/map/toyako_toyakoonsen/ and …toyakoonsen2/,
  *    …toyako_syowashinzan/ and …syowashinzan2/): JR Toya Station to
- *    Toyako Onsen ¥400, 26 minutes each way; Toyako Onsen to Showa-shinzan
- *    ¥400, 15 minutes each way, seven a day there and six back, the last
- *    back at 15:45 (winter timetable read).
+ *    Toyako Onsen ¥400, 14 to 29 minutes in the timetable rows (29 taken)
+ *    and 14 to 22 back (22, as the Codex review read the rows); Toyako
+ *    Onsen to Showa-shinzan ¥400, 15 minutes, and 16 back; seven a day
+ *    there and six back, the last back at 15:45. The New Year timetable
+ *    (donanbus.co.jp …R8.年末年始_胆振管内.pdf, page 2) keeps the 15:05 and
+ *    15:45 from Showa-shinzan running from 31 December to 3 January.
  *  Positions: Wikidata for JR Toya; the onsen terminal (Wikidata's
  *  Toyako Onsen) and the Showa-shinzan stop (beside the ropeway)
  *  APPROXIMATE.
@@ -54,9 +57,10 @@ export const edges: Edge[] = [
   ...hokuto("minami-chitose", "toya", MINAMI_CHITOSE, 120.9, 86, 83, 6, 5440),
   ...hokuto("hakodate", "toya", HAKODATE, 153.8, 113, 114, 7, 6250),
   ...hokuto("shin-hakodate-hokuto", "toya", SHH, 135.9, 94, 98, 5, 5440),
-  ...bothWays(e({ from: "toya", to: "toyako-onsen-bus", line: ONSEN_BUS, mode: "bus", operator: "donan-bus", minutes: 26, stops: 5, fareJpy: 400 })),
+  e({ from: "toya", to: "toyako-onsen-bus", line: ONSEN_BUS, mode: "bus", operator: "donan-bus", minutes: 29, stops: 5, fareJpy: 400 }),
+  e({ from: "toyako-onsen-bus", to: "toya", line: ONSEN_BUS, mode: "bus", operator: "donan-bus", minutes: 22, stops: 5, fareJpy: 400 }),
   e({ from: "toyako-onsen-bus", to: "showa-shinzan-bus", line: SHOWA_BUS, mode: "bus", operator: "donan-bus", minutes: 15, stops: 8, fareJpy: 400,
     note: "About seven a day; check the time of the last bus back before going up the ropeway." }),
-  e({ from: "showa-shinzan-bus", to: "toyako-onsen-bus", line: SHOWA_BUS, mode: "bus", operator: "donan-bus", minutes: 15, stops: 8, fareJpy: 400,
-    note: "About six a day; in winter the last leaves Showa-shinzan at 15:45." }),
+  e({ from: "showa-shinzan-bus", to: "toyako-onsen-bus", line: SHOWA_BUS, mode: "bus", operator: "donan-bus", minutes: 16, stops: 8, fareJpy: 400,
+    note: "About six a day; in winter the last leaves Showa-shinzan at 15:45, New Year included." }),
 ];

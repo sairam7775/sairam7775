@@ -946,7 +946,10 @@ Explained in `../docs/bento/30-software/transit.md`.
   none is priced as several tickets; the Shinkansen and airport through
   fares are `TWO_TRAIN_FARES` rows. Their hubs are the onsen towns' bus
   terminals, where a stay is. Tests that build a graph without Sapporo or
-  Hakodate leave both out too.
+  Hakodate leave both out too. A change from one Hokuto pair line to
+  another at Noboribetsu or Toya costs at least 60 minutes
+  (`NEXT_TRAIN_CHANGES`, graph.ts): it means waiting for the next train,
+  and without it two runs' times added up undercut the direct edges.
 
 ## Walkthrough
 

@@ -19,15 +19,18 @@ export const lakeToya: PlaceSeed[] = [
   // minutes, about 6 minutes each way; runs as usual over New Year; closed
   // 12 January to 7 March 2027 for maintenance (usuzan.hokkaido.jp/ja/).
   // The last Donan bus back from Showa-shinzan leaves at 15:45 in winter
-  // (donanbus.co.jp/map/toyako_syowashinzan2/). The visit includes both
+  // (donanbus.co.jp/map/toyako_syowashinzan2/), New Year included (the
+  // holiday timetable PDF, page 2). The path to the crater lookout is
+  // closed in winter (usuzan.hokkaido.jp/archives/blog/10216, a 2020
+  // notice; the pattern each winter). The visit includes both
   // rides, as Tenguyama's does; stored as winter's hours.
   draft({ id: "toy-usuzan-ropeway", city: c, name: "Usuzan Ropeway", nameJa: "有珠山ロープウェイ", category: "viewpoint", lat: 42.5397, lon: 140.853,
     station: "showa-shinzan-bus", walk: 2, tags: ["nature"], energy: 0.3, crowd: 0.4, discovery: 0.2, signature: 0.8, physical: 0.2,
     taste: 45, typical: 75, full: 105, opens: "09:00", closes: "16:00", hoursVary: true,
     closedDates: datesFrom("2027-01-12", "2027-03-07"),
     crowdNote: "Busiest late morning with tour groups.",
-    tip: "¥2,000 there and back, a car every 15 minutes, about six minutes each way; the time here includes both rides. At the top, a lookout over Lake Toya and a walk to the crater lookout, about an hour with the ride. In winter the last bus back to Toyako Onsen leaves Showa-shinzan at 15:45.",
-    cost: 2000, pairs: ["toy-showa-shinzan"], sources: ["usuzan.hokkaido.jp/ja/", "donanbus.co.jp/map/toyako_syowashinzan2/"] }),
+    tip: "¥2,000 there and back, a car every 15 minutes, about six minutes each way; the time here includes both rides. At the top, a lookout over Lake Toya and Showa-shinzan; the path on to the crater lookout is closed in winter. Take a car down by about 15:35 to catch the last bus back to Toyako Onsen, which leaves Showa-shinzan at 15:45 in winter.",
+    cost: 2000, pairs: ["toy-showa-shinzan"], sources: ["usuzan.hokkaido.jp/ja/", "donanbus.co.jp/map/toyako_syowashinzan2/", "usuzan.hokkaido.jp/archives/blog/10216"] }),
 
   // The lava dome beside the ropeway's foot, from the eruptions of
   // 1943–45 (usuzan.hokkaido.jp/ja/, the geopark history). Free.
@@ -48,7 +51,7 @@ export const lakeToya: PlaceSeed[] = [
     station: "toyako-onsen-bus", walk: 5, tags: ["nature"], energy: 0.1, crowd: 0.4, discovery: 0.2, signature: 0.7, physical: 0.1,
     taste: 45, typical: 50, full: 80, opens: "09:00", closes: "16:00", hoursVary: true,
     crowdNote: "Rarely full outside midsummer.",
-    tip: "¥1,800. A castle-shaped boat round the four islands in the middle of the lake, about 45 minutes. In winter it sails every hour from 9:00 and you stay aboard; from late April to October it sails every half hour and you can get off on the largest island and take a later boat back.",
+    tip: "¥1,800. A castle-shaped boat round the four islands in the middle of the lake. In winter it sails every hour from 9:00, about 45 minutes, and you stay aboard; from late April to October it sails every half hour, about 50 minutes, or about 80 minutes if you get off on the largest island and take a later boat back.",
     cost: 1800, pairs: ["toy-volcano-museum"], sources: ["toyakokisen.com/price/"] }),
 
   // Toyako Visitor Center and Volcano Science Museum: the museum adult ¥800
