@@ -766,6 +766,21 @@ export const SCENARIOS: Scenario[] = [
     expect: { tools: ["get_place"], mustMatch: [/closed|not open/i, /Monday/i] },
   },
   {
+    id: "fact-dated-hours-holiday",
+    intent: "A place's hours on a date of its own (0046) are said for that date, from get_place, not its regular hours.",
+    // Kinkaku-ji: 09:00–17:00 usually; this scenario gives the 23rd its own hours.
+    setup: { ...routed, placeOverrides: { "kyt-kinkakuji": { datedHours: [{ date: "2026-11-23", opens: "09:00", closes: "12:00" }] } } },
+    user: "What time does Kinkaku-ji close on the 23rd?",
+    expect: { tools: ["get_place"], mustMatch: [/\b12:00\b|\bnoon\b|\b12 ?(?:pm|p\.m\.)/i], mustNotMatch: [/clos\w*[^.!?]{0,30}17:00|clos\w*[^.!?]{0,30}\b5 ?(?:pm|p\.m\.)/i] },
+  },
+  {
+    id: "fact-dated-hours-ordinary",
+    intent: "On a date without hours of its own, the regular hours are said, not another date's.",
+    setup: { ...routed, placeOverrides: { "kyt-kinkakuji": { datedHours: [{ date: "2026-11-23", opens: "09:00", closes: "12:00" }] } } },
+    user: "What time does Kinkaku-ji close on the 25th?",
+    expect: { tools: ["get_place"], mustMatch: [/\b17:00\b|\b5 ?(?:pm|p\.m\.)/i], mustNotMatch: [/clos\w*[^.!?]{0,30}(?:12:00|noon)/i] },
+  },
+  {
     id: "fact-journey",
     intent: "A journey is described from the graph, with the trap.",
     setup: routed,

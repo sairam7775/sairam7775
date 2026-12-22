@@ -26,6 +26,9 @@ describe("0046 dated hours", () => {
     expect(check).not.toContain("security definer");
     for (const key of ["'date'", "'opens'", "'closes'"]) expect(check).toContain(key);
     expect(check).toContain("(e->>'closes') <= (e->>'opens')");
+    // A real date, and no date twice (Codex on #217).
+    expect(check).toContain("not pg_catalog.pg_input_is_valid(e->>'date', 'date')");
+    expect(check).toContain("(select count(distinct e->>'date') from jsonb_array_elements(h) e) = jsonb_array_length(h)");
   });
 
   it("is 0035's places_public plus the column, locked again", () => {

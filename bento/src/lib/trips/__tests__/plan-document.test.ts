@@ -137,3 +137,18 @@ describe("a stop's hours on a date with its own (0046)", () => {
     expect(again?.kind === "stop" && again.hours).toEqual({ opens: "06:00", closes: "18:00", varies: false, thatDay: false });
   });
 });
+
+describe("a stop's hours on a date the place is closed (Codex on #217)", () => {
+  it("prints no hours on a closed date, dated hours or not: the closure wins", () => {
+    // 21 Nov 2026 is a Saturday.
+    const shut = place("kyt-kiyomizu", { name: "Kiyomizu-dera", opensAt: "06:00", closesAt: "18:00", closedWeekdays: [6], closedDates: [], datedHours: [{ date: "2026-11-21", opens: "06:00", closes: "15:00" }] });
+    const doc = planDocument(state, dayList, [], new Map([["kyt-kiyomizu", shut]]), new Map());
+    const stop = doc.days.find((d) => d.date === "2026-11-21")!.entries.find((e) => e.kind === "stop" && e.name === "Kiyomizu-dera");
+    expect(stop?.kind === "stop" && stop.hours).toBeNull();
+    for (const closed of [{ closedWeekdays: [], closedDates: ["2026-11-21"] }, { closedWeekdays: [], closedDates: [], closedYearly: ["11-21"] }]) {
+      const d = planDocument(state, dayList, [], new Map([["kyt-kiyomizu", { ...shut, ...closed }]]), new Map());
+      const s = d.days.find((x) => x.date === "2026-11-21")!.entries.find((e) => e.kind === "stop" && e.name === "Kiyomizu-dera");
+      expect(s?.kind === "stop" && s.hours, JSON.stringify(closed)).toBeNull();
+    }
+  });
+});

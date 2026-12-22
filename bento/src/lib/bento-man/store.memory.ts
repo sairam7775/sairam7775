@@ -57,6 +57,8 @@ export interface MemorySetup {
   history?: (ChatTurn & { proposal?: Proposal; status?: "proposed" | "accepted" | "rejected" })[];
   /** Checked backgrounds by place id. */
   backgrounds?: Record<string, { body: string; sources: string[] }>;
+  /** A scenario's own facts for a place, over its seed (dated hours, 0046). */
+  placeOverrides?: Record<string, Partial<PlaceInput>>;
 }
 
 export class MemoryStore implements TripStore {
@@ -70,6 +72,7 @@ export class MemoryStore implements TripStore {
   /** Place ids asked about with no checked background, in order. */
   asks: string[] = [];
   private readonly backgrounds: Record<string, { body: string; sources: string[] }>;
+  private readonly placeOverrides: Record<string, Partial<PlaceInput>>;
   private g: Graph | null = null;
   private placeCache = new Map<string, PlaceInput[]>();
   private seq = 0;
@@ -83,6 +86,7 @@ export class MemoryStore implements TripStore {
     this.prefs = structuredClone({ ...DEFAULT_PREFS, ...setup.prefs, set: setup.prefs ? (setup.prefs.set ?? true) : false });
     this.tiers = { ...Object.fromEntries(CORRIDOR.map((c) => [c.id, c.tier])), ...setup.tiers };
     this.backgrounds = { ...setup.backgrounds };
+    this.placeOverrides = structuredClone(setup.placeOverrides ?? {});
     if (setup.cities) this.setRoute(setup.cities.map((c) => ({ cityId: c.cityId, nights: c.nights, reason: c.reason ?? null, budgetBand: c.budgetBand ?? null })));
     this.days = setup.days ? setup.days.map((d) => ({ ...d, items: d.items.map((i) => ({ ...i })) })) : [];
     this.ticketRows = setup.bookings ? setup.bookings.map((b) => ({ ...b })) : [];
@@ -200,7 +204,7 @@ export class MemoryStore implements TripStore {
     if (!this.placeCache.has(cityId)) {
       const seeds = SEEDS[cityId as keyof typeof SEEDS] ?? [];
       const tier = this.tiers[cityId] ?? "stub";
-      this.placeCache.set(cityId, seeds.map((s) => seedToPlaceInput(s, { tier, status: "verified" })));
+      this.placeCache.set(cityId, seeds.map((s) => ({ ...seedToPlaceInput(s, { tier, status: "verified" }), ...this.placeOverrides[s.id] })));
     }
     return this.placeCache.get(cityId)!;
   }

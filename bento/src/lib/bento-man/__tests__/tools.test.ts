@@ -1111,3 +1111,13 @@ describe("get_place and a place's hours on one-off dates (0046)", () => {
     expect(dated).toMatchObject({ hours_on_dates: [{ date: "2027-01-01", hours: "10:00–15:00" }] });
   });
 });
+
+describe("MemoryStore placeOverrides (eval setups, 0046)", () => {
+  it("gives a scenario's place its own fields, and get_place reads them", async () => {
+    const store = new MemoryStore({ placeOverrides: { "kyt-kinkakuji": { datedHours: [{ date: "2026-11-23", opens: "09:00", closes: "12:00" }] } } });
+    const r = parse(await runTool("get_place", { query: "kyt-kinkakuji" }, ctxFor(store)));
+    expect(r.matches[0]).toMatchObject({ id: "kyt-kinkakuji", hours_on_dates: [{ date: "2026-11-23", hours: "09:00–12:00" }] });
+    const plain = parse(await runTool("get_place", { query: "kyt-kinkakuji" }, ctxFor(new MemoryStore())));
+    expect(plain.matches[0]).not.toHaveProperty("hours_on_dates");
+  });
+});

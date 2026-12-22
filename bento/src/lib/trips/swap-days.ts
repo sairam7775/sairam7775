@@ -25,6 +25,7 @@
  *  other date) and what the move does to it. Bookings are never changed: a
  *  ticket for a stop that would move, or a booking planned into a day whose
  *  plan would move, is listed so the traveller can double check. */
+import { hoursOn } from "@/lib/engine/hours";
 import { copy } from "@/copy";
 import { savedDayProblems } from "@/lib/engine/fit";
 import { retimeDay, type RetimeItem } from "@/lib/engine/retime";
@@ -219,7 +220,9 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
     if (src.dayTrip) why.push(s.dayTrip(input.cityName(cityId), input.cityName(src.bed)));
     for (const it of plan.items) {
       if (it.locked) why.push(s.pinned(it.name, it.startMin != null ? clock(it.startMin) : null));
-      const p = placeOf(it);
+      // With this date's own hours (0046): a stop can open by day on it.
+      const stored = placeOf(it);
+      const p = stored && hoursOn(stored, plan.date);
       const evening = p ? eveningFrom(p) : null;
       if (evening != null) why.push(s.evening(p!.name, clock(evening)));
     }

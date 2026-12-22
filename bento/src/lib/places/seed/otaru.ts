@@ -114,23 +114,25 @@ export const otaru: PlaceSeed[] = [
   // 21:00 in summer; on 31 December and 2 and 3 January down to 17:00, on
   // 1 January to 16:00; winter 28 November 2026 to 28 March 2027, summer
   // from 22 April 2027, so closed 29 March to 21 April 2027
-  // (tenguyama.ckk.chuo-bus.co.jp/hours-and-fees/). Stored as winter's
-  // hours, the shorter season, ending ten minutes before the last car down,
+  // (tenguyama.ckk.chuo-bus.co.jp/hours-and-fees/). Stored as the
+  // operator's own times, the last car down: winter's, the shorter season,
   // with the four New Year days as dated hours (0046), so an evening visit
-  // is planned on an ordinary day and never over New Year. The visit starts and ends at the ropeway's foot: its price is the ¥2,000
+  // is planned on an ordinary day and never over New Year. The visit's time
+  // includes the ride down, so one ending by the last car is down by then
+  // (the car leaves the top about five minutes earlier). The visit starts and ends at the ropeway's foot: its price is the ¥2,000
   // return, the only way up but on foot, and its time includes the two
   // 5-minute rides and the wait (every 12 minutes; ropeway page below), so
   // a day counts the ticket once wherever the visit falls. Position: the
   // summit, APPROXIMATE.
   draft({ id: "otr-tenguyama", city: c, name: "Tenguyama (ropeway and viewpoint)", nameJa: "天狗山ロープウエイ", category: "viewpoint", lat: 43.1684, lon: 140.9698,
     station: "tenguyama-sanroku", walk: 1, tags: ["nature"], energy: 0.2, crowd: 0.4, discovery: 0.3, signature: 0.7, physical: 0.1,
-    taste: 45, typical: 75, full: 105, opens: "09:00", closes: "19:50", hoursVary: true, window: ["after 16:00"],
+    taste: 45, typical: 75, full: 105, opens: "09:00", closes: "20:00", hoursVary: true, window: ["after 16:00"],
     datedHours: [
-      { date: "2026-12-31", opens: "09:00", closes: "16:50" }, { date: "2027-01-01", opens: "09:00", closes: "15:50" },
-      { date: "2027-01-02", opens: "09:00", closes: "16:50" }, { date: "2027-01-03", opens: "09:00", closes: "16:50" },
+      { date: "2026-12-31", opens: "09:00", closes: "17:00" }, { date: "2027-01-01", opens: "09:00", closes: "16:00" },
+      { date: "2027-01-02", opens: "09:00", closes: "17:00" }, { date: "2027-01-03", opens: "09:00", closes: "17:00" },
     ],
     closedDates: datesFrom("2027-03-29", "2027-04-21"),
     crowdNote: "Busiest at sunset; the last cars down can queue.",
-    tip: "The price is the ropeway up and back down, about five minutes each way, every 12 minutes; the time here includes both rides. Otaru's streets and port spread below, best at dusk and after dark. The ropeway stops earlier from 31 December to 3 January and is shut in spring between its seasons; check the last bus back to the station before going up.",
+    tip: "The price is the ropeway up and back down, about five minutes each way, every 12 minutes; the time here includes both rides. Otaru's streets and port spread below, best at dusk and after dark. The hours are the last car down: 20:00 in winter and later in summer, 17:00 on 31 December and 2 and 3 January, 16:00 on 1 January; it is shut in spring between its seasons; check the last bus back to the station before going up.",
     cost: 2000, pairs: [], sources: ["tenguyama.ckk.chuo-bus.co.jp/hours-and-fees/", "tenguyama.ckk.chuo-bus.co.jp/ropeway/"] }),
 ];

@@ -14,21 +14,28 @@
 -- seed that writes it. Code from before ignores the new view column and
 -- the new shared_trip() key.
 
--- Every entry an object with a real-looking date and HH:MM times, closing
--- after opening. Not security definer.
+-- Every entry an object with a real date (pg_input_is_valid: 2027-02-30 is
+-- refused) and HH:MM times, closing after opening, and no date twice: the
+-- exporter's rules, so a migration correcting a verified row is held to
+-- them too. A case keeps the element checks off anything but an array.
+-- Not security definer.
 create or replace function dated_hours_ok(h jsonb)
 returns boolean
 language sql
 immutable
 set search_path = ''
 as $$
-  select jsonb_typeof(h) = 'array' and not exists (
-    select 1 from jsonb_array_elements(h) e
-    where jsonb_typeof(e) <> 'object'
-      or coalesce(e->>'date', '') !~ '^\d{4}-\d{2}-\d{2}$'
-      or coalesce(e->>'opens', '') !~ '^([01]\d|2[0-3]):[0-5]\d$'
-      or coalesce(e->>'closes', '') !~ '^([01]\d|2[0-3]):[0-5]\d$'
-      or (e->>'closes') <= (e->>'opens'));
+  select case when jsonb_typeof(h) <> 'array' then false else
+    not exists (
+      select 1 from jsonb_array_elements(h) e
+      where jsonb_typeof(e) <> 'object'
+        or coalesce(e->>'date', '') !~ '^\d{4}-\d{2}-\d{2}$'
+        or not pg_catalog.pg_input_is_valid(e->>'date', 'date')
+        or coalesce(e->>'opens', '') !~ '^([01]\d|2[0-3]):[0-5]\d$'
+        or coalesce(e->>'closes', '') !~ '^([01]\d|2[0-3]):[0-5]\d$'
+        or (e->>'closes') <= (e->>'opens'))
+    and (select count(distinct e->>'date') from jsonb_array_elements(h) e) = jsonb_array_length(h)
+  end;
 $$;
 
 alter table places add column dated_hours jsonb not null default '[]'::jsonb

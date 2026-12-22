@@ -5,7 +5,7 @@
  *  Nothing here chooses or moves anything — it reads what the trip page
  *  shows. Never a booking reference: the download leaves Bento, and a
  *  reference plus a surname can cancel a booking. */
-import { hoursOn } from "@/lib/engine/hours";
+import { fullyClosedOn, hoursOn } from "@/lib/engine/hours";
 import type { Prefs, TripState } from "@/lib/bento-man/store";
 import { dayStats } from "@/lib/engine/day-stats";
 import type { PlaceInput } from "@/lib/engine/types";
@@ -113,7 +113,8 @@ export function planDocument(
           getThereMin: n > 0 ? it.arriveMinutes : null,
           station: p?.nearestStation ? (stations.get(p.nearestStation)?.name ?? null) : null,
           stationWalkMin: p?.nearestStation && stations.has(p.nearestStation) ? (p.stationWalkMin ?? null) : null,
-          hours: p?.opensAt && p.closesAt ? { opens: p.opensAt, closes: p.closesAt, varies: p.hoursVary === true, thatDay: p.hoursOnDate === date } : null,
+          // No hours on a date it is closed all day: the closure is what holds.
+          hours: p?.opensAt && p.closesAt && !fullyClosedOn(p, date) ? { opens: p.opensAt, closes: p.closesAt, varies: p.hoursVary === true, thatDay: p.hoursOnDate === date } : null,
           crowdNote: p?.crowdNote ?? null,
           tip: p?.localTip ?? null,
           why: it.reason,

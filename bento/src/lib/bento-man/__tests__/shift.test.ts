@@ -129,3 +129,19 @@ describe("shiftConflicts and a date with its own hours (0046)", () => {
     expect(shiftConflicts([morning], new Map([["v", view]]), [], 2)).toEqual([]);
   });
 });
+
+describe("shiftConflicts moving off a date with its own hours (Codex on #217)", () => {
+  // Kitaichi-like: 10:00–18:00 usually, 09:00–17:00 on 31 December.
+  const shop = { ...seedToPlaceInput(osaka.find((p) => p.id === "osk-osaka-castle")!), id: "k", name: "Glass shop", opensAt: "10:00", closesAt: "18:00",
+    closedWeekdays: [], closedDates: [], closedYearly: [], datedHours: [{ date: "2026-12-31", opens: "09:00", closes: "17:00" }] };
+  const early = { date: "2026-12-31", items: [{ ...item("k", "Glass shop"), startMin: 9 * 60 + 15, durationMin: 40 }] };
+
+  it("refuses a move that puts a visit that fit the dated day outside the regular hours", () => {
+    expect(shiftConflicts([early], new Map([["k", shop]]), [], 4)).toEqual([copy.plan.dates.outsideHours("Glass shop", "Mon 4 Jan", "10:00", "18:00")]);
+  });
+
+  it("says nothing of a visit that was already outside its hours before the move", () => {
+    const already = { date: "2026-12-30", items: [{ ...early.items[0], startMin: 8 * 60 }] };
+    expect(shiftConflicts([already], new Map([["k", shop]]), [], 5)).toEqual([]);
+  });
+});

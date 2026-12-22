@@ -130,12 +130,13 @@ describe("Otaru's places", () => {
       { date: "2026-12-31", opens: "09:00", closes: "17:00" }, { date: "2027-01-01", opens: "11:00", closes: "17:00" },
       { date: "2027-01-02", opens: "10:00", closes: "17:00" }, { date: "2027-01-03", opens: "10:00", closes: "17:00" }]);
     // The year's shortest day: the last car down at 16:00 on 1 January.
-    // Winter's last car down at 20:00; on 31 December and 2 and 3 January at
-    // 17:00, on 1 January at 16:00: a visit ends ten minutes before.
-    expect([p("otr-tenguyama").opens, p("otr-tenguyama").closes, p("otr-tenguyama").hoursVary, p("otr-tenguyama").window]).toEqual(["09:00", "19:50", true, ["after 16:00"]]);
+    // The operator's own times, the last car down: 20:00 in winter; 17:00 on
+    // 31 December and 2 and 3 January, 16:00 on 1 January. The visit's time
+    // includes the ride down, so a visit ending by then is down in time.
+    expect([p("otr-tenguyama").opens, p("otr-tenguyama").closes, p("otr-tenguyama").hoursVary, p("otr-tenguyama").window]).toEqual(["09:00", "20:00", true, ["after 16:00"]]);
     expect(p("otr-tenguyama").datedHours).toEqual([
-      { date: "2026-12-31", opens: "09:00", closes: "16:50" }, { date: "2027-01-01", opens: "09:00", closes: "15:50" },
-      { date: "2027-01-02", opens: "09:00", closes: "16:50" }, { date: "2027-01-03", opens: "09:00", closes: "16:50" }]);
+      { date: "2026-12-31", opens: "09:00", closes: "17:00" }, { date: "2027-01-01", opens: "09:00", closes: "16:00" },
+      { date: "2027-01-02", opens: "09:00", closes: "17:00" }, { date: "2027-01-03", opens: "09:00", closes: "17:00" }]);
     expect(p("otr-tenguyama").tip).toMatch(/last bus/);
     expect(p("otr-canal").window).toEqual(["after 16:00"]);
   });

@@ -22,7 +22,9 @@ const hike: PlaceInput = { ...P("kyt-tofukuji"), id: "kyt-daimonji", name: "Daim
 const bar: PlaceInput = { ...P("kyt-sanjusangendo"), id: "kyt-pontocho", name: "Pontocho", eveningOnly: true, opensAt: "17:00", closesAt: "23:00" };
 // A museum closed on Fridays.
 const museum: PlaceInput = { ...P("kyt-national-museum"), closedWeekdays: [5] };
-const places = new Map<string, PlaceInput>([...kyoto, castle, aquarium, hike, bar, museum].map((p) => [p.id, p]));
+// Opens at 17:00, but at 10:00 on 26 November (hours on one-off dates, 0046).
+const dinner: PlaceInput = { ...P("kyt-sanjusangendo"), id: "kyt-izakaya", name: "Izakaya", opensAt: "17:00", closesAt: "23:00", datedHours: [{ date: "2026-11-26", opens: "10:00", closes: "15:00" }] };
+const places = new Map<string, PlaceInput>([...kyoto, castle, aquarium, hike, bar, museum, dinner].map((p) => [p.id, p]));
 
 // Every leg 15 minutes by train: the planner's sums, not the router's.
 const travel: TravelFn = () => ({ mode: "rail", minutes: 15, fareJpy: 200, fareKind: "exact", detail: "train", lines: [] });
@@ -127,6 +129,14 @@ describe("planSwap: same city", () => {
       { date: "2026-11-27", cityId: "kyoto-city", items: [stop("kyt-ninenzaka", { startMin: 540 })] },
     ]));
     expect(r.sides[0].why).toContain(s.evening("Pontocho", "17:00"));
+  });
+
+  it("a stop isn't an evening stop on a date its own hours open it by day", () => {
+    const r = plan(input([
+      { date: "2026-11-26", cityId: "kyoto-city", items: [stop("kyt-izakaya", { startMin: 11 * 60 })] },
+      { date: "2026-11-27", cityId: "kyoto-city", items: [stop("kyt-ninenzaka", { startMin: 540 })] },
+    ]));
+    expect(r.sides[0].why).not.toContain(s.evening("Izakaya", "17:00"));
   });
 
   it("a free-text stop moves with its day and keeps its name", () => {

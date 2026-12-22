@@ -38,20 +38,21 @@ export function shiftConflicts(
       else if (p.bookingReq === "required" && !bookings.some((b) => bookingHoldsPlace(b, p, to))) {
         out.push(copy.plan.dates.noTicket(p.name, fmt(to)));
       }
-      else if (outsideHoursOn(p, to, it)) {
+      else if (outsideHoursOn(p, to, it) && !outsideHoursOn(p, d.date, it)) {
         const h = hoursOn(p, to);
-        out.push(copy.plan.dates.shortHours(p.name, fmt(to), h.opensAt!, h.closesAt!));
+        out.push((h.hoursOnDate === to ? copy.plan.dates.shortHours : copy.plan.dates.outsideHours)(p.name, fmt(to), h.opensAt!, h.closesAt!));
       }
     }
   }
   return out;
 }
 
-/** A saved visit that the date's own hours (0046) don't hold: regular
- *  hours are the same on every date, so only a dated entry can break one. */
+/** A saved visit that the date's hours don't hold, its own (0046) or the
+ *  regular ones. A move is refused only for a visit that fitted the date it
+ *  left: one already outside its hours isn't the move's doing. */
 function outsideHoursOn(p: PlaceInput, date: string, it: { startMin: number | null; durationMin: number | null }): boolean {
   const h = hoursOn(p, date);
-  if (h.hoursOnDate !== date || it.startMin == null) return false;
+  if (it.startMin == null) return false;
   const opens = parseClock(h.opensAt), closes = parseClock(h.closesAt);
   return (opens != null && it.startMin < opens) || (closes != null && it.startMin + (it.durationMin ?? 0) > closes);
 }

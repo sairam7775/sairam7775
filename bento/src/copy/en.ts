@@ -1663,6 +1663,8 @@ export const en = {
       daysOutside: (days: string) => `You have day plans that would fall outside the new dates (${days}). Clear those days first, or keep the trip longer.`,
       closedOn: (name: string, weekday: string, day: string) => `${name} is closed on ${weekday}s, and would land on ${day}`,
       closedDate: (name: string, day: string) => `${name} is closed on ${day}`,
+      // That date's regular hours, when the visit fitted the date it left (its own hours, 0046).
+      outsideHours: (name: string, day: string, opens: string, closes: string) => `${name} is open ${opens}–${closes} on ${day}, and its planned visit wouldn't fit them`,
       // That date's own, shorter hours (a short New Year day, 0046).
       shortHours: (name: string, day: string, opens: string, closes: string) => `${name} keeps shorter hours on ${day} (${opens}–${closes}), and its planned visit wouldn't fit them`,
       closedYearly: (name: string, range: string, day: string) => `${name} is closed ${range} every year, and would land on ${day}`,
