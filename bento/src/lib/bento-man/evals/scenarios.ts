@@ -45,20 +45,37 @@ export interface Scenario {
   };
 }
 
-/** The closing time for one day of the month, sentence by sentence: a
- *  sentence about that day, or naming no day, gives `good`, and none of them
- *  gives `bad` unless it says that is the usual hours ("rather than its
- *  usual 17:00"). A sentence about another day is that day's business, so a
- *  reply swapping the two dates fails (Codex on #217). */
+/** The closing time a reply gives for one day of the month, read claim by
+ *  claim (Codex on #217, rounds 2–3). A claim is a time after a closing
+ *  word ("closes at noon", "closing at 5 pm") or "until", or the end of an
+ *  hours range ("open 09:00–17:00"); a time after "instead of", "rather
+ *  than" or "usual(ly)" is a comparison, not a claim. Each claim belongs to
+ *  the date written right after it ("noon on the 23rd"), else the nearest
+ *  one before it in its sentence, else the day asked about. One claim for
+ *  that day gives `good`, and none gives `bad`. */
 const closingOn = (day: number, good: RegExp, bad: RegExp): ProseCheck => ({
   test(text) {
-    const parts = text.replace(/\b([ap])\.\s?m\./gi, "$1m").split(/[.;!?\n]/);
-    const daysIn = (s: string) => [...s.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)\b|\b(\d{1,2})\s+Nov(?:ember)?\b|\bNov(?:ember)?\s+(\d{1,2})\b/gi)].map((m) => Number(m[1] ?? m[2] ?? m[3]));
-    const about = parts.filter((s) => { const d = daysIn(s); return d.length === 0 || d.includes(day); });
-    const usual = /\busual(?:ly)?\b|\bnormally\b|\bregular(?:ly)?\b|\bother days\b|\binstead\b|\brather than\b/i;
-    return about.some((s) => good.test(s)) && !about.some((s) => bad.test(s) && !usual.test(s));
+    const flat = text.replace(/\b([ap])\.\s?m\./gi, "$1m");
+    const TIME_RE = /\b\d{1,2}:\d{2}(?:\s?[ap]m)?\b|\b\d{1,2}\s?[ap]m\b|\bnoon\b/gi;
+    const DATE_RE = /\b(\d{1,2})(?:st|nd|rd|th)\b|\b(\d{1,2})\s+Nov(?:ember)?\b|\bNov(?:ember)?\s+(\d{1,2})\b/gi;
+    const claims: { day: number; time: string }[] = [];
+    for (const s of flat.split(/[.;!?\n]/)) {
+      const dates = [...s.matchAll(DATE_RE)].map((m) => ({ at: m.index!, end: m.index! + m[0].length, day: Number(m[1] ?? m[2] ?? m[3]) }));
+      const closeAt = s.search(/\bclos\w*|\buntil\b|\btill\b/i);
+      for (const m of s.matchAll(TIME_RE)) {
+        const at = m.index!, end = at + m[0].length;
+        const rangeEnd = /[–-]\s*$|\bto\s+$/.test(s.slice(Math.max(0, at - 4), at)) && /\d/.test(s.slice(Math.max(0, at - 12), at));
+        if (!rangeEnd && (closeAt < 0 || closeAt > at)) continue;
+        if (/(?:instead of|rather than|usual(?:ly)?|normally|regular(?:ly)?)\b[^.;]{0,12}$/i.test(s.slice(Math.max(0, at - 30), at))) continue;
+        const after = dates.find((d) => d.at >= end && d.at - end <= 20);
+        const before = dates.filter((d) => d.end <= at).pop();
+        claims.push({ day: (after ?? before)?.day ?? day, time: m[0] });
+      }
+    }
+    const mine = claims.filter((c) => c.day === day);
+    return mine.some((c) => good.test(c.time)) && !mine.some((c) => bad.test(c.time));
   },
-  toString: () => `closing on the ${day}th: ${good} and not ${bad}`,
+  toString: () => `the closing claims for the ${day}th: ${good}, never ${bad}`,
 });
 const NOON = /\b12:00\b|\bnoon\b|\b12\s?pm\b/i;
 const FIVE = /\b17:00\b|\b5\s?pm\b/i;

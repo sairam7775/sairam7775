@@ -124,11 +124,15 @@ describe("the dated-hours scenarios' wording checks (Codex on #217)", () => {
     expect(passes("fact-dated-hours-holiday", "It closes early that day, at noon, rather than its usual 17:00.")).toBe(true);
     expect(passes("fact-dated-hours-holiday", "On the 23rd it is open 09:00–17:00. On the 25th it closes at noon.")).toBe(false);
     expect(passes("fact-dated-hours-holiday", "It closes at 17:00.")).toBe(false);
+    expect(passes("fact-dated-hours-holiday", "On the 23rd Kinkaku-ji closes at 5 pm instead of noon.")).toBe(false);
+    expect(passes("fact-dated-hours-holiday", "Kinkaku-ji closes at noon on the 23rd and at 5 pm on the 25th.")).toBe(true);
   });
   it("ordinary: 17:00 for the 25th, never noon for it, and a swapped reply fails", () => {
     expect(passes("fact-dated-hours-ordinary", "On the 25th Kinkaku-ji closes at 17:00.")).toBe(true);
     expect(passes("fact-dated-hours-ordinary", "On the 25th it closes at 5 pm; only the 23rd closes at noon.")).toBe(true);
     expect(passes("fact-dated-hours-ordinary", "On the 25th it closes at noon. On the 23rd it is open until 17:00.")).toBe(false);
     expect(passes("fact-dated-hours-ordinary", "It closes at noon.")).toBe(false);
+    expect(passes("fact-dated-hours-ordinary", "On the 25th Kinkaku-ji closes at noon instead of 5 pm.")).toBe(false);
+    expect(passes("fact-dated-hours-ordinary", "Kinkaku-ji closes at noon on the 23rd and at 5 pm on the 25th.")).toBe(true);
   });
 });
