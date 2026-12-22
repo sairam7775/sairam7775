@@ -142,6 +142,9 @@ export const CITY_HUBS: Record<string, string> = {
   hakodate: "hakodate",
   sapporo: "sapporo",
   otaru: "otaru",
+  // The onsen towns where a stay is, not the JR stations below them.
+  noboribetsu: "noboribetsu-onsen-bus",
+  "lake-toya": "toyako-onsen-bus",
   // The Komachi's stop; the samurai street is a 20-minute walk.
   kakunodate: "kakunodate",
   // The station; the castle is a 20-minute walk.
