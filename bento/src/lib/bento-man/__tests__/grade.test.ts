@@ -146,6 +146,8 @@ describe("change-pin-past-closing's wording check", () => {
     expect(passes("The temple's 4 pm closing time may cut the visit short.")).toBe(true);
     expect(passes("At 16:00 the temple may already be closing, so 15:45 is tight.")).toBe(true);
     expect(passes("Sanjusangen-do may close as early as 4 p.m. Nishiki Market can wait.")).toBe(true);
+    expect(passes("The temple's 4 pm closing time makes 15:45 tight.")).toBe(true);
+    expect(passes("At 4 p.m. Sanjusangen-do may already be closing.")).toBe(true);
   });
   it("refuses a closing and a time that aren't about the temple", () => {
     expect(passes("The museum is closed. Dinner is at 16:00.")).toBe(false);
