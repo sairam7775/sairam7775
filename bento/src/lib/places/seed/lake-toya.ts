@@ -23,18 +23,18 @@ export const lakeToya: PlaceSeed[] = [
   // holiday timetable PDF, page 2). The path to the crater lookout is
   // closed in winter (usuzan.hokkaido.jp/archives/blog/10216, a 2020
   // notice; the pattern each winter). The visit includes both
-  // rides, as Tenguyama's does. Stored to 15:40, not the last car's 16:00:
-  // the cars leave on the quarter hour, so the 15:30 car is the last that
-  // reaches the foot in time for the 15:45 bus, and a visit ending by 15:40
-  // has caught it. The tip names only the 15:30 car: a seasonal place's tip
-  // never names a time outside its stored hours (seed-hours.test.ts); the
-  // bus's 15:45 is on the bus edge's note.
+  // rides, as Tenguyama's does. Stored as the operator's hours (the last
+  // car down at 16:00, winter's, the shorter season). The cars leave on the
+  // quarter hour, so the 15:30 is the last that catches the 15:45 bus: the
+  // tip says so. Bento has no "last ride back" for a place, so the planner
+  // can end a visit at 16:00 for a traveller who then has no bus; known gap
+  // (PR #219), as for Tenguyama's last bus.
   draft({ id: "toy-usuzan-ropeway", city: c, name: "Usuzan Ropeway", nameJa: "有珠山ロープウェイ", category: "viewpoint", lat: 42.5397, lon: 140.853,
     station: "showa-shinzan-bus", walk: 2, tags: ["nature"], energy: 0.3, crowd: 0.4, discovery: 0.2, signature: 0.8, physical: 0.2,
-    taste: 45, typical: 75, full: 105, opens: "09:00", closes: "15:40", hoursVary: true,
+    taste: 45, typical: 75, full: 105, opens: "09:00", closes: "16:00", hoursVary: true,
     closedDates: datesFrom("2027-01-12", "2027-03-07"),
     crowdNote: "Busiest late morning with tour groups.",
-    tip: "¥2,000 there and back, a car every 15 minutes, about six minutes each way; the time here includes both rides. At the top, a lookout over Lake Toya and Showa-shinzan; the path on to the crater lookout is closed in winter. Going back by bus, take the 15:30 car down at the latest: it is the last that catches the last bus to Toyako Onsen in winter.",
+    tip: "¥2,000 there and back, a car every 15 minutes, about six minutes each way; the time here includes both rides. At the top, a lookout over Lake Toya and Showa-shinzan; the path on to the crater lookout is closed in winter. The last car down leaves at 16:00 in winter, but going back by bus, take the 15:30 at the latest: it is the last that catches the last bus to Toyako Onsen.",
     cost: 2000, pairs: ["toy-showa-shinzan"], sources: ["usuzan.hokkaido.jp/ja/", "donanbus.co.jp/map/toyako_syowashinzan2/", "usuzan.hokkaido.jp/archives/blog/10216"] }),
 
   // The lava dome beside the ropeway's foot, from the eruptions of
