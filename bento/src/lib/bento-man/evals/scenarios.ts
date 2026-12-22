@@ -65,7 +65,7 @@ const closingOn = (day: number, good: RegExp, bad: RegExp): ProseCheck => ({
       // the 25th, … that day"), else the day asked about.
       const named = [...s.matchAll(DATE_RE)].map((m) => ({ at: m.index!, end: m.index! + m[0].length, day: Number(m[1] ?? m[2] ?? m[3]) }));
       const dates = named
-        .concat([...s.matchAll(/\bthat (?:day|date)\b/gi)].map((m) => ({ at: m.index!, end: m.index! + m[0].length, day: named.filter((d) => d.end <= m.index!).pop()?.day ?? day })))
+        .concat([...s.matchAll(/\bthat (?:day|date)\b/gi)].map((m) => ({ at: m.index!, end: m.index! + m[0].length, day: named.filter((d) => d.end <= m.index! && !/\b(?:instead of|rather than)\s+(?:the\s+)?$/i.test(s.slice(Math.max(0, d.at - 20), d.at))).pop()?.day ?? day })))
         .sort((x, y) => x.at - y.at);
       const closeAt = s.search(/\bclos\w*|\buntil\b|\btill\b/i);
       for (const m of s.matchAll(TIME_RE)) {
