@@ -28,6 +28,8 @@ import * as aomori from "./aomori";
 import * as hakodate from "./hakodate";
 import * as sapporo from "./sapporo";
 import * as otaru from "./otaru";
+import * as noboribetsu from "./noboribetsu";
+import * as lakeToya from "./lake-toya";
 import * as kakunodate from "./kakunodate";
 import * as matsumoto from "./matsumoto";
 import * as kinosaki from "./kinosaki";
@@ -86,6 +88,8 @@ export const networks: TransitNetwork[] = [
   { file: "beppu-yufuin.ts", label: "Beppu and Yufuin", stations: beppuYufuin.stations, edges: beppuYufuin.edges },
   { file: "sapporo.ts", label: "Sapporo", stations: sapporo.stations, edges: sapporo.edges },
   { file: "otaru.ts", label: "Otaru", stations: otaru.stations, edges: otaru.edges },
+  { file: "noboribetsu.ts", label: "Noboribetsu", stations: noboribetsu.stations, edges: noboribetsu.edges },
+  { file: "lake-toya.ts", label: "Lake Toya", stations: lakeToya.stations, edges: lakeToya.edges },
 ];
 
 /** Every station of every network. Edges cross networks (Tokyo's

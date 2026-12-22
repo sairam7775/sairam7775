@@ -940,6 +940,13 @@ Explained in `../docs/bento/30-software/transit.md`.
   New Chitose to Otaru is one ride; JR's through fares for its stretches
   are `THROUGH_FARES["jr-hokkaido"]`. Tests that build a graph without
   Sapporo leave Otaru out too: its edges start at Sapporo station.
+- `seed/noboribetsu.ts` and `seed/lake-toya.ts` add the Hokuto's stops at
+  JR Noboribetsu and JR Toya as one exact edge per station pair, each with
+  its own line name (as `sapporo.ts`), so no existing journey changes and
+  none is priced as several tickets; the Shinkansen and airport through
+  fares are `TWO_TRAIN_FARES` rows. Their hubs are the onsen towns' bus
+  terminals, where a stay is. Tests that build a graph without Sapporo or
+  Hakodate leave both out too.
 
 ## Walkthrough
 
