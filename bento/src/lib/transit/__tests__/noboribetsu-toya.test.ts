@@ -68,8 +68,8 @@ describe("noboribetsu.ts and lake-toya.ts", () => {
     // The larger time of the operator's timetable rows each way.
     for (const [a, b, fare, there, back] of [
       ["noboribetsu", "noboribetsu-onsen-bus", 450, 27, 27],
-      ["noboribetsu", "date-jidaimura-bus", 450, 6, 6],
-      ["noboribetsu-onsen-bus", "date-jidaimura-bus", 450, 18, 18],
+      ["noboribetsu", "date-jidaimura-bus", 450, 6, 15],
+      ["noboribetsu-onsen-bus", "date-jidaimura-bus", 450, 7, 8],
       ["toya", "toyako-onsen-bus", 400, 29, 22],
       ["toyako-onsen-bus", "showa-shinzan-bus", 400, 15, 16],
     ] as const) {
@@ -122,10 +122,10 @@ describe("Noboribetsu's and Lake Toya's places", () => {
   it("keeps the facts read from the operators' pages", () => {
     expect([p("nbt-bear-park").cost, p("nbt-bear-park").opens, p("nbt-bear-park").closes, p("nbt-bear-park").hoursVary]).toEqual([3200, "09:30", "16:30", true]);
     expect([p("nbt-date-jidaimura").cost, p("nbt-date-jidaimura").opens, p("nbt-date-jidaimura").closes, p("nbt-date-jidaimura").hoursVary]).toEqual([3300, "09:00", "16:00", true]);
-    expect([p("toy-usuzan-ropeway").cost, p("toy-usuzan-ropeway").opens, p("toy-usuzan-ropeway").closes]).toEqual([2000, "09:00", "16:00"]);
+    expect([p("toy-usuzan-ropeway").cost, p("toy-usuzan-ropeway").opens, p("toy-usuzan-ropeway").closes]).toEqual([2000, "09:00", "15:40"]);
     expect([p("toy-cruise").cost, p("toy-cruise").opens, p("toy-cruise").closes, p("toy-cruise").hoursVary]).toEqual([1800, "09:00", "16:00", true]);
     expect([p("toy-volcano-museum").cost, p("toy-volcano-museum").opens, p("toy-volcano-museum").closes, p("toy-volcano-museum").closedWeekdays]).toEqual([800, "10:00", "16:00", [1]]);
-    expect(p("toy-usuzan-ropeway").tip).toMatch(/15:35[^.]*15:45/);
+    expect(p("toy-usuzan-ropeway").tip).toMatch(/15:30[^.]*last bus/);
     expect(p("toy-usuzan-ropeway").tip).toMatch(/winter/);
     expect(p("toy-cruise").tip).toMatch(/45 minutes[^.]*winter|winter[^.]*45 minutes/);
     expect(p("toy-cruise").tip).toMatch(/80 minutes/);
@@ -139,6 +139,10 @@ describe("Noboribetsu's and Lake Toya's places", () => {
   });
 
   it("no place's shortest visit can start after its last entry or last ride", () => {
+    // The Usuzan visit ends at the ropeway's foot; a traveller on the bus
+    // must be there for the last one back (15:45 in winter), so the visit
+    // closes in time to walk to it.
+    expect(minutes(p("toy-usuzan-ropeway").closes!) + p("toy-usuzan-ropeway").walk!, "toy-usuzan-ropeway").toBeLessThanOrEqual(15 * 60 + 45);
     for (const [id, gap] of [["nbt-bear-park", 40], ["nbt-date-jidaimura", 60], ["toy-usuzan-ropeway", 15], ["toy-cruise", 45]] as const) {
       expect(p(id).taste, id).toBeGreaterThanOrEqual(gap);
       expect(minutes(p(id).closes!) - p(id).taste, id).toBeGreaterThanOrEqual(minutes(p(id).opens!));

@@ -21,12 +21,11 @@
  *    same fare (78 minutes down, 74 up); the Hokuto's times are used.
  *  - Donan Bus (donanbus.co.jp/map/noboribetsu_ashiyu/ and …ashiyu2/): JR
  *    Noboribetsu Station front to Noboribetsu Onsen, ¥450, 27 minutes each
- *    way. Date Jidaimura is on the same buses: 3 minutes from the station
- *    and 5 back in the timetable rows (6 taken both ways, edo-trip.jp/access/
- *    says 6), and 18 on to the onsen (Date Jidaimura 6:55, Noboribetsu Onsen
- *    7:13; 18 taken both ways: the Codex review's 7 and 8 don't match the
- *    rows read); every ride on the line is ¥450 (the fare table,
- *    donanbus.co.jp …三角表-快速-登別駅線.pdf).
+ *    way. The park entrance stop, 登別時代村前 (not the hospital stop
+ *    before it), from its own timetable rows: 6 minutes from the station
+ *    (10:25 → 10:31) and 15 back (9:15 → 9:30), 7 from the onsen and 8
+ *    back; every ride on the line is ¥450 (the fare table, donanbus.co.jp
+ *    …三角表-快速-登別駅線.pdf).
  *  Positions: Wikidata for JR Noboribetsu; the onsen terminal (Wikidata's
  *  Noboribetsu Onsen) and the Date Jidaimura stop (the park's position)
  *  APPROXIMATE.
@@ -49,7 +48,7 @@ const c = "noboribetsu";
 export const stations: Station[] = [
   { id: "noboribetsu", name: "Noboribetsu", nameJa: "登別", cityId: c, lat: 42.4521, lon: 141.1804, lines: [SAPPORO, MINAMI_CHITOSE, HAKODATE, SHH, TOYA, ONSEN_BUS, DATE_BUS] },
   { id: "noboribetsu-onsen-bus", name: "Noboribetsu Onsen bus terminal", nameJa: "登別温泉", cityId: c, lat: 42.4951, lon: 141.1441, lines: [ONSEN_BUS, DATE_ONSEN_BUS] },
-  { id: "date-jidaimura-bus", name: "Date Jidaimura bus stop", nameJa: "登別伊達時代村前", cityId: c, lat: 42.4639, lon: 141.1607, lines: [DATE_BUS, DATE_ONSEN_BUS] },
+  { id: "date-jidaimura-bus", name: "Date Jidaimura bus stop", nameJa: "登別時代村前", cityId: c, lat: 42.4639, lon: 141.1607, lines: [DATE_BUS, DATE_ONSEN_BUS] },
 ];
 
 const e = (partial: Omit<Edge, "mode"> & { mode?: Edge["mode"] }): Edge => ({ mode: "rail", stops: 1, ...partial });
@@ -67,6 +66,8 @@ export const edges: Edge[] = [
   ...hokuto("noboribetsu", "toya", TOYA, 53.2, 44, 43, 3, 3060),
   ...bothWays(e({ from: "noboribetsu", to: "noboribetsu-onsen-bus", line: ONSEN_BUS, mode: "bus", operator: "donan-bus", minutes: 27, stops: 6, fareJpy: 450,
     note: "From the station front. IC cards aren't accepted; pay in cash or by Visa touch on some buses." })),
-  ...bothWays(e({ from: "noboribetsu", to: "date-jidaimura-bus", line: DATE_BUS, mode: "bus", operator: "donan-bus", minutes: 6, stops: 2, fareJpy: 450 })),
-  ...bothWays(e({ from: "noboribetsu-onsen-bus", to: "date-jidaimura-bus", line: DATE_ONSEN_BUS, mode: "bus", operator: "donan-bus", minutes: 18, stops: 4, fareJpy: 450 })),
+  e({ from: "noboribetsu", to: "date-jidaimura-bus", line: DATE_BUS, mode: "bus", operator: "donan-bus", minutes: 6, stops: 2, fareJpy: 450 }),
+  e({ from: "date-jidaimura-bus", to: "noboribetsu", line: DATE_BUS, mode: "bus", operator: "donan-bus", minutes: 15, stops: 2, fareJpy: 450 }),
+  e({ from: "noboribetsu-onsen-bus", to: "date-jidaimura-bus", line: DATE_ONSEN_BUS, mode: "bus", operator: "donan-bus", minutes: 7, stops: 4, fareJpy: 450 }),
+  e({ from: "date-jidaimura-bus", to: "noboribetsu-onsen-bus", line: DATE_ONSEN_BUS, mode: "bus", operator: "donan-bus", minutes: 8, stops: 4, fareJpy: 450 }),
 ];

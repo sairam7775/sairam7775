@@ -90,11 +90,16 @@ export const SLOW_SHINKANSEN_CHANGES: Record<string, number> = { "shin-osaka": 1
  *  this many minutes. At Noboribetsu and Toya the Hokuto runs about every
  *  one to two hours (Ekitan, 22 Dec 2026). Without it, Sapporo → Toya →
  *  Shin-Hakodate-Hokuto (two runs' times added up) undercut the direct
- *  Sapporo – Shin-Hakodate-Hokuto edge and made up a change at Toya.
+ *  Sapporo – Shin-Hakodate-Hokuto edge and made up a change at Toya, and
+ *  JR Noboribetsu → Noboribetsu Onsen went by two buses changing at Date
+ *  Jidaimura.
  *  Code, not data, like `SLOW_SHINKANSEN_CHANGES`. */
 export const NEXT_TRAIN_CHANGES: Record<string, { line: string; minutes: number }> = {
   noboribetsu: { line: "JR Limited Express Hokuto", minutes: 60 },
   toya: { line: "JR Limited Express Hokuto", minutes: 60 },
+  // Getting off one Donan bus at Date Jidaimura for another: the next bus,
+  // two or three an hour (donanbus.co.jp/map/noboribetsu_ashiyu/).
+  "date-jidaimura-bus": { line: "Donan Bus", minutes: 30 },
 };
 const isShinkansen = (line: string) => line.includes("Shinkansen");
 
