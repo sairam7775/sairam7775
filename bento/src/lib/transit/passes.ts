@@ -32,6 +32,10 @@ export interface PassCoverage {
   excludeLines?: string[];
   /** A ride whose line contains one of these is uncertain (rule not modelled, e.g. Tobu through trains). */
   uncertainLines?: string[];
+  /** The most the pass can pay on an uncertain ride with one end outside
+   *  `stations`, by the station at the other end: the fare of the part
+   *  inside. Absent = the ride's whole fare. */
+  partFares?: Record<string, number>;
   /** A covered ride whose line equals `line` counts at most `coveredJpy` per
    *  ride; `note` is shown only when a ride in the window is cut by it. For a part
    *  of the fare the pass doesn't pay, such as a tax. */
@@ -136,6 +140,11 @@ export const RAIL_PASSES: RailPass[] = [
       // Shinkansen (not covered) and on into the Sanyo Shinkansen (covered):
       // one fare, partly covered.
       uncertainLines: ["Tokaido–Sanyo Shinkansen"],
+      // From Tokyo or Nagoya the pass starts at Shin-Osaka; towards Hakata
+      // it ends at Hiroshima. The seeds' own fares for those parts. From
+      // Kyoto the whole fare counts: the local train to Shin-Osaka is
+      // covered, so all of it can be saved.
+      partFares: { himeji: 3220, okayama: 5610, hiroshima: 9890, kyoto: 10_770 },
       lineCaps: [MIYAJIMA_FERRY_CAP],
     },
     checkedOn: "2026-12-05",
