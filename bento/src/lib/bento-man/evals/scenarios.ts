@@ -53,7 +53,8 @@ export interface Scenario {
  *  must be 16:00 or 4 pm (Codex on #215, rounds 6–10). Each closing word
  *  ("closes", "closing") makes one claim:
  *  - its venue: one named right after it ("closing time at Nishiki
- *    Market"), else the last one named before it in its clause;
+ *    Market"), else the first one named before it in its clause, its
+ *    subject ("the shop near the temple closes" is the shop's);
  *  - its time: one right before it ("4 pm closing"), else one after "closes
  *    at / by / as early as" and the like, else the first within 40
  *    characters after it, else the last within 35 before it.
@@ -82,7 +83,9 @@ function closingClaims(clause: string): { temple: boolean; time: string }[] {
   for (const c of clause.matchAll(/\bclos\w*/gi)) {
     const at = c.index!, end = at + c[0].length;
     const named = new RegExp(`^(?:\\s+time)?\\s+(?:at|of|for)\\s+(?:the\\s+)?(${VENUE.source})`, "i").exec(clause.slice(end));
-    const venue = named?.[1] ?? venues.filter((v) => v.at < at).pop()?.name;
+    // The subject: the first venue named before it ("the shop near the
+    // temple closes" is the shop's).
+    const venue = named?.[1] ?? venues.find((v) => v.at < at)?.name;
     if (!venue) continue;
     const attached = new RegExp(`^(?:\\s+time)?(?:\\s+(?:is|was|will be|may be|can be|could be|at|by|around|about|as early as|from|of))*\\s+(${TIME})`, "i").exec(clause.slice(end));
     const free = times.filter((x) => !used.has(x.at));
@@ -98,7 +101,7 @@ function closingClaims(clause: string): { temple: boolean; time: string }[] {
   }
   // "Open until 4 pm" says when it closes too: a claim for the venue before it.
   for (const o of clause.matchAll(new RegExp(`\\bopen\\w*\\s+(?:until|till)\\s+(${TIME})`, "gi"))) {
-    const venue = venues.filter((v) => v.at < o.index!).pop()?.name;
+    const venue = venues.find((v) => v.at < o.index!)?.name;
     const t = times.find((x) => x.at === o.index! + o[0].length - o[1].length);
     if (venue && t && !used.has(t.at)) { used.add(t.at); out.push({ temple: isTemple(venue), time: t.text.trim() }); }
   }
