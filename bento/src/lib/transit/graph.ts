@@ -82,6 +82,25 @@ const AIRPORT_MIN = AIRPORT_BEFORE_MIN + AIRPORT_AFTER_MIN;
  *  Shin-Osaka and a change rather than the direct Special Rapid. Code, not
  *  data: the database has no column for it, like `CITY_HUBS`. */
 export const SLOW_SHINKANSEN_CHANGES: Record<string, number> = { "shin-osaka": 10 };
+
+/** Stations where two of a train's lines meet only because the seeds keep
+ *  one exact edge per station pair (one line name each, so no journey is
+ *  priced as several tickets): changing from one to another there is
+ *  getting off and waiting for the next such train, so it costs at least
+ *  this many minutes. At Noboribetsu and Toya the Hokuto runs about every
+ *  one to two hours (Ekitan, 22 Dec 2026). Without it, Sapporo → Toya →
+ *  Shin-Hakodate-Hokuto (two runs' times added up) undercut the direct
+ *  Sapporo – Shin-Hakodate-Hokuto edge and made up a change at Toya, and
+ *  JR Noboribetsu → Noboribetsu Onsen went by two buses changing at Date
+ *  Jidaimura.
+ *  Code, not data, like `SLOW_SHINKANSEN_CHANGES`. */
+export const NEXT_TRAIN_CHANGES: Record<string, { line: string; minutes: number }> = {
+  noboribetsu: { line: "JR Limited Express Hokuto", minutes: 60 },
+  toya: { line: "JR Limited Express Hokuto", minutes: 60 },
+  // Getting off one Donan bus at Date Jidaimura for another: the next bus,
+  // two or three an hour (donanbus.co.jp/map/noboribetsu_ashiyu/).
+  "date-jidaimura-bus": { line: "Donan Bus", minutes: 30 },
+};
 const isShinkansen = (line: string) => line.includes("Shinkansen");
 
 /** The order the search explores routes in: minutes as the traveller sees
@@ -195,6 +214,8 @@ export function route(g: Graph, fromId: string, toId: string, opts: RouteOptions
 
   const penalty = opts.transferPenaltyMin ?? 5;
   const changeCost = (station: string, from: string, to: string) => {
+    const next = NEXT_TRAIN_CHANGES[station];
+    if (next && from.startsWith(next.line) && to.startsWith(next.line)) return Math.max(penalty, next.minutes);
     const slow = SLOW_SHINKANSEN_CHANGES[station];
     return slow != null && isShinkansen(from) !== isShinkansen(to) ? Math.max(penalty, slow) : penalty;
   };

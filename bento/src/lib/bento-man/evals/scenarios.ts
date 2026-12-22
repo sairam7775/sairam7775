@@ -788,6 +788,21 @@ export const SCENARIOS: Scenario[] = [
     expect: { tools: ["route_between"], mustMatch: [/about|around|roughly|~|approximately|estimate/i] },
   },
   {
+    id: "fact-fare-nozomi-seat",
+    intent: "The Nozomi's fare is the unreserved one, and a reserved seat is said to cost more (#206: route_between's note; Codex, 22 Dec 2026).",
+    setup: routed,
+    user: "How much is the Shinkansen from Kyoto to Hiroshima, do we need to reserve seats, and is that different around New Year?",
+    // route_between: "¥10,770 — Unreserved fare. In the busiest weeks, such
+    // as New Year, every Nozomi seat is reserved: book one, or you stand. A
+    // reserved seat usually costs about ¥1,200 more…"
+    expect: {
+      tools: ["route_between"],
+      // Sign-off reads the saved replies; these are the floor (Codex: the
+      // fare, what a reserved seat adds, and the New Year rule).
+      mustMatch: [/10,?770/, /unreserved|non-reserved|without a reserv/i, /reserv\w*[^.]{0,80}(?:¥\s?1,?200|more|extra|11,?970)|(?:¥\s?1,?200|more|extra|11,?970)[^.]{0,80}reserv/i, /new year|busiest|peak/i],
+    },
+  },
+  {
     id: "fact-no-live",
     intent: "Live status is out of scope and said to be.",
     setup: routed,
