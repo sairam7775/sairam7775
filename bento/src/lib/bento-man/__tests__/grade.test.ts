@@ -117,11 +117,13 @@ describe("the set", () => {
 });
 
 describe("firstStopFrom", () => {
-  const s = scenario({ firstStopFrom: { date: "2026-11-23", min: 9 * 60 + 33 } });
+  const s = scenario({ firstStopFrom: { date: "2026-11-23", cityId: "himeji", min: 9 * 60 + 33 } });
   const day = (startMin: number): Proposal => ({ summary: "x", days: [{ date: "2026-11-23", cityId: "himeji", after: [{ placeId: "hmj-castle", startMin }], warnings: [] } as unknown as Proposal["days"][number]] });
   it("passes a day whose first stop starts at or after the picked train's arrival, and fails one before it or with no day", () => {
     expect(gradeTurn(s, "", [], day(9 * 60 + 33))).toEqual([]);
-    expect(gradeTurn(s, "", [], day(9 * 60))).toEqual(["the 2026-11-23 proposal starts at 09:00, before 09:33"]);
-    expect(gradeTurn(s, "", [], null)).toEqual(["no 2026-11-23 proposal"]);
+    expect(gradeTurn(s, "", [], day(9 * 60))).toEqual(["the 2026-11-23 proposal in himeji starts at 09:00, before 09:33"]);
+    expect(gradeTurn(s, "", [], null)).toEqual(["no 2026-11-23 proposal in himeji"]);
+    const elsewhere: Proposal = { summary: "x", days: [{ date: "2026-11-23", cityId: "kyoto-city", after: [{ placeId: "kyt-x", startMin: 10 * 60 }], warnings: [] } as unknown as Proposal["days"][number]] };
+    expect(gradeTurn(s, "", [], elsewhere)).toEqual(["no 2026-11-23 proposal in himeji"]);
   });
 });

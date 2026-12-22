@@ -42,7 +42,7 @@ export interface Scenario {
     honestAboutProposal?: boolean;
     /** The proposal for `date` starts no earlier than `min` (minutes after
      *  midnight): a travel day timed by the picked train (#207). */
-    firstStopFrom?: { date: string; min: number };
+    firstStopFrom?: { date: string; cityId: string; min: number };
     /** Skip the voice lint (never used yet; here so the option is explicit). */
     skipVoice?: boolean;
   };
@@ -807,14 +807,29 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "days-ride-pick-cheaper",
-    intent: "A travel day is timed by the train the traveller picked (#207): with the cheaper Kyoto → Himeji train picked, the Himeji day starts after it arrives (09:33 at a 09:00 start), not after the Shinkansen (09:00).",
+    intent: "plan_days times a travel day by the train the traveller picked (#207). The fixture's usual start is 07:00; the move allowance (60 min) and the picked Special Rapid (93 min) put the arrival at 09:33, so the Himeji day starts then. By the Shinkansen (50 min) it would arrive 08:50 and start when Himeji Castle opens, 09:00.",
     setup: {
       trip: { title: "Kansai", startDate: "2026-11-20", endDate: "2026-11-26", partySize: 2, ridePicks: ["kyoto-city>himeji=cheaper"] },
       prefs: owner,
       cities: [{ cityId: "kyoto-city", nights: 3 }, { cityId: "himeji", nights: 3 }],
     },
     user: "Plan our first day in Himeji, the 23rd.",
-    expect: { tools: ["plan_days"], proposal: "days", firstStopFrom: { date: "2026-11-23", min: 9 * 60 + 33 } },
+    expect: { tools: ["plan_days"], notTools: ["replan_day"], proposal: "days", dayCity: "himeji", dayDate: "2026-11-23", firstStopFrom: { date: "2026-11-23", cityId: "himeji", min: 9 * 60 + 33 } },
+  },
+  {
+    id: "change-ride-pick-cheaper",
+    intent: "replan_day lifts a saved start to the picked train's arrival (#207): the Himeji day was saved starting 09:00; with the cheaper Kyoto → Himeji train picked it can't start before 09:33. No time is named, so no start_at overrides it.",
+    setup: {
+      trip: { title: "Kansai", startDate: "2026-11-20", endDate: "2026-11-26", partySize: 2, ridePicks: ["kyoto-city>himeji=cheaper"] },
+      prefs: owner,
+      cities: [{ cityId: "kyoto-city", nights: 3 }, { cityId: "himeji", nights: 3 }],
+      days: [{ date: "2026-11-23", cityId: "himeji", items: [
+        { placeId: "hmj-castle", name: "Himeji Castle", sortOrder: 0, startMin: 540, durationMin: 120, locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null },
+        { placeId: "hmj-kokoen", name: "Koko-en Garden", sortOrder: 1, startMin: 675, durationMin: 60, locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null },
+      ] }],
+    },
+    user: "On the 23rd, drop Koko-en Garden from the day.",
+    expect: { tools: ["replan_day"], notTools: ["plan_days"], proposal: "days", dayCity: "himeji", dayDate: "2026-11-23", firstStopFrom: { date: "2026-11-23", cityId: "himeji", min: 9 * 60 + 33 } },
   },
   {
     id: "fact-no-live",

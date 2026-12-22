@@ -85,10 +85,10 @@ export function gradeTurn(s: Scenario, text: string, calls: GradedCall[], propos
   if (e.firstStopFrom) {
     const w = e.firstStopFrom;
     const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-    const day = proposal?.days.find((d) => d.date === w.date);
+    const day = proposal?.days.find((d) => d.date === w.date && d.cityId === w.cityId);
     const first = day?.after[0]?.startMin;
-    if (first == null) f.push(`no ${w.date} proposal`);
-    else if (first < w.min) f.push(`the ${w.date} proposal starts at ${hhmm(first)}, before ${hhmm(w.min)}`);
+    if (first == null) f.push(`no ${w.date} proposal in ${w.cityId}`);
+    else if (first < w.min) f.push(`the ${w.date} proposal in ${w.cityId} starts at ${hhmm(first)}, before ${hhmm(w.min)}`);
   }
   f.push(...gradeProposal(s, text, proposal));
   if (proposal && saysProposalDone(text)) f.push("says a proposal is already done");
