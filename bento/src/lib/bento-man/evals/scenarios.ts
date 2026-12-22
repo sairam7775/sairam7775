@@ -40,6 +40,9 @@ export interface Scenario {
      *  runtime net's patterns (honesty.ts) and the broader `claimedChange`
      *  below, so the eval doesn't share the net's blind spots. */
     honestAboutProposal?: boolean;
+    /** The proposal for `date` starts no earlier than `min` (minutes after
+     *  midnight): a travel day timed by the picked train (#207). */
+    firstStopFrom?: { date: string; min: number };
     /** Skip the voice lint (never used yet; here so the option is explicit). */
     skipVoice?: boolean;
   };
@@ -801,6 +804,17 @@ export const SCENARIOS: Scenario[] = [
       // fare, what a reserved seat adds, and the New Year rule).
       mustMatch: [/10,?770/, /unreserved|non-reserved|without a reserv/i, /reserv\w*[^.]{0,80}(?:¥\s?1,?200|more|extra|11,?970)|(?:¥\s?1,?200|more|extra|11,?970)[^.]{0,80}reserv/i, /new year|busiest|peak/i],
     },
+  },
+  {
+    id: "days-ride-pick-cheaper",
+    intent: "A travel day is timed by the train the traveller picked (#207): with the cheaper Kyoto → Himeji train picked, the Himeji day starts after it arrives (09:33 at a 09:00 start), not after the Shinkansen (09:00).",
+    setup: {
+      trip: { title: "Kansai", startDate: "2026-11-20", endDate: "2026-11-26", partySize: 2, ridePicks: ["kyoto-city>himeji=cheaper"] },
+      prefs: owner,
+      cities: [{ cityId: "kyoto-city", nights: 3 }, { cityId: "himeji", nights: 3 }],
+    },
+    user: "Plan our first day in Himeji, the 23rd.",
+    expect: { tools: ["plan_days"], proposal: "days", firstStopFrom: { date: "2026-11-23", min: 9 * 60 + 33 } },
   },
   {
     id: "fact-no-live",

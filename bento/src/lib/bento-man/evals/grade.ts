@@ -82,6 +82,14 @@ export function gradeTurn(s: Scenario, text: string, calls: GradedCall[], propos
     const kind = !proposal ? "none" : proposal.route ? "route" : proposal.days.length ? "days" : proposal.dates ? "dates" : "none";
     if (kind !== e.proposal) f.push(`proposal was ${kind}, expected ${e.proposal}`);
   }
+  if (e.firstStopFrom) {
+    const w = e.firstStopFrom;
+    const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    const day = proposal?.days.find((d) => d.date === w.date);
+    const first = day?.after[0]?.startMin;
+    if (first == null) f.push(`no ${w.date} proposal`);
+    else if (first < w.min) f.push(`the ${w.date} proposal starts at ${hhmm(first)}, before ${hhmm(w.min)}`);
+  }
   f.push(...gradeProposal(s, text, proposal));
   if (proposal && saysProposalDone(text)) f.push("says a proposal is already done");
   if (!e.skipVoice) for (const v of voiceLint(text)) f.push(`voice: ${v.detail}`);
