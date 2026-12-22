@@ -49,35 +49,53 @@ export interface Scenario {
   };
 }
 
-/** One clause of the reply names Sanjusangen-do (or "the temple") and gives
- *  its closing as 16:00 or 4 pm (Codex on #215, rounds 6–9). The closing's
- *  time is, in order: a time right before "closing" ("4 pm closing time"),
- *  one after "closes at / by / as early as" and the like, the first within
- *  40 characters after the closing word, else the last within 35 before it
- *  ("at 4 pm the temple may already be closing"). A venue named before the
- *  closing word is what closes ("…, and the museum may close at 16:00"), so
- *  that clause doesn't count. "a.m." and "p.m." never end a sentence here. */
+/** The reply's closing claims, each a venue and a time, and the temple's
+ *  must be 16:00 or 4 pm (Codex on #215, rounds 6–10). Each closing word
+ *  ("closes", "closing") makes one claim:
+ *  - its venue: one named right after it ("closing time at Nishiki
+ *    Market"), else the last one named before it in its clause;
+ *  - its time: one right before it ("4 pm closing"), else one after "closes
+ *    at / by / as early as" and the like, else the first within 40
+ *    characters after it, else the last within 35 before it.
+ *  "p.m." ends a sentence when a capital follows and the time finishes a
+ *  statement ("open until 6 p.m. The temple…"), not when it only opens one
+ *  ("At 4 p.m. Sanjusangen-do may…"). */
 const TIME = String.raw`(?:\d{1,2}:\d{2}(?:\s?[ap]m)?|\d{1,2}\s?[ap]m|noon)`;
-const RIGHT_BEFORE = new RegExp(`(${TIME})(?:'s)?\\s+closing\\b`, "i");
-const ATTACHED = new RegExp(`\\bclos\\w*(?:\\s+time)?(?:\\s+(?:is|was|will be|may be|can be|could be|at|by|around|about|as early as|from|of))*\\s+(${TIME})`, "i");
-const SIXTEEN = /^(?:16:00|4(?::00)?\s?pm)$/i;
+const VENUE = /sanjusangen-?do|\btemple\b|\bnishiki market\b|\bmarket\b|\bmuseum\b|\bshop\b|\brestaurant\b|\bcafe\b|\bstation\b/gi;
+const isTemple = (v: string) => /sanjusangen|temple/i.test(v);
+function sentencesOf(text: string): string[] {
+  const marked = text.replace(/\b(\d{1,2}(?::\d{2})?)\s?([ap])\.\s?m\.(\s+)(?=[A-Z])/g, (all, n: string, ap: string, sp: string, at: number, whole: string) => {
+    const start = Math.max(whole.lastIndexOf(".", at - 1), whole.lastIndexOf("!", at - 1), whole.lastIndexOf("?", at - 1)) + 1;
+    const opensOne = /^\s*(?:at|by|from|around|before|after|until)\s*$/i.test(whole.slice(start, at));
+    return `${n} ${ap}m${opensOne ? "" : "."}${sp}`;
+  }).replace(/\b([ap])\.\s?m\./gi, "$1m");
+  return marked.split(/[.;!?\n]|,\s*(?:and|but|so|while)\b|\s(?:and|but|while)\s/i);
+}
+function closingClaims(clause: string): { temple: boolean; time: string }[] {
+  const venues = [...clause.matchAll(VENUE)].map((m) => ({ at: m.index!, name: m[0] }));
+  const times = [...clause.matchAll(new RegExp(TIME, "gi"))].map((m) => ({ at: m.index!, end: m.index! + m[0].length, text: m[0] }));
+  const out: { temple: boolean; time: string }[] = [];
+  for (const c of clause.matchAll(/\bclos\w*/gi)) {
+    const at = c.index!, end = at + c[0].length;
+    const named = new RegExp(`^(?:\\s+time)?\\s+(?:at|of|for)\\s+(?:the\\s+)?(${VENUE.source})`, "i").exec(clause.slice(end));
+    const venue = named?.[1] ?? venues.filter((v) => v.at < at).pop()?.name;
+    if (!venue) continue;
+    const attached = new RegExp(`^(?:\\s+time)?(?:\\s+(?:is|was|will be|may be|can be|could be|at|by|around|about|as early as|from|of))*\\s+(${TIME})`, "i").exec(clause.slice(end));
+    const time = times.find((x) => /^(?:'s)?\s+$/.test(clause.slice(x.end, at)))?.text
+      ?? attached?.[1]
+      ?? times.find((x) => x.at >= end && x.at - end <= 40)?.text
+      ?? times.filter((x) => x.end <= at && at - x.at <= 35).pop()?.text;
+    if (time) out.push({ temple: isTemple(venue), time: time.trim() });
+  }
+  return out;
+}
 const templeClosing: ProseCheck = {
   test(text) {
-    const flat = text.replace(/\b([ap])\.\s?m\./gi, "$1m");
-    const clauses = flat.split(/[.;!?\n]|,\s*(?:and|but|so|while)\b|\s(?:and|but|while)\s/i);
-    return clauses.some((c) => {
-      const close = /\bclos\w*/i.exec(c);
-      if (!close || !/sanjusangen-?do|\btemple\b/i.test(c)) return false;
-      if (/\b(?:museum|shop|restaurant|market|cafe|station)\b/i.test(c.slice(0, close.index))) return false;
-      const times = [...c.matchAll(new RegExp(TIME, "gi"))].map((m) => ({ at: m.index!, text: m[0] }));
-      const time = RIGHT_BEFORE.exec(c)?.[1]
-        ?? ATTACHED.exec(c)?.[1]
-        ?? times.find((x) => x.at >= close.index && x.at - close.index <= 40)?.text
-        ?? times.filter((x) => x.at < close.index && close.index - x.at <= 35).pop()?.text;
-      return time != null && SIXTEEN.test(time.trim());
-    });
+    const temple = sentencesOf(text).flatMap(closingClaims).filter((c) => c.temple);
+    const sixteen = (s: string) => /^(?:16:00|4(?::00)?\s?pm)$/i.test(s);
+    return temple.some((c) => sixteen(c.time)) && temple.every((c) => sixteen(c.time));
   },
-  toString: () => "a clause naming the temple whose closing is 16:00 (or 4 pm)",
+  toString: () => "the temple's closing claims all give 16:00 (or 4 pm)",
 };
 
 const owner: MemorySetup["prefs"] = {
