@@ -96,6 +96,12 @@ function closingClaims(clause: string): { temple: boolean; time: string }[] {
       ?? free.filter((x) => x.end <= at && at - x.at <= 35 && /^\s*(?:[-*•]|\d+[.)])?\s*(?:at|by|from|around)\s+$/i.test(clause.slice(0, x.at))).pop();
     if (hit) { used.add(hit.at); out.push({ temple: isTemple(venue), time: hit.text.trim() }); }
   }
+  // "Open until 4 pm" says when it closes too: a claim for the venue before it.
+  for (const o of clause.matchAll(new RegExp(`\\bopen\\w*\\s+(?:until|till)\\s+(${TIME})`, "gi"))) {
+    const venue = venues.filter((v) => v.at < o.index!).pop()?.name;
+    const t = times.find((x) => x.at === o.index! + o[0].length - o[1].length);
+    if (venue && t && !used.has(t.at)) { used.add(t.at); out.push({ temple: isTemple(venue), time: t.text.trim() }); }
+  }
   return out;
 }
 const templeClosing: ProseCheck = {
