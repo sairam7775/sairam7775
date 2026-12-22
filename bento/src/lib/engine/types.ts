@@ -79,7 +79,7 @@ export interface TravellerInput {
 }
 
 export interface TravelLeg {
-  mode: "rail" | "walk" | "ferry" | "bus" | "estimate";
+  mode: "rail" | "walk" | "ferry" | "bus" | "flight" | "estimate";
   minutes: number;
   fareJpy: number;
   fareKind: "exact" | "estimate";

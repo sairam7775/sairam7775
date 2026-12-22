@@ -288,6 +288,10 @@ Explained in `../docs/bento/50-operations/curation.md` and `../docs/bento/30-sof
   every value is also set by id in a migration (0032's updates);
   `db/yearly-closures.test.ts` keeps the two equal and the exporter refuses
   a malformed range.
+- Closures for one year only (a New Year notice for one winter, a dated
+  maintenance shutdown) are `closedDates: ["2027-01-01"]`
+  (`places.closed_dates`), real YYYY-MM-DD dates the exporter checks,
+  never turned into a yearly range the site doesn't publish.
 - `/admin/review` is the sign-off queue. `verifyPlace` redirects to the
   `back` field so the next draft loads without a round trip to the list;
   `back` must start with `/admin/`.
@@ -835,6 +839,10 @@ Explained in `../docs/bento/30-software/transit.md`.
   Legs and changes split where `assemble` splits a leg: a new line or mode.
   A full tie goes to the smaller path signature (line, mode, station per
   edge), so the answer never depends on edge order.
+- Flights (mode `flight`, operator `air`, 0045): `minutes` is the scheduled
+  flight time; the router adds 80 minutes at the airports before ranking
+  (no change penalty on or off), at most one flight a journey, and the fare
+  is typical, so always an estimate. See the flights decision.
 - Line names include the service where it matters: "JR Nara Line · Local"
   and "JR Nara Line · Miyakoji Rapid" are different lines.
 - Fares: a run of consecutive edges on one operator sums km and takes one
@@ -843,6 +851,9 @@ Explained in `../docs/bento/30-software/transit.md`.
   table, no km, or km past the table's end is counted in `unpricedRides`,
   never charged ¥0 or shown as "free". A route leg (`assessRoute`) with
   any unpriced ride gets `fareJpy: null`, so a part never reads as the fare.
+  A through fare over two trains (`twoTrainFare`, transit.md) is a saving
+  on the pair, never a fare run: the rides keep their own fares so a pass
+  covering one of them is weighed right (`engine/passes.ts`).
 - `seed/kansai-sanyo.ts` is the one source of truth for the corridor; the
   tests, the CLI and `supabase/seed_transit.sql` all derive from it. Never
   edit the SQL by hand.
@@ -913,6 +924,24 @@ Explained in `../docs/bento/30-software/transit.md`.
 - `seed/kanazawa.ts`: the Thunderbird's fare is the through fare less the
   Shinkansen's from Tsuruga, so it is right only for rides to Kanazawa.
   `seed/takayama.ts` does the same with the Shinkansen to Nagoya.
+- `seed/hakodate.ts` holds the first real flight (Haneda – Hakodate, a
+  typical fare) beside the Hayabusa, whose Tokyo, Sendai and Shin-Aomori
+  rides are each one exact through edge, so the Japan Rail Pass (which now
+  lists `jr-hokkaido`) covers them whole. On to Hakodate by the Liner they
+  take JR's through fare (`twoTrainFare`). The Sendai and Aomori tests that
+  build a graph without their own seed leave Hakodate out too: its edges
+  start at their stations.
+- `seed/sapporo.ts` joins Hakodate (the Hokuto, at JR's through fare with
+  the Hayabusa), Haneda and Fukuoka Airport (flights to New Chitose), so
+  tests that build a graph without those seeds leave Sapporo out too.
+  From New Chitose the Hokuto is boarded at Minami-Chitose (with the
+  airport train at JR's through fare), never back through Sapporo. Kyushu
+  to and from Hakodate, and Kyushu to Aomori, now fly Fukuoka – New
+  Chitose: faster and far cheaper.
+- `seed/otaru.ts` continues Sapporo's "JR Rapid Airport" line to Otaru, so
+  New Chitose to Otaru is one ride; JR's through fares for its stretches
+  are `THROUGH_FARES["jr-hokkaido"]`. Tests that build a graph without
+  Sapporo leave Otaru out too: its edges start at Sapporo station.
 
 ## Walkthrough
 
