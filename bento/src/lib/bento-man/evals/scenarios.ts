@@ -64,10 +64,15 @@ const closingOn = (day: number, good: RegExp, bad: RegExp): ProseCheck => ({
       const closeAt = s.search(/\bclos\w*|\buntil\b|\btill\b/i);
       for (const m of s.matchAll(TIME_RE)) {
         const at = m.index!, end = at + m[0].length;
-        const rangeEnd = /[–-]\s*$|\bto\s+$/.test(s.slice(Math.max(0, at - 4), at)) && /\d/.test(s.slice(Math.max(0, at - 12), at));
+        const rangeEnd = /[–—-]\s*$|\bto\s+$/.test(s.slice(Math.max(0, at - 4), at)) && /\d/.test(s.slice(Math.max(0, at - 12), at));
         if (!rangeEnd && (closeAt < 0 || closeAt > at)) continue;
-        if (/(?:instead of|rather than|usual(?:ly)?|normally|regular(?:ly)?)\b[^.;]{0,12}$/i.test(s.slice(Math.max(0, at - 30), at))) continue;
-        const after = dates.find((d) => d.at >= end && d.at - end <= 20);
+        // A comparison anywhere in the time's own clause ("the regular closing
+        // time is 5 pm, but…", "rather than its usual 17:00").
+        const clauseStart = Math.max(s.lastIndexOf(",", at - 1), s.lastIndexOf(" but ", at - 1)) + 1;
+        if (/\b(?:instead of|rather than|usual(?:ly)?|normally|regular(?:ly)?)\b/i.test(s.slice(clauseStart, at))) continue;
+        // A date after it only in the same clause ("noon on the 23rd"), not
+        // the next one's ("noon, and on the 25th…").
+        const after = dates.find((d) => d.at >= end && d.at - end <= 20 && !/[,;]|\band\b|\bbut\b/i.test(s.slice(end, d.at)));
         const before = dates.filter((d) => d.end <= at).pop();
         claims.push({ day: (after ?? before)?.day ?? day, time: m[0] });
       }
