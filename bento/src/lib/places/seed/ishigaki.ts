@@ -49,8 +49,15 @@ export const ishigaki: PlaceSeed[] = [
   draft({ id: "ish-public-market", city: c, name: "Ishigaki Public Market", nameJa: "石垣市公設市場", category: "market", lat: 24.3398, lon: 124.158,
     station: "ishigaki-port", walk: 9, tags: ["food", "shopping"], energy: 0.2, crowd: 0.5, discovery: 0.3, signature: 0.5, physical: 0.1,
     taste: 20, typical: 40, full: 60, opens: "09:00", closes: "20:00",
+    // New Year: the ground-floor food market closed 1–3 January 2026 and the
+    // upstairs souvenir floor only on the 1st; on 31 December the food and
+    // souvenir floors closed at 18:00, the third-floor restaurants at 20:00
+    // (ishigaki-kousetsu-ichiba.com/info/4713). Stored as 1–3 January. The
+    // upstairs specialty products shop closed for renovation after 30
+    // September 2026, reopening not announced (info/4742).
+    closedYearly: ["01-01..01-03"],
     closedDates: ["2026-12-27", "2027-01-10", "2027-01-24", "2027-02-14", "2027-02-28", "2027-03-14", "2027-03-28", "2027-04-11", "2027-04-25", "2027-05-09", "2027-05-23", "2027-06-13", "2027-06-27", "2027-07-11", "2027-07-25", "2027-08-08", "2027-08-22", "2027-09-12", "2027-09-26", "2027-10-10", "2027-10-24", "2027-11-14", "2027-11-28", "2027-12-12", "2027-12-26", "2028-01-09", "2028-01-23", "2028-02-13", "2028-02-27", "2028-03-12", "2028-03-26", "2028-04-09", "2028-04-23", "2028-05-14", "2028-05-28", "2028-06-11", "2028-06-25", "2028-07-09", "2028-07-23", "2028-08-13", "2028-08-27", "2028-09-10", "2028-09-24", "2028-10-08", "2028-10-22", "2028-11-12", "2028-11-26", "2028-12-10", "2028-12-24"],
     crowdNote: "Busiest late morning.",
-    tip: "Free to walk in. Local produce, fish and island sweets in the covered Euglena Mall arcade; the shops around it keep their own hours. Closed the second and fourth Sundays of the month.",
-    cost: 0, pairs: [], sources: ["ishigaki-kousetsu-ichiba.com/access"] }),
+    tip: "Free to walk in. Local produce, fish and island sweets in the covered Euglena Mall arcade; the shops around it keep their own hours. Closed the second and fourth Sundays of the month, and over New Year: last year the ground-floor food market shut 1–3 January while the upstairs shops and third-floor restaurants shut only on the 1st; on 31 December the food and souvenir floors close at 18:00, the restaurants at 20:00. The upstairs Ishigaki specialty products shop is closed for renovation (since October 2026; reopening not yet announced).",
+    cost: 0, pairs: [], sources: ["ishigaki-kousetsu-ichiba.com/access", "ishigaki-kousetsu-ichiba.com/info/4713", "ishigaki-kousetsu-ichiba.com/info/4742"] }),
 ];
