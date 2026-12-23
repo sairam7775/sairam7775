@@ -94,8 +94,13 @@ describe("nagano.ts", () => {
     const changed: string[] = [];
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
-      const now = routeBetweenCities(a, b, g)!;
-      const then = routeBetweenCities(a, b, old)!;
+      const now = routeBetweenCities(a, b, g);
+      const then = routeBetweenCities(a, b, old);
+      // Okinawa's cities have no route to the rest of Japan yet (no flights).
+      if (now == null || then == null) {
+        expect(now == null && then == null, `${a} → ${b}`).toBe(true);
+        continue;
+      }
       const same = now.minutes === then.minutes && now.fareJpy === then.fareJpy && now.legs.map((l) => l.line).join() === then.legs.map((l) => l.line).join();
       if (same) continue;
       changed.push(`${a}>${b}`);
@@ -105,11 +110,12 @@ describe("nagano.ts", () => {
     }
     expect(changed).toContain("tokyo-city>matsumoto");
     expect(changed).toContain("matsumoto>tokyo-city");
-    // 20 before Hokkaido; Hakodate, Sapporo, Otaru, Noboribetsu and Lake
-    // Toya reach Matsumoto through Tokyo too: ten more, both ways.
-    const hokkaido = ["hakodate", "sapporo", "otaru", "noboribetsu", "lake-toya"];
+    // 20 before Hokkaido; Hakodate, Sapporo, Otaru, Noboribetsu, Lake Toya,
+    // Asahikawa, Biei and Furano reach Matsumoto through Tokyo too: sixteen
+    // more, both ways.
+    const hokkaido = ["hakodate", "sapporo", "otaru", "noboribetsu", "lake-toya", "asahikawa", "biei", "furano"];
     expect(changed.filter((x) => hokkaido.some((h) => x.split(">").includes(h))).sort()).toEqual(hokkaido.flatMap((h) => [`${h}>matsumoto`, `matsumoto>${h}`]).sort());
-    expect(changed).toHaveLength(30);
+    expect(changed).toHaveLength(36);
   }, WHOLE_NETWORK_MS);
 });
 
