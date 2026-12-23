@@ -100,6 +100,10 @@ export const NEXT_TRAIN_CHANGES: Record<string, { line: string; minutes: number 
   // Getting off one Donan bus at Date Jidaimura for another: the next bus,
   // two or three an hour (donanbus.co.jp/map/noboribetsu_ashiyu/).
   "date-jidaimura-bus": { line: "Donan Bus", minutes: 30 },
+  // The Furano Line's pairs meet at Biei and Naka-Furano: a local about
+  // every hour (Ekitan, 22 Dec 2026).
+  biei: { line: "JR Furano Line", minutes: 60 },
+  "naka-furano": { line: "JR Furano Line", minutes: 60 },
 };
 const isShinkansen = (line: string) => line.includes("Shinkansen");
 

@@ -69,8 +69,11 @@ describe("ridesOf", () => {
       const b = ids[(i * 37 + Math.floor(ids.length / 2) + 7 * i) % ids.length];
       const r = route(g, a, b);
       if (!r || a === b) continue;
+      // Rides keep their own fares; a through fare over two trains comes off
+      // the route's fare as a saving (Route.twoTrainFares).
+      const saved = (r.twoTrainFares ?? []).reduce((s, x) => s + x.savingJpy, 0);
       const sum = ridesOf(r).reduce((s, x) => s + x.fareJpy, 0);
-      expect(sum, `${a} → ${b}`).toBe(r.fareJpy);
+      expect(sum - saved, `${a} → ${b}`).toBe(r.fareJpy);
       checked++;
     }
     expect(checked).toBe(20);
