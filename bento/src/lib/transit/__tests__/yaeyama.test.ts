@@ -79,6 +79,9 @@ describe("Ishigaki's and Taketomi's places", () => {
     // Last check-in 15:20: even the shortest visit must start by then.
     const cart = p("tkt-water-buffalo-cart");
     expect([cart.cost, cart.opens, cart.closes, cart.taste]).toEqual([3300, "09:00", "15:50", 30]);
+    expect(cart.tip).toMatch(/no cash/i);
+    expect(cart.tip).toMatch(/¥3,900[^.]*New Year[^.]*March[^.]*Golden Week[^.]*July–August/);
+    expect(p("ish-public-market").tip).toMatch(/food market shut 1–3 January[^.]*only on the 1st[^.]*18:00/);
     expect(p("tkt-village").tip).toMatch(/¥300[^.]*15 minutes before/);
     expect(p("tkt-kaiji-beach").tip).toMatch(/leave it on the beach/);
     expect(p("ish-kabira-bay").tip).toMatch(/swimming/i);
@@ -90,6 +93,10 @@ describe("Ishigaki's and Taketomi's places", () => {
     // A holiday, and the day after a Monday holiday (Coming of Age Day).
     expect([closedOn("ish-yaeyama-museum", "2027-02-11"), closedOn("ish-yaeyama-museum", "2027-01-12"), closedOn("ish-yaeyama-museum", "2027-01-13")]).toEqual([true, true, false]);
     expect([closedOn("ish-public-market", "2028-01-09"), closedOn("ish-public-market", "2028-01-16")]).toEqual([true, false]);
+    // The buffalo cart's announced day off.
+    expect([closedOn("tkt-water-buffalo-cart", "2027-01-09"), closedOn("tkt-water-buffalo-cart", "2027-01-10")]).toEqual([true, false]);
+    // The market's food floor closes 1–3 January and reopens on the 4th.
+    expect([closedOn("ish-public-market", "2027-01-01"), closedOn("ish-public-market", "2027-01-03"), closedOn("ish-public-market", "2027-01-04")]).toEqual([true, true, false]);
     expect([closedOn("ish-yaeyama-museum", "2027-06-23"), closedOn("ish-yaeyama-museum", "2027-01-04"), closedOn("ish-yaeyama-museum", "2027-01-05")]).toEqual([true, true, false]);
   });
 });
