@@ -950,6 +950,13 @@ Explained in `../docs/bento/30-software/transit.md`.
   another at Noboribetsu or Toya costs at least 60 minutes
   (`NEXT_TRAIN_CHANGES`, graph.ts): it means waiting for the next train,
   and without it two runs' times added up undercut the direct edges.
+- `seed/asahikawa-furano.ts` (Asahikawa, Biei, Furano) uses the same pair
+  edges for the Lilac or Kamui and for the Furano Line local, with Biei and
+  Naka-Furano in `NEXT_TRAIN_CHANGES`; Furano's quicker way from Sapporo
+  is the Nemuro Line local from Takikawa (a `TWO_TRAIN_FARES` row).
+- `seed/naha.ts` is Okinawa's first network: the Yui Rail, airport to
+  Shuri, on its own (no line joins the rest of Japan). Flights to Naha come
+  with the flight-or-ground chooser; until then Naha stays a stub on live.
 
 ## Walkthrough
 
