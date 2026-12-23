@@ -14,7 +14,7 @@ export const biei: PlaceSeed[] = [
     station: "shirogane-blue-pond-bus", walk: 3, tags: ["nature"], energy: 0.2, crowd: 0.6, discovery: 0.2, signature: 0.8, physical: 0.1,
     taste: 20, typical: 30, full: 45,
     crowdNote: "Tour buses at midday; early morning is quietest.",
-    tip: "Free. A pond of milky blue water among standing dead larches; the colour depends on the light and the season. From October to February it is lit up after dark, and the last bus back to Biei leaves at 18:05. Winter buses can fill.",
+    tip: "Free. A pond of milky blue water among standing dead larches; the colour depends on the light and the season. From October to February it is lit up after dark; on the regular timetable the last bus back to Biei leaves at 18:05, but there are fewer late buses on 31 December and a special timetable on 1 January. Winter buses can fill.",
     cost: 0, pairs: ["bie-shirahige-falls"], sources: ["asahikawa-concierge.com/column/blue-pond/", "biei-hokkaido.jp/en/24314"] }),
 
   // Free; three minutes' walk from the Shirogane Onsen bus stop, one stop

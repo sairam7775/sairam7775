@@ -31,11 +31,13 @@ export const furano: PlaceSeed[] = [
   // Free; shops 11:00–19:45 in summer, 12:00–20:45 in winter, some closing on
   // days of their own; two minutes from Shin Furano Prince Hotel
   // (princehotels.co.jp/shinfurano/facility/ningle_terrace/). Stored as the
-  // shortest: 12:00 to 19:45.
+  // shortest: 12:00 to 19:45. No evening window: the last regular bus back
+  // leaves at 15:55, so the lights after dark need the winter buses or a
+  // taxi (the tip says so).
   draft({ id: "fur-ningle-terrace", city: c, name: "Ningle Terrace", nameJa: "ニングルテラス", category: "shopping", lat: 43.3292, lon: 142.3497,
     station: "shin-furano-prince-bus", walk: 2, tags: ["shopping", "nature"], energy: 0.2, crowd: 0.4, discovery: 0.3, signature: 0.6, physical: 0.1,
-    taste: 20, typical: 40, full: 60, opens: "12:00", closes: "19:45", hoursVary: true, window: ["after 16:00"],
+    taste: 20, typical: 40, full: 60, opens: "12:00", closes: "19:45", hoursVary: true,
     crowdNote: "Busiest after dark, when the cabins are lit.",
-    tip: "Free. Fifteen log cabins of craft shops on a boardwalk in the woods, prettiest once the lights come on. Some shops close on days of their own, and it can close in bad weather. Check the last bus back to Furano Station.",
+    tip: "Free. Fifteen log cabins of craft shops on a boardwalk in the woods, prettiest once the lights come on. Some shops close on days of their own, and it can close in bad weather. On the regular timetable the last bus back to Furano Station leaves at 15:55; in winter a ski area line and a shuttle run later, so check their timetables before staying for the lights.",
     cost: 0, pairs: [], sources: ["princehotels.co.jp/shinfurano/facility/ningle_terrace/", "furanobus.jp/rosen/"] }),
 ];

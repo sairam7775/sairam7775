@@ -50,21 +50,27 @@ describe("asahikawa-furano.ts", () => {
       for (const [x, y] of [[a, b], [b, a]]) expect(route(g, x, y, { avoidModes: new Set(["flight"] as const) })!.fareJpy, `${x} → ${y}`).toBe(fare);
     }
     expect(route(g, "sapporo", "furano")!.legs.map((l) => l.to.id)).toEqual(["takikawa", "furano"]);
+    // By Asahikawa instead: the Furano Line ride keeps its own exact fare.
+    const noTakikawa = buildGraph(stations, edges.filter((x) => x.line !== "JR Limited Express Lilac or Kamui (Sapporo–Takikawa)"));
+    for (const [x, y, legs] of [["sapporo", "furano", ["asahikawa", "furano"]], ["furano", "sapporo", ["asahikawa", "sapporo"]]] as const) {
+      const r = route(noTakikawa, x, y)!;
+      expect([r.legs.map((l) => l.to.id), r.fareJpy], `${x} → ${y}`).toEqual([legs, 5440 + 1380]);
+    }
   });
 
   it("the buses to the sights: the zoo, the Blue Pond and Shirogane Onsen, and Shin Furano Prince", () => {
     for (const [a, b, fare, there, back] of [
       ["asahikawa", "asahiyama-zoo-bus", 670, 40, 40],
       ["biei", "shirogane-blue-pond-bus", 800, 22, 25],
-      ["furano", "shin-furano-prince-bus", 500, 14, 20],
+      ["furano", "shin-furano-prince-bus", 260, 17, 20],
+      ["biei", "shirogane-onsen-bus", 900, 26, 28],
     ] as const) {
       for (const [x, y, min] of [[a, b, there], [b, a, back]] as const) {
         const r = route(g, x, y)!;
         expect([r.legs.map((l) => l.mode), r.fareJpy, r.minutes], `${x} → ${y}`).toEqual([["bus"], fare, min]);
       }
     }
-    const onsen = route(g, "biei", "shirogane-onsen-bus")!;
-    expect([onsen.minutes, (onsen.unpricedRides ?? 0) > 0]).toEqual([26, true]);
+    expect(route(g, "biei", "shirogane-onsen-bus")!.legs.length).toBe(1);
   });
 
   it("changes no journey between existing stations or other cities", () => {
@@ -106,15 +112,20 @@ describe("Asahikawa's, Biei's and Furano's places", () => {
 
   it("keeps the facts read from the operators' pages", () => {
     expect([p("ash-asahiyama-zoo").cost, p("ash-asahiyama-zoo").opens, p("ash-asahiyama-zoo").closes, p("ash-asahiyama-zoo").hoursVary]).toEqual([1000, "10:30", "15:30", true]);
-    expect([p("ash-city-museum").cost, p("ash-city-museum").closedWeekdays, p("ash-city-museum").closedYearly]).toEqual([350, [1], ["12-30..01-04"]]);
+    expect([p("ash-city-museum").cost, p("ash-city-museum").closedWeekdays, p("ash-city-museum").closedYearly]).toEqual([440, [1], ["12-30..01-04"]]);
+    expect(p("ash-city-museum").tip).toMatch(/16:30/);
     expect([p("fur-marche").opens, p("fur-marche").closes, p("fur-marche").walk]).toEqual(["10:00", "18:00", 7]);
     expect([p("fur-farm-tomita").opens, p("fur-farm-tomita").closes, p("fur-farm-tomita").station, p("fur-farm-tomita").walk]).toEqual(["10:00", "16:00", "naka-furano", 25]);
     expect([p("fur-ningle-terrace").opens, p("fur-ningle-terrace").closes, p("fur-ningle-terrace").hoursVary]).toEqual(["12:00", "19:45", true]);
-    expect(p("bie-blue-pond").tip).toMatch(/18:05/);
+    expect(p("bie-blue-pond").tip).toMatch(/18:05[^.]*regular|regular[^.]*18:05/);
+    expect(p("bie-blue-pond").tip).toMatch(/31 December/);
+    expect(p("fur-ningle-terrace").tip).toMatch(/15:55/);
+    expect(p("fur-ningle-terrace").window ?? []).toEqual([]);
   });
 
   it("the planner leaves a place out on its published closing days", () => {
     expect([closedOn("ash-asahiyama-zoo", "2026-12-30"), closedOn("ash-asahiyama-zoo", "2027-01-01"), closedOn("ash-asahiyama-zoo", "2027-01-02")]).toEqual([true, true, false]);
+    expect(["2027-04-07", "2027-04-08", "2027-04-28", "2027-04-29", "2027-11-03", "2027-11-04", "2027-11-10", "2027-11-11"].map((d) => closedOn("ash-asahiyama-zoo", d))).toEqual([false, true, true, false, false, true, true, false]);
     expect([closedOn("fur-marche", "2026-12-31"), closedOn("fur-marche", "2027-01-02")]).toEqual([true, false]);
     expect([closedOn("ash-city-museum", "2027-01-04"), closedOn("ash-city-museum", "2027-01-05")]).toEqual([true, false]);
   });
