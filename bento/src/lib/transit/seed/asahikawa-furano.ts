@@ -43,7 +43,10 @@
  *    March) leaves the hotel for the station only at 12:00; after 15:55 only
  *    the winter shuttle, suspended 31 December – 2 January (the Furano
  *    tourism association's notice, as Codex read it). Dohoku's year-end
- *    notices: on 31 December and 2 January its buses stop around 17:00.
+ *    notices: on 31 December and 2 January its buses stop leaving the
+ *    route's origin at 17:00, so the last back leaves Shirogane Onsen at
+ *    16:32 and the Blue Pond at 16:35 (NAVITIME's stop timetable, as Codex
+ *    read it). The winter shuttles: Evening and Night (Furano tourism).
  *  Positions: Wikidata for the stations; the bus stops beside the places
  *  they serve, APPROXIMATE; Shin Furano Prince APPROXIMATE.
  *
@@ -95,9 +98,9 @@ export const edges: Edge[] = [
   ...pair("biei", "naka-furano", FURANO_BN, 23.5, 32, 26, 3, 680, NO_IC),
   ...pair("naka-furano", "furano", FURANO_NF, 7.5, 11, 10, 2, 320, NO_IC),
   ...pair("asahikawa", "asahiyama-zoo-bus", ZOO_BUS, 11.3, 40, 40, 20, 670, "From stop 6 in front of the station, about every 30 minutes.", "bus", "asahikawa-denkikido"),
-  ...pair("biei", "shirogane-blue-pond-bus", SHIROGANE_BUS, 17, 22, 25, 10, 800, "About ten a day; on the regular timetable the last leaves Biei at 17:15 and the Blue Pond at 18:05. On 31 December and 2 January the buses stop around 17:00, and 1 January has a special timetable.", "bus", "dohoku-bus"),
-  ...pair("biei", "shirogane-onsen-bus", SHIROGANE_BUS, 19.6, 26, 28, 11, 900, "About ten a day; check the last bus back. On 31 December and 2 January the buses stop around 17:00, and 1 January has a special timetable.", "bus", "dohoku-bus"),
+  ...pair("biei", "shirogane-blue-pond-bus", SHIROGANE_BUS, 17, 22, 25, 10, 800, "About ten a day; on the regular timetable the last leaves Biei at 17:15 and the Blue Pond at 18:05. On 31 December and 2 January the 18:05 doesn't run: the last back leaves the Blue Pond at 16:35. 1 January has a special timetable.", "bus", "dohoku-bus"),
+  ...pair("biei", "shirogane-onsen-bus", SHIROGANE_BUS, 19.6, 26, 28, 11, 900, "About ten a day; check the last bus back. On 31 December and 2 January the last back leaves Shirogane Onsen at 16:32. 1 January has a special timetable.", "bus", "dohoku-bus"),
   e({ from: "shirogane-blue-pond-bus", to: "shirogane-onsen-bus", line: SHIROGANE_BUS, mode: "bus", operator: "dohoku-bus", km: 2.6, minutes: 4, stops: 1 }),
   e({ from: "shirogane-onsen-bus", to: "shirogane-blue-pond-bus", line: SHIROGANE_BUS, mode: "bus", operator: "dohoku-bus", km: 2.6, minutes: 3, stops: 1 }),
-  ...pair("furano", "shin-furano-prince-bus", PRINCE_BUS, 5, 17, 20, 8, 260, "The Lavender bus, all year; the last back to the station leaves the hotel at 15:55. Later in winter, only the winter shuttle, which doesn't run from 31 December to 2 January.", "bus", "furano-bus"),
+  ...pair("furano", "shin-furano-prince-bus", PRINCE_BUS, 5, 17, 20, 8, 260, "The Lavender bus, all year; the last back to the station leaves the hotel at 15:55. Later in winter, only the Evening and Night shuttles, on dated timetables: neither runs 31 December – 2 January, and the Evening Shuttle not on 30 and 31 January.", "bus", "furano-bus"),
 ];
