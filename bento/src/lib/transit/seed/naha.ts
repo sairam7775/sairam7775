@@ -14,13 +14,14 @@
  *  the flight-or-ground chooser, so until then a route to Naha has no
  *  train in Bento's data. */
 import type { Edge, Station } from "../types";
+import { YKB_AIRPORT, YKB_AIRPORT_CASTLE, YKB_KENCHO, YKB_KENCHO_CASTLE } from "./okinawa-north";
 
 const YUI = "Yui Rail (Okinawa Monorail)";
 
 export const stations: Station[] = [
-  { id: "naha-airport", name: "Naha Airport", nameJa: "那覇空港", cityId: "naha", lat: 26.2069, lon: 127.6522, lines: [YUI] },
+  { id: "naha-airport", name: "Naha Airport", nameJa: "那覇空港", cityId: "naha", lat: 26.2069, lon: 127.6522, lines: [YUI, YKB_AIRPORT, YKB_AIRPORT_CASTLE] },
   { id: "asahibashi", name: "Asahibashi", nameJa: "旭橋", cityId: "naha", lat: 26.2119, lon: 127.675, lines: [YUI] },
-  { id: "kenchomae", name: "Kenchomae", nameJa: "県庁前", cityId: "naha", lat: 26.2144, lon: 127.679, lines: [YUI] },
+  { id: "kenchomae", name: "Kenchomae", nameJa: "県庁前", cityId: "naha", lat: 26.2144, lon: 127.679, lines: [YUI, YKB_KENCHO, YKB_KENCHO_CASTLE] },
   { id: "miebashi", name: "Miebashi", nameJa: "美栄橋", cityId: "naha", lat: 26.2192, lon: 127.684, lines: [YUI] },
   { id: "makishi", name: "Makishi", nameJa: "牧志", cityId: "naha", lat: 26.2172, lon: 127.693, lines: [YUI] },
   { id: "omoromachi", name: "Omoromachi", nameJa: "おもろまち", cityId: "naha", lat: 26.2227, lon: 127.6985, lines: [YUI] },

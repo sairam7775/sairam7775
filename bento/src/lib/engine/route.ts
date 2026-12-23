@@ -153,6 +153,7 @@ export const CITY_HUBS: Record<string, string> = {
   // The ferry terminal downtown; Taketomi's village, a walk from its port.
   ishigaki: "ishigaki-port",
   taketomi: "taketomi-village",
+  motobu: "kinen-koen-mae",
   // The Komachi's stop; the samurai street is a 20-minute walk.
   kakunodate: "kakunodate",
   // The station; the castle is a 20-minute walk.
@@ -183,6 +184,16 @@ export const FIRST_ARRIVAL_MIN: Record<string, number> = {
 export const LAST_DEPARTURE_MIN: Record<string, number> = {
   // The 17:30s to Kanazawa and Takayama (the same timetable).
   "shirakawa-go": 17 * 60 + 30,
+  // Yanbaru Express's last to Naha, the line Bento's fare and time are for
+  // (timetable from 1 November 2025). Another company's 117 leaves at 17:22.
+  motobu: 17 * 60 + 15,
+};
+
+/** How long before the hub that last ride leaves an outlying stop on its
+ *  way: a visit there must end that much sooner. By station id. */
+export const LAST_RIDE_LEAD_MIN: Record<string, number> = {
+  // 16:58 at the castle's entrance stop, 17:15 at Kinen-koen-mae.
+  "nakijin-castle-entrance": 17,
 };
 
 /** When a day's sights end, back at the hub, in a city whose evening starts

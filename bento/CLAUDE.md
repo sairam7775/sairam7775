@@ -960,6 +960,15 @@ Explained in `../docs/bento/30-software/transit.md`.
 - `seed/yaeyama.ts` is Ishigaki and Taketomi, also on their own: the
   airport bus, Azuma Bus line 9 as pair edges, the Taketomi ferry and the
   walk to Taketomi's village, its hub (a stay there is in the village).
+- `seed/okinawa-north.ts` is Motobu (the Churaumi Aquarium) and Nakijin
+  Castle: Yanbaru Express's airport line as pair edges from Naha's own
+  Kenchomae and Naha Airport stations (so `naha.ts` lists those lines, and
+  any test that drops `naha.ts` must drop this file too). Motobu is the
+  first city added after the original spine. Load live in this order:
+  `seed_destinations.sql`, `seed_transit.sql`, `seed_places_draft.sql`; both
+  stations and places refer to the city's row, and the station insert fails
+  whole without it. Its last bus is in `LAST_DEPARTURE_MIN`, and
+  `LAST_RIDE_LEAD_MIN` says how much sooner that bus leaves an outlying stop.
 
 ## Walkthrough
 

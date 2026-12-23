@@ -4,7 +4,7 @@ import { buildReason, chooseDuration, DEFAULT_WEIGHTS, scorePlace, type ScoreCon
 import type { Alternative, DayInput, DayPlan, Meal, PlaceInput, PlannedItem, Rejected, TravelLeg, TravellerInput, Weights } from "./types";
 import { copy } from "@/copy";
 import { CITY_HUBS, SIGHTS_END_MIN } from "./route";
-import { arrivalMin, toFive, visitEndBy } from "./travel-day";
+import { arrivalMin, lastRideAt, lastRideEndBy, toFive, visitEndBy } from "./travel-day";
 import { metresBetween } from "./travel";
 import { daylightEndMin } from "./daylight";
 
@@ -217,7 +217,7 @@ export function planDay(input: DayInput): DayPlan {
 
   // When a visit must end to make the day's last ride out (`leaveByMin`),
   // and when one the planner chooses must, in a city whose evening is early.
-  const lastRide = (p: PlaceInput): number => (input.move?.leaveByMin == null ? Infinity : visitEndBy(input.move.leaveByMin, p.stationWalkMin));
+  const lastRide = (p: PlaceInput): number => (input.move?.leaveByMin == null ? Infinity : lastRideEndBy(input.move.leaveByMin, p));
   const choiceEnd = (p: PlaceInput): number => {
     const by = SIGHTS_END_MIN[cityId];
     if (by == null) return lastRide(p);
@@ -1130,7 +1130,7 @@ export function planDay(input: DayInput): DayPlan {
     if (v.term === "hours" && daylight.has(v.placeId) && isLocked(v.placeId)) warnings.push(copy.plan.warnings.afterDark(v.name, clock(daylight.get(v.placeId)!)));
   for (const i of timed.items) {
     const p = byId.get(i.placeId);
-    if (p && i.endMin > lastRide(p)) warnings.push(copy.plan.warnings.missesLastRide(p.name, clock(input.move!.leaveByMin!)));
+    if (p && i.endMin > lastRide(p)) warnings.push(copy.plan.warnings.missesLastRide(p.name, clock(lastRideAt(input.move!.leaveByMin!, p))));
   }
   if (timed.unpriced) {
     warnings.push(copy.plan.warnings.unpriced(timed.unpriced));
