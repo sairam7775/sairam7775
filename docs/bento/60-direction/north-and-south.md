@@ -50,7 +50,7 @@ Reached only by air in practice. On the main island there is the Naha monorail (
 | 9 | Ishigaki and Taketomi | Flights from Naha and Haneda, the airport bus to the port; the ferry to Taketomi | Kabira Bay, Taketomi's village and Kondoi Beach, the Yaeyama Museum, Tamatorizaki; Iriomote as a day trip by ferry |
 | 10 | Miyakojima | Flights from Naha and Haneda; the island buses | Yonaha Maehama Beach, the Irabu and Ikema bridges, Higashi-Hennazaki |
 
-**Motobu** (the Churaumi Aquarium, Bise, Nakijin Castle) is a destination of its own: the owner decided on 24 December 2026. Travellers stay there or come for the day from Naha on the Yanbaru Express. Its row is in `seed_destinations.sql`; adding it to the live database still needs the owner's OK. Before it is promoted from stub: on a relaxed or standard day trip from Naha the planner picks the quieter castle and leaves out the aquarium, because the bus takes four and a half hours of the day and crowds count against the aquarium. Kouri Island waits for the Three-Island Line's bus times.
+**Motobu** (the Churaumi Aquarium, Bise, Nakijin Castle) is a destination of its own: the owner decided on 24 December 2026. Travellers stay there or come for the day from Naha on the Yanbaru Express. Its row is in `seed_destinations.sql`; adding it to the live database still needs the owner's OK. Before it is promoted from stub: on a relaxed or standard day trip from Naha the planner picks the quieter castle and leaves out the aquarium (unless the traveller likes nature), because the bus takes four and a half hours of the day and crowds count against the aquarium. Kouri Island waits for the Three-Island Line's bus times.
 
 ## Ready-made trips for the two regions
 

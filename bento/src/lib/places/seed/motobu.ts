@@ -18,9 +18,9 @@ export const motobu: PlaceSeed[] = [
   draft({ id: "mtb-churaumi-aquarium", city: c, name: "Okinawa Churaumi Aquarium", nameJa: "沖縄美ら海水族館", category: "aquarium", lat: 26.6944, lon: 127.8779,
     station: "kinen-koen-mae", walk: 10, tags: ["nature"], energy: 0.3, crowd: 0.8, discovery: 0.05, signature: 0.95, physical: 0.3,
     taste: 60, typical: 120, full: 180, opens: "08:30", closes: "18:30", hoursVary: true,
-    crowdNote: "Our guess: busiest from late morning to mid-afternoon. The aquarium posts its own crowd forecast.",
+    crowdNote: "Our guess: busiest from late morning to mid-afternoon.",
     tip: "¥2,180. Whale sharks and manta rays in the Kuroshio Sea tank, one of the world's largest. Last admission 17:30 (later in Golden Week, late July and August). The last Yanbaru Express bus back to Naha leaves Kinen-koen-mae at 17:15, so a day trip by bus leaves before closing time. Typhoons can close it at short notice.",
-    cost: 2180, pairs: ["mtb-bise-fukugi"], sources: ["churaumi.okinawa/en/guide/info/", "churaumi.okinawa/en/guide/hour/", "churaumi.okinawa/en/guide/access/"] }),
+    cost: 2180, pairs: ["mtb-bise-fukugi"], sources: ["churaumi.okinawa/en/guide/info/", "churaumi.okinawa/en/guide/hour/", "churaumi.okinawa/en/guide/access/", "yanbaru-expressbus.com/timetable/"] }),
 
   // Free, a lived-in village: about 1 km of lanes lined with fukugi trees
   // out to Bise Point (motobu-ka.com/tourist_info/tourist_info-post-687/);
@@ -42,7 +42,7 @@ export const motobu: PlaceSeed[] = [
   draft({ id: "mtb-nakijin-castle", city: c, name: "Nakijin Castle ruins", nameJa: "今帰仁城跡", category: "castle", lat: 26.6908, lon: 127.9303,
     station: "nakijin-castle-entrance", walk: 15, tags: ["history"], energy: 0.4, crowd: 0.3, discovery: 0.4, signature: 0.7, physical: 0.4,
     taste: 30, typical: 60, full: 90, opens: "08:00", closes: "18:00", hoursVary: true,
-    crowdNote: "Quiet most of the year; busy at the cherry blossom festival (late January to early February).",
+    crowdNote: "Our guess: quiet most of the year. Busy at the cherry blossom festival (late January to early February).",
     tip: "¥1,000. The winding stone walls of a 13th–15th-century castle in Nakijin village, a World Heritage site with views to the sea. Last entry 17:30 (an hour later from May to August, when it stays open longer). No eating or drinking inside the walls. Okinawa's earliest cherry blossoms, in late January and early February. The last Yanbaru Express bus to Naha leaves the entrance stop at 16:58, before last entry.",
-    cost: 1000, pairs: [], sources: ["nakijinjoseki-osi.jp"] }),
+    cost: 1000, pairs: [], sources: ["nakijinjoseki-osi.jp", "yanbaru-expressbus.com/timetable/"] }),
 ];

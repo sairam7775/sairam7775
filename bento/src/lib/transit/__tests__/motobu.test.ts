@@ -134,9 +134,9 @@ describe("a day trip to Motobu from Naha", () => {
     // Ends 16:50; with the 15-minute walk, 17:05: after the castle stop's
     // 16:58, before the hub's 17:15.
     const d = day("packed", 0.5, { locked: [{ placeId: p.id, startMin: 16 * 60 + 20, durationMin: 30 }] });
-    expect(d.warnings).toContain(copy.plan.warnings.missesLastRide(p.name, "17:15"));
+    expect(d.warnings).toContain(copy.plan.warnings.missesLastRide(p.name, "16:58"));
     const saved = savedDayProblems({ date: "2027-05-11", places: new Map([[p.id, p]]), traveller: { pace: "packed", interestTags: [], energy: 0.5, crowdTolerance: 0.5, discovery: 0.5, excludes: [], mobility: [], budgetBand: null }, leaveByMin: move.leaveByMin,
       items: [{ placeId: p.id, startMin: 16 * 60 + 20, durationMin: 30 }] });
-    expect(saved[0]).toContain(copy.plan.fit.missesLastRide("17:15"));
+    expect(saved[0]).toContain(copy.plan.fit.missesLastRide("16:58"));
   });
 });

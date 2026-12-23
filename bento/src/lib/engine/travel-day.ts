@@ -170,10 +170,14 @@ export function leaveByMin(d: DayTravel, cityId: string): number | undefined {
   return d.afterMin > 0 && cityId !== d.bed ? LAST_DEPARTURE_MIN[cityId] : undefined;
 }
 
-/** When a visit there must end to walk back for that ride, at the stop it is
- *  caught from. */
+/** When that ride leaves the stop a place is reached from. */
+export function lastRideAt(leaveBy: number, p?: { nearestStation: string | null }): number {
+  return leaveBy - (LAST_RIDE_LEAD_MIN[p?.nearestStation ?? ""] ?? 0);
+}
+
+/** When a visit there must end to walk back for it. */
 export function lastRideEndBy(leaveBy: number, p?: { stationWalkMin: number | null; nearestStation: string | null }): number {
-  return visitEndBy(leaveBy, p?.stationWalkMin) - (LAST_RIDE_LEAD_MIN[p?.nearestStation ?? ""] ?? 0);
+  return visitEndBy(lastRideAt(leaveBy, p), p?.stationWalkMin);
 }
 
 /** When a visit must end to walk to its station by `leaveBy`. */
