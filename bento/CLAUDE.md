@@ -954,6 +954,9 @@ Explained in `../docs/bento/30-software/transit.md`.
   edges for the Lilac or Kamui and for the Furano Line local, with Biei and
   Naka-Furano in `NEXT_TRAIN_CHANGES`; Furano's quicker way from Sapporo
   is the Nemuro Line local from Takikawa (a `TWO_TRAIN_FARES` row).
+- `seed/naha.ts` is Okinawa's first network: the Yui Rail, airport to
+  Shuri, on its own (no line joins the rest of Japan). Flights to Naha come
+  with the flight-or-ground chooser; until then Naha stays a stub on live.
 
 ## Walkthrough
 

@@ -148,6 +148,8 @@ export const CITY_HUBS: Record<string, string> = {
   asahikawa: "asahikawa",
   biei: "biei",
   furano: "furano",
+  // Kenchomae, the west end of Kokusai-dori, where a downtown stay is.
+  naha: "kenchomae",
   // The Komachi's stop; the samurai street is a 20-minute walk.
   kakunodate: "kakunodate",
   // The station; the castle is a 20-minute walk.

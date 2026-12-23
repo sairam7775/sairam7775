@@ -59,6 +59,10 @@ const BANDS: Record<string, [number, number][]> = {
    *  no table. The Blue Line and city bus rides carry exact fares on their
    *  edges in seed/kanagawa.ts. */
   minatomirai: [[3, 193], [5, 224]],
+  /** Yui Rail (Okinawa Monorail), adult ticket by the km between stations,
+   *  from the fare tables on yui-rail.co.jp's station pages (read 23 December
+   *  2026): every pair between Naha Airport and Shuri checked. */
+  "yui-rail": [[3, 250], [6, 290], [9, 320], [13, 360], [17, 390]],
   enoden: [[2, 200], [4, 220], [7, 260], [10, 310]],
   /** Hakone, from hakonenavi.jp, November 2026. Hakone Tozan Train between
    *  the three stations seeded (Hakone-Yumoto, Chokoku-no-Mori, Gora), from
