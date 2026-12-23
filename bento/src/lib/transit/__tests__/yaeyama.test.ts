@@ -80,7 +80,8 @@ describe("Ishigaki's and Taketomi's places", () => {
     const cart = p("tkt-water-buffalo-cart");
     expect([cart.cost, cart.opens, cart.closes, cart.taste]).toEqual([3300, "09:00", "15:50", 30]);
     expect(cart.tip).toMatch(/no cash/i);
-    expect(cart.tip).toMatch(/¥3,900[^.]*New Year[^.]*March[^.]*Golden Week[^.]*July/);
+    expect(cart.tip).toMatch(/¥3,900[^.]*New Year[^.]*March[^.]*Golden Week[^.]*July–August/);
+    expect(p("ish-public-market").tip).toMatch(/food market shut 1–3 January[^.]*only on the 1st[^.]*18:00/);
     expect(p("tkt-village").tip).toMatch(/¥300[^.]*15 minutes before/);
     expect(p("tkt-kaiji-beach").tip).toMatch(/leave it on the beach/);
     expect(p("ish-kabira-bay").tip).toMatch(/swimming/i);
