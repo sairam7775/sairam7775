@@ -70,12 +70,16 @@ describe("Naha's places", () => {
     expect([p("nah-tamaudun").cost, p("nah-tamaudun").opens, p("nah-tamaudun").closes]).toEqual([300, "09:00", "18:00"]);
     expect([p("nah-fukushuen").cost, p("nah-fukushuen").closedWeekdays]).toEqual([200, [3]]);
     expect([p("nah-museum").cost, p("nah-museum").closedWeekdays, p("nah-museum").closedYearly]).toEqual([530, [1], ["12-29..01-03"]]);
+    expect(p("nah-shuri-castle").walk).toBe(30);
+    expect([p("nah-kokusai-dori").opens, p("nah-tsuboya").opens]).toEqual([undefined, undefined]);
     expect([p("nah-makishi-market").opens, p("nah-makishi-market").closes, p("nah-makishi-market").closedYearly]).toEqual(["08:00", "22:00", ["01-01..01-03"]]);
   });
 
   it("the planner leaves a place out on its closing days", () => {
     // The market: the fourth Sunday of the month except December.
     expect([closedOn("nah-makishi-market", "2027-01-24"), closedOn("nah-makishi-market", "2027-01-17"), closedOn("nah-makishi-market", "2027-01-02")]).toEqual([true, false, true]);
+    // Obon, lunar 16–17 July: 17 and 18 August 2027.
+    expect([closedOn("nah-makishi-market", "2027-08-17"), closedOn("nah-makishi-market", "2027-08-18"), closedOn("nah-makishi-market", "2027-08-19")]).toEqual([true, true, false]);
     expect([closedOn("nah-museum", "2026-12-28"), closedOn("nah-museum", "2027-01-04"), closedOn("nah-museum", "2027-01-05")]).toEqual([true, true, false]);
   });
 });

@@ -11,12 +11,14 @@ export const naha: PlaceSeed[] = [
   // ¥1,000 adult from 23 November 2026, the same with or without the main
   // hall; 08:30–18:00 in winter (last admission 17:30), longer in summer;
   // main-hall slots by reservation (oki-park.jp/shurijo/info/14, /info/15/,
-  // /ticket_guide/11413). About 15 minutes' walk from Shuri Station.
+  // /ticket_guide/11413). About 15 minutes' walk from Shuri Station to
+  // Shureimon and 15 more to the paid area's gate (the park's access and
+  // ticket guides), so 30 here.
   draft({ id: "nah-shuri-castle", city: c, name: "Shuri Castle", nameJa: "首里城", category: "castle", lat: 26.217, lon: 127.7195,
-    station: "shuri", walk: 15, tags: ["history"], energy: 0.5, crowd: 0.7, discovery: 0.1, signature: 0.95, physical: 0.4,
+    station: "shuri", walk: 30, tags: ["history"], energy: 0.5, crowd: 0.7, discovery: 0.1, signature: 0.95, physical: 0.4,
     taste: 45, typical: 90, full: 150, opens: "08:30", closes: "18:00", hoursVary: true,
     crowdNote: "Tour groups from mid-morning; the first hour is quietest.",
-    tip: "The Ryukyu kings' palace, rebuilt after the 2019 fire; the main hall reopened in November 2026. One ticket (¥1,000) covers the paid area with or without the main hall. To go inside the main hall, reserve a timed slot: slots open at 13:00 on the 1st of the month two months before, and same-day slots go if any are left. Last admission 17:30 in winter. The way up from the station is a steady climb.",
+    tip: "The Ryukyu kings' palace, rebuilt after the 2019 fire; the main hall reopened in November 2026. One ticket (¥1,000) covers the paid area with or without the main hall. To go inside the main hall, reserve a timed slot: slots open at 13:00 on the 1st of the month two months before, and same-day slots go if any are left; pick a slot 40–50 minutes after you reach Shuri Station, as the walk up to the paid area takes about half an hour. Last admission 17:30 in winter. The way up from the station is a steady climb.",
     cost: 1000, pairs: ["nah-tamaudun"], sources: ["oki-park.jp/shurijo/info/14", "oki-park.jp/shurijo/info/15/", "oki-park.jp/shurijo/ticket_guide/11413"] }),
 
   // ¥300, daily 09:00–18:00, last admission 17:30 (city.naha.okinawa.jp
@@ -32,21 +34,23 @@ export const naha: PlaceSeed[] = [
   // Wikidata's point, about 8 minutes from Makishi. Shop hours vary.
   draft({ id: "nah-kokusai-dori", city: c, name: "Kokusai-dori", nameJa: "国際通り", category: "street", lat: 26.216, lon: 127.6873,
     station: "makishi", walk: 8, tags: ["shopping", "food"], energy: 0.3, crowd: 0.7, discovery: 0.1, signature: 0.7, physical: 0.2,
-    taste: 20, typical: 60, full: 120, opens: "10:00", closes: "21:00", hoursVary: true,
+    taste: 20, typical: 60, full: 120,
     crowdNote: "Busiest in the evening and on Sunday afternoons, when part of it closes to cars.",
-    tip: "Free. Naha's main street, about 1.6 km from Kenchomae to Makishi: souvenir shops, Okinawan food and side arcades. Shop hours vary; most are open from late morning into the evening.",
+    tip: "Free. Naha's main street, about 1.6 km from Kenchomae to Makishi: souvenir shops, Okinawan food and side arcades. The street is always open; shops keep their own hours, most from about 10:00 into the evening.",
     cost: 0, pairs: ["nah-makishi-market", "nah-tsuboya"], sources: ["visitokinawajapan.com/plan-your-trip/recommended-trips/three-day-main-island/"] }),
 
   // The rebuilt First Makishi Public Market: building 08:00–22:00, shop hours
   // vary and food orders end earlier. Closed the fourth Sunday of the month
   // except December, 1–3 January, and lunar 16–17 July (the Obon days).
   // 9 minutes from Makishi, 10 from Miebashi (city.naha.okinawa.jp market
-  // guide). The 2027 fourth Sundays are below; the Obon days are in the tip.
-  draft({ id: "nah-makishi-market", city: c, name: "First Makishi Public Market", nameJa: "第一牧志公設市場", category: "market", lat: 26.2147, lon: 127.6898,
+  // guide). The 2027 fourth Sundays are below, with Obon's 17–18 August
+  // 2027 (lunar 16–17 July, the Okinawa Meteorological Observatory's 2027
+  // calendar, as Codex read it). Pin: Naha City's own map link.
+  draft({ id: "nah-makishi-market", city: c, name: "First Makishi Public Market", nameJa: "第一牧志公設市場", category: "market", lat: 26.2146, lon: 127.6883,
     station: "makishi", walk: 9, tags: ["food", "shopping"], energy: 0.3, crowd: 0.6, discovery: 0.3, signature: 0.7, physical: 0.1,
     taste: 20, typical: 45, full: 75, opens: "08:00", closes: "22:00",
     closedYearly: ["01-01..01-03"],
-    closedDates: ["2027-01-24", "2027-02-28", "2027-03-28", "2027-04-25", "2027-05-23", "2027-06-27", "2027-07-25", "2027-08-22", "2027-09-26", "2027-10-24", "2027-11-28"],
+    closedDates: ["2027-01-24", "2027-02-28", "2027-03-28", "2027-04-25", "2027-05-23", "2027-06-27", "2027-07-25", "2027-08-17", "2027-08-18", "2027-08-22", "2027-09-26", "2027-10-24", "2027-11-28"],
     crowdNote: "Busiest at lunch and in the evening.",
     tip: "Free to walk in. Fish, meat and Okinawan produce downstairs; buy fish there and have it cooked at an upstairs restaurant for a small charge. Shop hours vary and food orders end before the building closes. Closed the fourth Sunday of every month except December, 1–3 January, and two days at Okinawan Obon (16–17 of the seventh lunar month).",
     cost: 0, pairs: ["nah-kokusai-dori", "nah-tsuboya"], sources: ["city.naha.okinawa.jp/business/sangyou/1003586/1003595/1003597.html"] }),
@@ -55,9 +59,9 @@ export const naha: PlaceSeed[] = [
   // street; shop and museum hours are their own (visitokinawajapan.com).
   draft({ id: "nah-tsuboya", city: c, name: "Tsuboya Yachimun Street", nameJa: "壺屋やちむん通り", category: "street", lat: 26.2125, lon: 127.6915,
     station: "makishi", walk: 10, tags: ["art", "shopping", "history"], energy: 0.3, crowd: 0.3, discovery: 0.5, signature: 0.5, physical: 0.2,
-    taste: 15, typical: 40, full: 75, opens: "10:00", closes: "17:00", hoursVary: true,
+    taste: 15, typical: 40, full: 75,
     crowdNote: "Quiet compared with Kokusai-dori.",
-    tip: "Free. Naha's pottery quarter since the 17th century: a stone-paved street of potters' shops and old kilns. Shops keep their own hours; many close by early evening.",
+    tip: "Free. Naha's pottery quarter since the 17th century: a stone-paved street of potters' shops and old kilns. Shops keep their own hours, generally about 10:00–18:00.",
     cost: 0, pairs: ["nah-kokusai-dori", "nah-makishi-market"], sources: ["visitokinawajapan.com/travel-inspiration/visiting-tsuboya-yachimun-street/"] }),
 
   // Grounds open all day, free; about 15 minutes' walk from Asahibashi
@@ -89,6 +93,6 @@ export const naha: PlaceSeed[] = [
     taste: 40, typical: 90, full: 150, opens: "09:00", closes: "18:00",
     closedWeekdays: [1], closedYearly: ["12-29..01-03"],
     crowdNote: "Quiet on weekday mornings.",
-    tip: "¥530 for the history exhibition, Okinawa from prehistory through the Ryukyu Kingdom to today; the art collection is ¥400 more. Open later on Fridays and Saturdays. Closed Mondays (the next day when a Monday is a holiday) and 29 December – 3 January.",
+    tip: "¥530 for the history exhibition, Okinawa from prehistory through the Ryukyu Kingdom to today; the art collection is ¥400 more. Open later on Fridays and Saturdays. Closed Mondays and 29 December – 3 January; when a Monday is a public holiday or Okinawa Memorial Day (23 June), it opens and closes the next weekday instead.",
     cost: 530, pairs: [], sources: ["okimu.jp/guide/information/", "okimu.jp/sp/en/guide/access/"] }),
 ];
