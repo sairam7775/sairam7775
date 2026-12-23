@@ -39,8 +39,11 @@
  *  - Furano Bus, Furano Station – Shin Furano Prince Hotel: the year-round
  *    Lavender bus, ¥260, 17 minutes there and 20 back, the last back on its
  *    regular timetable at 15:55 (furanobus.jp; the fare as Codex read it
- *    from NAVITIME); the winter ski area line (flat ¥500, 1 December – 31
- *    March) and the winter shuttle run later.
+ *    from NAVITIME). The winter ski area line (flat ¥500, 1 December – 31
+ *    March) leaves the hotel for the station only at 12:00; after 15:55 only
+ *    the winter shuttle, suspended 31 December – 2 January (the Furano
+ *    tourism association's notice, as Codex read it). Dohoku's year-end
+ *    notices: on 31 December and 2 January its buses stop around 17:00.
  *  Positions: Wikidata for the stations; the bus stops beside the places
  *  they serve, APPROXIMATE; Shin Furano Prince APPROXIMATE.
  *
@@ -85,16 +88,16 @@ export const edges: Edge[] = [
   ...pair("sapporo", "asahikawa", LILAC, 136.8, 85, 85, 5, 5440, RESERVED),
   ...pair("sapporo", "takikawa", LILAC_TAKIKAWA, 83.5, 52, 53, 3, 3700, RESERVED),
   ...pair("takikawa", "furano", NEMURO, 54.6, 59, 59, 6, 1380, "About every two to three hours: check the connection with the express at Takikawa, and the last train back."),
-  ...pair("asahikawa", "biei", FURANO_AB, 23.8, 34, 34, 8, 680, `${NO_IC} From Sapporo, two tickets split at Asahikawa (¥6,120 with the express) are cheaper than the through ticket (¥6,320).`),
+  ...pair("asahikawa", "biei", FURANO_AB, 23.8, 34, 34, 8, 680, `${NO_IC} Between Sapporo and Biei, either way, buy two paper tickets, Sapporo – Asahikawa and Asahikawa – Biei (¥6,120 with the express): cheaper than one through ticket (¥6,320).`),
   ...pair("biei", "furano", FURANO_BF, 31.0, 44, 37, 6, 800, NO_IC),
   ...pair("asahikawa", "furano", FURANO_AF, 54.8, 80, 77, 15, 1380, NO_IC),
   ...pair("asahikawa", "naka-furano", FURANO_AN, 47.3, 68, 66, 12, 1380, NO_IC),
   ...pair("biei", "naka-furano", FURANO_BN, 23.5, 32, 26, 3, 680, NO_IC),
   ...pair("naka-furano", "furano", FURANO_NF, 7.5, 11, 10, 2, 320, NO_IC),
   ...pair("asahikawa", "asahiyama-zoo-bus", ZOO_BUS, 11.3, 40, 40, 20, 670, "From stop 6 in front of the station, about every 30 minutes.", "bus", "asahikawa-denkikido"),
-  ...pair("biei", "shirogane-blue-pond-bus", SHIROGANE_BUS, 17, 22, 25, 10, 800, "About ten a day; on the regular timetable the last leaves Biei at 17:15 and the Blue Pond at 18:05. Fewer late buses on 31 December, and a special timetable on 1 January.", "bus", "dohoku-bus"),
-  ...pair("biei", "shirogane-onsen-bus", SHIROGANE_BUS, 19.6, 26, 28, 11, 900, "About ten a day; check the last bus back, above all on 31 December and 1 January.", "bus", "dohoku-bus"),
+  ...pair("biei", "shirogane-blue-pond-bus", SHIROGANE_BUS, 17, 22, 25, 10, 800, "About ten a day; on the regular timetable the last leaves Biei at 17:15 and the Blue Pond at 18:05. On 31 December and 2 January the buses stop around 17:00, and 1 January has a special timetable.", "bus", "dohoku-bus"),
+  ...pair("biei", "shirogane-onsen-bus", SHIROGANE_BUS, 19.6, 26, 28, 11, 900, "About ten a day; check the last bus back. On 31 December and 2 January the buses stop around 17:00, and 1 January has a special timetable.", "bus", "dohoku-bus"),
   e({ from: "shirogane-blue-pond-bus", to: "shirogane-onsen-bus", line: SHIROGANE_BUS, mode: "bus", operator: "dohoku-bus", km: 2.6, minutes: 4, stops: 1 }),
   e({ from: "shirogane-onsen-bus", to: "shirogane-blue-pond-bus", line: SHIROGANE_BUS, mode: "bus", operator: "dohoku-bus", km: 2.6, minutes: 3, stops: 1 }),
-  ...pair("furano", "shin-furano-prince-bus", PRINCE_BUS, 5, 17, 20, 8, 260, "The Lavender bus, all year; on its regular timetable the last back to the station leaves the hotel at 15:55. In winter the ski area line (flat ¥500) and a shuttle run later.", "bus", "furano-bus"),
+  ...pair("furano", "shin-furano-prince-bus", PRINCE_BUS, 5, 17, 20, 8, 260, "The Lavender bus, all year; the last back to the station leaves the hotel at 15:55. Later in winter, only the winter shuttle, which doesn't run from 31 December to 2 January.", "bus", "furano-bus"),
 ];

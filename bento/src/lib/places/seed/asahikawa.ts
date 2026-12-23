@@ -26,7 +26,7 @@ export const asahikawa: PlaceSeed[] = [
     taste: 90, typical: 150, full: 210, opens: "10:30", closes: "15:30", hoursVary: true,
     closedDates: ["2026-12-30", "2026-12-31", "2027-01-01", ...datesFrom("2027-04-08", "2027-04-28"), ...datesFrom("2027-11-04", "2027-11-10")],
     crowdNote: "Busiest at midday and on summer weekends; the winter mornings are quieter.",
-    tip: "¥1,000. Animals seen from below, from tunnels and through glass, built to show how they move. In winter the penguins walk through the snow in the morning, and again in the afternoon until February. Last entry 30 minutes before closing in winter, an hour in summer; it closes for a few weeks in April and November between its seasons.",
+    tip: "¥1,000. Animals seen from below, from tunnels and through glass, built to show how they move. In winter the penguins walk through the snow in the morning, and in the afternoon too until February (mornings only in March, snow permitting). Last entry 15:00 in winter, later in summer and autumn; it closes for a few weeks in April and November between its seasons.",
     cost: 1000, pairs: [], sources: ["city.asahikawa.hokkaido.jp/asahiyamazoo/", "city.asahikawa.hokkaido.jp/asahiyamazoo/generalinformation/d052849.html", "city.asahikawa.hokkaido.jp/asahiyamazoo/generalinformation/d053767.html", "city.asahikawa.hokkaido.jp/kankou/2703/d055227_d/fil/Guidemap_Japanese.pdf"] }),
 
   // Adult ¥440 since 1 October 2026 (the museum's own visitor page, as Codex

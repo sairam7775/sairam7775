@@ -38,6 +38,6 @@ export const furano: PlaceSeed[] = [
     station: "shin-furano-prince-bus", walk: 2, tags: ["shopping", "nature"], energy: 0.2, crowd: 0.4, discovery: 0.3, signature: 0.6, physical: 0.1,
     taste: 20, typical: 40, full: 60, opens: "12:00", closes: "19:45", hoursVary: true,
     crowdNote: "Busiest after dark, when the cabins are lit.",
-    tip: "Free. Fifteen log cabins of craft shops on a boardwalk in the woods, prettiest once the lights come on. Some shops close on days of their own, and it can close in bad weather. On the regular timetable the last bus back to Furano Station leaves at 15:55; in winter a ski area line and a shuttle run later, so check their timetables before staying for the lights.",
+    tip: "Free. Fifteen log cabins of craft shops on a boardwalk in the woods, prettiest once the lights come on. Some shops close on days of their own, and it can close in bad weather. The last regular bus back to Furano Station leaves at 15:55; to stay for the lights in winter, check the winter shuttle's dated timetable (it doesn't run from 31 December to 2 January), or take a taxi.",
     cost: 0, pairs: [], sources: ["princehotels.co.jp/shinfurano/facility/ningle_terrace/", "furanobus.jp/rosen/"] }),
 ];
