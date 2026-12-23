@@ -132,5 +132,6 @@ insert into cities (id, prefecture_id, name, name_ja, coverage_tier, transit_not
   ('naha',       'okinawa', 'Naha',        '那覇',   'stub', null),
   ('ishigaki',   'okinawa', 'Ishigaki',    '石垣島', 'stub', null),
   ('miyakojima', 'okinawa', 'Miyakojima',  '宮古島', 'stub', null),
-  ('taketomi',   'okinawa', 'Taketomi',    '竹富島', 'stub', null)
+  ('taketomi',   'okinawa', 'Taketomi',    '竹富島', 'stub', null),
+  ('motobu',     'okinawa', 'Motobu',      '本部',   'stub', null)
 on conflict (id) do nothing;

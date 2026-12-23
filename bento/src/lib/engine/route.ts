@@ -153,6 +153,7 @@ export const CITY_HUBS: Record<string, string> = {
   // The ferry terminal downtown; Taketomi's village, a walk from its port.
   ishigaki: "ishigaki-port",
   taketomi: "taketomi-village",
+  motobu: "kinen-koen-mae",
   // The Komachi's stop; the samurai street is a 20-minute walk.
   kakunodate: "kakunodate",
   // The station; the castle is a 20-minute walk.
