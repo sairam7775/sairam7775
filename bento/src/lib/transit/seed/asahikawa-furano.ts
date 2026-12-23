@@ -98,7 +98,7 @@ export const edges: Edge[] = [
   ...pair("biei", "naka-furano", FURANO_BN, 23.5, 32, 26, 3, 680, NO_IC),
   ...pair("naka-furano", "furano", FURANO_NF, 7.5, 11, 10, 2, 320, NO_IC),
   ...pair("asahikawa", "asahiyama-zoo-bus", ZOO_BUS, 11.3, 40, 40, 20, 670, "From stop 6 in front of the station, about every 30 minutes.", "bus", "asahikawa-denkikido"),
-  ...pair("biei", "shirogane-blue-pond-bus", SHIROGANE_BUS, 17, 22, 25, 10, 800, "About ten a day; on the regular timetable the last leaves Biei at 17:15 and the Blue Pond at 18:05. On 31 December and 2 January the 18:05 doesn't run: the last back leaves the Blue Pond at 16:35. 1 January has a special timetable.", "bus", "dohoku-bus"),
+  ...pair("biei", "shirogane-blue-pond-bus", SHIROGANE_BUS, 17, 22, 25, 10, 800, "About ten a day; on the regular timetable the last leaves Biei at 17:15 and the Blue Pond at 18:05. On 31 December and 2 January neither the 17:15 nor the 18:05 runs: the last back leaves the Blue Pond at 16:35. 1 January has a special timetable.", "bus", "dohoku-bus"),
   ...pair("biei", "shirogane-onsen-bus", SHIROGANE_BUS, 19.6, 26, 28, 11, 900, "About ten a day; check the last bus back. On 31 December and 2 January the last back leaves Shirogane Onsen at 16:32. 1 January has a special timetable.", "bus", "dohoku-bus"),
   e({ from: "shirogane-blue-pond-bus", to: "shirogane-onsen-bus", line: SHIROGANE_BUS, mode: "bus", operator: "dohoku-bus", km: 2.6, minutes: 4, stops: 1 }),
   e({ from: "shirogane-onsen-bus", to: "shirogane-blue-pond-bus", line: SHIROGANE_BUS, mode: "bus", operator: "dohoku-bus", km: 2.6, minutes: 3, stops: 1 }),
