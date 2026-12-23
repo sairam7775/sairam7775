@@ -70,7 +70,7 @@ describe("Naha's places", () => {
     expect([p("nah-tamaudun").cost, p("nah-tamaudun").opens, p("nah-tamaudun").closes]).toEqual([300, "09:00", "18:00"]);
     expect([p("nah-fukushuen").cost, p("nah-fukushuen").closedWeekdays]).toEqual([200, [3]]);
     expect([p("nah-museum").cost, p("nah-museum").closedWeekdays, p("nah-museum").closedYearly]).toEqual([530, [1], ["12-29..01-03"]]);
-    expect(p("nah-shuri-castle").walk).toBe(30);
+    expect(p("nah-shuri-castle").walk).toBe(40);
     expect([p("nah-kokusai-dori").opens, p("nah-tsuboya").opens]).toEqual([undefined, undefined]);
     expect([p("nah-makishi-market").opens, p("nah-makishi-market").closes, p("nah-makishi-market").closedYearly]).toEqual(["08:00", "22:00", ["01-01..01-03"]]);
   });

@@ -11,14 +11,14 @@ export const naha: PlaceSeed[] = [
   // ¥1,000 adult from 23 November 2026, the same with or without the main
   // hall; 08:30–18:00 in winter (last admission 17:30), longer in summer;
   // main-hall slots by reservation (oki-park.jp/shurijo/info/14, /info/15/,
-  // /ticket_guide/11413). About 15 minutes' walk from Shuri Station to
-  // Shureimon and 15 more to the paid area's gate (the park's access and
-  // ticket guides), so 30 here.
+  // /ticket_guide/11413). From Shuri Station about 20 minutes to the
+  // Suimuikan rest centre, 5 to Shureimon and 15 more to the paid area's
+  // gate (the ticket guide's figures), so 40 here.
   draft({ id: "nah-shuri-castle", city: c, name: "Shuri Castle", nameJa: "首里城", category: "castle", lat: 26.217, lon: 127.7195,
-    station: "shuri", walk: 30, tags: ["history"], energy: 0.5, crowd: 0.7, discovery: 0.1, signature: 0.95, physical: 0.4,
+    station: "shuri", walk: 40, tags: ["history"], energy: 0.5, crowd: 0.7, discovery: 0.1, signature: 0.95, physical: 0.4,
     taste: 45, typical: 90, full: 150, opens: "08:30", closes: "18:00", hoursVary: true,
     crowdNote: "Tour groups from mid-morning; the first hour is quietest.",
-    tip: "The Ryukyu kings' palace, rebuilt after the 2019 fire; the main hall reopened in November 2026. One ticket (¥1,000) covers the paid area with or without the main hall. To go inside the main hall, reserve a timed slot: slots open at 13:00 on the 1st of the month two months before, and same-day slots go if any are left; pick a slot 40–50 minutes after you reach Shuri Station, as the walk up to the paid area takes about half an hour. Last admission 17:30 in winter. The way up from the station is a steady climb.",
+    tip: "The Ryukyu kings' palace, rebuilt after the 2019 fire; the main hall reopened in November 2026. One ticket (¥1,000) covers the paid area with or without the main hall. To go inside the main hall, reserve a timed slot: slots open at 13:00 on the 1st of the month two months before, and same-day slots go if any are left; pick a slot 40–50 minutes after you reach Shuri Station, as the walk up to the paid area takes about 40 minutes. Last admission 17:30 in winter. The way up from the station is a steady climb.",
     cost: 1000, pairs: ["nah-tamaudun"], sources: ["oki-park.jp/shurijo/info/14", "oki-park.jp/shurijo/info/15/", "oki-park.jp/shurijo/ticket_guide/11413"] }),
 
   // ¥300, daily 09:00–18:00, last admission 17:30 (city.naha.okinawa.jp
@@ -93,6 +93,6 @@ export const naha: PlaceSeed[] = [
     taste: 40, typical: 90, full: 150, opens: "09:00", closes: "18:00",
     closedWeekdays: [1], closedYearly: ["12-29..01-03"],
     crowdNote: "Quiet on weekday mornings.",
-    tip: "¥530 for the history exhibition, Okinawa from prehistory through the Ryukyu Kingdom to today; the art collection is ¥400 more. Open later on Fridays and Saturdays. Closed Mondays and 29 December – 3 January; when a Monday is a public holiday or Okinawa Memorial Day (23 June), it opens and closes the next weekday instead.",
+    tip: "¥530 for the history exhibition, Okinawa from prehistory through the Ryukyu Kingdom to today; the art collection is ¥400 more. Open later on Fridays and Saturdays. Closed Mondays and 29 December – 3 January; when a Monday is a public holiday, a substitute holiday or Okinawa Memorial Day (23 June), it opens and closes on the next weekday that isn't a holiday instead.",
     cost: 530, pairs: [], sources: ["okimu.jp/guide/information/", "okimu.jp/sp/en/guide/access/"] }),
 ];
