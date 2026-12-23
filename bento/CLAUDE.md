@@ -957,6 +957,9 @@ Explained in `../docs/bento/30-software/transit.md`.
 - `seed/naha.ts` is Okinawa's first network: the Yui Rail, airport to
   Shuri, on its own (no line joins the rest of Japan). Flights to Naha come
   with the flight-or-ground chooser; until then Naha stays a stub on live.
+- `seed/yaeyama.ts` is Ishigaki and Taketomi, also on their own: the
+  airport bus, Azuma Bus line 9 as pair edges, the Taketomi ferry and the
+  walk to Taketomi's village, its hub (a stay there is in the village).
 
 ## Walkthrough
 

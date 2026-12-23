@@ -1,0 +1,55 @@
+/** Ishigaki and Taketomi, hand-seeded: Karry Kanko's airport bus, Azuma
+ *  Bus line 9 (the Kabira Resort Line) to Yaima Village and Kabira Bay, the
+ *  ferry to Taketomi and the walk to its village.
+ *
+ *  Sources, read 23 December 2026: karrykanko.com/ishigaki/ (¥550, about 30
+ *  minutes); Azuma Bus's line 9 fare triangle (from 1 April 2025) and its
+ *  February 2026 timetables both ways; Yaeyama Kanko Ferry's operation page
+ *  and Anei Kanko's timetable page and winter PDF (¥970 with the stage 4
+ *  fuel surcharge, last sailing back 17:50); takekou.info on the walk from
+ *  Taketomi's port to the village. The ferry takes 10–15 minutes on Anei's
+ *  winter timetable and 15–20 on its route page: 20 here, for both companies.
+ *  Each bus pair is its own line name (as Asahikawa's), so no ride is priced
+ *  as two tickets.
+ *
+ *  Positions: the port and Yaima Village from Wikidata; the airport, the
+ *  Kabira and Yaima bus stops, Taketomi's port and village are approximate,
+ *  from the map. No flight into Ishigaki yet: it comes with the
+ *  flight-or-ground chooser, so both cities stay stubs on live until then. */
+import type { Edge, Station } from "../types";
+
+const AIRPORT_BUS = "Karry Kanko · Airport direct bus";
+const KABIRA_YAIMA = "Azuma Bus · Kabira Resort Line (9) (port–Yaima Village)";
+const KABIRA_FULL = "Azuma Bus · Kabira Resort Line (9) (port–Kabira)";
+const KABIRA_YK = "Azuma Bus · Kabira Resort Line (9) (Yaima Village–Kabira)";
+const FERRY = "Taketomi ferry (Yaeyama Kanko Ferry or Anei Kanko)";
+
+export const stations: Station[] = [
+  { id: "ishigaki-airport", name: "New Ishigaki Airport", nameJa: "南ぬ島石垣空港", cityId: "ishigaki", lat: 24.3965, lon: 124.2449, lines: [AIRPORT_BUS] },
+  { id: "ishigaki-port", name: "Ishigaki Port Ferry Terminal", nameJa: "石垣港離島ターミナル", cityId: "ishigaki", lat: 24.3372, lon: 124.1556, lines: [AIRPORT_BUS, KABIRA_YAIMA, KABIRA_FULL, FERRY] },
+  { id: "yaima-village-bus", name: "Yaima Village entrance", nameJa: "やいま村入口", cityId: "ishigaki", lat: 24.4043, lon: 124.1444, lines: [KABIRA_YAIMA, KABIRA_YK] },
+  { id: "kabira-park-bus", name: "Kabira Park", nameJa: "川平公園前", cityId: "ishigaki", lat: 24.4497, lon: 124.1443, lines: [KABIRA_FULL, KABIRA_YK] },
+  { id: "taketomi-port", name: "Taketomi Port", nameJa: "竹富港", cityId: "taketomi", lat: 24.3317, lon: 124.0926, lines: [FERRY] },
+  { id: "taketomi-village", name: "Taketomi village", nameJa: "竹富集落", cityId: "taketomi", lat: 24.3247, lon: 124.0878, lines: [] },
+];
+
+const e = (partial: Edge): Edge => partial;
+const pair = (from: string, to: string, line: string, mode: Edge["mode"], operator: string, km: number, there: number, back: number, fareJpy: number, note?: string): Edge[] => [
+  e({ from, to, line, mode, operator, km, minutes: there, stops: 1, fareJpy, note }),
+  e({ from: to, to: from, line, mode, operator, km, minutes: back, stops: 1, fareJpy, note }),
+];
+
+const LINE9 = "Six a day from the ferry terminal; the last back to it leaves Kabira Park at 17:19 (the 19:19 runs only to the downtown Bus Terminal, arriving 20:05).";
+
+export const edges: Edge[] = [
+  ...pair("ishigaki-airport", "ishigaki-port", AIRPORT_BUS, "bus", "karry-kanko", 15, 30, 30, 550, "About every 30 minutes, non-stop; the last leaves the airport at 19:05 and the port at 18:10."),
+  ...pair("ishigaki-port", "yaima-village-bus", KABIRA_YAIMA, "bus", "azuma-bus", 13.2, 29, 30, 430, LINE9),
+  ...pair("ishigaki-port", "kabira-park-bus", KABIRA_FULL, "bus", "azuma-bus", 22.9, 42, 44, 770, LINE9),
+  ...pair("yaima-village-bus", "kabira-park-bus", KABIRA_YK, "bus", "azuma-bus", 9.7, 13, 14, 550, LINE9),
+  ...pair("ishigaki-port", "taketomi-port", FERRY, "ferry", "taketomi-ferry", 6, 20, 20, 970,
+    "Two companies, the same fare; a ticket is for that company's boats only. The last back leaves at 17:50 on the winter timetable. The fare moves with the fuel surcharge. Rough seas and typhoons cancel sailings: check your company's status and its last boat back before leaving Ishigaki."),
+  // About 15–20 minutes on foot (takekou.info); 20 here. Taketomijima
+  // Kotsu's bus (¥300 a ride) meets the boats: an access tip, not an edge.
+  { from: "taketomi-port", to: "taketomi-village", line: "walk", mode: "walk", km: 1.3, minutes: 20 },
+  { from: "taketomi-village", to: "taketomi-port", line: "walk", mode: "walk", km: 1.3, minutes: 20 },
+];
