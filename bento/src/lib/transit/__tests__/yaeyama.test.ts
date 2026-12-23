@@ -33,6 +33,7 @@ describe("yaeyama.ts", () => {
       for (const [x, y, min] of [[a, b, there], [b, a, back]] as const) {
         const r = route(g, x, y)!;
         expect([r.legs.length, r.fareJpy, r.fareKind, r.minutes], `${x} → ${y}`).toEqual([1, fare, "exact", min]);
+        if (r.legs[0].line.startsWith("Azuma")) expect(r.legs[0].stops, `${x} → ${y} stops`).toBeGreaterThan(1);
       }
     }
   });
@@ -75,7 +76,10 @@ describe("Ishigaki's and Taketomi's places", () => {
     expect([p("ish-yaima-village").cost, p("ish-yaima-village").opens, p("ish-yaima-village").closes]).toEqual([1200, "09:00", "17:30"]);
     expect([p("ish-yaeyama-museum").cost, p("ish-yaeyama-museum").closedWeekdays, p("ish-yaeyama-museum").closedYearly]).toEqual([200, [1], ["12-29..01-03", "06-23..06-23"]]);
     expect([p("ish-public-market").opens, p("ish-public-market").closes]).toEqual(["09:00", "20:00"]);
-    expect([p("tkt-water-buffalo-cart").cost, p("tkt-water-buffalo-cart").opens]).toEqual([3300, "09:00"]);
+    // Last check-in 15:20: even the shortest visit must start by then.
+    const cart = p("tkt-water-buffalo-cart");
+    expect([cart.cost, cart.opens, cart.closes, cart.taste]).toEqual([3300, "09:00", "15:50", 30]);
+    expect(p("tkt-village").tip).toMatch(/¥300/);
     expect(p("tkt-kaiji-beach").tip).toMatch(/leave it on the beach/);
     expect(p("ish-kabira-bay").tip).toMatch(/swimming/i);
   });
@@ -83,6 +87,9 @@ describe("Ishigaki's and Taketomi's places", () => {
   it("the planner leaves a place out on its closing days", () => {
     // The market: the second and fourth Sundays.
     expect([closedOn("ish-public-market", "2027-01-10"), closedOn("ish-public-market", "2027-01-24"), closedOn("ish-public-market", "2027-01-17")]).toEqual([true, true, false]);
+    // A holiday, and the day after a Monday holiday (Coming of Age Day).
+    expect([closedOn("ish-yaeyama-museum", "2027-02-11"), closedOn("ish-yaeyama-museum", "2027-01-12"), closedOn("ish-yaeyama-museum", "2027-01-13")]).toEqual([true, true, false]);
+    expect([closedOn("ish-public-market", "2028-01-09"), closedOn("ish-public-market", "2028-01-16")]).toEqual([true, false]);
     expect([closedOn("ish-yaeyama-museum", "2027-06-23"), closedOn("ish-yaeyama-museum", "2027-01-04"), closedOn("ish-yaeyama-museum", "2027-01-05")]).toEqual([true, true, false]);
   });
 });

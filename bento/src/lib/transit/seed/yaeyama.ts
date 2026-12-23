@@ -12,9 +12,11 @@
  *  Each bus pair is its own line name (as Asahikawa's), so no ride is priced
  *  as two tickets.
  *
- *  Positions: the port and Yaima Village from Wikidata; the airport, the
- *  Kabira and Yaima bus stops, Taketomi's port and village are approximate,
- *  from the map. No flight into Ishigaki yet: it comes with the
+ *  Stops: line 9's timetable, counting the destination (16 to Yaima
+ *  Village, 22 to Kabira Park). Positions: the port from Wikidata; the
+ *  Yaima Village stop from Okinawa's bus-stop data and Taketomi's port at
+ *  its passenger terminal (as Codex read them); the airport, the Kabira stop
+ *  and Taketomi's village approximate, from the map. No flight into Ishigaki yet: it comes with the
  *  flight-or-ground chooser, so both cities stay stubs on live until then. */
 import type { Edge, Station } from "../types";
 
@@ -27,25 +29,27 @@ const FERRY = "Taketomi ferry (Yaeyama Kanko Ferry or Anei Kanko)";
 export const stations: Station[] = [
   { id: "ishigaki-airport", name: "New Ishigaki Airport", nameJa: "南ぬ島石垣空港", cityId: "ishigaki", lat: 24.3965, lon: 124.2449, lines: [AIRPORT_BUS] },
   { id: "ishigaki-port", name: "Ishigaki Port Ferry Terminal", nameJa: "石垣港離島ターミナル", cityId: "ishigaki", lat: 24.3372, lon: 124.1556, lines: [AIRPORT_BUS, KABIRA_YAIMA, KABIRA_FULL, FERRY] },
-  { id: "yaima-village-bus", name: "Yaima Village entrance", nameJa: "やいま村入口", cityId: "ishigaki", lat: 24.4043, lon: 124.1444, lines: [KABIRA_YAIMA, KABIRA_YK] },
+  { id: "yaima-village-bus", name: "Yaima Village entrance", nameJa: "やいま村入口", cityId: "ishigaki", lat: 24.4034, lon: 124.1415, lines: [KABIRA_YAIMA, KABIRA_YK] },
   { id: "kabira-park-bus", name: "Kabira Park", nameJa: "川平公園前", cityId: "ishigaki", lat: 24.4497, lon: 124.1443, lines: [KABIRA_FULL, KABIRA_YK] },
-  { id: "taketomi-port", name: "Taketomi Port", nameJa: "竹富港", cityId: "taketomi", lat: 24.3317, lon: 124.0926, lines: [FERRY] },
+  { id: "taketomi-port", name: "Taketomi Port", nameJa: "竹富港", cityId: "taketomi", lat: 24.3357, lon: 124.0936, lines: [FERRY] },
   { id: "taketomi-village", name: "Taketomi village", nameJa: "竹富集落", cityId: "taketomi", lat: 24.3247, lon: 124.0878, lines: [] },
 ];
 
 const e = (partial: Edge): Edge => partial;
-const pair = (from: string, to: string, line: string, mode: Edge["mode"], operator: string, km: number, there: number, back: number, fareJpy: number, note?: string): Edge[] => [
-  e({ from, to, line, mode, operator, km, minutes: there, stops: 1, fareJpy, note }),
-  e({ from: to, to: from, line, mode, operator, km, minutes: back, stops: 1, fareJpy, note }),
+/** One pair: `there` minutes from `from`, `back` the other way; `stops` is
+ *  the arrivals on the way, the destination included (1 = non-stop). */
+const pair = (from: string, to: string, line: string, mode: Edge["mode"], operator: string, km: number, there: number, back: number, fareJpy: number, note?: string, stops = 1): Edge[] => [
+  e({ from, to, line, mode, operator, km, minutes: there, stops, fareJpy, note }),
+  e({ from: to, to: from, line, mode, operator, km, minutes: back, stops, fareJpy, note }),
 ];
 
 const LINE9 = "Six a day from the ferry terminal; the last back to it leaves Kabira Park at 17:19 (the 19:19 runs only to the downtown Bus Terminal, arriving 20:05).";
 
 export const edges: Edge[] = [
   ...pair("ishigaki-airport", "ishigaki-port", AIRPORT_BUS, "bus", "karry-kanko", 15, 30, 30, 550, "About every 30 minutes, non-stop; the last leaves the airport at 19:05 and the port at 18:10."),
-  ...pair("ishigaki-port", "yaima-village-bus", KABIRA_YAIMA, "bus", "azuma-bus", 13.2, 29, 30, 430, LINE9),
-  ...pair("ishigaki-port", "kabira-park-bus", KABIRA_FULL, "bus", "azuma-bus", 22.9, 42, 44, 770, LINE9),
-  ...pair("yaima-village-bus", "kabira-park-bus", KABIRA_YK, "bus", "azuma-bus", 9.7, 13, 14, 550, LINE9),
+  ...pair("ishigaki-port", "yaima-village-bus", KABIRA_YAIMA, "bus", "azuma-bus", 13.2, 29, 30, 430, LINE9, 16),
+  ...pair("ishigaki-port", "kabira-park-bus", KABIRA_FULL, "bus", "azuma-bus", 22.9, 42, 44, 770, LINE9, 22),
+  ...pair("yaima-village-bus", "kabira-park-bus", KABIRA_YK, "bus", "azuma-bus", 9.7, 13, 14, 550, LINE9, 6),
   ...pair("ishigaki-port", "taketomi-port", FERRY, "ferry", "taketomi-ferry", 6, 20, 20, 970,
     "Two companies, the same fare; a ticket is for that company's boats only. The last back leaves at 17:50 on the winter timetable. The fare moves with the fuel surcharge. Rough seas and typhoons cancel sailings: check your company's status and its last boat back before leaving Ishigaki."),
   // About 15–20 minutes on foot (takekou.info); 20 here. Taketomijima

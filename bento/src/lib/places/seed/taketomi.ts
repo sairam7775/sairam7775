@@ -13,7 +13,7 @@ export const taketomi: PlaceSeed[] = [
     station: "taketomi-village", walk: 1, tags: ["history"], energy: 0.3, crowd: 0.5, discovery: 0.2, signature: 0.9, physical: 0.2,
     taste: 30, typical: 60, full: 120,
     crowdNote: "Day-trippers from mid-morning to mid-afternoon; early and late are quiet.",
-    tip: "Free. Red-tiled houses behind coral-stone walls on white sand lanes, kept as they were. People live here: keep to the public lanes and cover swimwear in the village.",
+    tip: "Free. Red-tiled houses behind coral-stone walls on white sand lanes, kept as they were. People live here: keep to the public lanes and cover swimwear in the village. From the port it's about 20 minutes on foot; Taketomijima Kotsu's bus meets the boats (¥300 a ride), and boarding it anywhere but the port needs a same-day reservation.",
     cost: 0, pairs: ["tkt-water-buffalo-cart"], sources: ["takekou.info/island-tourist-information/", "painusima.com/faq/"] }),
 
   // Free, no lifeguards; about 15–20 minutes' walk from the village
@@ -34,12 +34,13 @@ export const taketomi: PlaceSeed[] = [
     cost: 0, pairs: ["tkt-kondoi-beach"], sources: ["painusima.com/faq/", "takekou.info/island-tourist-information/"] }),
 
   // Taketomi Tourism Center's cart: ¥3,300 adult (¥3,900 in peak periods);
-  // rides from 09:00 to 15:30, last booking 15:20; its shuttle meets cart
-  // customers at the port (suigyu.net). Nitta's carts are suspended.
+  // rides from 09:00 to 15:30, last check-in 15:20; its shuttle meets cart
+  // customers at the port (suigyu.net). Nitta's carts are suspended. Stored
+  // closing 15:50, so even the shortest visit (30 minutes) starts by 15:20.
   draft({ id: "tkt-water-buffalo-cart", city: c, name: "Water buffalo cart ride", nameJa: "水牛車観光", category: "district", lat: 24.3256, lon: 124.0869,
     station: "taketomi-village", walk: 5, tags: ["history"], energy: 0.1, crowd: 0.5, discovery: 0.2, signature: 0.7, physical: 0.0,
-    taste: 30, typical: 45, full: 60, opens: "09:00", closes: "16:00",
+    taste: 30, typical: 45, full: 60, opens: "09:00", closes: "15:50",
     crowdNote: "Busy when the late-morning boats arrive.",
-    tip: "¥3,300 (¥3,900 at peak times). A slow ride through the village lanes in a cart pulled by a water buffalo, with a song from the driver. Rides from 09:00, the last at 15:30 (booking by 15:20). Taketomi Tourism Center's shuttle meets its customers at the port.",
+    tip: "¥3,300 (¥3,900 at peak times). A slow ride through the village lanes in a cart pulled by a water buffalo, with a song from the driver. Rides from 09:00; last check-in 15:20. Taketomi Tourism Center's shuttle meets its customers at the port.",
     cost: 3300, pairs: ["tkt-village"], sources: ["suigyu.net/info/6178148", "suigyu.net/free/11"] }),
 ];
