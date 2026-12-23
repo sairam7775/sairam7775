@@ -13,7 +13,7 @@ export const taketomi: PlaceSeed[] = [
     station: "taketomi-village", walk: 1, tags: ["history"], energy: 0.3, crowd: 0.5, discovery: 0.2, signature: 0.9, physical: 0.2,
     taste: 30, typical: 60, full: 120,
     crowdNote: "Day-trippers from mid-morning to mid-afternoon; early and late are quiet.",
-    tip: "Free. Red-tiled houses behind coral-stone walls on white sand lanes, kept as they were. People live here: keep to the public lanes and cover swimwear in the village. From the port it's about 20 minutes on foot; Taketomijima Kotsu's bus meets the boats (¥300 a ride), and boarding it anywhere but the port needs a same-day reservation.",
+    tip: "Free. Red-tiled houses behind coral-stone walls on white sand lanes, kept as they were. People live here: keep to the public lanes and cover swimwear in the village. From the port it's about 20 minutes on foot; Taketomijima Kotsu's bus meets the boats (¥300 a ride), and boarding it anywhere but the port needs a same-day reservation by phone, at least 15 minutes before the departure.",
     cost: 0, pairs: ["tkt-water-buffalo-cart"], sources: ["takekou.info/island-tourist-information/", "painusima.com/faq/"] }),
 
   // Free, no lifeguards; about 15–20 minutes' walk from the village

@@ -79,7 +79,7 @@ describe("Ishigaki's and Taketomi's places", () => {
     // Last check-in 15:20: even the shortest visit must start by then.
     const cart = p("tkt-water-buffalo-cart");
     expect([cart.cost, cart.opens, cart.closes, cart.taste]).toEqual([3300, "09:00", "15:50", 30]);
-    expect(p("tkt-village").tip).toMatch(/¥300/);
+    expect(p("tkt-village").tip).toMatch(/¥300[^.]*15 minutes before/);
     expect(p("tkt-kaiji-beach").tip).toMatch(/leave it on the beach/);
     expect(p("ish-kabira-bay").tip).toMatch(/swimming/i);
   });
