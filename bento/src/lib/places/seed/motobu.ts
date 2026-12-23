@@ -18,7 +18,7 @@ export const motobu: PlaceSeed[] = [
   draft({ id: "mtb-churaumi-aquarium", city: c, name: "Okinawa Churaumi Aquarium", nameJa: "沖縄美ら海水族館", category: "aquarium", lat: 26.6944, lon: 127.8779,
     station: "kinen-koen-mae", walk: 10, tags: ["nature"], energy: 0.3, crowd: 0.8, discovery: 0.05, signature: 0.95, physical: 0.3,
     taste: 60, typical: 120, full: 180, opens: "08:30", closes: "18:30", hoursVary: true,
-    crowdNote: "Busiest late morning to mid-afternoon, when the tour buses arrive; the last two hours are calmer.",
+    crowdNote: "Our guess: busiest from late morning to mid-afternoon. The aquarium posts its own crowd forecast.",
     tip: "¥2,180. Whale sharks and manta rays in the Kuroshio Sea tank, one of the world's largest. Last admission 17:30 (later in Golden Week, late July and August). The last Yanbaru Express bus back to Naha leaves Kinen-koen-mae at 17:15, so a day trip by bus leaves before closing time. Typhoons can close it at short notice.",
     cost: 2180, pairs: ["mtb-bise-fukugi"], sources: ["churaumi.okinawa/en/guide/info/", "churaumi.okinawa/en/guide/hour/", "churaumi.okinawa/en/guide/access/"] }),
 
@@ -29,8 +29,8 @@ export const motobu: PlaceSeed[] = [
   draft({ id: "mtb-bise-fukugi", city: c, name: "Bise Fukugi tree-lined lanes", nameJa: "備瀬のフクギ並木", category: "street", lat: 26.703, lon: 127.8844,
     station: "kinen-koen-mae", walk: 20, tags: ["nature", "offbeat"], energy: 0.3, crowd: 0.4, discovery: 0.4, signature: 0.6, physical: 0.3,
     taste: 30, typical: 60, full: 90,
-    crowdNote: "Quiet early and late; busier after the aquarium's morning crowd.",
-    tip: "Free. Sand lanes under old fukugi trees planted as windbreaks round the houses, about 1 km out to Bise Point and the sea. People live here: keep your voice down and stay on the lanes. Bicycles can be rented in the village.",
+    crowdNote: "Our guess: quieter early and late in the day.",
+    tip: "Free. Lanes under old fukugi trees planted as windbreaks round the houses, about 1 km out to Bise Point and the sea. People live here, so please be considerate. Bicycles can be rented in the village.",
     cost: 0, pairs: ["mtb-churaumi-aquarium"], sources: ["motobu-ka.com/tourist_info/tourist_info-post-687/", "fukugi-namiki.com/find/fukugi/"] }),
 
   // ¥1,000 adult since 1 September 2025; 08:00–18:00, last entry 17:30;
@@ -43,6 +43,6 @@ export const motobu: PlaceSeed[] = [
     station: "nakijin-castle-entrance", walk: 15, tags: ["history"], energy: 0.4, crowd: 0.3, discovery: 0.4, signature: 0.7, physical: 0.4,
     taste: 30, typical: 60, full: 90, opens: "08:00", closes: "18:00", hoursVary: true,
     crowdNote: "Quiet most of the year; busy at the cherry blossom festival (late January to early February).",
-    tip: "¥1,000. The winding stone walls of a 13th–15th-century castle in Nakijin village, a World Heritage site with views to the sea. Last entry 17:30 (an hour later from May to August, when it stays open longer). No eating or drinking inside the walls. Okinawa's earliest cherry blossoms, in late January and early February. Some Yanbaru Express buses stop at the castle's own stop, nearer the gate.",
+    tip: "¥1,000. The winding stone walls of a 13th–15th-century castle in Nakijin village, a World Heritage site with views to the sea. Last entry 17:30 (an hour later from May to August, when it stays open longer). No eating or drinking inside the walls. Okinawa's earliest cherry blossoms, in late January and early February. The last Yanbaru Express bus to Naha leaves the entrance stop at 16:58, before last entry.",
     cost: 1000, pairs: [], sources: ["nakijinjoseki-osi.jp"] }),
 ];

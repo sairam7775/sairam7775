@@ -964,9 +964,11 @@ Explained in `../docs/bento/30-software/transit.md`.
   Castle: Yanbaru Express's airport line as pair edges from Naha's own
   Kenchomae and Naha Airport stations (so `naha.ts` lists those lines, and
   any test that drops `naha.ts` must drop this file too). Motobu is the
-  first city added after the original spine: its row is in
-  `seed_destinations.sql`, and live needs it before the loader takes
-  Motobu's places.
+  first city added after the original spine. Load live in this order:
+  `seed_destinations.sql`, `seed_transit.sql`, `seed_places_draft.sql`; both
+  stations and places refer to the city's row, and the station insert fails
+  whole without it. Its last bus is in `LAST_DEPARTURE_MIN`, and
+  `LAST_RIDE_LEAD_MIN` says how much sooner that bus leaves an outlying stop.
 
 ## Walkthrough
 
