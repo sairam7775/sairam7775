@@ -950,6 +950,10 @@ Explained in `../docs/bento/30-software/transit.md`.
   another at Noboribetsu or Toya costs at least 60 minutes
   (`NEXT_TRAIN_CHANGES`, graph.ts): it means waiting for the next train,
   and without it two runs' times added up undercut the direct edges.
+- `seed/asahikawa-furano.ts` (Asahikawa, Biei, Furano) uses the same pair
+  edges for the Lilac or Kamui and for the Furano Line local, with Biei and
+  Naka-Furano in `NEXT_TRAIN_CHANGES`; Furano's quicker way from Sapporo
+  is the Nemuro Line local from Takikawa (a `TWO_TRAIN_FARES` row).
 
 ## Walkthrough
 

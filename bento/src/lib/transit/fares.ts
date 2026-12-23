@@ -276,6 +276,12 @@ const TWO_TRAIN_FARES: [string, string, string, string, string, number][] = [
   ["Hokkaido Shinkansen · Hayabusa (Sendai–Shin-Hakodate-Hokuto)", "sendai", "shin-hakodate-hokuto", "JR Limited Express Hokuto (Noboribetsu–Shin-Hakodate-Hokuto)", "noboribetsu", 23_230],
   ["Hokkaido Shinkansen · Hayabusa (Shin-Aomori–Shin-Hakodate-Hokuto)", "shin-aomori", "shin-hakodate-hokuto", "JR Limited Express Hokuto (Toya–Shin-Hakodate-Hokuto)", "toya", 12_960],
   ["Hokkaido Shinkansen · Hayabusa (Shin-Aomori–Shin-Hakodate-Hokuto)", "shin-aomori", "shin-hakodate-hokuto", "JR Limited Express Hokuto (Noboribetsu–Shin-Hakodate-Hokuto)", "noboribetsu", 13_880],
+  // Asahikawa and Furano (Ekitan, read 22 December 2026): the Kamui or
+  // Lilac to Takikawa and the Nemuro Line local on to Furano, ¥4,760 (the
+  // two tickets ¥5,080); the airport train and the Lilac, New Chitose –
+  // Asahikawa ¥6,340.
+  ["JR Limited Express Lilac or Kamui (Sapporo–Takikawa)", "sapporo", "takikawa", "JR Nemuro Line · Local (Takikawa–Furano)", "furano", 4_760],
+  ["JR Rapid Airport", "new-chitose-airport", "sapporo", "JR Limited Express Lilac or Kamui (Sapporo–Asahikawa)", "asahikawa", 6_340],
 ];
 
 /** The published through fare for line A from `from` to `at` then line B

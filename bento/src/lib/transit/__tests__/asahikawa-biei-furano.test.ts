@@ -1,0 +1,121 @@
+import { describe, expect, it } from "vitest";
+import { buildGraph, route } from "../graph";
+import { edges, networks, stations } from "../seed";
+import * as abf from "../seed/asahikawa-furano";
+import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { allPlaces } from "@/lib/places/seed";
+import { hardFilter } from "@/lib/engine/filter";
+import { seedToPlaceInput } from "@/lib/places/seed/to-input";
+import { WHOLE_NETWORK_MS } from "./whole-network";
+
+const g = buildGraph(stations, edges);
+const before = networks.filter((n) => n.file !== "asahikawa-furano.ts");
+const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
+const NEW = ["asahikawa", "biei", "furano"];
+
+describe("asahikawa-furano.ts", () => {
+  it("is registered, and each city's hub is its JR station", () => {
+    expect(networks.map((n) => n.file)).toContain("asahikawa-furano.ts");
+    for (const c of NEW) expect([CITY_HUBS[c], hubFor(c, g)], c).toEqual([c, c]);
+    expect(abf.stations.every((s) => s.cityId == null || NEW.includes(s.cityId))).toBe(true);
+  });
+
+  it("every train pair is one ride at its published fare, each way at its own time", () => {
+    // Ekitan route pages for 22 Dec 2026 (src-abf/routes), the larger time
+    // of the daytime runs read in each direction.
+    for (const [a, b, fare, there, back] of [
+      ["sapporo", "asahikawa", 5440, 85, 85],
+      ["sapporo", "takikawa", 3700, 52, 53],
+      ["takikawa", "furano", 1380, 59, 59],
+      ["asahikawa", "biei", 680, 34, 34],
+      ["biei", "furano", 800, 44, 37],
+      ["asahikawa", "furano", 1380, 80, 77],
+      ["asahikawa", "naka-furano", 1380, 68, 66],
+      ["biei", "naka-furano", 680, 32, 26],
+      ["naka-furano", "furano", 320, 11, 10],
+    ] as const) {
+      for (const [x, y, min] of [[a, b, there], [b, a, back]] as const) {
+        const r = route(g, x, y)!;
+        expect([r.legs.length, r.transfers, r.fareJpy, r.fareKind, r.legs[0].minutes], `${x} → ${y}`).toEqual([1, 0, fare, "exact", min]);
+      }
+    }
+  });
+
+  it("takes the published through fares, and Sapporo – Biei as two tickets, cheaper than JR's through ticket", () => {
+    for (const [a, b, fare] of [
+      ["sapporo", "furano", 4760],          // Kamui or Lilac to Takikawa, then the Nemuro Line local
+      ["new-chitose-airport", "asahikawa", 6340],
+      ["sapporo", "biei", 5440 + 680],      // JR's through ticket is ¥6,320
+    ] as const) {
+      for (const [x, y] of [[a, b], [b, a]]) expect(route(g, x, y, { avoidModes: new Set(["flight"] as const) })!.fareJpy, `${x} → ${y}`).toBe(fare);
+    }
+    expect(route(g, "sapporo", "furano")!.legs.map((l) => l.to.id)).toEqual(["takikawa", "furano"]);
+  });
+
+  it("the buses to the sights: the zoo, the Blue Pond and Shirogane Onsen, and Shin Furano Prince", () => {
+    for (const [a, b, fare, there, back] of [
+      ["asahikawa", "asahiyama-zoo-bus", 670, 40, 40],
+      ["biei", "shirogane-blue-pond-bus", 800, 22, 25],
+      ["furano", "shin-furano-prince-bus", 500, 14, 20],
+    ] as const) {
+      for (const [x, y, min] of [[a, b, there], [b, a, back]] as const) {
+        const r = route(g, x, y)!;
+        expect([r.legs.map((l) => l.mode), r.fareJpy, r.minutes], `${x} → ${y}`).toEqual([["bus"], fare, min]);
+      }
+    }
+    const onsen = route(g, "biei", "shirogane-onsen-bus")!;
+    expect([onsen.minutes, (onsen.unpricedRides ?? 0) > 0]).toEqual([26, true]);
+  });
+
+  it("changes no journey between existing stations or other cities", () => {
+    const ids = ["sapporo", "minami-chitose", "new-chitose-airport", "otaru", "hakodate", "noboribetsu", "toya", "tokyo"];
+    const legs = (r: ReturnType<typeof route>) => r?.legs.map((l) => [l.from.id, l.to.id, l.line, l.minutes]);
+    for (const a of ids) for (const b of ids) {
+      if (a === b) continue;
+      const now = route(g, a, b);
+      const then = route(old, a, b);
+      expect([now?.minutes, now?.fareJpy, legs(now)], `${a} → ${b}`).toEqual([then?.minutes, then?.fareJpy, legs(then)]);
+    }
+    const cities = Object.keys(CITY_HUBS).filter((id) => !NEW.includes(id));
+    for (const a of cities) for (const b of cities) {
+      if (a === b) continue;
+      const now = routeBetweenCities(a, b, g);
+      const then = routeBetweenCities(a, b, old);
+      expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([then?.minutes, then?.fareJpy, then?.legs.map((l) => l.line)]);
+    }
+  }, WHOLE_NETWORK_MS);
+});
+
+describe("Asahikawa's, Biei's and Furano's places", () => {
+  const p = (id: string) => allPlaces.find((x) => x.id === id)!;
+  const traveller = { pace: "standard", excludes: [], mobility: [], interests: [] } as unknown as Parameters<typeof hardFilter>[1];
+  const closedOn = (id: string, date: string) => hardFilter(seedToPlaceInput(p(id), { tier: "deep", status: "verified" }), traveller, {
+    date, weekday: new Date(`${date}T00:00:00Z`).getUTCDay(), bookedPlaceIds: new Set(), usedPlaceIds: new Set(),
+  } as unknown as Parameters<typeof hardFilter>[2])?.term === "closed";
+
+  it("has its first drafts, each at a seeded station of its own network", () => {
+    const ids = new Set(abf.stations.map((s) => s.id));
+    // Asahikawa two for now: Otokoyama and the Ramen Village need a bus fare
+    // and the Sekihoku Line, not read yet.
+    for (const [c, n] of [["asahikawa", 2], ["biei", 3], ["furano", 3]] as const) {
+      const mine = allPlaces.filter((x) => x.city === c);
+      expect(mine.length, c).toBeGreaterThanOrEqual(n);
+      for (const x of mine) expect(ids.has(x.station!), x.id).toBe(true);
+    }
+  });
+
+  it("keeps the facts read from the operators' pages", () => {
+    expect([p("ash-asahiyama-zoo").cost, p("ash-asahiyama-zoo").opens, p("ash-asahiyama-zoo").closes, p("ash-asahiyama-zoo").hoursVary]).toEqual([1000, "10:30", "15:30", true]);
+    expect([p("ash-city-museum").cost, p("ash-city-museum").closedWeekdays, p("ash-city-museum").closedYearly]).toEqual([350, [1], ["12-30..01-04"]]);
+    expect([p("fur-marche").opens, p("fur-marche").closes, p("fur-marche").walk]).toEqual(["10:00", "18:00", 7]);
+    expect([p("fur-farm-tomita").opens, p("fur-farm-tomita").closes, p("fur-farm-tomita").station, p("fur-farm-tomita").walk]).toEqual(["10:00", "16:00", "naka-furano", 25]);
+    expect([p("fur-ningle-terrace").opens, p("fur-ningle-terrace").closes, p("fur-ningle-terrace").hoursVary]).toEqual(["12:00", "19:45", true]);
+    expect(p("bie-blue-pond").tip).toMatch(/18:05/);
+  });
+
+  it("the planner leaves a place out on its published closing days", () => {
+    expect([closedOn("ash-asahiyama-zoo", "2026-12-30"), closedOn("ash-asahiyama-zoo", "2027-01-01"), closedOn("ash-asahiyama-zoo", "2027-01-02")]).toEqual([true, true, false]);
+    expect([closedOn("fur-marche", "2026-12-31"), closedOn("fur-marche", "2027-01-02")]).toEqual([true, false]);
+    expect([closedOn("ash-city-museum", "2027-01-04"), closedOn("ash-city-museum", "2027-01-05")]).toEqual([true, false]);
+  });
+});

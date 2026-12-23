@@ -1,0 +1,94 @@
+/** Asahikawa, Biei and Furano, hand-seeded: the Lilac and Kamui from
+ *  Sapporo, the Furano Line local through Biei and Naka-Furano, the Nemuro
+ *  Line local from Takikawa, and the buses to the zoo, the Blue Pond and
+ *  Shirogane Onsen, and Shin Furano Prince (Ningle Terrace).
+ *
+ *  One exact edge per station pair, each with its own line name, as for
+ *  the Hokuto (sapporo.ts, noboribetsu.ts): no journey is priced as several
+ *  tickets and no existing journey changes. A change from one Furano Line
+ *  pair to another at Biei or Naka-Furano is waiting for the next train
+ *  (NEXT_TRAIN_CHANGES in graph.ts), so the through edges stay the answer.
+ *
+ *  Sources, read 22 and 23 December 2026 (the review's src-abf/):
+ *  - Trains: Ekitan route pages for 22 December 2026, the larger time of the
+ *    daytime runs read each way. Lilac or Kamui Sapporo – Asahikawa ¥5,440
+ *    (fare ¥3,080 and reserved seat ¥2,360), 85 minutes both ways, five
+ *    stops; Sapporo – Takikawa ¥3,700, 52 and 53; Nemuro Line Takikawa –
+ *    Furano ¥1,380, 59 both ways (about every two to three hours); Furano
+ *    Line: Asahikawa – Biei ¥680, 34; Biei – Furano ¥800, 44 and 37;
+ *    Asahikawa – Furano ¥1,380, 80 and 77 (the through train, its stop at
+ *    Biei included); Asahikawa – Naka-Furano ¥1,380, 68 and 66; Biei –
+ *    Naka-Furano ¥680, 32 and 26; Naka-Furano – Furano ¥320, 11 and 10.
+ *    IC cards aren't accepted on the Furano Line (JR Hokkaido's FAQ).
+ *  - Through fares are in fares.ts (Takikawa ¥4,760; New Chitose –
+ *    Asahikawa ¥6,340). Sapporo – Biei is left as two tickets, ¥6,120: JR's
+ *    through ticket is dearer, ¥6,320. Sapporo – Furano through Asahikawa
+ *    (¥6,760 through) isn't listed: its row would share the Lilac ride with
+ *    the New Chitose row, which the table can't hold (Codex), so it counts
+ *    as ¥6,820; the quicker Takikawa route is the usual answer anyway.
+ *  - Asahikawa Denkikido 41 and 47, Asahikawa Station – Asahiyama Zoo, about
+ *    40 minutes, every 30, ¥670 (the zoo's access page).
+ *  - Dohoku Bus 39 and 42, Biei Station – Shirogane Blue Pond entrance 22
+ *    minutes (25 back), ¥800; Shirogane Onsen 4 minutes on (3 back), its
+ *    fare not published, so unpriced; ten a day; last from Biei 17:15, last
+ *    from the pond 18:05 (asahikawa-concierge.com, from Dohoku's timetable
+ *    of 1 October 2026).
+ *  - Furano Bus, Furano Station – Shin Furano Prince Hotel: the ski area
+ *    line, flat ¥500, 1 December to 31 March; the Lavender bus year round
+ *    (its fare not read). About 14 minutes there and 20 back (furanobus.jp).
+ *  Positions: Wikidata for the stations; the bus stops beside the places
+ *  they serve, APPROXIMATE; Shin Furano Prince APPROXIMATE.
+ *
+ *  Every number here is a SEED VALUE. */
+import type { Edge, Station } from "../types";
+
+const LILAC = "JR Limited Express Lilac or Kamui (Sapporo–Asahikawa)";
+const LILAC_TAKIKAWA = "JR Limited Express Lilac or Kamui (Sapporo–Takikawa)";
+const NEMURO = "JR Nemuro Line · Local (Takikawa–Furano)";
+const FURANO_AB = "JR Furano Line · Local (Asahikawa–Biei)";
+const FURANO_BF = "JR Furano Line · Local (Biei–Furano)";
+const FURANO_AF = "JR Furano Line · Local (Asahikawa–Furano)";
+const FURANO_AN = "JR Furano Line · Local (Asahikawa–Naka-Furano)";
+const FURANO_BN = "JR Furano Line · Local (Biei–Naka-Furano)";
+const FURANO_NF = "JR Furano Line · Local (Naka-Furano–Furano)";
+const ZOO_BUS = "Asahikawa Denkikido · Asahiyama Zoo Line (41, 47)";
+const SHIROGANE_BUS = "Dohoku Bus · Shirogane Line (39, 42)";
+const PRINCE_BUS = "Furano Bus · to Shin Furano Prince Hotel";
+const RESERVED = "All seats reserved; the price is with a reserved seat.";
+const NO_IC = "IC cards aren't accepted on the Furano Line: buy a ticket or pay on board.";
+
+export const stations: Station[] = [
+  { id: "asahikawa", name: "Asahikawa", nameJa: "旭川", cityId: "asahikawa", lat: 43.763, lon: 142.359, lines: [LILAC, FURANO_AB, FURANO_AF, FURANO_AN, ZOO_BUS] },
+  { id: "takikawa", name: "Takikawa", nameJa: "滝川", cityId: null, lat: 43.5551, lon: 141.9012, lines: [LILAC_TAKIKAWA, NEMURO] },
+  { id: "biei", name: "Biei", nameJa: "美瑛", cityId: "biei", lat: 43.5911, lon: 142.4617, lines: [FURANO_AB, FURANO_BF, FURANO_BN, SHIROGANE_BUS] },
+  { id: "naka-furano", name: "Naka-Furano", nameJa: "中富良野", cityId: "furano", lat: 43.406, lon: 142.421, lines: [FURANO_AN, FURANO_BN, FURANO_NF] },
+  { id: "furano", name: "Furano", nameJa: "富良野", cityId: "furano", lat: 43.3469, lon: 142.3913, lines: [NEMURO, FURANO_BF, FURANO_AF, FURANO_NF, PRINCE_BUS] },
+  { id: "asahiyama-zoo-bus", name: "Asahiyama Zoo bus stop", nameJa: "旭山動物園", cityId: "asahikawa", lat: 43.7681, lon: 142.4798, lines: [ZOO_BUS] },
+  { id: "shirogane-blue-pond-bus", name: "Shirogane Blue Pond entrance", nameJa: "白金青い池入口", cityId: "biei", lat: 43.4936, lon: 142.614, lines: [SHIROGANE_BUS] },
+  { id: "shirogane-onsen-bus", name: "Shirogane Onsen", nameJa: "白金温泉", cityId: "biei", lat: 43.4739, lon: 142.6382, lines: [SHIROGANE_BUS] },
+  { id: "shin-furano-prince-bus", name: "Shin Furano Prince Hotel", nameJa: "新富良野プリンスホテル", cityId: "furano", lat: 43.3285, lon: 142.3505, lines: [PRINCE_BUS] },
+];
+
+const e = (partial: Omit<Edge, "mode"> & { mode?: Edge["mode"] }): Edge => ({ mode: "rail", stops: 1, ...partial });
+/** One pair: `there` minutes from `from`, `back` minutes the other way. */
+const pair = (from: string, to: string, line: string, km: number, there: number, back: number, stops: number, fareJpy: number, note?: string, mode: Edge["mode"] = "rail", operator = "jr-hokkaido"): Edge[] => [
+  e({ from, to, line, mode, operator, km, minutes: there, stops, fareJpy, note }),
+  e({ from: to, to: from, line, mode, operator, km, minutes: back, stops, fareJpy, note }),
+];
+
+export const edges: Edge[] = [
+  ...pair("sapporo", "asahikawa", LILAC, 136.8, 85, 85, 5, 5440, RESERVED),
+  ...pair("sapporo", "takikawa", LILAC_TAKIKAWA, 83.5, 52, 53, 3, 3700, RESERVED),
+  ...pair("takikawa", "furano", NEMURO, 54.6, 59, 59, 6, 1380, "About every two to three hours: check the connection with the express at Takikawa, and the last train back."),
+  ...pair("asahikawa", "biei", FURANO_AB, 23.8, 34, 34, 8, 680, NO_IC),
+  ...pair("biei", "furano", FURANO_BF, 31.0, 44, 37, 6, 800, NO_IC),
+  ...pair("asahikawa", "furano", FURANO_AF, 54.8, 80, 77, 15, 1380, NO_IC),
+  ...pair("asahikawa", "naka-furano", FURANO_AN, 47.3, 68, 66, 12, 1380, NO_IC),
+  ...pair("biei", "naka-furano", FURANO_BN, 23.5, 32, 26, 3, 680, NO_IC),
+  ...pair("naka-furano", "furano", FURANO_NF, 7.5, 11, 10, 2, 320, NO_IC),
+  ...pair("asahikawa", "asahiyama-zoo-bus", ZOO_BUS, 11.3, 40, 40, 20, 670, "From stop 6 in front of the station, about every 30 minutes.", "bus", "asahikawa-denkikido"),
+  ...pair("biei", "shirogane-blue-pond-bus", SHIROGANE_BUS, 17, 22, 25, 10, 800, "About ten a day; the last leaves Biei at 17:15 and the Blue Pond at 18:05.", "bus", "dohoku-bus"),
+  e({ from: "shirogane-blue-pond-bus", to: "shirogane-onsen-bus", line: SHIROGANE_BUS, mode: "bus", operator: "dohoku-bus", km: 2.6, minutes: 4, stops: 1 }),
+  e({ from: "shirogane-onsen-bus", to: "shirogane-blue-pond-bus", line: SHIROGANE_BUS, mode: "bus", operator: "dohoku-bus", km: 2.6, minutes: 3, stops: 1 }),
+  ...pair("furano", "shin-furano-prince-bus", PRINCE_BUS, 5, 14, 20, 8, 500, "Flat ¥500 on the ski area line from 1 December to 31 March; the Lavender bus runs the rest of the year.", "bus", "furano-bus"),
+];
