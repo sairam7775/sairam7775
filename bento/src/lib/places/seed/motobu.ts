@@ -101,7 +101,7 @@ export const motobu: PlaceSeed[] = [
     station: "kouri-sorahashi", walk: 5, tags: ["nature"], energy: 0.3, crowd: 0.6, discovery: 0.2, signature: 0.75, physical: 0.2,
     taste: 30, typical: 60, full: 120,
     crowdNote: "Our guess: busy on summer afternoons, quiet in winter.",
-    tip: "Free. White sand and clear green-blue water at the foot of the long bridge to Kouri Island, with toilets, showers and rentals. You can watch the sunset from here if you have a car: the last one that meets a Yanbaru Express to the aquarium leaves Sorahashi at 16:30, and the last straight to Naha at 17:05.",
+    tip: "Free. White sand and clear green-blue water at the foot of the long bridge to Kouri Island, with toilets, showers and rentals. You can watch the sunset from here if you have a car: the last bus that meets a Yanbaru Express to the aquarium leaves Sorahashi at 16:30, and the last straight to Naha at 17:05.",
     cost: 0, pairs: ["mtb-kouri-ocean-tower"], sources: ["kouri-oceantower.com/kouri-island.html", "tokyobus.jp/okinawa/one-city-bus05"] }),
 
   // Tinu Beach, open ground, free on foot; the car parks charge
