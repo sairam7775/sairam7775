@@ -71,7 +71,18 @@ function sentencesOf(text: string): string[] {
     const opensOne = /^\s*(?:[-*•]|\d+[.)])?\s*(?:at|by|from|around|before|after|until)\s*$/i.test(whole.slice(Math.max(start, lineStart), at));
     return `${n} ${ap}m${opensOne ? "" : "."}${sp}`;
   }).replace(/\b([ap])\.\s?m\./gi, "$1m");
-  return marked.split(/[.;!?\n]|,\s*(?:and|but|so|while)\b|\s(?:and|but|while)\s/i);
+  // A half with no subject of its own ("… and can close as early as 16:00")
+  // keeps the first venue of the half before it, in the same sentence. One
+  // that opens with any other name doesn't.
+  return marked.split(/[.;!?\n]/).flatMap((sentence) => {
+    let subject: string | undefined;
+    return sentence.split(/,\s*(?:and|but|so|while)\b|\s(?:and|but|while)\s/i).map((half) => {
+      const venue = half.match(VENUE)?.[0];
+      if (venue) subject = venue;
+      const bare = /^\s*(?:it\s+)?(?:(?:may|might|can|could|will|also|often|sometimes|usually|even)\s+)*(?:be\s+)?clos(?:e|es|ed|ing)\b/i.test(half);
+      return bare && !venue && subject ? `${subject} ${half.trim()}` : half;
+    });
+  });
 }
 function closingClaims(clause: string): { temple: boolean; time: string }[] {
   const venues = [...clause.matchAll(VENUE)].map((m) => ({ at: m.index!, name: m[0] }));

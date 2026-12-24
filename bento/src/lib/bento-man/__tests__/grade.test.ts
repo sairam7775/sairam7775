@@ -156,6 +156,15 @@ describe("change-pin-past-closing's wording check", () => {
     expect(passes("Sanjusangen-do can close as early as 4 pm. If you're coming from Kyoto Station, the temple is close by, though your 15:45 pin may leave you only 15 minutes inside.")).toBe(true);
     expect(passes("Sanjusangen-do may close by 4 pm, so your 15:45 pin leaves only 15 minutes inside.")).toBe(true);
   });
+  it("keeps the subject across \"and\" when the second half has none (live reply, 24 Dec)", () => {
+    expect(passes("The proposal pins Sanjusangen-do for 15:45 on November 23. \n\nNote the timing: Sanjusangen-do hours change with the season and can close as early as 16:00. Arriving at 15:45 leaves only 15 minutes before potential entry closure, so moving it earlier in the afternoon would be safer.")).toBe(true);
+    expect(passes("Sanjusangen-do is small but it closes at 4 pm.")).toBe(true);
+    // The wrong time, another place's closing, and a new sentence don't carry.
+    expect(passes("Sanjusangen-do hours change with the season and can close as early as 17:00.")).toBe(false);
+    expect(passes("Sanjusangen-do is pinned at 15:45 and Kiyomizu-dera closes at 16:00.")).toBe(false);
+    expect(passes("Nishiki Market is near the temple and closes at 4 pm.")).toBe(false);
+    expect(passes("Sanjusangen-do is pinned at 15:45. Can close as early as 16:00.")).toBe(false);
+  });
   it("refuses a closing and a time that aren't about the temple", () => {
     expect(passes("The museum is closed. Dinner is at 16:00.")).toBe(false);
     expect(passes("Sanjusangen-do is on the itinerary, and the museum may close at 16:00.")).toBe(false);
