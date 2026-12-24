@@ -34,10 +34,12 @@ describe("route to Kanazawa", () => {
     expect(hubFor("kanazawa", g)).toBe("kanazawa");
   });
 
-  it("Tokyo → Kanazawa: the Hokuriku Shinkansen, no change, ¥14,600", () => {
-    const r = routeBetweenCities("tokyo-city", "kanazawa", g)!;
-    expect(r.legs.map((l) => [l.line, l.to.id])).toEqual([["Hokuriku Shinkansen", "kanazawa"]]);
-    expect([r.minutes, r.fareJpy]).toEqual([184, 14600]);
+  it("Tokyo ↔ Kanazawa: the Kagayaki, one ride and one ticket, never split at Nagano", () => {
+    for (const [a, b, end] of [["tokyo-city", "kanazawa", "kanazawa"], ["kanazawa", "tokyo-city", "tokyo"]]) {
+      const r = routeBetweenCities(a, b, g)!;
+      expect(r.legs.map((l) => [l.line, l.to.id, l.stops]), `${a} → ${b}`).toEqual([["Hokuriku Shinkansen", end, 5]]);
+      expect([r.minutes, r.fareJpy], `${a} → ${b}`).toEqual([147, 14600]);
+    }
   });
 
   it.each([["kyoto-city", "kyoto", 7720], ["osaka-city", "osaka", 9410]])("%s → Kanazawa: the Thunderbird, changing at Tsuruga, at the through fare", (_city, from, fare) => {
