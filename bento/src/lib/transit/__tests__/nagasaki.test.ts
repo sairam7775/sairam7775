@@ -20,7 +20,7 @@ describe("nagasaki.ts", () => {
 
   it("Fukuoka ↔ Nagasaki: the Relay Kamome and the Kamome, one ticket, ¥5,960", () => {
     for (const [a, b] of [["fukuoka-city", "nagasaki-city"], ["nagasaki-city", "fukuoka-city"]]) {
-      const r = fastestBetweenCities(a, b, g)!;
+      const r = routeBetweenCities(a, b, g)!;
       expect([r.fareJpy, r.fareKind, r.transfers], `${a} → ${b}`).toEqual([5960, "exact", 1]);
       expect(r.legs.map((l) => l.line), `${a} → ${b}`).toEqual(a === "fukuoka-city" ? ["Relay Kamome", "Nishi Kyushu Shinkansen · Kamome"] : ["Nishi Kyushu Shinkansen · Kamome", "Relay Kamome"]);
     }

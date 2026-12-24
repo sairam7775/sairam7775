@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, ridesOf, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as matsuyama from "../seed/matsuyama";
-import { CITY_HUBS, fastestBetweenCities, hubFor } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { checkPasses, type DatedRide } from "@/lib/engine/passes";
 import { RAIL_PASSES } from "../passes";
 import { allPlaces } from "@/lib/places/seed";
@@ -26,7 +26,7 @@ describe("matsuyama.ts", () => {
     ["takamatsu", "JR Limited Express Ishizuchi", 6160, 155],
   ] as const)("%s ↔ Matsuyama: the %s, one ticket, both ways", (city, line, yen, min) => {
     for (const [a, b] of [[city, "matsuyama"], ["matsuyama", city]]) {
-      const r = fastestBetweenCities(a, b, g)!;
+      const r = routeBetweenCities(a, b, g)!;
       expect([r.fareJpy, r.fareKind, r.minutes, r.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([yen, "exact", min, [line]]);
     }
   });

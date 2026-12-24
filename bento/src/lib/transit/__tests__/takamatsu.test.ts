@@ -24,14 +24,14 @@ describe("takamatsu.ts", () => {
 
   it("Okayama ↔ Takamatsu: the Marine Liner, ¥1,660, 55 minutes", () => {
     for (const [a, b] of [["okayama-city", "takamatsu"], ["takamatsu", "okayama-city"]]) {
-      const r = fastestBetweenCities(a, b, g)!;
+      const r = routeBetweenCities(a, b, g)!;
       expect([r.fareJpy, r.fareKind, r.minutes, r.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([1660, "exact", 55, ["JR Marine Liner"]]);
     }
   });
 
   it("Takamatsu ↔ Naoshima: a walk to the port and the ferry, ¥680", () => {
     for (const [a, b] of [["takamatsu", "naoshima"], ["naoshima", "takamatsu"]]) {
-      const r = fastestBetweenCities(a, b, g)!;
+      const r = routeBetweenCities(a, b, g)!;
       const lines = ["walk", "Shikoku Kisen ferry (Takamatsu)"];
       expect([r.fareJpy, r.fareKind, r.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([680, "exact", a === "naoshima" ? [...lines].reverse() : lines]);
     }

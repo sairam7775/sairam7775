@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, ridesOf, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as matsushima from "../seed/matsushima";
-import { CITY_HUBS, fastestBetweenCities, hubFor } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { checkPasses, type DatedRide } from "@/lib/engine/passes";
 import { RAIL_PASSES } from "../passes";
 import { allPlaces } from "@/lib/places/seed";
@@ -34,7 +34,7 @@ describe("matsushima.ts", () => {
 
   it("Tokyo → Matsushima: the Hayabusa to Sendai, then the Senseki Line", () => {
     for (const [a, b] of [["tokyo-city", "matsushima"], ["matsushima", "tokyo-city"]]) {
-      const lines = fastestBetweenCities(a, b, g)!.legs.map((l) => l.line);
+      const lines = routeBetweenCities(a, b, g)!.legs.map((l) => l.line);
       expect(lines, `${a} → ${b}`).toContain("Tohoku Shinkansen · Hayabusa");
       expect(lines, `${a} → ${b}`).toContain("JR Senseki Line");
     }

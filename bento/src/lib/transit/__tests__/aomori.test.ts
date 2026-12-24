@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, ridesOf, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as aomori from "../seed/aomori";
-import { CITY_HUBS, fastestBetweenCities, hubFor } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { checkPasses, type DatedRide } from "@/lib/engine/passes";
 import { RAIL_PASSES } from "../passes";
 import { allPlaces } from "@/lib/places/seed";
@@ -52,7 +52,7 @@ describe("aomori.ts", () => {
 
   it("Tokyo → Aomori goes direct to Shin-Aomori, not by Sendai", () => {
     for (const [a, b] of [["tokyo-city", "aomori-city"], ["aomori-city", "tokyo-city"]]) {
-      const lines = fastestBetweenCities(a, b, g)!.legs.map((l) => l.line);
+      const lines = routeBetweenCities(a, b, g)!.legs.map((l) => l.line);
       expect(lines, `${a} → ${b}`).toContain(HAYABUSA);
       expect(lines, `${a} → ${b}`).toContain(OU);
       expect(lines, `${a} → ${b}`).not.toContain(HAYABUSA_NORTH);

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as dazaifu from "../seed/dazaifu";
-import { CITY_HUBS, fastestBetweenCities, hubFor } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
@@ -27,7 +27,7 @@ describe("dazaifu.ts", () => {
 
   it("Fukuoka ↔ Dazaifu, hub to hub: the subway to Tenjin, then Nishitetsu", () => {
     for (const [a, b] of [["fukuoka-city", "dazaifu"], ["dazaifu", "fukuoka-city"]]) {
-      const r = fastestBetweenCities(a, b, g)!;
+      const r = routeBetweenCities(a, b, g)!;
       // Subway Hakata – Tenjin ¥210 and Nishitetsu ¥480.
       expect([r.fareJpy, r.unpricedRides], `${a} → ${b}`).toEqual([690, 0]);
       expect(r.minutes, `${a} → ${b}`).toBeGreaterThanOrEqual(40);

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as yaeyama from "../seed/yaeyama";
-import { CITY_HUBS, fastestBetweenCities, hubFor } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { allPlaces } from "@/lib/places/seed";
 import { hardFilter } from "@/lib/engine/filter";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
@@ -40,7 +40,7 @@ describe("yaeyama.ts", () => {
 
   it("Ishigaki to Taketomi is the ferry and the 20-minute walk to the village, both ways", () => {
     for (const [a, b] of [["ishigaki", "taketomi"], ["taketomi", "ishigaki"]]) {
-      const r = fastestBetweenCities(a, b, g)!;
+      const r = routeBetweenCities(a, b, g)!;
       expect([r.legs.map((l) => l.mode), r.minutes, r.fareJpy], `${a} → ${b}`).toEqual([a === "ishigaki" ? ["ferry", "walk"] : ["walk", "ferry"], 40, 970]);
     }
   });

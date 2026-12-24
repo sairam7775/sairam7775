@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, ridesOf, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as matsumoto from "../seed/matsumoto";
-import { CITY_HUBS, fastestBetweenCities, hubFor } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { checkPasses, type DatedRide } from "@/lib/engine/passes";
 import { RAIL_PASSES } from "../passes";
 import { allPlaces } from "@/lib/places/seed";
@@ -44,10 +44,10 @@ describe("matsumoto.ts", () => {
 
   it("Tokyo goes by Shinjuku and the Azusa; Kyoto by Nagoya and the Shinano", () => {
     for (const [a, b] of [["tokyo-city", "matsumoto"], ["matsumoto", "tokyo-city"]]) {
-      expect(fastestBetweenCities(a, b, g)!.legs.map((l) => l.line), `${a} → ${b}`).toContain(AZUSA);
+      expect(routeBetweenCities(a, b, g)!.legs.map((l) => l.line), `${a} → ${b}`).toContain(AZUSA);
     }
     for (const [a, b] of [["kyoto-city", "matsumoto"], ["matsumoto", "kyoto-city"]]) {
-      expect(fastestBetweenCities(a, b, g)!.legs.map((l) => l.line), `${a} → ${b}`).toContain(SHINANO);
+      expect(routeBetweenCities(a, b, g)!.legs.map((l) => l.line), `${a} → ${b}`).toContain(SHINANO);
     }
   });
 

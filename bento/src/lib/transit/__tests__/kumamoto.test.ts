@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as kumamoto from "../seed/kumamoto";
-import { CITY_HUBS, fastestBetweenCities, hubFor } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
@@ -21,7 +21,7 @@ describe("kumamoto.ts", () => {
 
   it("Fukuoka ↔ Kumamoto: the Sakura, ¥5,310, 38 minutes", () => {
     for (const [a, b] of [["fukuoka-city", "kumamoto-city"], ["kumamoto-city", "fukuoka-city"]]) {
-      const r = fastestBetweenCities(a, b, g)!;
+      const r = routeBetweenCities(a, b, g)!;
       expect([r.fareJpy, r.fareKind, r.minutes, r.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([5310, "exact", 38, ["Kyushu Shinkansen · Sakura"]]);
     }
   });
@@ -35,7 +35,7 @@ describe("kumamoto.ts", () => {
 
   it("Nagasaki ↔ Kumamoto: via Hakata, two tickets (a documented limit)", () => {
     for (const [a, b] of [["nagasaki-city", "kumamoto-city"], ["kumamoto-city", "nagasaki-city"]]) {
-      const r = fastestBetweenCities(a, b, g)!;
+      const r = routeBetweenCities(a, b, g)!;
       expect([r.fareJpy, r.transfers], `${a} → ${b}`).toEqual([5960 + 5310, 2]);
     }
   });

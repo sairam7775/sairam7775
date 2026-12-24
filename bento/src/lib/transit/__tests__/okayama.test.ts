@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as okayama from "../seed/okayama";
-import { CITY_HUBS, fastestBetweenCities, hubFor } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { allPlaces } from "@/lib/places/seed";
 import { checkPasses, type DatedRide } from "@/lib/engine/passes";
 import { RAIL_PASSES } from "../passes";
@@ -34,7 +34,7 @@ describe("okayama.ts", () => {
     ["fukuoka-city", 12100, 108, ["Sanyo Shinkansen · Sakura"]],
   ] as const)("%s ↔ Okayama: ¥%i", (city, yen, minutes, lines) => {
     for (const [a, b] of [[city, "okayama-city"], ["okayama-city", city]]) {
-      const r = fastestBetweenCities(a, b, g)!;
+      const r = routeBetweenCities(a, b, g)!;
       const want = a === city ? [...lines] : [...lines].reverse();
       expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([yen, minutes, want]);
     }

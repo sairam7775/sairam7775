@@ -38,7 +38,7 @@ describe("inuyama.ts", () => {
 
   it("Kyoto and Tokyo go by the Nozomi to Nagoya and the Meitetsu", () => {
     for (const [a, b] of [["kyoto-city", "inuyama"], ["inuyama", "tokyo-city"]]) {
-      const lines = fastestBetweenCities(a, b, g)!.legs.map((l) => l.line);
+      const lines = routeBetweenCities(a, b, g)!.legs.map((l) => l.line);
       expect(lines, `${a} → ${b}`).toContain(LINE);
       expect(lines, `${a} → ${b}`).toContain("Tokaido Shinkansen · Nozomi");
     }

@@ -25,14 +25,14 @@ describe("kobe.ts", () => {
 
   it("Osaka ↔ Kobe: the Special Rapid, ¥420", () => {
     for (const [a, b] of [["osaka-city", "kobe"], ["kobe", "osaka-city"]]) {
-      const r = fastestBetweenCities(a, b, g)!;
+      const r = routeBetweenCities(a, b, g)!;
       expect([r.legs.map((l) => l.line), r.minutes, r.fareJpy]).toEqual([["JR Kobe Line · Special Rapid"], 23, 420]);
     }
   });
 
   it("Kyoto ↔ Kobe: one train, ¥1,110", () => {
     for (const [a, b] of [["kyoto-city", "kobe"], ["kobe", "kyoto-city"]]) {
-      const r = fastestBetweenCities(a, b, g)!;
+      const r = routeBetweenCities(a, b, g)!;
       expect([r.legs.length, r.minutes, r.fareJpy]).toEqual([1, 53, 1110]);
     }
   });
@@ -86,7 +86,7 @@ describe("kobe.ts", () => {
 
   it("Kobe ↔ Takayama: the subway, the Shinkansen and the Hida, at the through fare", () => {
     for (const [a, b] of [["kobe", "takayama"], ["takayama", "kobe"]]) {
-      const r = fastestBetweenCities(a, b, g)!;
+      const r = routeBetweenCities(a, b, g)!;
       expect([r.legs.length, r.fareJpy, r.fareKind], `${a} → ${b}`).toEqual([3, 12740, "exact"]);
     }
   });

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, ridesOf, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as sendai from "../seed/sendai";
-import { CITY_HUBS, fastestBetweenCities, hubFor } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { checkPasses, type DatedRide } from "@/lib/engine/passes";
 import { RAIL_PASSES } from "../passes";
 import { allPlaces } from "@/lib/places/seed";
@@ -27,7 +27,7 @@ describe("sendai.ts", () => {
 
   it("Tokyo ↔ Sendai: the Hayabusa, ¥11,630, 92 minutes", () => {
     for (const [a, b] of [["tokyo-city", "sendai"], ["sendai", "tokyo-city"]]) {
-      const r = fastestBetweenCities(a, b, g)!;
+      const r = routeBetweenCities(a, b, g)!;
       expect(r.legs.some((l) => l.line === "Tohoku Shinkansen · Hayabusa"), `${a} → ${b}`).toBe(true);
     }
     const r = route(g, "tokyo", "sendai")!;

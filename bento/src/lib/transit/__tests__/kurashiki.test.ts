@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as kurashiki from "../seed/kurashiki";
-import { CITY_HUBS, fastestBetweenCities, hubFor } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { allPlaces } from "@/lib/places/seed";
 import { WHOLE_NETWORK_MS } from "./whole-network";
 
@@ -21,7 +21,7 @@ describe("kurashiki.ts", () => {
 
   it("Okayama ↔ Kurashiki: the JR Sanyo Line, ¥330, 17 minutes", () => {
     for (const [a, b] of [["okayama-city", "kurashiki"], ["kurashiki", "okayama-city"]]) {
-      const r = fastestBetweenCities(a, b, g)!;
+      const r = routeBetweenCities(a, b, g)!;
       expect([r.fareJpy, r.fareKind, r.minutes, r.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([330, "exact", 17, ["JR Sanyo Line"]]);
     }
   });
