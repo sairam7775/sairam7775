@@ -294,7 +294,7 @@ Explained in `../docs/bento/50-operations/curation.md` and `../docs/bento/30-sof
   never turned into a yearly range the site doesn't publish. A weekly
   closing day that moves after a public holiday uses `afterHoliday()`
   (`places/seed/holiday-shift.ts`, 2027 only): a tip that says so without
-  2027's dates fails a test. Loaded places need the dates set by id too.
+  those dates fails a test unless the place is listed there with its own. Loaded places need the dates set by id too.
 - `/admin/review` is the sign-off queue. `verifyPlace` redirects to the
   `back` field so the next draft loads without a round trip to the list;
   `back` must start with `/admin/`.

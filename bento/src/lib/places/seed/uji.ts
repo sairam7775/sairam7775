@@ -65,7 +65,7 @@ export const uji: PlaceSeed[] = [
     taste: 30, typical: 60, full: 90, opens: "09:00", closes: "17:00",
     crowdNote: "Quiet on weekdays.",
     tip: "¥600. A museum of the world of The Tale of Genji, whose last ten chapters are set in Uji, with models of Heian houses and costume and a short film. Last entry 30 minutes before closing. Closed Mondays and from 28 December to 1 January.",
-    cost: 600, closedWeekdays: [1], closedDates: afterHoliday([1], "next day"), closedYearly: ["12-28..01-01"], pairs: ["uji-ujigami"], sources: ["city.uji.kyoto.jp/site/genji/", "city.uji.kyoto.jp/site/genji/62918.html", "kyoto-uji-kankou.or.jp/uji/others/spot/index.html"] }),
+    cost: 600, closedWeekdays: [1], closedDates: afterHoliday([1]), closedYearly: ["12-28..01-01"], pairs: ["uji-ujigami"], sources: ["city.uji.kyoto.jp/site/genji/", "city.uji.kyoto.jp/site/genji/62918.html", "kyoto-uji-kankou.or.jp/uji/others/spot/index.html"] }),
 
   // The city tea house: matcha with a sweet ¥1,500, about 20 to 30
   // minutes, 10:00 to 16:00, the last matcha at 15:30. Booked seats first, by

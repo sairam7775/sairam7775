@@ -41,7 +41,7 @@ export const okayama: PlaceSeed[] = [
     taste: 20, typical: 45, full: 75, opens: "10:00", closes: "17:00", closedYearly: ["12-28..01-04"],
     crowdNote: "Quiet.",
     tip: "¥600, more for special exhibitions. Swords, armour, Noh costumes and painted scrolls, many from the Ikeda lords of Okayama, by the castle's outer moat. Closed Mondays, or the Tuesday when Monday is a public holiday, and between exhibitions. Last entry 30 minutes before closing.",
-    cost: 600, closedWeekdays: [1], closedDates: afterHoliday([1], "next day"), pairs: ["oky-castle"], sources: ["hayashibara-museumofart.jp", "japan-guide.com/e/e5704.html"] }),
+    cost: 600, closedWeekdays: [1], closedDates: afterHoliday([1]), pairs: ["oky-castle"], sources: ["hayashibara-museumofart.jp", "japan-guide.com/e/e5704.html"] }),
 
   // Hours: 9:00 to 17:00, last entry 16:30. Closed Mondays (the next
   // weekday when Monday is a holiday), between exhibitions, and 28 December
@@ -50,8 +50,8 @@ export const okayama: PlaceSeed[] = [
     station: "shiroshita", walk: 2, tags: ["art", "history"], energy: 0.2, crowd: 0.1, discovery: 0.6, signature: 0.25, physical: 0.1,
     taste: 20, typical: 45, full: 75, opens: "09:00", closes: "17:00", closedYearly: ["12-28..01-04"],
     crowdNote: "Quiet.",
-    tip: "¥310, more for special exhibitions. Art and everyday objects from the ancient Near East, from Mesopotamia to Persia, in a calm building lit from above. Closed Mondays, or the next weekday that isn't a holiday when Monday is one, and between exhibitions. Last entry 30 minutes before closing.",
-    cost: 310, closedWeekdays: [1], closedDates: afterHoliday([1], "next day"), pairs: ["oky-okayama-shrine"], sources: ["city.okayama.jp/orientmuseum", "japan-guide.com/e/e5704.html"] }),
+    tip: "¥310, more for special exhibitions. Art and everyday objects from the ancient Near East, from Mesopotamia to Persia, in a calm building lit from above. Closed Mondays, or the Tuesday when Monday is a public holiday, and between exhibitions. Last entry 30 minutes before closing.",
+    cost: 310, closedWeekdays: [1], closedDates: afterHoliday([1]), pairs: ["oky-okayama-shrine"], sources: ["city.okayama.jp/orientmuseum", "japan-guide.com/e/e5704.html"] }),
 
   // Hours: 9:30 to 17:00 from October to March (the shorter, stored), 9:00
   // to 18:00 from April. Its December calendar closes it on Mondays and
@@ -63,7 +63,7 @@ export const okayama: PlaceSeed[] = [
     taste: 15, typical: 40, full: 60, opens: "09:30", closes: "17:00", hoursVary: true, closedYearly: ["12-28..12-31"],
     crowdNote: "Quiet.",
     tip: "About ¥260. The history of the old province of Kibi and the Okayama domain, opposite Korakuen's main gate. Closed Mondays, or the next weekday that isn't a holiday when Monday is one, and between exhibitions.",
-    cost: 260, closedWeekdays: [1], closedDates: afterHoliday([1], "next weekday"), pairs: ["oky-korakuen"], sources: ["pref.okayama.lg.jp/site/kenhaku", "pref.okayama.jp/site/kenhaku/628012.html", "japan-guide.com/e/e5704.html"] }),
+    cost: 260, closedWeekdays: [1], closedDates: afterHoliday([1]), pairs: ["oky-korakuen"], sources: ["pref.okayama.lg.jp/site/kenhaku", "pref.okayama.jp/site/kenhaku/628012.html", "japan-guide.com/e/e5704.html"] }),
 
   // Walk ESTIMATED from the map.
   draft({ id: "oky-okayama-shrine", city: c, name: "Okayama Shrine", nameJa: "岡山神社", category: "shrine", lat: 34.6677, lon: 133.9314,

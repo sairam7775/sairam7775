@@ -68,7 +68,7 @@ export const takayama: PlaceSeed[] = [
     taste: 20, typical: 35, full: 50, opens: "10:00", closes: "16:00",
     crowdNote: "Usually calm.",
     tip: "Adults ¥1,000. A merchant family's grand house, all soaring dark beams, now filled with folk crafts. Closed on Tuesdays (the next day when Tuesday is a holiday), and on more days from December to February, so check before going in winter.",
-    cost: 1000, closedWeekdays: [2], closedDates: afterHoliday([2], "next day"), sources: ["kusakabe-mingeikan.com/information.html"] }),
+    cost: 1000, closedWeekdays: [2], closedDates: afterHoliday([2]), sources: ["kusakabe-mingeikan.com/information.html"] }),
 
   draft({ id: "tkm-city-museum", city: c, name: "Takayama Museum of History and Art", nameJa: "飛騨高山まちの博物館", category: "museum", lat: 36.1422, lon: 137.2613,
     station: "takayama", walk: 18, tags: ["history", "art"], energy: 0.2, crowd: 0.2, discovery: 0.5, signature: 0.45, physical: 0.2,

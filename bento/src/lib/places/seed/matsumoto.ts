@@ -49,7 +49,7 @@ export const matsumoto: PlaceSeed[] = [
     taste: 30, typical: 60, full: 90, opens: "09:00", closes: "17:00",
     crowdNote: "Busy at weekends; quiet on weekday mornings.",
     tip: "¥800 for the collection (¥700 by e-ticket). The museum of Yayoi Kusama's home town, with a room of her work and her giant polka-dot tulips at the entrance. Last entry 30 minutes before closing. Closed Mondays (the next weekday when Monday is a holiday) and 28 December to 4 January.",
-    cost: 800, closedWeekdays: [1], closedDates: afterHoliday([1], "next weekday"), closedYearly: ["12-28..01-04"], pairs: ["mtm-nakamachi"], sources: ["matsumoto-artmuse.jp", "visitmatsumoto.com/spot/detail_1003.html"] }),
+    cost: 800, closedWeekdays: [1], closedDates: afterHoliday([1]), closedYearly: ["12-28..01-04"], pairs: ["mtm-nakamachi"], sources: ["matsumoto-artmuse.jp", "visitmatsumoto.com/spot/detail_1003.html"] }),
 
   // ¥500. 9:00 to 17:00, last entry 16:30. Closed Tuesdays (the next day
   // when a holiday) since April 2025, and 29 December to 3 January. 10 minutes from the station
@@ -59,7 +59,7 @@ export const matsumoto: PlaceSeed[] = [
     taste: 30, typical: 40, full: 60, opens: "09:00", closes: "17:00",
     crowdNote: "Quiet.",
     tip: "¥500. A collection of old clocks and watches, many still ticking, under a large pendulum clock on the outside wall. Last entry 30 minutes before closing. Closed Tuesdays and 29 December to 3 January.",
-    cost: 500, closedWeekdays: [2], closedDates: afterHoliday([2], "next day"), closedYearly: ["12-29..01-03"], pairs: ["mtm-nakamachi"], sources: ["matsu-haku.com/tokei/info", "matsu-haku.com/tokei/"] }),
+    cost: 500, closedWeekdays: [2], closedDates: afterHoliday([2]), closedYearly: ["12-29..01-03"], pairs: ["mtm-nakamachi"], sources: ["matsu-haku.com/tokei/info", "matsu-haku.com/tokei/"] }),
 
   // ¥500 for the exhibition floors. 9:00 to 17:00 (the ground floor to
   // 21:00); the exhibition floors closed Tuesdays (the next weekday when a
@@ -70,7 +70,7 @@ export const matsumoto: PlaceSeed[] = [
     taste: 30, typical: 50, full: 75, opens: "09:00", closes: "17:00",
     crowdNote: "Quiet.",
     tip: "¥500. The city's history museum near the castle, a good first stop on Matsumoto's story as a castle town. The exhibition floors close on Tuesdays and 29 December to 3 January.",
-    cost: 500, closedWeekdays: [2], closedDates: afterHoliday([2], "next weekday"), closedYearly: ["12-29..01-03"], pairs: ["mtm-castle", "mtm-nawate"], sources: ["visitmatsumoto.com/spot/detail_1004.html"] }),
+    cost: 500, closedWeekdays: [2], closedDates: afterHoliday([2]), closedYearly: ["12-29..01-03"], pairs: ["mtm-castle", "mtm-nawate"], sources: ["visitmatsumoto.com/spot/detail_1004.html"] }),
 
   // Free. A merchant street on the old Zenkoji road with white-and-black
   // plastered storehouses kept against the fires of the late Edo and Meiji

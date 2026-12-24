@@ -87,7 +87,7 @@ export const kagoshima: PlaceSeed[] = [
     taste: 30, typical: 60, full: 120, opens: "09:00", closes: "18:00", closedYearly: ["12-31..01-02"],
     crowdNote: "Quiet.",
     tip: "¥430. The prefecture's museum of history and folk culture, on the site of the Shimazu lords' castle, inside its old moat and walls. Its second floor is closed until late April 2027. Closed Mondays, or the next weekday that isn't a holiday when Monday is one, and on the 25th of each month unless that falls at a weekend or on a holiday. Last entry 30 minutes before closing.",
-    cost: 430, closedWeekdays: [1], closedDates: afterHoliday([1], "next weekday"), pairs: ["kgs-goromon", "kgs-senganen"], sources: ["pref.kagoshima.jp/reimeikan", "japan-guide.com/e/e4606.html"] }),
+    cost: 430, closedWeekdays: [1], closedDates: afterHoliday([1]), pairs: ["kgs-goromon", "kgs-senganen"], sources: ["pref.kagoshima.jp/reimeikan", "japan-guide.com/e/e4606.html"] }),
 
   // Lit from sunset to 22:00 (kagoshima-yokanavi.jp, spot/20047). Walk
   // ESTIMATED from the map; the city's page gives about 10 minutes.

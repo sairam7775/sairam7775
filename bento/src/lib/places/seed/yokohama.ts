@@ -32,7 +32,7 @@ export const yokohama: PlaceSeed[] = [
     taste: 45, typical: 90, full: 150, window: ["before 11:00"], opens: "10:00", closes: "18:00",
     crowdNote: "Weekends, holidays and school breaks bring crowds and waits for the workshops; a weekday at opening is the easiest.",
     tip: "Adults ¥500; high-school students and younger free. Last entry is at 17:00. Closed on Tuesdays (on the next day when Tuesday is a holiday), at New Year, and for a few days of maintenance in winter. Making your own cup at the My CUPNOODLES Factory is ¥500 a cup. The Noodles Bazaar on the fourth floor serves noodles from eight countries.",
-    cost: 500, closedWeekdays: [2], closedDates: afterHoliday([2], "next day"), sources: ["cupnoodles-museum.jp"] }),
+    cost: 500, closedWeekdays: [2], closedDates: afterHoliday([2]), sources: ["cupnoodles-museum.jp"] }),
 
   draft({ id: "ykh-yamashita", city: c, name: "Yamashita Park", nameJa: "山下公園", category: "park", lat: 35.4456, lon: 139.6500,
     station: "motomachi-chukagai", walk: 3, tags: ["nature", "history"], energy: 0.2, crowd: 0.6, discovery: 0.1, signature: 0.6, physical: 0.1,
@@ -67,7 +67,7 @@ export const yokohama: PlaceSeed[] = [
     taste: 30, typical: 60, full: 90, opens: "10:00", closes: "17:00",
     crowdNote: "Light on weekdays, with a moderate crowd of families on sunny weekends and holidays.",
     tip: "Adults ¥300, cash only; last entry 16:30. Closed on Mondays (open on a holiday Monday, then closed the next weekday). Walk through the 1930s Art Deco first-class rooms and out along the promenade deck for the view of the port. The stairs between decks are steep and narrow.",
-    cost: 300, closedWeekdays: [1], closedDates: afterHoliday([1], "next weekday"), skipIf: ["limited_mobility"], pairs: ["ykh-yamashita"], sources: ["hikawamaru.nyk.com"] }),
+    cost: 300, closedWeekdays: [1], closedDates: afterHoliday([1]), skipIf: ["limited_mobility"], pairs: ["ykh-yamashita"], sources: ["hikawamaru.nyk.com"] }),
 
   draft({ id: "ykh-motomachi", city: c, name: "Motomachi Shopping Street", nameJa: "横浜元町ショッピングストリート", category: "street", lat: 35.4409, lon: 139.6495,
     station: "motomachi-chukagai", walk: 1, tags: ["shopping", "history"], energy: 0.25, crowd: 0.5, discovery: 0.4, signature: 0.5, physical: 0.2,

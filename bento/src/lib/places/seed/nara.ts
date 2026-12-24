@@ -35,7 +35,7 @@ export const nara: PlaceSeed[] = [
 
   draft({ id: "nra-isuien", city: c, name: "Isuien Garden", nameJa: "依水園", category: "garden", lat: 34.6880, lon: 135.8375,
     station: "kintetsu-nara", walk: 15, tags: ["nature"], energy: 0.15, crowd: 0.2, discovery: 0.7, signature: 0.5,
-    taste: 30, typical: 45, full: 70, opens: "09:30", closes: "16:30", closedWeekdays: [2], closedDates: afterHoliday([2], "next weekday"),
+    taste: 30, typical: 45, full: 70, opens: "09:30", closes: "16:30", closedWeekdays: [2], closedDates: afterHoliday([2]),
     crowdNote: "Nearly empty. A dozen people on a busy day.",
     tip: "Closed Tuesdays (Wednesday when Tuesday is a holiday), and for maintenance in late September and from late December to mid-January. Last entry 16:00. Two gardens, one older than the other, with Todai-ji's gate borrowed as scenery. Two minutes from Todai-ji and a fraction of the visitors. Tea in the pavilion is worth the wait.",
     cost: 1200, seasons: ["koyo"], pairs: ["nra-todaiji", "nra-yoshikien"], sources: ["isuien.or.jp"] }),
@@ -171,7 +171,7 @@ export const nara: PlaceSeed[] = [
 
   draft({ id: "nra-harushika", city: c, name: "Harushika sake brewery", nameJa: "春鹿醸造元", category: "food", lat: 34.6785, lon: 135.8320,
     station: "kintetsu-nara", walk: 12, tags: ["food"], energy: 0.05, crowd: 0.3, discovery: 0.6, signature: 0.4,
-    taste: 20, typical: 30, full: 45, opens: "10:00", closes: "17:00", closedWeekdays: [2],
+    taste: 20, typical: 30, full: 45, opens: "10:00", closes: "17:00", closedWeekdays: [2], closedDates: afterHoliday([2]),
     crowdNote: "A short wait for a tasting slot on weekend afternoons.",
     tip: "Seven hundred yen buys a tasting of five sakes; the glass is no longer yours to keep, but it is on sale. Last order 16:30, and closed Tuesdays. In Naramachi, and the brewery has been here since 1884 — Nara is where sake as we know it was first brewed.",
     cost: 500, pairs: ["nra-naramachi"], sources: ["harushika.com"] }),

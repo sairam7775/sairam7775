@@ -6,14 +6,9 @@ import { seedToPlaceInput } from "./to-input";
 
 describe("a closing day that falls on a public holiday", () => {
   it("moves to the next weekday that isn't a holiday", () => {
-    expect(afterHoliday([1], "next weekday")).toEqual(["2027-01-12", "2027-03-23", "2027-05-06", "2027-07-20", "2027-09-21", "2027-10-12"]);
-    expect(afterHoliday([2], "next weekday")).toEqual(["2027-02-24", "2027-05-06", "2027-11-24"]);
-    expect(afterHoliday([3], "next weekday")).toEqual(["2027-05-06", "2027-08-12", "2027-11-04"]);
-  });
-
-  it("blocks both readings of \"the next day\" when that is a holiday too (3 and 4 May)", () => {
-    expect(afterHoliday([1], "next day")).toEqual(["2027-01-12", "2027-03-23", "2027-05-04", "2027-05-06", "2027-07-20", "2027-09-21", "2027-10-12"]);
-    expect(afterHoliday([2], "next day")).toEqual(["2027-02-24", "2027-05-05", "2027-05-06", "2027-11-24"]);
+    expect(afterHoliday([1])).toEqual(["2027-01-12", "2027-03-23", "2027-05-06", "2027-07-20", "2027-09-21", "2027-10-12"]);
+    expect(afterHoliday([2])).toEqual(["2027-02-24", "2027-05-06", "2027-11-24"]);
+    expect(afterHoliday([3])).toEqual(["2027-05-06", "2027-08-12", "2027-11-04"]);
   });
 
   it("holds the 17 holidays the Cabinet Office lists for 2027", () => {
@@ -36,11 +31,29 @@ describe("a closing day that falls on a public holiday", () => {
     for (const [id, shut, open] of cases) expect([closedOn(id, shut), closedOn(id, open)], id).toEqual([true, false]);
   });
 
-  it("no place whose tip says it closes the day after a holiday is left without 2027's dates", () => {
-    const says = /clos[^.]*(next|following) (open )?(day|weekday)|clos[^.]*day after|(next|following) (open )?(day|weekday)[^.]*holiday/i;
-    // Closed on the holiday itself, or open with no day off instead.
-    const none = new Set(["sgo-kanda", "krs-ohara", "mty-bansuiso"]);
-    const missing = allPlaces.filter((x) => x.closedWeekdays?.length && says.test(x.tip ?? "") && !none.has(x.id) && !x.closedDates?.some((d) => d.startsWith("2027"))).map((x) => x.id);
-    expect(missing).toEqual([]);
+  // Senior tester, 24 Dec 2026: their own 2027 calendars and rules.
+  it("leaves them open where their calendar does", () => {
+    const open: [string, string][] = [["nao-chichu", "2027-05-04"], ["tak-shikoku-mura", "2027-05-05"], ["osk-museum-of-history", "2027-05-06"],
+      ["tky-imperial-east-garden", "2027-05-06"], ["hir-museum-of-art", "2027-03-23"], ["osk-expo-park", "2027-11-04"], ["hmj-literature-museum", "2027-04-30"], ["sen-city-museum", "2027-04-30"]];
+    for (const [id, d] of open) expect(closedOn(id, d), `${id} ${d}`).toBe(false);
+    const shut: [string, string][] = [["toy-volcano-museum", "2027-07-20"], ["osk-expo-park", "2027-08-12"], ["nra-harushika", "2027-02-24"], ["kyt-imperial-palace", "2027-01-12"],
+      ["tky-shinjuku-gyoen", "2027-03-23"], ["tky-hokusai-museum", "2027-05-06"], ["hmj-history-museum", "2027-10-12"], ["tky-edo-tokyo-museum", "2027-09-21"]];
+    for (const [id, d] of shut) expect(closedOn(id, d), `${id} ${d}`).toBe(true);
+  });
+
+  it("a tip that says what happens on a holiday has every date the rule gives, or is listed with its own", () => {
+    // Its own dates, beside its seed: a calendar, open weeks, or another rule.
+    const own = new Set(["ykh-hara-railway", "nko-tamozawa", "sgo-minkaen", "sen-city-museum", "hmj-literature-museum", "krs-mingeikan"]);
+    // Shut on the holiday itself, or open with no day off instead.
+    const none = new Set(["tky-toyosu-market", "sgo-kanda", "krs-ohara", "mty-bansuiso", "onm-museum", "sen-asaichi", "ish-yaeyama-museum"]);
+    const says = (tip: string) => tip.split(/(?<=\.)\s/).some((x) => /clos/i.test(x) && /holiday/i.test(x));
+    const told = allPlaces.filter((x) => x.closedWeekdays?.length && says(x.tip ?? ""));
+    expect(told.length).toBeGreaterThan(15);
+    for (const x of told) {
+      if (none.has(x.id)) continue;
+      const dates = x.closedDates ?? [];
+      if (own.has(x.id)) expect(dates.filter((d) => d > "2027-01-04").length, x.id).toBeGreaterThan(0);
+      else expect(dates, x.id).toEqual(expect.arrayContaining(afterHoliday(x.closedWeekdays!)));
+    }
   });
 });

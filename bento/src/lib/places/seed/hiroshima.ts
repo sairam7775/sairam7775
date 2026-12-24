@@ -79,9 +79,10 @@ export const hiroshima: PlaceSeed[] = [
     tip: "Closed Mondays. Dalí's 'Dream of Venus' and a strong local collection; the third-floor window frames Shukkeien. A combined ticket with the garden is cheaper.",
     cost: 510, pairs: ["hir-shukkeien"], closedYearly: ["12-25..01-01"], sources: ["hpam.jp"] }),
 
+  // The weekday after a holiday Monday, but open during special exhibitions: 23 March is in one (its 2027 calendar).
   draft({ id: "hir-museum-of-art", city: c, name: "Hiroshima Museum of Art", nameJa: "ひろしま美術館", category: "museum", lat: 34.3990, lon: 132.4600,
     station: "kamiyacho-higashi", walk: 5, tags: ["art"], energy: 0.1, crowd: 0.2, discovery: 0.55, signature: 0.5,
-    taste: 40, typical: 75, full: 120, opens: "09:00", closes: "17:00", closedWeekdays: [1], closedDates: afterHoliday([1], "next weekday"),
+    taste: 40, typical: 75, full: 120, opens: "09:00", closes: "17:00", closedWeekdays: [1], closedDates: ["2027-01-12", "2027-05-06", "2027-07-20", "2027-09-21", "2027-10-12"],
     crowdNote: "Quiet; a few people per room.",
     tip: "Closed Mondays. A small round building with Monet, Van Gogh, Picasso — bought by a bank as a gift to the city after the war. The best small art museum in western Japan.",
     cost: 1500, pairs: ["hir-castle"], sources: ["hiroshima-museum.jp"] }),
@@ -131,7 +132,7 @@ export const hiroshima: PlaceSeed[] = [
   // Closed 27 Dec – 1 Jan (休館日 「年末年始（12月27日—1月1日）」): hiroshima-moca.jp/moca/guide, read 20 Nov 2026.
   draft({ id: "hir-mocha", city: c, name: "Hiroshima City Museum of Contemporary Art", nameJa: "広島市現代美術館", category: "museum", lat: 34.3845, lon: 132.4735,
     station: null, walk: null, tags: ["art"], energy: 0.15, crowd: 0.2, discovery: 0.6, signature: 0.4,
-    taste: 40, typical: 75, full: 120, opens: "10:00", closes: "17:00", closedWeekdays: [1], closedDates: afterHoliday([1], "next weekday"),
+    taste: 40, typical: 75, full: 120, opens: "10:00", closes: "17:00", closedWeekdays: [1], closedDates: afterHoliday([1]),
     crowdNote: "Quiet.",
     tip: "Closed Mondays. Reopened 2023 after renovation, on top of Hijiyama; a strong collection on the theme of the city. Kurokawa's building is half the reason.",
     cost: 400, pairs: ["hir-hijiyama"], closedYearly: ["12-27..01-01"], sources: ["hiroshima-moca.jp"] }),
