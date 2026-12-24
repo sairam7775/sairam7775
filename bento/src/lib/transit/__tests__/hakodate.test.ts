@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, ridesOf, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as hakodate from "../seed/hakodate";
-import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { checkPasses, type DatedRide } from "@/lib/engine/passes";
 import { RAIL_PASSES } from "../passes";
 import { bandFare } from "../fares";
@@ -138,8 +138,8 @@ describe("hakodate.ts", () => {
     const cities = Object.keys(CITY_HUBS).filter((id) => !["hakodate", "sapporo", "otaru", "noboribetsu", "lake-toya", "asahikawa", "biei", "furano"].includes(id));
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
-      const now = routeBetweenCities(a, b, withHakodate);
-      const then = routeBetweenCities(a, b, old);
+      const now = fastestBetweenCities(a, b, withHakodate);
+      const then = fastestBetweenCities(a, b, old);
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([then?.minutes, then?.fareJpy, then?.legs.map((l) => l.line)]);
     }
   }, WHOLE_NETWORK_MS);

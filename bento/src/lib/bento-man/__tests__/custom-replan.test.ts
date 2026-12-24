@@ -90,7 +90,7 @@ describe("the Supabase store writes a kept free-text stop as itself", () => {
   it("place_id null and its name, in the proposal's days", async () => {
     const { proposal } = await replan(trip(), [{ op: "start_at", time: "11:00" }]);
     const rpc = vi.fn(async () => ({ data: "applied", error: null }));
-    const db = { rpc, from: () => { throw new Error("no reads"); } } as unknown as SupabaseClient;
+    const db = { rpc, from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: { ride_picks: [] }, error: null }) }) }) }) } as unknown as SupabaseClient;
     await new SupabaseStore(db, "trip", "user").applyProposal(proposal!, "message");
     const days = (rpc.mock.calls[0] as unknown as [string, { p_days: { items: Record<string, unknown>[] }[] }])[1].p_days;
     const written = days[0].items.find((i) => i.custom_name === "Dinner at Aunt Keiko's");

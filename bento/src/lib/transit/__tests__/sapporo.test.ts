@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, ridesOf, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as sapporo from "../seed/sapporo";
-import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { checkPasses, type DatedRide } from "@/lib/engine/passes";
 import { RAIL_PASSES } from "../passes";
 import { bandFare } from "../fares";
@@ -221,8 +221,8 @@ describe("sapporo.ts", () => {
     let changed = 0;
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
-      const now = routeBetweenCities(a, b, g);
-      const then = routeBetweenCities(a, b, old);
+      const now = fastestBetweenCities(a, b, g);
+      const then = fastestBetweenCities(a, b, old);
       if (changes(a, b)) {
         changed++;
         const lines = now!.legs.map((l) => l.line);

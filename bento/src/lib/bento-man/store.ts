@@ -73,6 +73,9 @@ export interface TripMeta {
   endDate: string | null;
   partySize: number;
   status: TripStatus;
+  /** The journeys the traveller picked a way for, the fastest or the
+   *  cheaper (0044), each by `ridePick`. Absent where it wasn't read. */
+  ridePicks?: string[];
 }
 
 export interface TripCityRow {
@@ -184,6 +187,11 @@ export interface TripStore {
    *  null when nothing is saved for it). Otherwise `StaleDayError` and
    *  nothing written (0037 `swap_day_plans`). */
   swapDays(days: [SwapWrite, SwapWrite], route: SwapRoute): Promise<void>;
+  /** The trip's picks between the fastest and the cheaper way
+   *  (`TripMeta.ridePicks`), written only over the ones they were worked out
+   *  from (`was`), else `StaleDayError` and nothing written. Moves no saved
+   *  time. */
+  chooseRide(picks: string[], was: string[]): Promise<void>;
 }
 
 /** The day a checked hand edit was worked out from (0038). */

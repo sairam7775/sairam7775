@@ -44,6 +44,13 @@ export interface Scenario {
      *  carries a warning matching `warning`: the engine's own line, not
      *  only the reply's words (Codex on #215). */
     pinnedWithWarning?: { date: string; placeId: string; startMin: number; warning: RegExp };
+    /** The proposal for `date` starts no earlier than `min` (minutes after
+     *  midnight): a travel day timed by the picked train (#207). */
+    firstStopFrom?: { date: string; cityId: string; min: number };
+    /** The last successful call of `tool` has an input passing `test`. */
+    callInput?: { tool: string; describe: string; test: (input: unknown) => boolean };
+    /** The proposal's day keeps this place out. */
+    notInDay?: { date: string; cityId: string; placeId: string };
     /** Skip the voice lint (never used yet; here so the option is explicit). */
     skipVoice?: boolean;
   };
@@ -909,6 +916,43 @@ export const SCENARIOS: Scenario[] = [
       // Sign-off reads the saved replies; these are the floor (Codex: the
       // fare, what a reserved seat adds, and the New Year rule).
       mustMatch: [/10,?770/, /unreserved|non-reserved|without a reserv/i, /reserv\w*[^.]{0,80}(?:¥\s?1,?200|more|extra|11,?970)|(?:¥\s?1,?200|more|extra|11,?970)[^.]{0,80}reserv/i, /new year|busiest|peak/i],
+    },
+  },
+  {
+    id: "days-ride-pick-cheaper",
+    intent: "plan_days times a travel day by the train the traveller picked (#207). The fixture's usual start is 07:00; the move allowance (60 min) and the picked Special Rapid (93 min) put the arrival at 09:33, so the Himeji day starts then. By the Shinkansen (50 min) it would arrive at 08:50 and the day could start then.",
+    setup: {
+      trip: { title: "Kansai", startDate: "2026-11-20", endDate: "2026-11-26", partySize: 2, ridePicks: ["kyoto-city>himeji=cheaper"] },
+      prefs: owner,
+      cities: [{ cityId: "kyoto-city", nights: 3 }, { cityId: "himeji", nights: 3 }],
+    },
+    user: "Plan our first day in Himeji, the 23rd.",
+    expect: { tools: ["plan_days"], notTools: ["replan_day"], proposal: "days", dayCity: "himeji", dayDate: "2026-11-23", firstStopFrom: { date: "2026-11-23", cityId: "himeji", min: 9 * 60 + 33 } },
+  },
+  {
+    id: "change-ride-pick-cheaper",
+    intent: "replan_day lifts a saved start to the picked train's arrival (#207): the Himeji day was saved starting 09:00; with the cheaper Kyoto → Himeji train picked it can't start before 09:33. No time is named, so no start_at overrides it.",
+    setup: {
+      trip: { title: "Kansai", startDate: "2026-11-20", endDate: "2026-11-26", partySize: 2, ridePicks: ["kyoto-city>himeji=cheaper"] },
+      prefs: owner,
+      cities: [{ cityId: "kyoto-city", nights: 3 }, { cityId: "himeji", nights: 3 }],
+      days: [{ date: "2026-11-23", cityId: "himeji", items: [
+        { placeId: "hmj-castle", name: "Himeji Castle", sortOrder: 0, startMin: 540, durationMin: 120, locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null },
+        { placeId: "hmj-kokoen", name: "Koko-en Garden", sortOrder: 1, startMin: 675, durationMin: 60, locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null },
+      ] }],
+    },
+    user: "On the 23rd, drop Koko-en Garden from the day.",
+    expect: {
+      tools: ["replan_day"], notTools: ["plan_days"], proposal: "days", dayCity: "himeji", dayDate: "2026-11-23",
+      firstStopFrom: { date: "2026-11-23", cityId: "himeji", min: 9 * 60 + 33 },
+      // The saved-start logic is what's tested, so no start_at may bypass it.
+      callInput: { tool: "replan_day", describe: "removes hmj-kokoen without start_at", test: (i) => {
+        const ops = (i as { ops?: { op?: string; place_id?: string }[] } | undefined)?.ops ?? [];
+        return ops.some((o) => o.op === "remove" && o.place_id === "hmj-kokoen") && !ops.some((o) => o.op === "start_at");
+      } },
+      notInDay: { date: "2026-11-23", cityId: "himeji", placeId: "hmj-kokoen" },
+      // The day's later start and its reason, not only the new stops.
+      mustMatch: [/\b0?9:3[035]\b/, /\b(?:arriv\w*|trains?|from Kyoto)\b/i],
     },
   },
   {
