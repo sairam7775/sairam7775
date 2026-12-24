@@ -105,7 +105,8 @@ export const NEXT_TRAIN_CHANGES: Record<string, { line: string; minutes: number 
   biei: { line: "JR Furano Line", minutes: 60 },
   "naka-furano": { line: "JR Furano Line", minutes: 60 },
   // Any change at Sorahashi on Kouri Island ("" is every line): Tokyo Bus's
-  // TK06 leaves 30 to 60 minutes after the Three Islands bus gets in, and
+  // TK06 leaves 30 to 60 minutes after the Three Islands bus gets in from
+  // the village (15 or 45 after its island loop), and
   // that bus can stand there for half an hour between its loop and the run
   // back (both timetables, 25 Dec 2026).
   "kouri-sorahashi": { line: "", minutes: 30 },

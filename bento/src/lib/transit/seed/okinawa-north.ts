@@ -79,7 +79,7 @@ const TK06_OUT_AIRPORT = "Only one a day, at 11:15 from the domestic terminal's 
 const TK06_BACK = "Only two a day, at 15:35 and 17:05 from Sorahashi. No booking, first come. Traffic can make it very late.";
 const TO_KOURI = "Seven a day at weekends, ten on weekdays; the first at 8:05, the last at 17:20, sometimes over two hours apart. Check the times before you go.";
 const FROM_KOURI = "Seven a day at weekends, ten on weekdays; the last leaves Sorahashi at 18:10, too late for a Yanbaru Express bus on to the aquarium or Naha: for those take the 16:30.";
-const ROUND = "The island bus goes one way round (Sorahashi, Tokei-hama, the tower, Sorahashi), seven a day at weekends and ten on weekdays, sometimes over two hours apart. The last with a Yanbaru Express bus on to the aquarium or Naha leaves Tokei-hama at 16:10 and the tower at 16:15.";
+const ROUND = "The island bus goes one way round (Sorahashi, Tokei-hama, the tower, Sorahashi), seven a day at weekends and ten on weekdays, sometimes over two hours apart. The last island bus that meets a Yanbaru Express to the aquarium or Naha leaves Tokei-hama at 16:10 and the tower at 16:15.";
 
 export const edges: Edge[] = [
   ...pair("kenchomae", "kinen-koen-mae", YKB_KENCHO, 85, 1900, [130, 23, FROM_KENCHO], [137, 22, BACK_PARK]),
