@@ -58,3 +58,11 @@ describe("copy", () => {
     expect(copy.db.failed("save the trip")).toBe("Couldn't save the trip. Try again in a moment.");
   });
 });
+
+describe("Bento Man's progress labels", () => {
+  // route_between also answers bus, ferry and walking journeys (Taketomi is a
+  // ferry and a walk), so its label doesn't promise trains.
+  it("says the journey, not the trains, while route_between runs", () => {
+    expect(copy.chat.tools.route_between).toBe("Checking the journey");
+  });
+});

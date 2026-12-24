@@ -45,12 +45,12 @@ Reached only by air in practice. On the main island there is the Naha monorail (
 
 | Step | City | Routes to add | Candidate places |
 |---|---|---|---|
-| 7 | Naha | Flights from Haneda, Kansai and Fukuoka to Naha; the Yui Rail; buses to the south; the direct bus to the Churaumi Aquarium as a day trip from Naha | Shurijo Castle, Kokusai-dori, the Makishi Public Market, Tsuboya Pottery Street, Shikinaen, Tamaudun, Naminoue Shrine, the Prefectural Museum, the Navy Underground Headquarters, the Peace Memorial Park, Sefa-utaki, the Churaumi Aquarium |
+| 7 | Naha | Flights from Haneda, Kansai and Fukuoka to Naha; the Yui Rail; buses to the south | Shurijo Castle, Kokusai-dori, the Makishi Public Market, Tsuboya Pottery Street, Shikinaen, Tamaudun, Naminoue Shrine, the Prefectural Museum, the Navy Underground Headquarters, the Peace Memorial Park, Sefa-utaki |
 | 8 | The Kerama Islands | The ferry from Tomari Port to Zamami or Tokashiki, as a day trip from Naha | the beaches and viewpoints a walk or the village bus reaches |
 | 9 | Ishigaki and Taketomi | Flights from Naha and Haneda, the airport bus to the port; the ferry to Taketomi | Kabira Bay, Taketomi's village and Kondoi Beach, the Yaeyama Museum, Tamatorizaki; Iriomote as a day trip by ferry |
 | 10 | Miyakojima | Flights from Naha and Haneda; the island buses | Yonaha Maehama Beach, the Irabu and Ikema bridges, Higashi-Hennazaki |
 
-**The rest of the Motobu peninsula** (Bise, Nakijin, Kouri Island) is spread out, with few buses between the sights. It waits until there is an overnight itinerary there with a realistic place to stay and checked buses; then it becomes a destination of its own (a new row in `seed_destinations.sql` and on the live database, with the owner's OK).
+**Motobu** (the Churaumi Aquarium, Bise, Nakijin Castle) is a destination of its own: the owner decided on 24 December 2026. Travellers stay there or come for the day from Naha on the Yanbaru Express. Its row is in `seed_destinations.sql`; adding it to the live database still needs the owner's OK. Kouri Island waits for the Three-Island Line's bus times.
 
 ## Ready-made trips for the two regions
 
@@ -70,4 +70,4 @@ The destinations in Bento's catalogue of 99 that have no places yet, roughly in 
 
 ## Not decided yet
 
-1. When the Motobu peninsula becomes a destination of its own.
+Nothing at the moment.

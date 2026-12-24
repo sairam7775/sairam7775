@@ -806,7 +806,9 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[])
     travel,
     locked: [...lockedMap.values()],
     usedPlaceIds: [...used],
-    dayStartMin,
+    // The usual start is the planner's to work out: passed only when it was
+    // kept or named, so an early riser's day trip may wait for an opening.
+    dayStartMin: kept == null && !startNamed ? undefined : dayStartMin,
     startNamed,
     bookedPlaceIds: bookedPlaceIds(bookings, pool, date),
     // A travel day keeps its move: the kept or named start is a clock time,

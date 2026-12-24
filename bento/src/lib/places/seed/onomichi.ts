@@ -62,7 +62,7 @@ export const onomichi: PlaceSeed[] = [
     station: "senkoji-sancho", walk: 3, tags: ["art"], energy: 0.2, crowd: 0.2, discovery: 0.4, signature: 0.35, physical: 0.2,
     taste: 20, typical: 45, full: 75, opens: "09:00", closes: "17:00",
     crowdNote: "Quiet.",
-    tip: "¥310 for its own exhibitions; special exhibitions cost more. A small art museum in Senkoji Park, its building remade by Tadao Ando, with views of the town from the café. Last entry 30 minutes before closing. Closed Mondays, or the following day when Monday is a holiday, between exhibitions and over the New Year.",
+    tip: "¥310 for its own exhibitions; special exhibitions cost more. A small art museum in Senkoji Park, its building remade by Tadao Ando, with views of the town from the café. Last entry 30 minutes before closing. Closed Mondays (open when Monday is a holiday), between exhibitions and over the New Year.",
     cost: 310, closedWeekdays: [1], closedYearly: ["12-29..01-03"], pairs: ["onm-peak"], sources: ["onomichi-museum.jp"] }),
 
   // Regular viewing 9:00 to 16:00, last entry 15:45; ¥300, ¥500 from 1

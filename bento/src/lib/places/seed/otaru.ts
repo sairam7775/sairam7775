@@ -84,10 +84,11 @@ export const otaru: PlaceSeed[] = [
   // Museum of Art ¥1,200; 10 minutes' walk from Otaru station
   // (nitorihd.co.jp/otaru-art-base/en/access/). Wednesdays are stored for
   // the whole year, the safe side.
+  // The day after a holiday Wednesday, November to April: 2027's dates.
   draft({ id: "otr-nitori-museum", city: c, name: "Nitori Museum of Art", nameJa: "似鳥美術館", category: "museum", lat: 43.1973, lon: 141.0020,
     station: "otaru", walk: 10, tags: ["art", "history"], energy: 0.2, crowd: 0.3, discovery: 0.4, signature: 0.5, physical: 0.1,
     taste: 30, typical: 60, full: 90, opens: "10:00", closes: "17:00", hoursVary: true, closedWeekdays: [3],
-    closedDates: ["2026-12-30", "2026-12-31", "2027-01-01"],
+    closedDates: ["2026-12-30", "2026-12-31", "2027-01-01", "2027-11-04"],
     crowdNote: "Rarely crowded.",
     tip: "¥1,200. An art museum in the former Hokkaido Takushoku Bank's Otaru branch, one of the Otaru Art Base's five museums, each with its own ticket. Last entry half an hour before closing. Closed on Wednesdays in winter.",
     cost: 1200, pairs: ["otr-canal"], sources: ["nitorihd.co.jp/otaru-art-base/", "nitorihd.co.jp/otaru-art-base/en/access/"] }),
