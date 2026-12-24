@@ -165,7 +165,7 @@ describe("fitPlace: a place the traveller adds by hand", () => {
 });
 
 describe("fitUnchecked: a free-text stop Bento doesn't know", () => {
-  const base = { places: new Map(kyoto.map((p) => [p.id, p])), travel, pace: "standard" as const, dayStartMin: 9 * 60 };
+  const base = { places: new Map(kyoto.map((p) => [p.id, p])), travel, pace: "standard" as const, dayStartMin: 9 * 60, date: "2026-11-24" };
 
   it("goes at the end, unchecked, held to nothing but the length given", () => {
     const r = fitUnchecked({ ...base, key: "custom:ramen", durationMin: 60, items: [stop("kyt-sanjusangendo"), stop("kyt-kiyomizu")] });
@@ -262,7 +262,7 @@ describe("fitPlace: what an insertion does to the stops already there (review)",
 describe("fitUnchecked: what it does to the stops already there (review)", () => {
   it("F5/F6: a pin made late and a travel day's budget count for a free-text stop too", () => {
     const items = [stop("kyt-fushimi-inari", 150), { placeId: "kyt-tofukuji", durationMin: 60, locked: true, startMin: 12 * 60 }];
-    const r = fitUnchecked({ places: new Map(kyoto.map((p) => [p.id, p])), travel, pace: "standard", dayStartMin: 9 * 60, key: "custom:x", durationMin: 60, items, moveMin: 300 });
+    const r = fitUnchecked({ places: new Map(kyoto.map((p) => [p.id, p])), travel, pace: "standard", dayStartMin: 9 * 60, date: "2026-11-24", key: "custom:x", durationMin: 60, items, moveMin: 300 });
     expect(r.problems.map((p) => p.term)).toContain("over_day");
   });
 });

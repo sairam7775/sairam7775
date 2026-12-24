@@ -273,7 +273,15 @@ Explained in `../docs/bento/50-operations/curation.md` and `../docs/bento/30-sof
   `hoursVary: true` (`places.hours_vary`), so the planner never arrives
   after closing. Travellers read "Usually open … hours change with the
   season, check before you go" (`copy.print.hoursVary`); Bento Man is
-  told "at least …". Don't add per-season times anywhere.
+  told "at least …". Don't add per-season times anywhere. "Its year"
+  means its regular seasons: a few one-off short days from the place's
+  own notice (a ropeway stopping at 16:00 on 1 January) are
+  `datedHours: [{ date, opens, closes }]` (`places.dated_hours`, 0046),
+  which replace the hours on that date. Every reader with a date goes
+  through `hoursOn` (`engine/hours.ts`) once at its entry: `planDay`,
+  `retimeDay` (it takes the date), `fitPlace`/`fitUnchecked`,
+  `savedDayProblems`, `restoreCustomStops`, `shiftConflicts`, the
+  print/shared sheet. A full closure (`closedDates` etc.) wins.
 - Prices are shown as bands, never figures (`engine/cost-band.ts`: free,
   under ¥500, ¥500–1,500, ¥1,500–3,000, over ¥3,000). `cost` is adult
   entry to the main paid part; other prices go in the tip. Change it only

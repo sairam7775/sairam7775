@@ -123,10 +123,20 @@ describe("Otaru's places", () => {
     expect([p("otr-nitori-museum").cost, p("otr-nitori-museum").opens, p("otr-nitori-museum").closes, p("otr-nitori-museum").closedWeekdays]).toEqual([1200, "10:00", "17:00", [3]]);
     expect(p("otr-nitori-museum").closedDates).toEqual(["2026-12-30", "2026-12-31", "2027-01-01", "2027-11-04"]);
     // New Year: the Music Box 10:00–16:00 on 1 January; Kitaichi 11:00 to 17:00 then.
-    expect([p("otr-music-box").opens, p("otr-music-box").closes, p("otr-music-box").hoursVary, p("otr-music-box").walk]).toEqual(["10:00", "16:00", true, 7]);
-    expect([p("otr-kitaichi-glass").opens, p("otr-kitaichi-glass").closes, p("otr-kitaichi-glass").hoursVary]).toEqual(["11:00", "17:00", true]);
+    expect([p("otr-music-box").opens, p("otr-music-box").closes, p("otr-music-box").hoursVary ?? false, p("otr-music-box").walk]).toEqual(["09:00", "18:00", false, 7]);
+    expect(p("otr-music-box").datedHours).toEqual([{ date: "2026-12-31", opens: "09:00", closes: "17:00" }, { date: "2027-01-01", opens: "10:00", closes: "16:00" }]);
+    expect([p("otr-kitaichi-glass").opens, p("otr-kitaichi-glass").closes, p("otr-kitaichi-glass").hoursVary ?? false]).toEqual(["10:00", "18:00", false]);
+    expect(p("otr-kitaichi-glass").datedHours).toEqual([
+      { date: "2026-12-31", opens: "09:00", closes: "17:00" }, { date: "2027-01-01", opens: "11:00", closes: "17:00" },
+      { date: "2027-01-02", opens: "10:00", closes: "17:00" }, { date: "2027-01-03", opens: "10:00", closes: "17:00" }]);
     // The year's shortest day: the last car down at 16:00 on 1 January.
-    expect([p("otr-tenguyama").opens, p("otr-tenguyama").closes, p("otr-tenguyama").hoursVary]).toEqual(["09:00", "15:50", true]);
+    // The operator's own times, the last car down: 20:00 in winter; 17:00 on
+    // 31 December and 2 and 3 January, 16:00 on 1 January. The visit's time
+    // includes the ride down, so a visit ending by then is down in time.
+    expect([p("otr-tenguyama").opens, p("otr-tenguyama").closes, p("otr-tenguyama").hoursVary, p("otr-tenguyama").window]).toEqual(["09:00", "20:00", true, ["after 16:00"]]);
+    expect(p("otr-tenguyama").datedHours).toEqual([
+      { date: "2026-12-31", opens: "09:00", closes: "17:00" }, { date: "2027-01-01", opens: "09:00", closes: "16:00" },
+      { date: "2027-01-02", opens: "09:00", closes: "17:00" }, { date: "2027-01-03", opens: "09:00", closes: "17:00" }]);
     expect(p("otr-tenguyama").tip).toMatch(/last bus/);
     expect(p("otr-canal").window).toEqual(["after 16:00"]);
   });
@@ -139,6 +149,14 @@ describe("Otaru's places", () => {
     // The art museum closes on Wednesdays, and 30 December – 1 January.
     expect([closedOn("otr-nitori-museum", "2027-01-13"), closedOn("otr-nitori-museum", "2026-12-30"), closedOn("otr-nitori-museum", "2027-01-02")]).toEqual([true, true, false]);
     expect(closedYearlyOn(p("otr-canal-museum"), "2027-01-02")).not.toBeNull();
+  });
+
+  it("plans Tenguyama's evening on an ordinary winter day, and not on New Year's Day", () => {
+    const tengu = seedToPlaceInput(p("otr-tenguyama"), { tier: "deep", status: "verified" });
+    const travel = travelFromGraph(g);
+    const day = (date: string) => planDay({ date, cityId: "otaru", places: [tengu], traveller: { pace: "standard", interestTags: [], energy: 0.5, crowdTolerance: 0.6, discovery: 0.5, excludes: [], mobility: [], budgetBand: null }, travel, dayStartMin: 17 * 60 });
+    expect(day("2027-01-12").items.map((i) => i.placeId)).toEqual(["otr-tenguyama"]);
+    expect(day("2027-01-01").items).toEqual([]);
   });
 
   it("no place's shortest visit can start after its last entry", () => {

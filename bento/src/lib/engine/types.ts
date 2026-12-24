@@ -45,6 +45,12 @@ export interface PlaceInput {
   manyClosedWeekdays?: number[];
   /** "YYYY-MM-DD" */
   closedDates: string[];
+  /** Hours on one-off dates (`places.dated_hours`, 0046): on `date` they
+   *  replace opensAt/closesAt. Read through `hoursOn`, never directly. */
+  datedHours?: { date: string; opens: string; closes: string }[];
+  /** Set by `hoursOn` when opensAt/closesAt are this date's own hours, so a
+   *  reader can say they apply to that day. */
+  hoursOnDate?: string;
   /** Closed on these dates every year: "MM-DD..MM-DD" (wrapping the year,
    *  "12-28..01-01") or "MM-DD". See closures.ts. */
   closedYearly?: string[];

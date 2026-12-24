@@ -49,6 +49,7 @@ export async function rideRetime(store: Pick<TripStore, "cities" | "graph" | "pl
   const places = new Map(list.map((p) => [p.id, p]));
   const items = [...day.items].sort((a, b) => a.sortOrder - b.sortOrder);
   const { items: timed, meals } = retimeDay({
+    date,
     items: retimeItems(items, places),
     places,
     travel: travelFromGraph(graph, { mobility: state.prefs.mobility }),

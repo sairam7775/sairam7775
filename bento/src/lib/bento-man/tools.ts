@@ -570,7 +570,14 @@ async function readyMadeResult(store: TripStore, nights: number, allowShorter: b
   };
 }
 
-function placeFacts(p: PlaceInput) {
+function regularHours(p: PlaceInput): string {
+  return !p.opensAt ? "no fixed hours on record (open ground, a street, or open all hours)"
+    : p.hoursVary ? `at least ${p.opensAt}–${p.closesAt}; hours change with the season, so check before going`
+    : `${p.opensAt}–${p.closesAt}`;
+}
+
+/** What get_place says about a place. Exported for its tests. */
+export function placeFacts(p: PlaceInput) {
   const verified = p.verificationStatus === "verified";
   const base = {
     id: p.id,
@@ -582,9 +589,9 @@ function placeFacts(p: PlaceInput) {
     verified,
     // A band, never a figure: prices change more often than the record does.
     cost: costBandWords(p.costJpy) ?? "no price on record",
-    hours: !p.opensAt ? "no fixed hours on record (open ground, a street, or open all hours)"
-      : p.hoursVary ? `at least ${p.opensAt}–${p.closesAt}; hours change with the season, so check before going`
-      : `${p.opensAt}–${p.closesAt}`,
+    hours: regularHours(p) + (p.datedHours?.length ? " on regular days; the dates in hours_on_dates have their own hours instead" : ""),
+    // Only when there are some, so other places' results stay as they were.
+    ...(p.datedHours?.length ? { hours_on_dates: p.datedHours.map((h) => ({ date: h.date, hours: `${h.opens}–${h.closes}` })) } : {}),
     closed: p.closedWeekdays.length ? p.closedWeekdays.map((d) => WEEKDAY[d]).join(", ") : null,
     // Only when there is one, so other places' results stay as they were.
     ...(p.closedYearly?.length ? { closed_every_year: p.closedYearly.map(yearlyRangeWords).join(", ") } : {}),

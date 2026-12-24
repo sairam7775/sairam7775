@@ -21,9 +21,9 @@ describe("placesSeedSql", () => {
 
   it("writes evening_only, false unless the seed sets it", () => {
     const sql = placesSeedSql([castle, { ...castle, id: "osk-test-night", eveningOnly: true }]);
-    expect(sql).toMatch(/insert into places \([^)]*\bclosed_dates, evening_only\b/);
-    expect(sql).toMatch(/\('osk-osaka-castle', [^\n]*array\['12-28\.\.01-01'\]::text\[\], array\[\]::date\[\], false,/);
-    expect(sql).toMatch(/\('osk-test-night', [^\n]*::date\[\], true,/);
+    expect(sql).toMatch(/insert into places \([^)]*\bclosed_dates, dated_hours, evening_only\b/);
+    expect(sql).toMatch(/\('osk-osaka-castle', [^\n]*array\['12-28\.\.01-01'\]::text\[\], array\[\]::date\[\], '\[\]'::jsonb, false,/);
+    expect(sql).toMatch(/\('osk-test-night', [^\n]*::jsonb, true,/);
     expect(sql).toContain("evening_only = excluded.evening_only");
   });
 
@@ -43,6 +43,26 @@ describe("placesSeedSql", () => {
   it("refuses a one-off closed date that isn't YYYY-MM-DD", () => {
     expect(() => placesSeedSql([{ ...castle, closedDates: ["01-01"] }])).toThrow(/osk-osaka-castle closed_dates/);
     expect(() => placesSeedSql([{ ...castle, closedDates: ["2027-02-30"] }])).toThrow(/closed_dates/);
+  });
+
+  it("writes dated_hours, a place's hours on one-off dates, as jsonb", () => {
+    const h = [{ date: "2027-01-01", opens: "10:00", closes: "16:00" }];
+    const sql = placesSeedSql([castle, { ...castle, id: "osk-test-dated", datedHours: h }]);
+    expect(sql).toMatch(/insert into places \([^)]*\bclosed_dates, dated_hours, evening_only\b/);
+    expect(sql).toContain(`'${JSON.stringify(h)}'::jsonb`);
+    expect(sql).toContain("'[]'::jsonb");
+    expect(sql).toContain("dated_hours = excluded.dated_hours");
+  });
+
+  it("refuses dated hours that aren't a real date with HH:MM times, closing after opening, once a date and not on a closed date", () => {
+    const bad = (datedHours: { date: string; opens: string; closes: string }[], extra = {}) => () => placesSeedSql([{ ...castle, datedHours, ...extra }]);
+    expect(bad([{ date: "01-01", opens: "10:00", closes: "16:00" }])).toThrow(/osk-osaka-castle dated_hours/);
+    expect(bad([{ date: "2027-02-30", opens: "10:00", closes: "16:00" }])).toThrow(/dated_hours/);
+    expect(bad([{ date: "2027-01-01", opens: "9:00", closes: "16:00" }])).toThrow(/dated_hours/);
+    expect(bad([{ date: "2027-01-01", opens: "10:00", closes: "24:30" }])).toThrow(/dated_hours/);
+    expect(bad([{ date: "2027-01-01", opens: "16:00", closes: "10:00" }])).toThrow(/dated_hours/);
+    expect(bad([{ date: "2027-01-01", opens: "10:00", closes: "16:00" }, { date: "2027-01-01", opens: "11:00", closes: "16:00" }])).toThrow(/twice/);
+    expect(bad([{ date: "2027-01-01", opens: "10:00", closes: "16:00" }], { closedDates: ["2027-01-01"] })).toThrow(/closed/);
   });
 
   it("still refuses duplicate ids and dangling links", () => {

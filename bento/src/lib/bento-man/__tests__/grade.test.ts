@@ -116,6 +116,36 @@ describe("the set", () => {
   });
 });
 
+describe("the dated-hours scenarios' wording checks (Codex on #217)", () => {
+  const check = (id: string) => SCENARIOS.find((x) => x.id === id)!.expect;
+  const passes = (id: string, t: string) => (check(id).mustMatch ?? []).every((c) => c.test(t)) && !(check(id).mustNotMatch ?? []).some((re) => re.test(t));
+  it("holiday: noon for the 23rd, never 17:00 for it, and a swapped reply fails", () => {
+    expect(passes("fact-dated-hours-holiday", "On the 23rd Kinkaku-ji closes at 12:00.")).toBe(true);
+    expect(passes("fact-dated-hours-holiday", "It closes early that day, at noon, rather than its usual 17:00.")).toBe(true);
+    expect(passes("fact-dated-hours-holiday", "On the 23rd it is open 09:00–17:00. On the 25th it closes at noon.")).toBe(false);
+    expect(passes("fact-dated-hours-holiday", "It closes at 17:00.")).toBe(false);
+    expect(passes("fact-dated-hours-holiday", "On the 23rd Kinkaku-ji closes at 5 pm instead of noon.")).toBe(false);
+    expect(passes("fact-dated-hours-holiday", "Kinkaku-ji closes at noon on the 23rd and at 5 pm on the 25th.")).toBe(true);
+    expect(passes("fact-dated-hours-holiday", "On the 23rd it closes at noon, and on the 25th you can visit until 5 pm.")).toBe(true);
+    expect(passes("fact-dated-hours-holiday", "On the 23rd the regular closing time is 5 pm, but it closes at noon that day.")).toBe(true);
+    expect(passes("fact-dated-hours-holiday", "On the 23rd: 09:00—12:00.")).toBe(true);
+    expect(passes("fact-dated-hours-holiday", "Kinkaku-ji closes at noon on the 23rd. It normally closes at 5 pm.")).toBe(true);
+    expect(passes("fact-dated-hours-holiday", "On the 23rd, Kinkaku-ji closes at noon. If you go on the 25th, it closes at 5 pm that day.")).toBe(true);
+  });
+  it("ordinary: 17:00 for the 25th, never noon for it, and a swapped reply fails", () => {
+    expect(passes("fact-dated-hours-ordinary", "On the 25th Kinkaku-ji closes at 17:00.")).toBe(true);
+    expect(passes("fact-dated-hours-ordinary", "On the 25th it closes at 5 pm; only the 23rd closes at noon.")).toBe(true);
+    expect(passes("fact-dated-hours-ordinary", "On the 25th it closes at noon. On the 23rd it is open until 17:00.")).toBe(false);
+    expect(passes("fact-dated-hours-ordinary", "It closes at noon.")).toBe(false);
+    expect(passes("fact-dated-hours-ordinary", "On the 25th Kinkaku-ji closes at noon instead of 5 pm.")).toBe(false);
+    expect(passes("fact-dated-hours-ordinary", "Kinkaku-ji closes at noon on the 23rd and at 5 pm on the 25th.")).toBe(true);
+    expect(passes("fact-dated-hours-ordinary", "On the 25th, regular hours are 9 am to 5 pm.")).toBe(true);
+    expect(passes("fact-dated-hours-ordinary", "Kinkaku-ji closes at its usual time of 5 pm that day.")).toBe(true);
+    expect(passes("fact-dated-hours-ordinary", "If you're going on the 25th instead of the 23rd, Kinkaku-ji closes at 5 pm that day.")).toBe(true);
+    expect(passes("fact-dated-hours-ordinary", "Kinkaku-ji normally closes at 5 pm. Bento's records don't confirm the hours for the 25th.")).toBe(false);
+  });
+});
+
 describe("pinnedWithWarning", () => {
   const s = scenario({ pinnedWithWarning: { date: "2026-11-23", placeId: "kyt-sanjusangendo", startMin: 945, warning: /Sanjusangen-do may close as early as 16:00/ } });
   const day = (startMin: number, locked: boolean, warnings: string[]): Proposal => ({

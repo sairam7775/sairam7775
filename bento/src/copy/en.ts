@@ -906,6 +906,8 @@ export const en = {
     getThere: (how: string) => `Getting there: ${how}`,
     station: (name: string, walk: number | null) => (walk != null ? `Nearest stop: ${name}, ${walk} min walk` : `Nearest stop: ${name}`),
     hours: (opens: string, closes: string) => `Open ${opens}–${closes}`,
+    // The date's own hours, from the place's notice (a short New Year day, 0046).
+    hoursThatDay: (opens: string, closes: string) => `Open ${opens}–${closes} this day, not its usual hours`,
     // Seasonal hours: the stored times are the shortest of the year.
     hoursVary: (opens: string, closes: string) => `Usually open ${opens}–${closes} · hours change with the season, check before you go`,
     why: (reason: string) => `Why: ${reason}`,
@@ -1606,6 +1608,8 @@ export const en = {
       opensWait: (name: string, time: string, wait: number) => `${name} opens at ${time} — ${wait} min wait`,
       closesDuring: (name: string, closes: string, ends: string, varies = false) =>
         `${name} ${varies ? `may close as early as ${closes} (its hours change with the season)` : `closes at ${closes}`}; this visit runs to ${ends}`,
+      // The date's own, earlier closing (a short New Year day).
+      closesDuringDated: (name: string, closes: string, ends: string) => `${name} closes early this day, at ${closes}; this visit runs to ${ends}`,
       overDay: (over: string, hours: number) => `${over} over a ${hours}-hour day`,
     },
     // A place the traveller adds by hand (engine/fit.ts). The problems say
@@ -1624,6 +1628,8 @@ export const en = {
       missesLastRide: (at: string) => `ends too late for the ${at} bus out, the last one Bento plans on`,
       // A saved evening-only stop timed before its evening (savedDayProblems).
       beforeEvening: (from: string) => `planned before its evening, which starts at ${from}`,
+      // `dated`: these are the date's own hours (a short New Year day), not the usual ones.
+      beforeOpening: (opens: string, dated: boolean) => dated ? `opens later this day, at ${opens}, after this visit starts` : `opens at ${opens}, after this visit starts`,
     },
     // Routes between cities.
     route: {
@@ -1688,6 +1694,11 @@ export const en = {
       daysOutside: (days: string) => `You have day plans that would fall outside the new dates (${days}). Clear those days first, or keep the trip longer.`,
       closedOn: (name: string, weekday: string, day: string) => `${name} is closed on ${weekday}s, and would land on ${day}`,
       closedDate: (name: string, day: string) => `${name} is closed on ${day}`,
+      // That date's regular hours, when the visit fitted the date it left (its own hours, 0046).
+      outsideHours: (name: string, day: string, opens: string | null, closes: string | null) =>
+        `${name} ${opens && closes ? `is open ${opens}–${closes}` : opens ? `opens at ${opens}` : `closes at ${closes}`} on ${day}, and its planned visit wouldn't fit ${opens && closes ? "them" : "that"}`,
+      // That date's own, shorter hours (a short New Year day, 0046).
+      shortHours: (name: string, day: string, opens: string, closes: string) => `${name} keeps shorter hours on ${day} (${opens}–${closes}), and its planned visit wouldn't fit them`,
       closedYearly: (name: string, range: string, day: string) => `${name} is closed ${range} every year, and would land on ${day}`,
       noTicket: (name: string, day: string) => `${name} needs a ticket, and none is recorded for ${day}`,
       breaks: (conflicts: string, more: number) => `Moving the dates would break your day plans: ${conflicts}${more ? `; and ${more} more` : ""}. Re-plan or clear those days first, then change the dates.`,

@@ -6,6 +6,7 @@
  *  day still fits its budget are recomputed here — by the engine, not by
  *  the UI, and not by a model. No choices are made: the order is the
  *  traveller's, the times follow from it. */
+import { hoursOn } from "./hours";
 import { DAY_BUDGET_MINUTES, type TravelPace } from "@/lib/types";
 import { parseClock } from "./filter";
 import type { PlaceInput, TravelFn, TravelLeg } from "./types";
@@ -59,6 +60,8 @@ const LUNCH_LATEST = 14 * 60;
 const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
 export function retimeDay(input: {
+  /** "YYYY-MM-DD": the day's date, for a place's hours on it (0046). */
+  date: string;
   items: RetimeItem[];
   places: Map<string, PlaceInput>;
   travel: TravelFn;
@@ -79,7 +82,8 @@ export function retimeDay(input: {
   const meals: RetimedDay["meals"] = [];
 
   for (const it of input.items) {
-    const place = it.unchecked ? undefined : input.places.get(it.placeId);
+    const stored = it.unchecked ? undefined : input.places.get(it.placeId);
+    const place = stored && hoursOn(stored, input.date);
     let leg: TravelLeg | null = null;
     // To or from a stop Bento doesn't know, the leg is a guess, and stored
     // as one so the box says so and the day's sums count it.
@@ -126,7 +130,9 @@ export function retimeDay(input: {
       const closes = parseClock(place.closesAt);
       if (closes != null && end > closes) {
         pastClosing = true;
-        warnings.push(copy.plan.warnings.closesDuring(place.name, place.closesAt!, clock(end)));
+        warnings.push(place.hoursOnDate === input.date
+          ? copy.plan.warnings.closesDuringDated(place.name, place.closesAt!, clock(end))
+          : copy.plan.warnings.closesDuring(place.name, place.closesAt!, clock(end)));
       }
     }
 

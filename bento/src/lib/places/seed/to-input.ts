@@ -37,6 +37,7 @@ export function seedToPlaceInput(
     closedWeekdays: s.closedWeekdays ?? [],
     manyClosedWeekdays: s.manyClosedWeekdays ?? [],
     closedDates: s.closedDates ?? [],
+    datedHours: s.datedHours ?? [],
     closedYearly: s.closedYearly ?? [],
     conflictsWith: s.conflicts ?? [],
     pairsWith: s.pairs ?? [],

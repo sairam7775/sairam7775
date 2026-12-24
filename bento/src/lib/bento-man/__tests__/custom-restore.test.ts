@@ -195,3 +195,15 @@ describe("restoreCustomStops", () => {
     expect(JSON.stringify(rows(p))).toBe(before);
   });
 });
+
+describe("restoreCustomStops on a date with its own hours (0046)", () => {
+  it("says a moved stop's closing from that date's hours, as that day's", () => {
+    // b closes at 23:00 usually, at 21:00 on 1 January; the restore moves it to 21:15.
+    const b = { closesAt: "23:00", opensAt: "09:00", name: "b", datedHours: [{ date: "2027-01-01", opens: "09:00", closes: "21:00" }] };
+    const run = (date: string) => restoreCustomStops(
+      plan([stop("b", 1170, 30, { locked: true }), stop("custom:k", 1245, 90, { arriveBy: guess })], { date, warnings: [W.pinnedLate("custom:k", "19:00", "20:45")] }),
+      [own("k", 1140, 90)], using({ b }, { b: 1170 }));
+    expect(run("2027-01-01").warnings).toEqual([W.pinnedLate("b", "19:30", "21:15"), W.closesDuringDated("b", "21:00", "21:45")]);
+    expect(run("2027-01-12").warnings).toEqual([W.pinnedLate("b", "19:30", "21:15")]);
+  });
+});

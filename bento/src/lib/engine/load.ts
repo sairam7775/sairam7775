@@ -28,7 +28,19 @@ export async function loadPlacesForCity(cityId: string): Promise<PlaceInput[]> {
  *  whole request fails: the list needs 0032, 0033 and 0035 on the database. One
  *  literal, so the client can type the rows. */
 export const PLACE_COLUMNS =
-  "id, city_id, name, name_ja, category, coords, nearest_station, station_walk_min, interest_tags, energy, crowd_level, discovery, signature, physical_demand, duration_taste_min, duration_typical_min, duration_full_min, best_window, crowd_note, worth_it_if, skip_if, local_tip, cost_jpy, booking_req, booking_lead_days, opens_at, closes_at, closed_weekdays, closed_dates, conflicts_with, pairs_with, verification_status, seasons, hours_vary, closed_yearly, evening_only, many_closed_weekdays";
+  "id, city_id, name, name_ja, category, coords, nearest_station, station_walk_min, interest_tags, energy, crowd_level, discovery, signature, physical_demand, duration_taste_min, duration_typical_min, duration_full_min, best_window, crowd_note, worth_it_if, skip_if, local_tip, cost_jpy, booking_req, booking_lead_days, opens_at, closes_at, closed_weekdays, closed_dates, conflicts_with, pairs_with, verification_status, seasons, hours_vary, closed_yearly, evening_only, many_closed_weekdays, dated_hours";
+
+const CLOCK = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+/** dated_hours as stored (0046 checks it): entries that aren't a date
+ *  with two HH:MM times, closing after opening, are dropped. */
+export function readDatedHours(v: unknown): { date: string; opens: string; closes: string }[] {
+  if (!Array.isArray(v)) return [];
+  return v.filter((h): h is { date: string; opens: string; closes: string } =>
+    h != null && typeof h === "object" && /^\d{4}-\d{2}-\d{2}$/.test(String(h.date)) &&
+    CLOCK.test(String(h.opens)) && CLOCK.test(String(h.closes)) && String(h.closes) > String(h.opens))
+    .map((h) => ({ date: h.date, opens: h.opens, closes: h.closes }));
+}
 
 /** A places_public row as the engine reads it. Shared with Bento Man's
  *  store so both paths read the same gate the same way. */
@@ -67,6 +79,9 @@ export function rowToPlace(r: any, tier: CoverageTier): PlaceInput {
     // row without it (the shared plan's) has none.
     manyClosedWeekdays: r.many_closed_weekdays ?? [],
     closedDates: r.closed_dates ?? [],
+    // The loaders name this column, so they need 0046 on the database. A
+    // row without it (an older shared plan's) has none.
+    datedHours: readDatedHours(r.dated_hours),
     // The loaders name this column, so they need 0032 on the database. A
     // row without it (the shared plan's) has no yearly closures.
     closedYearly: r.closed_yearly ?? [],

@@ -11,7 +11,7 @@ const travel = travelFromGraph(buildGraph(stations, edges));
 
 describe("retimeDay", () => {
   it("runs the clock through the traveller's order with real legs and a lunch", () => {
-    const d = retimeDay({
+    const d = retimeDay({ date: "2026-11-24",
       items: [
         { placeId: "kyt-fushimi-inari", durationMin: 90, locked: false, startMin: null },
         { placeId: "kyt-tofukuji", durationMin: 60, locked: false, startMin: null },
@@ -30,7 +30,7 @@ describe("retimeDay", () => {
   });
 
   it("honours a pinned time, waits for opening, and flags a day that no longer fits", () => {
-    const d = retimeDay({
+    const d = retimeDay({ date: "2026-11-24",
       items: [
         { placeId: "kyt-sanjusangendo", durationMin: 50, locked: true, startMin: 10 * 60 },
         { placeId: "kyt-kiyomizu", durationMin: 120, locked: false, startMin: null },
@@ -47,7 +47,7 @@ describe("retimeDay", () => {
   });
 
   it("says when a pin cannot be reached in time", () => {
-    const d = retimeDay({
+    const d = retimeDay({ date: "2026-11-24",
       items: [
         { placeId: "kyt-kiyomizu", durationMin: 90, locked: false, startMin: null },
         { placeId: "kyt-fushimi-inari", durationMin: 60, locked: true, startMin: 7 * 60 + 30 },
@@ -61,7 +61,7 @@ describe("retimeDay", () => {
 
 describe("retimeDay, per-stop facts", () => {
   it("says when the day reaches each stop, how long it waits and whether it runs past closing", () => {
-    const d = retimeDay({
+    const d = retimeDay({ date: "2026-11-24",
       items: [
         { placeId: "kyt-kiyomizu", durationMin: 90, locked: false, startMin: null },
         { placeId: "kyt-fushimi-inari", durationMin: 60, locked: true, startMin: 7 * 60 + 30 },
@@ -78,7 +78,7 @@ describe("retimeDay, per-stop facts", () => {
   });
 
   it("marks a stop that runs past closing", () => {
-    const d = retimeDay({
+    const d = retimeDay({ date: "2026-11-24",
       items: [{ placeId: "kyt-tofukuji", durationMin: 60, locked: false, startMin: null }],
       places, travel, pace: "standard", dayStartMin: 16 * 60,
     });
@@ -88,7 +88,7 @@ describe("retimeDay, per-stop facts", () => {
 
 describe("retimeDay, a stop Bento doesn't know", () => {
   it("guesses the legs to and from it, says so, and counts them in the day", () => {
-    const d = retimeDay({
+    const d = retimeDay({ date: "2026-11-24",
       items: [
         { placeId: "kyt-sanjusangendo", durationMin: 50, locked: false, startMin: null },
         { placeId: "custom:ramen", durationMin: 60, locked: false, startMin: null, unchecked: true },

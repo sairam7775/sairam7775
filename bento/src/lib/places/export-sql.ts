@@ -4,7 +4,7 @@
  *  record a human has verified is never overwritten by a re-export — the
  *  signature stands until someone withdraws it in /admin. (A fact that must
  *  reach verified rows too goes in a migration, as 0032 does for
- *  closed_yearly.) closed_dates, one-off dates, are written the same way. */
+ *  closed_yearly.) closed_dates and dated_hours, one-off dates, are written the same way. */
 import { isYearlyRange } from "@/lib/engine/closures";
 import type { PlaceSeed } from "./seed/types";
 
@@ -19,7 +19,21 @@ export function checkSeeds(all: readonly PlaceSeed[]): void {
     for (const c of p.pairs ?? []) if (!all.some((q) => q.id === c)) throw new Error(`${p.id} pairs_with unknown ${c}`);
     for (const r of p.closedYearly ?? []) if (!isYearlyRange(r)) throw new Error(`${p.id} closed_yearly "${r}" is not MM-DD or MM-DD..MM-DD`);
     for (const d of p.closedDates ?? []) if (!isCalendarDate(d)) throw new Error(`${p.id} closed_dates "${d}" is not a YYYY-MM-DD date`);
+    const dated = new Set<string>();
+    for (const h of p.datedHours ?? []) {
+      if (!isCalendarDate(h.date)) throw new Error(`${p.id} dated_hours "${h.date}" is not a YYYY-MM-DD date`);
+      if (!isClock(h.opens) || !isClock(h.closes)) throw new Error(`${p.id} dated_hours ${h.date}: "${h.opens}"–"${h.closes}" are not HH:MM times`);
+      if (h.closes <= h.opens) throw new Error(`${p.id} dated_hours ${h.date}: closes ${h.closes} is not after opens ${h.opens}`);
+      if (dated.has(h.date)) throw new Error(`${p.id} dated_hours gives ${h.date} twice`);
+      if ((p.closedDates ?? []).includes(h.date)) throw new Error(`${p.id} dated_hours ${h.date} is also a closed date`);
+      dated.add(h.date);
+    }
   }
+}
+
+/** "HH:MM" on a 24-hour clock, 00:00 to 23:59 (parseClock is laxer). */
+export function isClock(s: string): boolean {
+  return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(s);
 }
 
 /** A real calendar date written YYYY-MM-DD (2027-02-30 is refused). */
@@ -37,7 +51,7 @@ const cols = [
   "interest_tags", "energy", "crowd_level", "discovery", "signature", "physical_demand",
   "duration_taste_min", "duration_typical_min", "duration_full_min", "best_window", "crowd_note",
   "worth_it_if", "skip_if", "local_tip", "cost_jpy", "booking_req", "booking_lead_days",
-  "opens_at", "closes_at", "hours_vary", "closed_weekdays", "closed_yearly", "closed_dates", "evening_only", "many_closed_weekdays", "conflicts_with", "pairs_with", "seasons", "sources",
+  "opens_at", "closes_at", "hours_vary", "closed_weekdays", "closed_yearly", "closed_dates", "dated_hours", "evening_only", "many_closed_weekdays", "conflicts_with", "pairs_with", "seasons", "sources",
   "verification_status",
 ];
 
@@ -48,7 +62,7 @@ const row = (p: PlaceSeed) => [
   arr(p.tags, "interest_tag[]"), q(p.energy), q(p.crowd), q(p.discovery), q(p.signature), q(p.physical ?? null),
   q(p.taste), q(p.typical), q(p.full), arr(p.window, "text[]"), q(p.crowdNote),
   arr(p.worthIf, "text[]"), arr(p.skipIf, "text[]"), q(p.tip), q(p.cost), q(p.booking ?? "none"), q(p.lead ?? null),
-  q(p.opens ?? null), q(p.closes ?? null), p.hoursVary ? "true" : "false", arr(p.closedWeekdays, "int[]"), arr(p.closedYearly, "text[]"), arr(p.closedDates, "date[]"), p.eveningOnly ? "true" : "false", arr(p.manyClosedWeekdays, "int[]"),
+  q(p.opens ?? null), q(p.closes ?? null), p.hoursVary ? "true" : "false", arr(p.closedWeekdays, "int[]"), arr(p.closedYearly, "text[]"), arr(p.closedDates, "date[]"), `${q(JSON.stringify(p.datedHours ?? []))}::jsonb`, p.eveningOnly ? "true" : "false", arr(p.manyClosedWeekdays, "int[]"),
   arr(p.conflicts, "text[]"), arr(p.pairs, "text[]"),
   arr(p.seasons, "text[]"), arr(p.sources, "text[]"),
   "'draft'",
