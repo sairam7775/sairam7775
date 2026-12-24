@@ -66,13 +66,14 @@ export const kurashiki: PlaceSeed[] = [
   // after a Monday holiday, but not in Golden Week and Obon) and 29
   // December to 1 January (kurashiki-mingeikan.com, welcome.html; fee
   // from japan-guide.com, e5751, the museum's own fee page unread).
-  // The Tuesday after a holiday Monday, Golden Week apart: 2027's dates.
+  // The Tuesday after a holiday Monday, Golden Week apart: 2027's dates; and
+  // its winter break, 25 to 29 January 2027 (its home page).
   draft({ id: "krs-mingeikan", city: c, name: "Kurashiki Folkcraft Museum", nameJa: "倉敷民藝館", category: "museum", lat: 34.5955, lon: 133.7715,
     station: "kurashiki", walk: 14, tags: ["art", "history"], energy: 0.2, crowd: 0.2, discovery: 0.4, signature: 0.3, physical: 0.2,
     taste: 15, typical: 30, full: 45, opens: "10:00", closes: "17:00", closedYearly: ["12-29..01-01"],
     crowdNote: "Quiet.",
     tip: "About ¥1,200. Everyday crafts from Japan and abroad, baskets, pottery, glass and cloth, in old rice granaries by the canal. Closed Mondays; after a Monday public holiday, closed on the Tuesday instead, except in Golden Week and Obon. Last entry 30 minutes before closing.",
-    cost: 1200, closedWeekdays: [1], closedDates: ["2027-01-12", "2027-03-23", "2027-07-20", "2027-09-21", "2027-10-12"], pairs: ["krs-toy-museum"], sources: ["kurashiki-mingeikan.com", "japan-guide.com/e/e5751.html"] }),
+    cost: 1200, closedWeekdays: [1], closedDates: ["2027-01-12", "2027-01-25", "2027-01-26", "2027-01-27", "2027-01-28", "2027-01-29", "2027-03-23", "2027-07-20", "2027-09-21", "2027-10-12"], pairs: ["krs-toy-museum"], sources: ["kurashiki-mingeikan.com", "japan-guide.com/e/e5751.html"] }),
 
   // Hours: 10:00 to 17:00, last entry 16:40. Closed 30 December to
   // 1 January, and some days in the quiet months (January, February and
