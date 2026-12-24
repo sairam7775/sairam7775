@@ -180,6 +180,32 @@ class MinHeap {
   }
 }
 
+/** The fewest minutes from every station to one, with no change penalties,
+ *  so never more than a real route takes. Kept per graph and destination. */
+const leftMemo = new WeakMap<Graph, Map<string, Map<string, number>>>();
+function minutesLeft(g: Graph, toId: string): Map<string, number> {
+  let byStation = leftMemo.get(g);
+  if (!byStation) leftMemo.set(g, (byStation = new Map()));
+  const known = byStation.get(toId);
+  if (known) return known;
+  const into = new Map<string, Edge[]>();
+  for (const list of g.out.values()) for (const e of list) into.set(e.to, [...(into.get(e.to) ?? []), e]);
+  const left = new Map<string, number>([[toId, 0]]);
+  const queue = [toId];
+  // A station goes back in the queue whenever a quicker way on is found.
+  for (let i = 0; i < queue.length; i++) {
+    for (const e of into.get(queue[i]) ?? []) {
+      const min = left.get(queue[i])! + e.minutes;
+      if (min < (left.get(e.from) ?? Infinity)) {
+        left.set(e.from, min);
+        queue.push(e.from);
+      }
+    }
+  }
+  byStation.set(toId, left);
+  return left;
+}
+
 export function route(g: Graph, fromId: string, toId: string, opts: RouteOptions = {}): Route | null {
   const from = g.stations.get(fromId);
   const to = g.stations.get(toId);
@@ -226,8 +252,10 @@ export function route(g: Graph, fromId: string, toId: string, opts: RouteOptions
   let bestWindowChanges = Infinity;
   let limit = Infinity;
   const fewestAt = new Map<string, number>();
+  const { withinMin } = opts;
+  const left = withinMin == null ? null : minutesLeft(g, toId);
   const hopeless = (c: Cost, s: State) =>
-    c.min > limit || (opts.maxMinutes != null && c.min > opts.maxMinutes) || c.windowChanges >= bestWindowChanges || (fewestAt.get(baseKey(s)) ?? Infinity) < c.windowChanges;
+    c.min > limit || (left != null && c.min + (left.get(s.station) ?? Infinity) > withinMin!) || (opts.maxMinutes != null && c.min > opts.maxMinutes) || c.windowChanges >= bestWindowChanges || (fewestAt.get(baseKey(s)) ?? Infinity) < c.windowChanges;
 
   while (heap.size) {
     const { c, s } = heap.pop();
@@ -249,6 +277,7 @@ export function route(g: Graph, fromId: string, toId: string, opts: RouteOptions
       if (!fewestAt.has(bk)) fewestAt.set(bk, c.windowChanges);
     }
     for (const e of g.out.get(s.station) ?? []) {
+      if (opts.avoidLines?.has(e.line)) continue;
       if (opts.avoidModes?.has(e.mode)) continue;
       const flight = e.mode === "flight";
       if (flight && s.flown) continue;

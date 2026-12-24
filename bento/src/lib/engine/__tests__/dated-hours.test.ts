@@ -41,6 +41,19 @@ describe("the planner on a dated day", () => {
   });
 });
 
+describe("a pin past closing on a dated day (senior tester on #217)", () => {
+  const pinned = (date: string) =>
+    planDay({ date, cityId: "test-city", places: [base], traveller, travel: tenMinutes, dayStartMin: 9 * 60, locked: [{ placeId: "t", startMin: 16 * 60 + 30 }] });
+  it("keeps the pin and says when the place closes that day, as a fact and not a season's guess", () => {
+    const p = pinned("2027-01-01");
+    expect(p.items.map((i) => [i.placeId, i.startMin])).toEqual([["t", 16 * 60 + 30]]);
+    expect(p.warnings).toContain(copy.plan.warnings.pinnedPastClosing("T", "15:50", false, true));
+  });
+  it("says nothing on an ordinary day, when the same visit fits", () => {
+    expect(pinned("2027-01-12").warnings.filter((w) => /clos/.test(w))).toEqual([]);
+  });
+});
+
 describe("the re-timer on a dated day", () => {
   const timed = (date: string) => retimeDay({
     date, items: [{ placeId: "t", name: "T", durationMin: 45, startMin: 16 * 60 + 30, locked: true }],

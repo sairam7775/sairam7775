@@ -6,6 +6,7 @@ import { hiroshima as hiroshimaSeed } from "@/lib/places/seed/hiroshima";
 import { tokyo as tokyoSeed } from "@/lib/places/seed/tokyo";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { copy } from "@/copy";
+const W = copy.plan.warnings;
 import { parseClock } from "../filter";
 import { planDay } from "../schedule";
 import { planTrip } from "../trip";
@@ -214,5 +215,50 @@ describe("planDay and pins", () => {
     const y = plan.items.find((i) => i.placeId === "y");
     expect(y, plan.items.map((i) => i.placeId).join(" > ")).toBeDefined();
     expect(y!.endMin).toBeLessThanOrEqual(10 * 60 + 45);
+  });
+});
+
+describe("a pin that runs past closing", () => {
+  const base: PlaceInput = {
+    id: "", cityId: "test-city", name: "", category: "temple", interestTags: [], energy: 0.3, crowdLevel: 0.3,
+    discovery: 0.5, signature: 0.9, physicalDemand: null, durationTasteMin: 60, durationTypicalMin: 60,
+    durationFullMin: 60, bestWindow: [], skipIf: [], worthItIf: [], costJpy: 0, bookingReq: "none",
+    bookingLeadDays: null, opensAt: "09:00", closesAt: "17:00", closedWeekdays: [], closedDates: [], conflictsWith: [],
+    pairsWith: [], verificationStatus: "verified", coverageTier: "deep", nearestStation: "s", stationWalkMin: 0,
+  };
+  const tenMinutes: TravelFn = () => ({ mode: "walk", minutes: 10, fareJpy: 0, fareKind: "exact", detail: "", lines: [] });
+  const pinned = (p: PlaceInput, startMin: number) =>
+    planDay({ date: "2026-11-24", cityId: "test-city", places: [p], traveller, travel: tenMinutes, locked: [{ placeId: p.id, startMin }] });
+
+  it("stays, and the proposal says when the place closes", () => {
+    const a = { ...base, id: "a", name: "A" };
+    const plan = pinned(a, 16 * 60 + 30);
+    expect(plan.items.map((i) => i.placeId)).toEqual(["a"]);
+    expect(plan.warnings).toContain(W.pinnedPastClosing("A", "17:00", false, true));
+    expect(W.pinnedPastClosing("A", "17:00", false, true)).toMatch(/closes at 17:00.*start it earlier/);
+  });
+
+  it("hedges a closing time that changes with the season, as the place's own hours do", () => {
+    const plan = pinned({ ...base, id: "a", name: "A", hoursVary: true }, 16 * 60 + 30);
+    expect(plan.warnings).toContain(W.pinnedPastClosing("A", "17:00", true, true));
+    expect(W.pinnedPastClosing("A", "17:00", true, true)).toMatch(/may close as early as 17:00/);
+  });
+
+  it("doesn't say to start earlier when the visit is longer than the hours", () => {
+    const plan = pinned({ ...base, id: "a", name: "A", opensAt: "09:00", closesAt: "09:30" }, 9 * 60);
+    expect(plan.warnings).toContain(W.pinnedPastClosing("A", "09:30", false, false));
+    expect(W.pinnedPastClosing("A", "09:30", false, false)).not.toMatch(/earlier/);
+  });
+
+  it("says a visit longer than the season's shortest hours without claiming those are the hours that day", () => {
+    const plan = pinned({ ...base, id: "a", name: "A", opensAt: "09:00", closesAt: "09:30", hoursVary: true }, 9 * 60);
+    expect(plan.warnings).toContain(W.pinnedPastClosing("A", "09:30", true, false));
+    expect(W.pinnedPastClosing("A", "09:30", true, false)).toMatch(/shortest opening hours.*check/);
+  });
+
+  it("says a place with no closing time runs past midnight, without saying it closes then", () => {
+    const plan = pinned({ ...base, id: "a", name: "A", opensAt: null, closesAt: null }, 23 * 60 + 30);
+    expect(plan.warnings).toContain(W.pinnedPastMidnight("A"));
+    expect(plan.warnings.some((w) => /closes at/.test(w))).toBe(false);
   });
 });

@@ -3,7 +3,7 @@ import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as noboribetsu from "../seed/noboribetsu";
 import * as toya from "../seed/lake-toya";
-import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor } from "@/lib/engine/route";
 import { allPlaces } from "@/lib/places/seed";
 import { hardFilter } from "@/lib/engine/filter";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
@@ -95,8 +95,8 @@ describe("noboribetsu.ts and lake-toya.ts", () => {
     const cities = Object.keys(CITY_HUBS).filter((id) => !["noboribetsu", "lake-toya"].includes(id));
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
-      const now = routeBetweenCities(a, b, g);
-      const then = routeBetweenCities(a, b, old);
+      const now = fastestBetweenCities(a, b, g);
+      const then = fastestBetweenCities(a, b, old);
       expect([now?.minutes, now?.fareJpy, now?.transfers, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([then?.minutes, then?.fareJpy, then?.transfers, then?.legs.map((l) => l.line)]);
     }
   }, WHOLE_NETWORK_MS);

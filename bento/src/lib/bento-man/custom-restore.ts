@@ -6,7 +6,7 @@ import { daylightEndMin } from "@/lib/engine/daylight";
 import { parseClock } from "@/lib/engine/filter";
 import { hoursOn } from "@/lib/engine/hours";
 import { uncheckedLeg } from "@/lib/engine/retime";
-import { eveningFrom, eveningWindow } from "@/lib/engine/schedule";
+import { eveningFrom, eveningWindow, pastClosingWarning } from "@/lib/engine/schedule";
 import { copy } from "@/copy";
 import { isCustomStop } from "./custom-stop";
 import type { ItemRow } from "./store";
@@ -161,11 +161,27 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
   const say = (w: string) => {
     if (!plan.warnings.includes(w)) plan.warnings.push(w);
   };
+  // Past midnight is worked out from the final stops, all of them: a line
+  // carries only a name, and two stops can share one.
+  const midnight = new Set(plan.items.map((it) => copy.plan.warnings.pinnedPastMidnight(it.name)));
+  plan.warnings = plan.warnings.filter((w) => !midnight.has(w));
   plan.items.forEach((it, k) => {
     const prev = plan.items[k - 1];
     const at = fixedAt(it.placeId);
+    const q = placeOf.get(it.placeId);
+    // The planner's closing line was about its own timing of a stop that
+    // has moved: take it out (the closing is said below, from the final
+    // time). Past-midnight lines are said again after this, for every stop.
+    const resay = () => {
+      if (q?.closesAt == null) return;
+      const line = pastClosingWarning(q, it.durationMin);
+      plan.warnings = plan.warnings.filter((w) => w !== line);
+    };
     if (at != null || stuck.has(it.placeId)) {
-      if (at != null) unsay(it.name, at);
+      if (at != null) {
+        unsay(it.name, at);
+        resay();
+      }
       const reached = prev ? prev.endMin + (it.arriveBy?.minutes ?? 0) : plan.dayStartMin;
       // Whatever still runs, not only the stop just before: one can hold two others.
       const runs = plan.items.slice(0, k).reduce((m, x) => Math.max(m, x.endMin), 0);
@@ -179,10 +195,20 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
       unsay(it.name, pin);
       if (it.startMin > pin) say(copy.plan.warnings.pinnedLate(it.name, clock(pin), clock(it.startMin)));
     }
+    resay();
     const closes = closesOf(it.placeId);
     if (closes && it.endMin > closes.at)
-      say(closes.dark ? copy.plan.warnings.afterDark(it.name, clock(closes.at)) : (placeOf.get(it.placeId)?.hoursOnDate === plan.date ? copy.plan.warnings.closesDuringDated : copy.plan.warnings.closesDuring)(it.name, clock(closes.at), clock(it.endMin)));
+      say(closes.dark
+        ? copy.plan.warnings.afterDark(it.name, clock(closes.at))
+        : q?.hoursOnDate === plan.date
+          ? copy.plan.warnings.closesDuringDated(it.name, clock(closes.at), clock(it.endMin))
+          : copy.plan.warnings.closesDuring(it.name, clock(closes.at), clock(it.endMin), q?.hoursVary === true));
   });
+
+  for (const it of plan.items)
+    // Only with no closing time and no daylight cutoff (`closesOf`): a hike
+    // reached too late already says so.
+    if (closesOf(it.placeId) == null && it.endMin > 24 * 60) say(copy.plan.warnings.pinnedPastMidnight(it.name));
 
   // The day's sums, from its final stops and legs.
   plan.activeMin = plan.items.reduce((s, it) => s + it.durationMin + (it.arriveBy?.minutes ?? 0), 0);

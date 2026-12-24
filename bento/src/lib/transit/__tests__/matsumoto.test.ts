@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, ridesOf, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as matsumoto from "../seed/matsumoto";
-import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { checkPasses, type DatedRide } from "@/lib/engine/passes";
 import { RAIL_PASSES } from "../passes";
 import { allPlaces } from "@/lib/places/seed";
@@ -12,7 +12,12 @@ import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
-const before = networks.filter((n) => n.file !== "matsumoto.ts");
+// nagano.ts joins at Matsumoto, so it goes too.
+const before = networks.filter((n) => !["matsumoto.ts", "nagano.ts"].includes(n.file));
+// Without Nagano: since nagano.ts, journeys from the Tokyo side go by the
+// Kagayaki and the Shinano via Nagano instead (nagano.test.ts).
+const noNagano = networks.filter((n) => n.file !== "nagano.ts");
+const gNoNagano = buildGraph(noNagano.flatMap((n) => n.stations), noNagano.flatMap((n) => n.edges));
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 const AZUSA = "JR Chuo Line · Azusa";
 const SHINANO = "JR Chuo Line · Shinano";
@@ -44,7 +49,7 @@ describe("matsumoto.ts", () => {
 
   it("Tokyo goes by Shinjuku and the Azusa; Kyoto by Nagoya and the Shinano", () => {
     for (const [a, b] of [["tokyo-city", "matsumoto"], ["matsumoto", "tokyo-city"]]) {
-      expect(routeBetweenCities(a, b, g)!.legs.map((l) => l.line), `${a} → ${b}`).toContain(AZUSA);
+      expect(routeBetweenCities(a, b, gNoNagano)!.legs.map((l) => l.line), `${a} → ${b}`).toContain(AZUSA);
     }
     for (const [a, b] of [["kyoto-city", "matsumoto"], ["matsumoto", "kyoto-city"]]) {
       expect(routeBetweenCities(a, b, g)!.legs.map((l) => l.line), `${a} → ${b}`).toContain(SHINANO);
@@ -60,11 +65,11 @@ describe("matsumoto.ts", () => {
   });
 
   it("changes no journey between two other cities", () => {
-    const cities = Object.keys(CITY_HUBS).filter((id) => id !== "matsumoto");
+    const cities = Object.keys(CITY_HUBS).filter((id) => !["matsumoto", "nagano-city"].includes(id));
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
-      const now = routeBetweenCities(a, b, g);
-      const then = routeBetweenCities(a, b, old);
+      const now = fastestBetweenCities(a, b, g);
+      const then = fastestBetweenCities(a, b, old);
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([then?.minutes, then?.fareJpy, then?.legs.map((l) => l.line)]);
     }
   }, WHOLE_NETWORK_MS);

@@ -1,0 +1,107 @@
+/** Time or money, once the traveller has picked (engine/cheaper.ts): what
+ *  the trip then holds, what the card says, and the day re-timed for the
+ *  picked train. A pick never moves a saved time by itself (the owner's
+ *  rule, 18 December 2026): the day is re-timed only when they ask. */
+import { copy } from "@/copy";
+import { ridePick, type RideWayName } from "@/lib/engine/cheaper";
+import { retimeDay } from "@/lib/engine/retime";
+import { usualDayStart } from "@/lib/engine/schedule";
+import { travelFromGraph } from "@/lib/engine/travel";
+import { arrivalMin, toFive } from "@/lib/engine/travel-day";
+import type { TravelMove } from "@/lib/engine/types";
+import { clock } from "@/lib/bento-man/diff-text";
+import type { ItemRow, TripState, TripStore } from "@/lib/bento-man/store";
+import { tripMoves } from "@/lib/bento-man/trip-view";
+import { retimedRows, retimeItems } from "./swap-days";
+
+/** As many picks as the database keeps (0044). A trip has far fewer
+ *  journeys; the oldest are of ones its route no longer has. */
+const MAX_PICKS = 60;
+
+/** The trip's picks with one journey set to the fastest or the cheaper way,
+ *  the newest last. */
+export function withRide(picks: string[], from: string, to: string, way: RideWayName): string[] {
+  const own = [ridePick(from, to, "fastest"), ridePick(from, to, "cheaper")];
+  return [...picks.filter((p) => !own.includes(p)), ridePick(from, to, way)].slice(-MAX_PICKS);
+}
+
+export interface RideRetime {
+  /** The day's stops as re-timing would save them; a pin keeps its time. */
+  rows: ItemRow[];
+  /** When its first stop would really start, whatever time a pin there keeps. */
+  startMin: number;
+  /** Whether any stop's time would change. */
+  changes: boolean;
+  /** Pinned stops the day can't reach in time, starting from the arrival. */
+  late: { name: string; pinned: number; reached: number;
+    /** The planner's hour for lunch comes before it. */
+    lunch: boolean }[];
+}
+
+/** A travel day timed again from when the traveller gets there by the train
+ *  the trip now takes. Null with no move that day or nothing planned. */
+export async function rideRetime(store: Pick<TripStore, "cities" | "graph" | "places">, state: TripState, date: string): Promise<RideRetime | null> {
+  const day = state.days.find((d) => d.date === date);
+  if (!day?.cityId || !day.items.length) return null;
+  const move = (await tripMoves(store, state)).get(date);
+  if (!move) return null;
+  const [graph, list] = await Promise.all([store.graph(), store.places(day.cityId)]);
+  const places = new Map(list.map((p) => [p.id, p]));
+  const items = [...day.items].sort((a, b) => a.sortOrder - b.sortOrder);
+  const { items: timed, meals } = retimeDay({
+    date,
+    items: retimeItems(items, places),
+    places,
+    travel: travelFromGraph(graph, { mobility: state.prefs.mobility }),
+    pace: state.prefs.pace,
+    dayStartMin: arrivalMin(usualDayStart(state.prefs.crowdTolerance), move),
+    moveMin: move.minutes,
+  });
+  const rows = retimedRows(items, timed);
+  return {
+    rows,
+    startMin: timed[0].startMin,
+    changes: rows.some((r, i) => r.startMin !== items[i].startMin),
+    late: timed.flatMap((t, i) => (t.pinShortMin > 0 ? [{ name: items[i].name, pinned: items[i].startMin!, reached: t.reachedMin, lunch: meals.some((m) => m.startMin < t.reachedMin) }] : [])),
+  };
+}
+
+/** A time in round fives, or to the minute where rounding would put it at
+ *  or before the one it comes after. */
+const shownAfter = (min: number, after: number) => (toFive(min) > after ? toFive(min) : min);
+
+/** What the travel card says about the picked way, and whether it offers to
+ *  re-time the day. On every visit: the stops the cheaper way gets there too
+ *  late for, and the pins the day would then miss. After a pick (the address
+ *  carries only a key, never words): the offer, where the day could start at
+ *  another time. After re-timing: when the day now starts, unless the train
+ *  was changed elsewhere meanwhile; then the offer again. */
+export function rideNotes(input: {
+  note: unknown;
+  picked: RideWayName;
+  items: { name: string; startMin: number | null }[];
+  move: TravelMove | null;
+  usualStart: number;
+  /** Null when it couldn't be worked out: then nothing is offered. */
+  plan: RideRetime | null;
+}): { lines: string[]; retime: boolean } {
+  const t = copy.trip.travelDay.choice;
+  const lines: string[] = [];
+  if (!input.move) return { lines, retime: false };
+  const timed = input.items.filter((i): i is { name: string; startMin: number } => i.startMin != null);
+  const first = timed.length ? Math.min(...timed.map((i) => i.startMin)) : null;
+  const starts = input.plan?.startMin ?? first;
+  if (input.note === "ride-retimed" && starts != null && !input.plan?.changes) lines.push(t.nowStarts(clock(toFive(starts))));
+  const missed = new Set<string>();
+  if (input.picked === "cheaper") {
+    const there = arrivalMin(input.usualStart, input.move);
+    for (const i of timed) {
+      if (i.startMin >= there) continue;
+      missed.add(i.name);
+      lines.push(t.tooEarly(i.name, clock(i.startMin), clock(shownAfter(there, i.startMin)), clock(input.usualStart)));
+    }
+    for (const p of input.plan?.late ?? []) if (!missed.has(p.name)) lines.push(t.pinLate(p.name, clock(p.pinned), clock(shownAfter(p.reached, p.pinned)), p.lunch));
+  }
+  const couldMove = input.note === "ride-retimed" || (input.note === "ride-changed" && first !== input.plan?.startMin);
+  return { lines, retime: Boolean(input.plan?.changes && (missed.size || couldMove)) };
+}

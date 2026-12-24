@@ -12,7 +12,7 @@ import { cityTrainMinutes, dayTravel } from "@/lib/engine/travel-day";
 import type { PlaceInput } from "@/lib/engine/types";
 import type { Ride } from "@/lib/transit/types";
 import { isCustomStop } from "@/lib/bento-man/custom-stop";
-import type { TripState, TripStore } from "@/lib/bento-man/store";
+import { byRouteOrder, type TripState, type TripStore } from "@/lib/bento-man/store";
 import { tripTravelDays } from "@/lib/bento-man/trip-view";
 import { copy } from "@/copy";
 
@@ -60,8 +60,9 @@ export async function tripRides(store: Pick<TripStore, "cities" | "graph" | "pla
 
   const savedByDate = new Map(state.days.map((d) => [d.date, d]));
   const dates = [...new Set([...travelDays.keys(), ...savedByDate.keys()])].sort();
-  const route = [...state.cities].sort((a, b) => a.sortOrder - b.sortOrder);
-  const trainMinutes = cityTrainMinutes(graph, factMap);
+  const route = [...state.cities].sort(byRouteOrder);
+  const picks = new Set(state.trip.ridePicks ?? []);
+  const trainMinutes = cityTrainMinutes(graph, factMap, picks);
   const nameOf = (id: string) => factMap.get(id)?.name ?? id;
   // A day trip's trains there or back. A way Bento can't route is named:
   // the planner counts no time for a day trip with either train unknown

@@ -34,6 +34,7 @@ import { MemoryStore } from "../src/lib/bento-man/store.memory";
 import { runBentoMan } from "../src/lib/bento-man/chat";
 import { configuredModel, costOfAll, type Effort } from "../src/lib/bento-man/cost";
 import { evalSpend } from "../src/lib/bento-man/evals/spend";
+import { proposalDays, recordingProvider, type SentResult } from "../src/lib/bento-man/evals/replay";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => {
@@ -68,6 +69,10 @@ interface Result {
   usage: { input: number; output: number; cached: number };
   costUsd: number;
   ms: number;
+  /** What the model was handed: each tool result as it went into a model
+   *  request, with the call's input (evals/replay.ts), and the proposed days. */
+  calls: SentResult[];
+  days: ReturnType<typeof proposalDays>;
 }
 
 async function main() {
@@ -87,15 +92,18 @@ async function main() {
     const store = new MemoryStore(s.setup);
     const t0 = Date.now();
     let text = "";
-    let calls: { name: string; ok: boolean }[] = [];
+    let calls: { name: string; ok: boolean; input?: unknown }[] = [];
     let proposal: Proposal | null = null;
+    let sentOf: () => SentResult[] = () => [];
     let usage = { input: 0, output: 0, cached: 0 };
     let cost = 0;
     let failures: string[];
     try {
-      const r = await runBentoMan({ store, provider, today, message: s.user, persist: false, spend });
+      const rec = recordingProvider(provider);
+      sentOf = rec.sent;
+      const r = await runBentoMan({ store, provider: rec.provider, today, message: s.user, persist: false, spend });
       text = r.text;
-      calls = r.toolCalls.map((c) => ({ name: c.name, ok: c.ok }));
+      calls = r.toolCalls.map((c) => ({ name: c.name, ok: c.ok, input: c.input }));
       proposal = r.proposal;
       usage = { input: r.usage.inputTokens, output: r.usage.outputTokens, cached: r.usage.cacheReadTokens };
       cost = costOfAll(r.usageByModel);
@@ -115,7 +123,7 @@ async function main() {
     totalCost += cost;
     const ms = Date.now() - t0;
     const tools = calls.map((c) => (c.ok ? c.name : `${c.name}(err)`));
-    results.push({ id: s.id, pass: failures.length === 0, failures, tools, text, usage, costUsd: cost, ms });
+    results.push({ id: s.id, pass: failures.length === 0, failures, tools, text, usage, costUsd: cost, ms, calls: sentOf(), days: proposalDays(proposal) });
     console.log(`${failures.length ? "✗" : "✓"} ${s.id.padEnd(28)} ${String(ms).padStart(6)}ms  $${cost.toFixed(4)}  ${tools.join(",") || "-"}`);
     for (const f of failures) console.log(`      ${f}`);
   }

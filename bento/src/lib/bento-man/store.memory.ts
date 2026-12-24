@@ -13,7 +13,7 @@ import { miyajima } from "@/lib/places/seed/miyajima";
 import { himeji } from "@/lib/places/seed/himeji";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import type { CoverageTier } from "@/lib/types";
-import { baseMatches, type DayBaseItem, type Proposal } from "./diff";
+import { baseMatches, ridePicksMatch, type DayBaseItem, type Proposal } from "./diff";
 import { isCustomStop } from "./custom-stop";
 import { copy } from "@/copy";
 import { allocateDates } from "@/lib/engine/route";
@@ -269,6 +269,11 @@ export class MemoryStore implements TripStore {
     for (const w of days) await this.saveDay(w.day);
   }
 
+  async chooseRide(picks: string[], was: string[]): Promise<void> {
+    if (JSON.stringify(this.trip.ridePicks ?? []) !== JSON.stringify(was)) throw new StaleDayError(copy.trip.travelDay.choice.changed);
+    this.trip.ridePicks = [...picks];
+  }
+
   async applyProposal(p: Proposal, messageId?: string): Promise<void> {
     const message = messageId ? this.messages.find((m) => m.id === messageId) : this.messages.find((m) => m.proposal === p && m.status === "proposed");
     if (messageId && message?.status !== "proposed") throw new Error(copy.trip.proposals.answered);
@@ -300,7 +305,7 @@ export class MemoryStore implements TripStore {
     // refuses to come after plan_days in a turn), so each base is the day
     // saved now on its date before the shift (0041).
     const shift = p.dates && this.trip.startDate && p.dates.after.startDate ? nightsBetween(this.trip.startDate, p.dates.after.startDate)! : 0;
-    if (p.days.some((d) => d.base !== undefined &&
+    if (!ridePicksMatch(p, this.trip.ridePicks) || p.days.some((d) => d.base !== undefined &&
       !baseMatches(d.base, this.days.find((x) => x.date === shiftDate(d.date, -shift))?.items ?? []))) {
       if (message) message.status = "rejected";
       throw new Error(copy.trip.proposals.staleDay);

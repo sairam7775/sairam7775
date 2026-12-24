@@ -43,6 +43,51 @@ describe("restoreCustomStops", () => {
     expect(p.items.map((i) => i.arriveBy?.mode ?? null)).toEqual([null, "estimate"]);
   });
 
+  it("replaces the planner's closing warning for a stop it moves, so it is said once (Codex, 18 Dec 2026)", () => {
+    // Closing at 19:45: the planner's 19:30–20:00 pin ran past it, and so does
+    // the restored 21:15–21:45 visit. One warning, from the final timing.
+    const p = restoreCustomStops(
+      plan([stop("b", 1170, 30, { locked: true }), stop("custom:k", 1245, 90, { arriveBy: guess })],
+        { warnings: [W.pinnedLate("custom:k", "19:00", "20:45"), W.pinnedPastClosing("b", "19:45", false, true)] }),
+      [own("k", 1140, 90)], using({ b: { closesAt: "19:45", opensAt: "09:00", name: "b" } }, { b: 1170 }));
+    expect(p.warnings).toEqual([W.pinnedLate("b", "19:30", "21:15"), W.closesDuring("b", "19:45", "21:45")]);
+  });
+
+  it("keeps the seasonal hedge when it says a moved stop's closing again", () => {
+    const p = restoreCustomStops(
+      plan([stop("b", 1170, 30, { locked: true }), stop("custom:k", 1245, 90, { arriveBy: guess })],
+        { warnings: [W.pinnedLate("custom:k", "19:00", "20:45"), W.pinnedPastClosing("b", "19:45", true, true)] }),
+      [own("k", 1140, 90)], using({ b: { closesAt: "19:45", opensAt: "09:00", name: "b", hoursVary: true } }, { b: 1170 }));
+    expect(p.warnings).toEqual([W.pinnedLate("b", "19:30", "21:15"), W.closesDuring("b", "19:45", "21:45", true)]);
+    expect(W.closesDuring("b", "19:45", "21:45", true)).toMatch(/may close as early as 19:45.*runs to 21:45/);
+  });
+
+  it("drops the planner's past-midnight line for a free-text stop put back before midnight", () => {
+    // The planner put the pin (22:30) first and the free-text stop at
+    // 23:45–00:30; restored to its saved 22:00–22:45, it no longer runs late.
+    const p = restoreCustomStops(
+      plan([stop("b", 1350, 30, { locked: true }), stop("custom:k", 1425, 45, { arriveBy: guess })], { warnings: [W.pinnedPastMidnight("custom:k")] }),
+      [own("k", 1320, 45)], using({}, { b: 1350 }));
+    expect(p.items.find((i) => i.placeId === "custom:k")!.endMin).toBe(1365);
+    expect(p.warnings).not.toContain(W.pinnedPastMidnight("custom:k"));
+  });
+
+  it("keeps another stop's midnight line when it shares the free-text stop's name (Codex, 18 Dec 2026)", () => {
+    const p = restoreCustomStops(
+      plan([stop("custom:k", 1320, 30), stop("b", 1410, 60, { locked: true, name: "custom:k" })], { warnings: [W.pinnedPastMidnight("custom:k")] }),
+      [own("k", 1320, 30)], using({}, { b: 1410 }));
+    expect(p.items.find((i) => i.placeId === "b")!.endMin).toBe(1470);
+    expect(p.warnings).toEqual([W.pinnedPastMidnight("custom:k")]);
+  });
+
+  it("gives a late hike its daylight warning only, not a midnight one too (Codex, 18 Dec 2026)", () => {
+    const dark = W.afterDark("b", "16:00");
+    const p = restoreCustomStops(
+      plan([stop("custom:k", 1320, 30), stop("b", 1410, 60, { locked: true })], { warnings: [dark] }),
+      [own("k", 1320, 30)], using({ b: { category: "hike", lat: 35.0, lon: 135.7, closesAt: null } }, { b: 1410 }));
+    expect(p.warnings).toEqual([dark]);
+  });
+
   it("gives two Bento stops it no longer sits between their own leg", () => {
     const p = restoreCustomStops(
       plan([stop("b", 1080, 90, { locked: true }), stop("custom:k", 1215, 90, { arriveBy: guess }), stop("d", 1350, 30, { locked: true, arriveBy: guess })]),

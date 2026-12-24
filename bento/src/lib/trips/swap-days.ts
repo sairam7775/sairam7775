@@ -28,10 +28,10 @@
 import { hoursOn } from "@/lib/engine/hours";
 import { copy } from "@/copy";
 import { savedDayProblems } from "@/lib/engine/fit";
-import { retimeDay, type RetimeItem } from "@/lib/engine/retime";
+import { retimeDay, type RetimedItem, type RetimeItem } from "@/lib/engine/retime";
 import { allocateDates, FIRST_ARRIVAL_MIN, type RouteCityInput } from "@/lib/engine/route";
 import { eveningFrom } from "@/lib/engine/schedule";
-import { dayTravel, leaveByMin, toFive, travelDayStart } from "@/lib/engine/travel-day";
+import { dayTravel, leaveByMin, toFive, travelDayStart, type TrainMinutes } from "@/lib/engine/travel-day";
 import type { PlaceInput, TravelFn, TravellerInput } from "@/lib/engine/types";
 import { bookedPlaceIds, bookingHoldsPlace, type TicketLike } from "@/lib/vault/match";
 import { DAY_BUDGET_MINUTES } from "@/lib/types";
@@ -82,7 +82,7 @@ export interface SwapInput {
   usualStartMin: number;
   travel: TravelFn;
   /** Hub-to-hub train minutes between two cities, or null (`cityTrainMinutes`). */
-  trainMinutes: (from: string, to: string) => number | null;
+  trainMinutes: TrainMinutes;
   bookings: SwapBooking[];
   cityName: (cityId: string) => string;
 }
@@ -194,20 +194,7 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
       : kept ?? input.usualStartMin;
     // Timed on the date it lands on, with that date's hours (0046).
     const timed = retimeDay({ date: to, items: retimeItems(plan.items, input.places), places: input.places, travel: input.travel, pace, dayStartMin, moveMin: dst.outMin });
-    const items: ItemRow[] = timed.items.map((t, idx) => {
-      const row = plan.items[idx];
-      return {
-        ...row,
-        sortOrder: idx,
-        // A pin keeps the time the traveller gave it, even when the new
-        // date reaches it later: the sheet says so (never moved silently).
-        startMin: row.locked && row.startMin != null ? row.startMin : t.startMin,
-        durationMin: t.durationMin,
-        arriveMode: t.arriveBy?.mode ?? null,
-        arriveMinutes: t.arriveBy?.minutes ?? null,
-        arriveDetail: t.arriveBy?.detail ?? null,
-      };
-    });
+    const items = retimedRows(plan.items, timed.items);
 
     const why: string[] = [];
     const after: string[] = [];
@@ -312,8 +299,23 @@ function bookingWhen(b: SwapBooking): string {
   return b.startTimeKnown && b.startsAt ? `${day}, ${b.startsAt.slice(11, 16)}` : day;
 }
 
+/** The same stops with the re-timer's times, as they are saved. A pin keeps
+ *  the time the traveller gave it, even when the day now reaches it later:
+ *  that is said, never moved silently. */
+export function retimedRows(rows: ItemRow[], timed: RetimedItem[]): ItemRow[] {
+  return timed.map((t, idx) => ({
+    ...rows[idx],
+    sortOrder: idx,
+    startMin: rows[idx].locked && rows[idx].startMin != null ? rows[idx].startMin : t.startMin,
+    durationMin: t.durationMin,
+    arriveMode: t.arriveBy?.mode ?? null,
+    arriveMinutes: t.arriveBy?.minutes ?? null,
+    arriveDetail: t.arriveBy?.detail ?? null,
+  }));
+}
+
 /** A day's stops as the re-timer takes them: a pin keeps its time. */
-function retimeItems(items: ItemRow[], places: Map<string, PlaceInput>): RetimeItem[] {
+export function retimeItems(items: ItemRow[], places: Map<string, PlaceInput>): RetimeItem[] {
   return items.map((i) => ({
     placeId: i.placeId,
     name: i.name,

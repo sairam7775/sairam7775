@@ -114,6 +114,12 @@ export interface RouteOptions {
    *  between stations not in the same city, 0 (the fastest route) inside
    *  one city. */
   fewerChangesSlackMin?: number;
+  /** Lines not to ride, by name: the way there without them. */
+  avoidLines?: ReadonlySet<string>;
+  /** Only a route of at most this many minutes, else null. Much quicker
+   *  than searching and then looking at the minutes: the search never goes
+   *  where the destination is already out of reach. */
+  withinMin?: number;
   /** Kinds of transport not to use: `flight` gives the way without flying. */
   avoidModes?: ReadonlySet<Mode>;
   /** Only a route with a flight: the flying candidate, found whether or not

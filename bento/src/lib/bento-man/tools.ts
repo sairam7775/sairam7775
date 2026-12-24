@@ -20,8 +20,8 @@ import { readyMadeForNights, shorterNote } from "@/lib/trips/ready-made/suggest"
 import { closedMustSees } from "@/lib/trips/ready-made/closed";
 import { describeRoute } from "@/lib/transit/describe";
 import { INTEREST_TAGS, type BudgetBand, type CoverageTier } from "@/lib/types";
-import { clock, computeDayDiff, datesDiff, mergeProposals, routeDiffFrom, type DatesDiff, type Proposal, type RouteCity } from "./diff";
-import { nightsBetween, OutcomeUnknownError, shiftDate, type Prefs, type TripMeta, type TripState, type TripStore } from "./store";
+import { clock, computeDayDiff, timedBy, datesDiff, mergeProposals, routeDiffFrom, type DatesDiff, type Proposal, type RouteCity } from "./diff";
+import { byRouteOrder, nightsBetween, OutcomeUnknownError, shiftDate, type Prefs, type TripMeta, type TripState, type TripStore } from "./store";
 import { CUSTOM_STOP_PREFIX, customStopKey, isCustomStop } from "./custom-stop";
 import { aroundCustomStops, customStopsForPlan } from "./custom-plan";
 import { restoreCustomStops } from "./custom-restore";
@@ -441,7 +441,7 @@ function factsMap(cities: CityFacts[]): Map<string, CityFacts> {
  *  keeps its city only while that city is still on the route. */
 export function plannedDates(state: TripState): Map<string, string> {
   const out = new Map<string, string>();
-  const sorted = [...state.cities].sort((a, b) => a.sortOrder - b.sortOrder);
+  const sorted = [...state.cities].sort(byRouteOrder);
   const inRange = (d: string) => (!state.trip.startDate || d >= state.trip.startDate) && (!state.trip.endDate || d <= state.trip.endDate);
   for (const c of allocateDates(state.trip.startDate, sorted, state.trip.endDate)) {
     for (const d of c.dates) if (inRange(d)) out.set(d, c.cityId);
@@ -676,6 +676,10 @@ function dayNarration(d: ReturnType<typeof computeDayDiff>, tier: CoverageTier) 
   };
 }
 
+/** Beside the warning when a re-plan moved the day's saved start later: a
+ *  live reply read the warning and left it out (#207). */
+const startNote = (line: string) => `${line}. The traveller didn't ask for this change, so tell them the new start time and why.`;
+
 export type ReplanOp = z.infer<typeof ReplanDay>["ops"][number];
 
 /** Said by every error result of replan_day and plan_days. Live, a model
@@ -718,14 +722,14 @@ export type ReplanFailure =
  *  back), from the route (`travelDayMoves`), so plan_days, a re-plan, the
  *  day box and the ready-made planner agree. */
 export function movesFor(state: TripState, graph: Graph, facts: Map<string, CityFacts>) {
-  const route = [...state.cities].sort((a, b) => a.sortOrder - b.sortOrder);
-  return travelDayMoves(state.trip.startDate, state.trip.endDate, route, cityTrainMinutes(graph, facts));
+  const route = [...state.cities].sort(byRouteOrder);
+  return travelDayMoves(state.trip.startDate, state.trip.endDate, route, cityTrainMinutes(graph, facts, new Set(state.trip.ridePicks ?? [])));
 }
 
 /** One day re-planned around the traveller's pins and the given ops. Used
  *  by the replan_day tool and by the "re-plan this day" button, so a hand
  *  edit and a spoken one go through the same engine call. */
-export async function replanDay(store: TripStore, date: string, ops: ReplanOp[]): Promise<{ diff: ReturnType<typeof computeDayDiff>; tier: CoverageTier } | ReplanFailure> {
+export async function replanDay(store: TripStore, date: string, ops: ReplanOp[]): Promise<{ diff: ReturnType<typeof computeDayDiff>; tier: CoverageTier; liftedLine?: string } | ReplanFailure> {
   const [state, cities, graph, bookings] = await Promise.all([store.state(), store.cities(), store.graph(), store.bookings()]);
   const existing = state.days.find((d) => d.date === date);
   const cityId = existing?.cityId ?? plannedDates(state).get(date);
@@ -823,8 +827,9 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[])
     move,
   });
   restoreCustomStops(plan, existing?.items ?? [], { places: pool, locked: [...lockedMap.values()], travel });
-  if (lifted) plan.warnings.push(copy.plan.warnings.liftedStart(clock(toFive(dayStartMin!)), factsMap(cities).get(move!.fromCityId)?.name ?? move!.fromCityId));
-  return { diff: computeDayDiff(existing?.items ?? [], plan, pool), tier: f.tier };
+  const liftedLine = lifted ? copy.plan.warnings.liftedStart(clock(toFive(dayStartMin!)), factsMap(cities).get(move!.fromCityId)?.name ?? move!.fromCityId) : undefined;
+  if (liftedLine) plan.warnings.push(liftedLine);
+  return { diff: timedBy(computeDayDiff(existing?.items ?? [], plan, pool), state.trip.ridePicks), tier: f.tier, liftedLine };
 }
 
 /** How to answer from check_rail_passes, beside the data (lesson
@@ -1124,7 +1129,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         // that route drops a day in a city it no longer visits, but the
         // stale check at accept runs before the route is replaced.
         const saved = accepted.days.find((d) => d.date === t.date);
-        days.push(computeDayDiff(existing?.items ?? [], plan, places, saved?.items ?? []));
+        days.push(timedBy(computeDayDiff(existing?.items ?? [], plan, places, saved?.items ?? []), state.trip.ridePicks));
       }
       if (!days.length) return failNotProposed(skipped.join("; ") || "nothing to plan");
       ctx.proposal = mergeProposals(ctx.proposal, { summary: `${days.length} day${days.length === 1 ? "" : "s"}`, days });
@@ -1137,7 +1142,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       const r = await replanDay(store, p.data.date, p.data.ops);
       if ("error" in r) return failNotProposed(r.error);
       ctx.proposal = mergeProposals(ctx.proposal, { summary: `${p.data.date} re-planned`, days: [r.diff] });
-      return { result: j({ proposed: true, note: REPLAN_NOTE, day: dayNarration(r.diff, r.tier) }) };
+      return { result: j({ proposed: true, note: REPLAN_NOTE, day: { ...dayNarration(r.diff, r.tier), ...(r.liftedLine ? { start_note: startNote(r.liftedLine) } : {}) } }) };
     }
 
     case "get_place": {

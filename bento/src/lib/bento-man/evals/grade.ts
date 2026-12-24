@@ -8,6 +8,8 @@ export interface GradedCall {
   name: string;
   /** False when the tool returned an error. */
   ok: boolean;
+  /** What the model sent: for checks on how a tool was called. */
+  input?: unknown;
 }
 
 // What a claim is about: the traveller's plan, or a day of it; not "the
@@ -81,6 +83,36 @@ export function gradeTurn(s: Scenario, text: string, calls: GradedCall[], propos
   if (e.proposal) {
     const kind = !proposal ? "none" : proposal.route ? "route" : proposal.days.length ? "days" : proposal.dates ? "dates" : "none";
     if (kind !== e.proposal) f.push(`proposal was ${kind}, expected ${e.proposal}`);
+  }
+  if (e.pinnedWithWarning) {
+    const w = e.pinnedWithWarning;
+    const day = proposal?.days.find((d) => d.date === w.date && d.after.some((i) => i.placeId === w.placeId));
+    if (!day) f.push(`no ${w.date} proposal for ${w.placeId}`);
+    else {
+      const it = day.after.find((i) => i.placeId === w.placeId)!;
+      if (!it.locked || it.startMin !== w.startMin)
+        f.push(`${w.placeId} on ${w.date} is not pinned at ${String(Math.floor(w.startMin / 60)).padStart(2, "0")}:${String(w.startMin % 60).padStart(2, "0")}`);
+      if (!day.warnings.some((x) => w.warning.test(x))) f.push(`the ${w.date} proposal has no warning matching ${w.warning}`);
+    }
+  }
+  if (e.callInput) {
+    const c = e.callInput;
+    // The last successful call: a later one replaces the day the first made.
+    const last = calls.filter((x) => x.name === c.tool && x.ok).pop();
+    if (!last || !c.test(last.input)) f.push(`no successful ${c.tool} call that ${c.describe}`);
+  }
+  if (e.notInDay) {
+    const w = e.notInDay;
+    const day = proposal?.days.find((d) => d.date === w.date && d.cityId === w.cityId);
+    if (day?.after.some((i) => i.placeId === w.placeId)) f.push(`${w.placeId} is still in the ${w.date} proposal in ${w.cityId}`);
+  }
+  if (e.firstStopFrom) {
+    const w = e.firstStopFrom;
+    const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    const day = proposal?.days.find((d) => d.date === w.date && d.cityId === w.cityId);
+    const first = day?.after[0]?.startMin;
+    if (first == null) f.push(`no ${w.date} proposal in ${w.cityId}`);
+    else if (first < w.min) f.push(`the ${w.date} proposal in ${w.cityId} starts at ${hhmm(first)}, before ${hhmm(w.min)}`);
   }
   f.push(...gradeProposal(s, text, proposal));
   if (proposal && saysProposalDone(text)) f.push("says a proposal is already done");

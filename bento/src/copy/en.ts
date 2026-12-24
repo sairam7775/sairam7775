@@ -545,6 +545,31 @@ export const en = {
       moveUnknown: (from: string, flies = false) => `The plan allows time to move from ${from}: checking out, ${flies ? "the flight" : "the train"} and leaving your bags.`,
       /** Below the day: the ride on to the next stay once the day here is done (Himeji, then Hiroshima). */
       onward: (to: string) => `After the day here: on to ${to}`,
+      /** Two ways to make one journey, where a much cheaper one exists. Fares are per adult. */
+      choice: {
+        label: "Time or money?",
+        /** Read out instead of the label: which journey the two ways are for. */
+        group: (from: string, to: string) => `Time or money, ${from} to ${to}`,
+        /** Faster than the cheaper way: with more changes there can be a faster one still. */
+        fastest: "Faster",
+        cheaper: "Cheaper",
+        way: (duration: string, fare: string) => `${duration} · ${fare}`,
+        difference: (saved: string, longer: string) => `The cheaper way saves about ${saved} per adult and takes about ${longer} longer.`,
+        done: "Saved. The day's times stay as they were.",
+        /** The button that times the day again for the picked train, and what it did. */
+        retime: (at: string) => `Re-time this day to start about ${at}`,
+        retiming: "Re-timing…",
+        nowStarts: (at: string) => `Re-timed. This day now starts about ${at}, and pinned stops kept their times.`,
+        /** A pin the day can't reach in time, starting from this train. */
+        pinLate: (stop: string, pinned: string, reached: string, lunch: boolean) => lunch
+          ? `${stop} is pinned for ${pinned}. Re-timing this day would put an hour for lunch first, and reach it about ${reached}. The pin keeps its time.`
+          : `${stop} is pinned for ${pinned}. Timed from this train, the day reaches it about ${reached}. The pin keeps its time.`,
+        /** A stop the cheaper way gets there too late for, on every visit. */
+        tooEarly: (stop: string, at: string, there: string, leave: string) => `${stop} is at ${at}. If you check out around ${leave}, this way gets you there about ${there}. Leave earlier, move the stop, or take the faster way.`,
+        gone: "That choice isn't there any more. This page shows the trains as they are now.",
+        changed: "Your choice was changed somewhere else meanwhile, so nothing was saved. Have another look and pick again.",
+        failed: "Couldn't save your choice. Nothing changed. Please try again.",
+      },
     },
     // The "Passes and money" card (docs 10-product/rail-passes.md): what
     // Bento checked first, then where to confirm the rest.
@@ -1566,6 +1591,11 @@ export const en = {
       moveUnknown: (min: number) => `This day allows ${Math.floor(min / 60)}h ${min % 60}m for the move: checking out, the train and leaving your bags. Bento doesn't have this train's time yet, so check it`,
       opensLate: (name: string, time: string, wait: number) => `${name} opens at ${time} — the day waits ${wait} min for it`,
       pinnedLate: (name: string, pinned: string, reached: string) => `${name} is pinned for ${pinned} but the day only reaches it by ${reached}`,
+      // `varies`: its hours change with the season and this is the shortest
+      // (copy.print.hoursVary). `earlier`: an earlier start would fit the visit.
+      pinnedPastClosing: (name: string, closes: string, varies: boolean, earlier: boolean) =>
+        `${name} ${varies ? `may close as early as ${closes} (its hours change with the season)` : `closes at ${closes}`}, before this visit ends: ${earlier ? "start it earlier or check the hours" : varies ? "the visit is longer than its shortest opening hours, so check its hours for your date" : "the visit is longer than its opening hours"}`,
+      pinnedPastMidnight: (name: string) => `${name} runs past midnight on this plan`,
       hoursNotFitted: "Some places could not be fitted to their opening hours",
       unpriced: (n: number) => n === 1
         ? "One ride's fare isn't in Bento yet, so the day's cost leaves it out"
@@ -1576,7 +1606,8 @@ export const en = {
       uncheckedLeg: (min: number) => `Travel time unknown — the day allows ${min} min`,
       pinnedShort: (name: string, pinned: string, prevEnds: string, short: number) => `${name} is pinned at ${pinned} but the previous stop runs until ${prevEnds} — ${short} min short`,
       opensWait: (name: string, time: string, wait: number) => `${name} opens at ${time} — ${wait} min wait`,
-      closesDuring: (name: string, closes: string, ends: string) => `${name} closes at ${closes}; this visit runs to ${ends}`,
+      closesDuring: (name: string, closes: string, ends: string, varies = false) =>
+        `${name} ${varies ? `may close as early as ${closes} (its hours change with the season)` : `closes at ${closes}`}; this visit runs to ${ends}`,
       // The date's own, earlier closing (a short New Year day).
       closesDuringDated: (name: string, closes: string, ends: string) => `${name} closes early this day, at ${closes}; this visit runs to ${ends}`,
       overDay: (over: string, hours: number) => `${over} over a ${hours}-hour day`,
