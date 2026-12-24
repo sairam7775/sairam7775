@@ -119,8 +119,8 @@ describe("Asahikawa's, Biei's and Furano's places", () => {
     expect([p("fur-ningle-terrace").opens, p("fur-ningle-terrace").closes, p("fur-ningle-terrace").hoursVary]).toEqual(["12:00", "19:45", true]);
     expect(p("bie-blue-pond").tip).toMatch(/18:05[^.]*regular|regular[^.]*18:05/);
     expect(p("bie-blue-pond").tip).toMatch(/31 December/);
-    expect(p("bie-blue-pond").tip).toMatch(/snow hides the blue/);
-    expect(p("bie-blue-pond").tip).toMatch(/21 April/);
+    expect(p("bie-blue-pond").tip).toMatch(/Snow hides the blue/);
+    expect(p("bie-blue-pond").tip).toMatch(/22 October 2026 to 21 April 2027/);
     expect(p("bie-blue-pond").tip).toMatch(/2 January[^.]*16:35/);
     expect(p("fur-ningle-terrace").tip).toMatch(/shuttle[^.]*31 December to 2 January/);
     expect(p("fur-ningle-terrace").tip).toMatch(/15:55/);
