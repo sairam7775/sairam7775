@@ -28,17 +28,17 @@ describe("aomori.ts", () => {
     expect(hubFor("aomori-city", g)).toBe("aomori");
   });
 
-  it("Tokyo ↔ Shin-Aomori: the Hayabusa, ¥17,910 reserved, 178 minutes, 4 stops, 713.7 km", () => {
+  it("Tokyo ↔ Shin-Aomori: the Hayabusa, ¥18,110 reserved, 178 minutes, 4 stops, 713.7 km", () => {
     for (const [a, b] of [["tokyo", "shin-aomori"], ["shin-aomori", "tokyo"]]) {
       const r = route(g, a, b)!;
-      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line), r.legs[0].stops], `${a} → ${b}`).toEqual([17910, 178, [HAYABUSA], 4]);
+      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line), r.legs[0].stops], `${a} → ${b}`).toEqual([18110, 178, [HAYABUSA], 4]);
     }
   });
 
-  it("Sendai ↔ Shin-Aomori: its own Hayabusa line, ¥11,440 reserved, 86 minutes, 2 stops, 361.9 km", () => {
+  it("Sendai ↔ Shin-Aomori: its own Hayabusa line, ¥11,640 reserved, 86 minutes, 2 stops, 361.9 km", () => {
     for (const [a, b] of [["sendai", "shin-aomori"], ["shin-aomori", "sendai"]]) {
       const r = route(g, a, b)!;
-      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line), r.legs[0].stops], `${a} → ${b}`).toEqual([11440, 86, [HAYABUSA_NORTH], 2]);
+      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line), r.legs[0].stops], `${a} → ${b}`).toEqual([11640, 86, [HAYABUSA_NORTH], 2]);
       expect(edge(a, b, HAYABUSA_NORTH)!.km).toBe(361.9);
     }
   });
@@ -72,7 +72,7 @@ describe("aomori.ts", () => {
     const rides: DatedRide[] = ridesOf(route(g, "tokyo", "aomori")!).map((x) => ({ ...x, date: trip[0], journey: 0 }));
     const wanted = RAIL_PASSES.filter((p) => p.id === "jr-pass-7");
     const covered = Object.fromEntries(checkPasses(rides, trip, "2026-12-14", wanted).map((r) => [r.pass.id, r.coveredJpy]));
-    expect(covered).toEqual({ "jr-pass-7": 17910 + 200 });
+    expect(covered).toEqual({ "jr-pass-7": 18110 + 200 });
   });
 
   it("changes no journey between two other cities", () => {
