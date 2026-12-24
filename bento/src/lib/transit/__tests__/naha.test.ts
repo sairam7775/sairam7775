@@ -40,6 +40,19 @@ describe("naha.ts", () => {
     }
   });
 
+  it("Naha Bus 2 is one ride from Kenchomae to Shikina-en, both ways, at the flat fare", () => {
+    // daiichibus.jp, read 24 Dec 2026: ¥280 anywhere on the line; the slowest
+    // bus from 9:00 to 18:00 takes 27 minutes there and 24 back; 12 stops.
+    for (const [a, b, min] of [["kenchomae", "shikinaen-mae", 27], ["shikinaen-mae", "kenchomae", 24]] as const) {
+      const r = route(g, a, b)!;
+      expect([r.legs.length, r.legs[0].operator, r.legs[0].mode, r.fareJpy, r.fareKind, r.minutes, r.legs[0].stops], `${a} → ${b}`).toEqual([1, "naha-bus", "bus", 280, "exact", min, 12]);
+    }
+    const note = (from: string) => naha.edges.find((x) => x.from === from && x.operator === "naha-bus")!.note!;
+    for (const from of ["kenchomae", "shikinaen-mae"]) expect(note(from)).toMatch(/pay[^.]*as you board[^.]*no change/i);
+    expect(note("kenchomae")).toMatch(/Kenchomae bus stop/);
+    expect(note("shikinaen-mae")).not.toMatch(/Kenchomae bus stop/);
+  });
+
   it("changes no journey between other cities", () => {
     const cities = Object.keys(CITY_HUBS).filter((id) => id !== "naha" && id !== "motobu");
     for (const a of cities) for (const b of cities) {
@@ -58,9 +71,9 @@ describe("Naha's places", () => {
     date, weekday: new Date(`${date}T00:00:00Z`).getUTCDay(), bookedPlaceIds: new Set(), usedPlaceIds: new Set(),
   } as unknown as Parameters<typeof hardFilter>[2])?.term === "closed";
 
-  it("has eight, each at a seeded Yui Rail station", () => {
+  it("has nine, each at a seeded Naha station", () => {
     const mine = allPlaces.filter((x) => x.city === "naha");
-    expect(mine.length).toBe(8);
+    expect(mine.length).toBe(9);
     const ids = new Set(naha.stations.map((s) => s.id));
     for (const x of mine) expect(ids.has(x.station!), x.id).toBe(true);
   });
@@ -74,6 +87,14 @@ describe("Naha's places", () => {
     expect(p("nah-shuri-castle").walk).toBe(40);
     expect([p("nah-kokusai-dori").opens, p("nah-tsuboya").opens]).toEqual([undefined, undefined]);
     expect([p("nah-makishi-market").opens, p("nah-makishi-market").closes, p("nah-makishi-market").closedYearly]).toEqual(["08:00", "22:00", ["01-01..01-03"]]);
+  });
+
+  it("Shikina-en: the winter hours, Wednesdays, and the Thursday after a holiday Wednesday", () => {
+    const garden = p("nah-shikinaen");
+    expect([garden.cost, garden.opens, garden.closes, garden.hoursVary, garden.station, garden.walk]).toEqual([400, "09:00", "17:30", true, "shikinaen-mae", 5]);
+    expect(garden.tip).toMatch(/Last entry 17:00/);
+    // 5 May 2027 is a Wednesday and a holiday; 13 May an ordinary Thursday.
+    expect(["2027-05-12", "2027-05-06", "2027-08-12", "2027-11-04", "2027-05-13", "2027-01-02"].map((d) => closedOn("nah-shikinaen", d))).toEqual([true, true, true, true, false, false]);
   });
 
   it("the planner leaves a place out on its closing days", () => {
