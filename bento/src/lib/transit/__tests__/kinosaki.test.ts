@@ -26,11 +26,11 @@ describe("kinosaki.ts", () => {
     expect(stations.find((s) => s.id === "kyoto")!.lines).toContain(KINOSAKI);
   });
 
-  it("Kyoto ↔ Kinosaki Onsen: the Kinosaki, ¥5,170 reserved, 10 stops, 158.0 km; 144 minutes out, 151 back", () => {
+  it("Kyoto ↔ Kinosaki Onsen: the Kinosaki, ¥5,370 reserved, 10 stops, 158.0 km; 144 minutes out, 151 back", () => {
     for (const [a, b, minutes] of [["kyoto", "kinosaki-onsen", 144], ["kinosaki-onsen", "kyoto", 151]] as const) {
       const r = route(g, a, b)!;
       const e = edges.find((x) => x.from === a && x.to === b && x.line === KINOSAKI)!;
-      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line), r.legs[0].stops, e.km], `${a} → ${b}`).toEqual([5170, minutes, [KINOSAKI], 10, 158]);
+      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line), r.legs[0].stops, e.km], `${a} → ${b}`).toEqual([5370, minutes, [KINOSAKI], 10, 158]);
     }
   });
 
@@ -43,7 +43,7 @@ describe("kinosaki.ts", () => {
     const rides: DatedRide[] = ridesOf(route(g, "kyoto", "kinosaki-onsen")!).map((x) => ({ ...x, date: trip[0], journey: 0 }));
     const wanted = RAIL_PASSES.filter((p) => p.id === "jr-pass-7");
     const covered = Object.fromEntries(checkPasses(rides, trip, "2026-12-14", wanted).map((r) => [r.pass.id, r.coveredJpy]));
-    expect(covered).toEqual({ "jr-pass-7": 5170 });
+    expect(covered).toEqual({ "jr-pass-7": 5370 });
   });
 
   it("changes no journey between two other cities", () => {

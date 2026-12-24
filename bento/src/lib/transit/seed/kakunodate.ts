@@ -4,11 +4,13 @@
  *  Joined to the Tokyo seed at Tokyo and to the Sendai seed at Sendai.
  *
  *  Sources (read December 2026):
- *  - Tokyo – Kakunodate, the Komachi: ¥17,260 with a reserved seat (fare
- *    ¥9,900, charge ¥7,360; every seat reserved), 594.1 km (Ekitan,
+ *  - Tokyo – Kakunodate, the Komachi: ¥17,460 with a reserved seat (fare
+ *    ¥9,900, charge ¥7,560; every seat reserved), 594.1 km (Ekitan,
  *    ekitan.com/transit/fare/sf-2590/st-801).
- *  - Sendai – Kakunodate: ¥8,930 with a reserved seat (fare ¥4,620,
- *    charge ¥4,310), 242.3 km (Ekitan, sf-1021/st-801).
+ *  - Sendai – Kakunodate: ¥9,130 with a reserved seat (fare ¥4,620,
+ *    charge ¥4,510), 242.3 km (Ekitan, sf-1021/st-801).
+ *  - The reserved fares are the normal season's (jr-group.jp/komachi-ryokin/,
+ *    October 2026). Ekitan gives the day's own: ¥200 less on JR's quiet days.
  *  - Minutes and stops from one train, the Komachi 3 (coupled to the
  *    Hayabusa 3 as far as Morioka): Tokyo 07:32, Ueno, Omiya, Sendai
  *    09:05, Morioka, Tazawako, Kakunodate 10:39 (JR East timetable,
@@ -33,6 +35,6 @@ export const stations: Station[] = [
 
 const note = "All seats reserved; the price varies a little with the season.";
 export const edges: Edge[] = [
-  ...bothWays({ from: "tokyo", to: "kakunodate", line: KOMACHI, mode: "rail", operator: "jr-east", km: 594.1, minutes: 187, stops: 6, fareJpy: 17260, note }),
-  ...bothWays({ from: "sendai", to: "kakunodate", line: KOMACHI_SENDAI, mode: "rail", operator: "jr-east", km: 242.3, minutes: 94, stops: 3, fareJpy: 8930, note }),
+  ...bothWays({ from: "tokyo", to: "kakunodate", line: KOMACHI, mode: "rail", operator: "jr-east", km: 594.1, minutes: 187, stops: 6, fareJpy: 17460, note }),
+  ...bothWays({ from: "sendai", to: "kakunodate", line: KOMACHI_SENDAI, mode: "rail", operator: "jr-east", km: 242.3, minutes: 94, stops: 3, fareJpy: 9130, note }),
 ];

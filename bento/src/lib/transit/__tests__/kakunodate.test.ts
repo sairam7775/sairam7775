@@ -24,17 +24,17 @@ describe("kakunodate.ts", () => {
     expect(hubFor("kakunodate", g)).toBe("kakunodate");
   });
 
-  it("Tokyo ↔ Kakunodate: the Komachi, ¥17,260 reserved, 187 minutes, 6 stops, 594.1 km", () => {
+  it("Tokyo ↔ Kakunodate: the Komachi, ¥17,460 reserved, 187 minutes, 6 stops, 594.1 km", () => {
     for (const [a, b] of [["tokyo", "kakunodate"], ["kakunodate", "tokyo"]]) {
       const r = route(g, a, b)!;
-      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line), r.legs[0].stops, edge(a, b, KOMACHI)!.km], `${a} → ${b}`).toEqual([17260, 187, [KOMACHI], 6, 594.1]);
+      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line), r.legs[0].stops, edge(a, b, KOMACHI)!.km], `${a} → ${b}`).toEqual([17460, 187, [KOMACHI], 6, 594.1]);
     }
   });
 
-  it("Sendai ↔ Kakunodate: its own Komachi line, ¥8,930 reserved, 94 minutes, 3 stops, 242.3 km", () => {
+  it("Sendai ↔ Kakunodate: its own Komachi line, ¥9,130 reserved, 94 minutes, 3 stops, 242.3 km", () => {
     for (const [a, b] of [["sendai", "kakunodate"], ["kakunodate", "sendai"]]) {
       const r = route(g, a, b)!;
-      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line), r.legs[0].stops, edge(a, b, KOMACHI_SENDAI)!.km], `${a} → ${b}`).toEqual([8930, 94, [KOMACHI_SENDAI], 3, 242.3]);
+      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line), r.legs[0].stops, edge(a, b, KOMACHI_SENDAI)!.km], `${a} → ${b}`).toEqual([9130, 94, [KOMACHI_SENDAI], 3, 242.3]);
     }
   });
 
@@ -51,7 +51,7 @@ describe("kakunodate.ts", () => {
     const rides: DatedRide[] = ridesOf(route(g, "tokyo", "kakunodate")!).map((x) => ({ ...x, date: trip[0], journey: 0 }));
     const wanted = RAIL_PASSES.filter((p) => p.id === "jr-pass-7");
     const covered = Object.fromEntries(checkPasses(rides, trip, "2026-12-14", wanted).map((r) => [r.pass.id, r.coveredJpy]));
-    expect(covered).toEqual({ "jr-pass-7": 17260 });
+    expect(covered).toEqual({ "jr-pass-7": 17460 });
   });
 
   it("changes no journey between two other cities", () => {
