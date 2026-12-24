@@ -40,6 +40,22 @@ describe("naha.ts", () => {
     }
   });
 
+  it("Naha Bus 2 and 5 are one ride to Shikina-en from Kenchomae and Makishi, both ways, at the flat fare", () => {
+    // daiichibus.jp, read 24 Dec 2026: ¥280 anywhere on the line; the slowest
+    // bus from 9:00 to 18:00: line 2, 27 minutes there and 24 back, 12 stops;
+    // line 5, 25 and 23, 11 stops.
+    for (const [a, b, min, stops] of [["kenchomae", "shikinaen-mae", 27, 12], ["shikinaen-mae", "kenchomae", 24, 12], ["makishi", "shikinaen-mae", 25, 11], ["shikinaen-mae", "makishi", 23, 11]] as const) {
+      const r = route(g, a, b)!;
+      expect([r.legs.length, r.legs[0].operator, r.legs[0].mode, r.fareJpy, r.fareKind, r.minutes, r.legs[0].stops], `${a} → ${b}`).toEqual([1, "naha-bus", "bus", 280, "exact", min, stops]);
+    }
+    // From Shuri: the monorail to Makishi, then line 5.
+    expect(route(g, "shuri", "shikinaen-mae")!.legs.map((l) => l.to.id)).toEqual(["makishi", "shikinaen-mae"]);
+    const note = (from: string, to: string) => naha.edges.find((x) => x.from === from && x.to === to && x.operator === "naha-bus")!.note!;
+    for (const near of ["kenchomae", "makishi"]) for (const [a, b] of [[near, "shikinaen-mae"], ["shikinaen-mae", near]]) expect(note(a, b)).toMatch(/pay[^.]*as you board[^.]*no change/i);
+    // Each way from its own stop: the two lines leave the garden from different ones.
+    expect([note("kenchomae", "shikinaen-mae"), note("makishi", "shikinaen-mae"), note("shikinaen-mae", "kenchomae"), note("shikinaen-mae", "makishi")].map((n) => n.match(/県庁前|安里（バイパス向け）|識名向け|繁多川向け/)?.[0])).toEqual(["県庁前", "安里（バイパス向け）", "識名向け", "繁多川向け"]);
+  });
+
   it("changes no journey between other cities", () => {
     const cities = Object.keys(CITY_HUBS).filter((id) => id !== "naha" && id !== "motobu");
     for (const a of cities) for (const b of cities) {
@@ -58,9 +74,9 @@ describe("Naha's places", () => {
     date, weekday: new Date(`${date}T00:00:00Z`).getUTCDay(), bookedPlaceIds: new Set(), usedPlaceIds: new Set(),
   } as unknown as Parameters<typeof hardFilter>[2])?.term === "closed";
 
-  it("has eight, each at a seeded Yui Rail station", () => {
+  it("has nine, each at a seeded Naha station", () => {
     const mine = allPlaces.filter((x) => x.city === "naha");
-    expect(mine.length).toBe(8);
+    expect(mine.length).toBe(9);
     const ids = new Set(naha.stations.map((s) => s.id));
     for (const x of mine) expect(ids.has(x.station!), x.id).toBe(true);
   });
@@ -74,6 +90,17 @@ describe("Naha's places", () => {
     expect(p("nah-shuri-castle").walk).toBe(40);
     expect([p("nah-kokusai-dori").opens, p("nah-tsuboya").opens]).toEqual([undefined, undefined]);
     expect([p("nah-makishi-market").opens, p("nah-makishi-market").closes, p("nah-makishi-market").closedYearly]).toEqual(["08:00", "22:00", ["01-01..01-03"]]);
+  });
+
+  it("Shikina-en: the winter hours, Wednesdays, and the Thursday after a holiday Wednesday", () => {
+    const garden = p("nah-shikinaen");
+    expect([garden.cost, garden.opens, garden.closes, garden.hoursVary, garden.station, garden.walk]).toEqual([400, "09:00", "17:30", true, "shikinaen-mae", 5]);
+    expect(garden.tip).toMatch(/Last entry 17:00/);
+    // 5 May 2027 is a Wednesday and a holiday, 23 June Okinawa Memorial Day;
+    // 13 May is an ordinary Thursday.
+    expect(closedOn("nah-shikinaen", "2027-06-24")).toBe(true);
+    expect(garden.tip).toMatch(/23 June/);
+    expect(["2027-05-12", "2027-05-06", "2027-08-12", "2027-11-04", "2027-05-13", "2027-01-02"].map((d) => closedOn("nah-shikinaen", d))).toEqual([true, true, true, true, false, false]);
   });
 
   it("the planner leaves a place out on its closing days", () => {
