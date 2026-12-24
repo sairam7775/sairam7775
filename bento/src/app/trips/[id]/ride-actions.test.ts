@@ -132,12 +132,12 @@ describe("re-timing the day for the picked train", () => {
     await choose(store, "cheaper");
     const usual = (await rideRetime(store, await store.state(), MOVE_DAY))!.rows[0].startMin!;
     const places = await store.places("himeji");
-    const on = (date: string) => vi.spyOn(store, "places").mockResolvedValue(places.map((p) => (p.id === "hmj-castle" ? { ...p, datedHours: [{ date, opens: "12:00", closes: "16:00" }] } : p)));
+    const on = (date: string) => vi.spyOn(store, "places").mockResolvedValue(places.map((p) => (p.id === "hmj-castle" ? { ...p, datedHours: [{ date, opens: "14:00", closes: "17:00" }] } : p)));
     on(MOVE_DAY);
-    expect((await rideRetime(store, await store.state(), MOVE_DAY))!.rows[0].startMin).toBe(12 * 60);
+    expect((await rideRetime(store, await store.state(), MOVE_DAY))!.rows[0].startMin).toBe(14 * 60);
     on("2027-01-01");
     expect((await rideRetime(store, await store.state(), MOVE_DAY))!.rows[0].startMin).toBe(usual);
-    expect(usual).toBeLessThan(12 * 60);
+    expect(usual).toBeLessThan(14 * 60);
   });
 
   it("starts the day once they can be there, with lunch first as the planner has it", async () => {
