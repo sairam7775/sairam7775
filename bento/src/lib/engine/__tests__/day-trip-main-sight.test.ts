@@ -131,6 +131,12 @@ describe("a day trip has the city's main sight", () => {
     const takamatsu = trip("takamatsu", "kurashiki", who("standard", { crowdTolerance: 0.6 }), { date: "2027-05-15", dayStartMin: 540, startNamed: true,
       locked: [{ placeId: kitahama, startMin: 13 * 60 }, { placeId: tower, startMin: 14 * 60 }] });
     expect([at(takamatsu, kitahama), at(takamatsu, tower)]).toEqual([13 * 60, 14 * 60]);
+    // Here the pin check alone decides: without it Yashima slips to 13:24.
+    const winter = "2027-01-19";
+    const move = travelDayMoves("2027-01-17", "2027-01-21", [{ cityId: "kurashiki", nights: 4 }, { cityId: "takamatsu", nights: 0 }], minutes)(winter, "takamatsu")!;
+    const yashima = trip("takamatsu", "kurashiki", who("packed", { crowdTolerance: 0.6 }), { date: winter, move,
+      locked: [{ placeId: "tak-yashima", startMin: 11 * 60 }, { placeId: "tak-kagawa-museum", startMin: 11 * 60 }] });
+    expect(at(yashima, "tak-yashima")).toBe(11 * 60);
     const osaka = trip("osaka-city", "kobe", who("packed", { crowdTolerance: 0.2 }), {
       locked: [{ placeId: "osk-shitennoji", startMin: 15 * 60 }, { placeId: id("osaka-city", "tenmangu"), startMin: 16 * 60 }, { placeId: "osk-kaiyukan", startMin: 19 * 60 }] });
     const gaps = osaka.items.slice(1).map((x, i) => x.startMin - osaka.items[i].endMin);
