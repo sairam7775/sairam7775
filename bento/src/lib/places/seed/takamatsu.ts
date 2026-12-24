@@ -1,4 +1,5 @@
 import { draft, type PlaceSeed } from "./types";
+import { afterHoliday } from "./holiday-shift";
 
 const c = "takamatsu";
 
@@ -49,7 +50,7 @@ export const takamatsu: PlaceSeed[] = [
     taste: 30, typical: 60, full: 90, opens: "09:00", closes: "17:00",
     crowdNote: "Quiet.",
     tip: "¥500 for the permanent galleries; special exhibitions cost more. The prefecture's museum of history and art, with rooms on the life of Kukai (Kobo Daishi), born in Kagawa, and on the region's past. Last entry 30 minutes before closing. Closed Mondays, and from 21 December to 1 January.",
-    cost: 500, closedWeekdays: [1], closedYearly: ["12-21..01-01"], pairs: ["tak-tamamo"], sources: ["kmuseum.pref.kagawa.lg.jp"] }),
+    cost: 500, closedWeekdays: [1], closedDates: afterHoliday([1], "next day"), closedYearly: ["12-21..01-01"], pairs: ["tak-tamamo"], sources: ["kmuseum.pref.kagawa.lg.jp"] }),
 
   // Free to walk; each shop keeps its own hours and days. 13 minutes' walk
   // from JR Takamatsu (kitahama-alley.com/access).
@@ -107,5 +108,5 @@ export const takamatsu: PlaceSeed[] = [
     taste: 45, typical: 90, full: 120, opens: "09:30", closes: "17:00",
     crowdNote: "Quiet.",
     tip: "¥2,200. An open-air museum of old buildings moved here from across Shikoku, farmhouses, storehouses and a vine bridge among them, on the wooded slope at the foot of Yashima, with a gallery by Tadao Ando. The paths include slopes and steps; some buildings can be seen from a wheelchair, so ask the museum about the accessible route. Last entry 30 minutes before closing. Closed Tuesdays, and whenever a weather warning is out.",
-    cost: 2200, closedWeekdays: [2], pairs: ["tak-yashima"], sources: ["shikokumura.or.jp/information/"] }),
+    cost: 2200, closedWeekdays: [2], closedDates: afterHoliday([2], "next day"), pairs: ["tak-yashima"], sources: ["shikokumura.or.jp/information/"] }),
 ];

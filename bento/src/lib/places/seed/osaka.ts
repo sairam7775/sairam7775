@@ -1,4 +1,5 @@
 import { draft, type PlaceSeed } from "./types";
+import { afterHoliday } from "./holiday-shift";
 
 const c = "osaka-city";
 
@@ -116,7 +117,7 @@ export const osaka: PlaceSeed[] = [
   // Closed 28 Dec – 4 Jan (休館日 「年末年始(12月28日～1月4日）」): osakamushis.jp, read 20 Nov 2026.
   draft({ id: "osk-museum-of-history", city: c, name: "Osaka Museum of History", nameJa: "大阪歴史博物館", category: "museum", lat: 34.6830, lon: 135.5200,
     station: "tanimachi-4chome", walk: 2, tags: ["history"], energy: 0.15, crowd: 0.3, discovery: 0.5, signature: 0.5,
-    taste: 45, typical: 90, full: 120, opens: "09:30", closes: "17:00", closedWeekdays: [2],
+    taste: 45, typical: 90, full: 120, opens: "09:30", closes: "17:00", closedWeekdays: [2], closedDates: afterHoliday([2], "next day"),
     crowdNote: "Quiet. School groups on weekday mornings.",
     tip: "Closed Tuesdays. Start on the top floor — the reconstructed Naniwa palace hall — and work down through the centuries. The window view of Osaka Castle from up there is the best free castle photograph in the city.",
     cost: 600, pairs: ["osk-osaka-castle"], closedYearly: ["12-28..01-04"], sources: ["osakamushis.jp"] }),
@@ -138,7 +139,7 @@ export const osaka: PlaceSeed[] = [
   // Closed 28 Dec – 4 Jan (休館日 「年末年始（2026年12月28日（月）– 2027年1月4日（月））」, this winter's dates): nmao.go.jp/visit/admission/, read 20 Nov 2026.
   draft({ id: "osk-national-museum-art", city: c, name: "National Museum of Art, Osaka", nameJa: "国立国際美術館", category: "museum", lat: 34.6915, lon: 135.4915,
     station: "osaka", walk: 18, tags: ["art"], energy: 0.15, crowd: 0.3, discovery: 0.5, signature: 0.4,
-    taste: 45, typical: 75, full: 120, opens: "10:00", closes: "17:00", closedWeekdays: [1],
+    taste: 45, typical: 75, full: 120, opens: "10:00", closes: "17:00", closedWeekdays: [1], closedDates: afterHoliday([1], "next day"),
     crowdNote: "Quiet unless a headline show is on.",
     tip: "Closed Mondays. Entirely underground, beneath a steel sculpture that looks like bamboo. Contemporary and postwar Japanese art, cheaply.",
     cost: 430, pairs: ["osk-nakanoshima-museum"], closedYearly: ["12-28..01-04"], sources: ["nmao.go.jp"] }),

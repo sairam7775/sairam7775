@@ -56,12 +56,13 @@ export const aomori: PlaceSeed[] = [
   // fourth and first decks, and the toilets have a step
   // (aomori-hakkoudamaru.com, opentime.html). ¥510 (gltjp.com and rurubu.jp; not on the ship's own
   // pages). 5 minutes from Aomori station (access.html).
+  // The day after a holiday Monday, November to March: 2027's dates.
   draft({ id: "aom-hakkoda-maru", city: c, name: "Hakkoda-maru memorial ship", nameJa: "青函連絡船メモリアルシップ八甲田丸", category: "museum", lat: 40.8316, lon: 140.7364,
     station: "aomori", walk: 5, tags: ["history"], energy: 0.3, crowd: 0.2, discovery: 0.5, signature: 0.45, physical: 0.3,
     taste: 30, typical: 45, full: 70, opens: "09:00", closes: "16:30", hoursVary: true,
     crowdNote: "Quiet.",
     tip: "¥510. The last ferry of the Aomori–Hakodate line, moored where it docked until the Seikan Tunnel opened in 1988, with its bridge, engine room and a deck of railway carriages it carried. From November to March it closes on Mondays and takes its last visitors at 16:30 (16:00 on 7 August, the fireworks day); summer hours are longer. Also closed 31 December, 1 January and a week in mid-March for the ship's inspection. Wheelchair users can see the fourth and first decks: call ahead or ring at the ship; the toilets have a step.",
-    cost: 510, closedWeekdays: [1], closedYearly: ["12-31..01-01"], pairs: ["aom-warasse"], sources: ["aomori-hakkoudamaru.com/opentime.html", "aomori-hakkoudamaru.com/access.html", "gltjp.com/ja/directory/item/12558/"] }),
+    cost: 510, closedWeekdays: [1], closedDates: ["2027-01-12", "2027-03-23"], closedYearly: ["12-31..01-01"], pairs: ["aom-warasse"], sources: ["aomori-hakkoudamaru.com/opentime.html", "aomori-hakkoudamaru.com/access.html", "gltjp.com/ja/directory/item/12558/"] }),
 
   // Aomori Gyosai Center (Furukawa market): build a rice bowl from the
   // stalls with tickets, 12 for ¥2,200 or ¥190 each. 7:00 to 16:00; the

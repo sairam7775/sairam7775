@@ -1,4 +1,5 @@
 import { draft, type PlaceSeed } from "./types";
+import { afterHoliday } from "./holiday-shift";
 
 const c = "dazaifu";
 
@@ -40,7 +41,7 @@ export const dazaifu: PlaceSeed[] = [
     taste: 45, typical: 90, full: 150, opens: "09:30", closes: "17:00", closedYearly: ["12-24..12-31"],
     crowdNote: "Busy only for big special exhibitions.",
     tip: "¥700 for the collection; special exhibitions cost more. Japan's exchanges with Asia over two thousand years, in a huge glass building on the hill behind the shrine, reached by a long escalator tunnel from the shrine's grounds. Last entry 30 minutes before closing.",
-    cost: 700, closedWeekdays: [1], pairs: ["daz-tenmangu"], sources: ["kyuhaku.jp/visit/visit_top.html", "japan-guide.com/e/e4855.html"] }),
+    cost: 700, closedWeekdays: [1], closedDates: afterHoliday([1], "next day"), pairs: ["daz-tenmangu"], sources: ["kyuhaku.jp/visit/visit_top.html", "japan-guide.com/e/e4855.html"] }),
 
   // Hours: the treasure hall's, the shorter (Monday to Thursday, to 16:30;
   // Friday to Sunday to 17:00: kanzeonji.net, dazaifu.org); the grounds are

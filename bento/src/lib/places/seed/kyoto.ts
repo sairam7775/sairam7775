@@ -1,4 +1,5 @@
 import { draft, type PlaceSeed } from "./types";
+import { afterHoliday } from "./holiday-shift";
 
 const c = "kyoto-city";
 
@@ -129,7 +130,7 @@ export const kyoto: PlaceSeed[] = [
   // Closed 28 Dec – 1 Jan (2026年度休館日 「2026年12月28日（月）～2027年1月1日（金・祝）」, this winter's dates): kyohaku.go.jp/jp/visit/info/, read 20 Nov 2026.
   draft({ id: "kyt-national-museum", city: c, name: "Kyoto National Museum", nameJa: "京都国立博物館", category: "museum", lat: 34.9900, lon: 135.7730,
     station: "shichijo", walk: 7, tags: ["art", "history"], energy: 0.1, crowd: 0.3, discovery: 0.4, signature: 0.4,
-    taste: 45, typical: 90, full: 150, opens: "09:30", closes: "17:00", hoursVary: true, closedWeekdays: [1],
+    taste: 45, typical: 90, full: 150, opens: "09:30", closes: "17:00", hoursVary: true, closedWeekdays: [1], closedDates: afterHoliday([1], "next day"),
     crowdNote: "Quiet except during a headline special exhibition, when it is the busiest building in the city.",
     tip: "Closed Mondays, like most museums here. Across the road from Sanjusangen-do — pair them on a wet afternoon. Special exhibitions cost more.",
     cost: 700, pairs: ["kyt-sanjusangendo"], closedYearly: ["12-28..01-01"], sources: ["kyohaku.go.jp"] }),

@@ -1,4 +1,5 @@
 import { draft, type PlaceSeed } from "./types";
+import { afterHoliday } from "./holiday-shift";
 
 const c = "tokyo-city";
 
@@ -67,7 +68,7 @@ export const tokyo: PlaceSeed[] = [
 
   draft({ id: "tky-national-museum", city: c, name: "Tokyo National Museum", nameJa: "東京国立博物館", category: "museum", lat: 35.7189, lon: 139.7766,
     station: "ueno", walk: 10, tags: ["history", "art"], energy: 0.35, crowd: 0.4, discovery: 0.2, signature: 0.6,
-    taste: 60, typical: 120, full: 240, opens: "09:30", closes: "17:00", closedWeekdays: [1],
+    taste: 60, typical: 120, full: 240, opens: "09:30", closes: "17:00", closedWeekdays: [1], closedDates: afterHoliday([1], "next weekday"),
     crowdNote: "The permanent galleries are calm; a big special exhibition brings timed tickets and queues.",
     tip: "Start in the Honkan for samurai armour, swords and screens, then the Gallery of Horyu-ji Treasures, a quiet modern building to the left inside the main gate that most people miss. Open until 20:00 on Fridays and Saturdays.",
     cost: 1000, pairs: ["tky-ueno-park"], sources: ["tnm.jp"] }),
@@ -131,7 +132,7 @@ export const tokyo: PlaceSeed[] = [
 
   draft({ id: "tky-nezu-museum", city: c, name: "Nezu Museum", nameJa: "根津美術館", category: "museum", lat: 35.6623, lon: 139.7173,
     station: "omotesando", walk: 8, tags: ["art", "nature"], energy: 0.2, crowd: 0.4, discovery: 0.6, signature: 0.5,
-    taste: 45, typical: 90, full: 120, booking: "recommended", lead: 3, opens: "10:00", closes: "17:00", closedWeekdays: [1],
+    taste: 45, typical: 90, full: 120, booking: "recommended", lead: 3, opens: "10:00", closes: "17:00", closedWeekdays: [1], closedDates: afterHoliday([1], "next day"),
     crowdNote: "Calm, except in late April and May, when Korin's Irises screen is shown and the garden irises bloom.",
     tip: "A Kengo Kuma building and a hillside garden with teahouses and stone lanterns — the garden alone is worth the ticket. Book a time online; walk-ins get in only if there is room, and pay more. Closed between exhibitions.",
     cost: 1400, pairs: ["tky-omotesando"], sources: ["nezu-muse.or.jp"] }),
@@ -215,7 +216,7 @@ export const tokyo: PlaceSeed[] = [
   // ---- Chiyoda, Ginza, Tsukiji
   draft({ id: "tky-imperial-east-garden", city: c, name: "Imperial Palace East Gardens", nameJa: "皇居東御苑", category: "garden", lat: 35.6870, lon: 139.7580,
     station: "otemachi", walk: 5, tags: ["history", "nature"], energy: 0.3, crowd: 0.4, discovery: 0.2, signature: 0.5,
-    taste: 30, typical: 60, full: 90, opens: "09:00", closes: "16:00", hoursVary: true, closedWeekdays: [1, 5],
+    taste: 30, typical: 60, full: 90, opens: "09:00", closes: "16:00", hoursVary: true, closedWeekdays: [1, 5], closedDates: afterHoliday([1], "next day"),
     crowdNote: "Roomy; it is big and free.",
     tip: "Free, on the site of Edo Castle's inner citadel — the great stone base of the vanished keep is still there. Usually closed Mondays and Fridays; closing time moves with the season. The palace grounds are seen only on a separate free guided walk, booked ahead or joined on the day while places last, and it doesn't go inside the buildings.",
     cost: 0, pairs: ["tky-tokyo-station"], sources: ["kunaicho.go.jp"] }),
@@ -386,21 +387,21 @@ export const tokyo: PlaceSeed[] = [
   // Added 7 Nov 2026 from Codex's list of missing places: drafted by Gemini (agy) from the official sites, every fact rechecked there.
   draft({ id: "tky-nature-science-museum", city: c, name: "National Museum of Nature and Science", nameJa: "国立科学博物館", category: "museum", lat: 35.7159, lon: 139.7765,
     station: "ueno", walk: 5, tags: ["nature", "history"], energy: 0.4, crowd: 0.5, discovery: 0.3, signature: 0.4,
-    taste: 60, typical: 120, full: 240, opens: "09:00", closes: "17:00", closedWeekdays: [1],
+    taste: 60, typical: 120, full: 240, opens: "09:00", closes: "17:00", closedWeekdays: [1], closedDates: afterHoliday([1], "next day"),
     crowdNote: "Weekends and school holidays fill with families; weekday mornings are much quieter.",
     tip: "Japan's natural history in two buildings: the Japan Gallery, then the Global Gallery for the dinosaur skeletons. The Global Gallery's third basement floor is closed for renovation from 8 September 2026. A good rainy-day pair with the Tokyo National Museum.",
     cost: 630, pairs: ["tky-ueno-park", "tky-national-museum"], sources: ["kahaku.go.jp"] }),
 
   draft({ id: "tky-western-art-museum", city: c, name: "National Museum of Western Art", nameJa: "国立西洋美術館", category: "museum", lat: 35.7154, lon: 139.7758,
     station: "ueno", walk: 1, tags: ["art"], energy: 0.2, crowd: 0.4, discovery: 0.3, signature: 0.4,
-    taste: 45, typical: 90, full: 150, opens: "09:30", closes: "17:30", closedWeekdays: [1],
+    taste: 45, typical: 90, full: 150, opens: "09:30", closes: "17:30", closedWeekdays: [1], closedDates: afterHoliday([1], "next weekday"),
     crowdNote: "The permanent collection is calm; a big special exhibition brings queues at the forecourt ticket booths.",
     tip: "Rodin bronzes in the forecourt, then the Matsukata Collection of French painting inside Le Corbusier's only building in Japan, a World Heritage site. Open until 20:00 on Fridays and Saturdays. The permanent collection is closed from 12 January to 19 March 2027.",
     cost: 500, pairs: ["tky-ueno-park", "tky-national-museum"], sources: ["nmwa.go.jp"] }),
 
   draft({ id: "tky-national-art-center", city: c, name: "The National Art Center, Tokyo", nameJa: "国立新美術館", category: "museum", lat: 35.6650, lon: 139.7265,
     station: "nogizaka", walk: 1, tags: ["art"], energy: 0.2, crowd: 0.4, discovery: 0.3, signature: 0.3,
-    taste: 30, typical: 90, full: 150, opens: "10:00", closes: "18:00", closedWeekdays: [2],
+    taste: 30, typical: 90, full: 150, opens: "10:00", closes: "18:00", closedWeekdays: [2], closedDates: afterHoliday([2], "next weekday"),
     crowdNote: "The glass atrium never feels full; a blockbuster exhibition brings queues on weekend afternoons.",
     tip: "No collection of its own, only changing exhibitions, each with its own ticket. The building is free to walk into: Kisho Kurokawa's rippling glass front, with cafes on top of the giant inverted cones. Open until 20:00 on Fridays and Saturdays during its own exhibitions.",
     cost: 0, pairs: ["tky-mori-art"], sources: ["nact.jp"] }),

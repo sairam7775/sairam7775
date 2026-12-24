@@ -1,4 +1,5 @@
 import { draft, type PlaceSeed } from "./types";
+import { afterHoliday } from "./holiday-shift";
 
 const c = "inuyama";
 
@@ -37,7 +38,7 @@ export const inuyama: PlaceSeed[] = [
     taste: 30, typical: 45, full: 70, opens: "09:30", closes: "17:00",
     crowdNote: "Quiet; the castle's crowds rarely come this far.",
     tip: "¥1,500 (¥2,000 with the castle). The garden of Jo-an, the National Treasure teahouse built by the tea master Oda Urakusai, with the Shodenin study hall and a rebuilt teahouse; matcha and a sweet in the Koan for ¥600, last orders 16:00. Last entry 16:30. Closed Wednesdays (the next weekday when Wednesday is a holiday), 29 December to 1 January, and for a maintenance week now and then, next 14 to 18 December 2026 and 8 to 12 February 2027: check its site.",
-    cost: 1500, closedWeekdays: [3], closedYearly: ["12-29..01-01"], pairs: ["inu-castle"], sources: ["meitetsu.co.jp/urakuen/info/index.html", "meitetsu.co.jp/pr/inuyama_cp/spot/index.html"] }),
+    cost: 1500, closedWeekdays: [3], closedDates: afterHoliday([3], "next weekday"), closedYearly: ["12-29..01-01"], pairs: ["inu-castle"], sources: ["meitetsu.co.jp/urakuen/info/index.html", "meitetsu.co.jp/pr/inuyama_cp/spot/index.html"] }),
 
   // Free. Streets the width they were in the Edo period, with the crank
   // turns at the old ward gates, lined with townhouses from the late Edo to

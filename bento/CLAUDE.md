@@ -291,7 +291,10 @@ Explained in `../docs/bento/50-operations/curation.md` and `../docs/bento/30-sof
 - Closures for one year only (a New Year notice for one winter, a dated
   maintenance shutdown) are `closedDates: ["2027-01-01"]`
   (`places.closed_dates`), real YYYY-MM-DD dates the exporter checks,
-  never turned into a yearly range the site doesn't publish.
+  never turned into a yearly range the site doesn't publish. A weekly
+  closing day that moves after a public holiday uses `afterHoliday()`
+  (`places/seed/holiday-shift.ts`, 2027 only): a tip that says so without
+  2027's dates fails a test. Loaded places need the dates set by id too.
 - `/admin/review` is the sign-off queue. `verifyPlace` redirects to the
   `back` field so the next draft loads without a round trip to the list;
   `back` must start with `/admin/`.

@@ -85,7 +85,7 @@ describe("Onomichi's places", () => {
   it("keeps the facts read from the places' own pages", () => {
     expect([p("onm-museum").closedWeekdays, p("onm-museum").closedYearly]).toEqual([[1], ["12-29..01-03"]]);
     expect([p("onm-jodoji").cost, p("onm-jodoji").closes, p("onm-jodoji").closedYearly]).toEqual([500, "16:00", ["01-01..01-04"]]);
-    expect(p("onm-museum").tip).toContain("the following day when Monday is a holiday");
+    expect(p("onm-museum").tip).toContain("Closed Mondays (open when Monday is a holiday)");
     expect(p("onm-jodoji").tip).toContain("Regular admission includes the garden");
     expect(p("onm-shimanami-cycling").tip).toMatch(/ferry to Mukaishima.*daylight/);
     expect([p("onm-shimanami-cycling").cost, p("onm-shimanami-cycling").closes, p("onm-shimanami-cycling").hoursVary]).toEqual([3000, "18:00", true]);
