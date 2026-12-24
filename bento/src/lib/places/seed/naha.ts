@@ -1,4 +1,5 @@
 import { draft, type PlaceSeed } from "./types";
+import { afterHoliday } from "./holiday-shift";
 
 const c = "naha";
 
@@ -76,10 +77,11 @@ export const naha: PlaceSeed[] = [
   // ¥200 09:00–18:00, ¥300 18:00–21:00 (lit up); closed Wednesdays, the next
   // day when a Wednesday is a holiday (fksn-okinawa.jp). About 10 minutes
   // from Kenchomae.
+  // The day after a holiday Wednesday; Okinawa Memorial Day, 23 June, counted too, as at Shikina-en (the city's page says only holiday): 2027's dates.
   draft({ id: "nah-fukushuen", city: c, name: "Fukushuen", nameJa: "福州園", category: "garden", lat: 26.218, lon: 127.6759,
     station: "kenchomae", walk: 10, tags: ["nature"], energy: 0.2, crowd: 0.2, discovery: 0.5, signature: 0.4, physical: 0.1,
     taste: 15, typical: 30, full: 45, opens: "09:00", closes: "21:00",
-    closedWeekdays: [3],
+    closedWeekdays: [3], closedDates: ["2027-05-06", "2027-06-24", "2027-08-12", "2027-11-04"],
     crowdNote: "Rarely busy.",
     tip: "¥200 by day; ¥300 from 18:00, when the garden is lit up. A Chinese garden built for Naha's sister city, Fuzhou. Closed Wednesdays; when a Wednesday is a holiday it opens and closes the next day instead.",
     cost: 200, pairs: [], sources: ["fksn-okinawa.jp/about/", "fksn-okinawa.jp/"] }),
@@ -91,7 +93,7 @@ export const naha: PlaceSeed[] = [
   draft({ id: "nah-museum", city: c, name: "Okinawa Prefectural Museum & Art Museum", nameJa: "沖縄県立博物館・美術館", category: "museum", lat: 26.2266, lon: 127.6941,
     station: "omoromachi", walk: 10, tags: ["history", "art"], energy: 0.3, crowd: 0.2, discovery: 0.3, signature: 0.6, physical: 0.2,
     taste: 40, typical: 90, full: 150, opens: "09:00", closes: "18:00",
-    closedWeekdays: [1], closedYearly: ["12-29..01-03"],
+    closedWeekdays: [1], closedDates: afterHoliday([1]), closedYearly: ["12-29..01-03"],
     crowdNote: "Quiet on weekday mornings.",
     tip: "¥530 for the history exhibition, Okinawa from prehistory through the Ryukyu Kingdom to today; the art collection is ¥400 more. Open later on Fridays and Saturdays. Closed Mondays and 29 December – 3 January; when a Monday is a public holiday, a substitute holiday or Okinawa Memorial Day (23 June), it opens and closes on the next weekday that isn't a holiday instead.",
     cost: 530, pairs: [], sources: ["okimu.jp/guide/information/", "okimu.jp/sp/en/guide/access/"] }),

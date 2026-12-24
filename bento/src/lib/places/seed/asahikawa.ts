@@ -34,9 +34,10 @@ export const asahikawa: PlaceSeed[] = [
   // admission 16:30; closed the 2nd and 4th Monday from October to May (the
   // next day after a holiday) and 30 December – 4 January; ten minutes'
   // walk from JR Asahikawa. Mondays are stored all year, the safe side.
+  // The day after a holiday that is a second or fourth Monday, October to May: 2027's dates.
   draft({ id: "ash-city-museum", city: c, name: "Asahikawa City Museum", nameJa: "旭川市博物館", category: "museum", lat: 43.7594, lon: 142.3506,
     station: "asahikawa", walk: 10, tags: ["history"], energy: 0.2, crowd: 0.2, discovery: 0.5, signature: 0.4, physical: 0.1,
-    taste: 30, typical: 60, full: 90, opens: "09:00", closes: "17:00", closedWeekdays: [1], closedYearly: ["12-30..01-04"],
+    taste: 30, typical: 60, full: 90, opens: "09:00", closes: "17:00", closedWeekdays: [1], closedDates: ["2027-01-12", "2027-03-23", "2027-10-12"], closedYearly: ["12-30..01-04"],
     crowdNote: "Rarely crowded.",
     tip: "¥440. The history and culture of the Ainu and of the settlement of the Kamikawa basin. Last admission 16:30. Closed on some Mondays between October and May.",
     cost: 440, pairs: [], sources: ["city.asahikawa.hokkaido.jp/hakubutukan/navi/d000000.html", "city.asahikawa.hokkaido.jp/kankou/2703/d055227_d/fil/Guidemap_Japanese.pdf"] }),

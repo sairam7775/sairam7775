@@ -1,4 +1,5 @@
 import { draft, type PlaceSeed } from "./types";
+import { afterHoliday } from "./holiday-shift";
 
 const c = "himeji";
 
@@ -34,7 +35,7 @@ export const himeji: PlaceSeed[] = [
 
   draft({ id: "hmj-history-museum", city: c, name: "Hyogo Prefectural Museum of History", nameJa: "兵庫県立歴史博物館", category: "museum", lat: 34.8425, lon: 134.6975,
     station: "himeji", walk: 20, tags: ["history"], energy: 0.1, crowd: 0.2, discovery: 0.5, signature: 0.3,
-    taste: 30, typical: 60, full: 90, opens: "10:00", closes: "17:00", closedWeekdays: [1],
+    taste: 30, typical: 60, full: 90, opens: "10:00", closes: "17:00", closedWeekdays: [1], closedDates: afterHoliday([1]),
     crowdNote: "Quiet.",
     tip: "Closed Mondays. Kenzo Tange's building, with castle models and a room where you can try on armour. Only if you have time after the castle and Koko-en; the reflection of the keep in its glass wall is free.",
     cost: 200, sources: ["hyogo-c.ed.jp/~rekihaku-bo"] }),
@@ -48,9 +49,11 @@ export const himeji: PlaceSeed[] = [
 
   // Position: Wikidata Q11447552. Hours, closing days, price and the bus
   // from the museum's own pages; architect and dates from ja.wikipedia.
+  // Its page: the day after any holiday, unless a weekend. 30 April and 12
+  // August are left open, as its 2026 calendar had them.
   draft({ id: "hmj-literature-museum", city: c, name: "Himeji City Museum of Literature", nameJa: "姫路文学館", category: "museum", lat: 34.8418, lon: 134.6877,
     station: null, walk: null, tags: ["art", "history"], energy: 0.1, crowd: 0.1, discovery: 0.7, signature: 0.2,
-    taste: 30, typical: 60, full: 90, opens: "10:00", closes: "17:00", closedWeekdays: [1],
+    taste: 30, typical: 60, full: 90, opens: "10:00", closes: "17:00", closedWeekdays: [1], closedDates: ["2027-01-12", "2027-02-12", "2027-02-24", "2027-03-23", "2027-05-06", "2027-07-20", "2027-09-21", "2027-09-24", "2027-10-12", "2027-11-04", "2027-11-24"],
     crowdNote: "Quiet. Most castle visitors never come round to this side.",
     tip: "Two concrete buildings by Tadao Ando on the castle's west side, worth seeing for the architecture alone. The main hall tells the castle's history and Harima's writers; the south building, with the Shiba Ryotaro room and a café, is free. Closed Mondays (open on a public holiday, closed the day after). Shinki Bus from Himeji Station, about 6 minutes to Ichinohashi Bungakukan-mae, then 4 minutes' walk north.",
     cost: 450, pairs: ["hmj-otokoyama"], sources: ["himejibungakukan.jp/riyou/", "himejibungakukan.jp/riyou/access/", "himejibungakukan.jp/gaiyou/sisetu/", "ja.wikipedia.org/wiki/姫路文学館"] }),

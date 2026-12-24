@@ -1,4 +1,5 @@
 import { draft, type PlaceSeed } from "./types";
+import { afterHoliday } from "./holiday-shift";
 
 const c = "kanazawa";
 
@@ -70,7 +71,7 @@ export const kanazawa: PlaceSeed[] = [
     taste: 25, typical: 45, full: 75, opens: "09:30", closes: "17:00", closedYearly: ["12-29..01-03"],
     crowdNote: "Nearly always calm; that is the point of it.",
     tip: "Adults ¥310. A small museum about the writer who brought Zen to the West, built around a still pool of water made for sitting by. Last entry 30 minutes before closing. Closed on Mondays (the next weekday when Monday is a holiday).",
-    cost: 310, closedWeekdays: [1], sources: ["kanazawa-museum.jp/daisetz/access.html"] }),
+    cost: 310, closedWeekdays: [1], closedDates: afterHoliday([1]), sources: ["kanazawa-museum.jp/daisetz/access.html"] }),
 
   // Walk ESTIMATED.
   draft({ id: "kzw-oyama-shrine", city: c, name: "Oyama Shrine", nameJa: "尾山神社", category: "shrine", lat: 36.5660, lon: 136.6554,

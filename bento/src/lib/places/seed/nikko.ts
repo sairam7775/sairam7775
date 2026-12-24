@@ -78,10 +78,11 @@ export const nikko: PlaceSeed[] = [
     tip: "Free, seen from a small viewing deck at the foot of the falls. Get off at the Ryuzu no taki bus stop: only buses for Yumoto Onsen go there, about an hour from Nikko.",
     cost: 0, closedWeekdays: [], seasons: ["koyo"], pairs: ["nko-lake-chuzenji"], sources: ["japan-guide.com/e/e3813.html"] }),
 
+  // The day after a holiday Tuesday; open throughout 10 April – 9 May: 2027's dates.
   draft({ id: "nko-tamozawa", city: c, name: "Nikko Tamozawa Imperial Villa", nameJa: "日光田母沢御用邸記念公園", category: "garden", lat: 36.7525, lon: 139.5914,
     station: "tamozawa", walk: 1, tags: ["history", "nature"], energy: 0.3, crowd: 0.3, discovery: 0.5, signature: 0.5, physical: 0.3,
     taste: 30, typical: 60, full: 90, opens: "09:00", closes: "16:30", hoursVary: true, closedYearly: ["12-29..01-01"],
     crowdNote: "Seldom crowded, even on autumn weekends.",
     tip: "Adults ¥600. Last entry is 45 minutes before closing (an hour from April to October, when it stays open longer). Closed on Tuesdays (the next day when Tuesday is a holiday) and from 29 December to 1 January; it stays open on some Tuesdays in spring.",
-    cost: 600, closedWeekdays: [2], seasons: ["koyo"], pairs: ["nko-kanmangafuchi"], sources: ["park-tochigi.com/tamozawa/"] }),
+    cost: 600, closedWeekdays: [2], closedDates: ["2027-02-24", "2027-11-24"], seasons: ["koyo"], pairs: ["nko-kanmangafuchi"], sources: ["park-tochigi.com/tamozawa/"] }),
 ];

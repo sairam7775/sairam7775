@@ -1,4 +1,5 @@
 import { draft, type PlaceSeed } from "./types";
+import { afterHoliday } from "./holiday-shift";
 
 const c = "hikone";
 
@@ -56,7 +57,7 @@ export const hikone: PlaceSeed[] = [
     taste: 30, typical: 40, full: 50, opens: "09:00", closes: "17:00",
     crowdNote: "Quiet.",
     tip: "¥500. The modest house by the moat where Ii Naosuke spent his youth in study and practice of arms, before he became the shogun's chief minister and opened Japan to the West. Last entry 16:30. Closed Mondays (the next day when Monday is a holiday) and from 20 December to the end of February.",
-    cost: 500, closedWeekdays: [1], closedYearly: ["12-20..02-29"], pairs: ["hik-kaikoku", "hik-umaya"], sources: ["umoreginoya.com", "hikoneshi.com/sightseeing/article/umoreginoya"] }),
+    cost: 500, closedWeekdays: [1], closedDates: afterHoliday([1]), closedYearly: ["12-20..02-29"], pairs: ["hik-kaikoku", "hik-umaya"], sources: ["umoreginoya.com", "hikoneshi.com/sightseeing/article/umoreginoya"] }),
 
   // Free. 8:30 to 16:45, open every day: the grounds close at 17:00, the
   // stable at 16:45 (information.html; hikoneshi.com, umaya). The

@@ -1,4 +1,5 @@
 import { draft, type PlaceSeed } from "./types";
+import { afterHoliday } from "./holiday-shift";
 
 const c = "lake-toya";
 
@@ -68,7 +69,7 @@ export const lakeToya: PlaceSeed[] = [
   draft({ id: "toy-volcano-museum", city: c, name: "Toyako Visitor Center and Volcano Science Museum", nameJa: "洞爺湖ビジターセンター・火山科学館", category: "museum", lat: 42.5638, lon: 140.8206,
     station: "toyako-onsen-bus", walk: 3, tags: ["history", "nature"], energy: 0.2, crowd: 0.2, discovery: 0.4, signature: 0.4, physical: 0.1,
     taste: 30, typical: 45, full: 75, opens: "10:00", closes: "16:00", hoursVary: true, closedWeekdays: [1], closedYearly: ["12-29..01-03"],
-    closedDates: ["2026-12-28", "2027-01-04"],
+    closedDates: ["2026-12-28", "2027-01-04", ...afterHoliday([1])],
     crowdNote: "Quiet; a good stop out of the snow.",
     tip: "¥800 for the Volcano Science Museum, about Mount Usu's eruptions; the national park's visitor centre beside it is free. Closed on Mondays, or the next weekday when Monday is a holiday.",
     cost: 800, pairs: ["toy-cruise"], sources: ["toyako-vc.jp", "toyako-vc.jp/revise.php/"] }),
