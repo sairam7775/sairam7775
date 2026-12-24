@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as otaru from "../seed/otaru";
-import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor } from "@/lib/engine/route";
 import { allPlaces } from "@/lib/places/seed";
 import { closedYearlyOn } from "@/lib/engine/closures";
 import { hardFilter } from "@/lib/engine/filter";
@@ -96,8 +96,8 @@ describe("otaru.ts", () => {
     const cities = Object.keys(CITY_HUBS).filter((id) => id !== "otaru");
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
-      const now = routeBetweenCities(a, b, g);
-      const then = routeBetweenCities(a, b, old);
+      const now = fastestBetweenCities(a, b, g);
+      const then = fastestBetweenCities(a, b, old);
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([then?.minutes, then?.fareJpy, then?.legs.map((l) => l.line)]);
     }
   }, WHOLE_NETWORK_MS);
@@ -121,7 +121,7 @@ describe("Otaru's places", () => {
   it("keeps the facts read from the places' own pages", () => {
     expect([p("otr-canal-museum").cost, p("otr-canal-museum").opens, p("otr-canal-museum").closes, p("otr-canal-museum").closedYearly]).toEqual([300, "09:30", "17:00", ["12-29..01-03"]]);
     expect([p("otr-nitori-museum").cost, p("otr-nitori-museum").opens, p("otr-nitori-museum").closes, p("otr-nitori-museum").closedWeekdays]).toEqual([1200, "10:00", "17:00", [3]]);
-    expect(p("otr-nitori-museum").closedDates).toEqual(["2026-12-30", "2026-12-31", "2027-01-01"]);
+    expect(p("otr-nitori-museum").closedDates).toEqual(["2026-12-30", "2026-12-31", "2027-01-01", "2027-11-04"]);
     // New Year: the Music Box 10:00–16:00 on 1 January; Kitaichi 11:00 to 17:00 then.
     expect([p("otr-music-box").opens, p("otr-music-box").closes, p("otr-music-box").hoursVary, p("otr-music-box").walk]).toEqual(["10:00", "16:00", true, 7]);
     expect([p("otr-kitaichi-glass").opens, p("otr-kitaichi-glass").closes, p("otr-kitaichi-glass").hoursVary]).toEqual(["11:00", "17:00", true]);

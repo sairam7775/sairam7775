@@ -1,4 +1,5 @@
 import { draft, type PlaceSeed } from "./types";
+import { afterHoliday } from "./holiday-shift";
 
 const c = "sendai";
 
@@ -40,12 +41,14 @@ export const sendai: PlaceSeed[] = [
   // Permanent galleries ¥460. On the castle's third enclosure. Loople stop
   // about 3 minutes' walk (city.sendai.jp/museum/, facilities, fee and
   // access pages).
+  // The day after any holiday, unless a weekend, a holiday or the day after
+  // October's; 30 April is left open, as its 2026 calendar had it.
   draft({ id: "sen-city-museum", city: c, name: "Sendai City Museum", nameJa: "仙台市博物館", category: "museum", lat: 38.2560, lon: 140.8569,
     station: "hakubutsukan-mae", walk: 3, tags: ["history"], energy: 0.3, crowd: 0.2, discovery: 0.4, signature: 0.45, physical: 0.2,
     taste: 30, typical: 60, full: 90, opens: "09:00", closes: "16:45",
     crowdNote: "Quiet.",
     tip: "¥460 for the permanent galleries; special exhibitions cost more. The city's history museum at the foot of the castle hill, with displays on the Date lords. Last entry 30 minutes before closing. Closed Mondays, the day after a holiday, and over the New Year.",
-    cost: 460, closedWeekdays: [1], closedYearly: ["12-28..01-04"], pairs: ["sen-castle-site"], sources: ["city.sendai.jp/museum/shisetsuannai/index.html", "city.sendai.jp/museum/shisetsuannai/hakubutsukan/waribiki/index.html"] }),
+    cost: 460, closedWeekdays: [1], closedDates: ["2027-01-12", "2027-02-12", "2027-02-24", "2027-03-23", "2027-05-06", "2027-07-20", "2027-08-12", "2027-09-21", "2027-09-24", "2027-11-04", "2027-11-24"], closedYearly: ["12-28..01-04"], pairs: ["sen-castle-site"], sources: ["city.sendai.jp/museum/shisetsuannai/index.html", "city.sendai.jp/museum/shisetsuannai/hakubutsukan/waribiki/index.html"] }),
 
   // Free. The main shrine buildings, built 1604–1607 under Date Masamune,
   // are a National Treasure (1952); no visiting hours published
@@ -90,7 +93,7 @@ export const sendai: PlaceSeed[] = [
     taste: 30, typical: 60, full: 90, opens: "09:30", closes: "17:00",
     crowdNote: "Quiet on weekdays.",
     tip: "¥350 for the collection, including the Sato Churyo memorial gallery; special exhibitions cost more. The prefecture's art museum, reopened in 2026 after renovation. Tickets on sale until 30 minutes before closing. Closed Mondays and for a few weeks over the New Year.",
-    cost: 350, closedWeekdays: [1], closedYearly: ["12-26..01-06"], pairs: ["sen-castle-site"], sources: ["pref.miyagi.jp/site/mmoa/information-information-02.html"] }),
+    cost: 350, closedWeekdays: [1], closedDates: afterHoliday([1]), closedYearly: ["12-26..01-06"], pairs: ["sen-castle-site"], sources: ["pref.miyagi.jp/site/mmoa/information-information-02.html"] }),
 
   // About 70 stalls of fish, vegetables and fruit; 8:00 to 18:00 (varying a
   // little by shop); closed Sundays and holidays; 5 minutes' walk from JR

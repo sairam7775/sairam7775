@@ -8,7 +8,7 @@ import type { TravelMove } from "@/lib/engine/types";
 import { showsMainSights } from "@/lib/trips/route-card";
 import { copy } from "@/copy";
 import type { CoverageTier } from "@/lib/types";
-import type { TripState, TripStore } from "./store";
+import { byRouteOrder, type TripState, type TripStore } from "./store";
 import { isCustomStop } from "./custom-stop";
 
 /** Each travel day's trains, from Bento's own train data, worked out again
@@ -21,10 +21,12 @@ import { isCustomStop } from "./custom-stop";
  *  stay, and so does the card. */
 export async function tripTravelDays(store: Pick<TripStore, "cities" | "graph">, state: TripState) {
   const out = new Map<string, RouteLegAssessment[]>();
-  const sorted = [...state.cities].sort((a, b) => a.sortOrder - b.sortOrder);
+  const sorted = [...state.cities].sort(byRouteOrder);
   if (sorted.length < 2) return out;
   const [list, graph] = await Promise.all([store.cities(), store.graph()]);
   const facts = new Map(list.map((f) => [f.id, f]));
+  const picks = new Set(state.trip.ridePicks ?? []);
+  const leg = (a: string, b: string, stay: string) => cityLeg(a, b, stay, graph, facts, picks);
   const { startDate, endDate } = state.trip;
   const arriving = new Map<string, string>();
   for (const c of allocateDates(startDate, sorted, endDate)) if (c.nights > 0 && c.arriveDate) arriving.set(c.arriveDate, c.cityId);
@@ -37,7 +39,7 @@ export async function tripTravelDays(store: Pick<TripStore, "cities" | "graph">,
     // the way, as the planner times it (`dayTravel`). A day kept in the
     // city slept in has the move after it (`travelDayParts`).
     const via = day !== stay && day !== from ? day : null;
-    out.set(date, via ? [cityLeg(from, via, stay, graph, facts), cityLeg(via, stay, stay, graph, facts)] : [cityLeg(from, stay, stay, graph, facts)]);
+    out.set(date, via ? [leg(from, via, stay), leg(via, stay, stay)] : [leg(from, stay, stay)]);
   }
   return out;
 }
@@ -49,10 +51,10 @@ export async function tripMoves(store: Pick<TripStore, "cities" | "graph">, stat
   // A one-stay trip too: nobody moves, but a day trip off the route has
   // its trains there and back (review R1, 29 Nov 2026).
   const out = new Map<string, TravelMove>();
-  const sorted = [...state.cities].sort((a, b) => a.sortOrder - b.sortOrder);
+  const sorted = [...state.cities].sort(byRouteOrder);
   if (!sorted.length) return out;
   const [facts, graph] = await Promise.all([store.cities(), store.graph()]);
-  const moveOn = travelDayMoves(state.trip.startDate, state.trip.endDate, sorted, cityTrainMinutes(graph, new Map(facts.map((f) => [f.id, f]))));
+  const moveOn = travelDayMoves(state.trip.startDate, state.trip.endDate, sorted, cityTrainMinutes(graph, new Map(facts.map((f) => [f.id, f])), new Set(state.trip.ridePicks ?? [])));
   for (const [date, meta] of tripDates(state)) {
     const m = meta.cityId ? moveOn(date, meta.cityId) : undefined;
     if (m) out.set(date, m);
@@ -98,7 +100,7 @@ export function dayCoverage(meta: { cityId: string | null; tier: string }, stops
 function tripDates(state: TripState) {
   const cityById = new Map(state.cities.map((c) => [c.cityId, c]));
   const dates = new Map<string, { cityId: string | null; cityName: string; tier: string }>();
-  for (const c of allocateDates(state.trip.startDate, [...state.cities].sort((a, b) => a.sortOrder - b.sortOrder), state.trip.endDate)) {
+  for (const c of allocateDates(state.trip.startDate, [...state.cities].sort(byRouteOrder), state.trip.endDate)) {
     for (const d of c.dates) dates.set(d, { cityId: c.cityId, cityName: cityById.get(c.cityId)?.name ?? c.cityId, tier: cityById.get(c.cityId)?.tier ?? "stub" });
   }
   for (const d of state.days) {

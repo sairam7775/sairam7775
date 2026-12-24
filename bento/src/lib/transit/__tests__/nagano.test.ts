@@ -4,7 +4,7 @@ import { describeRoute } from "../describe";
 import { copy } from "@/copy";
 import { edges, networks, stations } from "../seed";
 import * as nagano from "../seed/nagano";
-import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { checkPasses, type DatedRide } from "@/lib/engine/passes";
 import { RAIL_PASSES } from "../passes";
 import { allPlaces } from "@/lib/places/seed";
@@ -62,16 +62,17 @@ describe("nagano.ts", () => {
     }
   });
 
-  it("Tokyo goes by the Kagayaki; Kyoto by Tokyo too (fares aren't weighed); Matsumoto by the Shinano", () => {
+  it("Tokyo goes by the Kagayaki; Kyoto by the Shinano, much cheaper and nearly as fast; Matsumoto by the Shinano", () => {
     for (const [a, b] of [["tokyo-city", "nagano-city"], ["nagano-city", "tokyo-city"]]) {
       expect(routeBetweenCities(a, b, g)!.legs.map((l) => l.line), `${a} → ${b}`).toContain(KAGAYAKI);
     }
-    // Fares aren't weighed: by Tokyo and the Kagayaki (219 minutes) beats
-    // Nagoya and the Shinano (38 + 5 + 179 = 222) by 3 minutes, at about
-    // ¥10,000 more. Known; in transit.md.
+    // By Tokyo and the Kagayaki (219 minutes) beats Nagoya and the Shinano
+    // (38 + 5 + 179 = 222) by 3 minutes, at about ¥10,000 more, so Bento
+    // goes the cheaper way (engine/cheaper.ts).
     const NOZOMI = "Tokaido Shinkansen · Nozomi";
-    expect(routeBetweenCities("kyoto-city", "nagano-city", g)!.legs.map((l) => l.line)).toEqual([NOZOMI, KAGAYAKI]);
-    expect(routeBetweenCities("nagano-city", "kyoto-city", g)!.legs.map((l) => l.line)).toEqual([KAGAYAKI, NOZOMI]);
+    expect(fastestBetweenCities("kyoto-city", "nagano-city", g)!.legs.map((l) => l.line)).toEqual([NOZOMI, KAGAYAKI]);
+    expect(routeBetweenCities("kyoto-city", "nagano-city", g)!.legs.map((l) => l.line)).toEqual([NOZOMI, SHINANO]);
+    expect(routeBetweenCities("nagano-city", "kyoto-city", g)!.legs.map((l) => l.line)).toEqual([SHINANO, NOZOMI]);
     for (const [a, b] of [["matsumoto", "nagano-city"], ["nagano-city", "matsumoto"]]) {
       expect(routeBetweenCities(a, b, g)!.legs.map((l) => l.line), `${a} → ${b}`).toEqual([NORTH]);
     }
@@ -94,8 +95,8 @@ describe("nagano.ts", () => {
     const changed: string[] = [];
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
-      const now = routeBetweenCities(a, b, g);
-      const then = routeBetweenCities(a, b, old);
+      const now = fastestBetweenCities(a, b, g);
+      const then = fastestBetweenCities(a, b, old);
       // Okinawa's cities have no route to the rest of Japan yet (no flights).
       if (now == null || then == null) {
         expect(now == null && then == null, `${a} → ${b}`).toBe(true);

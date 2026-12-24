@@ -115,3 +115,64 @@ describe("the set", () => {
     for (const s of SCENARIOS) for (const t of [...(s.expect.tools ?? []), ...(s.expect.notTools ?? [])]) expect(names.has(t), `${s.id}: ${t}`).toBe(true);
   });
 });
+
+describe("firstStopFrom", () => {
+  const s = scenario({ firstStopFrom: { date: "2026-11-23", cityId: "himeji", min: 9 * 60 + 33 } });
+  const day = (startMin: number): Proposal => ({ summary: "x", days: [{ date: "2026-11-23", cityId: "himeji", after: [{ placeId: "hmj-castle", startMin }], warnings: [] } as unknown as Proposal["days"][number]] });
+  it("passes a day whose first stop starts at or after the picked train's arrival, and fails one before it or with no day", () => {
+    expect(gradeTurn(s, "", [], day(9 * 60 + 33))).toEqual([]);
+    expect(gradeTurn(s, "", [], day(9 * 60))).toEqual(["the 2026-11-23 proposal in himeji starts at 09:00, before 09:33"]);
+    expect(gradeTurn(s, "", [], null)).toEqual(["no 2026-11-23 proposal in himeji"]);
+    const elsewhere: Proposal = { summary: "x", days: [{ date: "2026-11-23", cityId: "kyoto-city", after: [{ placeId: "kyt-x", startMin: 10 * 60 }], warnings: [] } as unknown as Proposal["days"][number]] };
+    expect(gradeTurn(s, "", [], elsewhere)).toEqual(["no 2026-11-23 proposal in himeji"]);
+  });
+});
+
+describe("callInput and notInDay", () => {
+  const s = scenario({
+    callInput: { tool: "replan_day", describe: "removes hmj-kokoen without start_at", test: (i) => JSON.stringify(i).includes('"hmj-kokoen"') && !JSON.stringify(i).includes("start_at") },
+    notInDay: { date: "2026-11-23", cityId: "himeji", placeId: "hmj-kokoen" },
+  });
+  const day = (ids: string[]): Proposal => ({ summary: "x", days: [{ date: "2026-11-23", cityId: "himeji", after: ids.map((placeId) => ({ placeId, startMin: 600 })), warnings: [] } as unknown as Proposal["days"][number]] });
+  const remove = { op: "remove", place_id: "hmj-kokoen" };
+  it("passes a successful call with the right input and a day without the place", () => {
+    expect(gradeTurn(s, "", [{ name: "replan_day", ok: true, input: { date: "2026-11-23", ops: [remove] } }], day(["hmj-engyoji"]))).toEqual([]);
+  });
+  it("fails a call that names a start, one that never removes it, and a day that keeps it", () => {
+    expect(gradeTurn(s, "", [{ name: "replan_day", ok: true, input: { ops: [remove, { op: "start_at", time: "10:00" }] } }], day(["hmj-engyoji"]))).toEqual(["no successful replan_day call that removes hmj-kokoen without start_at"]);
+    expect(gradeTurn(s, "", [{ name: "replan_day", ok: true, input: { ops: [{ op: "pin", place_id: "hmj-castle" }] } }], day(["hmj-engyoji"]))).toEqual(["no successful replan_day call that removes hmj-kokoen without start_at"]);
+    expect(gradeTurn(s, "", [{ name: "replan_day", ok: true, input: { ops: [remove] } }], day(["hmj-kokoen"]))).toEqual(["hmj-kokoen is still in the 2026-11-23 proposal in himeji"]);
+  });
+});
+
+describe("callInput reads the last successful call (Codex on #207)", () => {
+  it("fails a removal followed by a call that names a start", async () => {
+    const { SCENARIOS: all } = await import("../evals/scenarios");
+    const s = all.find((x) => x.id === "change-ride-pick-cheaper")!;
+    const remove = { op: "remove", place_id: "hmj-kokoen" };
+    const day: Proposal = { summary: "x", days: [{ date: "2026-11-23", cityId: "himeji", after: [{ placeId: "hmj-engyoji", startMin: 600 }], warnings: [] } as unknown as Proposal["days"][number]] };
+    const calls = [
+      { name: "replan_day", ok: true, input: { date: "2026-11-23", ops: [remove] } },
+      { name: "replan_day", ok: true, input: { date: "2026-11-23", ops: [remove, { op: "start_at", time: "10:00" }] } },
+    ];
+    expect(gradeTurn(s, "", calls, day)).toContain("no successful replan_day call that removes hmj-kokoen without start_at");
+    expect(gradeTurn(s, "", calls.slice(0, 1), day).filter((x) => x.includes("start_at"))).toEqual([]);
+  });
+});
+
+describe("change-ride-pick-cheaper reads the later start in the reply (senior tester on #207)", () => {
+  const day: Proposal = { summary: "x", days: [{ date: "2026-11-23", cityId: "himeji", after: [{ placeId: "hmj-engyoji", startMin: 573 }], warnings: [] } as unknown as Proposal["days"][number]] };
+  const calls = [{ name: "replan_day", ok: true, input: { date: "2026-11-23", ops: [{ op: "remove", place_id: "hmj-kokoen" }] } }];
+  const grade = async (text: string) => {
+    const { SCENARIOS: all } = await import("../evals/scenarios");
+    return gradeTurn(all.find((x) => x.id === "change-ride-pick-cheaper")!, text, calls, day);
+  };
+  it("fails the live reply that left it out", async () => {
+    expect(await grade("The proposal drops Koko-en Garden for November 23. With Koko-en Garden removed, the engine shifted the schedule to visit Engyo-ji temple on Mount Shosha in the morning.")).not.toEqual([]);
+    expect(await grade("The proposal drops Koko-en Garden. Engyo-ji is at 09:33.")).not.toEqual([]);
+  });
+  it("passes one that says it", async () => {
+    expect(await grade("The proposal drops Koko-en Garden. The day now starts about 09:35, after you could arrive from Kyoto.")).toEqual([]);
+    expect(await grade("The proposal drops Koko-en Garden. Your train from Kyoto gets in later, so it starts at 9:33 am.")).toEqual([]);
+  });
+});

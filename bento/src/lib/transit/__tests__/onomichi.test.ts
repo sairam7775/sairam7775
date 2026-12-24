@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, ridesOf, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as onomichi from "../seed/onomichi";
-import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { checkPasses, type DatedRide } from "@/lib/engine/passes";
 import { RAIL_PASSES } from "../passes";
 import { allPlaces } from "@/lib/places/seed";
@@ -65,8 +65,8 @@ describe("onomichi.ts", () => {
     const cities = Object.keys(CITY_HUBS).filter((id) => id !== "onomichi");
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
-      const now = routeBetweenCities(a, b, g);
-      const then = routeBetweenCities(a, b, old);
+      const now = fastestBetweenCities(a, b, g);
+      const then = fastestBetweenCities(a, b, old);
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([then?.minutes, then?.fareJpy, then?.legs.map((l) => l.line)]);
     }
   }, WHOLE_NETWORK_MS);
@@ -85,7 +85,7 @@ describe("Onomichi's places", () => {
   it("keeps the facts read from the places' own pages", () => {
     expect([p("onm-museum").closedWeekdays, p("onm-museum").closedYearly]).toEqual([[1], ["12-29..01-03"]]);
     expect([p("onm-jodoji").cost, p("onm-jodoji").closes, p("onm-jodoji").closedYearly]).toEqual([500, "16:00", ["01-01..01-04"]]);
-    expect(p("onm-museum").tip).toContain("the following day when Monday is a holiday");
+    expect(p("onm-museum").tip).toContain("Closed Mondays (open when Monday is a holiday)");
     expect(p("onm-jodoji").tip).toContain("Regular admission includes the garden");
     expect(p("onm-shimanami-cycling").tip).toMatch(/ferry to Mukaishima.*daylight/);
     expect([p("onm-shimanami-cycling").cost, p("onm-shimanami-cycling").closes, p("onm-shimanami-cycling").hoursVary]).toEqual([3000, "18:00", true]);

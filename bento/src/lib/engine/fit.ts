@@ -15,7 +15,7 @@ import { hardFilter, parseClock, parseWindow } from "./filter";
 import { buildReason, chooseDuration, scorePlace } from "./score";
 import { FALLBACK_TRAVEL_MIN, retimeDay, type RetimeItem, type RetimedDay } from "./retime";
 import { dayEndFor, eveningFrom, eveningStartOf, eveningWindow, EVENING_WAIT_MAX, OPEN_WAIT_MAX_MIN, RETURN_NEAR_M, straysAt } from "./schedule";
-import { visitEndBy } from "./travel-day";
+import { lastRideAt, lastRideEndBy } from "./travel-day";
 import { daylightEndMin } from "./daylight";
 import { metresBetween } from "./travel";
 import type { PlaceInput, TravelFn, TravellerInput } from "./types";
@@ -419,8 +419,8 @@ export function savedDayProblems(input: {
   return input.items.map((it, i) => {
     const p = placeOf(it);
     const out: string[] = [];
-    if (input.leaveByMin != null && it.startMin != null && it.durationMin != null && it.startMin + it.durationMin > visitEndBy(input.leaveByMin, p?.stationWalkMin)) {
-      out.push(copy.plan.fit.missesLastRide(clock(input.leaveByMin)));
+    if (input.leaveByMin != null && it.startMin != null && it.durationMin != null && it.startMin + it.durationMin > lastRideEndBy(input.leaveByMin, p)) {
+      out.push(copy.plan.fit.missesLastRide(clock(lastRideAt(input.leaveByMin, p))));
     }
     if (!p) return out;
     const rejected = hardFilter(p, input.traveller, { date: input.date, weekday: WEEKDAY_OF(input.date), bookedPlaceIds: booked, usedPlaceIds: new Set() });

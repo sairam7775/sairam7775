@@ -51,6 +51,10 @@ import { arrivalList } from "@/lib/trips/arrival";
 import { ArrivalCard } from "./arrival-card";
 import { BusyCards } from "./busy-cards";
 import { PassesCard } from "./passes-card";
+import { FocusNote } from "./focus-note";
+import { RideChoiceForm, RideRetimeForm } from "./ride-choice-card";
+import { rideNotes, rideRetime } from "@/lib/trips/ride-choice";
+import { usualDayStart } from "@/lib/engine/schedule";
 
 const t = copy.trip;
 
@@ -116,6 +120,13 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   // The day's trains in the day's order: the ride there above the stops, a
   // ride on out of the day's city (Himeji, then Hiroshima) below them.
   const trains = selected && travel?.get(selected) ? travelDayParts(travel.get(selected)!, selectedMeta?.cityId ?? "") : null;
+  const picked = trains?.there.some((l) => l.choice?.picked === "cheaper") ? "cheaper" : "fastest";
+  // Where the ride there has two ways: the stops the cheaper one is too late
+  // for, and the day timed again for the picked one, offered, never done by
+  // itself (a failure only leaves the offer off).
+  const ridePlan = selected && trains?.there.some((l) => l.choice) ? await rideRetime(store, state, selected).catch(() => null) : null;
+  const ride = rideNotes({ note: trains?.there.length ? sp.note : null, picked, items: selectedDay?.items ?? [], move: trains?.there.length ? move : null, usualStart: usualDayStart(state.prefs.crowdTolerance), plan: ridePlan });
+  const justPicked = sp.note === "ride-changed" && typeof sp.ride === "string" ? sp.ride : null;
   const cityName = (cityId: string) => state.cities.find((c) => c.cityId === cityId)?.name ?? cityId;
 
   // Whether each JR pass pays on this plan, and each day's money: worked
@@ -402,7 +413,9 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
                     </p>
                   )}
                   {lifted && <p role="status" className="mt-1 text-[0.86rem] font-medium leading-snug text-ink">{lifted}</p>}
-                  <TrainList legs={trains!.there} />
+                  {ride.lines.map((line, i) => <FocusNote key={line} arrived={i === 0 && sp.note === "ride-retimed"}>{line}</FocusNote>)}
+                  <TrainList legs={trains!.there} tripId={id} date={selected} cityName={cityName} justPicked={justPicked} />
+                  {ride.retime && <RideRetimeForm tripId={id} date={selected} seen={daySeen(selectedDay)} startMin={ridePlan!.startMin} />}
                   <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                     <Link href={`/trips/${id}/vault`} className="text-[0.86rem] font-medium text-accent-ink hover:underline">{t.travelDay.tickets}</Link>
                     {trains.there.some((l) => l.fareJpy != null && l.fareKind === "estimate") && (
@@ -436,7 +449,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
               {trains && trains.onward.length > 0 && (
                 <section aria-label={t.travelDay.onward(cityName(trains.onward[0].toCityId))} className="tile up mt-3 px-5 py-4">
                   <p className="mono text-[0.62rem] uppercase tracking-[0.1em] text-ink-3">{t.travelDay.onward(cityName(trains.onward[0].toCityId))}</p>
-                  <TrainList legs={trains.onward} />
+                  <TrainList legs={trains.onward} tripId={id} date={selected} cityName={cityName} justPicked={justPicked} />
                   {trains.onward.some((l) => l.fareJpy != null && l.fareKind === "estimate") && (
                     <p className="mt-3 text-[0.78rem] text-ink-3">{t.travelDay.estimate}</p>
                   )}
@@ -466,10 +479,10 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   );
 }
 
-type TrainLeg = Pick<RouteLegAssessment, "fromCityId" | "toCityId" | "summary" | "lines" | "fromStation" | "toStation">;
+type TrainLeg = Pick<RouteLegAssessment, "fromCityId" | "toCityId" | "summary" | "lines" | "fromStation" | "toStation" | "choice">;
 
 /** A travel day's trains: each leg's summary, its lines and a directions link. */
-function TrainList({ legs }: { legs: TrainLeg[] }) {
+function TrainList({ legs, tripId, date, cityName, justPicked }: { legs: TrainLeg[]; tripId: string; date: string; cityName: (cityId: string) => string; justPicked: string | null }) {
   return (
     <ul className="mt-2 flex flex-col gap-3">
       {legs.map((l) => (
@@ -487,6 +500,7 @@ function TrainList({ legs }: { legs: TrainLeg[] }) {
               {t.travelDay.directions}
             </a>
           )}
+          <RideChoiceForm tripId={tripId} date={date} fromName={cityName(l.fromCityId)} toName={cityName(l.toCityId)} leg={l} saved={justPicked === `${l.fromCityId}>${l.toCityId}`} />
         </li>
       ))}
     </ul>

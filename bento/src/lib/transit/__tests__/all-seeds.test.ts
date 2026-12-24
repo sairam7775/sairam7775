@@ -24,7 +24,7 @@ describe("every seed, together", () => {
   });
 
   it("registers every place seed file in the index", () => {
-    expect(placeSeeds.map((s) => s.file).sort()).toEqual(seedFiles("../../places/seed/", ["types.ts", "to-input.ts"]));
+    expect(placeSeeds.map((s) => s.file).sort()).toEqual(seedFiles("../../places/seed/", ["types.ts", "to-input.ts", "holiday-shift.ts"]));
   });
 
   // buildGraph keeps the last station with an id, silently; the SQL upsert

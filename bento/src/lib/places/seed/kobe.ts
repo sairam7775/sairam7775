@@ -1,4 +1,5 @@
 import { draft, type PlaceSeed } from "./types";
+import { afterHoliday } from "./holiday-shift";
 
 const c = "kobe";
 
@@ -94,7 +95,7 @@ export const kobe: PlaceSeed[] = [
     taste: 60, typical: 90, full: 130, opens: "09:30", closes: "17:30", closedYearly: ["12-28..01-04"],
     crowdNote: "School groups on weekday mornings; quieter after lunch.",
     tip: "Adults ¥650. The 1995 earthquake that destroyed much of the city, told by people who lived through it, and what to do in the next one. The opening film is loud and realistic, and may upset some children. Last entry 16:30. Closed on Mondays (the next weekday when Monday is a holiday).",
-    cost: 650, closedWeekdays: [1], sources: ["dri.ne.jp", "japan-guide.com/e/e3555.html"] }),
+    cost: 650, closedWeekdays: [1], closedDates: afterHoliday([1]), sources: ["dri.ne.jp", "japan-guide.com/e/e3555.html"] }),
 
   // Hours and closing days: the main public bath, Kin no Yu, whose closing
   // Tuesdays are the second and fourth: kept closed every Tuesday, and the

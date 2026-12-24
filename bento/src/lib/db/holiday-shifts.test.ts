@@ -1,0 +1,35 @@
+/** 0048: 2027's closed days after a public holiday, set by id on the rows
+ *  the draft-only seed upsert can't reach. Read as text: no database runs
+ *  here. */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, it } from "vitest";
+import { allPlaces } from "@/lib/places/seed";
+
+const code = readFileSync(join(process.cwd(), "supabase/migrations/0048_holiday_shifts.sql"), "utf8").replace(/\r\n/g, "\n").replace(/--[^\n]*/g, "");
+const ADD = /update places set closed_dates = array\(select distinct d from unnest\(closed_dates \|\| array\[([^\]]*)\]::date\[\]\) as d order by d\)\s+where id in \(([^)]*)\);/g;
+const list = (s: string) => s.split(",").map((x) => x.trim().replace(/^'|'$/g, ""));
+const set = new Map([...code.matchAll(ADD)].flatMap(([, dates, ids]) => list(ids).map((id) => [id, list(dates)] as const)));
+
+it("adds the seeds' dates, to each place once, 0049's aside", () => {
+  const ids = [...code.matchAll(ADD)].flatMap(([, , x]) => list(x));
+  expect([ids.length, set.size, [...set.values()].flat().length]).toEqual([54, 54, 277]);
+  // A date added to one of these seeds later needs a migration too: the
+  // loaded rows don't get it from the seed.
+  const later = readFileSync(join(process.cwd(), "supabase/migrations/0049_maintenance_closures.sql"), "utf8").split(";");
+  for (const [id, dates] of set) {
+    const more = later.find((x) => x.includes(`id = '${id}'`) && x.includes("closed_dates"))?.match(/\d{4}-\d\d-\d\d/g) ?? [];
+    expect([...(allPlaces.find((p) => p.id === id)?.closedDates ?? [])].sort(), id).toEqual([...dates, ...more].sort());
+  }
+});
+
+it("covers every place with a 2027 holiday date but those not on live when it was written", () => {
+  const later = new Set(["ash-city-museum", "nah-fukushuen", "nah-museum", "nah-shikinaen", "ngn-art-museum", "ish-yaeyama-museum", "otr-nitori-museum", "toy-volcano-museum"]);
+  const missing = allPlaces.filter((p) => p.closedWeekdays?.length && p.closedDates?.some((d) => d > "2027-01-04") && !set.has(p.id) && !later.has(p.id)).map((p) => p.id);
+  expect(missing).toEqual([]);
+});
+
+it("does nothing else: no other statement, and no row chosen by its status", () => {
+  expect(code.replace(ADD, "").trim()).toBe("");
+  expect(code).not.toMatch(/verification_status|delete|insert|alter|drop/i);
+});

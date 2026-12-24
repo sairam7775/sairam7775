@@ -1,4 +1,5 @@
 import { draft, type PlaceSeed } from "./types";
+import { afterHoliday } from "./holiday-shift";
 
 const c = "matsumoto";
 
@@ -30,12 +31,13 @@ export const matsumoto: PlaceSeed[] = [
   // stairs only. 25 minutes from the station (matsu-haku.com/kaichi, info
   // and home pages; visitmatsumoto.com, spot 1002). A school of 1876, the
   // first modern school building made a National Treasure (spot 1002).
+  // The day after a holiday Tuesday; no third Tuesday of 2027 is one: 2027's dates.
   draft({ id: "mtm-kaichi", city: c, name: "Former Kaichi School", nameJa: "旧開智学校校舎", category: "museum", lat: 36.2430, lon: 137.9682,
     station: "matsumoto", walk: 25, skipIf: ["limited_mobility", "wheelchair", "step_free"], tags: ["history"], energy: 0.3, crowd: 0.4, discovery: 0.4, signature: 0.55, physical: 0.3,
     taste: 30, typical: 40, full: 60, opens: "09:00", closes: "17:00",
     crowdNote: "Busy with school groups on weekday mornings.",
     tip: "¥700. A schoolhouse of 1876 in a mix of Western and Japanese styles, the first modern school building made a National Treasure, with its classrooms kept as they were. Both floors are seen by stairs only, with no step-free route. Last entry 30 minutes before closing. Closed every Tuesday from December to February (the third Tuesday the rest of the year) and 29 December to 3 January.",
-    cost: 700, closedWeekdays: [2], closedYearly: ["12-29..01-03"], pairs: ["mtm-castle"], sources: ["matsu-haku.com/kaichi/info", "matsu-haku.com/kaichi/", "visitmatsumoto.com/spot/detail_1002.html"] }),
+    cost: 700, closedWeekdays: [2], closedDates: ["2027-02-24"], closedYearly: ["12-29..01-03"], pairs: ["mtm-castle"], sources: ["matsu-haku.com/kaichi/info", "matsu-haku.com/kaichi/", "visitmatsumoto.com/spot/detail_1002.html"] }),
 
   // Collection ¥800 at the desk (¥700 by e-ticket). 9:00 to 17:00, last
   // entry 16:30. Closed Mondays (the next weekday after a Monday holiday),
@@ -47,7 +49,7 @@ export const matsumoto: PlaceSeed[] = [
     taste: 30, typical: 60, full: 90, opens: "09:00", closes: "17:00",
     crowdNote: "Busy at weekends; quiet on weekday mornings.",
     tip: "¥800 for the collection (¥700 by e-ticket). The museum of Yayoi Kusama's home town, with a room of her work and her giant polka-dot tulips at the entrance. Last entry 30 minutes before closing. Closed Mondays (the next weekday when Monday is a holiday) and 28 December to 4 January.",
-    cost: 800, closedWeekdays: [1], closedYearly: ["12-28..01-04"], pairs: ["mtm-nakamachi"], sources: ["matsumoto-artmuse.jp", "visitmatsumoto.com/spot/detail_1003.html"] }),
+    cost: 800, closedWeekdays: [1], closedDates: afterHoliday([1]), closedYearly: ["12-28..01-04"], pairs: ["mtm-nakamachi"], sources: ["matsumoto-artmuse.jp", "visitmatsumoto.com/spot/detail_1003.html"] }),
 
   // ¥500. 9:00 to 17:00, last entry 16:30. Closed Tuesdays (the next day
   // when a holiday) since April 2025, and 29 December to 3 January. 10 minutes from the station
@@ -57,7 +59,7 @@ export const matsumoto: PlaceSeed[] = [
     taste: 30, typical: 40, full: 60, opens: "09:00", closes: "17:00",
     crowdNote: "Quiet.",
     tip: "¥500. A collection of old clocks and watches, many still ticking, under a large pendulum clock on the outside wall. Last entry 30 minutes before closing. Closed Tuesdays and 29 December to 3 January.",
-    cost: 500, closedWeekdays: [2], closedYearly: ["12-29..01-03"], pairs: ["mtm-nakamachi"], sources: ["matsu-haku.com/tokei/info", "matsu-haku.com/tokei/"] }),
+    cost: 500, closedWeekdays: [2], closedDates: afterHoliday([2]), closedYearly: ["12-29..01-03"], pairs: ["mtm-nakamachi"], sources: ["matsu-haku.com/tokei/info", "matsu-haku.com/tokei/"] }),
 
   // ¥500 for the exhibition floors. 9:00 to 17:00 (the ground floor to
   // 21:00); the exhibition floors closed Tuesdays (the next weekday when a
@@ -68,7 +70,7 @@ export const matsumoto: PlaceSeed[] = [
     taste: 30, typical: 50, full: 75, opens: "09:00", closes: "17:00",
     crowdNote: "Quiet.",
     tip: "¥500. The city's history museum near the castle, a good first stop on Matsumoto's story as a castle town. The exhibition floors close on Tuesdays and 29 December to 3 January.",
-    cost: 500, closedWeekdays: [2], closedYearly: ["12-29..01-03"], pairs: ["mtm-castle", "mtm-nawate"], sources: ["visitmatsumoto.com/spot/detail_1004.html"] }),
+    cost: 500, closedWeekdays: [2], closedDates: afterHoliday([2]), closedYearly: ["12-29..01-03"], pairs: ["mtm-castle", "mtm-nawate"], sources: ["visitmatsumoto.com/spot/detail_1004.html"] }),
 
   // Free. A merchant street on the old Zenkoji road with white-and-black
   // plastered storehouses kept against the fires of the late Edo and Meiji

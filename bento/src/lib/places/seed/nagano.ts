@@ -1,3 +1,4 @@
+import { afterHoliday } from "./holiday-shift";
 import { draft, type PlaceSeed } from "./types";
 
 const c = "nagano-city";
@@ -128,5 +129,5 @@ export const nagano: PlaceSeed[] = [
     taste: 30, typical: 60, full: 90, opens: "09:00", closes: "17:00",
     crowdNote: "Quiet on weekday mornings.",
     tip: "¥700 for the collection, with the Higashiyama Kaii gallery; special exhibitions cost more. Beside Zenkoji's east side. Last entry 16:30. Closed Wednesdays (the next weekday when Wednesday is a holiday) and 28 December to 3 January.",
-    cost: 700, closedWeekdays: [3], closedYearly: ["12-28..01-03"], pairs: ["ngn-zenkoji"], sources: ["nagano.art.museum/info", "nagano.art.museum/access"] }),
+    cost: 700, closedWeekdays: [3], closedDates: afterHoliday([3]), closedYearly: ["12-28..01-03"], pairs: ["ngn-zenkoji"], sources: ["nagano.art.museum/info", "nagano.art.museum/access"] }),
 ];
