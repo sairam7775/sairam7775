@@ -98,16 +98,17 @@ export const naha: PlaceSeed[] = [
 
   // ¥400; 09:00–18:00 (last entry 17:30), October to March until 17:30 (last
   // 17:00): the winter hours stored. Closed Wednesdays, the next day when a
-  // Wednesday is a holiday (city.naha.okinawa.jp cultural sites page): the
-  // Thursdays after 2027's holiday Wednesdays are listed (5 May, 11 August,
-  // 3 November), and those Wednesdays stay closed here though the garden
-  // opens. A strolling garden round a pond. Position from Wikidata; the gate
+  // Wednesday is a national holiday or Okinawa Memorial Day, 23 June (the
+  // city's page; Article 4 of its regulation for Tamaudun and Shikina-en):
+  // the Thursdays after 2027's such Wednesdays are listed (5 May, 23 June,
+  // 11 August, 3 November), and those Wednesdays stay closed here though the
+  // garden opens. A strolling garden round a pond. Position from Wikidata; the gate
   // is a couple of minutes from the stop.
   draft({ id: "nah-shikinaen", city: c, name: "Shikina-en", nameJa: "識名園", category: "garden", lat: 26.2042, lon: 127.7153,
     station: "shikinaen-mae", walk: 5, tags: ["history", "nature"], energy: 0.2, crowd: 0.2, discovery: 0.5, signature: 0.6, physical: 0.2,
     taste: 30, typical: 45, full: 75, opens: "09:00", closes: "17:30", hoursVary: true,
-    closedWeekdays: [3], closedDates: ["2027-05-06", "2027-08-12", "2027-11-04"],
+    closedWeekdays: [3], closedDates: ["2027-05-06", "2027-06-24", "2027-08-12", "2027-11-04"],
     crowdNote: "Our guess: rarely busy.",
-    tip: "¥400. The Ryukyu kings' second residence and its garden, a World Heritage site: a path round a pond, with the view changing as you walk. Last entry 17:00, half an hour later from April to September. Closed Wednesdays; when a Wednesday is a holiday it opens and closes the next day instead.",
-    cost: 400, pairs: [], sources: ["city.naha.okinawa.jp/kurasitetuduki/sankaku-kyoudou/1002706/1002707.html", "daiichibus.jp/map/PriceSearch"] }),
+    tip: "¥400. The Ryukyu kings' second residence and its garden, a World Heritage site: a path round a pond, with the view changing as you walk. Last entry 17:00, half an hour later from April to September. Closed Wednesdays; when a Wednesday is a public holiday or Okinawa Memorial Day (23 June) it opens and closes the next day instead.",
+    cost: 400, pairs: [], sources: ["city.naha.okinawa.jp/kurasitetuduki/sankaku-kyoudou/1002706/1002707.html", "www1.g-reiki.net/naha/reiki_honbun/q902RG00001136.html", "daiichibus.jp/map/PriceSearch"] }),
 ];
