@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as yaeyama from "../seed/yaeyama";
-import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor } from "@/lib/engine/route";
 import { allPlaces } from "@/lib/places/seed";
 import { hardFilter } from "@/lib/engine/filter";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
@@ -40,7 +40,7 @@ describe("yaeyama.ts", () => {
 
   it("Ishigaki to Taketomi is the ferry and the 20-minute walk to the village, both ways", () => {
     for (const [a, b] of [["ishigaki", "taketomi"], ["taketomi", "ishigaki"]]) {
-      const r = routeBetweenCities(a, b, g)!;
+      const r = fastestBetweenCities(a, b, g)!;
       expect([r.legs.map((l) => l.mode), r.minutes, r.fareJpy], `${a} → ${b}`).toEqual([a === "ishigaki" ? ["ferry", "walk"] : ["walk", "ferry"], 40, 970]);
     }
   });
@@ -49,8 +49,8 @@ describe("yaeyama.ts", () => {
     const cities = Object.keys(CITY_HUBS).filter((id) => id !== "ishigaki" && id !== "taketomi");
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
-      const now = routeBetweenCities(a, b, g);
-      const then = routeBetweenCities(a, b, old);
+      const now = fastestBetweenCities(a, b, g);
+      const then = fastestBetweenCities(a, b, old);
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([then?.minutes, then?.fareJpy, then?.legs.map((l) => l.line)]);
     }
   }, WHOLE_NETWORK_MS);

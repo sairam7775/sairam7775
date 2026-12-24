@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as nagasaki from "../seed/nagasaki";
-import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
@@ -20,7 +20,7 @@ describe("nagasaki.ts", () => {
 
   it("Fukuoka ↔ Nagasaki: the Relay Kamome and the Kamome, one ticket, ¥5,960", () => {
     for (const [a, b] of [["fukuoka-city", "nagasaki-city"], ["nagasaki-city", "fukuoka-city"]]) {
-      const r = routeBetweenCities(a, b, g)!;
+      const r = fastestBetweenCities(a, b, g)!;
       expect([r.fareJpy, r.fareKind, r.transfers], `${a} → ${b}`).toEqual([5960, "exact", 1]);
       expect(r.legs.map((l) => l.line), `${a} → ${b}`).toEqual(a === "fukuoka-city" ? ["Relay Kamome", "Nishi Kyushu Shinkansen · Kamome"] : ["Nishi Kyushu Shinkansen · Kamome", "Relay Kamome"]);
     }
@@ -59,8 +59,8 @@ describe("nagasaki.ts", () => {
     const cities = Object.keys(CITY_HUBS).filter((id) => id !== "nagasaki-city");
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
-      const now = routeBetweenCities(a, b, g);
-      const then = routeBetweenCities(a, b, old);
+      const now = fastestBetweenCities(a, b, g);
+      const then = fastestBetweenCities(a, b, old);
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([then?.minutes, then?.fareJpy, then?.legs.map((l) => l.line)]);
     }
   }, WHOLE_NETWORK_MS);

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, ridesOf, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as kakunodate from "../seed/kakunodate";
-import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor } from "@/lib/engine/route";
 import { checkPasses, type DatedRide } from "@/lib/engine/passes";
 import { RAIL_PASSES } from "../passes";
 import { allPlaces } from "@/lib/places/seed";
@@ -40,7 +40,7 @@ describe("kakunodate.ts", () => {
 
   it("Tokyo → Kakunodate takes the one through train, not a change at Sendai", () => {
     for (const [a, b] of [["tokyo-city", "kakunodate"], ["kakunodate", "tokyo-city"]]) {
-      const lines = routeBetweenCities(a, b, g)!.legs.map((l) => l.line);
+      const lines = fastestBetweenCities(a, b, g)!.legs.map((l) => l.line);
       expect(lines, `${a} → ${b}`).toContain(KOMACHI);
       expect(lines, `${a} → ${b}`).not.toContain(KOMACHI_SENDAI);
     }
@@ -58,8 +58,8 @@ describe("kakunodate.ts", () => {
     const cities = Object.keys(CITY_HUBS).filter((id) => id !== "kakunodate");
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
-      const now = routeBetweenCities(a, b, g);
-      const then = routeBetweenCities(a, b, old);
+      const now = fastestBetweenCities(a, b, g);
+      const then = fastestBetweenCities(a, b, old);
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([then?.minutes, then?.fareJpy, then?.legs.map((l) => l.line)]);
     }
   }, WHOLE_NETWORK_MS);

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as seed from "../seed/beppu-yufuin";
-import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor } from "@/lib/engine/route";
 import { beppuYufuin } from "@/lib/places/seed/beppu-yufuin";
 import { WHOLE_NETWORK_MS } from "./whole-network";
 
@@ -24,14 +24,14 @@ describe("beppu-yufuin.ts", () => {
     ["yufuin", 6130, 135, "Yufuin no Mori"],
   ] as const)("Fukuoka ↔ %s: one train, ¥%i", (city, yen, minutes, line) => {
     for (const [a, b] of [["fukuoka-city", city], [city, "fukuoka-city"]]) {
-      const r = routeBetweenCities(a, b, g)!;
+      const r = fastestBetweenCities(a, b, g)!;
       expect([r.fareJpy, r.fareKind, r.minutes, r.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([yen, "exact", minutes, [line]]);
     }
   });
 
   it("Beppu ↔ Yufuin: the bus, ¥1,100, 52 minutes, not two fares via the ropeway", () => {
     for (const [a, b] of [["beppu", "yufuin"], ["yufuin", "beppu"]]) {
-      const r = routeBetweenCities(a, b, g)!;
+      const r = fastestBetweenCities(a, b, g)!;
       expect([r.fareJpy, r.minutes, r.legs.map((l) => l.mode)], `${a} → ${b}`).toEqual([1100, 52, ["bus"]]);
     }
   });
@@ -83,8 +83,8 @@ describe("beppu-yufuin.ts", () => {
     const cities = Object.keys(CITY_HUBS).filter((id) => id !== "beppu" && id !== "yufuin");
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
-      const now = routeBetweenCities(a, b, g);
-      const then = routeBetweenCities(a, b, old);
+      const now = fastestBetweenCities(a, b, g);
+      const then = fastestBetweenCities(a, b, old);
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([then?.minutes, then?.fareJpy, then?.legs.map((l) => l.line)]);
     }
   }, WHOLE_NETWORK_MS);

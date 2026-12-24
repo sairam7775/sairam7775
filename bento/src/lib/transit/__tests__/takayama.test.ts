@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as takayama from "../seed/takayama";
-import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor } from "@/lib/engine/route";
 import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
@@ -46,7 +46,7 @@ describe("takayama.ts", () => {
 
   it("Takayama ↔ Kanazawa: the direct bus, one ticket", () => {
     for (const [a, b] of [["takayama", "kanazawa"], ["kanazawa", "takayama"]]) {
-      const r = routeBetweenCities(a, b, g)!;
+      const r = fastestBetweenCities(a, b, g)!;
       expect(r.legs.map((l) => l.line)).toEqual(["Takayama–Kanazawa Highway Bus"]);
       expect([r.minutes, r.fareJpy]).toEqual([140, 4400]);
     }
@@ -54,7 +54,7 @@ describe("takayama.ts", () => {
 
   it("Takayama ↔ Shirakawa-go: 50 minutes, ¥2,900", () => {
     for (const [a, b] of [["takayama", "shirakawa-go"], ["shirakawa-go", "takayama"]]) {
-      const r = routeBetweenCities(a, b, g)!;
+      const r = fastestBetweenCities(a, b, g)!;
       expect([r.legs.length, r.minutes, r.fareJpy]).toEqual([1, 50, 2900]);
     }
   });
@@ -68,7 +68,7 @@ describe("takayama.ts", () => {
     const cities = Object.keys(CITY_HUBS).filter((c) => !["takayama", "kobe", "matsumoto", "hikone", "inuyama"].includes(c));
     expect(cities).toContain("shirakawa-go");
     for (const a of cities) for (const b of cities) if (a !== b) {
-      const now = routeBetweenCities(a, b, g), was = routeBetweenCities(a, b, old);
+      const now = fastestBetweenCities(a, b, g), was = fastestBetweenCities(a, b, old);
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([was?.minutes, was?.fareJpy, was?.legs.map((l) => l.line)]);
     }
   }, WHOLE_NETWORK_MS);

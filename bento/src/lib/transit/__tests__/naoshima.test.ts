@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as naoshima from "../seed/naoshima";
-import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor } from "@/lib/engine/route";
 import { allPlaces } from "@/lib/places/seed";
 import { WHOLE_NETWORK_MS } from "./whole-network";
 
@@ -22,7 +22,7 @@ describe("naoshima.ts", () => {
 
   it("Okayama ↔ Naoshima: JR to Uno, a walk and the ferry, ¥590 + ¥370", () => {
     for (const [a, b] of [["okayama-city", "naoshima"], ["naoshima", "okayama-city"]]) {
-      const r = routeBetweenCities(a, b, g)!;
+      const r = fastestBetweenCities(a, b, g)!;
       const lines = ["JR Uno Line", "walk", "Shikoku Kisen ferry"];
       expect([r.fareJpy, r.fareKind, r.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([960, "exact", a === "naoshima" ? [...lines].reverse() : lines]);
     }
@@ -49,8 +49,8 @@ describe("naoshima.ts", () => {
     const cities = Object.keys(CITY_HUBS).filter((id) => !["naoshima", "takamatsu", "matsuyama"].includes(id));
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
-      const now = routeBetweenCities(a, b, g);
-      const then = routeBetweenCities(a, b, old);
+      const now = fastestBetweenCities(a, b, g);
+      const then = fastestBetweenCities(a, b, old);
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([then?.minutes, then?.fareJpy, then?.legs.map((l) => l.line)]);
     }
   }, WHOLE_NETWORK_MS);

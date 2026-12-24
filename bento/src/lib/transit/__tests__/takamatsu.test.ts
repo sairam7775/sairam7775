@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, ridesOf, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as takamatsu from "../seed/takamatsu";
-import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { checkPasses, type DatedRide } from "@/lib/engine/passes";
 import { RAIL_PASSES } from "../passes";
 import { allPlaces } from "@/lib/places/seed";
@@ -24,14 +24,14 @@ describe("takamatsu.ts", () => {
 
   it("Okayama ↔ Takamatsu: the Marine Liner, ¥1,660, 55 minutes", () => {
     for (const [a, b] of [["okayama-city", "takamatsu"], ["takamatsu", "okayama-city"]]) {
-      const r = routeBetweenCities(a, b, g)!;
+      const r = fastestBetweenCities(a, b, g)!;
       expect([r.fareJpy, r.fareKind, r.minutes, r.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([1660, "exact", 55, ["JR Marine Liner"]]);
     }
   });
 
   it("Takamatsu ↔ Naoshima: a walk to the port and the ferry, ¥680", () => {
     for (const [a, b] of [["takamatsu", "naoshima"], ["naoshima", "takamatsu"]]) {
-      const r = routeBetweenCities(a, b, g)!;
+      const r = fastestBetweenCities(a, b, g)!;
       const lines = ["walk", "Shikoku Kisen ferry (Takamatsu)"];
       expect([r.fareJpy, r.fareKind, r.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([680, "exact", a === "naoshima" ? [...lines].reverse() : lines]);
     }
@@ -77,8 +77,8 @@ describe("takamatsu.ts", () => {
     const cities = Object.keys(CITY_HUBS).filter((id) => !["takamatsu", "matsuyama"].includes(id));
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
-      const now = routeBetweenCities(a, b, g);
-      const then = routeBetweenCities(a, b, old);
+      const now = fastestBetweenCities(a, b, g);
+      const then = fastestBetweenCities(a, b, old);
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([then?.minutes, then?.fareJpy, then?.legs.map((l) => l.line)]);
     }
   }, WHOLE_NETWORK_MS);

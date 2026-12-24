@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, ridesOf, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as onomichi from "../seed/onomichi";
-import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor } from "@/lib/engine/route";
 import { checkPasses, type DatedRide } from "@/lib/engine/passes";
 import { RAIL_PASSES } from "../passes";
 import { allPlaces } from "@/lib/places/seed";
@@ -29,7 +29,7 @@ describe("onomichi.ts", () => {
     ["hiroshima-city", "Sanyo Shinkansen · Sakura (Fukuyama–Hiroshima)", 4510 + 420, 48],
   ] as const)("%s ↔ Onomichi: the Shinkansen to Fukuyama and the JR Sanyo Line, two tickets", (city, line, yen, minutes) => {
     for (const [a, b] of [[city, "onomichi"], ["onomichi", city]]) {
-      const r = routeBetweenCities(a, b, g)!;
+      const r = fastestBetweenCities(a, b, g)!;
       const lines = [line, "JR Sanyo Line"];
       expect([r.fareJpy, r.minutes, r.fareKind, r.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([yen, minutes, "exact", a === "onomichi" ? [...lines].reverse() : lines]);
     }
@@ -65,8 +65,8 @@ describe("onomichi.ts", () => {
     const cities = Object.keys(CITY_HUBS).filter((id) => id !== "onomichi");
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
-      const now = routeBetweenCities(a, b, g);
-      const then = routeBetweenCities(a, b, old);
+      const now = fastestBetweenCities(a, b, g);
+      const then = fastestBetweenCities(a, b, old);
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([then?.minutes, then?.fareJpy, then?.legs.map((l) => l.line)]);
     }
   }, WHOLE_NETWORK_MS);

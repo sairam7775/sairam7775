@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as kobe from "../seed/kobe";
-import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { travelFromGraph } from "@/lib/engine/travel";
 import { owner } from "@/lib/engine/__fixtures__/kyoto";
 import { hardFilter } from "@/lib/engine/filter";
@@ -25,14 +25,14 @@ describe("kobe.ts", () => {
 
   it("Osaka ↔ Kobe: the Special Rapid, ¥420", () => {
     for (const [a, b] of [["osaka-city", "kobe"], ["kobe", "osaka-city"]]) {
-      const r = routeBetweenCities(a, b, g)!;
+      const r = fastestBetweenCities(a, b, g)!;
       expect([r.legs.map((l) => l.line), r.minutes, r.fareJpy]).toEqual([["JR Kobe Line · Special Rapid"], 23, 420]);
     }
   });
 
   it("Kyoto ↔ Kobe: one train, ¥1,110", () => {
     for (const [a, b] of [["kyoto-city", "kobe"], ["kobe", "kyoto-city"]]) {
-      const r = routeBetweenCities(a, b, g)!;
+      const r = fastestBetweenCities(a, b, g)!;
       expect([r.legs.length, r.minutes, r.fareJpy]).toEqual([1, 53, 1110]);
     }
   });
@@ -86,7 +86,7 @@ describe("kobe.ts", () => {
 
   it("Kobe ↔ Takayama: the subway, the Shinkansen and the Hida, at the through fare", () => {
     for (const [a, b] of [["kobe", "takayama"], ["takayama", "kobe"]]) {
-      const r = routeBetweenCities(a, b, g)!;
+      const r = fastestBetweenCities(a, b, g)!;
       expect([r.legs.length, r.fareJpy, r.fareKind], `${a} → ${b}`).toEqual([3, 12740, "exact"]);
     }
   });
@@ -111,7 +111,7 @@ describe("kobe.ts", () => {
     const cities = Object.keys(CITY_HUBS).filter((id) => id !== "kobe");
     expect(cities.length).toBeGreaterThanOrEqual(16);
     for (const a of cities) for (const b of cities) if (a !== b) {
-      const now = routeBetweenCities(a, b, g), was = routeBetweenCities(a, b, old);
+      const now = fastestBetweenCities(a, b, g), was = fastestBetweenCities(a, b, old);
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([was?.minutes, was?.fareJpy, was?.legs.map((l) => l.line)]);
     }
   }, WHOLE_NETWORK_MS);

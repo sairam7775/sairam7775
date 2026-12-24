@@ -264,7 +264,7 @@ export function routeBetweenCities(a: string, b: string, graph: Graph, facts?: M
  *  journey goes. `offer` looks for the cheaper one even where it isn't the
  *  way taken. */
 function waysBetween(a: string, b: string, graph: Graph, facts?: Map<string, CityFacts>, picks?: ReadonlySet<string>, offer = false) {
-  const fastest = fastestBetween(a, b, graph, facts);
+  const fastest = fastestBetweenCities(a, b, graph, facts);
   const pick = picks ? pickedWay(picks, a, b) : null;
   const near = nearlyAsFast(graph, fastest);
   // Much cheaper and just as fast: that is the way, with nothing to pick.
@@ -279,7 +279,7 @@ function waysBetween(a: string, b: string, graph: Graph, facts?: Map<string, Cit
  *  and the best way without, and the faster is the answer (the ground way
  *  on a tie). The ordinary search alone could keep a direct train within
  *  its fewer-changes window of a faster flight. */
-function fastestBetween(a: string, b: string, graph: Graph, facts?: Map<string, CityFacts>) {
+export function fastestBetweenCities(a: string, b: string, graph: Graph, facts?: Map<string, CityFacts>) {
   const ha = facts?.get(a)?.hubStation ?? hubFor(a, graph);
   const hb = facts?.get(b)?.hubStation ?? hubFor(b, graph);
   if (!ha || !hb) return null;
