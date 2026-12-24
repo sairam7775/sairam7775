@@ -41,6 +41,28 @@ describe("a closing day that falls on a public holiday", () => {
     for (const [id, d] of shut) expect(closedOn(id, d), `${id} ${d}`).toBe(true);
   });
 
+  it("the sixteen with a calendar or rule of their own hold exactly those dates", () => {
+    const own: [string, string][] = [
+      ["osk-museum-of-history", "02-24 11-24"],
+      ["nra-heijo-palace", "03-23 05-06 07-20 09-21 10-12"],
+      ["hir-museum-of-art", "01-12 05-06 07-20 09-21 10-12"],
+      ["osk-expo-park", "05-06 08-12"],
+      ["tky-imperial-east-garden", "01-12 03-23 07-20 09-21 10-12"],
+      ["ykh-hara-railway", "02-25 05-06 05-07 08-12 11-04 11-25"],
+      ["nko-tamozawa", "02-24 11-24"],
+      ["sgo-minkaen", "02-10"],
+      ["mtm-kaichi", "02-24"],
+      ["krs-mingeikan", "01-12 03-23 07-20 09-21 10-12"],
+      ["hmj-literature-museum", "01-12 02-12 02-24 03-23 05-06 07-20 09-21 09-24 10-12 11-04 11-24"],
+      ["sen-city-museum", "01-12 02-12 02-24 03-23 05-06 07-20 08-12 09-21 09-24 11-04 11-24"],
+      ["aom-hakkoda-maru", "01-12 03-23"],
+      ["otr-nitori-museum", "11-04"],
+      ["ash-city-museum", "01-12 03-23 10-12"],
+      ["nah-fukushuen", "05-06 06-24 08-12 11-04"],
+    ];
+    for (const [id, days] of own) expect((p(id).closedDates ?? []).filter((d) => d > "2027-01-04").map((d) => d.slice(5)).join(" "), id).toBe(days);
+  });
+
   it("a tip that says what happens on a holiday has every date the rule gives, or is listed with its own", () => {
     // Its own dates, beside its seed: a calendar, open weeks, or another rule.
     const own = new Set(["ykh-hara-railway", "nko-tamozawa", "sgo-minkaen", "sen-city-museum", "hmj-literature-museum", "krs-mingeikan"]);

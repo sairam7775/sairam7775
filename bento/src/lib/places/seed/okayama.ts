@@ -43,8 +43,8 @@ export const okayama: PlaceSeed[] = [
     tip: "¥600, more for special exhibitions. Swords, armour, Noh costumes and painted scrolls, many from the Ikeda lords of Okayama, by the castle's outer moat. Closed Mondays, or the Tuesday when Monday is a public holiday, and between exhibitions. Last entry 30 minutes before closing.",
     cost: 600, closedWeekdays: [1], closedDates: afterHoliday([1]), pairs: ["oky-castle"], sources: ["hayashibara-museumofart.jp", "japan-guide.com/e/e5704.html"] }),
 
-  // Hours: 9:00 to 17:00, last entry 16:30. Closed Mondays (the next
-  // weekday when Monday is a holiday), between exhibitions, and 28 December
+  // Hours: 9:00 to 17:00, last entry 16:30. Closed Mondays (the
+  // Tuesday when Monday is a holiday), between exhibitions, and 28 December
   // to 4 January (city.okayama.jp/orientmuseum, guide of 14 August 2026).
   draft({ id: "oky-orient", city: c, name: "Okayama Orient Museum", nameJa: "岡山市立オリエント美術館", category: "museum", lat: 34.6664, lon: 133.9302,
     station: "shiroshita", walk: 2, tags: ["art", "history"], energy: 0.2, crowd: 0.1, discovery: 0.6, signature: 0.25, physical: 0.1,
