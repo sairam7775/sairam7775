@@ -99,6 +99,19 @@ export function dayEndFor(dayStartMin: number, pace: TravellerInput["pace"], mov
   return Math.min(DAY_END_LATEST, Math.max(dayStartMin + budgetMin, USUAL_LATE_START + DAY_BUDGET_MINUTES[pace]) + LUNCH_MIN);
 }
 
+/** What counts as a city's main sight (3a): the bar at which a
+ *  stop's reason says first-timers regret missing it (score.ts). */
+const MAIN_SIGHT_SIGNATURE = 0.8;
+/** The longest a day trip waits for its main sight to open. */
+const MAIN_SIGHT_WAIT_MAX = 60;
+/** Best seen late in the day: every best window it has starts at 16:00 or
+ *  later (Dotonbori, Mount Hakodate's night view, Otaru's canal at dusk).
+ *  Wider than `eveningWindow`, which holds pins to an evening from 17:00. */
+const bestLate = (p: PlaceInput): boolean =>
+  p.bestWindow.length > 0 && p.bestWindow.every((b) => (parseWindow(b).after ?? 0) >= 16 * 60);
+/** The most later a day trip starts, to be there when it opens. */
+const MAIN_SIGHT_LATER_MAX = 180;
+
 /** Has a position to measure the day's shape by. */
 const hasPoint = (p: PlaceInput) => p.lat != null && p.lon != null;
 
@@ -369,25 +382,6 @@ export function planDay(input: DayInput): DayPlan {
 
   const conflictWith = (p: PlaceInput): PlaceInput | undefined =>
     seq.map((d) => d.place).find((q) => p.conflictsWith.includes(q.id) || q.conflictsWith.includes(p.id));
-
-  // 3 ANCHOR — the highest-scoring place with a morning window, for an early
-  // riser; otherwise simply the highest-scoring place.
-  // An evening place never opens the day.
-  if (seq.length === 0) {
-    const scored = pool.filter((p) => eveningStart(p, draftOf(p).durationMin) == null).map((p) => {
-      const opens = parseClock(p.opensAt) ?? 0;
-      const wait = Math.max(0, opens - dayStart);
-      return { p, s: scorePlace(p, t, ctx(), w).total - w.travelPerHalfHour * (wait / 30) };
-    });
-    const early = t.crowdTolerance < 0.35 && dayStart <= 8 * 60;
-    const withWindow = scored.filter(({ p }) => p.bestWindow.some((b) => parseWindow(b).before != null));
-    const pick = (early && withWindow.length ? withWindow : scored).sort((a, b) => b.s - a.s)[0];
-    if (pick) {
-      const d = draftOf(pick.p);
-      d.anchored = true;
-      seq.push(d);
-    }
-  }
 
   /** Pins a timing reaches after closing, or after the time they're pinned for. */
   const latePinsOf = (tm: ReturnType<typeof time>) => new Set([
@@ -1092,6 +1086,72 @@ export function planDay(input: DayInput): DayPlan {
     lastOff = off.length > 0;
     return off.length ? off : pinDrop();
   };
+  // 3a MAIN SIGHT — a day trip has what its city is known for. The crowd
+  // penalty would open with somewhere quieter, and the ride leaves too
+  // little time to come back to it (Himeji without its castle). It opens the
+  // day, or goes where it fits around the traveller's pins (which never
+  // move for it), with a shorter visit when the usual one is too long. Timed
+  // by the day's own clock, lunch included. Never one best seen late in the
+  // day (`bestLate`): Dotonbori doesn't open a morning. An early
+  // riser who would wait over MAIN_SIGHT_WAIT_MAX starts the day later,
+  // unless the day already has a start.
+  const known = !input.move?.dayTrip ? [] : pool
+    .filter((p) => p.signature >= MAIN_SIGHT_SIGNATURE && !bestLate(p))
+    .map((p) => ({ p, s: scorePlace(p, t, ctx(), w).total }))
+    .sort((a, b) => b.p.signature - a.p.signature || b.s - a.s);
+  // Only a start nobody chose: not one named, nor one kept from the day.
+  const mayStartLater = t.crowdTolerance < 0.35 && input.dayStartMin == null && !seq.length;
+  mainSight: for (const { p } of known) {
+    // Pinned already: the day has its main sight.
+    if (seq.some((d) => d.place.id === p.id)) break;
+    if (conflictWith(p)) continue;
+    const pinned = seq;
+    const now = time(true);
+    const hadLate = latePinsOf(now);
+    // Nor later than it already is, for one that is late as it stands.
+    const pinAt = new Map(now.items.map((i) => [i.placeId, i.startMin]));
+    const usual = draftOf(p);
+    const lengths = [...new Set([usual.durationMin, p.durationTypicalMin, p.durationTasteMin])]
+      .filter((m): m is number => m != null && m <= usual.durationMin).sort((a, b) => b - a);
+    for (const durationMin of lengths) {
+      if (eveningStart(p, durationMin) != null) continue;
+      const fits: { seq: Draft[]; used: number }[] = [];
+      for (let at = 0; at <= pinned.length; at++) {
+        seq = [...pinned.slice(0, at), { ...usual, durationMin, anchored: true }, ...pinned.slice(at)];
+        const trial = time(true);
+        const wait = trial.waits.get(p.id) ?? 0;
+        const ok = usedMin() <= budgetMin && !trial.violations.some((v) => v.placeId === p.id) && ![...latePinsOf(trial)].some((id) => !hadLate.has(id)) &&
+          !trial.items.some((i) => hadLate.has(i.placeId) && i.startMin > pinAt.get(i.placeId)!);
+        if (ok && wait <= MAIN_SIGHT_WAIT_MAX) fits.push({ seq, used: usedMin() });
+        else if (ok && mayStartLater && wait <= MAIN_SIGHT_LATER_MAX) return planDay({ ...input, dayStartMin: parseClock(p.opensAt)! });
+      }
+      seq = pinned;
+      if (fits.length) {
+        seq = fits.sort((a, b) => a.used - b.used)[0].seq;
+        break mainSight;
+      }
+    }
+  }
+
+  // 3b ANCHOR — the highest-scoring place with a morning window, for an early
+  // riser; otherwise simply the highest-scoring place.
+  // An evening place never opens the day.
+  if (seq.length === 0) {
+    const scored = pool.filter((p) => eveningStart(p, draftOf(p).durationMin) == null).map((p) => {
+      const opens = parseClock(p.opensAt) ?? 0;
+      const wait = Math.max(0, opens - dayStart);
+      return { p, s: scorePlace(p, t, ctx(), w).total - w.travelPerHalfHour * (wait / 30) };
+    });
+    const early = t.crowdTolerance < 0.35 && dayStart <= 8 * 60;
+    const withWindow = scored.filter(({ p }) => p.bestWindow.some((b) => parseWindow(b).before != null));
+    const pick = (early && withWindow.length ? withWindow : scored).sort((a, b) => b.s - a.s)[0];
+    if (pick) {
+      const d = draftOf(pick.p);
+      d.anchored = true;
+      seq.push(d);
+    }
+  }
+
   let stale = false;
   for (let round = 0; round < MAX_VALIDATE_ROUNDS + detourPasses; round++) {
     grow();
