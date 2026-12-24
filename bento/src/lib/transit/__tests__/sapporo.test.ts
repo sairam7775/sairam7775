@@ -276,9 +276,9 @@ describe("Sapporo's places", () => {
     } as unknown as Parameters<typeof hardFilter>[2])?.term ?? null;
     expect([on("spr-shiroi-koibito", "2027-01-02"), on("spr-shiroi-koibito", "2027-01-04")]).toEqual(["closed", null]);
     expect([on("spr-mount-moiwa", "2027-04-01"), on("spr-mount-moiwa", "2027-04-29")]).toEqual(["closed", null]);
-    // The Beer Museum closes over the New Year; 31 December is the day the
-    // safe side stores (see the seed's comment).
-    expect([on("spr-beer-museum", "2026-12-31"), on("spr-beer-museum", "2027-01-05")]).toEqual(["closed", null]);
+    // The Beer Museum closes on 31 December and 1 January.
+    expect([on("spr-beer-museum", "2026-12-31"), on("spr-beer-museum", "2027-01-01"), on("spr-beer-museum", "2027-01-05")]).toEqual(["closed", "closed", null]);
+    expect(p("spr-shiroi-koibito").tip).not.toMatch(/stopped/);
   });
 
   it("no place's shortest visit can start after its last entry", () => {

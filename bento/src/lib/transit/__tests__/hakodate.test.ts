@@ -160,7 +160,9 @@ describe("Hakodate's places", () => {
   it("keeps the facts read from hakobura and the places' own pages", () => {
     expect([p("hkd-goryokaku-tower").cost, p("hkd-goryokaku-tower").opens, p("hkd-goryokaku-tower").closes]).toEqual([1200, "09:00", "18:00"]);
     expect([p("hkd-bugyosho").cost, p("hkd-bugyosho").closes, p("hkd-bugyosho").closedYearly]).toEqual([500, "15:00", ["12-31..01-01"]]);
-    expect([p("hkd-old-public-hall").cost, p("hkd-old-public-hall").closes, p("hkd-old-public-hall").closedYearly]).toEqual([300, "17:00", ["12-31..01-03"]]);
+    expect([p("hkd-old-public-hall").cost, p("hkd-old-public-hall").closes, p("hkd-old-public-hall").closedYearly, p("hkd-old-public-hall").closedDates]).toEqual([300, "17:00", ["12-31..01-03"], ["2027-01-26"]]);
+    expect(p("hkd-british-consulate").closedYearly).toEqual(["12-31..01-03"]);
+    expect(p("hkd-goryokaku-tower").tip).toMatch(/¥1,500 from 1 April 2027/);
     expect([p("hkd-orthodox-church").cost, p("hkd-orthodox-church").opens, p("hkd-orthodox-church").closes]).toEqual([200, "13:00", "16:00"]);
     expect(closedYearlyOn(p("hkd-orthodox-church"), "2027-02-10")).not.toBeNull();
     expect(closedYearlyOn(p("hkd-orthodox-church"), "2028-02-29")).not.toBeNull();

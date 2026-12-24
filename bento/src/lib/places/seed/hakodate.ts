@@ -34,13 +34,14 @@ export const hakodate: PlaceSeed[] = [
   // 9:00 to 18:00, tickets to 17:50, open every day; adult ¥1,200
   // (hakobura spots/470). It has opened longer for the cherry blossom and
   // Golden Week (hakobura.jp/news/938): the stored hours are the ordinary
-  // ones.
+  // ones. ¥1,500 from 1 April 2027 (goryokaku-tower.co.jp/eventtopics/
+  // 20261011-12316/): raise `cost` then.
   draft({ id: "hkd-goryokaku-tower", city: c, name: "Goryokaku Tower", nameJa: "五稜郭タワー", category: "viewpoint", lat: 41.7947, lon: 140.7540,
     station: "goryokaku-koen-mae", walk: 13, tags: ["history"], energy: 0.2, crowd: 0.6, discovery: 0.1, signature: 0.8, physical: 0.1,
     taste: 30, typical: 45, full: 75, opens: "09:00", closes: "18:00", hoursVary: true,
     crowdNote: "Lifts queue at midday and in cherry-blossom season; quiet first thing.",
-    tip: "¥1,200. From the observation floor at 90 m the whole star of the Goryokaku fort shows below, which you can't see from the ground, with dioramas of its history on the same floor. Last tickets 10 minutes before closing. Pair it with a walk round the fort's moat and the magistrate's office inside.",
-    cost: 1200, closedWeekdays: [], pairs: ["hkd-goryokaku-park", "hkd-bugyosho"], sources: ["hakobura.jp/spots/470"] }),
+    tip: "¥1,200, and ¥1,500 from 1 April 2027. From the observation floor at 90 m the whole star of the Goryokaku fort shows below, which you can't see from the ground, with dioramas of its history on the same floor. Last tickets 10 minutes before closing. Pair it with a walk round the fort's moat and the magistrate's office inside.",
+    cost: 1200, closedWeekdays: [], pairs: ["hkd-goryokaku-park", "hkd-bugyosho"], sources: ["hakobura.jp/spots/470", "goryokaku-tower.co.jp/eventtopics/20261011-12316/"] }),
 
   // Inside the walls 5:00 to 19:00 April to October, 5:00 to 18:00 November
   // to March; free (hakobura spots/555).
@@ -75,12 +76,13 @@ export const hakodate: PlaceSeed[] = [
   // 9:30 to 19:00 for the shops; open every day; free (hakobura spots/
   // 899). Shortest days: 30 and 31 December 9:30 to 17:00, 1 January 10:00
   // to 17:00 (hakodate-kanemori.com, the New Year notice of 5 December
-  // 2026), so 10:00 to 17:00 is stored. Five minutes from Jujigai.
+  // 2026), so 10:00 to 17:00 is stored. From 2 January 2027 the ordinary
+  // hours are 10:00 to 19:00 (the same notice, topics/9577). Five minutes from Jujigai.
   draft({ id: "hkd-red-brick-warehouses", city: c, name: "Kanemori Red Brick Warehouses", nameJa: "金森赤レンガ倉庫", category: "shopping", lat: 41.7661, lon: 140.7176,
     station: "jujigai", walk: 5, tags: ["shopping", "history"], energy: 0.3, crowd: 0.6, discovery: 0.1, signature: 0.65, physical: 0.2,
     taste: 20, typical: 45, full: 90, opens: "10:00", closes: "17:00", hoursVary: true,
     crowdNote: "Busy on weekend afternoons and around the Christmas Fantasy in December.",
-    tip: "Free. Brick warehouses of 1909 on the harbour, rebuilt after the great fire of 1907, now shops, a beer hall and cafés; a few are still working warehouses. In December the Hakodate Christmas Fantasy is held in front. Most days the shops open earlier and stay open two hours later; New Year's days are the shortest.",
+    tip: "Free. Brick warehouses of 1909 on the harbour, rebuilt after the great fire of 1907, now shops, a beer hall and cafés; a few are still working warehouses. In December the Hakodate Christmas Fantasy is held in front. Most days the shops stay open two hours later; 30 December to 1 January are the shortest days.",
     cost: 0, closedWeekdays: [], pairs: ["hkd-hachimanzaka", "hkd-mount-hakodate"], sources: ["hakobura.jp/spots/899", "hakodate-kanemori.com"] }),
 
   // A public street: always open, free (hakobura spots/478). One minute from
@@ -94,13 +96,14 @@ export const hakodate: PlaceSeed[] = [
 
   // April to October Tuesday to Friday 9:00 to 18:00, Saturday to Monday to
   // 19:00; November to March 9:00 to 17:00; entry by 30 minutes before.
-  // Closed 31 December to 3 January. ¥300 (hakobura spots/512).
+  // Closed 31 December to 3 January. ¥300 (hakobura spots/512). Also closed
+  // 26 January 2027 (hakodate-kokaido.jp, its notice of 30 November 2026).
   draft({ id: "hkd-old-public-hall", city: c, name: "Old Public Hall of Hakodate Ward", nameJa: "旧函館区公会堂", category: "museum", lat: 41.7650, lon: 140.7089,
     station: "suehiro-cho", walk: 7, tags: ["history", "art"], energy: 0.3, crowd: 0.4, discovery: 0.2, signature: 0.6, physical: 0.3,
     taste: 30, typical: 45, full: 75, opens: "09:00", closes: "17:00", hoursVary: true,
     crowdNote: "Busy at midday with groups; quieter late in the afternoon.",
-    tip: "¥300. The blue-and-yellow Western-style hall of 1910 at the top of Motoi-zaka, an Important Cultural Property, with its period furniture and a balcony over the harbour; you can hire period dresses to wear inside. Entry by 30 minutes before closing, which is 17:00 from November to March and later in summer. Closed 31 December to 3 January.",
-    cost: 300, closedWeekdays: [], closedYearly: ["12-31..01-03"], pairs: ["hkd-hachimanzaka", "hkd-british-consulate"], sources: ["hakobura.jp/spots/512"] }),
+    tip: "¥300. The blue-and-yellow Western-style hall of 1910 at the top of Motoi-zaka, an Important Cultural Property, with its period furniture and a balcony over the harbour; you can hire period dresses to wear inside. Entry by 30 minutes before closing, which is 17:00 from November to March and later in summer. Closed 31 December to 3 January, and on 26 January 2027.",
+    cost: 300, closedWeekdays: [], closedDates: ["2027-01-26"], closedYearly: ["12-31..01-03"], pairs: ["hkd-hachimanzaka", "hkd-british-consulate"], sources: ["hakobura.jp/spots/512", "hakodate-kokaido.jp/2026/11/30/decemberandjanuaryclosenotice2026to2027/"] }),
 
   // The church's own guide (orthodox-hakodate.jp/services, read 18
   // December 2026): Monday to Friday 10:00 to 17:00 (16:00 in November,
@@ -116,14 +119,15 @@ export const hakodate: PlaceSeed[] = [
     cost: 200, closedWeekdays: [], closedYearly: ["12-25..02-29"], pairs: ["hkd-hachimanzaka", "hkd-old-public-hall"], sources: ["orthodox-hakodate.jp/services", "hakobura.jp/spots/524"] }),
 
   // 9:00 to 19:00 April to October, 9:00 to 17:00 November to March; entry
-  // by 30 minutes before. Closed 31 December and 1 January. ¥300 (hakobura
-  // spots/507).
+  // by 30 minutes before. ¥300 (hakobura spots/507, which gives 31 December
+  // and 1 January as closed). Its own notice closes 31 December 2026 to 3
+  // January 2027 (fbcoh.net, read 24 December 2026): the longer is stored.
   draft({ id: "hkd-british-consulate", city: c, name: "Old British Consulate of Hakodate", nameJa: "函館市旧イギリス領事館", category: "museum", lat: 41.7659, lon: 140.7107,
     station: "suehiro-cho", walk: 5, tags: ["history"], energy: 0.2, crowd: 0.2, discovery: 0.4, signature: 0.4, physical: 0.2,
     taste: 30, typical: 40, full: 60, opens: "09:00", closes: "17:00", hoursVary: true,
     crowdNote: "Seldom busy.",
-    tip: "¥300. Britain's consulate building of 1913, now a museum of the port's opening in 1859, with the consul's rooms as they were and a tea room. The rose garden in the courtyard flowers from late June to early August and is free. Entry by 30 minutes before closing, 17:00 from November to March. Closed 31 December and 1 January.",
-    cost: 300, closedWeekdays: [], closedYearly: ["12-31..01-01"], pairs: ["hkd-old-public-hall"], sources: ["hakobura.jp/spots/507"] }),
+    tip: "¥300. Britain's consulate building of 1913, now a museum of the port's opening in 1859, with the consul's rooms as they were and a tea room. The rose garden in the courtyard flowers from late June to early August and is free. Entry by 30 minutes before closing, 17:00 from November to March. Closed 31 December to 3 January.",
+    cost: 300, closedWeekdays: [], closedYearly: ["12-31..01-03"], pairs: ["hkd-old-public-hall"], sources: ["fbcoh.net", "hakobura.jp/spots/507"] }),
 
   // Open ground, free; 20 minutes' walk from Yachigashira; the car park is
   // closed in winter (hakobura spots/587).
