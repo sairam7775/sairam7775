@@ -624,6 +624,22 @@ describe("days", () => {
     expect("diff" in direct && direct.diff.after.length).toBeGreaterThan(0);
   });
 
+  it("replan_day tells Bento Man to say a start it moved later, and only then (senior tester on #207)", async () => {
+    // Live, the reply named the dropped stops and left the later start out.
+    const { SCENARIOS } = await import("../evals/scenarios");
+    const s = SCENARIOS.find((x) => x.id === "change-ride-pick-cheaper")!;
+    const run = async (ops: object[]) =>
+      JSON.parse((await runTool("replan_day", { date: "2026-11-23", ops }, ctxFor(new MemoryStore(s.setup)))).result).day;
+    const remove = { op: "remove", place_id: "hmj-kokoen" };
+    const moved = await run([remove]);
+    const line = copy.plan.warnings.liftedStart("09:35", "Kyoto");
+    expect(moved.warnings).toContain(line);
+    expect(moved.start_note).toContain(line);
+    expect(voiceLint(moved.start_note)).toEqual([]);
+    // A start they name is theirs: nothing was moved.
+    expect((await run([remove, { op: "start_at", time: "10:00" }])).start_note).toBeUndefined();
+  });
+
   it("leaves a well-covered city's plan_days and replan_day results byte for byte as they were", async () => {
     // Pins the common case's tool result, and so its cost and caching.
     // First taken on the code before Q12; refreshed when the Kyoto seed

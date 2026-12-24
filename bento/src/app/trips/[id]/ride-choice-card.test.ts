@@ -1,0 +1,127 @@
+/** The two ways on the travel card, and what the page says after a pick. */
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { copy } from "@/copy";
+import type { RideChoice } from "@/lib/engine/route";
+import { rideNotes } from "@/lib/trips/ride-choice";
+
+vi.mock("./ride-actions", () => ({ chooseRide: vi.fn(), retimeForRide: vi.fn() }));
+const { RideChoiceForm, RideRetimeForm } = await import("./ride-choice-card");
+
+const t = copy.trip.travelDay.choice;
+const choice = (picked: RideChoice["picked"]): RideChoice => ({
+  picked,
+  fastest: { minutes: 136, fareJpy: 10680, fareKind: "exact" },
+  cheaper: { minutes: 177, fareJpy: 6983, fareKind: "estimate" },
+});
+const html = (picked: RideChoice["picked"], saved = false) => renderToStaticMarkup(createElement(RideChoiceForm, {
+  saved, tripId: "t1", date: "2026-11-22", fromName: "Tokyo", toName: "Matsumoto", leg: { fromCityId: "tokyo-city", toCityId: "matsumoto", choice: choice(picked) },
+}));
+const button = (page: string, way: string) => page.match(/<button[^>]*>.*?<\/button>/g)!.find((b) => b.includes(`value="${way}"`))!;
+
+describe("RideChoiceForm", () => {
+  it("shows both ways with their time and fare, the fastest first, the picked one pressed", () => {
+    const page = html("fastest");
+    expect(page.indexOf('value="fastest"')).toBeLessThan(page.indexOf('value="cheaper"'));
+    expect(button(page, "fastest")).toContain('aria-pressed="true"');
+    expect(button(page, "cheaper")).toContain('aria-pressed="false"');
+    expect(button(page, "fastest")).toContain("2h 16m · ¥10,680");
+    expect(button(page, "cheaper")).toContain("2h 57m · ~¥6,983");
+    expect(button(html("cheaper"), "cheaper")).toContain('aria-pressed="true"');
+  });
+
+  it("says the difference in round figures, per adult, and names the journey for a screen reader", () => {
+    const page = html("fastest");
+    expect(page).toContain(t.difference("¥3,700", "40m"));
+    expect(page).toContain(`aria-label="${t.group("Tokyo", "Matsumoto")}"`);
+  });
+
+  it("sends the journey and its day", () => {
+    const page = html("fastest");
+    for (const [name, value] of [["tripId", "t1"], ["date", "2026-11-22"], ["from", "tokyo-city"], ["to", "matsumoto"]])
+      expect(page).toContain(`type="hidden" name="${name}" value="${value}"`);
+  });
+
+  it("can take the focus, so the confirmation is read out on the page it lands on", () => {
+    expect(html("cheaper", true)).toMatch(/<p[^>]*role="status"[^>]*tabindex="-1"|<p[^>]*tabindex="-1"[^>]*role="status"/);
+  });
+
+  it("confirms a pick on the journey it was made for, and calls neither way the fastest there is", () => {
+    // The status is on the page before a pick, or a screen reader may miss it.
+    expect(html("cheaper")).toMatch(/role="status"[^>]*><\/p>/);
+    expect(html("cheaper", true)).toMatch(new RegExp(`role="status"[^>]*>${t.done.replace(/'/g, "&#x27;")}`));
+    expect(html("fastest")).toContain(">Faster<");
+    expect(html("fastest")).not.toMatch(/fastest</i);
+  });
+});
+
+describe("RideRetimeForm", () => {
+  it("names the start it would give, and sends the day it was worked out from", () => {
+    const page = renderToStaticMarkup(createElement(RideRetimeForm, { tripId: "t1", date: "2026-11-22", seen: "abc", startMin: 753 }));
+    expect(page).toContain(t.retime("12:35"));
+    for (const [name, value] of [["tripId", "t1"], ["date", "2026-11-22"], ["seen", "abc"], ["start", "753"]])
+      expect(page).toContain(`type="hidden" name="${name}" value="${value}"`);
+  });
+});
+
+describe("rideNotes", () => {
+  const move = { fromCityId: "kyoto-city", minutes: 153, trainMin: 93 };
+  const items = [{ name: "Himeji Castle", startMin: 660 }, { name: "Koko-en", startMin: 780 }];
+  const plan = { startMin: 753, changes: true, late: [] as { name: string; pinned: number; reached: number; lunch: boolean }[], rows: [] };
+  const notes = (o: Partial<Parameters<typeof rideNotes>[0]>) => rideNotes({ note: undefined, picked: "fastest", items, move, usualStart: 540, plan, ...o });
+
+  it("says which stop the cheaper way can't make, on every visit, and offers to re-time", () => {
+    expect(notes({ picked: "cheaper" })).toEqual({ lines: [t.tooEarly("Himeji Castle", "11:00", "11:35", "09:00")], retime: true });
+    expect(notes({ picked: "cheaper", items: [items[1]] })).toEqual({ lines: [], retime: false });
+    expect(notes({})).toEqual({ lines: [], retime: false });
+  });
+
+  it("warns about a stop even a few minutes before the arrival, and not about one at it", () => {
+    expect(notes({ picked: "cheaper", items: [{ name: "Koko-en", startMin: 692 }] })).toMatchObject({ lines: [t.tooEarly("Koko-en", "11:32", "11:35", "09:00")], retime: true });
+    expect(notes({ picked: "cheaper", items: [{ name: "Koko-en", startMin: 693 }] }).lines).toEqual([]);
+  });
+
+  it("never shows an arrival at or before the stop it is too late for", () => {
+    expect(notes({ picked: "cheaper", move: { ...move, minutes: 152 }, items: [{ name: "Koko-en", startMin: 691 }] }).lines).toEqual([t.tooEarly("Koko-en", "11:31", "11:32", "09:00")]);
+  });
+
+  it("nor a pin reached at or before its own time", () => {
+    const late = [{ name: "Koko-en", pinned: 751, reached: 752, lunch: false }];
+    expect(notes({ picked: "cheaper", items: [{ name: "Koko-en", startMin: 751 }], plan: { ...plan, late } }).lines).toEqual([t.pinLate("Koko-en", "12:31", "12:32", false)]);
+  });
+
+  it("doesn't say a day is timed for the train when it isn't, and offers it again", () => {
+    expect(notes({ note: "ride-retimed" })).toEqual({ lines: [], retime: true });
+    expect(notes({ note: "ride-retimed", plan: { ...plan, changes: false } }).lines).toEqual([t.nowStarts("12:35")]);
+  });
+
+  it("says lunch is what re-timing would put first, where lunch is what makes a pin late", () => {
+    expect(t.pinLate("X", "12:00", "12:35", true)).toContain("Re-timing this day would put an hour for lunch first");
+    expect(t.pinLate("X", "12:00", "12:35", false)).not.toContain("lunch");
+  });
+
+  it("offers to re-time after a pick that would move the start, either way", () => {
+    expect(notes({ note: "ride-changed" })).toEqual({ lines: [], retime: true });
+    expect(notes({ note: "ride-changed", items: [{ name: "Koko-en", startMin: 753 }] }).retime).toBe(false);
+  });
+
+  it("offers nothing that would change nothing, or that couldn't be worked out", () => {
+    expect(notes({ picked: "cheaper", plan: { ...plan, changes: false } }).retime).toBe(false);
+    expect(notes({ picked: "cheaper", plan: null })).toMatchObject({ lines: [expect.any(String)], retime: false });
+  });
+
+  it("names a later pin the day can't make, before and after it is re-timed, and never a stop twice", () => {
+    const late = [{ name: "Koko-en", pinned: 780, reached: 823, lunch: true }];
+    const line = t.pinLate("Koko-en", "13:00", "13:45", true);
+    expect(notes({ picked: "cheaper", plan: { ...plan, late } }).lines).toEqual([expect.stringContaining("Himeji Castle"), line]);
+    expect(notes({ picked: "cheaper", items: [items[1]], plan: { ...plan, changes: false, late } })).toEqual({ lines: [line], retime: false });
+    expect(notes({ picked: "cheaper", plan: { ...plan, late: [{ name: "Himeji Castle", pinned: 660, reached: 753, lunch: true }] } }).lines).toHaveLength(1);
+    expect(notes({ plan: { ...plan, late } }).lines).toEqual([]);
+  });
+
+  it("says when a re-timed day starts, and nothing without a move", () => {
+    expect(notes({ note: "ride-retimed", items: [items[1]], plan: null }).lines).toEqual([t.nowStarts("13:00")]);
+    expect(notes({ picked: "cheaper", note: "ride-changed", move: null })).toEqual({ lines: [], retime: false });
+  });
+});

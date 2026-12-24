@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as takayama from "../seed/takayama";
-import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
@@ -68,7 +68,7 @@ describe("takayama.ts", () => {
     const cities = Object.keys(CITY_HUBS).filter((c) => !["takayama", "kobe", "matsumoto", "hikone", "inuyama"].includes(c));
     expect(cities).toContain("shirakawa-go");
     for (const a of cities) for (const b of cities) if (a !== b) {
-      const now = routeBetweenCities(a, b, g), was = routeBetweenCities(a, b, old);
+      const now = fastestBetweenCities(a, b, g), was = fastestBetweenCities(a, b, old);
       expect([now?.minutes, now?.fareJpy, now?.legs.map((l) => l.line)], `${a} → ${b}`).toEqual([was?.minutes, was?.fareJpy, was?.legs.map((l) => l.line)]);
     }
   }, WHOLE_NETWORK_MS);

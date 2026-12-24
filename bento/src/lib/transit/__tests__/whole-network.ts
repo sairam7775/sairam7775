@@ -6,5 +6,8 @@
  *  Noboribetsu and Lake Toya) one takes about 14 seconds locally, and on CI,
  *  with the files running side by side, three passed 60 seconds (main at
  *  e17ca79). Raised to 180 seconds; the lasting fix is a cheaper comparison
- *  (only the pairs whose route could touch the seed's stations). */
+ *  (only the pairs whose route could touch the seed's stations). They
+ *  compare the fastest ways: with the cheaper way looked for as well (#207)
+ *  each took about three times as long and four ran out of time. That way is
+ *  checked once for the whole country, in nearly-as-fast.test.ts. */
 export const WHOLE_NETWORK_MS = 180_000;

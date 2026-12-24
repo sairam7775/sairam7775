@@ -545,6 +545,31 @@ export const en = {
       moveUnknown: (from: string, flies = false) => `The plan allows time to move from ${from}: checking out, ${flies ? "the flight" : "the train"} and leaving your bags.`,
       /** Below the day: the ride on to the next stay once the day here is done (Himeji, then Hiroshima). */
       onward: (to: string) => `After the day here: on to ${to}`,
+      /** Two ways to make one journey, where a much cheaper one exists. Fares are per adult. */
+      choice: {
+        label: "Time or money?",
+        /** Read out instead of the label: which journey the two ways are for. */
+        group: (from: string, to: string) => `Time or money, ${from} to ${to}`,
+        /** Faster than the cheaper way: with more changes there can be a faster one still. */
+        fastest: "Faster",
+        cheaper: "Cheaper",
+        way: (duration: string, fare: string) => `${duration} · ${fare}`,
+        difference: (saved: string, longer: string) => `The cheaper way saves about ${saved} per adult and takes about ${longer} longer.`,
+        done: "Saved. The day's times stay as they were.",
+        /** The button that times the day again for the picked train, and what it did. */
+        retime: (at: string) => `Re-time this day to start about ${at}`,
+        retiming: "Re-timing…",
+        nowStarts: (at: string) => `Re-timed. This day now starts about ${at}, and pinned stops kept their times.`,
+        /** A pin the day can't reach in time, starting from this train. */
+        pinLate: (stop: string, pinned: string, reached: string, lunch: boolean) => lunch
+          ? `${stop} is pinned for ${pinned}. Re-timing this day would put an hour for lunch first, and reach it about ${reached}. The pin keeps its time.`
+          : `${stop} is pinned for ${pinned}. Timed from this train, the day reaches it about ${reached}. The pin keeps its time.`,
+        /** A stop the cheaper way gets there too late for, on every visit. */
+        tooEarly: (stop: string, at: string, there: string, leave: string) => `${stop} is at ${at}. If you check out around ${leave}, this way gets you there about ${there}. Leave earlier, move the stop, or take the faster way.`,
+        gone: "That choice isn't there any more. This page shows the trains as they are now.",
+        changed: "Your choice was changed somewhere else meanwhile, so nothing was saved. Have another look and pick again.",
+        failed: "Couldn't save your choice. Nothing changed. Please try again.",
+      },
     },
     // The "Passes and money" card (docs 10-product/rail-passes.md): what
     // Bento checked first, then where to confirm the rest.

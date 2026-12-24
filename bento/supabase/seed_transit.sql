@@ -702,6 +702,8 @@ insert into station_edges (from_station, to_station, line, mode, operator, km, m
   ('himeji', 'shin-osaka', 'Sanyo Shinkansen · Nozomi', 'rail', 'jr-west', 91.7, 30, 3220, 2, 'Unreserved fare. In the busiest weeks, such as New Year, every Nozomi seat is reserved: book one, or you stand.'),
   ('osaka', 'himeji', 'JR Kobe Line · Special Rapid', 'rail', 'jr-west', 87.9, 62, null, 8, 'IC card, no reservation.'),
   ('himeji', 'osaka', 'JR Kobe Line · Special Rapid', 'rail', 'jr-west', 87.9, 62, null, 8, 'IC card, no reservation.'),
+  ('kyoto', 'himeji', 'JR Kobe Line · Special Rapid', 'rail', 'jr-west', 130.7, 93, 2210, 11, 'IC card, no reservation. Every 15 minutes.'),
+  ('himeji', 'kyoto', 'JR Kobe Line · Special Rapid', 'rail', 'jr-west', 130.7, 93, 2210, 11, 'IC card, no reservation. Every 15 minutes.'),
   ('kyoto', 'himeji', 'Tokaido–Sanyo Shinkansen · Hikari', 'rail', 'jr-west', 130.7, 50, 4740, 4, 'Unreserved, one ticket, no change. Some Nozomi stop at Himeji too.'),
   ('himeji', 'kyoto', 'Tokaido–Sanyo Shinkansen · Hikari', 'rail', 'jr-west', 130.7, 50, 4740, 4, 'Unreserved, one ticket, no change. Some Nozomi stop at Himeji too.'),
   ('himeji', 'hiroshima', 'Sanyo Shinkansen · Nozomi', 'rail', 'jr-west', 210.3, 58, 7910, 2, 'Unreserved fare. In the busiest weeks, such as New Year, every Nozomi seat is reserved: book one, or you stand.'),

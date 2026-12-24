@@ -49,6 +49,10 @@ export function travelDayOrigins(startDate: string | null, cities: RouteCityInpu
   return out;
 }
 
+/** A train's minutes between two cities, null when unknown. `dayTrip`: the
+ *  ride is there or back on a day trip, not a move. */
+export type TrainMinutes = (from: string, to: string, dayTrip?: boolean) => number | null;
+
 /** The move for a date planned in a city, from the route: what `plan_days`,
  *  a re-plan, the day box and the ready-made planner (through `travelAsMove`)
  *  all use, so they never disagree. It is `dayTravel`'s figures as a
@@ -61,7 +65,7 @@ export function travelDayMoves(
   startDate: string | null,
   endDate: string | null,
   cities: RouteCityInput[],
-  trainMinutes: (from: string, to: string) => number | null,
+  trainMinutes: TrainMinutes,
 ): (date: string, cityId: string) => TravelMove | undefined {
   return (date, cityId) => {
     const d = dayTravel({ startDate, endDate, route: cities, date, cityId, trainMinutes });
@@ -71,7 +75,7 @@ export function travelDayMoves(
 
 /** A date's travel (`travelAround`) for a day in `cityId`, as the planner's
  *  move. Undefined when nothing is counted. */
-export function travelAsMove(d: DayTravel, cityId: string, trainMinutes: (from: string, to: string) => number | null): TravelMove | undefined {
+export function travelAsMove(d: DayTravel, cityId: string, trainMinutes: TrainMinutes): TravelMove | undefined {
   if (d.beforeMin + d.afterMin === 0) return undefined;
   // The arrival: the move as it always was, all of it before the day.
   const firstIn = cityId === d.origin ? undefined : FIRST_ARRIVAL_MIN[cityId];
@@ -111,7 +115,7 @@ export function dayTravel(input: {
   route: RouteCityInput[];
   date: string;
   cityId: string;
-  trainMinutes: (from: string, to: string) => number | null;
+  trainMinutes: TrainMinutes;
 }): DayTravel | null {
   let bed: string | null = null;
   for (const c of allocateDates(input.startDate, input.route, input.endDate)) if (c.dates.includes(input.date)) bed = c.cityId;
@@ -129,12 +133,12 @@ export function dayTravel(input: {
  *  (`guessed`), since the move happens anyway. On any other date a plan
  *  outside the bed's city is a day trip there and back; with either train
  *  unknown nothing is counted for it and `thereMin`/`backMin` say so. */
-export function travelAround(bed: string, origin: string | null, cityId: string, t: (from: string, to: string) => number | null): DayTravel {
+export function travelAround(bed: string, origin: string | null, cityId: string, t: TrainMinutes): DayTravel {
   const from = origin === bed ? null : origin;
   if (!from) {
     if (cityId === bed) return { bed, origin: null, beforeMin: 0, afterMin: 0, dayTrip: false, thereMin: null, backMin: null, guessed: false };
-    const thereMin = t(bed, cityId);
-    const backMin = t(cityId, bed);
+    const thereMin = t(bed, cityId, true);
+    const backMin = t(cityId, bed, true);
     const known = thereMin != null && backMin != null;
     return { bed, origin: null, beforeMin: known ? thereMin : 0, afterMin: known ? backMin : 0, dayTrip: true, thereMin, backMin, guessed: false };
   }
@@ -202,12 +206,14 @@ export function travelDayStart(kept: number | null | undefined, usualStart: numb
 }
 
 /** Train minutes between two cities' hubs, as the route's legs count them;
- *  null when Bento has no train between them. */
-export function cityTrainMinutes(graph: Graph, facts?: Map<string, CityFacts>) {
+ *  null when Bento has no train between them. `picks`: the trip's own
+ *  (`ridePicks`), for its moves; a day trip goes as Bento suggests, since
+ *  its card offers no choice. */
+export function cityTrainMinutes(graph: Graph, facts?: Map<string, CityFacts>, picks?: ReadonlySet<string>): TrainMinutes {
   const memo = new Map<string, number | null>();
-  return (from: string, to: string): number | null => {
-    const k = `${from}>${to}`;
-    if (!memo.has(k)) memo.set(k, routeBetweenCities(from, to, graph, facts)?.minutes ?? null);
+  return (from, to, dayTrip = false) => {
+    const k = `${from}>${to}${dayTrip ? ":day-trip" : ""}`;
+    if (!memo.has(k)) memo.set(k, routeBetweenCities(from, to, graph, facts, dayTrip ? undefined : picks)?.minutes ?? null);
     return memo.get(k)!;
   };
 }
