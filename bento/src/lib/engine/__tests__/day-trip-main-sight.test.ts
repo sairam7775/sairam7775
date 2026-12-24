@@ -105,6 +105,22 @@ describe("a day trip has the city's main sight", () => {
     expect(day.items.find((x) => x.placeId === ohara.id)!.startMin).toBe(13 * 60);
   });
 
+  // Senior tester, round 3: the day filled up before the sight, which was then
+  // reached too late to see and dropped instead of a smaller stop.
+  it("drops a smaller stop, not the main sight, when a pin set for too early pushes the day on", () => {
+    const cases = [["kagoshima-city", "kumamoto-city", "kgs-reimeikan", "kgs-senganen"], ["kyoto-city", "takamatsu", "kyt-ninenzaka", "kyt-kiyomizu"]] as const;
+    for (const [city, bed, pin, main] of cases) {
+      const day = trip(city, bed, who("packed", { crowdTolerance: 0.6 }), { locked: [{ placeId: pin, startMin: 10 * 60 }] });
+      const ids = day.items.map((x) => x.placeId);
+      expect(ids, city).toEqual(expect.arrayContaining([pin, main]));
+      expect(ids.length, city).toBeGreaterThan(3);
+      for (const x of day.items) {
+        const closes = inputs(city).find((p) => p.id === x.placeId)!.closesAt;
+        if (closes && !x.locked) expect(x.endMin, x.placeId).toBeLessThanOrEqual(Number(closes.slice(0, 2)) * 60 + Number(closes.slice(3)));
+      }
+    }
+  });
+
   it("keeps the main sight on a day with a pin it fits around, and the pin where it was", () => {
     const naramachi = trip("nara-city", "kyoto-city", who("standard"), { locked: [{ placeId: "nra-naramachi" }] });
     expect(naramachi.items.map((x) => x.placeId)).toEqual(expect.arrayContaining(["nra-todaiji", "nra-naramachi"]));

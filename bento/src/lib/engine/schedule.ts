@@ -195,6 +195,12 @@ const hubPlace = (p: PlaceInput, hub: string): PlaceInput =>
  *  explainable: every item carries the terms that put it there, and every
  *  place left out carries the rule or term that removed it. */
 export function planDay(input: DayInput): DayPlan {
+  return planOnce(input, false);
+}
+
+/** `holdMainSight`: the second try at a day trip whose main sight was
+ *  dropped, with it kept straight after the late pins (`heldFront`). */
+function planOnce(input: DayInput, holdMainSight: boolean): DayPlan {
   const { date, cityId, traveller: t, travel } = input;
   // A hike closes at dusk (`daylightEndMin`): from here on its closing time
   // is the earlier of its own and that, so every hours check (growth,
@@ -453,12 +459,20 @@ export function planDay(input: DayInput): DayPlan {
     return out.sort((x, y) => y.excess - x.excess).map((x) => x.d);
   };
 
+  /** How many stops hold the front: the anchor, or a day trip's main sight
+   *  with the late pins it follows (`holdMainSight`). Stops put between them
+   *  would have the day reach the sight after it closes. */
+  const heldFront = (): number => {
+    if (seq[0]?.anchored) return 1;
+    const at = seq.findIndex((d) => d.anchored);
+    return holdMainSight && at > 0 && seq.slice(0, at).every((d) => d.locked) ? at + 1 : 0;
+  };
   // 4 GROW — insert the candidate with the best marginal (score minus the
   // travel it adds) until the budget is spent or nothing is worth adding.
   // Where a stop may go: a daytime one before the first evening stop, an
   // evening one after the last daytime stop (and never before the anchor).
   const spotsFor = (p: PlaceInput, duration: number): [number, number] => {
-    const first = seq[0]?.anchored ? 1 : 0;
+    const first = heldFront();
     const firstEve = seq.findIndex(isEvening);
     if (eveningStart(p, duration) == null) {
       if (!byDayOnly(p)) return [first, seq.length];
@@ -781,7 +795,7 @@ export function planDay(input: DayInput): DayPlan {
       // across a pin, so a day went museum → Umeda → back to the castle it
       // started beside. Pins keep their order; only the stops the planner
       // chose move, and the anchor keeps the front.
-      const first = seq[0]?.anchored ? 1 : 0;
+      const first = heldFront();
       moves: for (let i = first; i < seq.length; i++) {
         for (let j = i; j < seq.length; j++) {
           if (seq[j].locked || seq[j].anchored) break;
@@ -1099,6 +1113,8 @@ export function planDay(input: DayInput): DayPlan {
     .filter((p) => p.signature >= MAIN_SIGHT_SIGNATURE && !bestLate(p))
     .map((p) => ({ p, s: scorePlace(p, t, ctx(), w).total }))
     .sort((a, b) => b.p.signature - a.p.signature || b.s - a.s);
+  /** The main sight, when a pin on the day already runs late. */
+  let lateMainSight: string | undefined;
   // Only a start nobody chose: not one named, nor one kept from the day.
   const mayStartLater = t.crowdTolerance < 0.35 && input.dayStartMin == null && !seq.length;
   mainSight: for (const { p } of known) {
@@ -1128,6 +1144,7 @@ export function planDay(input: DayInput): DayPlan {
       seq = pinned;
       if (fits.length) {
         seq = fits.sort((a, b) => a.used - b.used)[0].seq;
+        lateMainSight = hadLate.size > 0 ? p.id : undefined;
         break mainSight;
       }
     }
@@ -1181,6 +1198,14 @@ export function planDay(input: DayInput): DayPlan {
       considered.push(...drop);
       seq = seq.filter((d) => !drop.some((v) => v.placeId === d.place.id));
     }
+  }
+
+  // A pin set for before the day can reach it pushes everything on, and the
+  // stops put in after it had the main sight reached too late to see: once
+  // more, with the sight straight after the pin, if that keeps it.
+  if (lateMainSight && !holdMainSight && !seq.some((d) => d.place.id === lateMainSight)) {
+    const held = planOnce(input, true);
+    if (held.items.some((i) => i.placeId === lateMainSight)) return held;
   }
 
   // What the returned day's timing found (never a trial's).
