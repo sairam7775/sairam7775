@@ -105,6 +105,46 @@ describe("a day trip has the city's main sight", () => {
     expect(day.items.find((x) => x.placeId === ohara.id)!.startMin).toBe(13 * 60);
   });
 
+  // Senior tester, round 3: the day filled up before the sight, which was then
+  // reached too late to see and dropped instead of a smaller stop.
+  it("drops a smaller stop, not the main sight, when a pin set for too early pushes the day on", () => {
+    const cases = [["kagoshima-city", "kumamoto-city", "kgs-reimeikan", "kgs-senganen"], ["kyoto-city", "takamatsu", "kyt-ninenzaka", "kyt-kiyomizu"]] as const;
+    for (const [city, bed, pin, main] of cases) {
+      const day = trip(city, bed, who("packed", { crowdTolerance: 0.6 }), { locked: [{ placeId: pin, startMin: 10 * 60 }] });
+      const ids = day.items.map((x) => x.placeId);
+      expect(ids, city).toEqual(expect.arrayContaining([pin, main]));
+      expect(ids.length, city).toBeGreaterThan(3);
+      for (const x of day.items) {
+        const closes = inputs(city).find((p) => p.id === x.placeId)!.closesAt;
+        if (closes && !x.locked) expect(x.endMin, x.placeId).toBeLessThanOrEqual(Number(closes.slice(0, 2)) * 60 + Number(closes.slice(3)));
+      }
+    }
+  });
+
+  // Senior tester, 24 Dec 2026: the second try moved a pin that was on time
+  // (Takamatsu), emptied a day until 16:00 (Osaka), and cost Koyasan's Garan
+  // and Kongobuji for Okunoin alone.
+  it("tries again for the sight only when that costs no pin, no other main sight and no idle hours", () => {
+    const at = (d: ReturnType<typeof trip>, id: string) => d.items.find((x) => x.placeId === id)?.startMin;
+    const id = (city: string, part: string) => inputs(city).find((p) => p.id.includes(part))!.id;
+    const [kitahama, tower] = [id("takamatsu", "kitahama"), id("takamatsu", "symbol")];
+    const takamatsu = trip("takamatsu", "kurashiki", who("standard", { crowdTolerance: 0.6 }), { date: "2027-05-15", dayStartMin: 540, startNamed: true,
+      locked: [{ placeId: kitahama, startMin: 13 * 60 }, { placeId: tower, startMin: 14 * 60 }] });
+    expect([at(takamatsu, kitahama), at(takamatsu, tower)]).toEqual([13 * 60, 14 * 60]);
+    // Here the pin check alone decides: without it Yashima slips to 13:24.
+    const winter = "2027-01-19";
+    const move = travelDayMoves("2027-01-17", "2027-01-21", [{ cityId: "kurashiki", nights: 4 }, { cityId: "takamatsu", nights: 0 }], minutes)(winter, "takamatsu")!;
+    const yashima = trip("takamatsu", "kurashiki", who("packed", { crowdTolerance: 0.6 }), { date: winter, move,
+      locked: [{ placeId: "tak-yashima", startMin: 11 * 60 }, { placeId: "tak-kagawa-museum", startMin: 11 * 60 }] });
+    expect(at(yashima, "tak-yashima")).toBe(11 * 60);
+    const osaka = trip("osaka-city", "kobe", who("packed", { crowdTolerance: 0.2 }), {
+      locked: [{ placeId: "osk-shitennoji", startMin: 15 * 60 }, { placeId: id("osaka-city", "tenmangu"), startMin: 16 * 60 }, { placeId: "osk-kaiyukan", startMin: 19 * 60 }] });
+    const gaps = osaka.items.slice(1).map((x, i) => x.startMin - osaka.items[i].endMin);
+    expect(Math.max(...gaps)).toBeLessThan(4 * 60);
+    const koyasan = trip("koyasan", "osaka-city", who("packed"), { locked: [{ placeId: id("koyasan", "daishi-kyokai"), startMin: 10 * 60 }] });
+    expect(koyasan.items.map((x) => x.placeId)).toEqual(expect.arrayContaining([id("koyasan", "garan"), id("koyasan", "kongobuji")]));
+  });
+
   it("keeps the main sight on a day with a pin it fits around, and the pin where it was", () => {
     const naramachi = trip("nara-city", "kyoto-city", who("standard"), { locked: [{ placeId: "nra-naramachi" }] });
     expect(naramachi.items.map((x) => x.placeId)).toEqual(expect.arrayContaining(["nra-todaiji", "nra-naramachi"]));
