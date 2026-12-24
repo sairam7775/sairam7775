@@ -49,6 +49,8 @@ describe("okinawa-north.ts", () => {
     const rides: [string, string, string, number, number, number][] = [
       ["kenchomae", "kouri-sorahashi", "tokyo-bus", 2500, 150, 3], ["kouri-sorahashi", "kenchomae", "tokyo-bus", 2500, 150, 3],
       ["naha-airport", "kouri-sorahashi", "tokyo-bus", 2500, 135, 2], ["kouri-sorahashi", "naha-airport", "tokyo-bus", 2500, 135, 2],
+      ["kenchomae", "nakijin-village-office", "yanbaru-express", 1800, 155, 29], ["nakijin-village-office", "kenchomae", "yanbaru-express", 1800, 162, 28],
+      ["naha-airport", "nakijin-village-office", "yanbaru-express", 1900, 165, 30], ["nakijin-village-office", "naha-airport", "yanbaru-express", 1900, 180, 29],
       ["kinen-koen-mae", "nakijin-village-office", "yanbaru-express", 450, 25, 6], ["nakijin-village-office", "kinen-koen-mae", "yanbaru-express", 450, 25, 6],
       ["nakijin-castle-entrance", "nakijin-village-office", "yanbaru-express", 250, 8, 2], ["nakijin-village-office", "nakijin-castle-entrance", "yanbaru-express", 250, 8, 2],
       ["nakijin-village-office", "kouri-sorahashi", "yanbaru-express", 400, 15, 5], ["kouri-sorahashi", "nakijin-village-office", "yanbaru-express", 400, 15, 5],
@@ -66,6 +68,8 @@ describe("okinawa-north.ts", () => {
   it("runs the island loop one way: the tower back to Heart Rock's stop goes round by Sorahashi", () => {
     expect(north.edges.some((x) => x.from === "kouri-ocean-tower-stop" && x.to === "tokei-hama")).toBe(false);
     expect(route(g, "kouri-ocean-tower-stop", "tokei-hama")!.legs.map((l) => l.to.id)).toContain("kouri-sorahashi");
+    // Ten minutes riding, and half an hour for the change.
+    expect(route(g, "kouri-ocean-tower-stop", "tokei-hama")!.minutes).toBe(40);
   });
 
   it("says how rarely the Kouri buses run, and when the last ones leave", () => {
@@ -174,13 +178,17 @@ describe("a day trip to Motobu from Naha", () => {
   const LAST: Record<string, number> = { "mtb-nakijin-castle": 16 * 60 + 58, "mtb-kouri-beach": 16 * 60 + 30, "mtb-kouri-ocean-tower": 16 * 60 + 15, "mtb-kouri-heart-rock": 16 * 60 + 10 };
   const busAt = (id: string) => LAST[id] ?? 17 * 60 + 15;
   it("knows the last useful bus from each stop, for a day trip and for someone staying in Motobu", () => {
-    for (const id of Object.keys(LAST)) for (const leaveBy of [17 * 60 + 15, undefined]) expect(lastRideAt(leaveBy, places.find((x) => x.id === id)!), id).toBe(LAST[id]);
+    for (const id of Object.keys(LAST)) {
+      const at = (leaveBy?: number) => lastRideAt(leaveBy, places.find((x) => x.id === id)!);
+      // The castle has later local buses (65, 66) for someone staying.
+      expect([at(17 * 60 + 15), at()], id).toEqual([LAST[id], id === "mtb-nakijin-castle" ? Infinity : LAST[id]]);
+    }
     expect(lastRideAt(undefined, places.find((x) => x.id === "mtb-churaumi-aquarium")!)).toBe(Infinity);
   });
 
   it("strands nobody who stays in Motobu, planned or saved", () => {
     const traveller = { pace: "relaxed", interestTags: [], energy: 0.5, crowdTolerance: 0.5, discovery: 0.5, excludes: [], mobility: [], budgetBand: null } as const;
-    const far = places.filter((x) => LAST[x.id]);
+    const far = places.filter((x) => x.id.startsWith("mtb-kouri-"));
     for (const dayStartMin of [undefined, 13 * 60, 15 * 60]) {
       const d = planDay({ date: "2027-05-11", cityId: "motobu", places: far, travel, traveller: { ...traveller, excludes: [], mobility: [], interestTags: [] }, ...(dayStartMin == null ? {} : { dayStartMin, startNamed: true }) });
       for (const i of d.items) expect(i.endMin + walk(i.placeId), `${dayStartMin} ${i.placeId}`).toBeLessThanOrEqual(busAt(i.placeId));
@@ -188,6 +196,9 @@ describe("a day trip to Motobu from Naha", () => {
     const tower = places.find((x) => x.id === "mtb-kouri-ocean-tower")!;
     const saved = savedDayProblems({ date: "2027-05-11", places: new Map([[tower.id, tower]]), traveller: { ...traveller, excludes: [], mobility: [], interestTags: [] }, items: [{ placeId: tower.id, startMin: 16 * 60, durationMin: 60 }] });
     expect(saved[0]).toContain(copy.plan.fit.missesLastRide("16:15"));
+    // Pinned late: kept, with the warning.
+    const pinned = planDay({ date: "2027-05-11", cityId: "motobu", places: far, travel, traveller: { ...traveller, excludes: [], mobility: [], interestTags: [] }, locked: [{ placeId: tower.id, startMin: 16 * 60 }] });
+    expect(pinned.warnings).toContain(copy.plan.warnings.missesLastRide(tower.name, "16:15"));
   });
   const walk = (id: string) => places.find((x) => x.id === id)!.stationWalkMin!;
   const day = (pace: "relaxed" | "standard" | "packed", crowdTolerance: number, extra: object = {}) => planDay({ date: "2027-05-11", cityId: "motobu", places, travel, move,

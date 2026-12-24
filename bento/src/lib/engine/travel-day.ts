@@ -2,7 +2,7 @@
  *  day in the new city starts once they are there, not at the usual hour,
  *  and has that much less time. Pure: the route, the dates and the train
  *  graph in, the move out. */
-import { allocateDates, FIRST_ARRIVAL_MIN, LAST_DEPARTURE_MIN, routeBetweenCities, STOP_LAST_RIDE_MIN, type CityFacts, type RouteCityInput } from "./route";
+import { allocateDates, FIRST_ARRIVAL_MIN, LAST_DEPARTURE_MIN, LAST_RIDE_LEAD_MIN, routeBetweenCities, STOP_LAST_RIDE_MIN, type CityFacts, type RouteCityInput } from "./route";
 import type { Graph } from "@/lib/transit/graph";
 import type { TravelMove } from "./types";
 import { DAY_BUDGET_MINUTES, type TravelPace } from "@/lib/types";
@@ -175,10 +175,11 @@ export function leaveByMin(d: DayTravel, cityId: string): number | undefined {
 }
 
 /** The last ride from the stop a place is reached from: the day's own last
- *  ride out (`leaveBy`), or that stop's if it is sooner. Infinity when
+ *  ride out (`leaveBy`) when it calls there, or that stop's if it is sooner. Infinity when
  *  neither is known. */
 export function lastRideAt(leaveBy: number | undefined, p?: { nearestStation: string | null }): number {
-  return Math.min(leaveBy ?? Infinity, STOP_LAST_RIDE_MIN[p?.nearestStation ?? ""] ?? Infinity);
+  const stop = p?.nearestStation ?? "";
+  return Math.min((leaveBy ?? Infinity) - (LAST_RIDE_LEAD_MIN[stop] ?? 0), STOP_LAST_RIDE_MIN[stop] ?? Infinity);
 }
 
 /** When a visit there must end to walk back for it. */

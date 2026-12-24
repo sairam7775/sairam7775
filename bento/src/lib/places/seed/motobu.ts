@@ -83,7 +83,7 @@ export const motobu: PlaceSeed[] = [
     station: "kinen-koen-mae", walk: 10, tags: ["nature"], energy: 0.3, crowd: 0.7, discovery: 0.1, signature: 0.6, physical: 0.2,
     taste: 30, typical: 45, full: 75, opens: "08:30", closes: "17:30", hoursVary: true, closedDates: ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09"],
     crowdNote: "Our guess: seats fill before the late-morning and early-afternoon shows.",
-    tip: "Free. Dolphins jump with the sea and Ie Island behind them. Shows at 10:30, 11:30, 13:00, 15:00 and 17:00: plan your visit around one. The 17:00 show ends too late for the last Yanbaru Express bus to Naha, at 17:15. The sea turtles and manatees beside it are free too. No dolphin show from 4 to 9 January 2027.",
+    tip: "Free. Dolphins jump with the blue sea behind them. Shows at 10:30, 11:30, 13:00, 15:00 and 17:00: plan your visit around one. The 17:00 show ends too late for the last Yanbaru Express bus to Naha, at 17:15. The sea turtles and manatees beside it are free too. No dolphin show from 4 to 9 January 2027.",
     cost: 0, pairs: ["mtb-churaumi-aquarium"], sources: ["oki-park.jp/kaiyohaku/inst/77", "oki-park.jp/kaiyohaku/info/33", "oki-park.jp/kaiyohaku/info/31"] }),
 
   // 10:00–18:00, last entry 17:30; ¥1,000 from 16 up; open all year, storms
@@ -92,7 +92,7 @@ export const motobu: PlaceSeed[] = [
     station: "kouri-ocean-tower-stop", walk: 2, tags: ["nature"], energy: 0.2, crowd: 0.5, discovery: 0.2, signature: 0.6, physical: 0.1,
     taste: 30, typical: 60, full: 90, opens: "10:00", closes: "18:00",
     crowdNote: "Our guess: busiest around midday.",
-    tip: "¥1,000. A cart drives you up through the garden to a tower 82 m above the sea, looking over Kouri Bridge, with a museum of more than 10,000 shells. Last entry 17:30. Buses are few: check the time of the next one when you arrive. The last with a bus on to the aquarium or Naha leaves here at 16:15. Storms can close it.",
+    tip: "¥1,000. A cart drives you up through the garden to a tower 82 m above the sea, looking over Kouri Bridge, with a museum of more than 10,000 shells. Last entry 17:30. Buses are few: check the time of the next one when you arrive. The last with a Yanbaru Express bus on to the aquarium or Naha leaves here at 16:15. Storms can close it.",
     cost: 1000, pairs: ["mtb-kouri-beach"], sources: ["kouri-oceantower.com/facility.html", "kouri-oceantower.com", "yanbaru-expressbus.com/santosen/"] }),
 
   // Open ground, free; toilets, showers and rentals (kouri-oceantower.com/
@@ -101,7 +101,7 @@ export const motobu: PlaceSeed[] = [
     station: "kouri-sorahashi", walk: 5, tags: ["nature"], energy: 0.3, crowd: 0.6, discovery: 0.2, signature: 0.75, physical: 0.2,
     taste: 30, typical: 60, full: 120,
     crowdNote: "Our guess: busy on summer afternoons, quiet in winter.",
-    tip: "Free. White sand and clear green-blue water at the foot of the long bridge to Kouri Island, with toilets, showers and rentals. You can watch the sunset from here if you have a car: the last bus with one on to the aquarium leaves Sorahashi at 16:30, and the last straight to Naha at 17:05.",
+    tip: "Free. White sand and clear green-blue water at the foot of the long bridge to Kouri Island, with toilets, showers and rentals. You can watch the sunset from here if you have a car: the last with a Yanbaru Express bus on to the aquarium leaves Sorahashi at 16:30, and the last straight to Naha at 17:05.",
     cost: 0, pairs: ["mtb-kouri-ocean-tower"], sources: ["kouri-oceantower.com/kouri-island.html", "tokyobus.jp/okinawa/one-city-bus05"] }),
 
   // Tinu Beach, open ground, free on foot; the car parks charge
@@ -110,6 +110,6 @@ export const motobu: PlaceSeed[] = [
     station: "tokei-hama", walk: 8, tags: ["nature", "popculture"], energy: 0.3, crowd: 0.6, discovery: 0.3, signature: 0.6, physical: 0.4,
     taste: 15, typical: 30, full: 60,
     crowdNote: "Our guess: queues for photos around midday.",
-    tip: "Free; the car parks charge. Two rocks in the shallows, cut by the waves into the shape of a heart, on a small beach at the north end of Kouri Island. The bus goes one way round the island, so from here the next stop is the Ocean Tower. The last with a bus on to the aquarium or Naha leaves at 16:10.",
+    tip: "Free; the car parks charge. Two rocks in the shallows, cut by the waves into the shape of a heart, on a small beach at the north end of Kouri Island. The bus goes one way round the island, so from here the next stop is the Ocean Tower. The last with a Yanbaru Express bus on to the aquarium or Naha leaves at 16:10.",
     cost: 0, pairs: ["mtb-kouri-ocean-tower"], sources: ["kouri-oceantower.com/kouri-island.html", "yanbaru-expressbus.com/santosen/"] }),
 ];
