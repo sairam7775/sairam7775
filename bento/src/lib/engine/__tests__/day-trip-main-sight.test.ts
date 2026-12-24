@@ -81,6 +81,30 @@ describe("a day trip has the city's main sight", () => {
     expect(named.dayStartMin).toBe(7 * 60 + 30);
   });
 
+  // Senior tester, round 2: Kinosaki sat empty until its baths' 15:00.
+  it("starts later only for an early riser, by three hours at most, and never past a start already set", () => {
+    const kinosaki = trip("kinosaki-onsen", "kyoto-city", who("standard"), { date: "2027-01-18" });
+    expect(kinosaki.items[0].startMin).toBeLessThan(13 * 60);
+    const early = who("standard", { crowdTolerance: 0.15 });
+    // At Himeji's gate: the train, then the three-minute least walk.
+    const arrive = 7 * 60 + moveTo("himeji", "kobe").beforeMin! + 3;
+    const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    const opening = (m: number) => trip("himeji", "kobe", early, { places: inputs("himeji").filter((p) => p.id === "hmj-castle").map((p) => ({ ...p, id: "gate", opensAt: clock(m), nearestStation: "himeji", stationWalkMin: 0, lat: null, lon: null })) }).warnings.join(" ");
+    expect(opening(arrive + 180)).not.toContain("the day waits");
+    expect(opening(arrive + 181)).toContain("the day waits 181 min");
+    // A start kept from the saved day, though not named again.
+    expect(trip("uji", "kyoto-city", early, { dayStartMin: 7 * 60 + 34 }).dayStartMin).toBe(7 * 60 + 34);
+    // With a pin, the day keeps its start.
+    expect(trip("uji", "kyoto-city", early, { locked: [{ placeId: "uji-ujigami", startMin: 12 * 60 }] }).dayStartMin).toBeLessThan(8 * 60);
+  });
+
+  it("tries a shorter visit before a pin that already runs late, rather than losing the sight", () => {
+    const ohara = inputs("kurashiki").find((p) => p.id.includes("ohara"))!;
+    const day = trip("kurashiki", "okayama-city", who("relaxed", { crowdTolerance: 0.6 }), { locked: [{ placeId: ohara.id, startMin: 13 * 60 }] });
+    expect(day.items.map((x) => x.placeId)).toContain("krs-bikan");
+    expect(day.items.find((x) => x.placeId === ohara.id)!.startMin).toBe(13 * 60);
+  });
+
   it("keeps the main sight on a day with a pin it fits around, and the pin where it was", () => {
     const naramachi = trip("nara-city", "kyoto-city", who("standard"), { locked: [{ placeId: "nra-naramachi" }] });
     expect(naramachi.items.map((x) => x.placeId)).toEqual(expect.arrayContaining(["nra-todaiji", "nra-naramachi"]));

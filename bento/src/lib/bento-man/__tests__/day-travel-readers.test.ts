@@ -104,3 +104,33 @@ describe("a day trip off a one-stay route", () => {
     expect((await tripTravelDays(store, state)).size).toBe(0);
   });
 });
+
+// Senior tester, 24 Dec 2026: Osaka Castle opens at 09:00, over an hour after
+// an early riser gets there from Kyoto, so the planner starts the day then.
+describe("an early riser's Osaka day trip, re-planned", () => {
+  const date = "2026-11-25";
+  const plan = async (items: ItemRow[], ops: Parameters<typeof replanDay>[2]) => {
+    const r = await replanDay(new MemoryStore({
+      trip: { startDate: "2026-11-23", endDate: "2026-11-27" },
+      prefs: { pace: "standard", crowdTolerance: 0.15 },
+      cities: [{ cityId: "kyoto-city", nights: 4 }, { cityId: "osaka-city", nights: 0 }],
+      days: [{ date, cityId: "osaka-city", items }],
+    }), date, ops);
+    if ("error" in r) throw new Error(r.error);
+    return { first: r.diff.after[0], warnings: r.diff.warnings.join(" ") };
+  };
+  const waits = /Osaka Castle opens at 09:00 — the day waits \d+ min for it/;
+
+  it("starts at the opening, with no wait, when nothing says when to start", async () => {
+    const day = await plan([], []);
+    expect([day.first.placeId, day.first.startMin]).toEqual(["osk-osaka-castle", 9 * 60]);
+    expect(day.warnings).not.toContain("the day waits");
+  });
+
+  it("keeps a start they named, then and when they change something else later", async () => {
+    expect((await plan([], [{ op: "start_at", time: "07:50" }])).warnings).toMatch(waits);
+    // The day as saved from it: the first stop's start is the day's.
+    const saved = [item("osk-sumiyoshi-taisha", { startMin: 470 }), item("osk-hozenji", { sortOrder: 1, startMin: 600 })];
+    expect((await plan(saved, [{ op: "remove", place_id: "osk-hozenji" }])).warnings).toMatch(waits);
+  });
+});

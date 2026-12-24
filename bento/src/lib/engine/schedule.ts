@@ -1093,11 +1093,14 @@ export function planDay(input: DayInput): DayPlan {
   // move for it), with a shorter visit when the usual one is too long. Timed
   // by the day's own clock, lunch included. Never one best seen late in the
   // day (`bestLate`): Dotonbori doesn't open a morning. An early
-  // riser who would wait over MAIN_SIGHT_WAIT_MAX starts the day later.
+  // riser who would wait over MAIN_SIGHT_WAIT_MAX starts the day later,
+  // unless the day already has a start.
   const known = !input.move?.dayTrip ? [] : pool
     .filter((p) => p.signature >= MAIN_SIGHT_SIGNATURE && !bestLate(p))
     .map((p) => ({ p, s: scorePlace(p, t, ctx(), w).total }))
     .sort((a, b) => b.p.signature - a.p.signature || b.s - a.s);
+  // Only a start nobody chose: not one named, nor one kept from the day.
+  const mayStartLater = t.crowdTolerance < 0.35 && input.dayStartMin == null && !seq.length;
   mainSight: for (const { p } of known) {
     // Pinned already: the day has its main sight.
     if (seq.some((d) => d.place.id === p.id)) break;
@@ -1105,6 +1108,8 @@ export function planDay(input: DayInput): DayPlan {
     const pinned = seq;
     const now = time(true);
     const hadLate = latePinsOf(now);
+    // Nor later than it already is, for one that is late as it stands.
+    const pinAt = new Map(now.items.map((i) => [i.placeId, i.startMin]));
     const usual = draftOf(p);
     const lengths = [...new Set([usual.durationMin, p.durationTypicalMin, p.durationTasteMin])]
       .filter((m): m is number => m != null && m <= usual.durationMin).sort((a, b) => b - a);
@@ -1115,9 +1120,10 @@ export function planDay(input: DayInput): DayPlan {
         seq = [...pinned.slice(0, at), { ...usual, durationMin, anchored: true }, ...pinned.slice(at)];
         const trial = time(true);
         const wait = trial.waits.get(p.id) ?? 0;
-        const ok = usedMin() <= budgetMin && !trial.violations.some((v) => v.placeId === p.id) && ![...latePinsOf(trial)].some((id) => !hadLate.has(id));
+        const ok = usedMin() <= budgetMin && !trial.violations.some((v) => v.placeId === p.id) && ![...latePinsOf(trial)].some((id) => !hadLate.has(id)) &&
+          !trial.items.some((i) => hadLate.has(i.placeId) && i.startMin > pinAt.get(i.placeId)!);
         if (ok && wait <= MAIN_SIGHT_WAIT_MAX) fits.push({ seq, used: usedMin() });
-        else if (ok && !pinned.length && !input.startNamed && wait <= MAIN_SIGHT_LATER_MAX) return planDay({ ...input, dayStartMin: parseClock(p.opensAt)! });
+        else if (ok && mayStartLater && wait <= MAIN_SIGHT_LATER_MAX) return planDay({ ...input, dayStartMin: parseClock(p.opensAt)! });
       }
       seq = pinned;
       if (fits.length) {
