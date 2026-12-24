@@ -2026,11 +2026,12 @@ export const en = {
 
   privacy: {
     title: "How Bento uses data",
-    updated: "Last updated 30 November 2026",
+    updated: "Last updated 25 December 2026",
     intro: "Bento is a trip planner. This page says what it keeps about you, who else handles it, and what you can do about it. In short: your plan stays yours, booking references are encrypted, and usage analytics only run if you say yes.",
     // Links shown under a section, by the section's key.
     links: {
       operator: "Business details",
+      sources: "Credits for the data Bento uses",
       cookies: "Every cookie, and your analytics answer",
     },
     // Each section: a heading and its text, in order. A blank line (\n\n) starts a new paragraph.
@@ -2086,6 +2087,10 @@ export const en = {
       maps: {
         heading: "Map and directions links",
         body: "Map and Directions links open Google Maps in a new tab, with the place's name and city, or the locations of the two stations, in the link. Bento sends Google nothing until you open one. What you do in Google Maps is then handled by Google under its own privacy policy.",
+      },
+      sources: {
+        heading: "Where the travel information comes from",
+        body: "Places, opening hours, stations, travel times and fares come from public sources, such as official websites and open data. They are collected ahead of time and Bento keeps its own copy, so looking at them or planning with them doesn't tell those sources anything about you.\n\nSome pages link to an official website. If you open one, that site handles your visit under its own privacy policy.",
       },
       where: {
         heading: "Where it's handled",
@@ -2215,7 +2220,7 @@ export const en = {
 
   about: {
     title: "Who runs Bento",
-    updated: "Last updated 18 October 2026",
+    updated: "Last updated 25 December 2026",
     intro: "Bento is a small, independent trip planner for first trips to Japan.",
     details: {
       heading: "Business details",
@@ -2232,6 +2237,16 @@ export const en = {
       heading: "特定商取引法に基づく表記",
       headingMeaning: "Notice under Japan's Act on Specified Commercial Transactions",
       body: "Bento sells nothing, so this notice isn't required. It will be published here in full before anything is offered for sale.",
+    },
+    // Open data whose licence asks for a credit. data-credits.test.ts checks
+    // this against the sources the seeds name.
+    data: {
+      heading: "Map and place data",
+      body: "The positions of many places and stations come from OpenStreetMap: © OpenStreetMap contributors, available under the Open Database License. Some place details draw on Wikivoyage, used under the Creative Commons Attribution-ShareAlike 4.0 licence. Bento has selected and adapted both.",
+      links: [
+        { label: "OpenStreetMap copyright and licence", href: "https://www.openstreetmap.org/copyright" },
+        { label: "Creative Commons Attribution-ShareAlike 4.0", href: "https://creativecommons.org/licenses/by-sa/4.0/" },
+      ],
     },
     credits: {
       heading: "Fonts and images",

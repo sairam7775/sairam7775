@@ -27,6 +27,7 @@ Bento is run from Japan and stores its data in Japan (Tokyo); Japan's Act on the
 | P7 | **Shared links** start no analytics, send no referrer, and show nothing about the owner except their pace ([trip sharing](../10-product/trip-sharing.md)) |
 | P8 | **Map links** send nothing to Google until the traveller opens one |
 | P9 | **A new company that handles data** is named on the privacy page, and **anything newly collected** gets a line there |
+| P10 | **Open data is credited** on `/about` as its licence asks, and the privacy page says these sources learn nothing about the traveller: the data is collected ahead of time and Bento keeps its own copy |
 
 ## How it's checked
 
@@ -40,6 +41,7 @@ Bento is run from Japan and stores its data in Japan (Tokyo); Japan's Act on the
 - P4: `bento/src/lib/age-gate.test.ts`; a test keeps the privacy page, the terms and the screen's age equal.
 - P5: `bento/src/lib/vault/__tests__/redact.test.ts`, `crypto.test.ts`.
 - P6: `bento/src/lib/account/name.test.ts`.
+- P10: `bento/src/copy/data-credits.test.ts` compares the credits with the sources the seeds name.
 - P1: the privacy page's "where" section, updated for Tokyo in PR #65 (12 November 2026).
 
 ## Known gaps
