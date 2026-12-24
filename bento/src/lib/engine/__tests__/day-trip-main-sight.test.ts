@@ -57,10 +57,94 @@ describe("a day trip has the city's main sight", () => {
     expect(day.items.map((i) => i.placeId)).not.toContain("hmj-castle");
   });
 
-  it("leaves a day that isn't a day trip, and one with pins, to the planner as before", () => {
+  // Senior tester, 24 Dec 2026: Dotonbori opened every Osaka day trip by morning.
+  it("never opens by day with a sight whose best time is the evening: the next daytime one goes first", () => {
+    for (const pace of PACES) for (const crowdTolerance of [0.15, 0.5, 0.8]) {
+      expect(trip("osaka-city", "kobe", who(pace, { crowdTolerance })).items[0].placeId, pace).toBe("osk-osaka-castle");
+      expect(["hkd-goryokaku-tower", "hkd-morning-market"]).toContain(trip("hakodate", "aomori-city", who(pace, { crowdTolerance })).items[0].placeId);
+    }
+  });
+
+  it("counts lunch when it picks the length, so a late start gets a shorter visit, not none", () => {
+    const day = trip("himeji", "osaka-city", who("relaxed"), { dayStartMin: 13 * 60 + 30, startNamed: true });
+    const castle = day.items.find((x) => x.placeId === "hmj-castle")!;
+    expect(castle.endMin - castle.startMin).toBe(120);
+    expect(castle.endMin).toBeLessThanOrEqual(17 * 60);
+  });
+
+  it("starts the day at opening for an early riser who would wait over an hour, unless they named the start", () => {
+    const early = who("standard", { crowdTolerance: 0.15 });
+    const day = trip("uji", "kyoto-city", early);
+    expect([day.items[0].placeId, day.items[0].startMin, day.dayStartMin]).toEqual(["uji-byodoin", 8 * 60 + 45, 8 * 60 + 45]);
+    expect(day.warnings.join(" ")).not.toContain("waits");
+    const named = trip("uji", "kyoto-city", early, { dayStartMin: 7 * 60 + 30, startNamed: true });
+    expect(named.dayStartMin).toBe(7 * 60 + 30);
+  });
+
+  it("keeps the main sight on a day with a pin it fits around, and the pin where it was", () => {
+    const naramachi = trip("nara-city", "kyoto-city", who("standard"), { locked: [{ placeId: "nra-naramachi" }] });
+    expect(naramachi.items.map((x) => x.placeId)).toEqual(expect.arrayContaining(["nra-todaiji", "nra-naramachi"]));
+    const kokoen = trip("himeji", "osaka-city", who("relaxed"), { locked: [{ placeId: "hmj-kokoen", startMin: 15 * 60 }] });
+    expect(kokoen.items.map((x) => x.placeId)).toEqual(expect.arrayContaining(["hmj-castle", "hmj-kokoen"]));
+    expect(kokoen.items.find((x) => x.placeId === "hmj-kokoen")!.startMin).toBe(15 * 60);
+    // Pins that fill the day leave no room: they win.
+    const full = trip("himeji", "fukuoka-city", who("relaxed"), { locked: [{ placeId: "hmj-engyoji", startMin: 11 * 60 }] });
+    expect(full.items.map((x) => x.placeId)).toEqual(["hmj-engyoji"]);
+  });
+
+  describe("its limits, on two made-up places", () => {
+    // One famous sight and one quiet one, both at Himeji Station.
+    const base = inputs("himeji").find((p) => p.id === "hmj-castle")!;
+    const make = (id: string, extra: Partial<typeof base>): typeof base => ({ ...base, id, name: id, bestWindow: [], conflictsWith: [], closedDates: [], closedYearly: [], closedWeekdays: [], seasons: [], costJpy: 0, opensAt: "09:00", closesAt: "17:00", stationWalkMin: 0, crowdLevel: 1, durationTasteMin: 60, durationTypicalMin: 120, durationFullMin: 180, ...extra });
+    const quiet = make("quiet", { signature: 0.3, crowdLevel: 0, category: "garden", durationTasteMin: 30, durationTypicalMin: 30, durationFullMin: 30 });
+    const first = (famous: Partial<typeof base>, extra: Partial<DayInput> = {}) =>
+      trip("himeji", "kobe", who("standard", { crowdTolerance: 0 }), { places: [make("famous", { signature: 0.9, ...famous }), quiet], dayStartMin: 10 * 60, ...extra }).items[0];
+
+    it("the bar is 0.8, and a tie goes to the better score", () => {
+      expect(first({ signature: 0.8 }).placeId).toBe("famous");
+      expect(first({ signature: 0.79 }).placeId).toBe("quiet");
+      const calm = make("calm", { signature: 0.9, crowdLevel: 0.2 });
+      expect(trip("himeji", "kobe", who("standard"), { places: [make("famous", { signature: 0.9 }), calm, quiet], dayStartMin: 600 }).items[0].placeId).toBe("calm");
+    });
+
+    it("the visit ends by closing, the last ride and the day's end, shortened if that helps", () => {
+      expect([first({ closesAt: "12:00" }).placeId, first({ closesAt: "12:00" }).durationMin]).toEqual(["famous", 120]);
+      expect([first({ closesAt: "11:59" }).placeId, first({ closesAt: "11:59" }).durationMin]).toEqual(["famous", 60]);
+      expect(first({ closesAt: "10:59" }).placeId).toBe("quiet");
+      const move = { ...moveTo("himeji", "kobe"), leaveByMin: 11 * 60 + 30 };
+      expect([first({}, { move }).placeId, first({}, { move }).durationMin]).toEqual(["famous", 60]);
+      expect(first({}, { move: { ...move, leaveByMin: 10 * 60 + 40 } }).placeId).toBe("quiet");
+    });
+
+    it("the visit and the rides from and to the hub fit the day's time", () => {
+      const move = { ...moveTo("himeji", "kobe"), minutes: 480 - 100 };
+      expect(first({}, { move }).durationMin).toBe(60);
+      expect(first({}, { move: { ...move, minutes: 480 - 50 } }).placeId).toBe("quiet");
+      const up = inputs("himeji").find((p) => p.id === "hmj-engyoji")!;
+      // Far from the hub, the ride there and back comes out of it too
+      // (dear, so only this rule would choose it).
+      expect(first({ costJpy: 100_000 }, { move }).placeId).toBe("famous");
+      // Its own id: rides are remembered by it.
+      const far = first({ id: "far", costJpy: 100_000, nearestStation: up.nearestStation, lat: up.lat, lon: up.lon, stationWalkMin: up.stationWalkMin }, { move });
+      expect(far.placeId).toBe("quiet");
+    });
+
+    it("never makes a pin late, nor joins a pin it can't share a day with", () => {
+      const run = (famous: Partial<typeof base>) => trip("himeji", "kobe", who("standard", { crowdTolerance: 0 }), {
+        places: [make("famous", { signature: 0.9, ...famous }), quiet], dayStartMin: 600, locked: [{ placeId: "quiet", startMin: 630 }] });
+      // It fits only before the pin, which it would push past 10:30.
+      const tight = run({ closesAt: "11:15" });
+      expect(tight.items.map((x) => [x.placeId, x.startMin])).toEqual([["quiet", 630]]);
+      expect(tight.warnings).toEqual([]);
+      const roomy = run({}).items;
+      expect(roomy.map((x) => x.placeId)).toEqual(["quiet", "famous"]);
+      expect(roomy[0].startMin).toBe(630);
+      expect(run({ conflictsWith: ["quiet"] }).items.map((x) => x.placeId)).toEqual(["quiet"]);
+    });
+  });
+
+  it("leaves a day that isn't a day trip to the planner as before", () => {
     const stay = planDay({ date, cityId: "himeji", places: inputs("himeji"), travel, traveller: who("relaxed") });
     expect(stay.items[0].placeId).not.toBe("hmj-castle");
-    const pinned = trip("himeji", "kobe", who("standard"), { locked: [{ placeId: "hmj-kokoen", startMin: 11 * 60 }] });
-    expect(pinned.items.find((i) => i.placeId === "hmj-kokoen")?.startMin).toBe(11 * 60);
   });
 });
