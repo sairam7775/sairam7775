@@ -18,7 +18,7 @@
  *    normal season (jr-group.jp, as above), 228.1 km (Ekitan). Stops, all
  *    of them: Iiyama, Joetsumyoko, Itoigawa, Kurobe-Unazukionsen, Toyama,
  *    Shin-Takaoka, Kanazawa. The Kagayaki takes about 65 but doesn't run
- *    around midday. Its own line name, or Tokyo – Kanazawa would be two rides.
+ *    around midday. Its own line name, as Tokyo – Nagano has.
  *  - Nagoya – Nagano, the Shinano: ¥7,000 with an unreserved seat (fare
  *    ¥4,580, charge ¥2,420), 250.8 km (Ekitan, sf-4455/st-3646). Down, the
  *    Shinano 5: Nagoya 09:00, Chikusa, Tajimi, Nakatsugawa, Kiso-Fukushima,

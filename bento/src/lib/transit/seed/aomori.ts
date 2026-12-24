@@ -6,17 +6,19 @@
  *  Joined to the Tokyo seed at Tokyo and to the Sendai seed at Sendai.
  *
  *  Sources (read December 2026):
- *  - Tokyo – Shin-Aomori, the Hayabusa: ¥17,910 with a reserved seat (fare
- *    ¥10,780, charge ¥7,130; every seat reserved; Ekitan, ekitan.com/
+ *  - Tokyo – Shin-Aomori, the Hayabusa: ¥18,110 with a reserved seat (fare
+ *    ¥10,780, charge ¥7,330; every seat reserved; Ekitan, ekitan.com/
  *    transit/shinkansen/section/sf-2590/st-992/hayabusa). Fastest 2 h 58,
  *    the Hayabusa 5, calling at Omiya, Sendai and Morioka (JR East
  *    timetable, timetables.jreast.co.jp/2612/train/110/111082.html).
  *    713.7 km: Ekitan's 361.9 km on from Sendai plus Tokyo – Sendai's 351.8.
- *  - Sendai – Shin-Aomori: ¥11,440 with a reserved seat (fare ¥6,600,
- *    charge ¥4,840), 361.9 km (Ekitan, ekitan.com/transit/fare/sf-1021/
+ *  - Sendai – Shin-Aomori: ¥11,640 with a reserved seat (fare ¥6,600,
+ *    charge ¥5,040), 361.9 km (Ekitan, ekitan.com/transit/fare/sf-1021/
  *    st-992). Minutes and stops from the same Hayabusa 5: Sendai 09:50,
  *    Morioka, Shin-Aomori 11:16. Its own line name, so a ride from Tokyo
  *    isn't priced as two tickets added together.
+ *  - The reserved fares are the normal season's (jr-group.jp/hayabusa-ryokin/,
+ *    October 2026). Ekitan gives the day's own: ¥200 less on JR's quiet days.
  *  - Shin-Aomori – Aomori, JR Ou Line: ¥200, 6 minutes, 3.9 km (Ekitan,
  *    sf-992/st-589); next stations (ja.wikipedia 新青森駅). Exact on the
  *    edge: the jr-east band is the Tokyo area's IC fares.
@@ -59,9 +61,9 @@ const loop = (from: string, to: string, km: number, minutes: number): Edge =>
     note: "One way round the loop; ¥300 a ride, ¥800 for a day. Hourly from Shin-Aomori, 10:00 to 17:00, with extra runs on set days." });
 
 export const edges: Edge[] = [
-  ...bothWays(e({ from: "tokyo", to: "shin-aomori", line: HAYABUSA, operator: "jr-east", km: 713.7, minutes: 178, stops: 4, fareJpy: 17910,
+  ...bothWays(e({ from: "tokyo", to: "shin-aomori", line: HAYABUSA, operator: "jr-east", km: 713.7, minutes: 178, stops: 4, fareJpy: 18110,
     note: "All seats reserved; the price varies a little with the season." })),
-  ...bothWays(e({ from: "sendai", to: "shin-aomori", line: HAYABUSA_NORTH, operator: "jr-east", km: 361.9, minutes: 86, stops: 2, fareJpy: 11440,
+  ...bothWays(e({ from: "sendai", to: "shin-aomori", line: HAYABUSA_NORTH, operator: "jr-east", km: 361.9, minutes: 86, stops: 2, fareJpy: 11640,
     note: "All seats reserved; the price varies a little with the season." })),
   ...bothWays(e({ from: "shin-aomori", to: "aomori", line: OU, operator: "jr-east", km: 3.9, minutes: 6, fareJpy: 200 })),
   ...bothWays(e({ from: "shin-aomori", to: "nebutan-shin-aomori", line: "walk", mode: "walk", km: 0.1, minutes: 3 })),

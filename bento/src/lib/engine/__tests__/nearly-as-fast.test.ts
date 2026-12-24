@@ -33,7 +33,7 @@ it("goes the much cheaper way by itself on these journeys only", () => {
     "naoshima > nagano-city: 379 min ¥18710, not 369 min ¥26010",
     "takamatsu > nagano-city: 352 min ¥19410, not 342 min ¥26710",
     "onomichi > nagano-city: 338 min ¥20920, not 328 min ¥28220",
-    "kinosaki-onsen > nagano-city: 378 min ¥17010, not 375 min ¥26940",
+    "kinosaki-onsen > nagano-city: 378 min ¥17210, not 375 min ¥27140",
     "uji > nagano-city: 251 min ¥12080, not 248 min ¥22010",
     "nagano-city > kyoto-city: 224 min ¥11840, not 219 min ¥21770",
     "nagano-city > osaka-city: 250 min ¥12690, not 240 min ¥18580",
@@ -47,7 +47,7 @@ it("goes the much cheaper way by itself on these journeys only", () => {
     "nagano-city > kurashiki: 308 min ¥18440, not 304 min ¥25380",
     "nagano-city > naoshima: 373 min ¥19070, not 369 min ¥26010",
     "nagano-city > takamatsu: 346 min ¥19770, not 342 min ¥26710",
-    "nagano-city > kinosaki-onsen: 373 min ¥17010, not 368 min ¥26940",
+    "nagano-city > kinosaki-onsen: 373 min ¥17210, not 368 min ¥27140",
     "nagano-city > uji: 253 min ¥12080, not 248 min ¥22010",
   ]);
 }, WHOLE_NETWORK_MS);

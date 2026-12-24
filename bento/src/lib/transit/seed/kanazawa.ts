@@ -71,9 +71,8 @@ const loop = (line: string, [first, ...rest]: [string, number, number][], stops:
 export const edges: Edge[] = [
   // ---- Hokuriku Shinkansen, Tokyo – Kanazawa, by the Kagayaki: Ueno,
   // Omiya, Nagano, Toyama, Kanazawa. Timed by the faster train, as Tokyo –
-  // Nagano is, or a change at Nagano (nagano.ts) would beat the through
-  // train. It doesn't run around midday; the Hakutaka does, in up to 3
-  // hours 9 (Ekitan).
+  // Nagano is. It doesn't run around midday; the Hakutaka does, in 2 hours
+  // 53 to 3 hours 13 (Ekitan).
   ...bothWays(e({ from: "tokyo", to: "kanazawa", line: SHINKANSEN, operator: "jr-east", km: 450.5, minutes: 147, stops: 5, fareJpy: 14600,
     note: "By the Kagayaki, where every seat is reserved. Around midday only the slower Hakutaka runs, in about three hours." })),
 
