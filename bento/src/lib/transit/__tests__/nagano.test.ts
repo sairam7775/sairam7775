@@ -17,6 +17,7 @@ const g = buildGraph(stations, edges);
 const before = networks.filter((n) => n.file !== "nagano.ts");
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 const KAGAYAKI = "Hokuriku Shinkansen · Kagayaki (Tokyo–Nagano)";
+const WEST = "Hokuriku Shinkansen (Nagano–Kanazawa)";
 const SHINANO = "JR Chuo Line · Shinano";
 const NORTH = "JR Shinonoi Line · Shinano (Matsumoto–Nagano)";
 const BUS = "Zenkoji bus (Nagano station – Zenkoji Daimon)";
@@ -29,14 +30,15 @@ describe("nagano.ts", () => {
     expect(nagano.stations.filter((s) => others.has(s.id))).toEqual([]);
     expect(hubFor("nagano-city", g)).toBe("nagano");
     expect(stations.find((s) => s.id === "tokyo")!.lines).toContain(KAGAYAKI);
+    expect(stations.find((s) => s.id === "kanazawa")!.lines).toContain(WEST);
     expect(stations.find((s) => s.id === "nagoya")!.lines).toContain(SHINANO);
     expect(stations.find((s) => s.id === "matsumoto")!.lines).toContain(NORTH);
   });
 
-  it("Tokyo ↔ Nagano: the Kagayaki, ¥8,250 reserved, 80 minutes each way, 3 stops, 222.4 km", () => {
+  it("Tokyo ↔ Nagano: the Kagayaki, ¥8,450 reserved, 80 minutes each way, 3 stops, 222.4 km", () => {
     for (const [a, b] of [["tokyo", "nagano"], ["nagano", "tokyo"]]) {
       const r = route(g, a, b)!;
-      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line), r.legs[0].stops, edge(a, b, KAGAYAKI)!.km], `${a} → ${b}`).toEqual([8250, 80, [KAGAYAKI], 3, 222.4]);
+      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line), r.legs[0].stops, edge(a, b, KAGAYAKI)!.km], `${a} → ${b}`).toEqual([8450, 80, [KAGAYAKI], 3, 222.4]);
     }
   });
 
@@ -83,15 +85,25 @@ describe("nagano.ts", () => {
     const rides: DatedRide[] = ridesOf(route(g, "tokyo", "zenkoji-daimon")!).concat(ridesOf(route(g, "nagano", "nagoya")!)).map((x) => ({ ...x, date: trip[0], journey: 0 }));
     const wanted = RAIL_PASSES.filter((p) => p.id === "jr-pass-7");
     const covered = Object.fromEntries(checkPasses(rides, trip, "2026-12-15", wanted).map((r) => [r.pass.id, r.coveredJpy]));
-    expect(covered).toEqual({ "jr-pass-7": 8250 + 7000 });
+    expect(covered).toEqual({ "jr-pass-7": 8450 + 7000 });
+  });
+
+  it("Kanazawa ↔ Nagano: straight there by the Hokuriku Shinkansen, not through Tokyo, and the Japan Rail Pass covers it", () => {
+    for (const [a, b, x, y] of [["kanazawa", "nagano-city", "kanazawa", "nagano"], ["nagano-city", "kanazawa", "nagano", "kanazawa"]]) {
+      const r = routeBetweenCities(a, b, g)!;
+      expect([r.fareJpy, r.minutes, r.legs.map((l) => l.line), r.legs[0].stops, edge(x, y, WEST)!.km], `${a} → ${b}`).toEqual([9170, 87, [WEST], 7, 228.1]);
+    }
+    const rides: DatedRide[] = ridesOf(route(g, "nagano", "kanazawa")!).map((x) => ({ ...x, date: "2027-03-01", journey: 0 }));
+    expect(checkPasses(rides, ["2027-03-01"], "2026-12-15", RAIL_PASSES.filter((p) => p.id === "jr-pass-7")).map((r) => r.coveredJpy)).toEqual([9170]);
   });
 
   it("Tokyo to Matsumoto by Nagano takes 2 h 16, and 2 h 19 back, as transit.md says", () => {
     expect([routeBetweenCities("tokyo-city", "matsumoto", g)!.minutes, routeBetweenCities("matsumoto", "tokyo-city", g)!.minutes]).toEqual([136, 139]);
   });
 
-  it("changes only Matsumoto's journeys to the Tokyo side, which now go via Nagano, quicker", () => {
+  it("changes only Matsumoto's journeys, to the Tokyo side and to Kanazawa's, which now go via Nagano, quicker", () => {
     const cities = Object.keys(CITY_HUBS).filter((id) => id !== "nagano-city");
+    const kanazawaSide = ["kanazawa", "shirakawa-go"];
     const changed: string[] = [];
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
@@ -106,7 +118,7 @@ describe("nagano.ts", () => {
       if (same) continue;
       changed.push(`${a}>${b}`);
       expect([a, b], `${a} → ${b}`).toContain("matsumoto");
-      expect(now.legs.map((l) => l.line), `${a} → ${b}`).toEqual(expect.arrayContaining([KAGAYAKI, NORTH]));
+      expect(now.legs.map((l) => l.line), `${a} → ${b}`).toEqual(expect.arrayContaining([kanazawaSide.some((c) => c === a || c === b) ? WEST : KAGAYAKI, NORTH]));
       expect(now.minutes, `${a} → ${b}`).toBeLessThan(then.minutes);
     }
     expect(changed).toContain("tokyo-city>matsumoto");
@@ -116,7 +128,9 @@ describe("nagano.ts", () => {
     // more, both ways.
     const hokkaido = ["hakodate", "sapporo", "otaru", "noboribetsu", "lake-toya", "asahikawa", "biei", "furano"];
     expect(changed.filter((x) => hokkaido.some((h) => x.split(">").includes(h))).sort()).toEqual(hokkaido.flatMap((h) => [`${h}>matsumoto`, `matsumoto>${h}`]).sort());
-    expect(changed).toHaveLength(36);
+    // Kanazawa and Shirakawa-go went through Tokyo or Nagoya: four more.
+    expect(changed.filter((x) => kanazawaSide.some((c) => x.split(">").includes(c))).sort()).toEqual(["kanazawa>matsumoto", "matsumoto>kanazawa", "matsumoto>shirakawa-go", "shirakawa-go>matsumoto"]);
+    expect(changed).toHaveLength(40);
   }, WHOLE_NETWORK_MS);
 });
 

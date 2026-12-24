@@ -8,7 +8,11 @@
  *  Sources (read December 2026):
  *  - Operating km: ja.wikipedia 北陸新幹線 (Tokyo – Kanazawa 450.5, – Tsuruga
  *    575.6) and サンダーバード (Osaka – Tsuruga 136.9, less 42.8 to Kyoto).
- *  - Tokyo – Kanazawa times and fare: Ekitan (¥14,600 reserved).
+ *  - Tokyo – Kanazawa: ¥14,600 reserved in the normal season (jr-group.jp/
+ *    hakutaka-ryokin/, October 2026; ¥200 less on quiet days). Down, the
+ *    Kagayaki 515: Tokyo 18:24, Kanazawa 20:51; up, the Kagayaki 504:
+ *    Kanazawa 08:10, Tokyo 10:37: 147 minutes each (ekitan.com/transit/
+ *    shinkansen/section/sf-2590/st-6223, 24 December 2026).
  *  - Through fares from Kyoto (¥7,720) and Osaka (¥9,410), both reserved:
  *    jr-group.jp/thunderbird-ryokin/ and two more sites that agree; the
  *    Tsuruga – Kanazawa ride alone ¥5,480 and the minutes via Tsuruga:
@@ -35,7 +39,7 @@ export const stations: Station[] = [
   // ---- Outside Bento's cities: where the Thunderbird meets the Shinkansen.
   { id: "tsuruga", name: "Tsuruga", nameJa: "敦賀", cityId: null, lat: 35.645, lon: 136.0781, lines: [THUNDERBIRD, SHINKANSEN] },
   // ---- Kanazawa
-  { id: "kanazawa", name: "Kanazawa", nameJa: "金沢", cityId: "kanazawa", lat: 36.578, lon: 136.648, lines: [SHINKANSEN, RIGHT, LEFT] },
+  { id: "kanazawa", name: "Kanazawa", nameJa: "金沢", cityId: "kanazawa", lat: 36.578, lon: 136.648, lines: [SHINKANSEN, "Hokuriku Shinkansen (Nagano–Kanazawa)", RIGHT, LEFT] },
   { id: "musashigatsuji", name: "Musashigatsuji (bus)", nameJa: "武蔵ヶ辻・近江町市場", cityId: "kanazawa", lat: 36.5719, lon: 136.6559, lines: [RIGHT, LEFT] },
   // A bus calls here twice, going out and coming back, at different kerbs,
   // and ends at the station. Each is two stops with a walk between, or a
@@ -65,11 +69,12 @@ const loop = (line: string, [first, ...rest]: [string, number, number][], stops:
 };
 
 export const edges: Edge[] = [
-  // ---- Hokuriku Shinkansen, Tokyo – Kanazawa. The Kagayaki takes about 2
-  // hours 25, the Hakutaka, which runs all day, up to 3 hours 4 (Ekitan):
-  // the slower. Stops are the Hakutaka's, about a dozen.
-  ...bothWays(e({ from: "tokyo", to: "kanazawa", line: SHINKANSEN, operator: "jr-east", km: 450.5, minutes: 184, stops: 12, fareJpy: 14600,
-    note: "The fare shown is for a reserved seat. The Kagayaki is the fastest, at about two and a half hours, and all its seats are reserved." })),
+  // ---- Hokuriku Shinkansen, Tokyo – Kanazawa, by the Kagayaki: Ueno,
+  // Omiya, Nagano, Toyama, Kanazawa. Timed by the faster train, as Tokyo –
+  // Nagano is. It doesn't run around midday; the Hakutaka does, in 2 hours
+  // 53 to 3 hours 13 (Ekitan).
+  ...bothWays(e({ from: "tokyo", to: "kanazawa", line: SHINKANSEN, operator: "jr-east", km: 450.5, minutes: 147, stops: 5, fareJpy: 14600,
+    note: "By the Kagayaki, where every seat is reserved. Around midday only the slower Hakutaka runs, in about three hours." })),
 
   // ---- Kyoto and Osaka, changing at Tsuruga. The Shinkansen carries its
   // own fare and the Thunderbird the rest of the through fare, so the two
@@ -78,9 +83,9 @@ export const edges: Edge[] = [
   // fastest journeys). Tsuruga – Kanazawa: 41 at the fastest; 60 allows
   // for the all-stations Tsurugi, an estimate.
   ...bothWays(e({ from: "kyoto", to: "tsuruga", line: THUNDERBIRD, operator: "jr-west", km: 94.1, minutes: 55, stops: 1, fareJpy: 2240,
-    note: "All seats are reserved. Buy one ticket through to Kanazawa, changing to the Shinkansen at Tsuruga: the two bought apart cost more." })),
+    note: "All seats are reserved. Buy one ticket for this train and the Shinkansen together, changing at Tsuruga: the two bought apart cost more." })),
   ...bothWays(e({ from: "osaka", to: "tsuruga", line: THUNDERBIRD, operator: "jr-west", km: 136.9, minutes: 83, stops: 3, fareJpy: 3930,
-    note: "All seats are reserved. Buy one ticket through to Kanazawa, changing to the Shinkansen at Tsuruga: the two bought apart cost more." })),
+    note: "All seats are reserved. Buy one ticket for this train and the Shinkansen together, changing at Tsuruga: the two bought apart cost more." })),
   ...bothWays(e({ from: "tsuruga", to: "kanazawa", line: SHINKANSEN, operator: "jr-west", km: 125.1, minutes: 60, stops: 6, fareJpy: 5480 })),
 
   // ---- The loop bus, each way round, ¥220 a ride. The right loop comes
