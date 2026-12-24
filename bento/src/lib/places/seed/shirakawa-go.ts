@@ -35,12 +35,13 @@ export const shirakawaGo: PlaceSeed[] = [
     cost: 0, closedWeekdays: [], seasons: ["koyo"], pairs: ["sgo-ogimachi", "sgo-wada"], sources: ["shirakawa-go.gr.jp/faq/5/", "shirakawa-going.jp", "shiroten.jp/observatory/", "kankou-gifu.jp/spot/detail_4861.html", "japan-guide.com/e/e5951.html"] }),
 
   // Thursdays from December to March only; see the top of the file.
+  // The day before a holiday Thursday, December to March: 2027's dates.
   draft({ id: "sgo-minkaen", city: c, name: "Gassho-zukuri Minkaen Open-Air Museum", nameJa: "野外博物館 合掌造り民家園", category: "museum", lat: 36.255, lon: 136.9011,
     station: "shirakawa-go", walk: 15, tags: ["history"], energy: 0.3, crowd: 0.4, discovery: 0.3, signature: 0.7, physical: 0.3,
     taste: 30, typical: 60, full: 90, opens: "09:00", closes: "16:00", hoursVary: true,
     crowdNote: "Across the river, so quieter than the village.",
     tip: "Adults ¥800. A quiet museum of thatched farmhouses and other old buildings, moved here to save them; some are open right up to the attic, which means stairs. Last entry 20 minutes before closing; open a little longer from March to November. Closed on Thursdays from December to March (Wednesday instead when Thursday is a holiday), and sometimes after heavy snow.",
-    cost: 800, closedWeekdays: [4], pairs: ["sgo-deai-bridge"], sources: ["shirakawago-minkaen.jp/guideline"] }),
+    cost: 800, closedWeekdays: [4], closedDates: ["2027-02-10"], pairs: ["sgo-deai-bridge"], sources: ["shirakawago-minkaen.jp/guideline"] }),
 
   draft({ id: "sgo-wada", city: c, name: "Wada House", nameJa: "和田家", category: "museum", lat: 36.2599, lon: 136.9076,
     station: "shirakawa-go", walk: 5, tags: ["history"], energy: 0.2, crowd: 0.5, discovery: 0.2, signature: 0.7, physical: 0.3,

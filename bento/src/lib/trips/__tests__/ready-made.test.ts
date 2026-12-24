@@ -284,8 +284,8 @@ describe("ready-made trips", () => {
                 // place (flagged, or opening at 17:00 or later) never by day,
                 // nor a must-see whose best windows are all evening; one the
                 // planner chose waits an hour at most for its evening; and
-                // "unavoidable" only on a travel day that starts after every
-                // quiet window.
+                // "unavoidable" only on a travel day, or a day trip, that
+                // can't start before every quiet window has passed.
                 day.items.forEach((x, k) => {
                   const wins = (placeById.get(x.placeId)!.window ?? []).map(parseWindow);
                   const only = eveningFrom(inputById.get(x.placeId)!);
@@ -299,8 +299,13 @@ describe("ready-made trips", () => {
                     if (wait > 60) bad.push(`${at}: ${x.placeId} waits ${wait} min for its evening`);
                   }
                   if (x.reason.includes(copy.plan.reasons.busiestHour)) {
-                    const reachable = wins.some((w) => (w.before != null && day.startMin <= w.before) || w.after != null);
-                    if (input.days[i].movingFrom == null || reachable) bad.push(`${at}: ${x.placeId} called unavoidable`);
+                    // A day trip too, when even a 07:00 start gets there
+                    // after it (Chureito Pagoda "before 9:00", from Tokyo).
+                    const { bed, cityId, movingFrom } = input.days[i];
+                    const tripThere = movingFrom == null && bed != null && bed !== cityId ? trainMinutes(bed, cityId) : null;
+                    const from = tripThere == null ? day.startMin : 7 * 60 + tripThere;
+                    const reachable = wins.some((w) => (w.before != null && from <= w.before) || w.after != null);
+                    if ((movingFrom == null && tripThere == null) || reachable) bad.push(`${at}: ${x.placeId} called unavoidable`);
                   }
                 });
                 // The whole day, pins included, holds no conflicting pair.

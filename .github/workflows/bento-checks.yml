@@ -16,9 +16,16 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  bento:
+  # A third of the tests each (lint and types in the first): those that route every
+  # pair of cities (whole-network.ts) take most of the time, and one runner
+  # hit its 15-minute limit on 24 December 2026 with every test passing.
+  tests:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     defaults:
       run:
         working-directory: bento
@@ -31,8 +38,23 @@ jobs:
           cache-dependency-path: bento/package-lock.json
       - run: npm ci
       - name: Lint
+        if: matrix.shard == 1
         run: npm run lint
       - name: Typecheck
+        if: matrix.shard == 1
         run: npm run typecheck
       - name: Test
-        run: npm test
+        run: npm test -- --shard=${{ matrix.shard }}/3
+
+  # Main's ruleset requires a check with exactly this name. always(): when a
+  # part fails this must run and fail, not be skipped, which counts as a pass.
+  bento:
+    needs: tests
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part passed
+        run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.tests.result }}

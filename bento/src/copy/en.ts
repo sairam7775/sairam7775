@@ -1029,7 +1029,7 @@ export const en = {
       plan_days: "Planning the days",
       replan_day: "Re-planning the day",
       get_place: "Looking that up",
-      route_between: "Checking the trains",
+      route_between: "Checking the journey",
     } satisfies Record<string, string>,
     noAnswer: (status: number) => `Bento Man didn't answer (${status}).`,
     offline: "Couldn't reach Bento Man. Check your connection and try again.",

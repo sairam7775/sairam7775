@@ -1,4 +1,5 @@
 import { draft, type PlaceSeed } from "./types";
+import { afterHoliday } from "./holiday-shift";
 
 const c = "nara-city";
 
@@ -34,7 +35,7 @@ export const nara: PlaceSeed[] = [
 
   draft({ id: "nra-isuien", city: c, name: "Isuien Garden", nameJa: "依水園", category: "garden", lat: 34.6880, lon: 135.8375,
     station: "kintetsu-nara", walk: 15, tags: ["nature"], energy: 0.15, crowd: 0.2, discovery: 0.7, signature: 0.5,
-    taste: 30, typical: 45, full: 70, opens: "09:30", closes: "16:30", closedWeekdays: [2],
+    taste: 30, typical: 45, full: 70, opens: "09:30", closes: "16:30", closedWeekdays: [2], closedDates: afterHoliday([2]),
     crowdNote: "Nearly empty. A dozen people on a busy day.",
     tip: "Closed Tuesdays (Wednesday when Tuesday is a holiday), and for maintenance in late September and from late December to mid-January. Last entry 16:00. Two gardens, one older than the other, with Todai-ji's gate borrowed as scenery. Two minutes from Todai-ji and a fraction of the visitors. Tea in the pavilion is worth the wait.",
     cost: 1200, seasons: ["koyo"], pairs: ["nra-todaiji", "nra-yoshikien"], sources: ["isuien.or.jp"] }),
@@ -90,9 +91,10 @@ export const nara: PlaceSeed[] = [
     cost: 1000, pairs: ["nra-toshodaiji"], sources: ["yakushiji.or.jp"] }),
 
   // Daigokuden and Suzakumon closed 29 Dec – 3 Jan (「年末年始(12月29日～1月3日)」); the open grounds stay open: heijo-park.jp/information/facility/, read 20 Nov 2026.
+  // Every Monday from February 2027, the next weekday when one is a holiday: 2027's dates.
   draft({ id: "nra-heijo-palace", city: c, name: "Heijo Palace site", nameJa: "平城宮跡", category: "park", lat: 34.6910, lon: 135.7950,
     station: null, walk: null, tags: ["history", "nature"], energy: 0.4, crowd: 0.15, discovery: 0.7, signature: 0.4, physical: 0.4,
-    taste: 30, typical: 60, full: 120, opens: "09:00", closes: "16:30", closedWeekdays: [1],
+    taste: 30, typical: 60, full: 120, opens: "09:00", closes: "16:30", closedWeekdays: [1], closedDates: ["2027-03-23", "2027-05-06", "2027-07-20", "2027-09-21", "2027-10-12"],
     crowdNote: "Empty fields with a few reconstructed gates; you may see nobody.",
     tip: "Where the capital was, 710–784, before Kyoto. Mostly grass, with the great gate and a hall rebuilt at full size. For people who like the idea of a place more than the place. Bring a bicycle.",
     cost: 0, closedYearly: ["12-29..01-03"], sources: ["heijo-park.jp"] }),
@@ -169,7 +171,7 @@ export const nara: PlaceSeed[] = [
 
   draft({ id: "nra-harushika", city: c, name: "Harushika sake brewery", nameJa: "春鹿醸造元", category: "food", lat: 34.6785, lon: 135.8320,
     station: "kintetsu-nara", walk: 12, tags: ["food"], energy: 0.05, crowd: 0.3, discovery: 0.6, signature: 0.4,
-    taste: 20, typical: 30, full: 45, opens: "10:00", closes: "17:00", closedWeekdays: [2],
+    taste: 20, typical: 30, full: 45, opens: "10:00", closes: "17:00", closedWeekdays: [2], closedDates: afterHoliday([2]),
     crowdNote: "A short wait for a tasting slot on weekend afternoons.",
     tip: "Seven hundred yen buys a tasting of five sakes; the glass is no longer yours to keep, but it is on sale. Last order 16:30, and closed Tuesdays. In Naramachi, and the brewery has been here since 1884 — Nara is where sake as we know it was first brewed.",
     cost: 500, pairs: ["nra-naramachi"], sources: ["harushika.com"] }),
