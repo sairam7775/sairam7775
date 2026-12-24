@@ -109,6 +109,8 @@ const MAIN_SIGHT_WAIT_MAX = 60;
  *  Wider than `eveningWindow`, which holds pins to an evening from 17:00. */
 const bestLate = (p: PlaceInput): boolean =>
   p.bestWindow.length > 0 && p.bestWindow.every((b) => (parseWindow(b).after ?? 0) >= 16 * 60);
+/** How much longer a gap the second try for the main sight may leave. */
+const HELD_GAP_MAX = 60;
 /** The most later a day trip starts, to be there when it opens. */
 const MAIN_SIGHT_LATER_MAX = 180;
 
@@ -1201,11 +1203,17 @@ function planOnce(input: DayInput, holdMainSight: boolean): DayPlan {
   }
 
   // A pin set for before the day can reach it pushes everything on, and the
-  // stops put in after it had the main sight reached too late to see: once
-  // more, with the sight straight after the pin, if that keeps it.
-  if (lateMainSight && !holdMainSight && !seq.some((d) => d.place.id === lateMainSight)) {
+  // stops put in after it had the main sight reached too late to see. If the
+  // day is left with no main sight at all: once more, with it straight after
+  // the pin. Only for a plan that has it, reaches no pin later, and leaves no
+  // gap over HELD_GAP_MAX longer than this one's.
+  if (lateMainSight && !holdMainSight && !known.some(({ p }) => seq.some((d) => d.place.id === p.id))) {
     const held = planOnce(input, true);
-    if (held.items.some((i) => i.placeId === lateMainSight)) return held;
+    const heldAt = new Map(held.items.map((i) => [i.placeId, i.startMin]));
+    const longestGap = (xs: { startMin: number; endMin: number }[]) => Math.max(0, ...xs.slice(1).map((x, k) => x.startMin - xs[k].endMin));
+    if (heldAt.has(lateMainSight) &&
+        timed.items.every((i) => !i.locked || (heldAt.get(i.placeId) ?? Infinity) <= i.startMin) &&
+        longestGap(held.items) <= longestGap(timed.items) + HELD_GAP_MAX) return held;
   }
 
   // What the returned day's timing found (never a trial's).

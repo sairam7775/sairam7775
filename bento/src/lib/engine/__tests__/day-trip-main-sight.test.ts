@@ -121,6 +121,24 @@ describe("a day trip has the city's main sight", () => {
     }
   });
 
+  // Senior tester, 24 Dec 2026: the second try moved a pin that was on time
+  // (Takamatsu), emptied a day until 16:00 (Osaka), and cost Koyasan's Garan
+  // and Kongobuji for Okunoin alone.
+  it("tries again for the sight only when that costs no pin, no other main sight and no idle hours", () => {
+    const at = (d: ReturnType<typeof trip>, id: string) => d.items.find((x) => x.placeId === id)?.startMin;
+    const id = (city: string, part: string) => inputs(city).find((p) => p.id.includes(part))!.id;
+    const [kitahama, tower] = [id("takamatsu", "kitahama"), id("takamatsu", "symbol")];
+    const takamatsu = trip("takamatsu", "kurashiki", who("standard", { crowdTolerance: 0.6 }), { date: "2027-05-15", dayStartMin: 540, startNamed: true,
+      locked: [{ placeId: kitahama, startMin: 13 * 60 }, { placeId: tower, startMin: 14 * 60 }] });
+    expect([at(takamatsu, kitahama), at(takamatsu, tower)]).toEqual([13 * 60, 14 * 60]);
+    const osaka = trip("osaka-city", "kobe", who("packed", { crowdTolerance: 0.2 }), {
+      locked: [{ placeId: "osk-shitennoji", startMin: 15 * 60 }, { placeId: id("osaka-city", "tenmangu"), startMin: 16 * 60 }, { placeId: "osk-kaiyukan", startMin: 19 * 60 }] });
+    const gaps = osaka.items.slice(1).map((x, i) => x.startMin - osaka.items[i].endMin);
+    expect(Math.max(...gaps)).toBeLessThan(4 * 60);
+    const koyasan = trip("koyasan", "osaka-city", who("packed"), { locked: [{ placeId: id("koyasan", "daishi-kyokai"), startMin: 10 * 60 }] });
+    expect(koyasan.items.map((x) => x.placeId)).toEqual(expect.arrayContaining([id("koyasan", "garan"), id("koyasan", "kongobuji")]));
+  });
+
   it("keeps the main sight on a day with a pin it fits around, and the pin where it was", () => {
     const naramachi = trip("nara-city", "kyoto-city", who("standard"), { locked: [{ placeId: "nra-naramachi" }] });
     expect(naramachi.items.map((x) => x.placeId)).toEqual(expect.arrayContaining(["nra-todaiji", "nra-naramachi"]));
