@@ -80,13 +80,16 @@ export const sapporo: PlaceSeed[] = [
   // page (s_museum/access/), as indexed: 「年中無休（※ただし、12月31日は全館
   // 休業、ならびに臨時休館する場合があります）」, open every day but 31
   // December, with occasional closures (quoted by the reviewer; the page
-  // was down for maintenance when read on 18 December 2026).
+  // was down for maintenance when read on 18 December 2026). The city's
+  // tourism page adds 1 January, and no guided tours on Mondays (Tuesday
+  // after a holiday Monday) or over the New Year (sapporo.travel/spot/
+  // facility/sapporo_beer_garden/, read 24 December 2026).
   draft({ id: "spr-beer-museum", city: c, name: "Sapporo Beer Museum", nameJa: "サッポロビール博物館", category: "museum", lat: 43.0717, lon: 141.3689,
     station: "higashi-kuyakusho-mae", walk: 10, tags: ["history", "food"], energy: 0.2, crowd: 0.6, discovery: 0.2, signature: 0.6, physical: 0.1,
     taste: 30, typical: 60, full: 90, opens: "11:00", closes: "18:00",
     crowdNote: "Busy on weekend afternoons; the beer garden next door fills in the evening.",
-    tip: "¥1,000, with an audio guide on your phone; the guided tour with two tastings, including a revival of the 1876 brewery's beer, is ¥2,000. The red-brick building went up in 1890 as a sugar factory and passed to the brewery; Sapporo's beer began here with the colonial government's brewery in 1876. Last entry half an hour before closing. Open every day but 31 December, though it sometimes closes at short notice, so check before you go over the holidays.",
-    cost: 1000, closedYearly: ["12-31"], pairs: [], sources: ["sapporobeer.jp/brewery/s_museum/access/", "sapporobreweries.com/newsroom/release/detail/20260527000010.html", "ja.wikipedia.org/wiki/サッポロビール博物館"] }),
+    tip: "¥1,000, with an audio guide on your phone; the guided tour with two tastings, including a revival of the 1876 brewery's beer, is ¥2,000 and doesn't run on Mondays (Tuesday when Monday is a holiday) or over the New Year. The red-brick building went up in 1890 as a sugar factory and passed to the brewery; Sapporo's beer began here with the colonial government's brewery in 1876. Last entry half an hour before closing. Closed on 31 December and 1 January, and sometimes at short notice, so check before you go over the holidays.",
+    cost: 1000, closedYearly: ["12-31..01-01"], pairs: [], sources: ["sapporo.travel/spot/facility/sapporo_beer_garden/", "sapporobeer.jp/brewery/s_museum/access/", "sapporobreweries.com/newsroom/release/detail/20260527000010.html", "ja.wikipedia.org/wiki/サッポロビール博物館"] }),
 
   // Gates 7:00 to 16:00 from November to February, to 17:00 in March, 6:00
   // to 17:00 from April to October; longer over the New Year (open from
@@ -122,13 +125,15 @@ export const sapporo: PlaceSeed[] = [
   // 2 January 2027, and on 31 December and 3 January tickets to the paid
   // area sold only until 15:30 (its year-end notice, information/uploads/
   // a24bc4a731fc1cdad93b7b2df0570023.pdf). The stored hours end at 16:15,
-  // so the shortest visit starts by that 15:30. The courtyard's clock-tower show is stopped for maintenance
-  // from 30 May 2026, end not given. About 7 minutes from Miyanosawa
+  // so the shortest visit starts by that 15:30. The clock-tower show runs
+  // on the hour, 10:00 to 18:00, from 1 December to 31 March (its winter
+  // timetable, information/uploads/a1ca26e8e6a480274f3d694dd861be4a_1.pdf);
+  // it was stopped for maintenance from 30 May 2026. About 7 minutes from Miyanosawa
   // (ja.wikipedia 白い恋人パーク).
   draft({ id: "spr-shiroi-koibito", city: c, name: "Shiroi Koibito Park", nameJa: "白い恋人パーク", category: "museum", lat: 43.0886, lon: 141.2717,
     station: "miyanosawa", walk: 7, tags: ["food", "popculture"], energy: 0.2, crowd: 0.6, discovery: 0.3, signature: 0.5, physical: 0.1,
     taste: 45, typical: 90, full: 120, opens: "10:00", closes: "16:15", hoursVary: true,
     crowdNote: "Busy at weekends and in school holidays; weekday mornings are easiest.",
-    tip: "¥1,200 for the paid area, last entry an hour before it closes: the factory line making Shiroi Koibito, the white-chocolate biscuits Hokkaido is known for, and the company's chocolate history, with a biscuit-making class to book. The garden, shop and café are free. The courtyard's clock-tower show is stopped for maintenance. Closed on 1 and 2 January 2027; on 31 December and 3 January tickets are sold until 15:30.",
-    cost: 1200, closedDates: ["2027-01-01", "2027-01-02"], pairs: [], sources: ["shiroikoibitopark.jp", "shiroikoibitopark.jp/facility/counter.html", "shiroikoibitopark.jp/information/uploads/a24bc4a731fc1cdad93b7b2df0570023.pdf"] }),
+    tip: "¥1,200 for the paid area, last entry an hour before it closes: the factory line making Shiroi Koibito, the white-chocolate biscuits Hokkaido is known for, and the company's chocolate history, with a biscuit-making class to book. The garden, shop and café are free. From December to March the courtyard's clock-tower show runs every hour until early evening. Closed on 1 and 2 January 2027; on 31 December and 3 January tickets are sold until 15:30.",
+    cost: 1200, closedDates: ["2027-01-01", "2027-01-02"], pairs: [], sources: ["shiroikoibitopark.jp", "shiroikoibitopark.jp/facility/counter.html", "shiroikoibitopark.jp/information/uploads/a24bc4a731fc1cdad93b7b2df0570023.pdf", "shiroikoibitopark.jp/information/uploads/a1ca26e8e6a480274f3d694dd861be4a_1.pdf"] }),
 ];
