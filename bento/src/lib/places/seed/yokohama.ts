@@ -76,13 +76,15 @@ export const yokohama: PlaceSeed[] = [
     tip: "A public shopping street, free to walk at any hour, about 600 m long; each shop and café keeps its own hours and days off. Known as the home of the 1970s 'Hama-Tra' fashion its boutiques started.",
     cost: 0, closedWeekdays: [], pairs: ["ykh-chinatown", "ykh-harbor-view"], sources: ["motomachi.or.jp"] }),
 
-  // Open on a holiday Tuesday or Wednesday, then closed the next day it would open: 2027's dates.
+  // Open on a holiday Tuesday or Wednesday, then closed the next day it would
+  // open: 2027's dates. Also closed at New Year and for upkeep, 7 to 11
+  // February 2027 (its calendar, hara-mrm.com/assets/js/calendar.js).
   draft({ id: "ykh-hara-railway", city: c, name: "Hara Model Railway Museum", nameJa: "原鉄道模型博物館", category: "museum", lat: 35.4631, lon: 139.6249,
     station: "shin-takashima", walk: 3, tags: ["history", "offbeat"], energy: 0.3, crowd: 0.4, discovery: 0.7, signature: 0.5, physical: 0.2,
     taste: 45, typical: 75, full: 120, opens: "10:00", closes: "17:00",
     crowdNote: "Families and railway fans fill the weekend and holiday slots, which can sell out; weekday afternoons are calm.",
     tip: "Entry is by dated ticket bought in advance from e+ or a FamilyMart multi-copy machine: adults ¥1,500, junior-high and high-school students ¥1,000, children 4 and over ¥750. Ticket sales end at 16:00 and last entry is 16:30. Closed on Tuesdays and Wednesdays (open on a holiday, then closed the next open day), at New Year, and for a few days of maintenance in winter. The centrepiece is Ichiban Tetsumo Park, one of the world's largest indoor Gauge 1 layouts. Also 5 minutes from Yokohama Station's East Exit.",
-    cost: 1500, booking: "required", lead: 0, closedWeekdays: [2, 3], closedDates: ["2027-02-25", "2027-05-06", "2027-05-07", "2027-08-12", "2027-11-04", "2027-11-25"], sources: ["hara-mrm.com"] }),
+    cost: 1500, booking: "required", lead: 0, closedWeekdays: [2, 3], closedDates: ["2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-02-07", "2027-02-08", "2027-02-09", "2027-02-10", "2027-02-11", "2027-02-25", "2027-05-06", "2027-05-07", "2027-08-12", "2027-11-04", "2027-11-25"], sources: ["hara-mrm.com"] }),
 
   draft({ id: "ykh-marine-tower", city: c, name: "Yokohama Marine Tower", nameJa: "横浜マリンタワー", category: "viewpoint", lat: 35.4440, lon: 139.6508,
     station: "motomachi-chukagai", walk: 1, tags: ["art", "nightlife"], energy: 0.2, crowd: 0.5, discovery: 0.3, signature: 0.5, physical: 0.1,

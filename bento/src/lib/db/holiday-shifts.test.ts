@@ -11,10 +11,16 @@ const ADD = /update places set closed_dates = array\(select distinct d from unne
 const list = (s: string) => s.split(",").map((x) => x.trim().replace(/^'|'$/g, ""));
 const set = new Map([...code.matchAll(ADD)].flatMap(([, dates, ids]) => list(ids).map((id) => [id, list(dates)] as const)));
 
-it("adds exactly the seeds' dates, to each place once", () => {
+it("adds the seeds' dates, to each place once, 0049's aside", () => {
   const ids = [...code.matchAll(ADD)].flatMap(([, , x]) => list(x));
   expect([ids.length, set.size, [...set.values()].flat().length]).toEqual([54, 54, 277]);
-  for (const [id, dates] of set) expect(dates, id).toEqual(allPlaces.find((p) => p.id === id)?.closedDates);
+  // A date added to one of these seeds later needs a migration too: the
+  // loaded rows don't get it from the seed.
+  const later = readFileSync(join(process.cwd(), "supabase/migrations/0049_maintenance_closures.sql"), "utf8").split(";");
+  for (const [id, dates] of set) {
+    const more = later.find((x) => x.includes(`id = '${id}'`) && x.includes("closed_dates"))?.match(/\d{4}-\d\d-\d\d/g) ?? [];
+    expect([...(allPlaces.find((p) => p.id === id)?.closedDates ?? [])].sort(), id).toEqual([...dates, ...more].sort());
+  }
 });
 
 it("covers every place with a 2027 holiday date but those not on live when it was written", () => {
