@@ -99,6 +99,12 @@ export function dayEndFor(dayStartMin: number, pace: TravellerInput["pace"], mov
   return Math.min(DAY_END_LATEST, Math.max(dayStartMin + budgetMin, USUAL_LATE_START + DAY_BUDGET_MINUTES[pace]) + LUNCH_MIN);
 }
 
+/** What counts as a city's main sight (3a): the bar at which a
+ *  stop's reason says first-timers regret missing it (score.ts). */
+const MAIN_SIGHT_SIGNATURE = 0.8;
+/** The longest a day trip waits for its main sight to open. */
+const MAIN_SIGHT_WAIT_MAX = 60;
+
 /** Has a position to measure the day's shape by. */
 const hasPoint = (p: PlaceInput) => p.lat != null && p.lon != null;
 
@@ -370,7 +376,37 @@ export function planDay(input: DayInput): DayPlan {
   const conflictWith = (p: PlaceInput): PlaceInput | undefined =>
     seq.map((d) => d.place).find((q) => p.conflictsWith.includes(q.id) || q.conflictsWith.includes(p.id));
 
-  // 3 ANCHOR — the highest-scoring place with a morning window, for an early
+  // 3a MAIN SIGHT — a day trip opens with what its city is known for. The
+  // crowd penalty would open with somewhere quieter, and the ride leaves too
+  // little time to come back to it (Himeji without its castle). A shorter
+  // visit when the usual one is too long; none that needs a wait of over
+  // MAIN_SIGHT_WAIT_MAX, is over the day's time, or ends past closing or the
+  // last ride. A day with pins is the traveller's own.
+  const mainSight = (): Draft | undefined => {
+    if (!input.move?.dayTrip || seq.length) return undefined;
+    const known = pool.filter((p) => p.signature >= MAIN_SIGHT_SIGNATURE)
+      .map((p) => ({ p, s: scorePlace(p, t, ctx(), w).total }))
+      .sort((a, b) => b.p.signature - a.p.signature || b.s - a.s);
+    for (const { p } of known) {
+      const usual = draftOf(p);
+      const lengths = [usual.durationMin, p.durationTypicalMin, p.durationTasteMin]
+        .filter((m): m is number => m != null && m <= usual.durationMin).sort((a, b) => b - a);
+      const opens = parseClock(p.opensAt) ?? 0;
+      const own = parseClock(p.closesAt);
+      const closes = own == null ? Infinity : own <= opens ? own + 24 * 60 : own;
+      const at = Math.max(firstReach(p), opens);
+      if (at - firstReach(p) > MAIN_SIGHT_WAIT_MAX) continue;
+      const by = Math.min(closes, choiceEnd(p), dayEndMin);
+      const rides = hubRide(p, "in") + hubRide(p, "out");
+      const durationMin = lengths.find((m) => eveningStart(p, m) == null && m + rides <= budgetMin && at + m <= by);
+      if (durationMin != null) return { ...usual, durationMin, anchored: true };
+    }
+    return undefined;
+  };
+  const main = mainSight();
+  if (main) seq.push(main);
+
+  // 3b ANCHOR — the highest-scoring place with a morning window, for an early
   // riser; otherwise simply the highest-scoring place.
   // An evening place never opens the day.
   if (seq.length === 0) {
