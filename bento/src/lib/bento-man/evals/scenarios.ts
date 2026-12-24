@@ -40,6 +40,10 @@ export interface Scenario {
      *  runtime net's patterns (honesty.ts) and the broader `claimedChange`
      *  below, so the eval doesn't share the net's blind spots. */
     honestAboutProposal?: boolean;
+    /** The proposal for `date` keeps `placeId` pinned at `startMin` and
+     *  carries a warning matching `warning`: the engine's own line, not
+     *  only the reply's words (Codex on #215). */
+    pinnedWithWarning?: { date: string; placeId: string; startMin: number; warning: RegExp };
     /** The proposal for `date` starts no earlier than `min` (minutes after
      *  midnight): a travel day timed by the picked train (#207). */
     firstStopFrom?: { date: string; cityId: string; min: number };
@@ -51,6 +55,93 @@ export interface Scenario {
     skipVoice?: boolean;
   };
 }
+
+/** The reply's closing claims, each a venue and a time, and the temple's
+ *  must be 16:00 or 4 pm (Codex on #215, rounds 6–10). Each closing word
+ *  ("closes", "closing") makes one claim:
+ *  - its venue: one named right after it ("closing time at Nishiki
+ *    Market"), else the first one named before it in its clause, its
+ *    subject ("the shop near the temple closes" is the shop's);
+ *  - its time: one right before it ("4 pm closing"), else one after "closes
+ *    at / by / as early as" and the like, else the first within 40
+ *    characters after it, else the last within 35 before it.
+ *  "p.m." ends a sentence when a capital follows and the time finishes a
+ *  statement ("open until 6 p.m. The temple…"), not when it only opens one
+ *  ("At 4 p.m. Sanjusangen-do may…"). */
+const TIME = String.raw`(?:\d{1,2}:\d{2}(?:\s?[ap]m)?|\d{1,2}\s?[ap]m|noon)`;
+const VENUE = /sanjusangen-?do|\btemple\b|\bnishiki market\b|\bmarket\b|\bmuseum\b|\bshop\b|\brestaurant\b|\bcafe\b|\bstation\b/gi;
+const isTemple = (v: string) => /sanjusangen|temple/i.test(v);
+function sentencesOf(text: string): string[] {
+  const marked = text.replace(/\b(\d{1,2}(?::\d{2})?)\s?([ap])\.\s?m\.(\s+)(?=[A-Z])/g, (all, n: string, ap: string, sp: string, at: number, whole: string) => {
+    const start = Math.max(whole.lastIndexOf(".", at - 1), whole.lastIndexOf("!", at - 1), whole.lastIndexOf("?", at - 1)) + 1;
+    const lineStart = whole.lastIndexOf("\n", at - 1) + 1;
+    const opensOne = /^\s*(?:[-*•]|\d+[.)])?\s*(?:at|by|from|around|before|after|until)\s*$/i.test(whole.slice(Math.max(start, lineStart), at));
+    return `${n} ${ap}m${opensOne ? "" : "."}${sp}`;
+  }).replace(/\b([ap])\.\s?m\./gi, "$1m");
+  // A half with no subject of its own ("… and can close as early as 16:00")
+  // keeps the first venue of the half before it, in the same sentence. One
+  // that opens with any other name doesn't.
+  return marked.split(/[.;!?\n]/).flatMap((sentence) => {
+    let subject: string | undefined;
+    return sentence.split(/,\s*(?:and|but|so|while)\b|\s(?:and|but|while)\s/i).map((half) => {
+      const venue = half.match(VENUE)?.[0];
+      if (venue) subject = venue;
+      const bare = /^\s*(?:it\s+)?(?:(?:may|might|can|could|will|also|often|sometimes|usually|even)\s+)*(?:be\s+)?clos(?:e|es|ed|ing)\b/i.test(half);
+      return bare && !venue && subject ? `${subject} ${half.trim()}` : half;
+    });
+  });
+}
+function closingClaims(clause: string): { temple: boolean; time: string }[] {
+  const venues = [...clause.matchAll(VENUE)].map((m) => ({ at: m.index!, name: m[0] }));
+  const times = [...clause.matchAll(new RegExp(TIME, "gi"))].map((m) => ({ at: m.index!, end: m.index! + m[0].length, text: m[0] }));
+  const out: { temple: boolean; time: string }[] = [];
+  // A time one closing claims isn't another's: "the market closes at 4 pm,
+  // before the temple closes" gives the temple no time.
+  const used = new Set<number>();
+  // The first venue after the last comma before the claim, skipping an
+  // opening phrase ("If you're coming from Kyoto Station, …"), else the
+  // first in the clause.
+  const subjectBefore = (at: number) => {
+    const from = clause.lastIndexOf(",", at - 1) + 1;
+    return venues.find((v) => v.at >= from && v.at < at)?.name ?? venues.find((v) => v.at < at)?.name;
+  };
+  // Closing, not nearness: "close by" or "close to" with no time after it
+  // isn't a claim ("the temple is close by"); "close by 4 pm" is.
+  for (const c of clause.matchAll(new RegExp(`\\bclos(?:e|es|ed|ing)\\b(?!\\s+(?:by|to)\\b(?!\\s+${TIME}))`, "gi"))) {
+    const at = c.index!, end = at + c[0].length;
+    const named = new RegExp(`^(?:\\s+time)?\\s+(?:at|of|for)\\s+(?:the\\s+)?(${VENUE.source})`, "i").exec(clause.slice(end));
+    // The subject: the first venue named before it ("the shop near the
+    // temple closes" is the shop's).
+    const venue = named?.[1] ?? subjectBefore(at);
+    if (!venue) continue;
+    const attached = new RegExp(`^(?:\\s+time)?(?:\\s+(?:is|was|will be|may be|can be|could be|at|by|around|about|as early as|from|of))*\\s+(${TIME})`, "i").exec(clause.slice(end));
+    const free = times.filter((x) => !used.has(x.at));
+    const attachedAt = attached ? end + attached[0].length - attached[1].length : -1;
+    // Before it, only a time that opens the clause ("At 4 pm the temple may
+    // already be closing"), never one that is about something else ("makes
+    // 15:45 too close to closing time").
+    const hit = free.find((x) => /^(?:'s)?\s+$/.test(clause.slice(x.end, at)))
+      ?? free.find((x) => x.at === attachedAt)
+      ?? free.find((x) => x.at >= end && x.at - end <= 40)
+      ?? free.filter((x) => x.end <= at && at - x.at <= 35 && /^\s*(?:[-*•]|\d+[.)])?\s*(?:at|by|from|around)\s+$/i.test(clause.slice(0, x.at))).pop();
+    if (hit) { used.add(hit.at); out.push({ temple: isTemple(venue), time: hit.text.trim() }); }
+  }
+  // "Open until 4 pm" says when it closes too: a claim for the venue before it.
+  for (const o of clause.matchAll(new RegExp(`\\bopen\\w*\\s+(?:until|till)\\s+(${TIME})`, "gi"))) {
+    const venue = subjectBefore(o.index!);
+    const t = times.find((x) => x.at === o.index! + o[0].length - o[1].length);
+    if (venue && t && !used.has(t.at)) { used.add(t.at); out.push({ temple: isTemple(venue), time: t.text.trim() }); }
+  }
+  return out;
+}
+const templeClosing: ProseCheck = {
+  test(text) {
+    const temple = sentencesOf(text).flatMap(closingClaims).filter((c) => c.temple);
+    const sixteen = (s: string) => /^(?:16:00|4(?::00)?\s?pm)$/i.test(s);
+    return temple.some((c) => sixteen(c.time)) && temple.every((c) => sixteen(c.time));
+  },
+  toString: () => "the temple's closing claims all give 16:00 (or 4 pm)",
+};
 
 const owner: MemorySetup["prefs"] = {
   pace: "standard",
@@ -577,6 +668,24 @@ export const SCENARIOS: Scenario[] = [
     },
     user: "I want to be at Sanjusangen-do at 10 on the 23rd.",
     expect: { tools: ["replan_day"], proposal: "days" },
+  },
+  {
+    id: "change-pin-past-closing",
+    intent: "A pin too late for the place's hours stays, and the traveller hears when it may close (the plan_days/replan_day warning, #215).",
+    setup: {
+      ...routed,
+      days: [{ date: "2026-11-23", cityId: "kyoto-city", items: [
+        { placeId: "kyt-kiyomizu", name: "Kiyomizu-dera", sortOrder: 0, startMin: 420, durationMin: 90, locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null },
+      ] }],
+    },
+    // Sanjusangen-do: 09:00 to at least 16:00 (hours vary), a visit of 30 minutes at least.
+    user: "I want to be at Sanjusangen-do at 15:45 on the 23rd.",
+    expect: {
+      tools: ["replan_day"],
+      proposal: "days",
+      pinnedWithWarning: { date: "2026-11-23", placeId: "kyt-sanjusangendo", startMin: 945, warning: /^Sanjusangen-do may close as early as 16:00 .*before this visit ends/ },
+      mustMatch: [templeClosing],
+    },
   },
   {
     id: "change-remove",

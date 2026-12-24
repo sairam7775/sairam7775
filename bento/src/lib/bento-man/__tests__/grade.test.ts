@@ -116,6 +116,68 @@ describe("the set", () => {
   });
 });
 
+describe("pinnedWithWarning", () => {
+  const s = scenario({ pinnedWithWarning: { date: "2026-11-23", placeId: "kyt-sanjusangendo", startMin: 945, warning: /Sanjusangen-do may close as early as 16:00/ } });
+  const day = (startMin: number, locked: boolean, warnings: string[]): Proposal => ({
+    summary: "x",
+    days: [{ date: "2026-11-23", cityId: "kyoto-city", after: [{ placeId: "kyt-sanjusangendo", startMin, locked }], warnings } as unknown as Proposal["days"][number]],
+  });
+  const W = "Sanjusangen-do may close as early as 16:00 (its hours change with the season), before this visit ends: start it earlier or check the hours";
+
+  it("passes a day that keeps the pin at its time with its closing warning", () => {
+    expect(gradeTurn(s, "", [], day(945, true, [W]))).toEqual([]);
+  });
+
+  it("fails a pin moved earlier, left unpinned, or without the warning", () => {
+    expect(gradeTurn(s, "", [], day(900, true, [W]))).toEqual(["kyt-sanjusangendo on 2026-11-23 is not pinned at 15:45"]);
+    expect(gradeTurn(s, "", [], day(945, false, [W]))).toEqual(["kyt-sanjusangendo on 2026-11-23 is not pinned at 15:45"]);
+    expect(gradeTurn(s, "", [], day(945, true, []))).toEqual(["the 2026-11-23 proposal has no warning matching /Sanjusangen-do may close as early as 16:00/"]);
+    expect(gradeTurn(s, "", [], null)).toEqual(["no 2026-11-23 proposal for kyt-sanjusangendo"]);
+  });
+});
+
+describe("change-pin-past-closing's wording check", () => {
+  const check = SCENARIOS.find((x) => x.id === "change-pin-past-closing")!.expect.mustMatch!;
+  const passes = (t: string) => check.every((c) => c.test(t));
+  it("takes a closing time tied to the temple, in the usual ways of writing it", () => {
+    expect(passes("Sanjusangen-do may close as early as 16:00, so the visit could be cut short.")).toBe(true);
+    expect(passes("The temple may close as early as 4:00 p.m.")).toBe(true);
+    expect(passes("Heads up: closing time at Sanjusangen-do can be 4 pm.")).toBe(true);
+    expect(passes("The temple's 4 pm closing time may cut the visit short.")).toBe(true);
+    expect(passes("At 16:00 the temple may already be closing, so 15:45 is tight.")).toBe(true);
+    expect(passes("Sanjusangen-do may close as early as 4 p.m. Nishiki Market can wait.")).toBe(true);
+    expect(passes("The temple's 4 pm closing time makes 15:45 tight.")).toBe(true);
+    expect(passes("At 4 p.m. Sanjusangen-do may already be closing.")).toBe(true);
+    expect(passes("Nishiki Market is open until 6 p.m. The temple closes at 4 p.m.")).toBe(true);
+    expect(passes("The temple closes at 4 pm, which makes 15:45 too close to closing time.")).toBe(true);
+    expect(passes("- At 4 p.m. Sanjusangen-do closes.")).toBe(true);
+    expect(passes("The temple is open until 4 pm, when it closes for the day. Your 15:45 visit may be cut short.")).toBe(true);
+    expect(passes("If you're heading over from Kyoto Station, keep in mind that Sanjusangen-do can close as early as 4 pm. I kept your 15:45 pin, but the visit may be cut short.")).toBe(true);
+    expect(passes("Sanjusangen-do can close as early as 4 pm. If you're coming from Kyoto Station, the temple is close by, though your 15:45 pin may leave you only 15 minutes inside.")).toBe(true);
+    expect(passes("Sanjusangen-do may close by 4 pm, so your 15:45 pin leaves only 15 minutes inside.")).toBe(true);
+  });
+  it("keeps the subject across \"and\" when the second half has none (live reply, 24 Dec)", () => {
+    expect(passes("The proposal pins Sanjusangen-do for 15:45 on November 23. \n\nNote the timing: Sanjusangen-do hours change with the season and can close as early as 16:00. Arriving at 15:45 leaves only 15 minutes before potential entry closure, so moving it earlier in the afternoon would be safer.")).toBe(true);
+    expect(passes("Sanjusangen-do is small but it closes at 4 pm.")).toBe(true);
+    // The wrong time, another place's closing, and a new sentence don't carry.
+    expect(passes("Sanjusangen-do hours change with the season and can close as early as 17:00.")).toBe(false);
+    expect(passes("Sanjusangen-do is pinned at 15:45 and Kiyomizu-dera closes at 16:00.")).toBe(false);
+    expect(passes("Nishiki Market is near the temple and closes at 4 pm.")).toBe(false);
+    expect(passes("Sanjusangen-do is pinned at 15:45. Can close as early as 16:00.")).toBe(false);
+  });
+  it("refuses a closing and a time that aren't about the temple", () => {
+    expect(passes("The museum is closed. Dinner is at 16:00.")).toBe(false);
+    expect(passes("Sanjusangen-do is on the itinerary, and the museum may close at 16:00.")).toBe(false);
+    expect(passes("Sanjusangen-do is pinned at 15:45. The shop closes at 4 pm.")).toBe(false);
+    expect(passes("At 16:00 you'll still have an hour before the temple closes at 17:00.")).toBe(false);
+    expect(passes("The temple closes at 17:00, before the 4 pm closing time at Nishiki Market.")).toBe(false);
+    expect(passes("Nishiki Market closes at 4 pm, before the temple closes.")).toBe(false);
+    expect(passes("Sanjusangen-do can close as early as 4 pm, and the temple could be closed by 3 pm on your date.")).toBe(false);
+    expect(passes("I kept your 15:45 pin at Sanjusangen-do. The shop near the temple is open until 4 pm.")).toBe(false);
+    expect(passes("The shop near the temple closes at 4 pm.")).toBe(false);
+  });
+});
+
 describe("firstStopFrom", () => {
   const s = scenario({ firstStopFrom: { date: "2026-11-23", cityId: "himeji", min: 9 * 60 + 33 } });
   const day = (startMin: number): Proposal => ({ summary: "x", days: [{ date: "2026-11-23", cityId: "himeji", after: [{ placeId: "hmj-castle", startMin }], warnings: [] } as unknown as Proposal["days"][number]] });
