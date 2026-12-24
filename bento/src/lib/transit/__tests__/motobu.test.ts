@@ -7,7 +7,7 @@ import { allPlaces } from "@/lib/places/seed";
 import { hardFilter } from "@/lib/engine/filter";
 import { savedDayProblems } from "@/lib/engine/fit";
 import { planDay } from "@/lib/engine/schedule";
-import { cityTrainMinutes, travelDayMoves } from "@/lib/engine/travel-day";
+import { cityTrainMinutes, lastRideAt, travelDayMoves } from "@/lib/engine/travel-day";
 import { travelFromGraph } from "@/lib/engine/travel";
 import { copy } from "@/copy";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
@@ -41,6 +41,40 @@ describe("okinawa-north.ts", () => {
         expect([r.legs.length, r.legs[0].operator, r.fareJpy, r.fareKind, r.minutes, r.legs[0].stops], `${x} → ${y}`).toEqual([1, "yanbaru-express", fare, "exact", min, stops]);
       }
     }
+  });
+
+  it("each ride to Kouri Island is one leg at its published fare", () => {
+    // TK06's table of 24 July 2026; the airport line and the Three Islands
+    // line from 1 November 2025: the slowest bus each way.
+    const rides: [string, string, string, number, number, number][] = [
+      ["kenchomae", "kouri-sorahashi", "tokyo-bus", 2500, 150, 3], ["kouri-sorahashi", "kenchomae", "tokyo-bus", 2500, 150, 3],
+      ["naha-airport", "kouri-sorahashi", "tokyo-bus", 2500, 135, 2], ["kouri-sorahashi", "naha-airport", "tokyo-bus", 2500, 135, 2],
+      ["kinen-koen-mae", "nakijin-village-office", "yanbaru-express", 450, 25, 6], ["nakijin-village-office", "kinen-koen-mae", "yanbaru-express", 450, 25, 6],
+      ["nakijin-castle-entrance", "nakijin-village-office", "yanbaru-express", 250, 8, 2], ["nakijin-village-office", "nakijin-castle-entrance", "yanbaru-express", 250, 8, 2],
+      ["nakijin-village-office", "kouri-sorahashi", "yanbaru-express", 400, 15, 5], ["kouri-sorahashi", "nakijin-village-office", "yanbaru-express", 400, 15, 5],
+      ["nakijin-village-office", "tokei-hama", "yanbaru-express", 500, 20, 6], ["nakijin-village-office", "kouri-ocean-tower-stop", "yanbaru-express", 550, 25, 7],
+      ["kouri-sorahashi", "tokei-hama", "yanbaru-express", 200, 5, 1], ["tokei-hama", "kouri-ocean-tower-stop", "yanbaru-express", 200, 5, 1],
+      ["kouri-ocean-tower-stop", "kouri-sorahashi", "yanbaru-express", 200, 5, 1], ["kouri-sorahashi", "kouri-ocean-tower-stop", "yanbaru-express", 200, 10, 2],
+      ["tokei-hama", "kouri-sorahashi", "yanbaru-express", 200, 10, 2],
+    ];
+    for (const [a, b, op, fare, min, stops] of rides) {
+      const r = route(g, a, b)!;
+      expect([r.legs.length, r.legs[0].operator, r.fareJpy, r.fareKind, r.minutes, r.legs[0].stops], `${a} → ${b}`).toEqual([1, op, fare, "exact", min, stops]);
+    }
+  });
+
+  it("runs the island loop one way: the tower back to Heart Rock's stop goes round by Sorahashi", () => {
+    expect(north.edges.some((x) => x.from === "kouri-ocean-tower-stop" && x.to === "tokei-hama")).toBe(false);
+    expect(route(g, "kouri-ocean-tower-stop", "tokei-hama")!.legs.map((l) => l.to.id)).toContain("kouri-sorahashi");
+  });
+
+  it("says how rarely the Kouri buses run, and when the last ones leave", () => {
+    const note = (from: string, to: string) => north.edges.find((x) => x.from === from && x.to === to)!.note!;
+    expect(note("kenchomae", "kouri-sorahashi")).toMatch(/two a day[^.]*9:10[^.]*11:00/i);
+    expect(note("kouri-sorahashi", "kenchomae")).toMatch(/15:35[^.]*17:05/);
+    expect(note("nakijin-village-office", "kouri-sorahashi")).toMatch(/weekends/);
+    expect(note("kouri-sorahashi", "nakijin-village-office")).toMatch(/18:10[^.]*too late[^.]*16:30/);
+    expect(note("kenchomae", "kouri-sorahashi")).toMatch(/¥1,800/);
   });
 
   it("Naha to Motobu is the bus from Kenchomae, and back", () => {
@@ -79,9 +113,9 @@ describe("Motobu's places", () => {
     date, weekday: new Date(`${date}T00:00:00Z`).getUTCDay(), bookedPlaceIds: new Set(), usedPlaceIds: new Set(),
   } as unknown as Parameters<typeof hardFilter>[2])?.term === "closed";
 
-  it("has three, each at a Motobu stop", () => {
+  it("has nine, each at a Motobu stop", () => {
     const mine = allPlaces.filter((x) => x.city === "motobu");
-    expect(mine.map((x) => x.id).sort()).toEqual(["mtb-bise-fukugi", "mtb-churaumi-aquarium", "mtb-nakijin-castle"]);
+    expect(mine.map((x) => x.id).sort()).toEqual(["mtb-bise-fukugi", "mtb-churaumi-aquarium", "mtb-dream-center", "mtb-kouri-beach", "mtb-kouri-heart-rock", "mtb-kouri-ocean-tower", "mtb-nakijin-castle", "mtb-oceanic-culture-museum", "mtb-okichan-theater"]);
     const ids = new Set(north.stations.map((s) => s.id));
     for (const x of mine) expect(ids.has(x.station!), x.id).toBe(true);
   });
@@ -99,8 +133,31 @@ describe("Motobu's places", () => {
     expect([bise.cost, bise.opens, bise.station]).toEqual([0, undefined, "kinen-koen-mae"]);
   });
 
-  it("none is closed on an ordinary day or over New Year", () => {
-    for (const id of ["mtb-churaumi-aquarium", "mtb-nakijin-castle", "mtb-bise-fukugi"]) {
+  it("keeps the facts read for Ocean Expo Park and Kouri", () => {
+    const facts = (id: string) => [p(id).cost, p(id).opens, p(id).closes, p(id).station];
+    expect(facts("mtb-dream-center")).toEqual([760, "08:30", "17:30", "kinen-koen-mae"]);
+    expect(facts("mtb-oceanic-culture-museum")).toEqual([190, "08:30", "17:30", "kinen-koen-mae"]);
+    expect(facts("mtb-okichan-theater")).toEqual([0, "08:30", "17:30", "kinen-koen-mae"]);
+    expect(facts("mtb-kouri-ocean-tower")).toEqual([1000, "10:00", "18:00", "kouri-ocean-tower-stop"]);
+    expect(facts("mtb-kouri-beach")).toEqual([0, undefined, undefined, "kouri-sorahashi"]);
+    expect(facts("mtb-kouri-heart-rock")).toEqual([0, undefined, undefined, "tokei-hama"]);
+  });
+
+  it("shuts the garden and the museum on Wednesdays, the aquarium never", () => {
+    // 6 January and 5 May 2027 are Wednesdays, the second a holiday, so the
+    // next weekday shuts too.
+    for (const id of ["mtb-dream-center", "mtb-oceanic-culture-museum"]) {
+      expect(["2027-01-06", "2027-05-06", "2027-01-07"].map((d) => closedOn(id, d)), id).toEqual([true, true, false]);
+    }
+    expect(closedOn("mtb-churaumi-aquarium", "2027-01-06")).toBe(false);
+  });
+
+  it("leaves the dolphin show out while it is off, 4 to 9 January 2027", () => {
+    expect(["2027-01-03", "2027-01-04", "2027-01-09", "2027-01-10"].map((d) => closedOn("mtb-okichan-theater", d))).toEqual([false, true, true, false]);
+  });
+
+  it("none of the others is closed on an ordinary day or over New Year", () => {
+    for (const id of ["mtb-churaumi-aquarium", "mtb-nakijin-castle", "mtb-bise-fukugi", "mtb-kouri-ocean-tower", "mtb-kouri-beach", "mtb-kouri-heart-rock"]) {
       for (const d of ["2027-01-01", "2027-01-06", "2027-03-17"]) expect(closedOn(id, d), `${id} ${d}`).toBe(false);
     }
   });
@@ -112,7 +169,26 @@ describe("a day trip to Motobu from Naha", () => {
   const move = travelDayMoves("2027-05-10", "2027-05-13", route2, cityTrainMinutes(g))("2027-05-11", "motobu")!;
   const travel = travelFromGraph(g);
   // The same bus: 16:58 at the castle's entrance stop, 17:15 at the hub.
-  const busAt = (id: string) => (id === "mtb-nakijin-castle" ? 16 * 60 + 58 : 17 * 60 + 15);
+  // From Kouri, the last connection anywhere: 16:30 at Sorahashi, 16:15 at
+  // the tower, 16:10 at Tokei-hama.
+  const LAST: Record<string, number> = { "mtb-nakijin-castle": 16 * 60 + 58, "mtb-kouri-beach": 16 * 60 + 30, "mtb-kouri-ocean-tower": 16 * 60 + 15, "mtb-kouri-heart-rock": 16 * 60 + 10 };
+  const busAt = (id: string) => LAST[id] ?? 17 * 60 + 15;
+  it("knows the last useful bus from each stop, for a day trip and for someone staying in Motobu", () => {
+    for (const id of Object.keys(LAST)) for (const leaveBy of [17 * 60 + 15, undefined]) expect(lastRideAt(leaveBy, places.find((x) => x.id === id)!), id).toBe(LAST[id]);
+    expect(lastRideAt(undefined, places.find((x) => x.id === "mtb-churaumi-aquarium")!)).toBe(Infinity);
+  });
+
+  it("strands nobody who stays in Motobu, planned or saved", () => {
+    const traveller = { pace: "relaxed", interestTags: [], energy: 0.5, crowdTolerance: 0.5, discovery: 0.5, excludes: [], mobility: [], budgetBand: null } as const;
+    const far = places.filter((x) => LAST[x.id]);
+    for (const dayStartMin of [undefined, 13 * 60, 15 * 60]) {
+      const d = planDay({ date: "2027-05-11", cityId: "motobu", places: far, travel, traveller: { ...traveller, excludes: [], mobility: [], interestTags: [] }, ...(dayStartMin == null ? {} : { dayStartMin, startNamed: true }) });
+      for (const i of d.items) expect(i.endMin + walk(i.placeId), `${dayStartMin} ${i.placeId}`).toBeLessThanOrEqual(busAt(i.placeId));
+    }
+    const tower = places.find((x) => x.id === "mtb-kouri-ocean-tower")!;
+    const saved = savedDayProblems({ date: "2027-05-11", places: new Map([[tower.id, tower]]), traveller: { ...traveller, excludes: [], mobility: [], interestTags: [] }, items: [{ placeId: tower.id, startMin: 16 * 60, durationMin: 60 }] });
+    expect(saved[0]).toContain(copy.plan.fit.missesLastRide("16:15"));
+  });
   const walk = (id: string) => places.find((x) => x.id === id)!.stationWalkMin!;
   const day = (pace: "relaxed" | "standard" | "packed", crowdTolerance: number, extra: object = {}) => planDay({ date: "2027-05-11", cityId: "motobu", places, travel, move,
     traveller: { pace, interestTags: [], energy: 0.5, crowdTolerance, discovery: 0.5, excludes: [], mobility: [], budgetBand: null }, ...extra });

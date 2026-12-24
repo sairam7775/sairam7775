@@ -422,7 +422,7 @@ export function savedDayProblems(input: {
   return input.items.map((it, i) => {
     const p = placeOf(it);
     const out: string[] = [];
-    if (input.leaveByMin != null && it.startMin != null && it.durationMin != null && it.startMin + it.durationMin > lastRideEndBy(input.leaveByMin, p)) {
+    if (it.startMin != null && it.durationMin != null && it.startMin + it.durationMin > lastRideEndBy(input.leaveByMin, p)) {
       out.push(copy.plan.fit.missesLastRide(clock(lastRideAt(input.leaveByMin, p))));
     }
     if (!p) return out;
