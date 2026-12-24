@@ -251,9 +251,10 @@ function planOnce(input: DayInput, holdMainSight: boolean): DayPlan {
   // When a chosen daytime stop must end (`dayEndFor`).
   const dayEndMin = dayEndFor(dayStart, t.pace, moveMin);
 
-  // When a visit must end to make the day's last ride out (`leaveByMin`),
+  // When a visit must end to make the day's last ride out (`leaveByMin`) or
+  // its own stop's,
   // and when one the planner chooses must, in a city whose evening is early.
-  const lastRide = (p: PlaceInput): number => (input.move?.leaveByMin == null ? Infinity : lastRideEndBy(input.move.leaveByMin, p));
+  const lastRide = (p: PlaceInput): number => lastRideEndBy(input.move?.leaveByMin, p);
   const choiceEnd = (p: PlaceInput): number => {
     const by = SIGHTS_END_MIN[cityId];
     if (by == null) return lastRide(p);
@@ -1244,7 +1245,7 @@ function planOnce(input: DayInput, holdMainSight: boolean): DayPlan {
   }
   for (const i of timed.items) {
     const p = byId.get(i.placeId);
-    if (p && i.endMin > lastRide(p)) warnings.push(copy.plan.warnings.missesLastRide(p.name, clock(lastRideAt(input.move!.leaveByMin!, p))));
+    if (p && i.endMin > lastRide(p)) warnings.push(copy.plan.warnings.missesLastRide(p.name, clock(lastRideAt(input.move?.leaveByMin, p))));
   }
   if (timed.unpriced) {
     warnings.push(copy.plan.warnings.unpriced(timed.unpriced));

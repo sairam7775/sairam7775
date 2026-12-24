@@ -24,7 +24,7 @@ it("adds the seeds' dates, to each place once, 0049's aside", () => {
 });
 
 it("covers every place with a 2027 holiday date but those not on live when it was written", () => {
-  const later = new Set(["ash-city-museum", "nah-fukushuen", "nah-museum", "nah-shikinaen", "ngn-art-museum", "ish-yaeyama-museum", "otr-nitori-museum", "toy-volcano-museum"]);
+  const later = new Set(["ash-city-museum", "nah-fukushuen", "nah-museum", "nah-shikinaen", "mtb-dream-center", "mtb-oceanic-culture-museum", "ngn-art-museum", "ish-yaeyama-museum", "otr-nitori-museum", "toy-volcano-museum"]);
   const missing = allPlaces.filter((p) => p.closedWeekdays?.length && p.closedDates?.some((d) => d > "2027-01-04") && !set.has(p.id) && !later.has(p.id)).map((p) => p.id);
   expect(missing).toEqual([]);
 });

@@ -210,10 +210,24 @@ export const LAST_DEPARTURE_MIN: Record<string, number> = {
 };
 
 /** How long before the hub that last ride leaves an outlying stop on its
- *  way: a visit there must end that much sooner. By station id. */
+ *  way: a visit there must end that much sooner. By station id. For a day
+ *  trip only: someone who sleeps in the city has the later local buses. */
 export const LAST_RIDE_LEAD_MIN: Record<string, number> = {
-  // 16:58 at the castle's entrance stop, 17:15 at Kinen-koen-mae.
+  // 16:58 at the castle's entrance stop, 17:15 at Kinen-koen-mae. The local
+  // 65 and 66 reach Kinen-koen-mae into the evening (oki-park.jp acc/147).
   "nakijin-castle-entrance": 17,
+};
+
+/** The last ride Bento plans on from a stop with few, for everyone: a
+ *  traveller who sleeps in the city needs it to get back too. A visit there
+ *  must end in time for it. By station id. */
+export const STOP_LAST_RIDE_MIN: Record<string, number> = {
+  // Kouri Island: the last loop bus that meets a Yanbaru Express at Nakijin's
+  // village office (16:50). Tokyo Bus's 17:05 runs straight to Naha, but has no slack
+  // and doesn't call at Motobu (timetables of 1 November 2025 and 24 July 2026).
+  "tokei-hama": 16 * 60 + 10,
+  "kouri-ocean-tower-stop": 16 * 60 + 15,
+  "kouri-sorahashi": 16 * 60 + 30,
 };
 
 /** When a day's sights end, back at the hub, in a city whose evening starts
