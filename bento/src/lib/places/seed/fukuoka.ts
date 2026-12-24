@@ -1,4 +1,5 @@
 import { draft, type PlaceSeed } from "./types";
+import { afterHoliday } from "./holiday-shift";
 
 const c = "fukuoka-city";
 
@@ -24,7 +25,7 @@ export const fukuoka: PlaceSeed[] = [
     taste: 30, typical: 60, full: 100, opens: "09:30", closes: "17:30", hoursVary: true, closedYearly: ["12-28..01-04"],
     crowdNote: "Quiet on weekdays; special exhibitions draw weekend queues.",
     tip: "Around ¥200 for the collection; special exhibitions cost more. Japanese and Asian art, and modern works from Dalí to Warhol, at the south end of Ohori Park. Last entry 30 minutes before closing.",
-    cost: 200, closedWeekdays: [1], pairs: ["fuk-ohori-park"], sources: ["fukuoka-art-museum.jp", "japan-guide.com/e/e4805.html"] }),
+    cost: 200, closedWeekdays: [1], closedDates: afterHoliday([1]), pairs: ["fuk-ohori-park"], sources: ["fukuoka-art-museum.jp", "japan-guide.com/e/e4805.html"] }),
 
   draft({ id: "fuk-castle-ruins", city: c, name: "Fukuoka Castle Ruins", nameJa: "福岡城跡", category: "castle", lat: 33.5847, lon: 130.3833,
     station: "akasaka-fukuoka", walk: 10, tags: ["history", "nature"], energy: 0.4, crowd: 0.3, discovery: 0.4, signature: 0.45, physical: 0.5,

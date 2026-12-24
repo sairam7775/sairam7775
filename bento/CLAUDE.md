@@ -291,7 +291,10 @@ Explained in `../docs/bento/50-operations/curation.md` and `../docs/bento/30-sof
 - Closures for one year only (a New Year notice for one winter, a dated
   maintenance shutdown) are `closedDates: ["2027-01-01"]`
   (`places.closed_dates`), real YYYY-MM-DD dates the exporter checks,
-  never turned into a yearly range the site doesn't publish.
+  never turned into a yearly range the site doesn't publish. A weekly
+  closing day that moves after a public holiday uses `afterHoliday()`
+  (`places/seed/holiday-shift.ts`, 2027 only): a tip that says so without
+  those dates fails a test unless the place is listed there with its own. Loaded places need the dates set by id too.
 - `/admin/review` is the sign-off queue. `verifyPlace` redirects to the
   `back` field so the next draft loads without a round trip to the list;
   `back` must start with `/admin/`.
@@ -959,6 +962,20 @@ Explained in `../docs/bento/30-software/transit.md`.
 - `seed/naha.ts` is Okinawa's first network: the Yui Rail, airport to
   Shuri, on its own (no line joins the rest of Japan). Flights to Naha come
   with the flight-or-ground chooser; until then Naha stays a stub on live.
+  Naha Bus 2 (from Kenchomae) and 5 (from Makishi) reach Shikina-en; line
+  14 from Shuri goes round by the city centre, so there is no edge there.
+- `seed/yaeyama.ts` is Ishigaki and Taketomi, also on their own: the
+  airport bus, Azuma Bus line 9 as pair edges, the Taketomi ferry and the
+  walk to Taketomi's village, its hub (a stay there is in the village).
+- `seed/okinawa-north.ts` is Motobu (the Churaumi Aquarium) and Nakijin
+  Castle: Yanbaru Express's airport line as pair edges from Naha's own
+  Kenchomae and Naha Airport stations (so `naha.ts` lists those lines, and
+  any test that drops `naha.ts` must drop this file too). Motobu is the
+  first city added after the original spine. Load live in this order:
+  `seed_destinations.sql`, `seed_transit.sql`, `seed_places_draft.sql`; both
+  stations and places refer to the city's row, and the station insert fails
+  whole without it. Its last bus is in `LAST_DEPARTURE_MIN`, and
+  `LAST_RIDE_LEAD_MIN` says how much sooner that bus leaves an outlying stop.
 
 ## Walkthrough
 
