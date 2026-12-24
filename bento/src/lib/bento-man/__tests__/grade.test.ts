@@ -159,3 +159,20 @@ describe("callInput reads the last successful call (Codex on #207)", () => {
     expect(gradeTurn(s, "", calls.slice(0, 1), day).filter((x) => x.includes("start_at"))).toEqual([]);
   });
 });
+
+describe("change-ride-pick-cheaper reads the later start in the reply (senior tester on #207)", () => {
+  const day: Proposal = { summary: "x", days: [{ date: "2026-11-23", cityId: "himeji", after: [{ placeId: "hmj-engyoji", startMin: 573 }], warnings: [] } as unknown as Proposal["days"][number]] };
+  const calls = [{ name: "replan_day", ok: true, input: { date: "2026-11-23", ops: [{ op: "remove", place_id: "hmj-kokoen" }] } }];
+  const grade = async (text: string) => {
+    const { SCENARIOS: all } = await import("../evals/scenarios");
+    return gradeTurn(all.find((x) => x.id === "change-ride-pick-cheaper")!, text, calls, day);
+  };
+  it("fails the live reply that left it out", async () => {
+    expect(await grade("The proposal drops Koko-en Garden for November 23. With Koko-en Garden removed, the engine shifted the schedule to visit Engyo-ji temple on Mount Shosha in the morning.")).not.toEqual([]);
+    expect(await grade("The proposal drops Koko-en Garden. Engyo-ji is at 09:33.")).not.toEqual([]);
+  });
+  it("passes one that says it", async () => {
+    expect(await grade("The proposal drops Koko-en Garden. The day now starts about 09:35, after you could arrive from Kyoto.")).toEqual([]);
+    expect(await grade("The proposal drops Koko-en Garden. Your train from Kyoto gets in later, so it starts at 9:33 am.")).toEqual([]);
+  });
+});

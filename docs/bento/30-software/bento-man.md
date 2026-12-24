@@ -46,7 +46,7 @@ The prompt keeps Bento Man on Japan travel ("WHAT YOU TALK ABOUT") and says the 
 | `suggest_route` | A starting route for the trip's length: the matching ready-made trips first, else the corridor table (below) |
 | `propose_route` | A route as a proposal (refuses an over-packed route unless the traveller insists) |
 | `plan_days` | Day plans from the engine, as a proposal. A day in a city known by its main sights only also carries `coverage` and `coverage_note` (the page's line, and never to call the day complete); other days are unchanged |
-| `replan_day` | Pin, unpin, remove, add, avoid a category, start later; the engine re-plans around what's kept. The same main-sights fields as `plan_days` |
+| `replan_day` | Pin, unpin, remove, add, avoid a category, start later; the engine re-plans around what's kept. The same main-sights fields as `plan_days`. When it moved a travel day's saved start later, `start_note` says to tell the traveller the new time and why |
 | `get_place`, `route_between` | The verified facts and the journey, so a description quotes the record |
 | `place_background` | A place's checked history, or a short general background, said as general |
 | `check_rail_passes` | Whether each JR pass would pay for itself on the trip's own trains, with the arithmetic, and each day's planned entry fees and local fares: the trip page's "Passes and money" card as data ([rail passes and money](../10-product/rail-passes.md)) |

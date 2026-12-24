@@ -842,6 +842,8 @@ export const SCENARIOS: Scenario[] = [
         return ops.some((o) => o.op === "remove" && o.place_id === "hmj-kokoen") && !ops.some((o) => o.op === "start_at");
       } },
       notInDay: { date: "2026-11-23", cityId: "himeji", placeId: "hmj-kokoen" },
+      // The day's later start and its reason, not only the new stops.
+      mustMatch: [/\b0?9:3[035]\b/, /\b(?:arriv\w*|trains?|from Kyoto)\b/i],
     },
   },
   {
