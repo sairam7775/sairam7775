@@ -143,21 +143,43 @@ describe("rideNotes", () => {
 
 describe("onwardNote", () => {
   // A day kept in Tokyo, then on to Sapporo without flying: an hour for the
-  // move and 7 h 45.
+  // move and 7 h 45. Flying is 3 h 39 quicker.
   const move = { fromCityId: "tokyo-city", minutes: 525, trainMin: 465, beforeMin: 0 };
   const items = [{ name: "Senso-ji", startMin: 600, durationMin: 60 }, { name: "Ueno Park", startMin: 1020, durationMin: 60 }];
-  it("says when the slower ride on, after the day's last stop, arrives after midnight", () => {
-    expect(onwardNote({ slower: true, items, move })).toBe(t.onwardAfterMidnight("Ueno Park", "18:00"));
+  const note = (o: Partial<Parameters<typeof onwardNote>[0]> = {}) => onwardNote({ fasterBy: 219, items, move, usualStart: 540, ...o });
+  it("says when the ride on, after the day's last stop, arrives after midnight, and that the faster way doesn't", () => {
+    expect(note()).toBe(t.onwardAfterMidnight("Ueno Park", "18:00", true));
+    expect(t.onwardAfterMidnight("Ueno Park", "18:00", true)).toContain("take the faster way");
   });
-  it("says nothing for the faster way, an arrival the same day, or an empty day", () => {
-    expect(onwardNote({ slower: false, items, move })).toBeNull();
-    expect(onwardNote({ slower: true, items: items.slice(0, 1), move })).toBeNull();
-    expect(onwardNote({ slower: true, items: [], move })).toBeNull();
-    expect(onwardNote({ slower: true, items, move: null })).toBeNull();
+  it("never sends them to a faster way that is after midnight too, or to one when this is it", () => {
+    const late = [{ ...items[1], startMin: 1140 }];
+    expect(note({ items: late, fasterBy: 60 })).toBe(t.onwardAfterMidnight("Ueno Park", "20:00", false));
+    expect(note({ items: late, fasterBy: null })).toBe(t.onwardAfterMidnight("Ueno Park", "20:00", false));
+    expect(t.onwardAfterMidnight("Ueno Park", "20:00", false)).not.toContain("faster");
+  });
+  it("says nothing for an arrival the same day, with no move, for a day trip, or on a guessed train", () => {
+    expect(note({ items: items.slice(0, 1) })).toBeNull();
+    expect(note({ items: [] })).toBeNull();
+    expect(note({ move: null })).toBeNull();
+    expect(note({ move: { ...move, dayTrip: true } })).toBeNull();
+    expect(note({ move: { ...move, guessed: true } })).toBeNull();
   });
   it("counts only the ride on, where the day has a ride there too", () => {
-    expect(onwardNote({ slower: true, items, move: { ...move, minutes: 525, beforeMin: 170 } })).toBeNull();
-    expect(onwardNote({ slower: true, items, move: { ...move, minutes: 545, beforeMin: 170 } })).toBe(t.onwardAfterMidnight("Ueno Park", "18:00"));
+    expect(note({ move: { ...move, beforeMin: 170 } })).toBeNull();
+    expect(note({ move: { ...move, minutes: 545, beforeMin: 170 } })).toBe(t.onwardAfterMidnight("Ueno Park", "18:00", true));
+  });
+  it("counts from the usual start on a day with nothing planned", () => {
+    const long = { ...move, minutes: 900 };
+    expect(note({ items: [], move: long })).toBe(t.onwardEmptyAfterMidnight("09:00", true));
+    expect(note({ items: [], move: { ...move, minutes: 895 } })).toBeNull();
+    // The only way, or both after midnight: no faster way to take.
+    for (const o of [{ fasterBy: null }, { fasterBy: 60, move: { ...long, minutes: 1011 } }]) expect(note({ items: [], move: long, ...o })).toBe(t.onwardEmptyAfterMidnight("09:00", false));
+    expect(t.onwardEmptyAfterMidnight("09:00", false)).not.toContain("faster");
+  });
+  it("counts from getting there on such a day with a ride there first", () => {
+    // In Himeji at 13:50, then 10 h 47 to Sapporo by train.
+    const day = { ...move, minutes: 290 + 647, beforeMin: 290 };
+    expect(note({ items: [], move: day, fasterBy: 300 })).toBe(t.onwardEmptyAfterMidnight("13:50", true));
   });
 });
 

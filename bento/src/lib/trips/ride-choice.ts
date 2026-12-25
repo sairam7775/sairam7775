@@ -115,15 +115,29 @@ export function rideNotes(input: {
   return { lines, retime: Boolean(input.plan?.changes && !input.plan.pastMidnight && (missed.size || couldMove)) };
 }
 
-/** What the card of a ride on, after the day's stops, says about the picked
- *  way: that leaving after the last of them it arrives after midnight. The
- *  ride's minutes are the move's after the day (`beforeMin` is the part
- *  before it), its allowance included. Null when there is nothing to say. */
-export function onwardNote(input: { slower: boolean; items: { name: string; startMin: number | null; durationMin: number | null }[]; move: TravelMove | null }): string | null {
-  if (!input.slower || !input.move) return null;
+/** What the card of a ride on, after the day's stops, says when it arrives
+ *  after midnight, whichever way it goes: leaving after the last stop, or at
+ *  the usual start (or once they are there) with nothing planned. The ride's minutes are the move's
+ *  after the day (`beforeMin` is the part before it), its allowance included.
+ *  Null when there is nothing to say, or the train is a guess. */
+export function onwardNote(input: {
+  /** How many minutes quicker the other way is, when the day goes the slower
+   *  of two; null otherwise. */
+  fasterBy: number | null;
+  items: { name: string; startMin: number | null; durationMin: number | null }[];
+  move: TravelMove | null;
+  usualStart: number;
+}): string | null {
+  const { move } = input;
+  if (!move || move.dayTrip || move.guessed) return null;
+  const rideMin = move.minutes - (move.beforeMin ?? move.minutes);
+  if (rideMin <= 0) return null;
+  const t = copy.trip.travelDay.choice;
   const ends = input.items.flatMap((i) => (i.startMin == null ? [] : [{ name: i.name, end: i.startMin + (i.durationMin ?? 0) }]));
-  if (!ends.length) return null;
-  const last = ends.reduce((a, b) => (b.end > a.end ? b : a));
-  const rideMin = input.move.minutes - (input.move.beforeMin ?? input.move.minutes);
-  return rideMin > 0 && toFive(last.end + rideMin) >= DAY_MIN ? copy.trip.travelDay.choice.onwardAfterMidnight(last.name, clock(toFive(last.end))) : null;
+  const last = ends.length ? ends.reduce((a, b) => (b.end > a.end ? b : a)) : null;
+  // Nothing timed: from when they are in the day's city.
+  const leave = last?.end ?? arrivalMin(input.usualStart, move);
+  if (toFive(leave + rideMin) < DAY_MIN) return null;
+  const faster = input.fasterBy != null && toFive(leave + rideMin - input.fasterBy) < DAY_MIN;
+  return last ? t.onwardAfterMidnight(last.name, clock(toFive(leave)), faster) : t.onwardEmptyAfterMidnight(clock(toFive(leave)), faster);
 }

@@ -54,7 +54,7 @@ import { PassesCard } from "./passes-card";
 import { FocusNote } from "./focus-note";
 import { RideChoiceForm, RideRetimeForm } from "./ride-choice-card";
 import { onwardNote, rideNotes, rideRetime } from "@/lib/trips/ride-choice";
-import { slowerPicked } from "@/lib/engine/route";
+import { fasterByMin, slowerPicked } from "@/lib/engine/route";
 import { usualDayStart } from "@/lib/engine/schedule";
 
 const t = copy.trip;
@@ -128,7 +128,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   // itself (a failure only leaves the offer off).
   const ridePlan = selected && trains?.there.some((l) => l.choice) ? await rideRetime(store, state, selected).catch(() => null) : null;
   const ride = rideNotes({ note: trains?.there.length ? sp.note : null, slower, items: selectedDay?.items ?? [], move: trains?.there.length ? move : null, usualStart: usualDayStart(state.prefs.crowdTolerance), plan: ridePlan });
-  const onwardLate = onwardNote({ slower: Boolean(trains?.onward.some((l) => l.choice && slowerPicked(l.choice))), items: selectedDay?.items ?? [], move });
+  const onwardLate = trains?.onward.length ? onwardNote({ fasterBy: trains.onward[0].choice ? fasterByMin(trains.onward[0].choice) : null, items: selectedDay?.items ?? [], move, usualStart: usualDayStart(state.prefs.crowdTolerance) }) : null;
   const justPicked = sp.note === "ride-changed" && typeof sp.ride === "string" ? sp.ride : null;
   const cityName = (cityId: string) => state.cities.find((c) => c.cityId === cityId)?.name ?? cityId;
 
