@@ -299,6 +299,16 @@ describe("a one-day stay has the city's main sight", () => {
       expect(day.dayStartMin, label).toBe(dayStartMin);
     }
   });
+
+  it("fills it with something short, not a boat tour that runs hours past the opening", () => {
+    // Nagasaki from 7:00: Gunkanjima to 10:00 and the museum, nothing else.
+    for (const startNamed of [true, false]) {
+      const day = planDay({ date: "2027-05-13", cityId: "nagasaki-city", places: inputs("nagasaki-city"), travel, traveller: who("relaxed"), cityDaysLeft: 1, onlyDay: true, dayStartMin: 7 * 60, startNamed });
+      expect(ids(day)).toContain("ngs-atomic-bomb-museum");
+      expect(ids(day)).not.toContain("ngs-gunkanjima");
+      expect(day.items.length).toBeGreaterThanOrEqual(4);
+    }
+  });
 });
 
 // Owner, 25 Dec 2026: the same for two days or more. Before, 887 of 9,408

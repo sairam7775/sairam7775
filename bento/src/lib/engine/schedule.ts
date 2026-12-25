@@ -1181,8 +1181,10 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   const mayStartLater = (t.crowdTolerance < 0.35 || stay) && input.dayStartMin == null && !seq.length;
   /** The day's first two stops when its start is named or kept and its main
    *  sight opens too late to wait for: something to see until then
-   *  (Asahikawa's museum at 9:00, the zoo at 10:30). The least waiting and
-   *  travel, then the best place; empty when none fits. */
+   *  (Asahikawa's museum at 9:00, the zoo at 10:30). The least waiting,
+   *  travel and time the sight is open unseen (Nagasaki's three-hour boat
+   *  tour left room for its museum alone), then the best place; empty when
+   *  none fits. */
   const beforeSight = (sight: Draft): Draft[] => {
     const tries: { seq: Draft[]; lost: number; score: number }[] = [];
     for (const q of pool) {
@@ -1193,7 +1195,8 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
       const trial = time(true);
       const waits = [q.id, sight.place.id].map((id) => trial.waits.get(id) ?? 0);
       if (usedMin() > budgetMin || trial.violations.length || waits[1] > MAIN_SIGHT_WAIT_MAX) continue;
-      tries.push({ seq, lost: waits[0] + waits[1] + usedMin() - seq[0].durationMin - sight.durationMin, score: scorePlace(q, t, ctx(), w).total });
+      const late = Math.max(0, trial.items.find((i) => i.placeId === sight.place.id)!.startMin - (parseClock(sight.place.opensAt) ?? 0));
+      tries.push({ seq, lost: waits[0] + waits[1] + usedMin() - seq[0].durationMin - sight.durationMin + late, score: scorePlace(q, t, ctx(), w).total });
     }
     return tries.sort((a, b) => a.lost - b.lost || b.score - a.score)[0]?.seq ?? [];
   };
