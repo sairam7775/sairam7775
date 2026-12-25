@@ -24,7 +24,7 @@ describe("planDay — the traps", () => {
     expect(both).toBe(false);
     const left = rejected(plan, "kyt-arashiyama-bamboo") ?? rejected(plan, "kyt-fushimi-inari");
     expect(left?.stage).toBe("conflict");
-    expect(left?.detail).toMatch(/opposite ends of the city/);
+    expect(left?.detail).toMatch(/best kept for a different day from Fushimi Inari/);
   });
 
   it("does not fill a Monday with a museum that is closed on Mondays", () => {

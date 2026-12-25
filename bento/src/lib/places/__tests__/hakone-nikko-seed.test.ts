@@ -175,7 +175,7 @@ describe("facts read from the places' own pages", () => {
     for (const id of ["sgo-ogimachi", "sgo-hachiman", "sgo-deai-bridge"]) expect(hours(id), id).toEqual(["08:00", "17:00", false]);
     // The hours one of the two lookouts keeps all year, winter included.
     expect(hours("sgo-viewpoint")).toEqual(["09:30", "15:30", true]);
-    // "Can't share a day" tells a traveller they are across town.
+    // A conflict would keep neighbours on different days.
     expect(shirakawaGo.flatMap((p) => p.conflicts ?? [])).toEqual([]);
   });
 

@@ -172,6 +172,8 @@ export const CITY_HUBS: Record<string, string> = {
   ishigaki: "ishigaki-port",
   taketomi: "taketomi-village",
   motobu: "kinen-koen-mae",
+  // The city centre's stop, near the hotels and restaurants.
+  miyakojima: "ichiba-dori",
   // The Komachi's stop; the samurai street is a 20-minute walk.
   kakunodate: "kakunodate",
   // The station; the castle is a 20-minute walk.
@@ -228,6 +230,12 @@ export const STOP_LAST_RIDE_MIN: Record<string, number> = {
   "tokei-hama": 16 * 60 + 10,
   "kouri-ocean-tower-stop": 16 * 60 + 15,
   "kouri-sorahashi": 16 * 60 + 30,
+  // Miyakojima (timetables read 25 December 2026). The German Village's last
+  // bus of the day; and the Ikema line's last afternoon bus that runs every
+  // day: the 18:08 from Karimata is weekdays only, the next is at 19:48.
+  "ueno-german-village": 18 * 60 + 28,
+  "chugakko-mae": 16 * 60 + 10,
+  "karimata": 16 * 60 + 8,
 };
 
 /** When a day's sights end, back at the hub, in a city whose evening starts
