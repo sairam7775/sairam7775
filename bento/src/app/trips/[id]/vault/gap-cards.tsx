@@ -103,7 +103,7 @@ export function GapCard({ tripId, gap }: { tripId: string; gap: Gap }) {
           a.kind === "add_booking" ? (
             <a
               key={a.label}
-              href={`/trips/${tripId}/vault?add=${encodeURIComponent(a.hint ?? "other")}${gap.date ? `&on=${gap.date}` : ""}${a.placeId ? `&place=${encodeURIComponent(a.placeId)}` : ""}#add-booking`}
+              href={`/trips/${tripId}/vault?add=${encodeURIComponent(a.hint ?? "other")}${gap.date ? `&on=${gap.date}` : ""}${a.placeId ? `&place=${encodeURIComponent(a.placeId)}` : ""}${a.fromCityId ? `&from=${encodeURIComponent(a.fromCityId)}` : ""}${a.toCityId ? `&to=${encodeURIComponent(a.toCityId)}` : ""}#add-booking`}
               className="inline-flex min-h-10 items-center rounded-full bg-lacquer px-4 text-[0.84rem] font-medium text-rice"
             >
               {a.label}

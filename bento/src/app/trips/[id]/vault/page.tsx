@@ -217,6 +217,8 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
                 defaultDate={typeof sp.on === "string" ? sp.on : undefined}
                 defaultPlaceId={place}
                 defaultTitle={placeTitle}
+                defaultFromCityId={typeof sp.from === "string" ? sp.from : undefined}
+                defaultToCityId={typeof sp.to === "string" ? sp.to : undefined}
               />
             </div>
 

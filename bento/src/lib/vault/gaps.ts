@@ -27,6 +27,9 @@ export interface GapAction {
   placeId?: string;
   /** For a ticket gap: the booking title, so the form starts with it. */
   title?: string;
+  /** For a move: its two cities, so the form starts with them chosen. */
+  fromCityId?: string;
+  toCityId?: string;
 }
 
 export interface Gap {
@@ -235,10 +238,9 @@ export function detectGaps(input: GapInput): GapReport {
 
   // ------------------------------------------------- 2. a way to get there
   const staying = cities.filter((c) => c.nights > 0).sort((a, b) => a.sortOrder - b.sortOrder);
-  // Flights inside the trip: a move's, or any between two of its cities. They
-  // say nothing about getting to Japan and home (section 5).
-  const inTrip = new Set(cities.map((c) => c.cityId));
-  const withinJapan = new Set(bookings.filter((b) => b.cityId && b.toCityId && b.cityId !== b.toCityId && inTrip.has(b.cityId) && inTrip.has(b.toCityId)).map((b) => b.id));
+  // Flights inside Japan: a move's, or any between two cities (Bento's cities
+  // are all in Japan). They say nothing about getting there and home (5).
+  const withinJapan = new Set(bookings.filter((b) => b.cityId && b.toCityId && b.cityId !== b.toCityId).map((b) => b.id));
   for (let i = 0; i + 1 < staying.length; i++) {
     const from = staying[i];
     const to = staying[i + 1];
@@ -260,7 +262,7 @@ export function detectGaps(input: GapInput): GapReport {
       date: when,
       bookingType: kind,
       actions: [
-        { label: copy.plan.gaps.addBooking, kind: "add_booking", hint: kind },
+        { label: copy.plan.gaps.addBooking, kind: "add_booking", hint: kind, fromCityId: from.cityId, toCityId: to.cityId },
         { label: copy.plan.gaps.askBentoMan, kind: "ask_bento_man", hint: copy.plan.gaps.askHowToGet(from.name, to.name) },
       ],
     });
@@ -346,7 +348,11 @@ export function detectGaps(input: GapInput): GapReport {
   }
 
   // --------------------------------------------------- 5. getting in and out
-  if (input.startDate && !bookings.some((b) => b.type === "flight" && !withinJapan.has(b.id))) {
+  // On the trip's first or last day (or outside it) a flight is taken for the
+  // one in or home, whatever cities it names: one ticket with a connection,
+  // or both ways saved as one booking.
+  const atTheEnds = (b: BookingRow) => b.startsOn != null && (b.startsOn <= input.startDate! || (input.endDate != null && b.startsOn >= input.endDate));
+  if (input.startDate && !bookings.some((b) => b.type === "flight" && (atTheEnds(b) || !withinJapan.has(b.id)))) {
     all.push({
       key: "flight:none",
       severity: "worth_knowing",

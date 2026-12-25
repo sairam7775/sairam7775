@@ -204,6 +204,20 @@ describe("detectGaps — moves and dismissals", () => {
     expect(keys(flight({ startsOn: "2026-11-20", cityId: null, toCityId: null }))).toEqual(["move:kyoto-city:hiroshima-city"]);
   });
 
+  it("a flight on the trip's first or last day is the one to or from Japan, whatever cities it names", () => {
+    const reminded = (over: Partial<BookingRow>) => detectGaps(base({ bookings: [{ id: "f1", type: "flight", title: "NH1", startsOn: null, endsOn: null, cityId: "osaka-city", toCityId: "hiroshima-city", placeId: null, ...over }] })).gaps.some((g) => g.key === "flight:none");
+    // One ticket with a connection, or an open jaw saved as one booking.
+    for (const startsOn of ["2026-11-19", "2026-11-20", "2026-11-29", "2026-11-30"]) expect(reminded({ startsOn }), startsOn).toBe(false);
+    for (const startsOn of ["2026-11-21", "2026-11-28", null]) expect(reminded({ startsOn }), String(startsOn)).toBe(true);
+    // To a city taken off the route: still inside Japan.
+    expect(reminded({ startsOn: "2026-11-25", toCityId: "fukuoka-city" })).toBe(true);
+  });
+
+  it("sends a move's cities to the booking form", () => {
+    const move = detectGaps(base()).gaps.find((g) => g.key === "move:kyoto-city:hiroshima-city")!;
+    expect(move.actions[0]).toMatchObject({ kind: "add_booking", fromCityId: "kyoto-city", toCityId: "hiroshima-city" });
+  });
+
   it("a booked move stops being a gap", () => {
     const r = detectGaps(base({
       bookings: [{ id: "t1", type: "transport", title: "Nozomi", startsOn: "2026-11-27", endsOn: null, cityId: "kyoto-city", toCityId: "hiroshima-city", placeId: null }],

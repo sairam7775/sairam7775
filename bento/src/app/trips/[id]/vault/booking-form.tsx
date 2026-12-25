@@ -67,7 +67,10 @@ function WhenField({ name, label, value, onChange, minDate, timeHint }: {
  *  the booking is saved linked to that place, so the gap detector and the
  *  planner both see the ticket as held (lib/vault/match.ts). `heading` is
  *  the section's title, with "Add a booking" beside it and the form below. */
-export function BookingForm({ heading, tripId, cities, defaultType, defaultDate, defaultPlaceId, defaultTitle }: { heading: ReactNode; tripId: string; cities: CityOption[]; defaultType?: string; defaultDate?: string; defaultPlaceId?: string; defaultTitle?: string }) {
+export function BookingForm({ heading, tripId, cities, defaultType, defaultDate, defaultPlaceId, defaultTitle, defaultFromCityId, defaultToCityId }: { heading: ReactNode; tripId: string; cities: CityOption[]; defaultType?: string; defaultDate?: string; defaultPlaceId?: string; defaultTitle?: string; defaultFromCityId?: string; defaultToCityId?: string }) {
+  // A move's "Add a booking" names its cities; the address is only trusted
+  // for ones on this trip.
+  const known = (cityId?: string) => (cities.some((c) => c.id === cityId) ? cityId : "");
   const [type, setType] = useState<BookingKind>((KINDS.find((k) => k.id === defaultType)?.id ?? "accommodation") as BookingKind);
   const [open, setOpen] = useState(Boolean(defaultType));
   const [paste, setPaste] = useState("");
@@ -217,7 +220,7 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="cityId">{needsRoute ? t.from : t.where}</Label>
-                <select id="cityId" name="cityId" defaultValue="" className={field}>
+                <select id="cityId" name="cityId" defaultValue={known(defaultFromCityId)} className={field}>
                   <option value="">{t.noCity}</option>
                   {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
@@ -225,7 +228,7 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
               {needsRoute && (
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="toCityId">{t.to}</Label>
-                  <select id="toCityId" name="toCityId" defaultValue="" className={field}>
+                  <select id="toCityId" name="toCityId" defaultValue={known(defaultToCityId)} className={field}>
                     <option value="">{copy.time.none}</option>
                     {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
