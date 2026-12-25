@@ -369,6 +369,52 @@ describe("days planned one after another in a turn", () => {
     expect(stops(ctx)).toEqual(first);
   });
 
+  it("a stop taken off one saved day doesn't turn up on the next", async () => {
+    const make = async () => {
+      const s = new MemoryStore({
+        trip: { startDate: "2027-02-14", endDate: "2027-02-18" }, prefs: { pace: "standard", crowdTolerance: 0.6 },
+        cities: [{ cityId: "kyoto-city", nights: 3 }, { cityId: "osaka-city", nights: 1 }], days: [],
+      });
+      const ctx = { store: s, today: "2026-11-01", proposal: null } as unknown as ToolContext;
+      await runTool("plan_days", {}, ctx);
+      await s.applyProposal(ctx.proposal!);
+      return { store: s, today: "2026-11-01", proposal: null } as unknown as ToolContext;
+    };
+    const last = (await (await make()).store.state()).days.find((d) => d.date === "2027-02-14")!.items.at(-1)!.placeId;
+    for (const [tool, input] of [["replan_day", { date: "2027-02-15", ops: [{ op: "start_at", time: "09:00" }] }], ["plan_days", { dates: [{ date: "2027-02-15" }] }]] as const) {
+      const ctx = await make();
+      await runTool("replan_day", { date: "2027-02-14", ops: [{ op: "remove", place_id: last }] }, ctx);
+      await runTool(tool, input, ctx);
+      expect(ctx.proposal!.days).toHaveLength(2);
+      expect(stops(ctx), `${tool} ${last}`).not.toContain(last);
+    }
+  });
+
+  it("but a day moved to another city frees what it had", async () => {
+    const s = new MemoryStore({
+      trip: { startDate: "2026-11-20", endDate: "2026-11-24" }, prefs: { pace: "relaxed", crowdTolerance: 0.6 },
+      cities: [{ cityId: "himeji", nights: 2 }, { cityId: "osaka-city", nights: 2 }],
+      days: [{ date: "2026-11-20", cityId: "himeji", items: [item("hmj-castle")] }],
+    });
+    const ctx = { store: s, today: "2026-11-01", proposal: null } as unknown as ToolContext;
+    await runTool("plan_days", { dates: [{ date: "2026-11-20", city_id: "osaka-city" }] }, ctx);
+    await runTool("plan_days", { dates: [{ date: "2026-11-21" }] }, ctx);
+    expect(ctx.proposal!.days.find((d) => d.date === "2026-11-21")!.after.map((i) => i.placeId)).toContain("hmj-castle");
+  });
+
+  it("a day planned in the turn and then re-planned stays as full", async () => {
+    const s = new MemoryStore({
+      trip: { startDate: "2027-02-14", endDate: "2027-02-19" }, prefs: { pace: "packed", crowdTolerance: 0.6 },
+      cities: [{ cityId: "kyoto-city", nights: 4 }, { cityId: "osaka-city", nights: 1 }], days: [],
+    });
+    const ctx = { store: s, today: "2026-11-01", proposal: null } as unknown as ToolContext;
+    const first = () => ctx.proposal!.days.find((d) => d.date === "2027-02-14")!.after.length;
+    await runTool("plan_days", {}, ctx);
+    const planned = first();
+    await runTool("replan_day", { date: "2027-02-14", ops: [{ op: "start_at", time: "09:00" }] }, ctx);
+    expect(first()).toBeGreaterThanOrEqual(planned - 1);
+  });
+
   it("a date given twice is planned once, in the city given last", async () => {
     const ctx = setup();
     const r = JSON.parse((await runTool("plan_days", { dates: [{ date: "2026-11-21" }, { date: "2026-11-20" }, { date: "2026-11-21", city_id: "osaka-city" }] }, ctx)).result);
