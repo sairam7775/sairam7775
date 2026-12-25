@@ -153,7 +153,7 @@ describe("addPlaceToDay: it doesn't fit", () => {
     const r = await addPlaceToDay({ tripId: TRIP, date: DAY, placeId: "kyt-togetsukyo" });
     expect(r.status).toBe("doesnt-fit");
     if (r.status !== "doesnt-fit") return;
-    expect(r.problems.find((p) => p.term === "conflicts_with")?.text).toMatch(/^can't share a day with Fushimi Inari/);
+    expect(r.problems.find((p) => p.term === "conflicts_with")?.text).toMatch(/^best kept for a different day from Fushimi Inari/);
   });
 
   it("an over-full day: says by how much; anyway, it goes in", async () => {

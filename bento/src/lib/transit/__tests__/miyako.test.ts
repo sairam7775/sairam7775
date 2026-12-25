@@ -147,10 +147,10 @@ describe("days on Miyakojima", () => {
   });
 
   it("gives a true reason for leaving the second one out", () => {
-    // They are neighbours: the trouble is the wait for a bus, not the distance.
+    // One sentence for every pair: neighbours with few buses here, two
+    // alike in Tokyo (teamLab), opposite ends of Kyoto. So it gives no cause.
     const why = copy.plan.leftOut.clash("Yukishio Museum");
-    expect(why).not.toMatch(/opposite ends/);
-    expect(why).toMatch(/Yukishio Museum[^.]*getting between them takes too long/);
+    expect(why).toBe("best kept for a different day from Yukishio Museum");
   });
 
   it("ends every visit by bus in time for the last one", () => {
