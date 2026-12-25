@@ -1586,6 +1586,7 @@ export const en = {
       opensLater: (opens: string, wait: number) => `opens at ${opens}, and the day would wait ${wait} min for it`,
       comesBack: (near: string) => `left out so the day doesn't cross town and come back to ${near}`,
       outOfWay: "out of the way of the rest of the day",
+      noArrival: "you can't get there in time that day",
       pastDayEnd: (end: string) => `the day would run past ${end}`,
     },
     // Notes under a planned day.
@@ -1604,7 +1605,23 @@ export const en = {
       freeTime: (until: string, name: string) => `Free time until ${until}, when ${name} is at its best`,
       liftedStart: (at: string, from: string) => `This day now starts about ${at}, after you could arrive from ${from}. Say a start time to change it`,
       beforeArrival: (start: string, arrive: string) => `This day starts at ${start}, before you could arrive from your last stay (about ${arrive}, after checking out and the train)`,
-      missesLastRide: (name: string, at: string) => `${name} ends too late for the ${at} bus out, the last one Bento plans on`,
+      missesLastRide: (name: string, at: string) => `${name} ends too late: leave by ${at} for the last ride out Bento plans on`,
+      /** A flight, boat or bus on the way that has gone by the time they are
+       *  there. `by`: when setting out would catch it; null when that is too
+       *  early to ask. */
+      missedRide: (from: string, to: string, leaves: string, setOut: string, by: string | null, dayTrip = false) =>
+        `The ${leaves} from ${from} to ${to} is the last of the day Bento plans on, and setting out around ${setOut} you would miss it. ${dayTrip
+          ? by ? `Set out by about ${by}, or give it a night of its own` : "It can't be done as a day trip"
+          : `${by ? `Set out by about ${by}, or break` : "Break"} the journey with a night on the way`}`,
+      /** `why`: one of the three below. `timed`: the day starts from it. */
+      setOutEarly: (by: string, from: string, to: string, leaves: string, why: string, timed: boolean) =>
+        `Set out by about ${by} for the ${leaves} from ${from} to ${to}${why}${timed ? ". This day is timed from it" : ""}`,
+      earlyForLast: ", the last of the day Bento plans on",
+      earlyOrWait: (usual: string, next: string) => `: setting out around ${usual} you would wait for the ${next}`,
+      earlyOrMiss: (usual: string, leaves: string, from: string, to: string) => `: setting out around ${usual} you would miss the ${leaves} from ${from} to ${to}, the last of the day Bento plans on`,
+      longWait: (setOut: string, from: string, to: string, leaves: string, hours: number) =>
+        `From a ${setOut} start, the next from ${from} to ${to} Bento plans on is at ${leaves}: about ${hours} hours of waiting, so there is time where you wake up first`,
+      arrivesAfterMidnight: (setOut: string) => `Setting out around ${setOut}, this journey arrives after midnight. Break it with a night on the way`,
       beforeDayTripArrival: (start: string, arrive: string) => `This day starts at ${start}, before you could get there (about ${arrive})`,
       moveUnknown: (min: number) => `This day allows ${Math.floor(min / 60)}h ${min % 60}m for the move: checking out, the train and leaving your bags. Bento doesn't have this train's time yet, so check it`,
       opensLate: (name: string, time: string, wait: number) => `${name} opens at ${time} — the day waits ${wait} min for it`,
@@ -1643,7 +1660,7 @@ export const en = {
       outOfWay: (from: string, to: string, km: string) => `it takes the day ${km} km out of its way between ${from} and ${to}`,
       onTheWay: (from: string, to: string) => `it's on your way between ${from} and ${to}`,
       walkFrom: (min: number, from: string) => `${min} min on foot from ${from}`,
-      missesLastRide: (at: string) => `ends too late for the ${at} bus out, the last one Bento plans on`,
+      missesLastRide: (at: string) => `ends too late: leave by ${at} for the last ride out Bento plans on`,
       // A saved evening-only stop timed before its evening (savedDayProblems).
       beforeEvening: (from: string) => `planned before its evening, which starts at ${from}`,
       // `dated`: these are the date's own hours (a short New Year day), not the usual ones.

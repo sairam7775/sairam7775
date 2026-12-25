@@ -979,9 +979,14 @@ Explained in `../docs/bento/30-software/transit.md`.
   test that drops one of those drops this file too, and "changes no journey"
   tests compare `MAINLAND` cities (`transit/__tests__/whole-network.ts`).
   The two routes only Peach flies carry no fare, so a journey with one reads
-  "… + a fare not in Bento yet". Three routes fly once a day: their notes say
-  when, but a travel day doesn't follow it yet, so no flight goes live
-  before it does.
+  "… + a fare not in Bento yet".
+- A ride that can't be taken at any hour (a flight with few a day, a last
+  flight, an island's last boat) goes in `engine/timed-rides.ts`
+  (`DEPARTURES`, by its two stations), not on the edge. `arrivalMin` follows
+  them, so every travel day does: the wait counts, a traveller sets out as
+  early as 7:00 to catch one or save hours of waiting, and one that has gone
+  plans nothing that day and says why (`lateMove`). Re-time a saved day from
+  `savedDayStart`, never `arrivalMin`: a day can't hold 24:00. A new flight or island boat needs a row there.
 - `seed/yaeyama.ts` is Ishigaki, Taketomi and Iriomote:
   the airport bus, Azuma Bus line 9 as pair edges, the ferries to
   Taketomi and Ohara, Iriomote's bus to Yubu, and the walk to Taketomi's
@@ -990,7 +995,9 @@ Explained in `../docs/bento/30-software/transit.md`.
   Castle: Yanbaru Express's airport line as pair edges from Naha's own
   Kenchomae and Naha Airport stations (so `naha.ts` lists those lines, and
   any test that drops `naha.ts` must drop this file too). Motobu is the
-  first city added after the original spine. Load live in this order:
+  first city added after the original spine. `seed_transit.sql` holds every
+  flight too: none goes live without the owner's OK, so leave the flight
+  edges out until then. Load live in this order:
   `seed_destinations.sql`, `seed_transit.sql`, `seed_places_draft.sql`; both
   stations and places refer to the city's row, and the station insert fails
   whole without it. Its last bus is in `LAST_DEPARTURE_MIN`, and

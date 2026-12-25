@@ -1,4 +1,5 @@
 /** The two ways on the travel card, and what the page says after a pick. */
+import type { TimedRide } from "@/lib/engine/timed-rides";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -141,6 +142,29 @@ describe("rideNotes", () => {
   });
 });
 
+const ride = (o: Partial<TimedRide> = {}): TimedRide => ({ fromName: "Kansai Airport", toName: "Miyako Airport", readyMin: 180, leaves: [460], everyRide: true, ...o });
+const w = copy.plan.warnings;
+
+describe("rideNotes, with a flight or a boat that can't be taken at any hour", () => {
+  const notes = (timed: TimedRide[] | undefined, minutes = 375) => rideNotes({ note: undefined, slower: false, items: [], move: { fromCityId: "osaka-city", trainMin: minutes - 60, minutes, ...(timed ? { timed } : {}) }, usualStart: 540, plan: null }).lines;
+  it("says it has gone, though there is nothing to choose", () => {
+    expect(notes([ride()])).toEqual([w.missedRide("Kansai Airport", "Miyako Airport", "07:40", "09:00", null)]);
+  });
+  it("says to set out early for one that can be caught so", () => {
+    expect(notes([ride({ leaves: [690] })])).toEqual([w.setOutEarly("08:30", "Kansai Airport", "Miyako Airport", "11:30", w.earlyForLast, true)]);
+  });
+  it("says a stop is before they can arrive, when a wait puts the arrival late", () => {
+    const lines = (startMin: number) => rideNotes({ note: undefined, slower: false, items: [{ name: "Beach", startMin }], move: { fromCityId: "osaka-city", trainMin: 315, minutes: 375, timed: [ride({ leaves: [1200] })] }, usualStart: 540, plan: null }).lines;
+    // Away at 20:00, in at 23:15.
+    expect(lines(14 * 60)).toContain(w.beforeArrival("14:00", "23:15"));
+    expect(lines(23 * 60 + 15).join(" ")).not.toContain("before you could arrive");
+  });
+  it("says when the only way arrives after midnight", () => {
+    expect(notes(undefined, 1011)).toEqual([w.arrivesAfterMidnight("09:00")]);
+    expect(notes(undefined, 800)).toEqual([]);
+  });
+});
+
 describe("onwardNote", () => {
   // A day kept in Tokyo, then on to Sapporo without flying: an hour for the
   // move and 7 h 45. Flying is 3 h 39 quicker.
@@ -175,6 +199,17 @@ describe("onwardNote", () => {
     // The only way, or both after midnight: no faster way to take.
     for (const o of [{ fasterBy: null }, { fasterBy: 60, move: { ...long, minutes: 1011 } }]) expect(note({ items: [], move: long, ...o })).toBe(t.onwardEmptyAfterMidnight("09:00", false));
     expect(t.onwardEmptyAfterMidnight("09:00", false)).not.toContain("faster");
+  });
+  it("follows a flight on after the day's stops: gone, waited for, or caught by leaving early", () => {
+    const on = (o: Partial<TimedRide>) => ({ ...move, minutes: 325, timedAfter: [ride(o)] });
+    // The last stop ends at 18:00; ready to board at 21:00.
+    expect(note({ fasterBy: null, move: on({ leaves: [1185] }) })).toBe(w.missedRide("Kansai Airport", "Miyako Airport", "19:45", "18:00", "16:45"));
+    expect(note({ fasterBy: null, move: on({ leaves: [1290] }) })).toBeNull();
+    expect(note({ fasterBy: null, move: on({ leaves: [1410] }) })).toBe(t.onwardAfterMidnight("Ueno Park", "18:00", false));
+    expect(note({ fasterBy: null, items: [], move: on({ leaves: [690] }) })).toBe(w.setOutEarly("08:30", "Kansai Airport", "Miyako Airport", "11:30", w.earlyForLast, false));
+  });
+  it("leaves it to the ride there when that one arrives after midnight itself", () => {
+    expect(note({ items: [], move: { ...move, minutes: 935 + 60, beforeMin: 935 } })).toBeNull();
   });
   it("counts from getting there on such a day with a ride there first", () => {
     // In Himeji at 13:50, then 10 h 47 to Sapporo by train.

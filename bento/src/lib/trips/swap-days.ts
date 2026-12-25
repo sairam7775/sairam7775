@@ -31,7 +31,8 @@ import { savedDayProblems } from "@/lib/engine/fit";
 import { retimeDay, type RetimedItem, type RetimeItem } from "@/lib/engine/retime";
 import { allocateDates, FIRST_ARRIVAL_MIN, type RouteCityInput } from "@/lib/engine/route";
 import { eveningFrom } from "@/lib/engine/schedule";
-import { dayTravel, leaveByMin, toFive, travelDayStart, type TrainMinutes } from "@/lib/engine/travel-day";
+import type { TimedRide } from "@/lib/engine/timed-rides";
+import { dayTravel, lateMove, leaveByMin, toFive, savedDayStart, type TrainMinutes } from "@/lib/engine/travel-day";
 import type { PlaceInput, TravelFn, TravellerInput } from "@/lib/engine/types";
 import { bookedPlaceIds, bookingHoldsPlace, type TicketLike } from "@/lib/vault/match";
 import { DAY_BUDGET_MINUTES } from "@/lib/types";
@@ -129,6 +130,9 @@ interface DayContext {
   outMin: number;
   /** The last ride out, when they leave that day. */
   leaveByMin?: number;
+  /** The rides there, and on, that can't be taken at any hour. */
+  timed: TimedRide[];
+  timedAfter: TimedRide[];
   dayTrip: SwapSide["dayTrip"];
   /** A travel day's train was guessed. */
   guessed: boolean;
@@ -157,6 +161,8 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
       pushMin: d.beforeMin,
       outMin: d.beforeMin + d.afterMin,
       leaveByMin: leaveByMin(d, cityId),
+      timed: d.timed,
+      timedAfter: d.timedAfter,
       dayTrip: d.dayTrip ? { from: d.bed, thereMin: d.thereMin, backMin: d.backMin } : null,
       guessed: d.guessed,
       via: d.origin != null && cityId !== d.bed && cityId !== d.origin,
@@ -190,10 +196,16 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
     // A start the day kept, unless it was set by a train that day had.
     const kept = starts.length && src.pushMin === 0 ? Math.min(...starts) : null;
     const dayStartMin = dst.pushMin > 0
-      ? travelDayStart(kept, input.usualStartMin, { fromCityId: dst.bed, trainMin: null, minutes: dst.pushMin, notBeforeMin: FIRST_ARRIVAL_MIN[cityId] })
+      ? savedDayStart(kept, input.usualStartMin, { fromCityId: dst.bed, trainMin: null, minutes: dst.pushMin, notBeforeMin: FIRST_ARRIVAL_MIN[cityId], timed: dst.timed })
       : kept ?? input.usualStartMin;
     // Timed on the date it lands on, with that date's hours (0046).
-    const timed = retimeDay({ date: to, items: retimeItems(plan.items, input.places), places: input.places, travel: input.travel, pace, dayStartMin, moveMin: dst.outMin });
+    const from = (start: number) => retimeDay({ date: to, items: retimeItems(plan.items, input.places), places: input.places, travel: input.travel, pace, dayStartMin: start, moveMin: dst.outMin });
+    let timed = from(dayStartMin);
+    // An arrival that would push a stop past midnight, which a day can't
+    // hold, isn't followed: the plan keeps its hours, and is told below.
+    const own = kept ?? input.usualStartMin;
+    const heldBack = dayStartMin > own && timed.items.some((t) => (t.startMin ?? 0) >= 24 * 60);
+    if (heldBack) timed = from(own);
     const items = retimedRows(plan.items, timed.items);
 
     const why: string[] = [];
@@ -241,6 +253,10 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
       else if (dst.via) after.push(s.ontoTravelDayVia(from, bed, input.cityName(cityId), dur(toFive(dst.outMin))));
       else after.push(s.ontoTravelDay(from, bed, dur(toFive(dst.outMin))));
     }
+    // A flight or a boat the plan's new date can't catch from there.
+    const late = lateMove(input.usualStartMin, { fromCityId: dst.bed, trainMin: null, minutes: dst.outMin, beforeMin: dst.pushMin, timed: dst.timed, timedAfter: dst.timedAfter, ...(dst.guessed ? { guessed: true as const } : {}), ...(dst.dayTrip ? { dayTrip: true as const } : {}) });
+    if (late) after.push(late);
+    else if (heldBack) after.push((dst.dayTrip ? copy.plan.warnings.beforeDayTripArrival : copy.plan.warnings.beforeArrival)(clock(own), clock(toFive(dayStartMin))));
     timed.items.forEach((t, idx) => {
       const row = plan.items[idx];
       if (row.locked && row.startMin != null && t.pinShortMin > 0) after.push(s.pinLate(row.name, clock(row.startMin), clock(row.startMin + t.pinShortMin)));

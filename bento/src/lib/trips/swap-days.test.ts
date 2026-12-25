@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { copy } from "@/copy";
 import { kyoto, owner } from "@/lib/engine/__fixtures__/kyoto";
 import type { PlaceInput, TravelFn } from "@/lib/engine/types";
+import type { TrainMinutes } from "@/lib/engine/travel-day";
 import type { ItemRow } from "@/lib/bento-man/store";
 import { DAY_TRIP_MAX_SHARE, planSwap, type SwapBooking, type SwapInput, type SwapPlan } from "./swap-days";
 
@@ -342,5 +343,36 @@ describe("planSwap: a city with a late first bus and an early last one", () => {
   it("warns of a plan that would end too late for the last bus", () => {
     expect(run(60).why.join(" ")).not.toContain(copy.plan.fit.missesLastRide("17:30"));
     expect(run(500).why.join(" ")).toContain(copy.plan.fit.missesLastRide("17:30"));
+  });
+});
+
+describe("planSwap: onto a travel day whose flight goes once a day", () => {
+  // 1 h 30 to the airport's gate; the flight leaves at `leaves`.
+  const onto = (leaves: number | null, minutes = 200) => {
+    const t: TrainMinutes = () => minutes;
+    if (leaves != null) t.timed = (_a, _b, _dayTrip, before) => [{ fromName: "Kansai Airport", toName: "Miyako Airport", readyMin: before + 90, leaves: [leaves], everyRide: true }];
+    return plan(input([
+      { date: "2026-11-26", cityId: "kyoto-city", items: [stop("kyt-sanjusangendo", { startMin: 540 })] },
+      { date: "2026-11-25", cityId: "kyoto-city", items: [] },
+    ], { a: "2026-11-26", b: "2026-11-25", trainMinutes: t })).sides[0];
+  };
+  const missed = copy.plan.warnings.missedRide("Kansai Airport", "Miyako Airport", "07:40", "09:00", "05:10");
+  it("says when it has gone", () => expect(onto(460).after).toContain(missed));
+  it("keeps the plan's own start when the arrival would push a stop past midnight, and says so", () => {
+    const t: TrainMinutes = () => 13 * 60;
+    const side = plan(input([
+      { date: "2026-11-26", cityId: "kyoto-city", items: [stop("kyt-sanjusangendo", { startMin: 540, durationMin: 120 }), stop("kyt-kiyomizu", { startMin: 700 })] },
+      { date: "2026-11-25", cityId: "kyoto-city", items: [] },
+    ], { a: "2026-11-26", b: "2026-11-25", trainMinutes: t })).sides[0];
+    for (const i of side.items) expect(i.startMin).toBeLessThan(1440);
+    expect(side.items[0].startMin).toBe(540);
+    expect(side.after).toContain(copy.plan.warnings.beforeArrival("09:00", "23:00"));
+  });
+  it("waits for a later one, and says nothing of it", () => {
+    const side = onto(13 * 60);
+    // Ready at 11:30, away at 13:00: as a journey 90 minutes longer.
+    expect(side.items[0].startMin).toBe(onto(null, 290).items[0].startMin);
+    expect(side.items[0].startMin).toBeGreaterThan(onto(null).items[0].startMin!);
+    expect(side.after.join(" ")).not.toContain("Miyako Airport");
   });
 });

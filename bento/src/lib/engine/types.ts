@@ -1,5 +1,6 @@
 /** The planning engine's contract. Pure data in, pure data out — no
  *  framework, no network, no model (§04). */
+import type { TimedRide } from "./timed-rides";
 import type { BookingRequirement, BudgetBand, CoverageTier, InterestTag, TravelPace, VerificationStatus } from "@/lib/types";
 import type { Ride } from "@/lib/transit/types";
 
@@ -153,6 +154,11 @@ export interface TravelMove {
   /** When the last bus or train out leaves the hub, for a traveller who
    *  leaves the day's city that day (`LAST_DEPARTURE_MIN`). */
   leaveByMin?: number;
+  /** The rides before the day that can't be taken at any hour (a flight once
+   *  a day, an island's last boat), and those after it, counted from setting
+   *  out (`timed-rides.ts`). Absent when there are none. */
+  timed?: TimedRide[];
+  timedAfter?: TimedRide[];
   /** A train in it is Bento's cautious guess (`UNKNOWN_TRAIN_MIN`), the
    *  first or a later one: the plan warns and the card gives no figure. */
   guessed?: true;

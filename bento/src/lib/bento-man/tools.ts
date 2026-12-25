@@ -863,7 +863,8 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
   const traveller = travellerFor(state.prefs, budget);
   const pace = traveller.pace;
   const later = [...plannedDates(state)].filter(([d, c]) => d > date && c === cityId && !state.days.find((x) => x.date === d)?.items.length && !turn.some((x) => x.date === d && x.after));
-  const cityDaysLeft = dayShare(pace, move) + later.reduce((s, [d]) => s + dayShare(pace, moveFor(d, cityId)), 0);
+  const usual = usualDayStart(state.prefs.crowdTolerance);
+  const cityDaysLeft = dayShare(pace, move, usual) + later.reduce((s, [d]) => s + dayShare(pace, moveFor(d, cityId), usual), 0);
   const travel = aroundCustomStops(travelFromGraph(graph, { mobility: state.prefs.mobility }));
   const plan = planDay({
     date,
@@ -1190,7 +1191,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
               bookedPlaceIds: bookedPlaceIds(bookings, places, t.date),
               move: moveOn(t.date, cityId),
               // A long stay shares the city's places across its days, as planTrip does.
-              cityDaysLeft: mine.slice(ti).reduce((s, x) => s + dayShare(traveller.pace, moveOn(x.date, cityId)), 0),
+              cityDaysLeft: mine.slice(ti).reduce((s, x) => s + dayShare(traveller.pace, moveOn(x.date, cityId), usualDayStart(traveller.crowdTolerance)), 0),
               ...mainSightRule(stayWith(days), {
                 date: t.date, cityId, places, traveller, used: usedPlaceIds, booked: (on) => bookedPlaceIds(bookings, places, on), lastChance: t.date === lastChance,
               }),

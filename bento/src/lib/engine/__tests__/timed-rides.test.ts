@@ -1,0 +1,235 @@
+import { describe, expect, it } from "vitest";
+import { edges, stations } from "@/lib/transit/seed";
+import { buildGraph } from "@/lib/transit/graph";
+import { routeBetweenCities } from "../route";
+import { copy } from "@/copy";
+import { allPlaces } from "@/lib/places/seed";
+import { seedToPlaceInput } from "@/lib/places/seed/to-input";
+import { planDay } from "../schedule";
+import { travelFromGraph } from "../travel";
+import { DEPARTURES, followRides, setOutBy, timedRidesOf, type TimedRide } from "../timed-rides";
+import { arrivalMin, cityTrainMinutes, dayShare, earlyMove, earlySetOut, lateMove, longWait, missedRide, MOVE_ALLOWANCE_MIN, travelAround, travelAsMove, savedDayStart, travelDayStart } from "../travel-day";
+
+const g = buildGraph(stations, edges);
+const trains = cityTrainMinutes(g);
+const move = (from: string, to: string, day = to) => travelAsMove(travelAround(to, from, day, trains), day, trains)!;
+const hm = (t: string) => Number(t.split(":")[0]) * 60 + Number(t.split(":")[1]);
+const NINE = hm("9:00");
+const ride = (readyMin: number, leaves: string[], everyRide = true): TimedRide => ({ fromName: "A", toName: "B", readyMin, leaves: leaves.map(hm), everyRide });
+
+describe("rides that can't be taken at any hour", () => {
+  it("are all between stations a ride runs between", () => {
+    const runs = new Set(edges.map((e) => `${e.from}>${e.to}`));
+    for (const [k, d] of Object.entries(DEPARTURES)) {
+      expect(runs.has(k), k).toBe(true);
+      const t = "times" in d ? d.times : [d.last];
+      expect([...t].sort((a, b) => a - b), k).toEqual(t);
+    }
+  });
+
+  it("wait for the next departure, take a frequent one as it comes, and miss one that has gone", () => {
+    expect(followRides(NINE, undefined)).toEqual({ waitMin: 0, missed: null });
+    expect(followRides(NINE, [ride(60, ["8:00", "11:00"])])).toEqual({ waitMin: 60, missed: null });
+    expect(followRides(NINE, [ride(60, ["19:00"], false)])).toEqual({ waitMin: 0, missed: null });
+    expect(followRides(NINE, [ride(60, ["10:00"])])).toEqual({ waitMin: 0, missed: null });
+    expect(followRides(NINE, [ride(61, ["10:00"])]).missed).toMatchObject({ leavesMin: hm("10:00"), setOutBy: hm("8:59") });
+    // The wait for the first can cost the second.
+    expect(followRides(NINE, [ride(60, ["8:00", "11:00"]), ride(180, ["12:30"], false)]).missed).toMatchObject({ leavesMin: hm("12:30"), setOutBy: hm("7:00") });
+  });
+
+  it("know the latest a journey can set out", () => {
+    expect(setOutBy([])).toBeUndefined();
+    expect(setOutBy([ride(60, ["8:00", "11:00"])])).toBe(hm("10:00"));
+    expect(setOutBy([ride(60, ["8:00", "11:00"]), ride(180, ["12:30"], false)])).toBe(hm("7:00"));
+  });
+
+  it("are found in a real journey, with the airport's hour", () => {
+    const rides = timedRidesOf(routeBetweenCities("osaka-city", "miyakojima", g));
+    expect(rides.map((r) => [r.fromName, r.toName, r.leaves])).toEqual([["Kansai Airport", "Miyako Airport", [hm("7:40")]]]);
+    expect(rides[0].readyMin).toBeGreaterThan(100);
+    expect(timedRidesOf(routeBetweenCities("osaka-city", "kyoto-city", g))).toEqual([]);
+    expect(timedRidesOf(null)).toEqual([]);
+  });
+});
+
+describe("a travel day with one of them", () => {
+  it("starts when the flight really lands", () => {
+    // Out of Fukuoka city at 10:00, on the 12:00, in at 14:30: the port after.
+    const m = move("fukuoka-city", "ishigaki");
+    expect(arrivalMin(NINE, m)).toBeGreaterThan(hm("14:30") + 20);
+    expect(arrivalMin(NINE, m)).toBeLessThan(hm("16:00"));
+    // The flight sets it, not the hour they leave.
+    expect(arrivalMin(NINE - 30, m)).toBe(arrivalMin(NINE, m));
+  });
+
+  it("can't start that day when the only flight has gone", () => {
+    const m = move("osaka-city", "miyakojima");
+    expect(followRides(NINE, m.timed).missed).toMatchObject({ toName: "Miyako Airport", leavesMin: hm("7:40") });
+    expect(arrivalMin(NINE, m)).toBeGreaterThanOrEqual(1440);
+    expect(travelDayStart(null, NINE, m)).toBeGreaterThanOrEqual(1440);
+    // A day already saved is never moved to midnight for it: it keeps its
+    // start, and one with none gets the usual hour.
+    expect(travelDayStart(hm("14:00"), NINE, m)).toBe(hm("14:00"));
+    expect(savedDayStart(hm("14:00"), NINE, m)).toBe(hm("14:00"));
+    expect(savedDayStart(null, NINE, m)).toBe(NINE);
+    expect(savedDayStart(null, NINE, move("fukuoka-city", "ishigaki"))).toBe(arrivalMin(NINE, move("fukuoka-city", "ishigaki")));
+    // Nor does it take a share of the stay's places.
+    expect(dayShare("standard", m, NINE)).toBe(0);
+    expect(dayShare("standard", move("fukuoka-city", "ishigaki"), NINE)).toBeGreaterThan(0);
+  });
+
+  it("can't reach an island after its last boat", () => {
+    // The 14:35 from Haneda lands at 18:10.
+    expect(missedRide(NINE, move("matsushima", "taketomi"))).toMatchObject({ fromName: "Ishigaki Port Ferry Terminal", leavesMin: hm("17:30") });
+  });
+
+  it("counts a change where it happens, not before the flight", () => {
+    // The same flight out of Kansai, whichever island comes after it.
+    const ready = (to: string) => move("osaka-city", to).timed![0].readyMin;
+    expect(ready("taketomi")).toBe(ready("ishigaki"));
+    expect(ready("iriomote")).toBe(ready("ishigaki"));
+    // And all of the route's minutes are still there.
+    const r = routeBetweenCities("ishigaki", "taketomi", g)!;
+    expect(timedRidesOf(r)[0].readyMin).toBeLessThanOrEqual(r.minutes);
+  });
+
+  it("leaves Taketomi by its last boat back", () => {
+    const m = travelAsMove(travelAround("ishigaki", null, "taketomi", trains), "taketomi", trains)!;
+    expect(m.leaveByMin).toBeLessThanOrEqual(hm("17:50"));
+    expect(m.leaveByMin).toBeGreaterThan(hm("17:00"));
+  });
+
+  it("leaves the day's city in time for them, when the ride on comes after its stops", () => {
+    // Kept in Miyakojima, then on to Osaka by the 19:45.
+    const m = move("miyakojima", "osaka-city", "miyakojima");
+    expect(m.leaveByMin).toBeGreaterThan(hm("16:00"));
+    expect(m.leaveByMin).toBeLessThan(hm("18:45"));
+    // Naha to Sapporo: the only flight is at 12:15.
+    expect(move("naha", "sapporo", "naha").leaveByMin).toBeLessThan(hm("11:00"));
+  });
+
+  it("changes nothing for a journey without one", () => {
+    for (const [a, b] of [["tokyo-city", "kyoto-city"], ["kyoto-city", "hiroshima-city"], ["tokyo-city", "sapporo"], ["fukuoka-city", "hakodate"]] as const) {
+      const m = move(a, b);
+      expect(m.timed, `${a} ${b}`).toBeUndefined();
+      expect(m.leaveByMin).toBeUndefined();
+      expect(arrivalMin(NINE, m)).toBe(NINE + MOVE_ALLOWANCE_MIN + trains(a, b)!);
+    }
+  });
+});
+
+describe("setting out a little earlier for one", () => {
+  it("does, from 7:00, and the day starts from there", () => {
+    // Sapporo's only flight is at 11:30: out by about 8:50, not 9:00.
+    const m = move("sapporo", "naha");
+    expect(missedRide(NINE, m)).toBeNull();
+    expect(earlySetOut(NINE, m)).toMatchObject({ toName: "Naha Airport", leavesMin: hm("11:30") });
+    expect(earlySetOut(NINE, m)!.setOutBy).toBeLessThan(NINE);
+    expect(arrivalMin(NINE, m)).toBeGreaterThan(hm("15:40"));
+    expect(arrivalMin(NINE, m)).toBeLessThan(hm("17:00"));
+    // Someone up early anyway isn't told, and waits for the same flight.
+    expect(earlySetOut(hm("7:00"), m)).toBeNull();
+    expect(arrivalMin(hm("7:00"), m)).toBe(arrivalMin(NINE, m));
+  });
+  it("never before 7:00", () => {
+    expect(earlySetOut(NINE, move("osaka-city", "miyakojima"))).toBeNull();
+    expect(missedRide(NINE, move("osaka-city", "miyakojima"))).not.toBeNull();
+  });
+  it("isn't stopped by the last airport bus: a taxi covers it", () => {
+    // The 19:25 from Naha lands after the last bus.
+    expect(missedRide(hm("15:30"), move("naha", "ishigaki"))).toBeNull();
+  });
+  it("does too where it saves hours of waiting, and says which flight it is for", () => {
+    // From 9:00 the next out of Ishigaki is the 19:50; a little sooner, the 10:50.
+    const m = move("ishigaki", "osaka-city");
+    expect(arrivalMin(NINE, m)).toBeLessThan(hm("14:30"));
+    expect(earlySetOut(NINE, m)).toMatchObject({ leavesMin: hm("10:50"), nextMin: hm("19:50") });
+    expect(earlyMove(NINE, m)).toMatch(/^Set out by about 0[78]:\d\d for the 10:50 from New Ishigaki Airport to Kansai Airport: setting out around 09:00 you would wait for the 19:50\. This day is timed from it$/);
+    // From Taketomi it is still that flight, not the boat to it.
+    expect(earlyMove(NINE, move("taketomi", "osaka-city"))).toMatch(/for the 10:50 from New Ishigaki Airport to Kansai Airport: setting out around 09:00 you would wait for the 19:50/);
+    expect(arrivalMin(NINE, move("osaka-city", "ishigaki"))).toBeLessThan(hm("14:00"));
+    expect(missedRide(NINE, move("osaka-city", "taketomi"))).toBeNull();
+    // It is for the flight, though what it saves is the last boat.
+    expect(earlySetOut(NINE, move("osaka-city", "taketomi"))).toMatchObject({ toName: "New Ishigaki Airport", leavesMin: hm("9:55") });
+    expect(earlyMove(NINE, move("osaka-city", "taketomi"))).toMatch(/for the 09:55 from Kansai Airport to New Ishigaki Airport: setting out around 09:00 you would miss the 17:30 from Ishigaki Port Ferry Terminal to Taketomi Port, the last of the day Bento plans on\. This/);
+  });
+  it("says so when hours of waiting can't be helped", () => {
+    // Miyakojima's only flight to Kansai is at 19:45.
+    const m = move("miyakojima", "osaka-city");
+    expect(earlySetOut(NINE, m)).toBeNull();
+    expect(longWait(NINE, m)).toMatch(/^From a 09:00 start, the next from Miyako Airport to Kansai Airport Bento plans on is at 19:45: about \d+ hours of waiting/);
+    expect(longWait(NINE, move("fukuoka-city", "ishigaki"))).toBeNull();
+    expect(longWait(NINE, move("tokyo-city", "kyoto-city"))).toBeNull();
+  });
+});
+
+describe("what the plan says about it", () => {
+  const w = copy.plan.warnings;
+  const plan = (from: string, to: string, day = to, dayStartMin?: number) => planDay({
+    date: "2027-05-12", cityId: day, places: allPlaces.filter((p) => p.city === day).map((p) => seedToPlaceInput(p, { tier: "deep", status: "verified" })), travel: travelFromGraph(g), move: move(from, to, day), dayStartMin,
+    traveller: { pace: "standard", interestTags: [], energy: 0.5, crowdTolerance: 0.6, discovery: 0.5, excludes: [], mobility: [], budgetBand: null },
+  });
+
+  it("plans nothing on a day the only flight can't be caught, and says why", () => {
+    const d = plan("osaka-city", "miyakojima");
+    expect(d.items).toEqual([]);
+    expect(d.warnings).toContain(w.missedRide("Kansai Airport", "Miyako Airport", "07:40", "09:00", null));
+  });
+  it("says when to set out where that would do", () => {
+    const d = plan("kyoto-city", "taketomi");
+    expect(d.items).toEqual([]);
+    expect(d.warnings.join(" ")).toMatch(/is the last of the day Bento plans on, and setting out around 09:00 you would miss it\. (Set out by about 0[56]:|Break)/);
+    // Nothing is left out for a time that isn't one.
+    expect(d.considered.map((r) => r.detail).join(" ")).not.toMatch(/arrive at 2[4-9]:|run past 0[0-9]:/);
+  });
+  it("says so when a journey with nothing to miss arrives after midnight", () => {
+    const d = plan("biei", "naha");
+    expect(d.items).toEqual([]);
+    expect(d.warnings.length).toBeGreaterThan(0);
+  });
+  it("warns on a day kept before a flight nobody can catch after it", () => {
+    expect(plan("osaka-city", "miyakojima", "osaka-city").warnings).toContain(w.missedRide("Kansai Airport", "Miyako Airport", "07:40", "09:00", null));
+  });
+  it("doesn't say an empty kept day is timed from the flight after it", () => {
+    const d = plan("sapporo", "naha", "sapporo");
+    expect(d.warnings.join(" ")).toContain("Set out by about 08:");
+    expect(d.warnings.join(" ")).not.toContain("timed from it");
+  });
+  it("doesn't put a pinned stop at midnight on a day nobody arrives", () => {
+    const at = (locked: { placeId: string; startMin: number | null }[]) => planDay({
+      date: "2027-05-12", cityId: "miyakojima", places: allPlaces.filter((p) => p.city === "miyakojima").map((p) => seedToPlaceInput(p, { tier: "deep", status: "verified" })), travel: travelFromGraph(g), move: move("osaka-city", "miyakojima"), locked,
+      traveller: { pace: "standard", interestTags: [], energy: 0.5, crowdTolerance: 0.6, discovery: 0.5, excludes: [], mobility: [], budgetBand: null },
+    });
+    const [a, b] = ["myk-maehama-beach", "myk-painagama-beach"];
+    // Pinned times stay: the day is told, not moved.
+    const kept = at([{ placeId: a, startMin: hm("14:00") }, { placeId: b, startMin: hm("17:00") }]);
+    expect(kept.items.find((i) => i.placeId === a)!.startMin).toBe(hm("14:00"));
+    for (const i of kept.items) expect(i.startMin, i.name).toBeLessThan(1440);
+    expect(kept.warnings.join(" ")).toContain("you would miss it");
+    // One with no time isn't put on it at all.
+    const added = at([{ placeId: a, startMin: null }]);
+    expect(added.items).toEqual([]);
+    expect(added.considered).toContainEqual(expect.objectContaining({ placeId: a, detail: copy.plan.leftOut.noArrival }));
+  });
+  it("never says to leave a place before they can arrive in it", () => {
+    // In at about 15:20; the last flight back is at 15:20.
+    const m = travelAsMove(travelAround("fukuoka-city", null, "ishigaki", trains), "ishigaki", trains)!;
+    expect(lateMove(NINE, m)).toMatch(/It can't be done as a day trip$/);
+  });
+  it("says a day trip can't be one, not to break the journey", () => {
+    const m = travelAsMove(travelAround("osaka-city", null, "miyakojima", trains), "miyakojima", trains)!;
+    const line = planDay({ date: "2027-05-12", cityId: "miyakojima", places: [], travel: travelFromGraph(g), move: m, traveller: { pace: "standard", interestTags: [], energy: 0.5, crowdTolerance: 0.6, discovery: 0.5, excludes: [], mobility: [], budgetBand: null } }).warnings.join(" ");
+    expect(line).toContain("or give it a night of its own");
+    expect(w.missedRide("A", "B", "07:40", "09:00", null, true)).toContain("It can't be done as a day trip");
+    expect(line).not.toContain("night on the way");
+  });
+  it("says to set out earlier, and still plans the day", () => {
+    const d = plan("sapporo", "naha");
+    expect(d.warnings.join(" ")).toMatch(/^Set out by about 08:\d\d for the 11:30 from New Chitose Airport to Naha Airport, the last of the day Bento plans on\. This day is timed from it/);
+  });
+  it("starts after the flight, and says nothing, where it can be caught", () => {
+    const d = plan("fukuoka-city", "ishigaki");
+    expect(d.items[0].startMin).toBeGreaterThan(hm("15:00"));
+    expect(d.warnings.join(" ")).not.toMatch(/last of the day|midnight/);
+  });
+});

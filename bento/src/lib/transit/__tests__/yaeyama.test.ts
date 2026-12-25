@@ -147,7 +147,7 @@ describe("Iriomote", () => {
     const minutes = (a: string, b: string) => fastestBetweenCities(a, b, g)?.minutes ?? null;
     let yubu = 0;
     for (const date of ["2027-01-20", "2027-05-12", "2027-06-10", "2027-08-11"]) for (const pace of paces) {
-      const move = travelAsMove({ bed: "ishigaki", origin: null, beforeMin: 45, afterMin: 45, dayTrip: true, thereMin: 45, backMin: 45, guessed: false }, "iriomote", minutes)!;
+      const move = travelAsMove({ bed: "ishigaki", origin: null, beforeMin: 45, afterMin: 45, dayTrip: true, thereMin: 45, backMin: 45, guessed: false, timed: [], timedAfter: [] }, "iriomote", minutes)!;
       expect([move.notBeforeMin, move.leaveByMin]).toEqual([600, 1020]);
       const d = planDay({ date, cityId: "iriomote", places: inputs("iriomote"), travel, traveller: { ...base, pace } as never, move });
       expect(d.items.length, `${date} ${pace}`).toBe(1);
