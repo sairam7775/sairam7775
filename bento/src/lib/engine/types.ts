@@ -191,6 +191,9 @@ export interface DayInput {
   /** With `onlyDay`, the only sights it may hold the day to: those already on
    *  a saved day being re-planned, so one taken out isn't brought back. */
   keepSights?: string[];
+  /** In a longer stay, its top sights when this day is the last chance to see
+   *  one (`sightsToHold`): the day is then held to them as an only day is. */
+  holdSights?: string[];
 }
 
 export interface ScoreTerm {
