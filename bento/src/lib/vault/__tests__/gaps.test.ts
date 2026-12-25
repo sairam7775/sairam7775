@@ -180,7 +180,7 @@ describe("detectGaps — moves and dismissals", () => {
     const moves = r.gaps.filter((g) => g.key.startsWith("move:"));
     expect(moves).toHaveLength(2);
     expect(moves.every((m) => m.severity === "worth_knowing")).toBe(true);
-    expect(moves[0].detail).toMatch(/IC card and no reservation/);
+    expect(moves[0].detail).toMatch(/Local trains need no booking/);
   });
 
   it("asks for a flight where the move is by air, and says to book it early", () => {
@@ -202,6 +202,27 @@ describe("detectGaps — moves and dismissals", () => {
     expect(keys(flight({}), flight({ id: "f2", startsOn: "2026-11-20", cityId: null, toCityId: "osaka-city" }))).toEqual([]);
     expect(keys(flight({ startsOn: "2026-11-29", cityId: "hiroshima-city", toCityId: null }))).toEqual(["move:kyoto-city:hiroshima-city"]);
     expect(keys(flight({ startsOn: "2026-11-20", cityId: null, toCityId: null }))).toEqual(["move:kyoto-city:hiroshima-city"]);
+  });
+
+  it("a flight on the trip's first or last day is the one to or from Japan, whatever cities it names", () => {
+    const reminded = (over: Partial<BookingRow>) => detectGaps(base({ bookings: [{ id: "f1", type: "flight", title: "NH1", startsOn: null, endsOn: null, cityId: "osaka-city", toCityId: "hiroshima-city", placeId: null, ...over }] })).gaps.some((g) => g.key === "flight:none");
+    // One ticket with a connection, or an open jaw saved as one booking.
+    for (const startsOn of ["2026-11-19", "2026-11-20", "2026-11-29", "2026-11-30"]) expect(reminded({ startsOn }), startsOn).toBe(false);
+    // Not a day in between, nor an old one left behind when the trip's dates moved.
+    for (const startsOn of ["2026-11-21", "2026-11-28", "2026-11-15", "2026-12-05", null]) expect(reminded({ startsOn }), String(startsOn)).toBe(true);
+    // To a city taken off the route: still inside Japan.
+    expect(reminded({ startsOn: "2026-11-25", toCityId: "fukuoka-city" })).toBe(true);
+  });
+
+  it("never says a move by train needs no reservation: some trains are reserved seats only", () => {
+    const { detail } = detectGaps(base()).gaps.find((g) => g.key === "move:kyoto-city:hiroshima-city")!;
+    expect(detail).not.toMatch(/no reservation/);
+    expect(detail).toMatch(/reserved seats only, so check the train or bus/);
+  });
+
+  it("sends a move's cities to the booking form", () => {
+    const move = detectGaps(base()).gaps.find((g) => g.key === "move:kyoto-city:hiroshima-city")!;
+    expect(move.actions[0]).toMatchObject({ kind: "add_booking", fromCityId: "kyoto-city", toCityId: "hiroshima-city" });
   });
 
   it("a booked move stops being a gap", () => {
