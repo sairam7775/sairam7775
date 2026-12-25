@@ -970,11 +970,19 @@ Explained in `../docs/bento/30-software/transit.md`.
   Naka-Furano in `NEXT_TRAIN_CHANGES`; Furano's quicker way from Sapporo
   is the Nemuro Line local from Takikawa (a `TWO_TRAIN_FARES` row).
 - `seed/naha.ts` is Okinawa's first network: the Yui Rail, airport to
-  Shuri, on its own (no line joins the rest of Japan). Flights to Naha come
-  with the flight-or-ground chooser; until then Naha stays a stub on live.
+  Shuri; only flights join it to the rest of Japan. It stays a stub on live
+  until those are loaded.
   Naha Bus 2 (from Kenchomae) and 5 (from Makishi) reach Shikina-en; line
   14 from Shuri goes round by the city centre, so there is no edge there.
-- `seed/yaeyama.ts` is Ishigaki, Taketomi and Iriomote, also on their own:
+- `seed/okinawa-flights.ts` holds every flight to Okinawa and between its
+  islands, and no station: it lands at airports of seven other seeds, so a
+  test that drops one of those drops this file too, and "changes no journey"
+  tests compare `MAINLAND` cities (`transit/__tests__/whole-network.ts`).
+  The two routes only Peach flies carry no fare, so a journey with one reads
+  "… + a fare not in Bento yet". Three routes fly once a day: their notes say
+  when, but a travel day doesn't follow it yet, so no flight goes live
+  before it does.
+- `seed/yaeyama.ts` is Ishigaki, Taketomi and Iriomote:
   the airport bus, Azuma Bus line 9 as pair edges, the ferries to
   Taketomi and Ohara, Iriomote's bus to Yubu, and the walk to Taketomi's
   village, its hub (a stay there is in the village).

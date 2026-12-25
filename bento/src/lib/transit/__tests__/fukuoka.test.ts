@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as fukuoka from "../seed/fukuoka";
-import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
-import { WHOLE_NETWORK_MS } from "./whole-network";
+import { fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { MAINLAND, WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
 // Dazaifu (at Tenjin), Nagasaki, Kumamoto, Kagoshima, Beppu and Yufuin, and Okayama (at Hakata, with Kurashiki, Naoshima, Takamatsu, Matsuyama and Onomichi beyond it) join Fukuoka, so they go too.
-const JOINED = ["fukuoka.ts", "dazaifu.ts", "nagasaki.ts", "kumamoto.ts", "kagoshima.ts", "beppu-yufuin.ts", "okayama.ts", "kurashiki.ts", "naoshima.ts", "takamatsu.ts", "matsuyama.ts", "onomichi.ts", "sapporo.ts", "otaru.ts", "noboribetsu.ts", "lake-toya.ts", "asahikawa-furano.ts"];
+const JOINED = ["fukuoka.ts", "dazaifu.ts", "nagasaki.ts", "kumamoto.ts", "kagoshima.ts", "beppu-yufuin.ts", "okayama.ts", "kurashiki.ts", "naoshima.ts", "takamatsu.ts", "matsuyama.ts", "onomichi.ts", "sapporo.ts", "otaru.ts", "noboribetsu.ts", "lake-toya.ts", "asahikawa-furano.ts", "okinawa-flights.ts"];
 const before = networks.filter((n) => !JOINED.includes(n.file));
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 
@@ -52,7 +52,7 @@ describe("fukuoka.ts", () => {
   });
 
   it("changes no journey between two other cities", () => {
-    const cities = Object.keys(CITY_HUBS).filter((id) => !["fukuoka-city", "dazaifu", "nagasaki-city", "kumamoto-city", "kagoshima-city", "beppu", "yufuin", "okayama-city", "kurashiki", "naoshima", "takamatsu", "matsuyama", "onomichi", "sapporo", "otaru", "noboribetsu", "lake-toya", "asahikawa", "biei", "furano"].includes(id));
+    const cities = MAINLAND.filter((id) => !["fukuoka-city", "dazaifu", "nagasaki-city", "kumamoto-city", "kagoshima-city", "beppu", "yufuin", "okayama-city", "kurashiki", "naoshima", "takamatsu", "matsuyama", "onomichi", "sapporo", "otaru", "noboribetsu", "lake-toya", "asahikawa", "biei", "furano"].includes(id));
     expect(cities.length).toBeGreaterThanOrEqual(17);
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;

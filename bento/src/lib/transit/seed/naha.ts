@@ -10,9 +10,7 @@
  *  published table for every pair. Positions from Wikidata.
  *
  *  Okinawa is reached from the rest of Japan by air (and an overnight
- *  ferry from Kagoshima). No flight to Naha is seeded yet: it comes with
- *  the flight-or-ground chooser, so until then a route to Naha has no
- *  train in Bento's data. */
+ *  ferry from Kagoshima): the flights are in okinawa-flights.ts. */
 import type { Edge, Station } from "../types";
 import { YKB_AIRPORT, YKB_AIRPORT_CASTLE, YKB_KENCHO, YKB_KENCHO_CASTLE } from "./okinawa-north";
 

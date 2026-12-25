@@ -9,10 +9,11 @@ import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { planDay } from "@/lib/engine/schedule";
 import { travelFromGraph } from "@/lib/engine/travel";
 import { travelAsMove } from "@/lib/engine/travel-day";
-import { WHOLE_NETWORK_MS } from "./whole-network";
+import { MAINLAND, WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
-const before = networks.filter((n) => n.file !== "yaeyama.ts");
+// The flights to Okinawa land here, so they go too.
+const before = networks.filter((n) => !["yaeyama.ts", "okinawa-flights.ts"].includes(n.file));
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 
 describe("yaeyama.ts", () => {
@@ -61,7 +62,7 @@ describe("yaeyama.ts", () => {
   });
 
   it("changes no journey between other cities", () => {
-    const cities = Object.keys(CITY_HUBS).filter((id) => !["ishigaki", "taketomi", "iriomote"].includes(id));
+    const cities = MAINLAND;
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
       const now = fastestBetweenCities(a, b, g);

@@ -4,14 +4,14 @@ import { describeRoute } from "../describe";
 import { copy } from "@/copy";
 import { edges, networks, stations } from "../seed";
 import * as nagano from "../seed/nagano";
-import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { checkPasses, type DatedRide } from "@/lib/engine/passes";
 import { RAIL_PASSES } from "../passes";
 import { allPlaces } from "@/lib/places/seed";
 import { owner } from "@/lib/engine/__fixtures__/kyoto";
 import { hardFilter } from "@/lib/engine/filter";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
-import { WHOLE_NETWORK_MS } from "./whole-network";
+import { MAINLAND, WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
 const before = networks.filter((n) => n.file !== "nagano.ts");
@@ -102,18 +102,13 @@ describe("nagano.ts", () => {
   });
 
   it("changes only Matsumoto's journeys, to the Tokyo side and to Kanazawa's, which now go via Nagano, quicker", () => {
-    const cities = Object.keys(CITY_HUBS).filter((id) => id !== "nagano-city");
+    const cities = MAINLAND.filter((id) => id !== "nagano-city");
     const kanazawaSide = ["kanazawa", "shirakawa-go"];
     const changed: string[] = [];
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
-      const now = fastestBetweenCities(a, b, g);
-      const then = fastestBetweenCities(a, b, old);
-      // Okinawa's cities have no route to the rest of Japan yet (no flights).
-      if (now == null || then == null) {
-        expect(now == null && then == null, `${a} → ${b}`).toBe(true);
-        continue;
-      }
+      const now = fastestBetweenCities(a, b, g)!;
+      const then = fastestBetweenCities(a, b, old)!;
       const same = now.minutes === then.minutes && now.fareJpy === then.fareJpy && now.legs.map((l) => l.line).join() === then.legs.map((l) => l.line).join();
       if (same) continue;
       changed.push(`${a}>${b}`);
