@@ -117,11 +117,11 @@ describe("Motobu's places", () => {
     date, weekday: new Date(`${date}T00:00:00Z`).getUTCDay(), bookedPlaceIds: new Set(), usedPlaceIds: new Set(),
   } as unknown as Parameters<typeof hardFilter>[2])?.term === "closed";
 
-  it("has nine, each at a Motobu stop", () => {
+  it("has ten, each at a Motobu stop but Junglia", () => {
     const mine = allPlaces.filter((x) => x.city === "motobu");
-    expect(mine.map((x) => x.id).sort()).toEqual(["mtb-bise-fukugi", "mtb-churaumi-aquarium", "mtb-dream-center", "mtb-kouri-beach", "mtb-kouri-heart-rock", "mtb-kouri-ocean-tower", "mtb-nakijin-castle", "mtb-oceanic-culture-museum", "mtb-okichan-theater"]);
+    expect(mine.map((x) => x.id).sort()).toEqual(["mtb-bise-fukugi", "mtb-churaumi-aquarium", "mtb-dream-center", "mtb-junglia", "mtb-kouri-beach", "mtb-kouri-heart-rock", "mtb-kouri-ocean-tower", "mtb-nakijin-castle", "mtb-oceanic-culture-museum", "mtb-okichan-theater"]);
     const ids = new Set(north.stations.map((s) => s.id));
-    for (const x of mine) expect(ids.has(x.station!), x.id).toBe(true);
+    for (const x of mine) if (x.id !== "mtb-junglia") expect(ids.has(x.station!), x.id).toBe(true);
   });
 
   it("keeps the facts read from the official pages", () => {
@@ -154,6 +154,26 @@ describe("Motobu's places", () => {
       expect(["2027-01-06", "2027-05-06", "2027-01-07"].map((d) => closedOn(id, d)), id).toEqual([true, true, false]);
     }
     expect(closedOn("mtb-churaumi-aquarium", "2027-01-06")).toBe(false);
+  });
+
+  it("keeps the facts read for Junglia, with no bus to it from Motobu", () => {
+    const j = p("mtb-junglia");
+    expect([j.cost, j.opens, j.closes, j.hoursVary, j.station]).toEqual([8800, "10:00", "17:00", true, null]);
+    expect(j.tip).toMatch(/¥4,950 from 13:00/);
+    expect(j.tip).toMatch(/residents pay ¥6,930 with proof of address/);
+    expect(j.tip).toMatch(/car or taxi/);
+    // The planner knows no ride to it, so the tip has to say how to get home.
+    expect(j.tip).toMatch(/On a day trip from Naha, take the direct buses both ways/);
+    // As "popculture" it was picked for packed days, then dropped with others.
+    expect(j.tags).toEqual(["nature"]);
+    expect(j.tip).toMatch(/last two back leave 30 and 90 minutes after the usual 17:00[^.]*can fill up/);
+  });
+
+  it("shuts Junglia on the Mondays its calendar names, not on the ones it opens", () => {
+    for (const d of ["2027-01-18", "2027-01-25", "2027-02-01", "2027-02-08", "2027-03-01", "2027-03-08", "2027-03-15", "2027-04-05", "2027-04-12", "2027-04-19", "2027-04-26"]) expect(closedOn("mtb-junglia", d), d).toBe(true);
+    for (const d of ["2027-01-04", "2027-01-11", "2027-02-15", "2027-02-22", "2027-03-22", "2027-03-29", "2027-01-19", "2027-05-03"]) expect(closedOn("mtb-junglia", d), d).toBe(false);
+    // Not published yet: shut by the park's own rule, a Monday that is no holiday.
+    for (const d of ["2027-05-10", "2027-05-31", "2027-06-28"]) expect(closedOn("mtb-junglia", d), d).toBe(true);
   });
 
   it("leaves the dolphin show out while it is off, 4 to 9 January 2027", () => {
