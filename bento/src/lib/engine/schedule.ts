@@ -219,14 +219,14 @@ export function planDay(input: DayInput): DayPlan {
   // A stay's only day in the city. The ordinary plan stands when it has the
   // city's top sight and something else besides; with pins, any main sight
   // will do. Otherwise the day is planned round the sight, as a day trip is.
-  const seen = { sights: [] as PlaceInput[], latePins: 0 };
+  const seen: Seen = { sights: [], latePins: 0 };
   const usual = planOnce({ ...input, onlyDay: false }, false, seen);
   const { sights, latePins } = seen;
   const pinned = (input.locked?.length ?? 0) > 0;
   const top = Math.max(...sights.map((p) => p.signature));
   const has = (d: DayPlan, ps: PlaceInput[]) => ps.some((p) => d.items.some((i) => i.placeId === p.id));
   if (!sights.length || (has(usual, pinned ? sights : sights.filter((p) => p.signature === top)) && (pinned || usual.items.length > 1))) return usual;
-  const heldSeen = { sights: [] as PlaceInput[], latePins: 0 };
+  const heldSeen: Seen = { sights: [], latePins: 0 };
   const held = planOnce(input, false, heldSeen);
   if (!has(held, sights)) return usual;
   // Never at the cost of a pinned day: round a pin across town the sight
@@ -235,13 +235,16 @@ export function planDay(input: DayInput): DayPlan {
   return held;
 }
 
+/** What `planOnce` tells `planDay` of a try. */
+interface Seen { sights: PlaceInput[]; latePins: number }
+
 const longestGap = (xs: { startMin: number; endMin: number }[]) => Math.max(0, ...xs.slice(1).map((x, k) => x.startMin - xs[k].endMin));
 
 /** `holdMainSight`: the second try at a day whose main sight was
  *  dropped, with it kept straight after the late pins (`heldFront`).
  *  `seen` is given the main sights the day could have, and how many pins it
  *  reaches too late for their hours, daylight or last ride home. */
-function planOnce(input: DayInput, holdMainSight: boolean, seen?: { sights: PlaceInput[]; latePins: number }): DayPlan {
+function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan {
   const { date, cityId, traveller: t, travel } = input;
   // A hike closes at dusk (`daylightEndMin`): from here on its closing time
   // is the earlier of its own and that, so every hours check (growth,
@@ -1165,6 +1168,24 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: { sights: Plac
   // a day trip, an early riser's only.
   const stay = input.onlyDay === true && !input.move?.dayTrip;
   const mayStartLater = (t.crowdTolerance < 0.35 || stay) && input.dayStartMin == null && !seq.length;
+  /** The day's first two stops when its start is named or kept and its main
+   *  sight opens too late to wait for: something to see until then
+   *  (Asahikawa's museum at 9:00, the zoo at 10:30). The least waiting and
+   *  travel, then the best place; empty when none fits. */
+  const beforeSight = (sight: Draft): Draft[] => {
+    const tries: { seq: Draft[]; lost: number; score: number }[] = [];
+    for (const q of pool) {
+      if (q.id === sight.place.id || eveningStart(q, draftOf(q).durationMin) != null) continue;
+      seq = [sight];
+      if (conflictWith(q)) continue;
+      seq = [draftOf(q), sight];
+      const trial = time(true);
+      const waits = [q.id, sight.place.id].map((id) => trial.waits.get(id) ?? 0);
+      if (usedMin() > budgetMin || trial.violations.length || waits[1] > MAIN_SIGHT_WAIT_MAX) continue;
+      tries.push({ seq, lost: waits[0] + waits[1] + usedMin() - seq[0].durationMin - sight.durationMin, score: scorePlace(q, t, ctx(), w).total });
+    }
+    return tries.sort((a, b) => a.lost - b.lost || b.score - a.score)[0]?.seq ?? [];
+  };
   mainSight: for (const { p } of known) {
     // Pinned already: the day has its main sight.
     if (seq.some((d) => d.place.id === p.id)) break;
@@ -1192,6 +1213,7 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: { sights: Plac
           !trial.items.some((i) => hadLate.has(i.placeId) && i.startMin > pinAt.get(i.placeId)!);
         if (ok && wait <= MAIN_SIGHT_WAIT_MAX) fits.push({ seq, used: usedMin() });
         else if (ok && mayStartLater && wait <= (stay ? ONLY_DAY_LATER_MAX : MAIN_SIGHT_LATER_MAX)) return planDay({ ...input, dayStartMin: parseClock(p.opensAt)! });
+        else if (ok && stay && input.dayStartMin != null && !pinned.length && (seq = beforeSight(seq[at])).length) fits.push({ seq, used: usedMin() });
       }
       seq = pinned;
       if (fits.length) {
