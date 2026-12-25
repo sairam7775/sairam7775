@@ -972,9 +972,10 @@ Explained in `../docs/bento/30-software/transit.md`.
   with the flight-or-ground chooser; until then Naha stays a stub on live.
   Naha Bus 2 (from Kenchomae) and 5 (from Makishi) reach Shikina-en; line
   14 from Shuri goes round by the city centre, so there is no edge there.
-- `seed/yaeyama.ts` is Ishigaki and Taketomi, also on their own: the
-  airport bus, Azuma Bus line 9 as pair edges, the Taketomi ferry and the
-  walk to Taketomi's village, its hub (a stay there is in the village).
+- `seed/yaeyama.ts` is Ishigaki, Taketomi and Iriomote, also on their own:
+  the airport bus, Azuma Bus line 9 as pair edges, the ferries to
+  Taketomi and Ohara, Iriomote's bus to Yubu, and the walk to Taketomi's
+  village, its hub (a stay there is in the village).
 - `seed/okinawa-north.ts` is Motobu (the Churaumi Aquarium) and Nakijin
   Castle: Yanbaru Express's airport line as pair edges from Naha's own
   Kenchomae and Naha Airport stations (so `naha.ts` lists those lines, and
