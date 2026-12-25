@@ -112,4 +112,25 @@ export const motobu: PlaceSeed[] = [
     crowdNote: "Our guess: queues for photos around midday.",
     tip: "Free; the car parks charge. Two rocks in the shallows, cut by the waves into the shape of a heart, on a small beach at the north end of Kouri Island. The bus goes one way round the island, so from here the next stop is the Ocean Tower. The last island bus that meets a Yanbaru Express to the aquarium or Naha leaves at 16:10.",
     cost: 0, pairs: ["mtb-kouri-ocean-tower"], sources: ["kouri-oceantower.com/kouri-island.html", "yanbaru-expressbus.com/santosen/"] }),
+
+  // Junglia Okinawa, read 25 December 2026 (junglia.jp: ticket, access and
+  // opening-hours pages). ¥8,800 for visitors, 12 and up; residents ¥6,930
+  // with proof of address. 10:00–17:00 (to 18:00, 28 December–3 January).
+  // Closed Mondays from January 2027, "except holidays and busy periods".
+  // The dates to 26 April are the park's calendar, which runs to 30 April;
+  // the May and June ones are PROVISIONAL, by that rule: check them, and add
+  // July onwards, as the park publishes each month (four months ahead).
+  // No station: the one public bus from Motobu (the Orion Hotel) runs on
+  // Fridays, weekends and holidays, 12:10 out and 14:50 back, and is listed
+  // only to the end of February 2027; the better-timed ones are for hotel
+  // guests. An edge from Naha alone would send people staying in Motobu
+  // through Naha. In Nakijin village; position from OpenStreetMap.
+  draft({ id: "mtb-junglia", city: c, name: "Junglia Okinawa", nameJa: "ジャングリア沖縄", category: "park", lat: 26.6415, lon: 127.9705,
+    station: null, walk: null, tags: ["nature", "popculture"], energy: 0.7, crowd: 0.6, discovery: 0.2, signature: 0.6, physical: 0.5,
+    taste: 240, typical: 360, full: 360, opens: "10:00", closes: "17:00", hoursVary: true,
+    closedDates: ["2027-01-18", "2027-01-25", "2027-02-01", "2027-02-08", "2027-03-01", "2027-03-08", "2027-03-15", "2027-04-05", "2027-04-12", "2027-04-19", "2027-04-26",
+      "2027-05-10", "2027-05-17", "2027-05-24", "2027-05-31", "2027-06-07", "2027-06-14", "2027-06-21", "2027-06-28"],
+    crowdNote: "Our guess: busiest at weekends and in the school holidays.",
+    tip: "¥8,800 for a day ticket (¥4,950 from 13:00); Japan residents pay ¥6,930 with proof of address. A theme park of dinosaur rides and jungle adventures in the forest near Nakijin. Closed on most Mondays: check the park's calendar, posted about four months ahead. Rides can stop without notice in bad weather. From Motobu, go by car or taxi, about 30 minutes. From Naha, direct buses take about two hours. The last two back leave 30 and 90 minutes after the usual 17:00 closing; the first of them takes no bookings and can fill up.",
+    cost: 8800, pairs: [], sources: ["junglia.jp/ticket", "junglia.jp/access", "junglia.jp/opening-hours", "tokyobus.jp/okinawa"] }),
 ];
