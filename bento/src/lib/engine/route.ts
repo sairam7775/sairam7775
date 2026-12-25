@@ -70,6 +70,14 @@ export function slowerPicked(c: RideChoice): boolean {
   return c[c.picked].minutes > c[c.picked === "flight" ? "ground" : "flight"].minutes;
 }
 
+/** How many minutes quicker the way not picked is; null when the journey
+ *  already goes the quicker one. */
+export function fasterByMin(c: RideChoice): number | null {
+  if (!slowerPicked(c)) return null;
+  const [taken, other] = c.kind === "ride" ? [c.cheaper, c.fastest] : c.picked === "flight" ? [c.flight, c.ground] : [c.ground, c.flight];
+  return taken.minutes - other.minutes;
+}
+
 export type RouteVerdict = "fine" | "tight" | "overpacked";
 
 export interface RouteAssessment {
