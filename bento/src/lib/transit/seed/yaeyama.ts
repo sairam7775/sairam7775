@@ -61,13 +61,13 @@ export const edges: Edge[] = [
   ...pair("ishigaki-port", "kabira-park-bus", KABIRA_FULL, "bus", "azuma-bus", 22.9, 42, 44, 770, LINE9, 22),
   ...pair("yaima-village-bus", "kabira-park-bus", KABIRA_YK, "bus", "azuma-bus", 9.7, 13, 14, 550, LINE9, 6),
   ...pair("ishigaki-port", "taketomi-port", FERRY, "ferry", "taketomi-ferry", 6, 20, 20, 970,
-    "Two companies, the same fare; a ticket is for that company's boats only. The last back leaves at 17:50 on the winter timetable. The fare moves with the fuel surcharge. Rough seas and typhoons cancel sailings: check your company's status and its last boat back before leaving Ishigaki."),
+    "Two companies, the same fare; a ticket is for that company's boats only. The last out leaves Ishigaki at 17:30 and the last back at 17:50 on the winter timetable. The fare moves with the fuel surcharge. Rough seas and typhoons cancel sailings: check your company's status and its last boat back before leaving Ishigaki."),
   // About 15–20 minutes on foot (takekou.info); 20 here. Taketomijima
   // Kotsu's bus (¥300 a ride) meets the boats: an access tip, not an edge.
   { from: "taketomi-port", to: "taketomi-village", line: "walk", mode: "walk", km: 1.3, minutes: 20 },
   { from: "taketomi-village", to: "taketomi-port", line: "walk", mode: "walk", km: 1.3, minutes: 20 },
   ...pair("ishigaki-port", "ohara-port", OHARA_FERRY, "ferry", "ohara-ferry", 31, 45, 45, 2520,
-    "Two companies, the same fare; a ticket is for that company's boats only. On the winter timetable the last back leaves Ohara at 17:00 (Anei Kanko) or 17:10 (Yaeyama Kanko Ferry). The fare moves with the fuel surcharge. Rough seas and typhoons cancel sailings: check your company's status and its last boat back before leaving Ishigaki."),
+    "Two companies, the same fare; a ticket is for that company's boats only. On the winter timetable the last out leaves Ishigaki at 16:00 (Anei Kanko) or 16:10 (Yaeyama Kanko Ferry), and the last back leaves Ohara at 17:00 or 17:10. The fare moves with the fuel surcharge. Rough seas and typhoons cancel sailings: check your company's status and its last boat back before leaving Ishigaki."),
   ...pair("ohara-port", "yubu-buffalo-bus", YUBU_BUS, "bus", "iriomote-kotsu", 13, 26, 31, 450,
     "Four a day, and they don't wait for the ferries. Winter timetable: from Ohara Port at 7:38, 10:00, 13:35 and 15:46; back from Yubu at 8:24, 11:03, 14:04 and 16:39. The 16:39 gets in at 17:10, too late for the last boat.", 5),
 ];

@@ -49,6 +49,22 @@ describe("the flights to Okinawa", () => {
   });
 });
 
+describe("rides that can't be taken at any hour", () => {
+  const note = (from: string, to: string) => edges.find((e) => e.from === from && e.to === to && e.mode !== "bus")!.note!;
+  it("says when the one flight of the day leaves, each way", () => {
+    for (const [a, b, there, back] of [
+      ["kansai-airport", "miyako-airport", "7:40", "19:45"], ["new-chitose-airport", "naha-airport", "11:30", "12:15"], ["fukuoka-airport", "ishigaki-airport", "12:00", "15:20"],
+    ] as const) {
+      expect(note(a, b)).toContain(`One a day, at ${there}`);
+      expect(note(b, a)).toContain(`One a day, at ${back}`);
+    }
+  });
+  it("says when the last boats out leave Ishigaki", () => {
+    expect(note("ishigaki-port", "taketomi-port")).toContain("The last out leaves Ishigaki at 17:30");
+    expect(note("ishigaki-port", "ohara-port")).toContain("the last out leaves Ishigaki at 16:00 (Anei Kanko) or 16:10 (Yaeyama Kanko Ferry)");
+  });
+});
+
 describe("journeys between cities, with Okinawa", () => {
   it("flies straight to the island where an airline does", () => {
     expect(flightsOf("tokyo-city", "naha")).toEqual(["Flight · Haneda–Naha"]);

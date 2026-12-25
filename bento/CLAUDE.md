@@ -978,8 +978,10 @@ Explained in `../docs/bento/30-software/transit.md`.
   islands, and no station: it lands at airports of seven other seeds, so a
   test that drops one of those drops this file too, and "changes no journey"
   tests compare `MAINLAND` cities (`transit/__tests__/whole-network.ts`).
-  The two routes only Peach flies carry no fare, so a journey with one shows
-  none.
+  The two routes only Peach flies carry no fare, so a journey with one reads
+  "… + a fare not in Bento yet". Three routes fly once a day: their notes say
+  when, but a travel day doesn't follow it yet, so no flight goes live
+  before it does.
 - `seed/yaeyama.ts` is Ishigaki, Taketomi and Iriomote:
   the airport bus, Azuma Bus line 9 as pair edges, the ferries to
   Taketomi and Ohara, Iriomote's bus to Yubu, and the walk to Taketomi's
