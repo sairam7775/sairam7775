@@ -348,10 +348,12 @@ export function detectGaps(input: GapInput): GapReport {
   }
 
   // --------------------------------------------------- 5. getting in and out
-  // On the trip's first or last day (or outside it) a flight is taken for the
-  // one in or home, whatever cities it names: one ticket with a connection,
+  // On the trip's first or last day (or the night either side) a flight is
+  // taken for the one in or home, whatever cities it names: one ticket with a connection,
   // or both ways saved as one booking.
-  const atTheEnds = (b: BookingRow) => b.startsOn != null && (b.startsOn <= input.startDate! || (input.endDate != null && b.startsOn >= input.endDate));
+  // Days from a to b: 0 or 1 is that day or the next.
+  const near = (a: string | null, b: string | null) => a != null && b != null && [0, 1].includes(daysBetween(a, b));
+  const atTheEnds = (b: BookingRow) => near(b.startsOn, input.startDate) || near(input.endDate, b.startsOn);
   if (input.startDate && !bookings.some((b) => b.type === "flight" && (atTheEnds(b) || !withinJapan.has(b.id)))) {
     all.push({
       key: "flight:none",

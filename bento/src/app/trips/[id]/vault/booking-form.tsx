@@ -70,7 +70,9 @@ function WhenField({ name, label, value, onChange, minDate, timeHint }: {
 export function BookingForm({ heading, tripId, cities, defaultType, defaultDate, defaultPlaceId, defaultTitle, defaultFromCityId, defaultToCityId }: { heading: ReactNode; tripId: string; cities: CityOption[]; defaultType?: string; defaultDate?: string; defaultPlaceId?: string; defaultTitle?: string; defaultFromCityId?: string; defaultToCityId?: string }) {
   // A move's "Add a booking" names its cities; the address is only trusted
   // for ones on this trip.
-  const known = (cityId?: string) => (cities.some((c) => c.id === cityId) ? cityId : "");
+  const known = (cityId?: string) => (cities.some((c) => c.id === cityId) ? cityId! : "");
+  const [from, setFrom] = useState(known(defaultFromCityId));
+  const [to, setTo] = useState(known(defaultToCityId));
   const [type, setType] = useState<BookingKind>((KINDS.find((k) => k.id === defaultType)?.id ?? "accommodation") as BookingKind);
   const [open, setOpen] = useState(Boolean(defaultType));
   const [paste, setPaste] = useState("");
@@ -101,6 +103,9 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? t.readFailed);
       setType(body.values.type);
+      // The ticket may be for another ride than the card's.
+      setFrom("");
+      setTo("");
       setNoTimeFromPaste({
         startsAt: Boolean(body.values.startsAt) && !body.values.startsAt.includes("T"),
         endsAt: Boolean(body.values.endsAt) && !body.values.endsAt.includes("T"),
@@ -220,7 +225,7 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="cityId">{needsRoute ? t.from : t.where}</Label>
-                <select id="cityId" name="cityId" defaultValue={known(defaultFromCityId)} className={field}>
+                <select id="cityId" name="cityId" value={from} onChange={(e) => setFrom(e.target.value)} className={field}>
                   <option value="">{t.noCity}</option>
                   {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
@@ -228,7 +233,7 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
               {needsRoute && (
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="toCityId">{t.to}</Label>
-                  <select id="toCityId" name="toCityId" defaultValue={known(defaultToCityId)} className={field}>
+                  <select id="toCityId" name="toCityId" value={to} onChange={(e) => setTo(e.target.value)} className={field}>
                     <option value="">{copy.time.none}</option>
                     {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>

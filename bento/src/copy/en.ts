@@ -1786,7 +1786,7 @@ export const en = {
       askBentoMan: "Ask Bento Man",
       askWhereToStay: (day: string) => `Where should we stay on ${day}?`,
       noMove: (from: string, to: string, day: string | null) => `Nothing booked for ${from} to ${to}${day ? ` on the ${day}` : ""}.`,
-      noMoveDetail: "Local trains need no booking, and many faster ones can be bought on the day. Some are reserved seats only, so check the train your plan takes. Book ahead if you have a large case, or if it is a peak week.",
+      noMoveDetail: "Local trains need no booking, and many faster ones can be bought on the day. Some are reserved seats only, so check the train or bus your plan takes. Book ahead if you have a large case, or if it is a peak week.",
       noFlightDetail: "The plan goes by air here, and a flight has to be booked. Fares usually rise and seats sell out closer to the day, so book it early, then add it here.",
       askHowToGet: (from: string, to: string) => `How do we get from ${from} to ${to}?`,
       ticketNeeded: (name: string) => `${name} needs a ticket booked in advance, and none is recorded.`,
