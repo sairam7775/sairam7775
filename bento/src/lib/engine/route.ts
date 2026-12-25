@@ -3,10 +3,10 @@
  *  arithmetic is computed here, in code, and handed to Bento Man as data.
  *  The model narrates a verdict; it never decides one. */
 import { FEWER_CHANGES_SLACK_MIN, ridesOf, route, type Graph } from "@/lib/transit/graph";
-import type { Mode, Ride, Route } from "@/lib/transit/types";
+import type { Ride, Route } from "@/lib/transit/types";
 import { describeRoute } from "@/lib/transit/describe";
 import type { CoverageTier, InterestTag } from "@/lib/types";
-import { cheaperRoute, nearlyAsFast, pickedWay, type RideWayName } from "./cheaper";
+import { CHEAPER_MAX_SLOWER_MIN, NO_FLIGHTS, cheaperRoute, nearlyAsFast, pickedFlight, pickedWay, type FlightWayName, type RideWayName } from "./cheaper";
 import { copy } from "@/copy";
 
 export interface RouteCityInput {
@@ -41,8 +41,8 @@ export interface RouteLegAssessment {
   /** Graph endpoints for a directions link; absent when Bento has no route. */
   fromStation?: { name: string; lat?: number | null; lon?: number | null };
   toStation?: { name: string; lat?: number | null; lon?: number | null };
-  /** Both ways, where a much cheaper one exists (`cheaper.ts`), and the one
-   *  this leg is. Only for a trip's own journeys, where it can be picked. */
+  /** Both ways, where a much cheaper one exists (`cheaper.ts`) or a flight
+   *  is one of them, and the one this leg is. Only for a trip's own journeys, where it can be picked. */
   choice?: RideChoice;
   /** The journey includes a flight. */
   flies?: true;
@@ -50,16 +50,24 @@ export interface RouteLegAssessment {
 
 /** One way to make a journey, in figures. */
 export interface RideWay {
+  /** A flight's time at the airports included. */
   minutes: number;
-  fareJpy: number;
+  /** Null when a ride on the way has no fare in Bento's data. */
+  fareJpy: number | null;
   fareKind: "exact" | "estimate";
 }
 
-export interface RideChoice {
-  /** The way the journey goes: the traveller's pick, else Bento's own. */
-  picked: RideWayName;
-  fastest: RideWay;
-  cheaper: RideWay;
+/** `picked` is the way the journey goes: the traveller's pick, else Bento's
+ *  own. Two choices, never both on one journey: time or money, or whether
+ *  to fly. */
+export type RideChoice =
+  | { kind: "ride"; picked: RideWayName; fastest: RideWay & { fareJpy: number }; cheaper: RideWay & { fareJpy: number } }
+  | { kind: "flight"; picked: FlightWayName; flight: RideWay; ground: RideWay };
+
+/** Whether the way the journey goes is the slower of the two. */
+export function slowerPicked(c: RideChoice): boolean {
+  if (c.kind === "ride") return c.picked === "cheaper";
+  return c[c.picked].minutes > c[c.picked === "flight" ? "ground" : "flight"].minutes;
 }
 
 export type RouteVerdict = "fine" | "tight" | "overpacked";
@@ -273,7 +281,6 @@ export function hubFor(cityId: string, graph: Graph): string | null {
   return first;
 }
 
-const NO_FLIGHTS: ReadonlySet<Mode> = new Set<Mode>(["flight"]);
 const hasFlights = new WeakMap<Graph, boolean>();
 function graphHasFlights(g: Graph): boolean {
   let v = hasFlights.get(g);
@@ -285,47 +292,62 @@ function graphHasFlights(g: Graph): boolean {
   return v;
 }
 
-/** The train between two cities' hubs: what a route leg shows. Null when
+/** The journey between two cities' hubs: what a route leg shows. Null when
  *  either city has no station or the graph has no route between them. The
  *  way the traveller picked (`picks`, the trip's `ridePicks`) while there
  *  still is one; with no pick the fastest, or the much cheaper way when it
  *  is nearly as fast. */
 export function routeBetweenCities(a: string, b: string, graph: Graph, facts?: Map<string, CityFacts>, picks?: ReadonlySet<string>) {
-  const { fastest, other, way } = waysBetween(a, b, graph, facts, picks);
-  return way === "cheaper" ? other : fastest;
+  return waysBetween(a, b, graph, facts, picks).taken;
 }
 
-/** The fastest way, the cheaper one beside it, and which of them the
- *  journey goes. `offer` looks for the cheaper one even where it isn't the
- *  way taken. */
-function waysBetween(a: string, b: string, graph: Graph, facts?: Map<string, CityFacts>, picks?: ReadonlySet<string>, offer = false) {
-  const fastest = fastestBetweenCities(a, b, graph, facts);
+/** The way a journey goes, and the two it is chosen from where there are
+ *  two. `offer` looks for a cheaper way by train even where it isn't the
+ *  one taken; the flight is looked for whenever a trip's picks are given,
+ *  so the card and the day never differ. */
+function waysBetween(a: string, b: string, graph: Graph, facts?: Map<string, CityFacts>, picks?: ReadonlySet<string>, offer = false): { taken: Route | null; choice?: RideChoice } {
+  const { ground, flying } = groundAndFlying(a, b, graph, facts, picks ? CHEAPER_MAX_SLOWER_MIN : 0);
+  if (!ground) return { taken: flying };
+  if (flying && flying.minutes <= ground.minutes + CHEAPER_MAX_SLOWER_MIN) {
+    const picked = (picks && pickedFlight(picks, a, b)) ?? (flying.minutes < ground.minutes ? "flight" : "ground");
+    // With no trip there is no card to show the other way on: don't look for it.
+    if (!picks && picked === "flight") return { taken: flying };
+    // Without flying, the way Bento would go if there were no flight.
+    const land = nearlyAsFast(graph, ground) ?? ground;
+    return { taken: picked === "flight" ? flying : land, choice: { kind: "flight", picked, flight: wayOf(flying), ground: wayOf(land) } };
+  }
   const pick = picks ? pickedWay(picks, a, b) : null;
-  const near = nearlyAsFast(graph, fastest);
+  const near = nearlyAsFast(graph, ground);
   // Much cheaper and just as fast: that is the way, with nothing to pick.
-  if (near && near.minutes === fastest!.minutes) return { fastest: near, other: null, way: "fastest" as RideWayName };
-  const other = near ?? (offer || pick === "cheaper" ? cheaperRoute(graph, fastest) : null);
-  const way: RideWayName = other ? pick ?? (near ? "cheaper" : "fastest") : "fastest";
-  return { fastest, other, way };
+  if (near && near.minutes === ground.minutes) return { taken: near };
+  const other = near ?? (offer || pick === "cheaper" ? cheaperRoute(graph, ground) : null);
+  if (!other) return { taken: ground };
+  const picked: RideWayName = pick ?? (near ? "cheaper" : "fastest");
+  // `cheaperRoute` compares whole fares only.
+  const priced = (r: Route) => ({ ...wayOf(r), fareJpy: r.fareJpy });
+  return { taken: picked === "cheaper" ? other : ground, choice: { kind: "ride", picked, fastest: priced(ground), cheaper: priced(other) } };
 }
 
-/** The fastest journey between two cities' hubs. With flights in the
- *  graph, two searches (the flights decision): the best way with a flight
- *  and the best way without, and the faster is the answer (the ground way
- *  on a tie). The ordinary search alone could keep a direct train within
- *  its fewer-changes window of a faster flight. */
-export function fastestBetweenCities(a: string, b: string, graph: Graph, facts?: Map<string, CityFacts>) {
+/** Two searches (the flights decision): the best way without a flight and
+ *  the best with one. The ordinary search alone could keep a direct train
+ *  within its fewer-changes window of a faster flight. The flight's is
+ *  bounded: it counts only up to `slowerMin` over the ground way, and the
+ *  fewer-changes window above the fastest flight is kept whole. */
+function groundAndFlying(a: string, b: string, graph: Graph, facts: Map<string, CityFacts> | undefined, slowerMin: number): { ground: Route | null; flying: Route | null } {
   const ha = facts?.get(a)?.hubStation ?? hubFor(a, graph);
   const hb = facts?.get(b)?.hubStation ?? hubFor(b, graph);
-  if (!ha || !hb) return null;
-  if (!graphHasFlights(graph)) return route(graph, ha, hb);
+  if (!ha || !hb) return { ground: null, flying: null };
+  if (!graphHasFlights(graph)) return { ground: route(graph, ha, hb), flying: null };
   const ground = route(graph, ha, hb, { avoidModes: NO_FLIGHTS });
-  // Bounded: a flight only counts if it beats the ground way, and the
-  // fewer-changes window above the fastest flight is kept whole.
-  const flying = route(graph, ha, hb, { requireFlight: true, ...(ground ? { maxMinutes: ground.minutes + FEWER_CHANGES_SLACK_MIN } : {}) });
-  if (!flying) return ground;
-  if (!ground) return flying;
-  return flying.minutes < ground.minutes ? flying : ground;
+  const flying = route(graph, ha, hb, { requireFlight: true, ...(ground ? { maxMinutes: ground.minutes + slowerMin + FEWER_CHANGES_SLACK_MIN } : {}) });
+  return { ground, flying };
+}
+
+/** The fastest journey between two cities' hubs, flying or not (the ground
+ *  way on a tie). */
+export function fastestBetweenCities(a: string, b: string, graph: Graph, facts?: Map<string, CityFacts>) {
+  const { ground, flying } = groundAndFlying(a, b, graph, facts, 0);
+  return flying && (!ground || flying.minutes < ground.minutes) ? flying : ground;
 }
 
 const PLANNING: Record<CoverageTier, string> = copy.plan.route.canPlan;
@@ -359,8 +381,7 @@ export function stopKinds(cities: RouteCityInput[], dayTrips: { day: number; cit
  *  `picks` (a trip's own, empty or not) it goes the picked way and carries
  *  the choice, where there is one. */
 export function cityLeg(a: string, b: string, movingTo: string | null, graph: Graph, facts: Map<string, CityFacts>, picks?: ReadonlySet<string>): RouteLegAssessment {
-  const { fastest, other, way } = waysBetween(a, b, graph, facts, picks, Boolean(picks));
-  const r = way === "cheaper" ? other : fastest;
+  const { taken: r, choice } = waysBetween(a, b, graph, facts, picks, Boolean(picks));
   if (!r) {
     const nameOf = (id: string) => facts.get(id)?.name ?? id;
     return {
@@ -383,12 +404,12 @@ export function cityLeg(a: string, b: string, movingTo: string | null, graph: Gr
     rides: ridesOf(r),
     fromStation: { name: r.from.name, lat: r.from.lat, lon: r.from.lon },
     toStation: { name: r.to.name, lat: r.to.lat, lon: r.to.lon },
-    ...(picks && other ? { choice: { picked: way, fastest: wayOf(fastest!), cheaper: wayOf(other) } } : {}),
+    ...(picks && choice ? { choice } : {}),
     ...(r.legs.some((l) => l.mode === "flight") ? { flies: true as const } : {}),
   };
 }
 
-const wayOf = (r: Route): RideWay => ({ minutes: r.minutes, fareJpy: r.fareJpy, fareKind: r.fareKind });
+const wayOf = (r: Route): RideWay => ({ minutes: r.minutes, fareJpy: (r.unpricedRides ?? 0) > 0 ? null : r.fareJpy, fareKind: r.fareKind });
 
 export function assessRoute(
   input: RouteCityInput[],

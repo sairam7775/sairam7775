@@ -839,7 +839,9 @@ Explained in `../docs/bento/30-software/transit.md`.
   So Shinjuku → Hakone-Yumoto is the Romancecar and Asakusa → Tobu-Nikko
   the Tobu train. Inside one city it's the fastest route (20 minutes would
   double short hops); `fewerChangesSlackMin` overrides either way, and
-  `travelFromGraph` (day timings) always passes 0. Fares aren't weighed here:
+  `travelFromGraph` (day timings) always passes 0. Whether to fly is the
+  traveller's choice (`waysBetween`): a reader of `RideChoice` handles both
+  its kinds. Fares aren't weighed here:
   `routeBetweenCities` then goes a much cheaper way at most 10 minutes
   slower (`engine/cheaper.ts`), or the one the traveller picked.
   With the window on, the count is part of the search state (best route

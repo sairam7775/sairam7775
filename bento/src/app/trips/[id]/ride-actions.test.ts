@@ -8,6 +8,10 @@ import { tripMoves, tripTravelDays } from "@/lib/bento-man/trip-view";
 import { replanDay } from "@/lib/bento-man/tools";
 import { rideRetime, withRide } from "@/lib/trips/ride-choice";
 import { tripRides } from "@/lib/trips/trip-rides";
+import { buildGraph } from "@/lib/transit/graph";
+import { edges, stations } from "@/lib/transit/seed";
+import { allPlaces } from "@/lib/places/seed";
+import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 
 const mocks = vi.hoisted(() => ({ store: null as unknown, user: { id: "u1" } as { id: string } | null }));
 vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(`redirect:${path}`); } }));
@@ -270,5 +274,58 @@ describe("the write (0044)", () => {
     const store = trip();
     await expect(store.chooseRide(["kyoto-city>himeji=cheaper"], ["a>b=cheaper"])).rejects.toBeInstanceOf(StaleDayError);
     expect((await store.state()).trip.ridePicks ?? []).toEqual([]);
+  });
+});
+
+describe("choosing to go without flying", () => {
+  const whole = buildGraph(stations, edges);
+  /** Two nights each, moving on MOVE_DAY; the memory store knows only the corridor. */
+  function far(from: string, to: string, items: ItemRow[]): MemoryStore {
+    const store = new MemoryStore({
+      trip: { startDate: "2026-11-20", endDate: "2026-11-24" },
+      cities: [{ cityId: from, nights: 2 }, { cityId: to, nights: 2 }],
+      days: [{ date: MOVE_DAY, cityId: to, items }],
+    });
+    store.graph = async () => whole;
+    store.places = async (cityId) => allPlaces.filter((p) => p.city === cityId).map((p) => seedToPlaceInput(p, { tier: "deep", status: "verified" }));
+    return store;
+  }
+  const [one, two] = allPlaces.filter((p) => p.city === "sapporo").map((p) => p.id);
+  const sapporo = (from = "tokyo-city") => far(from, "sapporo", [row(one, 0, { startMin: 14 * 60 }), row(two, 1, { startMin: 16 * 60 })]);
+  const go = (from: string) => ({ from, to: "sapporo" });
+  const legOf = async (s: MemoryStore) => (await tripTravelDays(s, await s.state())).get(MOVE_DAY)![0];
+
+  it("moves the card, the day's travel and the passes together, and back", async () => {
+    const store = sapporo();
+    const flying = await legOf(store);
+    expect(flying).toMatchObject({ flies: true, choice: { kind: "flight", picked: "flight" } });
+    expect((await choose(store, "ground", go("tokyo-city"))).searchParams.get("note")).toBe("ride-changed");
+    const ground = await legOf(store);
+    expect(ground.flies).toBeUndefined();
+    expect(ground.minutes).toBeGreaterThan(flying.minutes! + 120);
+    expect((await tripMoves(store, await store.state())).get(MOVE_DAY)!.trainMin).toBe(ground.minutes);
+    const operators = async () => (await tripRides(store, await store.state())).rides.map((r) => r.operator);
+    expect(await operators()).not.toContain("air");
+    await choose(store, "flight", go("tokyo-city"));
+    expect((await store.state()).trip.ridePicks).toEqual(["tokyo-city>sapporo=flight"]);
+    expect(await legOf(store)).toMatchObject({ minutes: flying.minutes, flies: true });
+    expect(await operators()).toContain("air");
+  });
+
+  it("refuses a way that isn't one of this journey's, from a page opened before", async () => {
+    const store = sapporo();
+    for (const way of ["cheaper", "fastest"]) expect((await choose(store, way, go("tokyo-city"))).searchParams.get("error")).toBe(copy.trip.travelDay.choice.gone);
+    expect((await store.state()).trip.ridePicks ?? []).toEqual([]);
+    const train = trip();
+    for (const way of ["flight", "ground"]) expect((await choose(train, way)).searchParams.get("error")).toBe(copy.trip.travelDay.choice.gone);
+  });
+
+  it("never saves a time past midnight", async () => {
+    const store = sapporo("kagoshima-city");
+    await choose(store, "ground", go("kagoshima-city"));
+    const plan = await rideRetime(store, await store.state(), MOVE_DAY);
+    expect(plan).toMatchObject({ pastMidnight: true });
+    expect((await retime(store)).searchParams.get("error")).toBe(copy.day.editChanged);
+    expect(await starts(store)).toEqual([14 * 60, 16 * 60]);
   });
 });

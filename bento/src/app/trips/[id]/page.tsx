@@ -13,7 +13,7 @@ import { nightsBetween } from "@/lib/bento-man/store";
 import { buildTripView, dayCoverage, startLiftedLine, travelMoveLine, tripMoves, tripTravelDays } from "@/lib/bento-man/trip-view";
 import { fillPercent } from "@/lib/engine/day-stats";
 import { journeyMapUrl } from "@/lib/maps/links";
-import { travelDayParts } from "@/lib/trips/travel-days";
+import { showsEstimate, travelDayParts } from "@/lib/trips/travel-days";
 import type { RouteLegAssessment } from "@/lib/engine/route";
 import { bookingRowOf, gapSourceOf, gapsFrom } from "@/lib/vault/store";
 import { movedBookingNotes } from "@/lib/vault/gaps";
@@ -53,7 +53,8 @@ import { BusyCards } from "./busy-cards";
 import { PassesCard } from "./passes-card";
 import { FocusNote } from "./focus-note";
 import { RideChoiceForm, RideRetimeForm } from "./ride-choice-card";
-import { rideNotes, rideRetime } from "@/lib/trips/ride-choice";
+import { onwardNote, rideNotes, rideRetime } from "@/lib/trips/ride-choice";
+import { slowerPicked } from "@/lib/engine/route";
 import { usualDayStart } from "@/lib/engine/schedule";
 
 const t = copy.trip;
@@ -120,12 +121,13 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   // The day's trains in the day's order: the ride there above the stops, a
   // ride on out of the day's city (Himeji, then Hiroshima) below them.
   const trains = selected && travel?.get(selected) ? travelDayParts(travel.get(selected)!, selectedMeta?.cityId ?? "") : null;
-  const picked = trains?.there.some((l) => l.choice?.picked === "cheaper") ? "cheaper" : "fastest";
-  // Where the ride there has two ways: the stops the cheaper one is too late
+  const slower = Boolean(trains?.there.some((l) => l.choice && slowerPicked(l.choice)));
+  // Where the ride there has two ways: the stops the slower one is too late
   // for, and the day timed again for the picked one, offered, never done by
   // itself (a failure only leaves the offer off).
   const ridePlan = selected && trains?.there.some((l) => l.choice) ? await rideRetime(store, state, selected).catch(() => null) : null;
-  const ride = rideNotes({ note: trains?.there.length ? sp.note : null, picked, items: selectedDay?.items ?? [], move: trains?.there.length ? move : null, usualStart: usualDayStart(state.prefs.crowdTolerance), plan: ridePlan });
+  const ride = rideNotes({ note: trains?.there.length ? sp.note : null, slower, items: selectedDay?.items ?? [], move: trains?.there.length ? move : null, usualStart: usualDayStart(state.prefs.crowdTolerance), plan: ridePlan });
+  const onwardLate = onwardNote({ slower: Boolean(trains?.onward.some((l) => l.choice && slowerPicked(l.choice))), items: selectedDay?.items ?? [], move });
   const justPicked = sp.note === "ride-changed" && typeof sp.ride === "string" ? sp.ride : null;
   const cityName = (cityId: string) => state.cities.find((c) => c.cityId === cityId)?.name ?? cityId;
 
@@ -418,7 +420,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
                   {ride.retime && <RideRetimeForm tripId={id} date={selected} seen={daySeen(selectedDay)} startMin={ridePlan!.startMin} />}
                   <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                     <Link href={`/trips/${id}/vault`} className="text-[0.86rem] font-medium text-accent-ink hover:underline">{t.travelDay.tickets}</Link>
-                    {trains.there.some((l) => l.fareJpy != null && l.fareKind === "estimate") && (
+                    {showsEstimate(trains.there) && (
                       <p className="text-[0.78rem] text-ink-3">{t.travelDay.estimate}</p>
                     )}
                   </div>
@@ -449,8 +451,9 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
               {trains && trains.onward.length > 0 && (
                 <section aria-label={t.travelDay.onward(cityName(trains.onward[0].toCityId))} className="tile up mt-3 px-5 py-4">
                   <p className="mono text-[0.62rem] uppercase tracking-[0.1em] text-ink-3">{t.travelDay.onward(cityName(trains.onward[0].toCityId))}</p>
+                  {onwardLate && <p className="mt-1 text-[0.86rem] font-medium leading-snug text-ink">{onwardLate}</p>}
                   <TrainList legs={trains.onward} tripId={id} date={selected} cityName={cityName} justPicked={justPicked} />
-                  {trains.onward.some((l) => l.fareJpy != null && l.fareKind === "estimate") && (
+                  {showsEstimate(trains.onward) && (
                     <p className="mt-3 text-[0.78rem] text-ink-3">{t.travelDay.estimate}</p>
                   )}
                 </section>

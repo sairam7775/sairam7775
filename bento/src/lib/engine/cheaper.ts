@@ -3,7 +3,7 @@
  *  and the traveller is offered both (the owner's rules, 17 December 2026).
  *  Pure. */
 import { FEWER_CHANGES_SLACK_MIN, route, type Graph } from "@/lib/transit/graph";
-import type { Route } from "@/lib/transit/types";
+import type { Mode, Route } from "@/lib/transit/types";
 
 /** Worth asking about: at least this much saved per adult, and at least
  *  this share of the fastest way's fare, for at most this much longer. */
@@ -52,9 +52,14 @@ function cheapestWithin(graph: Graph, fastest: Route | null, maxSlowerMin: numbe
 /** How many lines may be left out at once. */
 const MAX_AVOIDED = 3;
 
+export const NO_FLIGHTS: ReadonlySet<Mode> = new Set<Mode>(["flight"]);
+
 function search(graph: Graph, fastest: Route, maxSlowerMin: number): Route | null {
   const tried = new Set<string>();
   let best: Route | null = null;
+  // Beside a way without a flight, only others without one: whether to fly
+  // is its own choice (`FlightWayName`).
+  const avoidModes = fastest.legs.some((l) => l.mode === "flight") ? undefined : NO_FLIGHTS;
   const look = (from: Route, avoided: string[]) => {
     for (const line of new Set(from.legs.filter((l) => l.mode !== "walk").map((l) => l.line))) {
       const avoid = [...avoided, line].sort();
@@ -63,7 +68,7 @@ function search(graph: Graph, fastest: Route, maxSlowerMin: number): Route | nul
       tried.add(key);
       // Leaving out more only makes it slower, but for the minutes `route`
       // trades for fewer changes.
-      const r = route(graph, fastest.from.id, fastest.to.id, { avoidLines: new Set(avoid), withinMin: fastest.minutes + maxSlowerMin + FEWER_CHANGES_SLACK_MIN });
+      const r = route(graph, fastest.from.id, fastest.to.id, { avoidLines: new Set(avoid), avoidModes, withinMin: fastest.minutes + maxSlowerMin + FEWER_CHANGES_SLACK_MIN });
       if (!r) continue;
       if (!r.unpricedRides && worthAsking(fastest, r, maxSlowerMin) && (!best || r.fareJpy < best.fareJpy || (r.fareJpy === best.fareJpy && r.minutes < best.minutes))) best = r;
       if (avoid.length < MAX_AVOIDED) look(r, avoid);
@@ -80,13 +85,22 @@ function worthAsking(fastest: Route, r: Route, maxSlowerMin: number): boolean {
 }
 
 export type RideWayName = "fastest" | "cheaper";
+/** The other choice, where a flight is one of the ways. */
+export type FlightWayName = "flight" | "ground";
+export type WayName = RideWayName | FlightWayName;
 
 /** How a trip keeps its traveller's picks: one way only, city to city (0044
  *  `trips.ride_picks`). Both ways are kept, since either can be the one
  *  Bento would go by itself. */
-export const ridePick = (fromCityId: string, toCityId: string, way: RideWayName) => `${fromCityId}>${toCityId}=${way}`;
+export const ridePick = (fromCityId: string, toCityId: string, way: WayName) => `${fromCityId}>${toCityId}=${way}`;
 
-/** What the traveller picked for a journey, or null. */
+/** Whether the traveller picked to fly on a journey, or null. */
+export function pickedFlight(picks: ReadonlySet<string>, fromCityId: string, toCityId: string): FlightWayName | null {
+  if (picks.has(ridePick(fromCityId, toCityId, "ground"))) return "ground";
+  return picks.has(ridePick(fromCityId, toCityId, "flight")) ? "flight" : null;
+}
+
+/** What the traveller picked for a journey by train, or null. */
 export function pickedWay(picks: ReadonlySet<string>, fromCityId: string, toCityId: string): RideWayName | null {
   if (picks.has(ridePick(fromCityId, toCityId, "cheaper"))) return "cheaper";
   return picks.has(ridePick(fromCityId, toCityId, "fastest")) ? "fastest" : null;
