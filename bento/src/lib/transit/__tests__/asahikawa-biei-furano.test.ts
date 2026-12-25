@@ -33,6 +33,12 @@ describe("asahikawa-furano.ts", () => {
       ["asahikawa", "naka-furano", 1380, 68, 66],
       ["biei", "naka-furano", 680, 32, 26],
       ["naka-furano", "furano", 320, 11, 10],
+      // Bibaushi, for Shikisai-no-oka (Ekitan, 25 Dec 2026).
+      ["asahikawa", "bibaushi", 800, 43, 43],
+      ["biei", "bibaushi", 320, 7, 7],
+      ["bibaushi", "furano", 680, 30, 28],
+      // Worked out from the kilometres, not read.
+      ["bibaushi", "naka-furano", 470, 21, 21],
     ] as const) {
       for (const [x, y, min] of [[a, b, there], [b, a, back]] as const) {
         const r = route(g, x, y)!;
@@ -101,12 +107,11 @@ describe("Asahikawa's, Biei's and Furano's places", () => {
 
   it("has its first drafts, each at a seeded station of its own network", () => {
     const ids = new Set(abf.stations.map((s) => s.id));
-    // Asahikawa two for now: Otokoyama and the Ramen Village need a bus fare
-    // and the Sekihoku Line, not read yet.
-    for (const [c, n] of [["asahikawa", 2], ["biei", 3], ["furano", 3]] as const) {
+    // All but the Cheese Factory: its three buses a day leave no visit.
+    for (const [c, n] of [["asahikawa", 4], ["biei", 4], ["furano", 4]] as const) {
       const mine = allPlaces.filter((x) => x.city === c);
       expect(mine.length, c).toBeGreaterThanOrEqual(n);
-      for (const x of mine) expect(ids.has(x.station!), x.id).toBe(true);
+      for (const x of mine) if (x.id !== "fur-cheese-factory") expect(ids.has(x.station!), x.id).toBe(true);
     }
   });
 
@@ -132,5 +137,45 @@ describe("Asahikawa's, Biei's and Furano's places", () => {
     expect(["2027-04-07", "2027-04-08", "2027-04-28", "2027-04-29", "2027-11-03", "2027-11-04", "2027-11-10", "2027-11-11"].map((d) => closedOn("ash-asahiyama-zoo", d))).toEqual([false, true, true, false, false, true, true, false]);
     expect([closedOn("fur-marche", "2026-12-31"), closedOn("fur-marche", "2027-01-02")]).toEqual([true, false]);
     expect([closedOn("ash-city-museum", "2027-01-04"), closedOn("ash-city-museum", "2027-01-05")]).toEqual([true, false]);
+  });
+
+  // The four spots left over from 23 December (the review's src-hkd2/).
+  const at = p;
+  const closed = closedOn;
+
+  it("gets to Otokoyama and the Ramen Village by Dohoku's buses", () => {
+    const o = route(g, "asahikawa", "nagayama-2jo6-bus")!, oBack = route(g, "nagayama-2jo6-bus", "asahikawa")!;
+    expect([o.fareJpy, o.legs[0].minutes, oBack.legs[0].minutes, o.legs.length]).toEqual([330, 26, 34, 1]);
+    const r = route(g, "asahikawa", "nagayama-6jo4-bus")!;
+    expect([r.fareJpy, r.legs.map((l) => l.to.id)]).toEqual([330, ["ichijo-8-bus", "nagayama-6jo4-bus"]]);
+    const back = edges.find((x) => x.from === "nagayama-6jo4-bus")!;
+    expect(back.note).toMatch(/1-jo 7/);
+  });
+
+  it("splits no Furano Line journey at Bibaushi", () => {
+    for (const [a, b] of [["biei", "furano"], ["asahikawa", "furano"], ["asahikawa", "biei"], ["asahikawa", "naka-furano"], ["biei", "naka-furano"]]) for (const [x, y] of [[a, b], [b, a]]) {
+      expect(route(g, x, y)!.legs.map((l) => l.to.id), `${x} → ${y}`).toEqual([y]);
+    }
+  });
+
+  it("keeps the facts read for the four leftover spots", () => {
+    const facts = (id: string) => { const x = at(id); return [x.station, x.walk, x.opens, x.closes, x.cost]; };
+    expect(facts("ash-otokoyama")).toEqual(["nagayama-2jo6-bus", 2, "09:00", "17:00", 0]);
+    expect(at("ash-otokoyama").tip).toMatch(/tastings cost extra/);
+    expect(at("ash-otokoyama").datedHours).toEqual([{ date: "2027-02-14", opens: "10:00", closes: "15:00" }]);
+    expect(facts("ash-ramen-village")).toEqual(["nagayama-6jo4-bus", 13, "11:00", "20:00", 0]);
+    expect(facts("bie-shikisai")).toEqual(["bibaushi", 39, "09:10", "16:30", 800]);
+    expect(at("bie-shikisai").tip).toMatch(/July to September, and free otherwise/);
+    expect(at("bie-shikisai").tip).toMatch(/November has neither/);
+    // Three buses a day, at times that leave no visit.
+    expect(facts("fur-cheese-factory")).toEqual([null, null, "09:00", "16:00", 0]);
+    expect(at("fur-cheese-factory").tip).toMatch(/taxi/);
+  });
+
+  it("shuts the four on the days their own pages name", () => {
+    for (const d of ["2026-12-31", "2027-01-01", "2027-01-03"]) for (const id of ["ash-otokoyama", "fur-cheese-factory"]) expect(closed(id, d), `${id} ${d}`).toBe(true);
+    for (const id of ["ash-otokoyama", "fur-cheese-factory"]) expect(closed(id, "2027-01-05"), id).toBe(false);
+    for (const [d, want] of [["2026-12-31", true], ["2027-01-01", true], ["2027-01-02", false]] as const) expect(closed("bie-shikisai", d), d).toBe(want);
+    for (const [d, want] of [["2027-01-04", true], ["2027-01-11", true], ["2027-02-22", true], ["2027-03-01", false], ["2027-02-23", false]] as const) expect(closed("fur-cheese-factory", d), d).toBe(want);
   });
 });
