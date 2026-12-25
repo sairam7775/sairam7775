@@ -277,13 +277,55 @@ describe("a one-day stay has the city's main sight", () => {
       if (ids(usual).includes(top) && usual.items.length > 1) expect(run(true).items.map((i) => [i.placeId, i.startMin]), `${cityId} ${pace} ${crowdTolerance}`).toEqual(usual.items.map((i) => [i.placeId, i.startMin]));
     }
   });
+});
 
-  it("leaves a longer stay's days as they were", () => {
-    for (const pace of PACES) {
-      const [first, second] = plan([{ date, cityId: "himeji" }, { date: "2027-05-13", cityId: "himeji" }], who(pace));
-      const alone = planDay({ date, cityId: "himeji", places: inputs("himeji"), travel, traveller: who(pace), cityDaysLeft: 2 });
-      expect(ids(first)).toEqual(ids(alone));
-      expect(ids(second)).toEqual(ids(planDay({ date: "2027-05-13", cityId: "himeji", places: inputs("himeji"), travel, traveller: who(pace), cityDaysLeft: 1, usedPlaceIds: ids(first) })));
+// Owner, 25 Dec 2026: the same for two days or more. Before, 887 of 9,408
+// two-day plans and 446 of 9,408 three-day ones missed the city's top sight.
+describe("a longer stay has the city's top sight", () => {
+  const ids = (d: { items: { placeId: string }[] }) => d.items.map((i) => i.placeId);
+  const D = ["2027-05-12", "2027-05-13", "2027-05-14"];
+  const stay = (cityId: string, days: number, traveller: TravellerInput, places = inputs(cityId), locked: Record<number, string> = {}) =>
+    planTrip({ days: D.slice(0, days).map((on, k) => ({ date: on, cityId, ...(locked[k] ? { locked: [{ placeId: locked[k] }] } : {}) })), traveller, budgetByCity: {}, placesByCity: { [cityId]: places }, travel, trainMinutes: minutes }).days;
+  const has = (days: { items: { placeId: string }[] }[], tops: readonly string[]) => days.flatMap(ids).some((x) => tops.includes(x));
+  const shut = (cityId: string, tops: readonly string[], ...dates: string[]) => inputs(cityId).map((p) => (tops.includes(p.id) ? { ...p, closedDates: [...p.closedDates, ...dates] } : p));
+  // Kyoto has two joint top sights: either will do.
+  const cases = [["himeji", "hmj-castle"], ["osaka-city", "osk-osaka-castle"], ["nara-city", "nra-todaiji"], ["kyoto-city", "kyt-fushimi-inari", "kyt-kiyomizu"], ["tokyo-city", "tky-sensoji"]] as const;
+  const everyone = PACES.flatMap((pace) => [0.2, 0.6].flatMap((crowdTolerance) => ([[], ["food"], ["nature"]] as TravellerInput["interestTags"][]).map((interestTags) => who(pace, { crowdTolerance, interestTags }))));
+
+  it("over two days and three, whoever is travelling", () => {
+    for (const [cityId, ...tops] of cases) for (const days of [2, 3]) for (const t of everyone)
+      expect(has(stay(cityId, days, t), tops), `${cityId} ${days} ${t.pace} ${t.crowdTolerance} ${t.interestTags}`).toBe(true);
+  });
+
+  it("on the last day it is open, when it shuts before the stay ends", () => {
+    for (const [cityId, ...tops] of cases) for (const t of everyone) {
+      expect(has(stay(cityId, 2, t, shut(cityId, tops, D[1])).slice(0, 1), tops), `${cityId} ${t.pace} ${t.crowdTolerance} ${t.interestTags}`).toBe(true);
+      expect(has(stay(cityId, 3, t, shut(cityId, tops, D[2])).slice(0, 2), tops), `${cityId} 3`).toBe(true);
     }
+  });
+
+  it("changes no day before the last chance, and nothing once it has been seen", () => {
+    for (const [cityId, ...tops] of cases) for (const t of everyone) {
+      const [first, second] = stay(cityId, 2, t);
+      const alone = (on: string, cityDaysLeft: number, usedPlaceIds: string[]) => planDay({ date: on, cityId, places: inputs(cityId), travel, traveller: t, cityDaysLeft, usedPlaceIds });
+      expect(ids(first)).toEqual(ids(alone(D[0], 2, [])));
+      if (has([first], tops)) expect(ids(second)).toEqual(ids(alone(D[1], 1, ids(first))));
+    }
+  });
+
+  it("leaves it to the day it is pinned on", () => {
+    for (const on of [0, 1]) for (const t of everyone) {
+      const days = stay("himeji", 2, t, inputs("himeji"), { [on]: "hmj-castle" }).map(ids);
+      expect(days[on]).toContain("hmj-castle");
+      expect(days[1 - on]).not.toContain("hmj-castle");
+    }
+  });
+
+  it("when it can't be seen at all, the next sight down", () => {
+    // Todai-ji shut both days.
+    const places = shut("nara-city", ["nra-todaiji"], D[0], D[1]);
+    const next = Math.max(...places.filter((p) => p.id !== "nra-todaiji").map((p) => p.signature));
+    const tops = places.filter((p) => p.id !== "nra-todaiji" && p.signature === next).map((p) => p.id);
+    for (const t of everyone) expect(stay("nara-city", 2, t, places).flatMap(ids).some((x) => tops.includes(x)), `${t.pace} ${t.crowdTolerance}`).toBe(true);
   });
 });

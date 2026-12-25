@@ -245,3 +245,60 @@ describe("a city's only day, planned and re-planned from the chat", () => {
     expect((await planned(store(2), [{ date: "2026-11-21" }])).get("2026-11-21")).not.toContain("hmj-castle");
   });
 });
+
+// Owner, 25 Dec 2026: and so has a longer stay, by the last day it can.
+describe("a longer stay's top sight, planned and re-planned from the chat", () => {
+  const store = (days: { date: string; cityId: string; items: ItemRow[] }[] = []) => new MemoryStore({
+    trip: { startDate: "2026-11-20", endDate: "2026-11-24" },
+    prefs: { pace: "relaxed", crowdTolerance: 0.6 },
+    cities: [{ cityId: "himeji", nights: 2 }, { cityId: "osaka-city", nights: 2 }],
+    days,
+  });
+  const context = (s: MemoryStore) => ({ store: s, today: "2026-11-01", proposal: null }) as unknown as ToolContext;
+  const on = (ctx: ToolContext, date: string) => ctx.proposal!.days.find((d) => d.date === date)!.after.map((i) => i.placeId);
+
+  it("plan_days for the whole stay", async () => {
+    const ctx = context(store());
+    await runTool("plan_days", {}, ctx);
+    expect([...on(ctx, "2026-11-20"), ...on(ctx, "2026-11-21")]).toContain("hmj-castle");
+  });
+
+  it("plan_days for the one day left, the other saved without it", async () => {
+    for (const [saved, left] of [["2026-11-20", "2026-11-21"], ["2026-11-21", "2026-11-20"]]) {
+      const ctx = context(store([{ date: saved, cityId: "himeji", items: [item("hmj-engyoji")] }]));
+      await runTool("plan_days", { dates: [{ date: left }] }, ctx);
+      expect(on(ctx, left), left).toContain("hmj-castle");
+    }
+  });
+
+  it("day by day in one turn: the second has it, once", async () => {
+    const ctx = context(store());
+    await runTool("plan_days", { dates: [{ date: "2026-11-21" }] }, ctx);
+    expect(on(ctx, "2026-11-21")).not.toContain("hmj-castle");
+    await runTool("plan_days", { dates: [{ date: "2026-11-20" }] }, ctx);
+    expect(on(ctx, "2026-11-20")).toContain("hmj-castle");
+  });
+
+  it("not again when the other day has it, saved or planned this turn", async () => {
+    const ctx = context(store([{ date: "2026-11-20", cityId: "himeji", items: [item("hmj-castle")] }]));
+    await runTool("plan_days", { dates: [{ date: "2026-11-21" }] }, ctx);
+    expect(on(ctx, "2026-11-21")).not.toContain("hmj-castle");
+  });
+
+  it("a re-plan of the last day keeps it, and doesn't bring it back once taken out", async () => {
+    const other = { date: "2026-11-20", cityId: "himeji", items: [item("hmj-kokoen")] };
+    const again = async (items: ItemRow[]) => {
+      const r = await replanDay(store([other, { date: "2026-11-21", cityId: "himeji", items }]), "2026-11-21", []);
+      if ("error" in r) throw new Error(r.error);
+      return r.diff.after.map((i) => i.placeId);
+    };
+    expect(await again([item("hmj-engyoji"), item("hmj-castle", { sortOrder: 1, startMin: 800 })])).toContain("hmj-castle");
+    expect(await again([item("hmj-engyoji")])).not.toContain("hmj-castle");
+  });
+
+  it("a re-plan of a day not planned yet, the other saved without it", async () => {
+    const r = await replanDay(store([{ date: "2026-11-20", cityId: "himeji", items: [item("hmj-engyoji")] }]), "2026-11-21", []);
+    if ("error" in r) throw new Error(r.error);
+    expect(r.diff.after.map((i) => i.placeId)).toContain("hmj-castle");
+  });
+});

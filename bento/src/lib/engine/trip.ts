@@ -1,4 +1,5 @@
 import { planDay } from "./schedule";
+import { sightsToHold } from "./stay-sight";
 import { dayShare, travelAround, travelAsMove } from "./travel-day";
 import type { DayInput, DayPlan, LockedItem, PlaceInput, TravelFn, TravellerInput } from "./types";
 import type { BudgetBand } from "@/lib/types";
@@ -66,18 +67,28 @@ export function planTrip(input: TripInput): TripPlan {
     // time its move leaves.
     const cityDaysLeft = input.days.slice(i).filter((x) => x.cityId === d.cityId).reduce((s, x) => s + dayShare(input.traveller.pace, moveOf(x)), 0);
     const pinnedElsewhere = [...pinnedOn].filter(([, date]) => date !== d.date).map(([id]) => id);
+    const places = input.placesByCity[d.cityId] ?? [];
+    const traveller = { ...input.traveller, budgetBand: input.budgetByCity[d.cityId] ?? null };
+    const usedPlaceIds = [...used, ...pinnedElsewhere];
+    const onlyDay = input.days.filter((x) => x.cityId === d.cityId).length === 1;
     const plan = planDay({
       date: d.date,
       cityId: d.cityId,
-      places: input.placesByCity[d.cityId] ?? [],
-      traveller: { ...input.traveller, budgetBand: input.budgetByCity[d.cityId] ?? null },
+      places,
+      traveller,
       travel: input.travel,
       locked: d.locked,
       bookedPlaceIds: input.bookedPlaceIds,
-      usedPlaceIds: [...used, ...pinnedElsewhere],
+      usedPlaceIds,
       weights: input.weights,
       cityDaysLeft,
-      onlyDay: input.days.filter((x) => x.cityId === d.cityId).length === 1,
+      onlyDay,
+      holdSights: onlyDay ? undefined : sightsToHold({
+        cityId: d.cityId, places, traveller, date: d.date,
+        chances: input.days.slice(i + 1).filter((x) => x.cityId === d.cityId).map((x) => x.date),
+        seen: new Set(usedPlaceIds),
+        booked: () => input.bookedPlaceIds ?? [],
+      }),
       move: moveOf(d),
     });
     for (const it of plan.items) used.add(it.placeId);

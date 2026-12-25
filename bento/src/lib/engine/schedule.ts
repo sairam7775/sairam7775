@@ -123,6 +123,9 @@ const MAIN_SIGHT_WAIT_MAX = 60;
  *  Wider than `eveningWindow`, which holds pins to an evening from 17:00. */
 const bestLate = (p: PlaceInput): boolean =>
   p.bestWindow.length > 0 && p.bestWindow.every((b) => (parseWindow(b).after ?? 0) >= 16 * 60);
+
+/** What a city is known for, and seen by day. */
+export const isMainSight = (p: PlaceInput): boolean => p.signature >= MAIN_SIGHT_SIGNATURE && !bestLate(p);
 /** How much longer a gap the second try for the main sight may leave. */
 const HELD_GAP_MAX = 60;
 /** The most stops a pinned day gives up for it (a judgement). */
@@ -212,8 +215,16 @@ const hubPlace = (p: PlaceInput, hub: string): PlaceInput =>
  *  optimal, and it does not need to be. It needs to be right, fast, and
  *  explainable: every item carries the terms that put it there, and every
  *  place left out carries the rule or term that removed it. */
-export function planDay(input: DayInput): DayPlan {
-  if (!input.onlyDay || input.move?.dayTrip) return planOnce(input, false);
+export function planDay(given: DayInput): DayPlan {
+  const { holdSights, ...rest } = given;
+  // A day trip has a main sight anyway.
+  if (rest.move?.dayTrip) return planOnce(rest, false);
+  // A longer stay's last chance at its top sight is planned as an only day
+  // is, held to that sight alone.
+  const input: DayInput = holdSights && !rest.onlyDay
+    ? { ...rest, onlyDay: true, keepSights: holdSights.filter((id) => !rest.keepSights || rest.keepSights.includes(id)) }
+    : rest;
+  if (!input.onlyDay) return planOnce(input, false);
   // A stay's only day in the city. The ordinary plan stands when it has the
   // city's top sight and something else besides; with pins, any main sight
   // will do. Otherwise the day is planned round the sight, as a day trip is.
@@ -1152,7 +1163,7 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: { sights: Plac
   // day (`bestLate`): Dotonbori doesn't open a morning. An early
   // riser who would wait over MAIN_SIGHT_WAIT_MAX starts the day later,
   // unless the day already has a start.
-  const mains = pool.filter((p) => p.signature >= MAIN_SIGHT_SIGNATURE && !bestLate(p) && (!input.keepSights || input.keepSights.includes(p.id)));
+  const mains = pool.filter((p) => isMainSight(p) && (!input.keepSights || input.keepSights.includes(p.id)));
   seen?.sights.push(...mains);
   const known = !input.move?.dayTrip && !input.onlyDay ? [] : mains
     .map((p) => ({ p, s: scorePlace(p, t, ctx(), w).total }))

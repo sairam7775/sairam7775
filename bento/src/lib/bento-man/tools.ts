@@ -14,14 +14,15 @@ import { cityTrainMinutes, dayShare, toFive, travelDayMoves, travelDayStart } fr
 import { costBandWords } from "@/lib/engine/cost-band";
 import { yearlyRangeWords } from "@/lib/engine/closures";
 import { allocateDates, assessRoute, hubFor, suggestRoute, type CityFacts, type RouteAssessment } from "@/lib/engine/route";
-import type { LockedItem, PlaceInput, TravellerInput } from "@/lib/engine/types";
+import { sightsToHold } from "@/lib/engine/stay-sight";
+import type { DayInput, LockedItem, PlaceInput, TravellerInput } from "@/lib/engine/types";
 import { placeRoute, route, type Graph } from "@/lib/transit/graph";
 import { readyMadeStops, readyMadeToPlan } from "@/lib/trips/ready-made/to-plan";
 import { readyMadeForNights, shorterNote } from "@/lib/trips/ready-made/suggest";
 import { closedMustSees } from "@/lib/trips/ready-made/closed";
 import { describeRoute } from "@/lib/transit/describe";
 import { INTEREST_TAGS, type BudgetBand, type CoverageTier } from "@/lib/types";
-import { clock, computeDayDiff, timedBy, datesDiff, mergeProposals, routeDiffFrom, type DatesDiff, type Proposal, type RouteCity } from "./diff";
+import { clock, computeDayDiff, timedBy, datesDiff, mergeProposals, routeDiffFrom, type DatesDiff, type DayDiff, type Proposal, type RouteCity } from "./diff";
 import { byRouteOrder, nightsBetween, OutcomeUnknownError, shiftDate, type Prefs, type TripMeta, type TripState, type TripStore } from "./store";
 import { CUSTOM_STOP_PREFIX, customStopKey, isCustomStop } from "./custom-stop";
 import { aroundCustomStops, customStopsForPlan } from "./custom-plan";
@@ -459,15 +460,29 @@ function daysKept(state: TripState): TripState["days"] {
   return state.days.filter((d) => !stale.has(d.date));
 }
 
-/** Whether `date` is the trip's only day in `cityId`: no other date is laid
- *  out or saved there, nor planned this turn (`turn`, later ones winning).
- *  Under a route proposed this turn, a saved day that accepting it would
- *  drop doesn't count. */
-function onlyDayIn(state: TripState, date: string, cityId: string, turn: { date: string; cityId: string | null }[] = [], newRoute = false): boolean {
+/** A day planned earlier in the turn: its city, and its stops once planned. */
+type TurnDay = { date: string; cityId: string | null; after?: { placeId: string }[] };
+
+/** The main sight a day must have: `onlyDay` when no other date is laid out
+ *  or saved in `cityId`, nor planned this turn (`turn`, later ones winning),
+ *  else a longer stay's `holdSights` (`sightsToHold`). A turn day without
+ *  `after` is still to be planned. Under a route proposed this turn, a saved
+ *  day that accepting it would drop doesn't count. */
+function mainSightRule(
+  state: TripState, date: string, cityId: string,
+  day: { places: PlaceInput[]; traveller: TravellerInput; used: Iterable<string>; booked: (date: string) => string[] },
+  turn: TurnDay[] = [], newRoute = false,
+): Pick<DayInput, "onlyDay" | "holdSights"> {
   const days = newRoute ? daysKept(state) : state.days;
+  const saved = days.filter((x) => x.items.length);
   const cityOn = plannedDates({ ...state, days });
-  for (const d of [...days.filter((x) => x.items.length), ...turn]) if (d.cityId) cityOn.set(d.date, d.cityId);
-  return ![...cityOn].some(([on, city]) => on !== date && city === cityId);
+  for (const d of [...saved, ...turn]) if (d.cityId) cityOn.set(d.date, d.cityId);
+  const others = [...cityOn].filter(([on, city]) => on !== date && city === cityId).map(([on]) => on);
+  if (!others.length) return { onlyDay: true };
+  const turnOn = new Map(turn.map((d) => [d.date, d]));
+  const done = (on: string) => (turnOn.has(on) ? turnOn.get(on)!.after != null : saved.some((d) => d.date === on));
+  const seen = new Set([...day.used, ...[...turnOn.values()].filter((d) => d.date !== date).flatMap((d) => (d.after ?? []).map((i) => i.placeId))]);
+  return { holdSights: sightsToHold({ cityId, places: day.places, traveller: day.traveller, date, chances: others.filter((on) => !done(on)), seen, booked: day.booked }) };
 }
 
 /** The store, reading as the trip will be if this turn's proposed dates are
@@ -749,7 +764,7 @@ export function movesFor(state: TripState, graph: Graph, facts: Map<string, City
  *  by the replan_day tool and by the "re-plan this day" button, so a hand
  *  edit and a spoken one go through the same engine call. `turn` holds the
  *  days already planned this turn. */
-export async function replanDay(store: TripStore, date: string, ops: ReplanOp[], turn: { date: string; cityId: string | null }[] = []): Promise<{ diff: ReturnType<typeof computeDayDiff>; tier: CoverageTier; liftedLine?: string } | ReplanFailure> {
+export async function replanDay(store: TripStore, date: string, ops: ReplanOp[], turn: TurnDay[] = []): Promise<{ diff: ReturnType<typeof computeDayDiff>; tier: CoverageTier; liftedLine?: string } | ReplanFailure> {
   const [state, cities, graph, bookings] = await Promise.all([store.state(), store.cities(), store.graph(), store.bookings()]);
   const existing = state.days.find((d) => d.date === date);
   const cityId = existing?.cityId ?? plannedDates(state).get(date);
@@ -833,7 +848,7 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
     cityId,
     places: pool,
     cityDaysLeft,
-    onlyDay: onlyDayIn(state, date, cityId, turn),
+    ...mainSightRule(state, date, cityId, { places: pool, traveller, used, booked: (on) => bookedPlaceIds(bookings, pool, on) }, turn),
     // A saved day keeps the sights it has. One it lacks isn't brought in:
     // they may have taken it out.
     keepSights: existing?.items.length ? existing.items.map((i) => i.placeId) : undefined,
@@ -1116,7 +1131,9 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       const targetDates = new Set(targets.map((t) => t.date));
       // What a day the new route drops had is free again.
       const used = new Set((ctx.proposal?.route ? daysKept(state) : state.days).filter((d) => !targetDates.has(d.date)).flatMap((d) => d.items.map((i) => i.placeId)).filter((id) => !isCustomStop(id)));
-      const days = [];
+      // A sight pinned on a day still to come is seen that day.
+      const pinsLater = (ti: number) => targets.slice(ti + 1).flatMap((t) => (state.days.find((d) => d.date === t.date)?.items ?? []).filter((i) => i.locked).map((i) => i.placeId));
+      const days: DayDiff[] = [];
       const tiers: CoverageTier[] = [];
       const skipped: string[] = [];
       for (const [ti, t] of targets.entries()) {
@@ -1146,7 +1163,8 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
           move: moveOn(t.date, t.cityId),
           // A long stay shares the city's places across its days, as planTrip does.
           cityDaysLeft: targets.slice(ti).filter((x) => x.cityId === t.cityId).reduce((s, x) => s + dayShare(traveller.pace, moveOn(x.date, x.cityId)), 0),
-          onlyDay: onlyDayIn(state, t.date, t.cityId, [...(ctx.proposal?.days ?? []), ...targets], ctx.proposal?.route != null),
+          ...mainSightRule(state, t.date, t.cityId, { places, traveller, used: [...used, ...pinsLater(ti)], booked: (on) => bookedPlaceIds(bookings, places, on) },
+            [...(ctx.proposal?.days ?? []), ...targets.slice(ti), ...days], ctx.proposal?.route != null),
         });
         restoreCustomStops(plan, existing?.items ?? [], { places, locked, travel });
         for (const it of plan.items) if (!isCustomStop(it.placeId)) used.add(it.placeId);
