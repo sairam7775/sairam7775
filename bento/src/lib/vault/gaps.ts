@@ -235,17 +235,22 @@ export function detectGaps(input: GapInput): GapReport {
 
   // ------------------------------------------------- 2. a way to get there
   const staying = cities.filter((c) => c.nights > 0).sort((a, b) => a.sortOrder - b.sortOrder);
+  // Flights inside the trip: a move's, or any between two of its cities. They
+  // say nothing about getting to Japan and home (section 5).
+  const inTrip = new Set(cities.map((c) => c.cityId));
+  const withinJapan = new Set(bookings.filter((b) => b.cityId && b.toCityId && b.cityId !== b.toCityId && inTrip.has(b.cityId) && inTrip.has(b.toCityId)).map((b) => b.id));
   for (let i = 0; i + 1 < staying.length; i++) {
     const from = staying[i];
     const to = staying[i + 1];
     const when = to.arriveDate;
-    const booked = bookings.some(
+    const covering = bookings.filter(
       (b) =>
         (b.type === "transport" || b.type === "flight") &&
         ((b.cityId === from.cityId && b.toCityId === to.cityId) ||
           (when != null && b.startsOn === when && (b.cityId === to.cityId || b.toCityId === to.cityId))),
     );
-    if (booked) continue;
+    for (const b of covering) withinJapan.add(b.id);
+    if (covering.length) continue;
     const kind = when != null && input.flyingDates?.has(when) ? "flight" : "transport";
     all.push({
       key: `move:${from.cityId}:${to.cityId}`,
@@ -341,7 +346,7 @@ export function detectGaps(input: GapInput): GapReport {
   }
 
   // --------------------------------------------------- 5. getting in and out
-  if (input.startDate && !bookings.some((b) => b.type === "flight")) {
+  if (input.startDate && !bookings.some((b) => b.type === "flight" && !withinJapan.has(b.id))) {
     all.push({
       key: "flight:none",
       severity: "worth_knowing",

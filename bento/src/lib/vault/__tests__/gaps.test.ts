@@ -192,6 +192,18 @@ describe("detectGaps — moves and dismissals", () => {
     expect(air.detail).not.toMatch(/IC card|usually fine/);
   });
 
+  it("a flight between two of the trip's cities is not the flight to Japan", () => {
+    const flight = (over: Partial<BookingRow>): BookingRow => ({ id: "f1", type: "flight", title: "NH683", startsOn: "2026-11-27", endsOn: null, cityId: "kyoto-city", toCityId: "hiroshima-city", placeId: null, ...over });
+    const keys = (...bookings: BookingRow[]) => detectGaps(base({ bookings, flyingDates: new Set(["2026-11-27"]) })).gaps.map((g) => g.key).filter((k) => k === "flight:none" || k === "move:kyoto-city:hiroshima-city");
+    expect(keys(flight({}))).toEqual(["flight:none"]);
+    // Saved with only where it goes, on the day of the move.
+    expect(keys(flight({ cityId: null }))).toEqual(["flight:none"]);
+    // Landing in Japan, or going home, named with a trip city or none.
+    expect(keys(flight({}), flight({ id: "f2", startsOn: "2026-11-20", cityId: null, toCityId: "osaka-city" }))).toEqual([]);
+    expect(keys(flight({ startsOn: "2026-11-29", cityId: "hiroshima-city", toCityId: null }))).toEqual(["move:kyoto-city:hiroshima-city"]);
+    expect(keys(flight({ startsOn: "2026-11-20", cityId: null, toCityId: null }))).toEqual(["move:kyoto-city:hiroshima-city"]);
+  });
+
   it("a booked move stops being a gap", () => {
     const r = detectGaps(base({
       bookings: [{ id: "t1", type: "transport", title: "Nozomi", startsOn: "2026-11-27", endsOn: null, cityId: "kyoto-city", toCityId: "hiroshima-city", placeId: null }],
