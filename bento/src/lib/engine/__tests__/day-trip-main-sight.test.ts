@@ -215,7 +215,7 @@ describe("a day trip has the city's main sight", () => {
 });
 
 // Owner, 25 Dec 2026: the same for a city they sleep in with one day to see
-// it. Before, 1,129 of 6,912 such plans held none of their city's main sights.
+// it. Before, one such plan in six held none of their city's main sights.
 describe("a one-day stay has the city's main sight", () => {
   const ids = (d: { items: { placeId: string }[] }) => d.items.map((i) => i.placeId);
   const plan = (days: { date: string; cityId: string; movingFrom?: string; bed?: string }[], traveller: TravellerInput) =>
@@ -243,6 +243,24 @@ describe("a one-day stay has the city's main sight", () => {
     for (const pace of PACES) {
       const run = (onlyDay: boolean) => ids(planDay({ date, cityId: "kyoto-city", places: inputs("kyoto-city"), travel, traveller: who(pace), cityDaysLeft: 1, onlyDay, locked: [{ placeId: "kyt-kiyomizu" }] }));
       expect(run(true), pace).toEqual(run(false));
+    }
+  });
+
+  it("never thins a pinned day for it", () => {
+    // Minoo Falls at 11:00, packed: ten stops became the castle and the falls.
+    for (const pace of PACES) for (const [cityId, pin, startMin] of [["osaka-city", "osk-minoo-falls", 11 * 60], ["kyoto-city", "kyt-kinkakuji", 13 * 60], ["tokyo-city", "tky-ueno-park", 12 * 60]] as const) {
+      const run = (onlyDay: boolean) => planDay({ date, cityId, places: inputs(cityId), travel, traveller: who(pace), cityDaysLeft: 1, onlyDay, locked: [{ placeId: pin, startMin }] });
+      expect(run(true).items.length, `${cityId} ${pace}`).toBeGreaterThanOrEqual(run(false).items.length - 2);
+    }
+  });
+
+  it("keeps the ordinary plan when that already has the sight", () => {
+    // Matsumoto Castle, early: the rule alone moved the start from 7:00 to 10:00.
+    for (const pace of PACES) for (const crowdTolerance of [0.2, 0.6]) for (const cityId of ["matsumoto", "himeji", "nikko"]) {
+      const run = (onlyDay: boolean) => planDay({ date, cityId, places: inputs(cityId), travel, traveller: who(pace, { crowdTolerance }), cityDaysLeft: 1, onlyDay });
+      const top = [...inputs(cityId)].sort((a, b) => b.signature - a.signature)[0].id;
+      const usual = run(false);
+      if (ids(usual).includes(top) && usual.items.length > 1) expect(run(true).items.map((i) => [i.placeId, i.startMin]), `${cityId} ${pace} ${crowdTolerance}`).toEqual(usual.items.map((i) => [i.placeId, i.startMin]));
     }
   });
 

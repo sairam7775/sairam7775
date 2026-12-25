@@ -7,7 +7,8 @@
  *  here writes an itinerary. */
 import type { ModelTool } from "./provider";
 import { z } from "zod";
-import { planDay, usualDayStart } from "@/lib/engine/schedule";
+import { isMainSight, planDay, usualDayStart } from "@/lib/engine/schedule";
+import { staleDayDates } from "./shift";
 import { travelFromGraph } from "@/lib/engine/travel";
 import { cityTrainMinutes, dayShare, toFive, travelDayMoves, travelDayStart } from "@/lib/engine/travel-day";
 import { costBandWords } from "@/lib/engine/cost-band";
@@ -452,10 +453,15 @@ export function plannedDates(state: TripState): Map<string, string> {
 }
 
 /** Whether `date` is the trip's only day in `cityId`: no other date is laid
- *  out or saved there, nor asked for in the same call (`asked`). */
-function onlyDayIn(state: TripState, date: string, cityId: string, asked: { date: string; cityId: string }[] = []): boolean {
-  const cityOn = plannedDates(state);
-  for (const d of [...state.days.filter((x) => x.items.length), ...asked]) if (d.cityId) cityOn.set(d.date, d.cityId);
+ *  out or saved there, nor planned this turn (`turn`, later ones winning).
+ *  Under a route proposed this turn, a saved day that accepting it would
+ *  drop doesn't count. */
+function onlyDayIn(state: TripState, date: string, cityId: string, turn: { date: string; cityId: string | null }[] = [], newRoute = false): boolean {
+  const laid = allocateDates(state.trip.startDate, [...state.cities].sort(byRouteOrder), state.trip.endDate);
+  const stale = new Set(newRoute ? staleDayDates(state.days, laid) : []);
+  const days = state.days.filter((d) => !stale.has(d.date));
+  const cityOn = plannedDates({ ...state, days });
+  for (const d of [...days.filter((x) => x.items.length), ...turn]) if (d.cityId) cityOn.set(d.date, d.cityId);
   return ![...cityOn].some(([on, city]) => on !== date && city === cityId);
 }
 
@@ -821,7 +827,10 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[])
     cityId,
     places: pool,
     cityDaysLeft,
-    onlyDay: onlyDayIn(state, date, cityId),
+    // A small change to a day they had without the main sight doesn't bring
+    // it back: they may have taken it out.
+    onlyDay: onlyDayIn(state, date, cityId) && (!existing?.items.length || ops.every((o) => o.op === "pin") ||
+      existing.items.some((i) => { const x = byId.get(i.placeId); return x != null && isMainSight(x); })),
     traveller,
     travel,
     locked: [...lockedMap.values()],
@@ -1130,7 +1139,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
           move: moveOn(t.date, t.cityId),
           // A long stay shares the city's places across its days, as planTrip does.
           cityDaysLeft: targets.slice(ti).filter((x) => x.cityId === t.cityId).reduce((s, x) => s + dayShare(traveller.pace, moveOn(x.date, x.cityId)), 0),
-          onlyDay: onlyDayIn(state, t.date, t.cityId, targets),
+          onlyDay: onlyDayIn(state, t.date, t.cityId, [...(ctx.proposal?.days ?? []), ...targets], ctx.proposal?.route != null),
         });
         restoreCustomStops(plan, existing?.items ?? [], { places, locked, travel });
         for (const it of plan.items) if (!isCustomStop(it.placeId)) used.add(it.placeId);

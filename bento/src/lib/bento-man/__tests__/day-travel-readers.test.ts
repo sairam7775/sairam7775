@@ -160,6 +160,49 @@ describe("a city's only day, planned and re-planned from the chat", () => {
     expect(r.diff.after.map((i) => i.placeId)).toContain("hmj-castle");
   });
 
+  it("doesn't count a saved day that the route proposed this turn would drop", async () => {
+    const s = new MemoryStore({
+      trip: { startDate: "2026-11-20", endDate: "2026-11-27" },
+      prefs: { pace: "relaxed", crowdTolerance: 0.6 },
+      cities: [{ cityId: "himeji", nights: 2 }, { cityId: "kyoto-city", nights: 5 }],
+      days: [{ date: "2026-11-20", cityId: "himeji", items: [item("hmj-engyoji")] }],
+    });
+    const ctx = { store: s, today: "2026-11-01", proposal: null } as unknown as ToolContext;
+    const r = await runTool("propose_route", { cities: [{ city_id: "osaka-city", nights: 3, reason: "One day there." }, { city_id: "himeji", nights: 1, reason: "One day there." }, { city_id: "kyoto-city", nights: 3, reason: "One day there." }] }, ctx);
+    expect(ctx.proposal?.route, r.result).toBeTruthy();
+    await runTool("plan_days", { dates: [{ date: "2026-11-23" }] }, ctx);
+    expect(ctx.proposal!.days.find((d) => d.date === "2026-11-23")!.after.map((i) => i.placeId)).toContain("hmj-castle");
+  });
+
+  it("sees the days planned earlier in the same turn", async () => {
+    // Himeji has the 20th and 21st until the 21st is planned in Osaka.
+    const s = new MemoryStore({
+      trip: { startDate: "2026-11-20", endDate: "2026-11-24" },
+      prefs: { pace: "relaxed", crowdTolerance: 0.6 },
+      cities: [{ cityId: "himeji", nights: 2 }, { cityId: "osaka-city", nights: 2 }],
+      days: [],
+    });
+    const ctx = { store: s, today: "2026-11-01", proposal: null } as unknown as ToolContext;
+    await runTool("plan_days", { dates: [{ date: "2026-11-21", city_id: "osaka-city" }] }, ctx);
+    await runTool("plan_days", { dates: [{ date: "2026-11-20" }] }, ctx);
+    expect(ctx.proposal!.days.find((d) => d.date === "2026-11-20")!.after.map((i) => i.placeId)).toContain("hmj-castle");
+  });
+
+  it("a small change doesn't bring back the castle they took out", async () => {
+    const s = store(1);
+    const ctx = { store: s, today: "2026-11-01", proposal: null } as unknown as ToolContext;
+    await runTool("plan_days", { dates: [{ date: "2026-11-21" }] }, ctx);
+    await s.applyProposal(ctx.proposal!);
+    const step = async (ops: Parameters<typeof replanDay>[2]) => {
+      const r = await replanDay(s, "2026-11-21", ops);
+      if ("error" in r) throw new Error(r.error);
+      await s.applyProposal({ summary: "", days: [r.diff] } as never);
+      return r.diff.after.map((i) => i.placeId);
+    };
+    expect(await step([{ op: "remove", place_id: "hmj-castle" }])).not.toContain("hmj-castle");
+    expect(await step([{ op: "start_at", time: "10:00" }])).not.toContain("hmj-castle");
+  });
+
   it("asking for one day of a two-day stay isn't a one-day stay: the other day has room for it", async () => {
     expect((await planned(store(2), [{ date: "2026-11-21" }])).get("2026-11-21")).not.toContain("hmj-castle");
   });
