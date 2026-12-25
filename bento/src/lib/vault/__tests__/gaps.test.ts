@@ -210,6 +210,9 @@ describe("detectGaps — moves and dismissals", () => {
     for (const startsOn of ["2026-11-19", "2026-11-20", "2026-11-29", "2026-11-30"]) expect(reminded({ startsOn }), startsOn).toBe(false);
     // Not a day in between, nor an old one left behind when the trip's dates moved.
     for (const startsOn of ["2026-11-21", "2026-11-28", "2026-11-15", "2026-12-05", null]) expect(reminded({ startsOn }), String(startsOn)).toBe(true);
+    // Out of the Americas in the evening: in Japan two dates later.
+    expect(reminded({ startsOn: "2026-11-18", endsOn: "2026-11-20" })).toBe(false);
+    expect(reminded({ startsOn: "2026-11-18", endsOn: "2026-11-18" })).toBe(true);
     // To a city taken off the route: still inside Japan.
     expect(reminded({ startsOn: "2026-11-25", toCityId: "fukuoka-city" })).toBe(true);
   });

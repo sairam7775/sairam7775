@@ -27,7 +27,7 @@ The traveller keeps their bookings in the trip's **vault** (flights, hotels, tra
 
 ## Acceptance criteria
 
-- **Three things must stay covered:** every night needs a bed, every city change needs a way to get there, every timed-entry place needs a ticket. An unbooked city change is worth knowing, no more: by train it is usually fine to leave, while a journey the plan makes by air says to book the flight early. Its "Add a booking" opens the form with both cities chosen. A flight between two cities doesn't count as the traveller's flight to or from Japan, so the reminder about those stays, unless it is on the trip's first or last day, or the night either side: that is taken for the flight in or home (one ticket with a connection, say).
+- **Three things must stay covered:** every night needs a bed, every city change needs a way to get there, every timed-entry place needs a ticket. An unbooked city change is worth knowing, no more: by train it is usually fine to leave, while a journey the plan makes by air says to book the flight early. Its "Add a booking" opens the form with both cities chosen. A flight between two cities doesn't count as the traveller's flight to or from Japan, so the reminder about those stays, unless it is on the trip's first or last day, or the night either side, or lands on the first day: that is taken for the flight in or home (one ticket with a connection, say).
 - **Gap severity:**
   - **blocking:** the trip doesn't work (a night with no bed; a required ticket not held, whatever its window);
   - **closing:** a recommended booking's window is running out;
