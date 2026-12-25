@@ -244,11 +244,9 @@ export const STOP_LAST_RIDE_MIN: Record<string, number> = {
   "ueno-german-village": 18 * 60 + 28,
   "chugakko-mae": 16 * 60 + 10,
   "karimata": 16 * 60 + 8,
-  // Yubu's last bus, for someone sleeping on Iriomote; and Tamatorizaki's
-  // last afternoon bus every day: the next is at 18:19 (read 25 December
-  // 2026, winter timetables).
+  // Yubu's last bus, for someone sleeping on Iriomote (read 25 December
+  // 2026, winter timetable).
   "yubu-buffalo-bus": 16 * 60 + 39,
-  "tamatorizaki-bus": 14 * 60 + 9,
 };
 
 /** When a day's sights end, back at the hub, in a city whose evening starts

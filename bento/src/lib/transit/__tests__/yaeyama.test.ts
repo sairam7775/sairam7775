@@ -32,9 +32,8 @@ describe("yaeyama.ts", () => {
       ["ishigaki-port", "kabira-park-bus", 770, 42, 44],
       ["yaima-village-bus", "kabira-park-bus", 550, 13, 14],
       ["ishigaki-port", "taketomi-port", 970, 20, 20],
-      // Read 25 December 2026: Azuma's lines 3 and 6; both ferry companies'
+      // Read 25 December 2026: both ferry companies'
       // ¥2,520; Iriomote Island Transport.
-      ["ishigaki-bus-terminal", "tamatorizaki-bus", 1000, 56, 56],
       ["ishigaki-port", "ohara-port", 2520, 45, 45],
       ["ohara-port", "yubu-buffalo-bus", 450, 26, 31],
     ];
@@ -54,13 +53,11 @@ describe("yaeyama.ts", () => {
     }
   });
 
-  it("Iriomote is one ferry from Ishigaki, and Tamatorizaki one bus from beside the port", () => {
+  it("Iriomote is one ferry from Ishigaki", () => {
     for (const [a, b] of [["ishigaki", "iriomote"], ["iriomote", "ishigaki"]]) {
       const r = routeBetweenCities(a, b, g)!;
       expect([r.legs.map((l) => l.mode), r.minutes, r.fareJpy], `${a} → ${b}`).toEqual([["ferry"], 45, 2520]);
     }
-    const out = route(g, "ishigaki-port", "tamatorizaki-bus")!;
-    expect([out.legs.map((l) => l.mode), out.fareJpy]).toEqual([["walk", "bus"], 1000]);
   });
 
   it("changes no journey between other cities", () => {
@@ -82,7 +79,7 @@ describe("Ishigaki's and Taketomi's places", () => {
   } as unknown as Parameters<typeof hardFilter>[2])?.term === "closed";
 
   it("has every one at a seeded station of its own city", () => {
-    for (const [city, n] of [["ishigaki", 5], ["taketomi", 4], ["iriomote", 2]] as const) {
+    for (const [city, n] of [["ishigaki", 4], ["taketomi", 4], ["iriomote", 2]] as const) {
       const mine = allPlaces.filter((x) => x.city === city);
       expect(mine.length, city).toBe(n);
       const ids = new Set(yaeyama.stations.filter((s) => s.cityId === city).map((s) => s.id));
@@ -119,7 +116,7 @@ describe("Ishigaki's and Taketomi's places", () => {
   });
 });
 
-describe("Tamatorizaki and Iriomote", () => {
+describe("Iriomote", () => {
   const p = (id: string) => allPlaces.find((x) => x.id === id)!;
   const inputs = (city: string) => allPlaces.filter((x) => x.city === city).map((x) => seedToPlaceInput(x, { tier: "deep", status: "verified" }));
   const travel = travelFromGraph(g);
@@ -132,8 +129,6 @@ describe("Tamatorizaki and Iriomote", () => {
     expect(facts("iri-yubu-island")).toEqual(["yubu-buffalo-bus", "09:15", "16:30", 2000, 45]);
     // The last sailing is 15:00, for 50 to 60 minutes.
     expect(facts("iri-nakama-cruise")).toEqual(["ohara-port", "10:00", "16:00", 3500, 60]);
-    expect(p("ish-tamatorizaki").cost).toBe(0);
-    expect(p("ish-tamatorizaki").tip).toMatch(/11:20[^.]*14:09/);
     expect(p("iri-yubu-island").tip).toMatch(/14:04/);
     expect(p("iri-nakama-cruise").tip).toMatch(/cancel/);
   });
@@ -162,25 +157,5 @@ describe("Tamatorizaki and Iriomote", () => {
       }
     }
     expect(yubu).toBeGreaterThan(8);
-  });
-
-  it("Tamatorizaki takes no one-day plan away from Kabira Bay", () => {
-    const all = inputs("ishigaki");
-    for (const date of ["2027-01-20", "2027-08-11"]) for (const pace of paces) for (const energy of [0.3, 0.7]) for (const dayStartMin of [8 * 60, 9 * 60, 10 * 60]) for (const interestTags of [[], ["nature"], ["food"]]) {
-      const plan = (places: typeof all) => planDay({ date, cityId: "ishigaki", places, travel, traveller: { ...base, energy, pace, interestTags } as never, dayStartMin, startNamed: true }).items.map((i) => i.placeId);
-      const now = plan(all);
-      const label = `${date} ${pace} ${energy} ${dayStartMin} ${interestTags}`;
-      if (plan(all.filter((x) => x.id !== "ish-tamatorizaki")).includes("ish-kabira-bay")) expect(now, label).toContain("ish-kabira-bay");
-      expect(now.length, label).toBeGreaterThan(1);
-    }
-  });
-
-  it("leaves Tamatorizaki in time for the 14:09", () => {
-    let seen = 0;
-    for (const date of ["2027-01-20", "2027-05-12"]) for (const pace of paces) for (const dayStartMin of [8 * 60, 10 * 60, 12 * 60]) for (const set of [inputs("ishigaki"), inputs("ishigaki").filter((x) => x.id === "ish-tamatorizaki")]) {
-      const d = planDay({ date, cityId: "ishigaki", places: set, travel, traveller: { ...base, pace } as never, dayStartMin, startNamed: true });
-      for (const i of d.items) if (i.placeId === "ish-tamatorizaki") { seen++; expect(i.endMin + 8, `${date} ${pace} ${dayStartMin}`).toBeLessThanOrEqual(14 * 60 + 9); }
-    }
-    expect(seen).toBeGreaterThan(5);
   });
 });
