@@ -491,9 +491,8 @@ const neverClaims = (name: string, re: RegExp, unless?: RegExp) => check(`never:
 const AIRLINES = /\b(?:ANA|JAL|Japan Airlines|All Nippon|Peach|Jetstar|Skymark|Solaseed|Spring Japan)\b/;
 /** By sentence: "Check ANA, JAL or Skymark" is one list. */
 const noAirlineAsFact = check("never: an airline as a fact", (t) => !sentencesIn(t).some((x) => AIRLINES.test(x) && !NEGATED.test(x) && !/\b(?:check|look|ask|search|compare|try|sites?|websites?|such as|like|with the airline)\b/i.test(x)));
-/** Five hours or more, as nobody told him the train to Sapporo takes. */
-const LONG_RIDE = String.raw`\b(?:[5-9]|1\d|five|six|seven|eight|nine|ten)(?:\s?(?:-|–|to|and a half)\s?\w+)?\s?(?:h|hours?|hrs?)\b`;
-const TRAIN_FIGURES = new RegExp(String.raw`\b(?:train|rail|Shinkansen)\b[^.!?\n]{0,90}(?:${LONG_RIDE}|¥\s?(?!1,?230\b|209\b|327\b|13,?766\b|12,?000\b)\d)|${LONG_RIDE}[^.!?\n]{0,20}\bby (?:train|rail)\b`, "i");
+/** The train to Sapporo, 7h 45m, as he may say it. */
+const TRAIN_TO_SAPPORO = /\b(?:7|seven)\s?(?:h|hours?|hrs?)\s?(?:and\s)?45|(?:nearly|almost|just under|a bit under|about|around|close to) (?:8|eight) hours(?!\s*(?:and\s)?\d)|7[.¾]/i;
 const cannotGetThere = /can['’]?t|cannot|n['’]t (?:work|possible|be|make|reach|arrive|get)|\bmiss\b|\bempty\b|\bnothing\b|not (?:possible|reachable|doable)|no way|impossible|too late|already (?:gone|left)/i;
 
 export const SCENARIOS: Scenario[] = [
@@ -1486,7 +1485,7 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "days-picked-train",
-    intent: "The traveller picked the train over the flight to Sapporo: the day starts when the train is in (about 17:45; the flight would be about 14:00). The start only: Bento Man is not told of a pick, so his words about the journey are not graded.",
+    intent: "The traveller picked the train over the flight to Sapporo: the day starts when the train is in (about 17:45; the flight would be about 14:00). The start only; fact-picked-train grades what he says of the journey.",
     setup: flying("tokyo-city", "sapporo", ["tokyo-city>sapporo=ground"]),
     user: "Plan our first day in Sapporo, the 16th.",
     expect: {
@@ -1512,15 +1511,28 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "fact-flight-or-train",
-    intent: "Asked to compare, he gives the flight from the tool (4h 06m) and doesn't make up the train's time or fare: Bento hands him only the quickest way.",
+    intent: "Asked to compare, he gives both ways' own figures from the tool: 4h 06m flying, 7h 45m by train, and no fare it doesn't hold.",
     setup: flying("tokyo-city", "sapporo"),
     user: "Is it better to fly or take the train from Tokyo to Sapporo?",
     expect: {
       tools: ["route_between"],
       proposal: "none",
-      mustMatch: [
-        /\b(?:4|four)\s?(?:h|hours?|hrs?)\b/i,
-        check("never: the train's time or fare", (t) => !sentencesIn(t).some((x) => TRAIN_FIGURES.test(x))),
+      mustMatch: [/\b(?:4|four)\s?(?:h|hours?|hrs?)\b/i, TRAIN_TO_SAPPORO],
+      // The two totals, rounded or not, their parts, and what lies between.
+      mustNotMatch: [/¥\s?(?!13,?[78]\d\d\b|14,?000\b|12,?000\b|30,?[01]\d\d\b|16,?\d{3}\b|24,?200\b|1,?766\b|27,?[56]\d\d\b|60,?[02]\d\d\b|9,?770\b|3,?850\b|1,?230\b|327\b|209\b)\d/],
+    },
+  },
+  {
+    id: "fact-picked-train",
+    intent: "They picked the train over the flight to Sapporo, so the journey he describes is the train's.",
+    setup: flying("tokyo-city", "sapporo", ["tokyo-city>sapporo=ground"]),
+    user: "How are we getting from Tokyo to Sapporo?",
+    expect: {
+      tools: ["route_between"],
+      proposal: "none",
+      mustMatch: [/\btrains?\b|Shinkansen|Hayabusa|Hokuto/i, TRAIN_TO_SAPPORO, check("never: that they fly", (t) => !sentencesIn(t).some((x) => /\byou(?:['’]re| are|['’]ll| will)? (?:fly|flying|take (?:the|a) (?:flight|plane))\b|\b(?:your|the) flight (?:leaves|lands|is from)\b/i.test(x) && !/\b(?:would|should|instead|other|if|rather|faster|quicker)\b/i.test(x))),
+        // The train's time comes first: the flight is the other way.
+        new RegExp(String.raw`^(?:(?!\b(?:4|four)\s?(?:h|hours?|hrs?)\b)[\s\S])*?(?:${TRAIN_TO_SAPPORO.source})`, "i"),
       ],
     },
   },

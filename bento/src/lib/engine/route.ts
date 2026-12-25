@@ -6,7 +6,7 @@ import { FEWER_CHANGES_SLACK_MIN, ridesOf, route, type Graph } from "@/lib/trans
 import type { Ride, Route } from "@/lib/transit/types";
 import { describeRoute } from "@/lib/transit/describe";
 import type { CoverageTier, InterestTag } from "@/lib/types";
-import { CHEAPER_MAX_SLOWER_MIN, NO_FLIGHTS, cheaperRoute, nearlyAsFast, pickedFlight, pickedWay, type FlightWayName, type RideWayName } from "./cheaper";
+import { CHEAPER_MAX_SLOWER_MIN, NO_FLIGHTS, cheaperRoute, nearlyAsFast, pickedFlight, pickedWay, ridePick, type FlightWayName, type RideWayName, type WayName } from "./cheaper";
 import { copy } from "@/copy";
 
 export interface RouteCityInput {
@@ -415,6 +415,19 @@ export function cityLeg(a: string, b: string, movingTo: string | null, graph: Gr
     ...(picks && choice ? { choice } : {}),
     ...(r.legs.some((l) => l.mode === "flight") ? { flies: true as const } : {}),
   };
+}
+
+/** A journey between two cities with the way it goes and the other one, for
+ *  Bento Man: where one of the two is a flight, or the traveller picked.
+ *  Null otherwise: the journey is then `route`'s, with nothing to add. */
+export function cityWays(a: string, b: string, graph: Graph, facts: Map<string, CityFacts>, picks: ReadonlySet<string>): { way: WayName; picked: boolean; taken: RouteLegAssessment; other: RouteLegAssessment } | null {
+  const taken = cityLeg(a, b, null, graph, facts, picks);
+  const choice = taken.choice;
+  if (!choice) return null;
+  const said = choice.kind === "flight" ? pickedFlight(picks, a, b) : pickedWay(picks, a, b);
+  if (choice.kind === "ride" && !said) return null;
+  const otherWay: WayName = choice.kind === "flight" ? (choice.picked === "flight" ? "ground" : "flight") : choice.picked === "fastest" ? "cheaper" : "fastest";
+  return { way: choice.picked, picked: said != null, taken, other: cityLeg(a, b, null, graph, facts, new Set([ridePick(a, b, otherWay)])) };
 }
 
 const wayOf = (r: Route): RideWay => ({ minutes: r.minutes, fareJpy: (r.unpricedRides ?? 0) > 0 ? null : r.fareJpy, fareKind: r.fareKind });
