@@ -23,3 +23,10 @@ export function travelDays<L extends Pick<RouteLegAssessment, "movingTo">>(
 export function travelDayParts<L extends Pick<RouteLegAssessment, "fromCityId">>(legs: L[], dayCityId: string): { there: L[]; onward: L[] } {
   return { there: legs.filter((l) => l.fromCityId !== dayCityId), onward: legs.filter((l) => l.fromCityId === dayCityId) };
 }
+
+/** Whether a card with these rides shows a "~" fare, on the journey or on
+ *  either way of its choice, so the note explaining it belongs there. */
+export function showsEstimate(legs: Pick<RouteLegAssessment, "fareJpy" | "fareKind" | "choice">[]): boolean {
+  const shown = (w: { fareJpy: number | null; fareKind: "exact" | "estimate" }) => w.fareJpy != null && w.fareKind === "estimate";
+  return legs.some((l) => shown(l) || (l.choice && (l.choice.kind === "flight" ? [l.choice.flight, l.choice.ground] : [l.choice.fastest, l.choice.cheaper]).some(shown)));
+}

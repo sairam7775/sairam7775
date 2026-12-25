@@ -310,6 +310,8 @@ function waysBetween(a: string, b: string, graph: Graph, facts?: Map<string, Cit
   if (!ground) return { taken: flying };
   if (flying && flying.minutes <= ground.minutes + CHEAPER_MAX_SLOWER_MIN) {
     const picked = (picks && pickedFlight(picks, a, b)) ?? (flying.minutes < ground.minutes ? "flight" : "ground");
+    // With no trip there is no card to show the other way on: don't look for it.
+    if (!picks && picked === "flight") return { taken: flying };
     // Without flying, the way Bento would go if there were no flight.
     const land = nearlyAsFast(graph, ground) ?? ground;
     return { taken: picked === "flight" ? flying : land, choice: { kind: "flight", picked, flight: wayOf(flying), ground: wayOf(land) } };

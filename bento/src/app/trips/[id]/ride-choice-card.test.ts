@@ -4,7 +4,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { copy } from "@/copy";
 import type { RideChoice } from "@/lib/engine/route";
-import { rideNotes } from "@/lib/trips/ride-choice";
+import { onwardNote, rideNotes } from "@/lib/trips/ride-choice";
+import { showsEstimate } from "@/lib/trips/travel-days";
 
 vi.mock("./ride-actions", () => ({ chooseRide: vi.fn(), retimeForRide: vi.fn() }));
 const { RideChoiceForm, RideRetimeForm } = await import("./ride-choice-card");
@@ -129,9 +130,34 @@ describe("rideNotes", () => {
 
   it("says a way that arrives after midnight takes the day, and never offers times past it", () => {
     const night = { ...move, minutes: 900 };
-    expect(notes({ slower: true, move: night })).toEqual({ lines: [t.afterMidnight("09:00")], retime: false });
+    expect(notes({ slower: true, move: night })).toEqual({ lines: [t.afterMidnight("09:00", true)], retime: false });
+    // 23:59, which reads as 24:00 to five minutes.
+    expect(notes({ slower: true, move: { ...move, minutes: 899 } }).lines).toEqual([t.afterMidnight("09:00", true)]);
+    // Nothing planned: no stops to speak of.
+    expect(notes({ slower: true, move: night, items: [], plan: null }).lines).toEqual([t.afterMidnight("09:00", false)]);
+    expect(t.afterMidnight("09:00", false)).not.toContain("stops");
     expect(notes({ slower: true, plan: { ...plan, pastMidnight: true } }).retime).toBe(false);
     expect(notes({ note: "ride-changed", plan: { ...plan, pastMidnight: true } }).retime).toBe(false);
+  });
+});
+
+describe("onwardNote", () => {
+  // A day kept in Tokyo, then on to Sapporo without flying: an hour for the
+  // move and 7 h 45.
+  const move = { fromCityId: "tokyo-city", minutes: 525, trainMin: 465, beforeMin: 0 };
+  const items = [{ name: "Senso-ji", startMin: 600, durationMin: 60 }, { name: "Ueno Park", startMin: 1020, durationMin: 60 }];
+  it("says when the slower ride on, after the day's last stop, arrives after midnight", () => {
+    expect(onwardNote({ slower: true, items, move })).toBe(t.onwardAfterMidnight("Ueno Park", "18:00"));
+  });
+  it("says nothing for the faster way, an arrival the same day, or an empty day", () => {
+    expect(onwardNote({ slower: false, items, move })).toBeNull();
+    expect(onwardNote({ slower: true, items: items.slice(0, 1), move })).toBeNull();
+    expect(onwardNote({ slower: true, items: [], move })).toBeNull();
+    expect(onwardNote({ slower: true, items, move: null })).toBeNull();
+  });
+  it("counts only the ride on, where the day has a ride there too", () => {
+    expect(onwardNote({ slower: true, items, move: { ...move, minutes: 525, beforeMin: 170 } })).toBeNull();
+    expect(onwardNote({ slower: true, items, move: { ...move, minutes: 545, beforeMin: 170 } })).toBe(t.onwardAfterMidnight("Ueno Park", "18:00"));
   });
 });
 
@@ -165,5 +191,15 @@ describe("the choice of flying", () => {
     const tie = page({ ground: { ...flight } });
     expect(tie).not.toContain("faster");
     expect(tie).not.toContain("saves about");
+  });
+});
+
+describe("showsEstimate", () => {
+  it("explains the ~ on the way not picked too", () => {
+    const flight = { minutes: 246, fareJpy: 13766, fareKind: "estimate" as const };
+    const ground = { minutes: 465, fareJpy: 30120, fareKind: "exact" as const };
+    expect(showsEstimate([{ ...ground, choice: { kind: "flight", picked: "ground", flight, ground } }])).toBe(true);
+    expect(showsEstimate([ground])).toBe(false);
+    expect(showsEstimate([{ ...ground, choice: { kind: "flight", picked: "ground", flight: { ...flight, fareJpy: null }, ground } }])).toBe(false);
   });
 });

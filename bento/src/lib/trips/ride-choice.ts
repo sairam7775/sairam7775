@@ -102,7 +102,7 @@ export function rideNotes(input: {
   if (input.note === "ride-retimed" && starts != null && !input.plan?.changes) lines.push(t.nowStarts(clock(toFive(starts))));
   const missed = new Set<string>();
   const there = arrivalMin(input.usualStart, input.move);
-  if (input.slower && there >= DAY_MIN) return { lines: [...lines, t.afterMidnight(clock(input.usualStart))], retime: false };
+  if (input.slower && toFive(there) >= DAY_MIN) return { lines: [...lines, t.afterMidnight(clock(input.usualStart), input.items.length > 0)], retime: false };
   if (input.slower) {
     for (const i of timed) {
       if (i.startMin >= there) continue;
@@ -113,4 +113,17 @@ export function rideNotes(input: {
   }
   const couldMove = input.note === "ride-retimed" || (input.note === "ride-changed" && first !== input.plan?.startMin);
   return { lines, retime: Boolean(input.plan?.changes && !input.plan.pastMidnight && (missed.size || couldMove)) };
+}
+
+/** What the card of a ride on, after the day's stops, says about the picked
+ *  way: that leaving after the last of them it arrives after midnight. The
+ *  ride's minutes are the move's after the day (`beforeMin` is the part
+ *  before it), its allowance included. Null when there is nothing to say. */
+export function onwardNote(input: { slower: boolean; items: { name: string; startMin: number | null; durationMin: number | null }[]; move: TravelMove | null }): string | null {
+  if (!input.slower || !input.move) return null;
+  const ends = input.items.flatMap((i) => (i.startMin == null ? [] : [{ name: i.name, end: i.startMin + (i.durationMin ?? 0) }]));
+  if (!ends.length) return null;
+  const last = ends.reduce((a, b) => (b.end > a.end ? b : a));
+  const rideMin = input.move.minutes - (input.move.beforeMin ?? input.move.minutes);
+  return rideMin > 0 && toFive(last.end + rideMin) >= DAY_MIN ? copy.trip.travelDay.choice.onwardAfterMidnight(last.name, clock(toFive(last.end))) : null;
 }
