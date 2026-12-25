@@ -162,7 +162,10 @@ describe("Motobu's places", () => {
     expect(j.tip).toMatch(/¥4,950 from 13:00/);
     expect(j.tip).toMatch(/residents pay ¥6,930 with proof of address/);
     expect(j.tip).toMatch(/car or taxi/);
-    expect(j.tip).toMatch(/From Naha, direct buses/);
+    // The planner knows no ride to it, so the tip has to say how to get home.
+    expect(j.tip).toMatch(/On a day trip from Naha, take the direct buses both ways/);
+    // As "popculture" it was picked for packed days, then dropped with others.
+    expect(j.tags).toEqual(["nature"]);
     expect(j.tip).toMatch(/last two back leave 30 and 90 minutes after the usual 17:00[^.]*can fill up/);
   });
 

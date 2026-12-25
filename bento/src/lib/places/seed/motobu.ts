@@ -126,11 +126,11 @@ export const motobu: PlaceSeed[] = [
   // guests. An edge from Naha alone would send people staying in Motobu
   // through Naha. In Nakijin village; position from OpenStreetMap.
   draft({ id: "mtb-junglia", city: c, name: "Junglia Okinawa", nameJa: "ジャングリア沖縄", category: "park", lat: 26.6415, lon: 127.9705,
-    station: null, walk: null, tags: ["nature", "popculture"], energy: 0.7, crowd: 0.6, discovery: 0.2, signature: 0.6, physical: 0.5,
+    station: null, walk: null, tags: ["nature"], energy: 0.7, crowd: 0.6, discovery: 0.2, signature: 0.6, physical: 0.5,
     taste: 240, typical: 360, full: 360, opens: "10:00", closes: "17:00", hoursVary: true,
     closedDates: ["2027-01-18", "2027-01-25", "2027-02-01", "2027-02-08", "2027-03-01", "2027-03-08", "2027-03-15", "2027-04-05", "2027-04-12", "2027-04-19", "2027-04-26",
       "2027-05-10", "2027-05-17", "2027-05-24", "2027-05-31", "2027-06-07", "2027-06-14", "2027-06-21", "2027-06-28"],
     crowdNote: "Our guess: busiest at weekends and in the school holidays.",
-    tip: "¥8,800 for a day ticket (¥4,950 from 13:00); Japan residents pay ¥6,930 with proof of address. A theme park of dinosaur rides and jungle adventures in the forest near Nakijin. Closed on most Mondays: check the park's calendar, posted about four months ahead. Rides can stop without notice in bad weather. From Motobu, go by car or taxi, about 30 minutes. From Naha, direct buses take about two hours. The last two back leave 30 and 90 minutes after the usual 17:00 closing; the first of them takes no bookings and can fill up.",
+    tip: "¥8,800 for a day ticket (¥4,950 from 13:00); Japan residents pay ¥6,930 with proof of address. A theme park of dinosaur rides and jungle adventures in the forest near Nakijin. Closed on most Mondays: check the park's calendar, posted about four months ahead. Rides can stop without notice in bad weather. From Motobu, go by car or taxi, about 30 minutes. On a day trip from Naha, take the direct buses both ways, about two hours each. The last two back leave 30 and 90 minutes after the usual 17:00 closing; the first of them takes no bookings and can fill up.",
     cost: 8800, pairs: [], sources: ["junglia.jp/ticket", "junglia.jp/access", "junglia.jp/opening-hours", "tokyobus.jp/okinawa"] }),
 ];
