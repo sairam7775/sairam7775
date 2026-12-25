@@ -103,7 +103,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
       days: (dayRows.data ?? []).map((d) => ({ date: d.date, placeIds: (d.itinerary_items ?? []).map((i) => i.place_id) })),
       bookings: bookings.map(bookingRowOfVault),
       dismissed,
-    }, today),
+    }, today, travelRead),
     travelRead,
   ]);
   // Kept out of the report: a note is never a gap, so it can't make a fully

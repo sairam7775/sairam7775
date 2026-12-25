@@ -90,6 +90,9 @@ export interface GapInput {
   /** "YYYY-MM-DD" */
   today: string;
   dismissed: Set<string>;
+  /** Dates whose journey to the next city is by air, as the travel card
+   *  has it. Absent when that isn't known: every move reads as a train. */
+  flyingDates?: ReadonlySet<string>;
 }
 
 export interface NightCoverage {
@@ -243,15 +246,16 @@ export function detectGaps(input: GapInput): GapReport {
           (when != null && b.startsOn === when && (b.cityId === to.cityId || b.toCityId === to.cityId))),
     );
     if (booked) continue;
+    const kind = when != null && input.flyingDates?.has(when) ? "flight" : "transport";
     all.push({
       key: `move:${from.cityId}:${to.cityId}`,
       severity: "worth_knowing",
       title: copy.plan.gaps.noMove(from.name, to.name, when ? shortDate(when) : null),
-      detail: copy.plan.gaps.noMoveDetail,
+      detail: kind === "flight" ? copy.plan.gaps.noFlightDetail : copy.plan.gaps.noMoveDetail,
       date: when,
-      bookingType: "transport",
+      bookingType: kind,
       actions: [
-        { label: copy.plan.gaps.addBooking, kind: "add_booking", hint: "transport" },
+        { label: copy.plan.gaps.addBooking, kind: "add_booking", hint: kind },
         { label: copy.plan.gaps.askBentoMan, kind: "ask_bento_man", hint: copy.plan.gaps.askHowToGet(from.name, to.name) },
       ],
     });

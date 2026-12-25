@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { copy } from "@/copy";
 import { detectGaps, nightsOf, type BookingRow, type GapCity, type GapInput, type GapPlace } from "../gaps";
 
 const cities: GapCity[] = [
@@ -180,6 +181,15 @@ describe("detectGaps — moves and dismissals", () => {
     expect(moves).toHaveLength(2);
     expect(moves.every((m) => m.severity === "worth_knowing")).toBe(true);
     expect(moves[0].detail).toMatch(/IC card and no reservation/);
+  });
+
+  it("asks for a flight where the move is by air, and says to book it early", () => {
+    const r = detectGaps(base({ flyingDates: new Set(["2026-11-27"]) }));
+    const [train, air] = ["move:osaka-city:kyoto-city", "move:kyoto-city:hiroshima-city"].map((k) => r.gaps.find((g) => g.key === k)!);
+    expect(train).toMatchObject({ bookingType: "transport", detail: copy.plan.gaps.noMoveDetail });
+    expect(air).toMatchObject({ severity: "worth_knowing", bookingType: "flight", detail: copy.plan.gaps.noFlightDetail });
+    expect(air.actions[0]).toMatchObject({ kind: "add_booking", hint: "flight" });
+    expect(air.detail).not.toMatch(/IC card|usually fine/);
   });
 
   it("a booked move stops being a gap", () => {

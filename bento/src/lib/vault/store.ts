@@ -98,8 +98,10 @@ export interface GapSource {
 
 /** The gap report from what the page already holds. Reads only the
  *  planned places' booking needs, from the gate, so a draft cannot raise a
- *  gap; a failed read leaves the ticket checks out, as before. */
-export async function gapsFrom(db: SupabaseClient, src: GapSource, today: string): Promise<GapReport> {
+ *  gap; a failed read leaves the ticket checks out, as before. `travel`:
+ *  each travel day's journeys as the page has them (null when they couldn't
+ *  be read), for which moves are by air. */
+export async function gapsFrom(db: SupabaseClient, src: GapSource, today: string, travel?: PromiseLike<ReadonlyMap<string, { flies?: true }[]> | null>): Promise<GapReport> {
   const placeIds = [...new Set(src.days.flatMap((d) => d.placeIds).filter(Boolean))] as string[];
   const reqs = new Map<string, { name: string; req: GapPlace["bookingReq"]; lead: number | null }>();
   if (placeIds.length) {
@@ -123,6 +125,7 @@ export async function gapsFrom(db: SupabaseClient, src: GapSource, today: string
     places,
     today,
     dismissed: new Set(src.dismissed),
+    flyingDates: new Set([...((await travel) ?? [])].filter(([, legs]) => legs.some((l) => l.flies)).map(([date]) => date)),
   });
 }
 
