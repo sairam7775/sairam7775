@@ -340,3 +340,40 @@ describe("a longer stay's top sight, planned and re-planned from the chat", () =
     expect(r.diff.after.map((i) => i.placeId)).toContain("hmj-castle");
   });
 });
+
+describe("days planned one after another in a turn", () => {
+  const setup = () => {
+    const s = new MemoryStore({
+      trip: { startDate: "2026-11-20", endDate: "2026-11-24" }, prefs: { pace: "standard", crowdTolerance: 0.6 },
+      cities: [{ cityId: "kyoto-city", nights: 3 }, { cityId: "osaka-city", nights: 1 }], days: [],
+    });
+    return { store: s, today: "2026-11-01", proposal: null } as unknown as ToolContext;
+  };
+  const stops = (ctx: ToolContext) => ctx.proposal!.days.flatMap((d) => d.after.map((i) => i.placeId));
+
+  it("repeat no place, by plan_days or replan_day", async () => {
+    for (const third of [["plan_days", { dates: [{ date: "2026-11-22" }] }], ["replan_day", { date: "2026-11-22", ops: [{ op: "start_at", time: "09:00" }] }]] as const) {
+      const ctx = setup();
+      for (const [tool, input] of [["plan_days", { dates: [{ date: "2026-11-20" }] }], ["plan_days", { dates: [{ date: "2026-11-21" }] }], third] as const) await runTool(tool, input, ctx);
+      expect(ctx.proposal!.days).toHaveLength(3);
+      expect(ctx.proposal!.days.every((d) => d.after.length > 0)).toBe(true);
+      expect(new Set(stops(ctx)).size, third[0]).toBe(stops(ctx).length);
+    }
+  });
+
+  it("planned again in the turn, a day may keep its own places", async () => {
+    const ctx = setup();
+    await runTool("plan_days", { dates: [{ date: "2026-11-20" }] }, ctx);
+    const first = stops(ctx);
+    await runTool("plan_days", { dates: [{ date: "2026-11-20" }] }, ctx);
+    expect(stops(ctx)).toEqual(first);
+  });
+
+  it("a date given twice is planned once, in the city given last", async () => {
+    const ctx = setup();
+    const r = JSON.parse((await runTool("plan_days", { dates: [{ date: "2026-11-21" }, { date: "2026-11-20" }, { date: "2026-11-21", city_id: "osaka-city" }] }, ctx)).result);
+    expect(r.days).toHaveLength(2);
+    expect(ctx.proposal!.days.map((d) => [d.date, d.cityId])).toEqual([["2026-11-20", "kyoto-city"], ["2026-11-21", "osaka-city"]]);
+    expect(ctx.proposal!.summary).toContain("2 days");
+  });
+});
