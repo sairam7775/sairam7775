@@ -134,3 +134,114 @@ describe("an early riser's Osaka day trip, re-planned", () => {
     expect((await plan(saved, [{ op: "remove", place_id: "osk-hozenji" }])).warnings).toMatch(waits);
   });
 });
+
+// Owner, 25 Dec 2026: a city with one day of the trip has its main sight.
+describe("a city's only day, planned and re-planned from the chat", () => {
+  const store = (himejiNights: number) => new MemoryStore({
+    trip: { startDate: "2026-11-20", endDate: "2026-11-24" },
+    prefs: { pace: "relaxed", crowdTolerance: 0.6 },
+    cities: [{ cityId: "osaka-city", nights: 1 }, { cityId: "himeji", nights: himejiNights }, { cityId: "kyoto-city", nights: 4 - himejiNights }],
+    days: [],
+  });
+  const planned = async (s: MemoryStore, dates?: { date: string; city_id?: string }[]) => {
+    const ctx = { store: s, proposal: null } as unknown as ToolContext;
+    await runTool("plan_days", dates ? { dates } : {}, ctx);
+    return new Map(ctx.proposal!.days.map((d) => [d.date, d.after.map((i) => i.placeId)]));
+  };
+
+  it("plan_days gives one day in Himeji its castle, whether it plans the trip or that day", async () => {
+    expect((await planned(store(1))).get("2026-11-21")).toContain("hmj-castle");
+    expect((await planned(store(1), [{ date: "2026-11-21" }])).get("2026-11-21")).toContain("hmj-castle");
+  });
+
+  it("a re-plan keeps it", async () => {
+    const r = await replanDay(store(1), "2026-11-21", []);
+    if ("error" in r) throw new Error(r.error);
+    expect(r.diff.after.map((i) => i.placeId)).toContain("hmj-castle");
+  });
+
+  it("doesn't count a saved day that the route proposed this turn would drop", async () => {
+    const s = new MemoryStore({
+      trip: { startDate: "2026-11-20", endDate: "2026-11-27" },
+      prefs: { pace: "relaxed", crowdTolerance: 0.6 },
+      cities: [{ cityId: "himeji", nights: 2 }, { cityId: "kyoto-city", nights: 5 }],
+      days: [{ date: "2026-11-20", cityId: "himeji", items: [item("hmj-engyoji")] }],
+    });
+    const ctx = { store: s, today: "2026-11-01", proposal: null } as unknown as ToolContext;
+    const r = await runTool("propose_route", { cities: [{ city_id: "osaka-city", nights: 3, reason: "One day there." }, { city_id: "himeji", nights: 1, reason: "One day there." }, { city_id: "kyoto-city", nights: 3, reason: "One day there." }] }, ctx);
+    expect(ctx.proposal?.route, r.result).toBeTruthy();
+    await runTool("plan_days", { dates: [{ date: "2026-11-23" }] }, ctx);
+    expect(ctx.proposal!.days.find((d) => d.date === "2026-11-23")!.after.map((i) => i.placeId)).toContain("hmj-castle");
+  });
+
+  it("sees the days planned earlier in the same turn", async () => {
+    // Himeji has the 20th and 21st until the 21st is planned in Osaka.
+    const s = new MemoryStore({
+      trip: { startDate: "2026-11-20", endDate: "2026-11-24" },
+      prefs: { pace: "relaxed", crowdTolerance: 0.6 },
+      cities: [{ cityId: "himeji", nights: 2 }, { cityId: "osaka-city", nights: 2 }],
+      days: [],
+    });
+    const ctx = { store: s, today: "2026-11-01", proposal: null } as unknown as ToolContext;
+    await runTool("plan_days", { dates: [{ date: "2026-11-21", city_id: "osaka-city" }] }, ctx);
+    await runTool("plan_days", { dates: [{ date: "2026-11-20" }] }, ctx);
+    expect(ctx.proposal!.days.find((d) => d.date === "2026-11-20")!.after.map((i) => i.placeId)).toContain("hmj-castle");
+  });
+
+  it("re-planning a day doesn't bring back a sight they took out", async () => {
+    // Himeji's castle is its only main sight; the others keep one or more.
+    for (const [cityId, ...tops] of [["himeji", "hmj-castle"], ["osaka-city", "osk-osaka-castle"], ["nara-city", "nra-todaiji"], ["hiroshima-city", "hir-peace-park", "hir-peace-museum", "hir-atomic-dome"]]) for (const pace of ["relaxed", "standard"] as const)
+      for (const ops of [[{ op: "start_at", time: "10:00" }], [{ op: "avoid_category", category: "museum" }], []] as Parameters<typeof replanDay>[2][]) {
+        const s = new MemoryStore({
+          trip: { startDate: "2026-11-21", endDate: "2026-11-23" }, prefs: { pace, crowdTolerance: 0.6 },
+          cities: [{ cityId, nights: 1 }, { cityId: "tokyo-city", nights: 1 }], days: [],
+        });
+        const ctx = { store: s, today: "2026-11-01", proposal: null } as unknown as ToolContext;
+        await runTool("plan_days", { dates: [{ date: "2026-11-21" }] }, ctx);
+        await s.applyProposal(ctx.proposal!);
+        const saved = (await s.state()).days.find((d) => d.date === "2026-11-21")!.items;
+        const top = tops.find((id) => saved.some((i) => i.placeId === id))!;
+        expect(top, cityId).toBeTruthy();
+        // The day as it is once they take the sight out by hand, and as the
+        // ordinary plan has it from there.
+        const day = saved.filter((i) => i.placeId !== top);
+        const from = (nights: number) => new MemoryStore({
+          trip: { startDate: "2026-11-21", endDate: nights === 1 ? "2026-11-23" : "2026-11-24" }, prefs: { pace, crowdTolerance: 0.6 },
+          cities: [{ cityId, nights }, { cityId: "tokyo-city", nights: 1 }], days: [{ date: "2026-11-21", cityId, items: day }],
+        });
+        const names = async (nights: number) => { const r = await replanDay(from(nights), "2026-11-21", ops); if ("error" in r) throw new Error(r.error); return r.diff.after.map((i) => i.placeId); };
+        // A two-night stay has no such rule: what it leaves out stays out.
+        if (!(await names(2)).includes(top)) expect(await names(1), `${cityId} ${pace} ${JSON.stringify(ops)}`).not.toContain(top);
+      }
+  });
+
+  it("a sight on a day the proposed route drops is free again", async () => {
+    const s = new MemoryStore({
+      trip: { startDate: "2026-11-20", endDate: "2026-11-27" },
+      prefs: { pace: "relaxed", crowdTolerance: 0.6 },
+      cities: [{ cityId: "himeji", nights: 2 }, { cityId: "kyoto-city", nights: 5 }],
+      days: [{ date: "2026-11-20", cityId: "himeji", items: [item("hmj-castle")] }],
+    });
+    const ctx = { store: s, today: "2026-11-01", proposal: null } as unknown as ToolContext;
+    await runTool("propose_route", { cities: [{ city_id: "osaka-city", nights: 3, reason: "First." }, { city_id: "himeji", nights: 1, reason: "One day." }, { city_id: "kyoto-city", nights: 3, reason: "Last." }] }, ctx);
+    await runTool("plan_days", { dates: [{ date: "2026-11-23" }] }, ctx);
+    expect(ctx.proposal!.days.find((d) => d.date === "2026-11-23")!.after.map((i) => i.placeId)).toContain("hmj-castle");
+  });
+
+  it("re-planning a day sees the days planned earlier in the turn", async () => {
+    const s = new MemoryStore({
+      trip: { startDate: "2026-11-20", endDate: "2026-11-24" },
+      prefs: { pace: "relaxed", crowdTolerance: 0.6 },
+      cities: [{ cityId: "himeji", nights: 2 }, { cityId: "osaka-city", nights: 2 }],
+      days: [],
+    });
+    const ctx = { store: s, today: "2026-11-01", proposal: null } as unknown as ToolContext;
+    await runTool("plan_days", { dates: [{ date: "2026-11-21", city_id: "osaka-city" }] }, ctx);
+    await runTool("replan_day", { date: "2026-11-20", ops: [{ op: "start_at", time: "09:00" }] }, ctx);
+    expect(ctx.proposal!.days.find((d) => d.date === "2026-11-20")!.after.map((i) => i.placeId)).toContain("hmj-castle");
+  });
+
+  it("asking for one day of a two-day stay isn't a one-day stay: the other day has room for it", async () => {
+    expect((await planned(store(2), [{ date: "2026-11-21" }])).get("2026-11-21")).not.toContain("hmj-castle");
+  });
+});

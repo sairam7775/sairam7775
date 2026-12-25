@@ -77,6 +77,7 @@ export function planTrip(input: TripInput): TripPlan {
       usedPlaceIds: [...used, ...pinnedElsewhere],
       weights: input.weights,
       cityDaysLeft,
+      onlyDay: input.days.filter((x) => x.cityId === d.cityId).length === 1,
       move: moveOf(d),
     });
     for (const it of plan.items) used.add(it.placeId);

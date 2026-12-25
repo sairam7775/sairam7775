@@ -115,7 +115,8 @@ export function dayEndFor(dayStartMin: number, pace: TravellerInput["pace"], mov
 /** What counts as a city's main sight (3a): the bar at which a
  *  stop's reason says first-timers regret missing it (score.ts). */
 const MAIN_SIGHT_SIGNATURE = 0.8;
-/** The longest a day trip waits for its main sight to open. */
+/** The longest a day trip, or a city's only day, waits for its main sight to
+ *  open. */
 const MAIN_SIGHT_WAIT_MAX = 60;
 /** Best seen late in the day: every best window it has starts at 16:00 or
  *  later (Dotonbori, Mount Hakodate's night view, Otaru's canal at dusk).
@@ -124,7 +125,9 @@ const bestLate = (p: PlaceInput): boolean =>
   p.bestWindow.length > 0 && p.bestWindow.every((b) => (parseWindow(b).after ?? 0) >= 16 * 60);
 /** How much longer a gap the second try for the main sight may leave. */
 const HELD_GAP_MAX = 60;
-/** The most later a day trip starts, to be there when it opens. */
+/** The most stops a pinned day gives up for it (a judgement). */
+const HELD_STOPS_MAX = 2;
+/** The most later such a day starts, to be there when it opens. */
 const MAIN_SIGHT_LATER_MAX = 180;
 
 /** Has a position to measure the day's shape by. */
@@ -210,12 +213,33 @@ const hubPlace = (p: PlaceInput, hub: string): PlaceInput =>
  *  explainable: every item carries the terms that put it there, and every
  *  place left out carries the rule or term that removed it. */
 export function planDay(input: DayInput): DayPlan {
-  return planOnce(input, false);
+  if (!input.onlyDay || input.move?.dayTrip) return planOnce(input, false);
+  // A stay's only day in the city. The ordinary plan stands when it has the
+  // city's top sight and something else besides; with pins, any main sight
+  // will do. Otherwise the day is planned round the sight, as a day trip is.
+  const seen = { sights: [] as PlaceInput[], latePins: 0 };
+  const usual = planOnce({ ...input, onlyDay: false }, false, seen);
+  const { sights, latePins } = seen;
+  const pinned = (input.locked?.length ?? 0) > 0;
+  const top = Math.max(...sights.map((p) => p.signature));
+  const has = (d: DayPlan, ps: PlaceInput[]) => ps.some((p) => d.items.some((i) => i.placeId === p.id));
+  if (!sights.length || (has(usual, pinned ? sights : sights.filter((p) => p.signature === top)) && (pinned || usual.items.length > 1))) return usual;
+  const heldSeen = { sights: [] as PlaceInput[], latePins: 0 };
+  const held = planOnce(input, false, heldSeen);
+  if (!has(held, sights)) return usual;
+  // Never at the cost of a pinned day: round a pin across town the sight
+  // left Osaka two stops of ten. Nor may it push a pin past its closing.
+  if (pinned && (heldSeen.latePins > latePins || held.items.length < usual.items.length - HELD_STOPS_MAX || longestGap(held.items) > longestGap(usual.items) + HELD_GAP_MAX)) return usual;
+  return held;
 }
 
-/** `holdMainSight`: the second try at a day trip whose main sight was
- *  dropped, with it kept straight after the late pins (`heldFront`). */
-function planOnce(input: DayInput, holdMainSight: boolean): DayPlan {
+const longestGap = (xs: { startMin: number; endMin: number }[]) => Math.max(0, ...xs.slice(1).map((x, k) => x.startMin - xs[k].endMin));
+
+/** `holdMainSight`: the second try at a day whose main sight was
+ *  dropped, with it kept straight after the late pins (`heldFront`).
+ *  `seen` is given the main sights the day could have, and how many pins it
+ *  reaches too late for their hours, daylight or last ride home. */
+function planOnce(input: DayInput, holdMainSight: boolean, seen?: { sights: PlaceInput[]; latePins: number }): DayPlan {
   const { date, cityId, traveller: t, travel } = input;
   // A hike closes at dusk (`daylightEndMin`): from here on its closing time
   // is the earlier of its own and that, so every hours check (growth,
@@ -1118,7 +1142,8 @@ function planOnce(input: DayInput, holdMainSight: boolean): DayPlan {
     lastOff = off.length > 0;
     return off.length ? off : pinDrop();
   };
-  // 3a MAIN SIGHT — a day trip has what its city is known for. The crowd
+  // 3a MAIN SIGHT — a day trip, or a stay's only day (`onlyDay`), has what
+  // its city is known for. The crowd
   // penalty would open with somewhere quieter, and the ride leaves too
   // little time to come back to it (Himeji without its castle). It opens the
   // day, or goes where it fits around the traveller's pins (which never
@@ -1127,8 +1152,9 @@ function planOnce(input: DayInput, holdMainSight: boolean): DayPlan {
   // day (`bestLate`): Dotonbori doesn't open a morning. An early
   // riser who would wait over MAIN_SIGHT_WAIT_MAX starts the day later,
   // unless the day already has a start.
-  const known = !input.move?.dayTrip ? [] : pool
-    .filter((p) => p.signature >= MAIN_SIGHT_SIGNATURE && !bestLate(p))
+  const mains = pool.filter((p) => p.signature >= MAIN_SIGHT_SIGNATURE && !bestLate(p) && (!input.keepSights || input.keepSights.includes(p.id)));
+  seen?.sights.push(...mains);
+  const known = !input.move?.dayTrip && !input.onlyDay ? [] : mains
     .map((p) => ({ p, s: scorePlace(p, t, ctx(), w).total }))
     .sort((a, b) => b.p.signature - a.p.signature || b.s - a.s);
   /** The main sight, when a pin on the day already runs late. */
@@ -1145,8 +1171,12 @@ function planOnce(input: DayInput, holdMainSight: boolean): DayPlan {
     // Nor later than it already is, for one that is late as it stands.
     const pinAt = new Map(now.items.map((i) => [i.placeId, i.startMin]));
     const usual = draftOf(p);
-    const lengths = [...new Set([usual.durationMin, p.durationTypicalMin, p.durationTasteMin])]
+    const all = [...new Set([usual.durationMin, p.durationTypicalMin, p.durationTasteMin])]
       .filter((m): m is number => m != null && m <= usual.durationMin).sort((a, b) => b - a);
+    // On a stay's only day it leaves time for something else: no more than
+    // half the day, when a shorter visit exists.
+    const short = input.move?.dayTrip ? [] : all.filter((m) => m <= budgetMin / 2);
+    const lengths = short.length ? short : all;
     for (const durationMin of lengths) {
       if (eveningStart(p, durationMin) != null) continue;
       const fits: { seq: Draft[]; used: number }[] = [];
@@ -1226,7 +1256,6 @@ function planOnce(input: DayInput, holdMainSight: boolean): DayPlan {
   if (lateMainSight && !holdMainSight && !known.some(({ p }) => seq.some((d) => d.place.id === p.id))) {
     const held = planOnce(input, true);
     const heldAt = new Map(held.items.map((i) => [i.placeId, i.startMin]));
-    const longestGap = (xs: { startMin: number; endMin: number }[]) => Math.max(0, ...xs.slice(1).map((x, k) => x.startMin - xs[k].endMin));
     if (heldAt.has(lateMainSight) &&
         timed.items.every((i) => !i.locked || (heldAt.get(i.placeId) ?? Infinity) <= i.startMin) &&
         longestGap(held.items) <= longestGap(timed.items) + HELD_GAP_MAX) return held;
@@ -1240,12 +1269,15 @@ function planOnce(input: DayInput, holdMainSight: boolean): DayPlan {
     if (v.term !== "hours" || !isLocked(v.placeId)) continue;
     const p = byId.get(v.placeId);
     const item = timed.items.find((i) => i.placeId === v.placeId);
+    if (seen) seen.latePins++;
     if (daylight.has(v.placeId)) warnings.push(copy.plan.warnings.afterDark(v.name, clock(daylight.get(v.placeId)!)));
     else if (p && item) warnings.push(pastClosingWarning(p, item.durationMin));
   }
   for (const i of timed.items) {
     const p = byId.get(i.placeId);
-    if (p && i.endMin > lastRide(p)) warnings.push(copy.plan.warnings.missesLastRide(p.name, clock(lastRideAt(input.move?.leaveByMin, p))));
+    if (!p || i.endMin <= lastRide(p)) continue;
+    if (seen && i.locked) seen.latePins++;
+    warnings.push(copy.plan.warnings.missesLastRide(p.name, clock(lastRideAt(input.move?.leaveByMin, p))));
   }
   if (timed.unpriced) {
     warnings.push(copy.plan.warnings.unpriced(timed.unpriced));
