@@ -9,6 +9,7 @@ import { allPlaces } from "@/lib/places/seed";
 import { closedYearlyOn } from "@/lib/engine/closures";
 import { owner } from "@/lib/engine/__fixtures__/kyoto";
 import { hardFilter } from "@/lib/engine/filter";
+import { hoursOn } from "@/lib/engine/hours";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { WHOLE_NETWORK_MS } from "./whole-network";
 
@@ -76,9 +77,18 @@ describe("Kinosaki's places", () => {
     }
   });
 
-  it("stores each bath's shortest New Year hours and closed days", () => {
-    expect([p("kns-ichino-yu").opens, p("kns-ichino-yu").hoursVary]).toEqual(["15:00", true]);
-    expect([p("kns-kono-yu").opens, p("kns-kono-yu").hoursVary]).toEqual(["15:00", true]);
+  // Stored as opening at 15:00 for one short day, Ichino-yu, the town's top
+  // sight, was left out of 141 of 192 two-day stays.
+  it("opens Ichino-yu and Kono-yu at 7:00, and at 15:00 on their one short day", () => {
+    for (const [id, date] of [["kns-ichino-yu", "2026-12-30"], ["kns-kono-yu", "2026-12-29"]]) {
+      const place = seedToPlaceInput(p(id), { tier: "outline", status: "verified" });
+      expect([p(id).opens, p(id).closes, p(id).hoursVary ?? false], id).toEqual(["07:00", "23:00", false]);
+      expect(hoursOn(place, date).opensAt, id).toBe("15:00");
+      expect(hoursOn(place, "2027-01-02").opensAt, id).toBe("07:00");
+    }
+  });
+
+  it("stores the baths' New Year closed days", () => {
     expect(p("kns-goshono-yu").opens).toBe("07:00");
     expect(closedYearlyOn(p("kns-mandara-yu"), "2026-12-30")).not.toBeNull();
     expect(closedYearlyOn(p("kns-yanagi-yu"), "2026-12-31")).not.toBeNull();

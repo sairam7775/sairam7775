@@ -7,8 +7,8 @@ const c = "kinosaki-onsen";
  *  willow-lined river street between them, and the ropeway up Daishi-yama.
  *  Facts from the Kinosaki Onsen tourism association (kinosaki-spa.gr.jp,
  *  its baths page and New Year notice for 2026–27) and Visit Kinosaki,
- *  read December 2026. Each bath stores its shortest hours over the New
- *  Year, as the rules require. Positions from OpenStreetMap; Ichino-yu,
+ *  read December 2026. A short day over the New Year is that date's own
+ *  hours (`datedHours`). Positions from OpenStreetMap; Ichino-yu,
  *  Yanagi-yu and Jizo-yu APPROXIMATE. Walks ESTIMATED from the map.
  *  Seed values throughout. */
 const bathSources = ["kinosaki-spa.gr.jp/about/spa/", "kinosaki-spa.gr.jp/news/30832/", "visitkinosaki.com/faqs-visitor-info/guides/tattoos-in-kinosaki-onsen/"];
@@ -16,13 +16,13 @@ const tattoos = "All seven of Kinosaki's public baths allow tattoos, uncovered. 
 
 export const kinosaki: PlaceSeed[] = [
   // 7:00 to 23:00 (last entry 22:30); closed Wednesdays; ¥800. On
-  // 30 December 2026 it opens only 15:00 to 23:00, the shortest, stored.
+  // 30 December 2026 it opens only 15:00 to 23:00 (the notice).
   // Named "the best in the land" by the Edo doctor Kagawa Shutoku.
   draft({ id: "kns-ichino-yu", city: c, name: "Ichino-yu bathhouse", nameJa: "一の湯", category: "onsen", lat: 35.6252, lon: 134.8088,
     station: "kinosaki-onsen", walk: 7, tags: ["onsen"], energy: 0.2, crowd: 0.7, discovery: 0.1, signature: 0.8, physical: 0.2,
-    taste: 30, typical: 45, full: 60, opens: "15:00", closes: "23:00", hoursVary: true,
+    taste: 30, typical: 45, full: 60, opens: "07:00", closes: "23:00", datedHours: [{ date: "2026-12-30", opens: "15:00", closes: "23:00" }],
     crowdNote: "Busiest in the evening, after the inns' check-in.",
-    tip: `${tattoos} Once called Arayu, the "new bath", and renamed Ichino-yu after an Edo-period doctor praised it as the best in the land. Closed Wednesdays. It opens in the morning most days, but only at 15:00 on 30 December.`,
+    tip: `${tattoos} Once called Arayu, the "new bath", and renamed Ichino-yu after an Edo-period doctor praised it as the best in the land. Closed Wednesdays. It opens in the morning, but only at 15:00 on 30 December 2026.`,
     cost: 800, closedWeekdays: [3], pairs: ["kns-otani-river"], sources: bathSources }),
 
   // 7:00 to 23:00; closed Thursdays; ¥800; open 7:00 to 23:00 every day
@@ -36,13 +36,13 @@ export const kinosaki: PlaceSeed[] = [
     cost: 800, closedWeekdays: [4], pairs: ["kns-ichino-yu"], sources: bathSources }),
 
   // 7:00 to 23:00; closed Tuesdays; ¥800. On 29 December 2026 it opens only
-  // 15:00 to 23:00, the shortest, stored. Legend says a stork healing its
+  // 15:00 to 23:00 (the notice). Legend says a stork healing its
   // leg found the spring.
   draft({ id: "kns-kono-yu", city: c, name: "Kono-yu bathhouse", nameJa: "鴻の湯", category: "onsen", lat: 35.6263, lon: 134.8045,
     station: "kinosaki-onsen", walk: 13, tags: ["onsen"], energy: 0.2, crowd: 0.5, discovery: 0.2, signature: 0.6, physical: 0.2,
-    taste: 30, typical: 45, full: 60, opens: "15:00", closes: "23:00", hoursVary: true,
+    taste: 30, typical: 45, full: 60, opens: "07:00", closes: "23:00", datedHours: [{ date: "2026-12-29", opens: "15:00", closes: "23:00" }],
     crowdNote: "Quieter than the baths in the centre.",
-    tip: `${tattoos} The bath of the stork legend, at the top of the town by the ropeway. Closed Tuesdays. It opens in the morning most days, but only at 15:00 on 29 December.`,
+    tip: `${tattoos} The bath of the stork legend, at the top of the town by the ropeway. Closed Tuesdays. It opens in the morning, but only at 15:00 on 29 December 2026.`,
     cost: 800, closedWeekdays: [2], pairs: ["kns-ropeway"], sources: bathSources }),
 
   // 15:00 to 23:00; closed Wednesdays; closed 30 December 2026; ¥800. Named
