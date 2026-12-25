@@ -6,6 +6,9 @@ import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/l
 import { allPlaces } from "@/lib/places/seed";
 import { hardFilter } from "@/lib/engine/filter";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
+import { planDay } from "@/lib/engine/schedule";
+import { travelFromGraph } from "@/lib/engine/travel";
+import { travelAsMove } from "@/lib/engine/travel-day";
 import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
@@ -15,8 +18,9 @@ const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => 
 describe("yaeyama.ts", () => {
   it("is registered, and the stays start downtown and in Taketomi's village", () => {
     expect(networks.map((n) => n.file)).toContain("yaeyama.ts");
-    expect(yaeyama.stations.every((s) => s.cityId === "ishigaki" || s.cityId === "taketomi")).toBe(true);
+    expect(yaeyama.stations.every((s) => ["ishigaki", "taketomi", "iriomote"].includes(s.cityId!))).toBe(true);
     expect([CITY_HUBS.ishigaki, hubFor("ishigaki", g), CITY_HUBS.taketomi, hubFor("taketomi", g)]).toEqual(["ishigaki-port", "ishigaki-port", "taketomi-village", "taketomi-village"]);
+    expect([CITY_HUBS.iriomote, hubFor("iriomote", g)]).toEqual(["ohara-port", "ohara-port"]);
   });
 
   it("each ride is one leg at the operator's fare and time, both ways", () => {
@@ -28,6 +32,10 @@ describe("yaeyama.ts", () => {
       ["ishigaki-port", "kabira-park-bus", 770, 42, 44],
       ["yaima-village-bus", "kabira-park-bus", 550, 13, 14],
       ["ishigaki-port", "taketomi-port", 970, 20, 20],
+      // Read 25 December 2026: both ferry companies'
+      // ¥2,520; Iriomote Island Transport.
+      ["ishigaki-port", "ohara-port", 2520, 45, 45],
+      ["ohara-port", "yubu-buffalo-bus", 450, 26, 31],
     ];
     for (const [a, b, fare, there, back] of rides) {
       for (const [x, y, min] of [[a, b, there], [b, a, back]] as const) {
@@ -45,8 +53,15 @@ describe("yaeyama.ts", () => {
     }
   });
 
+  it("Iriomote is one ferry from Ishigaki", () => {
+    for (const [a, b] of [["ishigaki", "iriomote"], ["iriomote", "ishigaki"]]) {
+      const r = routeBetweenCities(a, b, g)!;
+      expect([r.legs.map((l) => l.mode), r.minutes, r.fareJpy], `${a} → ${b}`).toEqual([["ferry"], 45, 2520]);
+    }
+  });
+
   it("changes no journey between other cities", () => {
-    const cities = Object.keys(CITY_HUBS).filter((id) => id !== "ishigaki" && id !== "taketomi");
+    const cities = Object.keys(CITY_HUBS).filter((id) => !["ishigaki", "taketomi", "iriomote"].includes(id));
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
       const now = fastestBetweenCities(a, b, g);
@@ -63,10 +78,10 @@ describe("Ishigaki's and Taketomi's places", () => {
     date, weekday: new Date(`${date}T00:00:00Z`).getUTCDay(), bookedPlaceIds: new Set(), usedPlaceIds: new Set(),
   } as unknown as Parameters<typeof hardFilter>[2])?.term === "closed";
 
-  it("has four in each, every one at a seeded station of its own city", () => {
-    for (const city of ["ishigaki", "taketomi"]) {
+  it("has every one at a seeded station of its own city", () => {
+    for (const [city, n] of [["ishigaki", 4], ["taketomi", 4], ["iriomote", 2]] as const) {
       const mine = allPlaces.filter((x) => x.city === city);
-      expect(mine.length, city).toBe(4);
+      expect(mine.length, city).toBe(n);
       const ids = new Set(yaeyama.stations.filter((s) => s.cityId === city).map((s) => s.id));
       for (const x of mine) expect(ids.has(x.station!), x.id).toBe(true);
     }
@@ -98,5 +113,49 @@ describe("Ishigaki's and Taketomi's places", () => {
     // The market's food floor closes 1–3 January and reopens on the 4th.
     expect([closedOn("ish-public-market", "2027-01-01"), closedOn("ish-public-market", "2027-01-03"), closedOn("ish-public-market", "2027-01-04")]).toEqual([true, true, false]);
     expect([closedOn("ish-yaeyama-museum", "2027-06-23"), closedOn("ish-yaeyama-museum", "2027-01-04"), closedOn("ish-yaeyama-museum", "2027-01-05")]).toEqual([true, true, false]);
+  });
+});
+
+describe("Iriomote", () => {
+  const p = (id: string) => allPlaces.find((x) => x.id === id)!;
+  const inputs = (city: string) => allPlaces.filter((x) => x.city === city).map((x) => seedToPlaceInput(x, { tier: "deep", status: "verified" }));
+  const travel = travelFromGraph(g);
+  const base = { energy: 0.5, crowdTolerance: 0.5, discovery: 0.5, budgetBand: null, interestTags: [], excludes: [], mobility: [] };
+  const paces = ["relaxed", "standard", "packed"] as const;
+
+  it("keeps the facts read from their own pages", () => {
+    const facts = (id: string) => { const x = p(id); return [x.station, x.opens, x.closes, x.cost, x.taste]; };
+    // The last cart out is 15:45, so the shortest visit is 45 minutes.
+    expect(facts("iri-yubu-island")).toEqual(["yubu-buffalo-bus", "09:15", "16:30", 2000, 45]);
+    // The last sailing is 15:00, for 50 to 60 minutes.
+    expect(facts("iri-nakama-cruise")).toEqual(["ohara-port", "10:00", "16:00", 3500, 60]);
+    expect(p("iri-yubu-island").tip).toMatch(/14:04/);
+    expect(p("iri-nakama-cruise").tip).toMatch(/cancel/);
+  });
+
+  it("opens Yubu late on the high-tide mornings its page lists", () => {
+    const at = (date: string) => p("iri-yubu-island").datedHours!.find((d) => d.date === date)?.opens;
+    expect([at("2027-02-23"), at("2027-06-10"), at("2027-07-09"), at("2027-10-03"), at("2027-06-11")]).toEqual(["09:30", "12:15", "12:15", "10:00", undefined]);
+    // Rows whose date and weekday disagree: both days are kept.
+    expect([at("2027-05-25"), at("2027-05-26"), at("2027-08-17"), at("2027-08-23")]).toEqual(["09:30", "09:30", "11:00", "11:00"]);
+  });
+
+  it("a day trip to Iriomote fits the buses and boats", () => {
+    // Four buses a day each way: into Yubu at 10:26, and the 14:04 is the
+    // last back that meets a boat. The cruise never shares the day.
+    const minutes = (a: string, b: string) => fastestBetweenCities(a, b, g)?.minutes ?? null;
+    let yubu = 0;
+    for (const date of ["2027-01-20", "2027-05-12", "2027-06-10", "2027-08-11"]) for (const pace of paces) {
+      const move = travelAsMove({ bed: "ishigaki", origin: null, beforeMin: 45, afterMin: 45, dayTrip: true, thereMin: 45, backMin: 45, guessed: false }, "iriomote", minutes)!;
+      expect([move.notBeforeMin, move.leaveByMin]).toEqual([600, 1020]);
+      const d = planDay({ date, cityId: "iriomote", places: inputs("iriomote"), travel, traveller: { ...base, pace } as never, move });
+      expect(d.items.length, `${date} ${pace}`).toBe(1);
+      for (const i of d.items) if (i.placeId === "iri-yubu-island") {
+        yubu++;
+        expect(i.startMin, `${date} ${pace}`).toBeGreaterThanOrEqual(10 * 60 + 26);
+        expect(i.endMin, `${date} ${pace}`).toBeLessThanOrEqual(14 * 60 + 3);
+      }
+    }
+    expect(yubu).toBeGreaterThan(8);
   });
 });
