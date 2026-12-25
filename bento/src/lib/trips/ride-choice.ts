@@ -117,7 +117,7 @@ export function rideNotes(input: {
 
 /** What the card of a ride on, after the day's stops, says when it arrives
  *  after midnight, whichever way it goes: leaving after the last stop, or at
- *  the usual start with nothing planned. The ride's minutes are the move's
+ *  the usual start (or once they are there) with nothing planned. The ride's minutes are the move's
  *  after the day (`beforeMin` is the part before it), its allowance included.
  *  Null when there is nothing to say, or the train is a guess. */
 export function onwardNote(input: {
@@ -135,8 +135,9 @@ export function onwardNote(input: {
   const t = copy.trip.travelDay.choice;
   const ends = input.items.flatMap((i) => (i.startMin == null ? [] : [{ name: i.name, end: i.startMin + (i.durationMin ?? 0) }]));
   const last = ends.length ? ends.reduce((a, b) => (b.end > a.end ? b : a)) : null;
-  const there = (last?.end ?? input.usualStart) + rideMin;
-  if (toFive(there) < DAY_MIN) return null;
-  if (!last) return t.afterMidnight(clock(input.usualStart), false);
-  return t.onwardAfterMidnight(last.name, clock(toFive(last.end)), input.fasterBy != null && toFive(there - input.fasterBy) < DAY_MIN);
+  // Nothing timed: from when they are in the day's city.
+  const leave = last?.end ?? arrivalMin(input.usualStart, move);
+  if (toFive(leave + rideMin) < DAY_MIN) return null;
+  const faster = input.fasterBy != null && toFive(leave + rideMin - input.fasterBy) < DAY_MIN;
+  return last ? t.onwardAfterMidnight(last.name, clock(toFive(leave)), faster) : t.onwardEmptyAfterMidnight(clock(toFive(leave)), faster);
 }

@@ -169,8 +169,17 @@ describe("onwardNote", () => {
     expect(note({ move: { ...move, minutes: 545, beforeMin: 170 } })).toBe(t.onwardAfterMidnight("Ueno Park", "18:00", true));
   });
   it("counts from the usual start on a day with nothing planned", () => {
-    expect(note({ items: [], move: { ...move, minutes: 900 } })).toBe(t.afterMidnight("09:00", false));
-    expect(note({ items: [], move: { ...move, minutes: 899 - 5 } })).toBeNull();
+    const long = { ...move, minutes: 900 };
+    expect(note({ items: [], move: long })).toBe(t.onwardEmptyAfterMidnight("09:00", true));
+    expect(note({ items: [], move: { ...move, minutes: 895 } })).toBeNull();
+    // The only way, or both after midnight: no faster way to take.
+    for (const o of [{ fasterBy: null }, { fasterBy: 60, move: { ...long, minutes: 1011 } }]) expect(note({ items: [], move: long, ...o })).toBe(t.onwardEmptyAfterMidnight("09:00", false));
+    expect(t.onwardEmptyAfterMidnight("09:00", false)).not.toContain("faster");
+  });
+  it("counts from getting there on such a day with a ride there first", () => {
+    // In Himeji at 13:50, then 10 h 47 to Sapporo by train.
+    const day = { ...move, minutes: 290 + 647, beforeMin: 290 };
+    expect(note({ items: [], move: day, fasterBy: 300 })).toBe(t.onwardEmptyAfterMidnight("13:50", true));
   });
 });
 

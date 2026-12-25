@@ -582,6 +582,8 @@ export const en = {
         afterMidnight: (leave: string, stops: boolean) => `If you check out around ${leave}, this way gets you there after midnight${stops ? ", so this day's stops won't fit" : ""}. Take the faster way, or break the journey with a night on the way.`,
         /** The same for a ride on after the day's stops. */
         onwardAfterMidnight: (stop: string, ends: string, faster: boolean) => `If you leave after ${stop}, which ends about ${ends}, ${faster ? "this way gets" : "the ride gets"} you there after midnight. Leave earlier, ${faster ? "take the faster way, " : ""}or break the journey with a night on the way.`,
+        /** And with nothing planned that day. */
+        onwardEmptyAfterMidnight: (leave: string, faster: boolean) => `If you set off around ${leave}, ${faster ? "this way gets" : "the ride gets"} you there after midnight. Leave earlier, ${faster ? "take the faster way, " : ""}or break the journey with a night on the way.`,
         gone: "That choice isn't there any more. This page shows the journey as it is now.",
         changed: "Your choice was changed somewhere else meanwhile, so nothing was saved. Have another look and pick again.",
         failed: "Couldn't save your choice. Nothing changed. Please try again.",
