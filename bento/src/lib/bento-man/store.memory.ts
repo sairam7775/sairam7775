@@ -11,6 +11,7 @@ import { nara } from "@/lib/places/seed/nara";
 import { hiroshima } from "@/lib/places/seed/hiroshima";
 import { miyajima } from "@/lib/places/seed/miyajima";
 import { himeji } from "@/lib/places/seed/himeji";
+import type { PlaceSeed } from "@/lib/places/seed/types";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import type { CoverageTier } from "@/lib/types";
 import { baseMatches, ridePicksMatch, type DayBaseItem, type Proposal } from "./diff";
@@ -44,6 +45,12 @@ const STUBS: { id: string; name: string }[] = [
 
 const SEEDS = { "kyoto-city": kyoto, "osaka-city": osaka, "nara-city": nara, "hiroshima-city": hiroshima, miyajima, himeji } as const;
 
+export interface WiderWorld {
+  cities: { id: string; name: string; tier: CoverageTier }[];
+  graph: Graph;
+  places: Record<string, PlaceSeed[]>;
+}
+
 export interface MemorySetup {
   trip?: Partial<TripMeta>;
   prefs?: Partial<Prefs>;
@@ -57,6 +64,9 @@ export interface MemorySetup {
   history?: (ChatTurn & { proposal?: Proposal; status?: "proposed" | "accepted" | "rejected" })[];
   /** Checked backgrounds by place id. */
   backgrounds?: Record<string, { body: string; sources: string[] }>;
+  /** Cities, trains and places beyond the corridor, for the scenarios that
+   *  need them (evals/flown.ts). Its graph replaces the corridor's. */
+  wider?: WiderWorld;
   /** A scenario's own facts for a place, over its seed (dated hours, 0046). */
   placeOverrides?: Record<string, Partial<PlaceInput>>;
 }
@@ -73,6 +83,9 @@ export class MemoryStore implements TripStore {
   asks: string[] = [];
   private readonly backgrounds: Record<string, { body: string; sources: string[] }>;
   private readonly placeOverrides: Record<string, Partial<PlaceInput>>;
+  private readonly known: typeof CORRIDOR;
+  private readonly stubs: typeof STUBS;
+  private readonly seeds: Record<string, PlaceSeed[]>;
   private g: Graph | null = null;
   private placeCache = new Map<string, PlaceInput[]>();
   private seq = 0;
@@ -84,7 +97,11 @@ export class MemoryStore implements TripStore {
     // builds a new store. Here the stored answers are this object, so no
     // caller's list may be shared with it or with DEFAULT_PREFS.
     this.prefs = structuredClone({ ...DEFAULT_PREFS, ...setup.prefs, set: setup.prefs ? (setup.prefs.set ?? true) : false });
-    this.tiers = { ...Object.fromEntries(CORRIDOR.map((c) => [c.id, c.tier])), ...setup.tiers };
+    this.known = [...CORRIDOR, ...(setup.wider?.cities ?? [])];
+    this.stubs = STUBS.filter((c) => !this.known.some((k) => k.id === c.id));
+    this.seeds = { ...SEEDS, ...setup.wider?.places };
+    this.g = setup.wider?.graph ?? null;
+    this.tiers = { ...Object.fromEntries(this.known.map((c) => [c.id, c.tier])), ...setup.tiers };
     this.backgrounds = { ...setup.backgrounds };
     this.placeOverrides = structuredClone(setup.placeOverrides ?? {});
     if (setup.cities) this.setRoute(setup.cities.map((c) => ({ cityId: c.cityId, nights: c.nights, reason: c.reason ?? null, budgetBand: c.budgetBand ?? null })));
@@ -94,12 +111,12 @@ export class MemoryStore implements TripStore {
   }
 
   private cityName(id: string) {
-    return CORRIDOR.find((c) => c.id === id)?.name ?? STUBS.find((c) => c.id === id)?.name ?? id;
+    return this.known.find((c) => c.id === id)?.name ?? this.stubs.find((c) => c.id === id)?.name ?? id;
   }
 
   /** A known city's name and coverage; null for an id the catalogue lacks. */
   private dayCity(id: string): { name: string; tier: CoverageTier } | null {
-    const known = CORRIDOR.some((c) => c.id === id) || STUBS.some((c) => c.id === id);
+    const known = this.known.some((c) => c.id === id) || this.stubs.some((c) => c.id === id);
     return known ? { name: this.cityName(id), tier: this.tiers[id] ?? "stub" } : null;
   }
 
@@ -188,21 +205,21 @@ export class MemoryStore implements TripStore {
   }
 
   async cities(): Promise<CityFacts[]> {
-    const corridor = CORRIDOR.map((c) => ({
+    const corridor = this.known.map((c) => ({
       id: c.id,
       name: c.name,
       tier: this.tiers[c.id] ?? c.tier,
-      verifiedPlaces: (this.tiers[c.id] ?? c.tier) === "stub" ? 0 : SEEDS[c.id as keyof typeof SEEDS].length,
+      verifiedPlaces: (this.tiers[c.id] ?? c.tier) === "stub" ? 0 : (this.seeds[c.id]?.length ?? 0),
       transitNote: null,
       hubStation: CITY_HUBS[c.id] ?? null,
     }));
-    const stubs = STUBS.map((c) => ({ id: c.id, name: c.name, tier: (this.tiers[c.id] ?? "stub") as CoverageTier, verifiedPlaces: 0, transitNote: null, hubStation: null }));
+    const stubs = this.stubs.map((c) => ({ id: c.id, name: c.name, tier: (this.tiers[c.id] ?? "stub") as CoverageTier, verifiedPlaces: 0, transitNote: null, hubStation: null }));
     return [...corridor, ...stubs];
   }
 
   async places(cityId: string): Promise<PlaceInput[]> {
     if (!this.placeCache.has(cityId)) {
-      const seeds = SEEDS[cityId as keyof typeof SEEDS] ?? [];
+      const seeds = this.seeds[cityId] ?? [];
       const tier = this.tiers[cityId] ?? "stub";
       this.placeCache.set(cityId, seeds.map((s) => ({ ...seedToPlaceInput(s, { tier, status: "verified" }), ...this.placeOverrides[s.id] })));
     }
@@ -211,7 +228,7 @@ export class MemoryStore implements TripStore {
 
   async searchPlaces(query: string, cityId?: string | null): Promise<PlaceInput[]> {
     const q = query.toLowerCase().trim();
-    const ids = cityId ? [cityId] : Object.keys(SEEDS);
+    const ids = cityId ? [cityId] : Object.keys(this.seeds);
     const out: PlaceInput[] = [];
     for (const id of ids) for (const p of await this.places(id)) {
       if (p.id === q || p.name.toLowerCase().includes(q) || p.id.includes(q.replace(/\s+/g, "-"))) out.push(p);

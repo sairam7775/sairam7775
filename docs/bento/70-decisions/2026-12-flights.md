@@ -35,7 +35,7 @@ The database's check on `station_edges.mode` (`station_edges_mode_check`) allows
 
 ## Consequences
 
-- Bento Man's tool results gain flight legs, so a live evaluation, compared with the current live prompt, is needed before the first flight reaches travellers (owner's OK first).
+- Bento Man's tool results gain flight legs, so a live evaluation, compared with the current live prompt, is needed before the first flight reaches travellers (owner's OK first). Its twelve scenarios are written (`fact-flight-fare`, `fact-flight-times-unknown`, `fact-island-last-boat`, `days-flight-arrival`, `days-set-out-early`, `days-cannot-arrive`, `days-picked-train`, `fact-flight-no-fare`, `fact-flight-or-train`, `change-pin-cannot-arrive`, `pass-flight-not-covered`, `route-with-flight`); not run yet. Bento Man isn't told of a picked train, so `days-picked-train` grades only the day's start.
 - Hokkaido's southern cities can be reached by train as well (the Hokkaido Shinkansen from Aomori), so a train-only traveller is not stuck.
 - Typical fares go stale faster than train fares. They are re-checked with the rest of the seed ([curation](../50-operations/curation.md)), and every flight note says prices vary.
 - No departure times: the engine still has none, so it can't say the last flight has left. The note names the usual first and last departures where they matter.

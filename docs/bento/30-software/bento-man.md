@@ -87,7 +87,7 @@ The prompt keeps Bento Man on Japan travel ("WHAT YOU TALK ABOUT") and says the 
 
 ## Two stores
 
-`SupabaseStore` is the product, and reads places through `places_public`. `MemoryStore` is for the evaluation and tests, and treats the drafted corridor as verified. The memory store must never be used in a request handler.
+`SupabaseStore` is the product, and reads places through `places_public`. `MemoryStore` is for the evaluation and tests, and treats the drafted corridor as verified. A scenario can bring a wider world of its own (`MemorySetup.wider`): the twelve flight scenarios use `evals/flown.ts`, every seeded train, boat and flight with the drafted places of Tokyo, Sapporo and Okinawa. The memory store must never be used in a request handler.
 
 ## Local work without a key
 
