@@ -254,6 +254,20 @@ describe("a one-day stay has the city's main sight", () => {
     }
   });
 
+  it("moves no pin past its closing", () => {
+    for (const [cityId, pace, locked] of [
+      ["kyoto-city", "relaxed", [{ placeId: "kyt-imperial-palace" }, { placeId: "kyt-shimogamo", startMin: 13 * 60 }]],
+      ["kyoto-city", "standard", [{ placeId: "kyt-imperial-palace", startMin: 15 * 60 }, { placeId: "kyt-shimogamo" }]],
+      ["osaka-city", "standard", [{ placeId: "osk-kuromon" }, { placeId: "osk-nakanoshima-museum" }, { placeId: "osk-sumiyoshi-taisha", startMin: 13 * 60 + 30 }]],
+      ["himeji", "standard", [{ placeId: "hmj-engyoji", startMin: 14 * 60 }, { placeId: "hmj-history-museum" }]],
+    ] as const) {
+      const run = (onlyDay: boolean) => planDay({ date: "2027-05-13", cityId, places: inputs(cityId), travel, traveller: who(pace, { crowdTolerance: 0.6 }), cityDaysLeft: 1, onlyDay, locked: [...locked] });
+      const late = (d: ReturnType<typeof planDay>) => d.warnings.filter((w) => w.includes("before this visit ends"));
+      expect(late(run(false)), cityId).toEqual([]);
+      expect(late(run(true)), cityId).toEqual([]);
+    }
+  });
+
   it("keeps the ordinary plan when that already has the sight", () => {
     // Matsumoto Castle, early: the rule alone moved the start from 7:00 to 10:00.
     for (const pace of PACES) for (const crowdTolerance of [0.2, 0.6]) for (const cityId of ["matsumoto", "himeji", "nikko"]) {

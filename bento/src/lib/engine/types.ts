@@ -188,6 +188,9 @@ export interface DayInput {
   /** The trip's only day in this city, slept there or not: it then has the
    *  city's main sight, as a day trip does. */
   onlyDay?: boolean;
+  /** With `onlyDay`, the only sights it may hold the day to: those already on
+   *  a saved day being re-planned, so one taken out isn't brought back. */
+  keepSights?: string[];
 }
 
 export interface ScoreTerm {

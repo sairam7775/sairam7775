@@ -7,7 +7,7 @@
  *  here writes an itinerary. */
 import type { ModelTool } from "./provider";
 import { z } from "zod";
-import { isMainSight, planDay, usualDayStart } from "@/lib/engine/schedule";
+import { planDay, usualDayStart } from "@/lib/engine/schedule";
 import { staleDayDates } from "./shift";
 import { travelFromGraph } from "@/lib/engine/travel";
 import { cityTrainMinutes, dayShare, toFive, travelDayMoves, travelDayStart } from "@/lib/engine/travel-day";
@@ -452,14 +452,19 @@ export function plannedDates(state: TripState): Map<string, string> {
   return out;
 }
 
+/** The saved days that accepting the route in `state` would keep. */
+function daysKept(state: TripState): TripState["days"] {
+  const laid = allocateDates(state.trip.startDate, [...state.cities].sort(byRouteOrder), state.trip.endDate);
+  const stale = new Set(staleDayDates(state.days, laid));
+  return state.days.filter((d) => !stale.has(d.date));
+}
+
 /** Whether `date` is the trip's only day in `cityId`: no other date is laid
  *  out or saved there, nor planned this turn (`turn`, later ones winning).
  *  Under a route proposed this turn, a saved day that accepting it would
  *  drop doesn't count. */
 function onlyDayIn(state: TripState, date: string, cityId: string, turn: { date: string; cityId: string | null }[] = [], newRoute = false): boolean {
-  const laid = allocateDates(state.trip.startDate, [...state.cities].sort(byRouteOrder), state.trip.endDate);
-  const stale = new Set(newRoute ? staleDayDates(state.days, laid) : []);
-  const days = state.days.filter((d) => !stale.has(d.date));
+  const days = newRoute ? daysKept(state) : state.days;
   const cityOn = plannedDates({ ...state, days });
   for (const d of [...days.filter((x) => x.items.length), ...turn]) if (d.cityId) cityOn.set(d.date, d.cityId);
   return ![...cityOn].some(([on, city]) => on !== date && city === cityId);
@@ -742,8 +747,9 @@ export function movesFor(state: TripState, graph: Graph, facts: Map<string, City
 
 /** One day re-planned around the traveller's pins and the given ops. Used
  *  by the replan_day tool and by the "re-plan this day" button, so a hand
- *  edit and a spoken one go through the same engine call. */
-export async function replanDay(store: TripStore, date: string, ops: ReplanOp[]): Promise<{ diff: ReturnType<typeof computeDayDiff>; tier: CoverageTier; liftedLine?: string } | ReplanFailure> {
+ *  edit and a spoken one go through the same engine call. `turn` holds the
+ *  days already planned this turn. */
+export async function replanDay(store: TripStore, date: string, ops: ReplanOp[], turn: { date: string; cityId: string | null }[] = []): Promise<{ diff: ReturnType<typeof computeDayDiff>; tier: CoverageTier; liftedLine?: string } | ReplanFailure> {
   const [state, cities, graph, bookings] = await Promise.all([store.state(), store.cities(), store.graph(), store.bookings()]);
   const existing = state.days.find((d) => d.date === date);
   const cityId = existing?.cityId ?? plannedDates(state).get(date);
@@ -827,10 +833,10 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[])
     cityId,
     places: pool,
     cityDaysLeft,
-    // A small change to a day they had without the main sight doesn't bring
-    // it back: they may have taken it out.
-    onlyDay: onlyDayIn(state, date, cityId) && (!existing?.items.length || ops.every((o) => o.op === "pin") ||
-      existing.items.some((i) => { const x = byId.get(i.placeId); return x != null && isMainSight(x); })),
+    onlyDay: onlyDayIn(state, date, cityId, turn),
+    // A saved day keeps the sights it has. One it lacks isn't brought in:
+    // they may have taken it out.
+    keepSights: existing?.items.length ? existing.items.map((i) => i.placeId) : undefined,
     traveller,
     travel,
     locked: [...lockedMap.values()],
@@ -1108,7 +1114,8 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       const moveOn = movesFor(state, graph, facts);
       const placesCache = new Map<string, PlaceInput[]>();
       const targetDates = new Set(targets.map((t) => t.date));
-      const used = new Set(state.days.filter((d) => !targetDates.has(d.date)).flatMap((d) => d.items.map((i) => i.placeId)).filter((id) => !isCustomStop(id)));
+      // What a day the new route drops had is free again.
+      const used = new Set((ctx.proposal?.route ? daysKept(state) : state.days).filter((d) => !targetDates.has(d.date)).flatMap((d) => d.items.map((i) => i.placeId)).filter((id) => !isCustomStop(id)));
       const days = [];
       const tiers: CoverageTier[] = [];
       const skipped: string[] = [];
@@ -1158,7 +1165,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
     case "replan_day": {
       const p = ReplanDay.safeParse(rawInput);
       if (!p.success) return failNotProposed(`invalid input: ${p.error.issues[0].message}`);
-      const r = await replanDay(store, p.data.date, p.data.ops);
+      const r = await replanDay(store, p.data.date, p.data.ops, ctx.proposal?.days);
       if ("error" in r) return failNotProposed(r.error);
       ctx.proposal = mergeProposals(ctx.proposal, { summary: `${p.data.date} re-planned`, days: [r.diff] });
       return { result: j({ proposed: true, note: REPLAN_NOTE, day: { ...dayNarration(r.diff, r.tier), ...(r.liftedLine ? { start_note: startNote(r.liftedLine) } : {}) } }) };
