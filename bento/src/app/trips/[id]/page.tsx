@@ -54,6 +54,7 @@ import { PassesCard } from "./passes-card";
 import { FocusNote } from "./focus-note";
 import { RideChoiceForm, RideRetimeForm } from "./ride-choice-card";
 import { rideNotes, rideRetime } from "@/lib/trips/ride-choice";
+import { slowerPicked } from "@/lib/engine/route";
 import { usualDayStart } from "@/lib/engine/schedule";
 
 const t = copy.trip;
@@ -120,12 +121,12 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   // The day's trains in the day's order: the ride there above the stops, a
   // ride on out of the day's city (Himeji, then Hiroshima) below them.
   const trains = selected && travel?.get(selected) ? travelDayParts(travel.get(selected)!, selectedMeta?.cityId ?? "") : null;
-  const picked = trains?.there.some((l) => l.choice?.picked === "cheaper") ? "cheaper" : "fastest";
-  // Where the ride there has two ways: the stops the cheaper one is too late
+  const slower = Boolean(trains?.there.some((l) => l.choice && slowerPicked(l.choice)));
+  // Where the ride there has two ways: the stops the slower one is too late
   // for, and the day timed again for the picked one, offered, never done by
   // itself (a failure only leaves the offer off).
   const ridePlan = selected && trains?.there.some((l) => l.choice) ? await rideRetime(store, state, selected).catch(() => null) : null;
-  const ride = rideNotes({ note: trains?.there.length ? sp.note : null, picked, items: selectedDay?.items ?? [], move: trains?.there.length ? move : null, usualStart: usualDayStart(state.prefs.crowdTolerance), plan: ridePlan });
+  const ride = rideNotes({ note: trains?.there.length ? sp.note : null, slower, items: selectedDay?.items ?? [], move: trains?.there.length ? move : null, usualStart: usualDayStart(state.prefs.crowdTolerance), plan: ridePlan });
   const justPicked = sp.note === "ride-changed" && typeof sp.ride === "string" ? sp.ride : null;
   const cityName = (cityId: string) => state.cities.find((c) => c.cityId === cityId)?.name ?? cityId;
 

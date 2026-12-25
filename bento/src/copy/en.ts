@@ -556,6 +556,18 @@ export const en = {
         way: (duration: string, fare: string) => `${duration} · ${fare}`,
         difference: (saved: string, longer: string) => `The cheaper way saves about ${saved} per adult and takes about ${longer} longer.`,
         done: "Saved. The day's times stay as they were.",
+        /** Where one of the ways is a flight. */
+        flight: {
+          label: "Fly, or go without flying?",
+          group: (from: string, to: string) => `Fly, or go without flying, ${from} to ${to}`,
+          flight: "Fly",
+          ground: "Without flying",
+          /** A way with a ride Bento has no fare for. */
+          noFare: (duration: string) => `${duration} · fare not fully known`,
+          faster: (flying: boolean, by: string) => `${flying ? "Flying" : "Going without flying"} is about ${by} faster.`,
+          cheaper: (flying: boolean, by: string) => `${flying ? "Flying" : "Going without flying"} saves about ${by} per adult.`,
+          airport: "The flying time includes the time at the airports, and air fares change with the date and the airline.",
+        },
         /** The button that times the day again for the picked train, and what it did. */
         retime: (at: string) => `Re-time this day to start about ${at}`,
         retiming: "Re-timing…",
@@ -563,10 +575,12 @@ export const en = {
         /** A pin the day can't reach in time, starting from this train. */
         pinLate: (stop: string, pinned: string, reached: string, lunch: boolean) => lunch
           ? `${stop} is pinned for ${pinned}. Re-timing this day would put an hour for lunch first, and reach it about ${reached}. The pin keeps its time.`
-          : `${stop} is pinned for ${pinned}. Timed from this train, the day reaches it about ${reached}. The pin keeps its time.`,
+          : `${stop} is pinned for ${pinned}. Timed from when you arrive, the day reaches it about ${reached}. The pin keeps its time.`,
         /** A stop the cheaper way gets there too late for, on every visit. */
         tooEarly: (stop: string, at: string, there: string, leave: string) => `${stop} is at ${at}. If you check out around ${leave}, this way gets you there about ${there}. Leave earlier, move the stop, or take the faster way.`,
-        gone: "That choice isn't there any more. This page shows the trains as they are now.",
+        /** Instead of the stops it misses: the whole day goes on the way. */
+        afterMidnight: (leave: string) => `If you check out around ${leave}, this way gets you there after midnight, so this day's stops won't fit. Take the faster way, or break the journey with a night on the way.`,
+        gone: "That choice isn't there any more. This page shows the journey as it is now.",
         changed: "Your choice was changed somewhere else meanwhile, so nothing was saved. Have another look and pick again.",
         failed: "Couldn't save your choice. Nothing changed. Please try again.",
       },
