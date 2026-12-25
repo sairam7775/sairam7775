@@ -171,6 +171,8 @@ export const CITY_HUBS: Record<string, string> = {
   // The ferry terminal downtown; Taketomi's village, a walk from its port.
   ishigaki: "ishigaki-port",
   taketomi: "taketomi-village",
+  // Ohara's ferry terminal, in the south, where the boats run most days.
+  iriomote: "ohara-port",
   motobu: "kinen-koen-mae",
   // The city centre's stop, near the hotels and restaurants.
   miyakojima: "ichiba-dori",
@@ -200,6 +202,8 @@ export const FIRST_ARRIVAL_MIN: Record<string, number> = {
   // The 8:10 from Kanazawa gets in at 9:25 (japan-guide.com, December 2026).
   // From Takayama the first is in at 8:10: this is the later of the two.
   "shirakawa-go": 9 * 60 + 25,
+  // The first useful bus from Ohara Port to Yubu is the 10:00.
+  iriomote: 10 * 60,
 };
 
 /** The last bus or train out of such a city, from the hub. */
@@ -209,6 +213,8 @@ export const LAST_DEPARTURE_MIN: Record<string, number> = {
   // Yanbaru Express's last to Naha, the line Bento's fare and time are for
   // (timetable from 1 November 2025). Another company's 117 leaves at 17:22.
   motobu: 17 * 60 + 15,
+  // Anei Kanko's last from Ohara (winter 2026–27); Yaeyama Kanko's is 17:10.
+  iriomote: 17 * 60,
 };
 
 /** How long before the hub that last ride leaves an outlying stop on its
@@ -218,6 +224,8 @@ export const LAST_RIDE_LEAD_MIN: Record<string, number> = {
   // 16:58 at the castle's entrance stop, 17:15 at Kinen-koen-mae. The local
   // 65 and 66 reach Kinen-koen-mae into the evening (oki-park.jp acc/147).
   "nakijin-castle-entrance": 17,
+  // 14:04 from Yubu: the next, the 16:39, reaches the port at 17:10.
+  "yubu-buffalo-bus": 176,
 };
 
 /** The last ride Bento plans on from a stop with few, for everyone: a
@@ -236,6 +244,11 @@ export const STOP_LAST_RIDE_MIN: Record<string, number> = {
   "ueno-german-village": 18 * 60 + 28,
   "chugakko-mae": 16 * 60 + 10,
   "karimata": 16 * 60 + 8,
+  // Yubu's last bus, for someone sleeping on Iriomote; and Tamatorizaki's
+  // last afternoon bus every day: the next is at 18:19 (read 25 December
+  // 2026, winter timetables).
+  "yubu-buffalo-bus": 16 * 60 + 39,
+  "tamatorizaki-bus": 14 * 60 + 9,
 };
 
 /** When a day's sights end, back at the hub, in a city whose evening starts

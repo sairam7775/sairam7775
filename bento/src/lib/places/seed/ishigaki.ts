@@ -60,4 +60,16 @@ export const ishigaki: PlaceSeed[] = [
     crowdNote: "Busiest late morning.",
     tip: "Free to walk in. Local produce, fish and island sweets in the covered Euglena Mall arcade; the shops around it keep their own hours. Closed the second and fourth Sundays of the month, and over New Year: last year the ground-floor food market shut 1–3 January while the upstairs shops and third-floor restaurants shut only on the 1st; on 31 December the food and souvenir floors close at 18:00, the restaurants at 20:00. The upstairs Ishigaki specialty products shop is closed for renovation (since October 2026; reopening not yet announced).",
     cost: 0, pairs: [], sources: ["ishigaki-kousetsu-ichiba.com/access", "ishigaki-kousetsu-ichiba.com/info/4713", "ishigaki-kousetsu-ichiba.com/info/4742"] }),
+
+  // Free, always open, a view of 20–30 minutes, three minutes from its car
+  // park (gltjp.com, checked by the facility and supervised by Ishigaki's
+  // tourism association; read 25 December 2026). The eight minutes from its
+  // bus stop are an ESTIMATE from the map: no page gives them. At a signature
+  // over 0.5 it opened days so far from Kabira Bay that they lost it.
+  draft({ id: "ish-tamatorizaki", city: c, name: "Tamatorizaki Viewpoint", nameJa: "玉取崎展望台", category: "viewpoint", lat: 24.4905, lon: 124.2789,
+    station: "tamatorizaki-bus", walk: 8, tags: ["nature"], energy: 0.2, crowd: 0.3, discovery: 0.3, signature: 0.5, physical: 0.2,
+    taste: 20, typical: 30, full: 45,
+    crowdNote: "Visitors come and go; few stay long.",
+    tip: "Free. A hilltop view over the reef and the long Hirakubo Peninsula, reached by a paved path lined with hibiscus. Buses are few: the 11:20 from the Bus Terminal and the 14:09 back run every day. A one-day bus pass is ¥1,000, half the price of the return fare.",
+    cost: 0, pairs: [], sources: ["gltjp.com/ja/directory/item/16354/", "azumabus.co.jp/localbus/"] }),
 ];
