@@ -60,8 +60,8 @@ describe("miyako.ts", () => {
     expect(note("ichiba-dori", "miyako-airport")).toMatch(/city at 17:44[^.]*airport at 18:43/);
     expect(note("ichiba-dori", "ueno-german-village")).toMatch(/18:28/);
     expect(note("shimojishima-airport", "ichiba-dori")).toMatch(/Shimojishima Airport at 17:00[^.]*city at 15:38[^.]*Miyako Airport at 15:23/);
-    expect(note("shimojishima-airport", "ichiba-dori")).toMatch(/Wednesdays and Saturdays only/);
-    expect(note("kita-sho-mae", "karimata")).toMatch(/two hours apart/);
+    expect(note("shimojishima-airport", "ichiba-dori")).toMatch(/first run each way is on Wednesdays and Saturdays only/);
+    expect(note("kita-sho-mae", "karimata")).toMatch(/two hours apart in the daytime/);
     expect(note("kita-sho-mae", "karimata")).toMatch(/Karimata at 16:08[^.]*18:08 on weekdays only[^.]*19:48/);
   });
 
@@ -129,6 +129,21 @@ describe("days on Miyakojima", () => {
   const places = allPlaces.filter((x) => x.city === "miyakojima").map((x) => seedToPlaceInput(x, { tier: "deep", status: "verified" }));
   const travel = travelFromGraph(g);
   const base = { energy: 0.5, crowdTolerance: 0.5, discovery: 0.5, budgetBand: null } as const;
+
+  it("never plans both northern museums in a day, even with one of them pinned", () => {
+    // Buses there are up to two hours apart in the day, and the 16:08 is the
+    // last back until 19:48 at weekends. 16 January 2027 is a Saturday.
+    const north = ["myk-underwater-observatory", "myk-yukishio-museum"];
+    let seen = 0;
+    for (const pin of [undefined, ...north]) for (const pace of ["relaxed", "standard", "packed"] as const) for (const date of ["2027-01-16", "2027-05-12"]) for (const energy of [0.2, 0.5, 0.8]) for (const dayStartMin of [7 * 60, 9 * 60, 11 * 60]) {
+      const d = planDay({ date, cityId: "miyakojima", places, travel, traveller: { ...base, energy, pace, interestTags: [], excludes: [], mobility: [] }, dayStartMin, startNamed: true,
+        ...(pin ? { locked: [{ placeId: pin, startMin: 12 * 60 }] } : {}) });
+      const mine = d.items.filter((i) => north.includes(i.placeId)).length;
+      seen += mine;
+      expect(mine, `${pin} ${pace} ${date} ${energy} ${dayStartMin}`).toBeLessThan(2);
+    }
+    expect(seen).toBeGreaterThan(20);
+  });
 
   it("ends every visit by bus in time for the last one", () => {
     const LAST: Record<string, number> = { "myk-german-village": 18 * 60 + 28, "myk-underwater-observatory": 16 * 60 + 10, "myk-yukishio-museum": 16 * 60 + 8 };

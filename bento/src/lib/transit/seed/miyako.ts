@@ -43,8 +43,8 @@ const pair = (from: string, to: string, line: string, operator: string, km: numb
 ];
 
 const TO_UENO = "Five a day from the city, 8:54 to 17:44; the last back leaves the German Village at 18:28.";
-const FLIGHTS = "Runs only with its flights, a few times a day: a late flight delays it and a cancelled one cancels it. The last leaves Shimojishima Airport at 17:00, the city at 15:38 and Miyako Airport at 15:23, on the timetable to 27 March 2027. The morning run each way is on Wednesdays and Saturdays only. Check it, or take a taxi.";
-const IKEMA = "Seven a day at weekends and holidays, eight on weekdays, up to two hours apart. The last back in the afternoon passes Karimata at 16:08, with an 18:08 on weekdays only, and then the 19:48.";
+const FLIGHTS = "Runs only with its flights, a few times a day: a late flight delays it and a cancelled one cancels it. The last leaves Shimojishima Airport at 17:00, the city at 15:38 and Miyako Airport at 15:23, on the timetable to 27 March 2027. The first run each way is on Wednesdays and Saturdays only. Check it, or take a taxi.";
+const IKEMA = "Seven a day at weekends and holidays, eight on weekdays, up to two hours apart in the daytime. The last back in the afternoon passes Karimata at 16:08, with an 18:08 on weekdays only, and then the 19:48.";
 
 export const edges: Edge[] = [
   ...pair("ichiba-dori", "miyako-airport", AIRPORT, "miyako-kyoei-bus", 5.3, 18, 18, 240, 11, "The last leaves the city at 17:44 and the airport at 18:43. A taxi is the sure way for other flights."),

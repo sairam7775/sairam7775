@@ -94,13 +94,15 @@ export const miyakojima: PlaceSeed[] = [
     cost: 750, pairs: ["myk-maehama-beach"], sources: ["hakuaiueno.com/information.html", "rurubu.jp/andmore/spot/80043028", "jalan.net/kankou/spt_47373ca3280126327/"] }),
 
   // ¥1,000; 9:00–17:00, last entry 16:45 (miyakojima-kaichukoen.com).
-  // 1,452 m, 19 minutes on foot from Chugakko-mae.
+  // 1,452 m, 19 minutes on foot from Chugakko-mae. Not on the same day as
+  // the Yukishio Museum: the planner doesn't know that buses between them are
+  // up to two hours apart, and would miss the last one back.
   draft({ id: "myk-underwater-observatory", city: c, name: "Miyakojima Underwater Observatory", nameJa: "宮古島海中公園", category: "aquarium", lat: 24.8787, lon: 125.2747,
     station: "chugakko-mae", walk: 20, tags: ["nature"], energy: 0.3, crowd: 0.3, discovery: 0.3, signature: 0.55, physical: 0.4,
     taste: 30, typical: 45, full: 75, opens: "09:00", closes: "17:00",
     crowdNote: "Our guess: busier when it rains.",
-    tip: "¥1,000. Windows below the surface look out at the reef's fish, without getting wet. Last entry 16:45. By bus it's a 20-minute walk with little shade: carry water, and take a taxi in summer. At weekends and on holidays, a bus back leaves at 16:10 and the next is nearly four hours later. Buses are up to two hours apart, so by bus choose this or the Yukishio Museum, or take a taxi between them.",
-    cost: 1000, pairs: [], sources: ["miyakojima-kaichukoen.com"] }),
+    tip: "¥1,000. Windows below the surface look out at the reef's fish, without getting wet. Last entry 16:45. By bus it's a 20-minute walk with little shade: carry water, and take a taxi in summer. At weekends and on holidays, a bus back leaves at 16:10 and the next is nearly four hours later. Daytime buses are up to two hours apart, so by bus choose this or the Yukishio Museum, or take a taxi between them.",
+    cost: 1000, conflicts: ["myk-yukishio-museum"], pairs: [], sources: ["miyakojima-kaichukoen.com"] }),
 
   // Free; 9:00–17:00 from September to March, to 18:00 from April to
   // August, 10:00–17:00 on 1 January (Yukishio's own page). 1,324 m, 18
@@ -109,7 +111,7 @@ export const miyakojima: PlaceSeed[] = [
     station: "karimata", walk: 20, tags: ["food", "offbeat"], energy: 0.3, crowd: 0.3, discovery: 0.5, signature: 0.35, physical: 0.4,
     taste: 20, typical: 40, full: 60, opens: "09:00", closes: "17:00", hoursVary: true, datedHours: [{ date: "2027-01-01", opens: "10:00", closes: "17:00" }],
     crowdNote: "Our guess: busiest around midday.",
-    tip: "Free. See how the island's powder-fine snow salt is made from seawater. Open an hour longer from April to August. By bus it's a 20-minute walk with little shade: carry water, and take a taxi in summer. At weekends and on holidays, a bus back leaves at 16:08 and the next is nearly four hours later. Buses are up to two hours apart, so by bus choose this or the underwater observatory, or take a taxi between them.",
+    tip: "Free. See how the island's powder-fine snow salt is made from seawater. Open an hour longer from April to August. By bus it's a 20-minute walk with little shade: carry water, and take a taxi in summer. At weekends and on holidays, a bus back leaves at 16:08 and the next is nearly four hours later. Daytime buses are up to two hours apart, so by bus choose this or the underwater observatory, or take a taxi between them.",
     cost: 0, pairs: ["myk-nishi-hennazaki"], sources: ["yukishio.com"] }),
 
   // Free (the city's beach page). 1,051 m, 14 minutes from Ichiba-dori.
