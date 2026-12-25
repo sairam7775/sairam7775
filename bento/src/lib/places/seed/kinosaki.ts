@@ -22,7 +22,7 @@ export const kinosaki: PlaceSeed[] = [
     station: "kinosaki-onsen", walk: 7, tags: ["onsen"], energy: 0.2, crowd: 0.7, discovery: 0.1, signature: 0.8, physical: 0.2,
     taste: 30, typical: 45, full: 60, opens: "07:00", closes: "23:00", datedHours: [{ date: "2026-12-30", opens: "15:00", closes: "23:00" }],
     crowdNote: "Busiest in the evening, after the inns' check-in.",
-    tip: `${tattoos} Once called Arayu, the "new bath", and renamed Ichino-yu after an Edo-period doctor praised it as the best in the land. Closed Wednesdays. It opens in the morning, but only at 15:00 on 30 December 2026.`,
+    tip: `${tattoos} Once called Arayu, the "new bath", and renamed Ichino-yu after an Edo-period doctor praised it as the best in the land. Closed Wednesdays, but open from 15:00 on Wednesday 30 December 2026.`,
     cost: 800, closedWeekdays: [3], pairs: ["kns-otani-river"], sources: bathSources }),
 
   // 7:00 to 23:00; closed Thursdays; ¥800; open 7:00 to 23:00 every day
@@ -42,7 +42,7 @@ export const kinosaki: PlaceSeed[] = [
     station: "kinosaki-onsen", walk: 13, tags: ["onsen"], energy: 0.2, crowd: 0.5, discovery: 0.2, signature: 0.6, physical: 0.2,
     taste: 30, typical: 45, full: 60, opens: "07:00", closes: "23:00", datedHours: [{ date: "2026-12-29", opens: "15:00", closes: "23:00" }],
     crowdNote: "Quieter than the baths in the centre.",
-    tip: `${tattoos} The bath of the stork legend, at the top of the town by the ropeway. Closed Tuesdays. It opens in the morning, but only at 15:00 on 29 December 2026.`,
+    tip: `${tattoos} The bath of the stork legend, at the top of the town by the ropeway. Closed Tuesdays, but open from 15:00 on Tuesday 29 December 2026.`,
     cost: 800, closedWeekdays: [2], pairs: ["kns-ropeway"], sources: bathSources }),
 
   // 15:00 to 23:00; closed Wednesdays; closed 30 December 2026; ¥800. Named
