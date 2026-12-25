@@ -47,6 +47,13 @@
  *    route's origin at 17:00, so the last back leaves Shirogane Onsen at
  *    16:32 and the Blue Pond at 16:35 (NAVITIME's stop timetable, as Codex
  *    read it). The winter shuttles: Evening and Night (Furano tourism).
+ *  - Read 25 December 2026 (the review's src-hkd2/). Bibaushi, for
+ *    Shikisai-no-oka: Biei ¥320, 7 minutes; Furano ¥680, 30 there and 28
+ *    back; Asahikawa ¥800, 43 (Ekitan). Bibaushi – Naka-Furano is WORKED
+ *    OUT, not read: 16.7 km, in the fare band of a ¥470 ride of 18.3 km,
+ *    about 21 minutes.
+ *    The Cheese Factory's bus (Furano Bus, Goryo Line) isn't seeded: three a
+ *    day, at awkward times.
  *  Positions: Wikidata for the stations; the bus stops beside the places
  *  they serve, APPROXIMATE; Shin Furano Prince APPROXIMATE.
  *
@@ -64,20 +71,26 @@ const FURANO_BN = "JR Furano Line · Local (Biei–Naka-Furano)";
 const FURANO_NF = "JR Furano Line · Local (Naka-Furano–Furano)";
 const ZOO_BUS = "Asahikawa Denkikido · Asahiyama Zoo Line (41, 47)";
 const SHIROGANE_BUS = "Dohoku Bus · Shirogane Line (39, 42)";
+const FURANO_ABB = "JR Furano Line · Local (Asahikawa–Bibaushi)";
+const FURANO_BB = "JR Furano Line · Local (Biei–Bibaushi)";
+const FURANO_BBF = "JR Furano Line · Local (Bibaushi–Furano)";
+const FURANO_BBN = "JR Furano Line · Local (Bibaushi–Naka-Furano)";
 const PRINCE_BUS = "Furano Bus · to Shin Furano Prince Hotel";
 const RESERVED = "All seats reserved; the price is with a reserved seat.";
 const NO_IC = "IC cards aren't accepted on the Furano Line: buy a ticket or pay on board.";
 
 export const stations: Station[] = [
-  { id: "asahikawa", name: "Asahikawa", nameJa: "旭川", cityId: "asahikawa", lat: 43.763, lon: 142.359, lines: [LILAC, FURANO_AB, FURANO_AF, FURANO_AN, ZOO_BUS] },
+  { id: "asahikawa", name: "Asahikawa", nameJa: "旭川", cityId: "asahikawa", lat: 43.763, lon: 142.359, lines: [LILAC, FURANO_AB, FURANO_AF, FURANO_AN, FURANO_ABB, ZOO_BUS] },
   { id: "takikawa", name: "Takikawa", nameJa: "滝川", cityId: null, lat: 43.5551, lon: 141.9012, lines: [LILAC_TAKIKAWA, NEMURO] },
-  { id: "biei", name: "Biei", nameJa: "美瑛", cityId: "biei", lat: 43.5911, lon: 142.4617, lines: [FURANO_AB, FURANO_BF, FURANO_BN, SHIROGANE_BUS] },
-  { id: "naka-furano", name: "Naka-Furano", nameJa: "中富良野", cityId: "furano", lat: 43.406, lon: 142.421, lines: [FURANO_AN, FURANO_BN, FURANO_NF] },
-  { id: "furano", name: "Furano", nameJa: "富良野", cityId: "furano", lat: 43.3469, lon: 142.3913, lines: [NEMURO, FURANO_BF, FURANO_AF, FURANO_NF, PRINCE_BUS] },
+  { id: "biei", name: "Biei", nameJa: "美瑛", cityId: "biei", lat: 43.5911, lon: 142.4617, lines: [FURANO_AB, FURANO_BF, FURANO_BN, FURANO_BB, SHIROGANE_BUS] },
+  { id: "naka-furano", name: "Naka-Furano", nameJa: "中富良野", cityId: "furano", lat: 43.406, lon: 142.421, lines: [FURANO_AN, FURANO_BN, FURANO_NF, FURANO_BBN] },
+  { id: "furano", name: "Furano", nameJa: "富良野", cityId: "furano", lat: 43.3469, lon: 142.3913, lines: [NEMURO, FURANO_BF, FURANO_AF, FURANO_NF, FURANO_BBF, PRINCE_BUS] },
   { id: "asahiyama-zoo-bus", name: "Asahiyama Zoo bus stop", nameJa: "旭山動物園", cityId: "asahikawa", lat: 43.7681, lon: 142.4798, lines: [ZOO_BUS] },
   { id: "shirogane-blue-pond-bus", name: "Shirogane Blue Pond entrance", nameJa: "白金青い池入口", cityId: "biei", lat: 43.4936, lon: 142.614, lines: [SHIROGANE_BUS] },
   { id: "shirogane-onsen-bus", name: "Shirogane Onsen", nameJa: "白金温泉", cityId: "biei", lat: 43.4739, lon: 142.6382, lines: [SHIROGANE_BUS] },
   { id: "shin-furano-prince-bus", name: "Shin Furano Prince Hotel", nameJa: "新富良野プリンスホテル", cityId: "furano", lat: 43.3285, lon: 142.3505, lines: [PRINCE_BUS] },
+  // Positions from OpenStreetMap.
+  { id: "bibaushi", name: "Bibaushi", nameJa: "美馬牛", cityId: "biei", lat: 43.5376, lon: 142.4474, lines: [FURANO_ABB, FURANO_BB, FURANO_BBF, FURANO_BBN] },
 ];
 
 const e = (partial: Omit<Edge, "mode"> & { mode?: Edge["mode"] }): Edge => ({ mode: "rail", stops: 1, ...partial });
@@ -97,6 +110,10 @@ export const edges: Edge[] = [
   ...pair("asahikawa", "naka-furano", FURANO_AN, 47.3, 68, 66, 12, 1380, NO_IC),
   ...pair("biei", "naka-furano", FURANO_BN, 23.5, 32, 26, 3, 680, NO_IC),
   ...pair("naka-furano", "furano", FURANO_NF, 7.5, 11, 10, 2, 320, NO_IC),
+  ...pair("asahikawa", "bibaushi", FURANO_ABB, 30.6, 43, 43, 9, 800, NO_IC),
+  ...pair("biei", "bibaushi", FURANO_BB, 6.8, 7, 7, 1, 320, NO_IC),
+  ...pair("bibaushi", "furano", FURANO_BBF, 24.2, 30, 28, 5, 680, NO_IC),
+  ...pair("bibaushi", "naka-furano", FURANO_BBN, 16.7, 21, 21, 3, 470, NO_IC),
   ...pair("asahikawa", "asahiyama-zoo-bus", ZOO_BUS, 11.3, 40, 40, 20, 670, "From stop 6 in front of the station, about every 30 minutes.", "bus", "asahikawa-denkikido"),
   ...pair("biei", "shirogane-blue-pond-bus", SHIROGANE_BUS, 17, 22, 25, 10, 800, "About ten a day; on the regular timetable the last leaves Biei at 17:15 and the Blue Pond at 18:05. On 31 December and 2 January neither the 17:15 nor the 18:05 runs: the last back leaves the Blue Pond at 16:35. 1 January has a special timetable.", "bus", "dohoku-bus"),
   ...pair("biei", "shirogane-onsen-bus", SHIROGANE_BUS, 19.6, 26, 28, 11, 900, "About ten a day; check the last bus back. On 31 December and 2 January the last back leaves Shirogane Onsen at 16:32. 1 January has a special timetable.", "bus", "dohoku-bus"),

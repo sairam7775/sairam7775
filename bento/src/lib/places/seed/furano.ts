@@ -40,4 +40,19 @@ export const furano: PlaceSeed[] = [
     crowdNote: "Busiest after dark, when the cabins are lit.",
     tip: "Free. Fifteen log cabins of craft shops on a boardwalk in the woods, prettiest once the lights come on. Some shops close on days of their own, and it can close in bad weather. The last regular bus back to Furano Station leaves at 15:55; to stay for the lights in winter, check the winter shuttle's dated timetable (it doesn't run from 31 December to 2 January), or take a taxi.",
     cost: 0, pairs: [], sources: ["princehotels.co.jp/shinfurano/facility/ningle_terrace/", "furanobus.jp/rosen/"] }),
+
+  // Read 25 December 2026 (furano-cheese.jp and its access page): 09:00–17:00
+  // from April to October, to 16:00 from November to March, stored as
+  // winter's; free. Closed 31 December – 3 January, every Monday in January
+  // and February (2027's dates), and for maintenance in the second week of
+  // November (10–12 in 2026). 3.4 km from Furano Station, nine minutes by
+  // car or 25 by bicycle. No station: Furano Bus's Goryo Line runs three
+  // times a day, at awkward times (14:55 out, 16:35 back is the best). Position from OpenStreetMap.
+  draft({ id: "fur-cheese-factory", city: c, name: "Furano Cheese Factory", nameJa: "富良野チーズ工房", category: "food", lat: 43.3207, lon: 142.3772,
+    station: null, walk: null, tags: ["food"], energy: 0.2, crowd: 0.4, discovery: 0.3, signature: 0.5, physical: 0.1,
+    taste: 30, typical: 60, full: 90, opens: "09:00", closes: "16:00", hoursVary: true, closedYearly: ["12-31..01-03"],
+    closedDates: ["2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25", "2027-02-01", "2027-02-08", "2027-02-15", "2027-02-22"],
+    crowdNote: "Our guess: busiest at lunchtime in summer.",
+    tip: "Free to go in. A cheese works with a pizza kitchen and hands-on workshops. It stays open an hour later from April to October, closes on Mondays in January and February, and shuts for a few days of maintenance around the second week of November. Take a taxi from Furano Station, about 9 minutes, or a bicycle, about 25; only three buses a day run nearby, at awkward times.",
+    cost: 0, pairs: [], sources: ["furano-cheese.jp", "furano-cheese.jp/html/access.html", "furanobus.jp/rosen/"] }),
 ];

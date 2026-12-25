@@ -38,4 +38,18 @@ export const biei: PlaceSeed[] = [
     crowdNote: "Busy with tour buses at midday.",
     tip: "Free. A lone poplar in the farmland, known from a 1970s car advert. The fields around it are private farms: stay on the road. In winter the walk is on snowy roads.",
     cost: 0, pairs: [], sources: ["biei-hokkaido.jp/en/facility/ken-merry-tree"] }),
+
+  // Read 25 December 2026 (shikisainooka.jp: guide, access and winter
+  // pages). January 08:40–16:30, February to April 09:10–17:00, May and
+  // October 08:40–17:00, June to September 08:40–17:30, November and
+  // December 09:10–16:30: stored as the span open all year. Closed 31
+  // December and 1 January. ¥800 from July to September, else free. Its page
+  // says 25 minutes' walk from Bibaushi; the map says 2.95 km, 39 minutes.
+  // Position from OpenStreetMap.
+  draft({ id: "bie-shikisai", city: c, name: "Shikisai-no-oka", nameJa: "四季彩の丘", category: "garden", lat: 43.5281, lon: 142.466,
+    station: "bibaushi", walk: 39, tags: ["nature"], energy: 0.4, crowd: 0.6, discovery: 0.2, signature: 0.8, physical: 0.4,
+    taste: 40, typical: 75, full: 120, opens: "09:10", closes: "16:30", hoursVary: true, closedYearly: ["12-31..01-01"],
+    crowdNote: "Our guess: busiest in July and August, at midday.",
+    tip: "¥800 from July to September, and free otherwise; the alpacas and the tractor bus cost extra. Bands of flowers across Biei's hills from late April to late October, and snow activities from December to March once there is enough snow; November has neither. The walk from Bibaushi Station takes about 40 minutes and is on snowy roads in winter: a taxi from Biei is easier, and bicycles can be rented at Bibaushi if you book.",
+    cost: 800, pairs: [], sources: ["shikisainooka.jp/about/guide/", "shikisainooka.jp/access/", "shikisainooka.jp/winter/"] }),
 ];
