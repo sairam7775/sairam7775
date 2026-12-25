@@ -18,6 +18,7 @@ export const dynamic = "force-dynamic";
 // Sections that end with a link to another page.
 const LINKS: Partial<Record<keyof typeof t.sections, { href: string; label: string }>> = {
   operator: { href: "/about", label: t.links.operator },
+  sources: { href: "/about#data", label: t.links.sources },
   cookies: { href: "/cookies", label: t.links.cookies },
 };
 

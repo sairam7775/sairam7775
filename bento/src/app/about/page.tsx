@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: `${t.title} · Bento` };
 /** Business details: who runs Bento and how to reach them (Japan's privacy
  *  law asks for the operator's name; the full name and address are given on
  *  request), that Bento is free and sells nothing, and the credits for the
- *  fonts and images it uses. The operator lives at the top of copy/en.ts. */
+ *  open data, fonts and images it uses. The operator lives at the top of copy/en.ts. */
 export default function About() {
   return (
     <LegalPage title={t.title} updated={t.updated} intro={t.intro} current="/about">
@@ -33,6 +33,16 @@ export default function About() {
         heading={<><span lang="ja">{t.commerce.heading}</span><span className="mt-0.5 block text-[0.9rem] font-normal text-ink-2">{t.commerce.headingMeaning}</span></>}
         body={t.commerce.body}
       />
+
+      <LegalSection id="data" heading={t.data.heading} body={t.data.body}>
+        <ul className="mt-2 text-[0.95rem]">
+          {t.data.links.map((l) => (
+            <li key={l.href}>
+              <a href={l.href} className="inline-block py-1.5 font-medium text-accent-ink underline underline-offset-2">{l.label}</a>
+            </li>
+          ))}
+        </ul>
+      </LegalSection>
 
       <LegalSection id="credits" heading={t.credits.heading} body={t.credits.body}>
         <p className="mt-2 text-[0.95rem]">
