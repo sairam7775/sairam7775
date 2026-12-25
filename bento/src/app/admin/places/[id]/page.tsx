@@ -189,7 +189,7 @@ export default async function PlaceEditor({ params, searchParams }: PageProps<"/
             <Text name="discovery" label="Discovery" value={place.discovery?.toString()} hint="0 famous · 1 most visitors miss it." />
             <Text name="signature" label="Signature" value={place.signature?.toString()} hint="How much a first-timer would regret missing it." />
             <Text name="physicalDemand" label="Physical demand" value={place.physical_demand?.toString()} />
-            <Text name="conflictsWith" label="Conflicts with" value={place.conflicts_with?.join(", ")} hint="Place ids that can't share a day — opposite ends of a city." />
+            <Text name="conflictsWith" label="Conflicts with" value={place.conflicts_with?.join(", ")} hint="Place ids that can't share a day because getting between them takes too long." />
             <Text name="pairsWith" label="Pairs with" value={place.pairs_with?.join(", ")} />
           </div>
         </section>
