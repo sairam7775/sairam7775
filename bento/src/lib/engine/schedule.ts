@@ -115,7 +115,8 @@ export function dayEndFor(dayStartMin: number, pace: TravellerInput["pace"], mov
 /** What counts as a city's main sight (3a): the bar at which a
  *  stop's reason says first-timers regret missing it (score.ts). */
 const MAIN_SIGHT_SIGNATURE = 0.8;
-/** The longest a day trip waits for its main sight to open. */
+/** The longest a day trip, or a city's only day, waits for its main sight to
+ *  open. */
 const MAIN_SIGHT_WAIT_MAX = 60;
 /** Best seen late in the day: every best window it has starts at 16:00 or
  *  later (Dotonbori, Mount Hakodate's night view, Otaru's canal at dusk).
@@ -124,7 +125,7 @@ const bestLate = (p: PlaceInput): boolean =>
   p.bestWindow.length > 0 && p.bestWindow.every((b) => (parseWindow(b).after ?? 0) >= 16 * 60);
 /** How much longer a gap the second try for the main sight may leave. */
 const HELD_GAP_MAX = 60;
-/** The most later a day trip starts, to be there when it opens. */
+/** The most later such a day starts, to be there when it opens. */
 const MAIN_SIGHT_LATER_MAX = 180;
 
 /** Has a position to measure the day's shape by. */
@@ -213,7 +214,7 @@ export function planDay(input: DayInput): DayPlan {
   return planOnce(input, false);
 }
 
-/** `holdMainSight`: the second try at a day trip whose main sight was
+/** `holdMainSight`: the second try at a day whose main sight was
  *  dropped, with it kept straight after the late pins (`heldFront`). */
 function planOnce(input: DayInput, holdMainSight: boolean): DayPlan {
   const { date, cityId, traveller: t, travel } = input;
@@ -1118,7 +1119,8 @@ function planOnce(input: DayInput, holdMainSight: boolean): DayPlan {
     lastOff = off.length > 0;
     return off.length ? off : pinDrop();
   };
-  // 3a MAIN SIGHT — a day trip has what its city is known for. The crowd
+  // 3a MAIN SIGHT — a day trip, or a stay's only day (`onlyDay`), has what
+  // its city is known for. The crowd
   // penalty would open with somewhere quieter, and the ride leaves too
   // little time to come back to it (Himeji without its castle). It opens the
   // day, or goes where it fits around the traveller's pins (which never
@@ -1127,10 +1129,13 @@ function planOnce(input: DayInput, holdMainSight: boolean): DayPlan {
   // day (`bestLate`): Dotonbori doesn't open a morning. An early
   // riser who would wait over MAIN_SIGHT_WAIT_MAX starts the day later,
   // unless the day already has a start.
-  const known = !input.move?.dayTrip ? [] : pool
+  const known = !input.move?.dayTrip && !input.onlyDay ? [] : pool
     .filter((p) => p.signature >= MAIN_SIGHT_SIGNATURE && !bestLate(p))
     .map((p) => ({ p, s: scorePlace(p, t, ctx(), w).total }))
     .sort((a, b) => b.p.signature - a.p.signature || b.s - a.s);
+  // A stay's only day with one pinned has its main sight: another on top
+  // sent a day pinned to Kyoto's east side across town and back.
+  if (!input.move?.dayTrip && known.some(({ p }) => seq.some((d) => d.place.id === p.id))) known.length = 0;
   /** The main sight, when a pin on the day already runs late. */
   let lateMainSight: string | undefined;
   // Only a start nobody chose: not one named, nor one kept from the day.
@@ -1145,8 +1150,12 @@ function planOnce(input: DayInput, holdMainSight: boolean): DayPlan {
     // Nor later than it already is, for one that is late as it stands.
     const pinAt = new Map(now.items.map((i) => [i.placeId, i.startMin]));
     const usual = draftOf(p);
-    const lengths = [...new Set([usual.durationMin, p.durationTypicalMin, p.durationTasteMin])]
+    const all = [...new Set([usual.durationMin, p.durationTypicalMin, p.durationTasteMin])]
       .filter((m): m is number => m != null && m <= usual.durationMin).sort((a, b) => b - a);
+    // On a stay's only day it leaves time for something else: no more than
+    // half the day, when a shorter visit exists.
+    const short = input.move?.dayTrip ? [] : all.filter((m) => m <= budgetMin / 2);
+    const lengths = short.length ? short : all;
     for (const durationMin of lengths) {
       if (eveningStart(p, durationMin) != null) continue;
       const fits: { seq: Draft[]; used: number }[] = [];

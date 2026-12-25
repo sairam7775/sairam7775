@@ -451,6 +451,14 @@ export function plannedDates(state: TripState): Map<string, string> {
   return out;
 }
 
+/** Whether `date` is the trip's only day in `cityId`: no other date is laid
+ *  out or saved there, nor asked for in the same call (`asked`). */
+function onlyDayIn(state: TripState, date: string, cityId: string, asked: { date: string; cityId: string }[] = []): boolean {
+  const cityOn = plannedDates(state);
+  for (const d of [...state.days.filter((x) => x.items.length), ...asked]) if (d.cityId) cityOn.set(d.date, d.cityId);
+  return ![...cityOn].some(([on, city]) => on !== date && city === cityId);
+}
+
 /** The store, reading as the trip will be if this turn's proposed dates are
  *  accepted: the dates moved, the accepted route re-laid on them and the
  *  planned days shifted with the start, the way update_trip_dates does it.
@@ -813,6 +821,7 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[])
     cityId,
     places: pool,
     cityDaysLeft,
+    onlyDay: onlyDayIn(state, date, cityId),
     traveller,
     travel,
     locked: [...lockedMap.values()],
@@ -1121,6 +1130,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
           move: moveOn(t.date, t.cityId),
           // A long stay shares the city's places across its days, as planTrip does.
           cityDaysLeft: targets.slice(ti).filter((x) => x.cityId === t.cityId).reduce((s, x) => s + dayShare(traveller.pace, moveOn(x.date, x.cityId)), 0),
+          onlyDay: onlyDayIn(state, t.date, t.cityId, targets),
         });
         restoreCustomStops(plan, existing?.items ?? [], { places, locked, travel });
         for (const it of plan.items) if (!isCustomStop(it.placeId)) used.add(it.placeId);

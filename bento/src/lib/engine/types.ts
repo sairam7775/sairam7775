@@ -185,6 +185,9 @@ export interface DayInput {
    *  no more than its share of the places left, so a long stay's last days
    *  aren't empty. Default 1: the day may use them all. */
   cityDaysLeft?: number;
+  /** The trip's only day in this city, slept there or not: it then has the
+   *  city's main sight, as a day trip does. */
+  onlyDay?: boolean;
 }
 
 export interface ScoreTerm {
