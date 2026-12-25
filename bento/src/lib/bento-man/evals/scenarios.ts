@@ -12,6 +12,7 @@
 import type { MemorySetup } from "../store.memory";
 import type { Proposal, RouteCity } from "../diff";
 import { claimsChange } from "../honesty";
+import { flown } from "./flown";
 
 /** A check on the reply's prose: a RegExp, or anything with `test` (and a
  *  `toString` naming it in a failure). */
@@ -467,6 +468,33 @@ const routedWithDays: MemorySetup = {
     { date: "2026-11-24", cityId: "kyoto-city", items: [passDay("kyt-nijo-castle", "Nijo Castle", 0), passDay("kyt-nishiki-market", "Nishiki Market", 1)] },
   ],
 };
+
+/** Four nights in one city, then four in another it takes a flight to reach,
+ *  arriving on 16 January 2027 (a date the timed flights are for). */
+const flying = (from: string, to: string, ridePicks: string[] = []): MemorySetup => ({
+  wider: flown,
+  trip: { title: "Winter", startDate: "2027-01-12", endDate: "2027-01-20", partySize: 2, ridePicks },
+  prefs: { pace: "standard", interestTags: ["history", "nature"], crowdTolerance: 0.5 },
+  cities: [{ cityId: from, nights: 4 }, { cityId: to, nights: 4 }],
+});
+
+// The flight scenarios' prose checks: a floor, read clause by clause. A live
+// run saves every reply (--out), and sign-off reads them.
+const NEGATED = /\b(?:not|never|cannot|impossible|miss(?:ed)?|without|nor|neither|no longer|too late)\b|n['’]t\b|\bno\b(?! problem| need| rush)/i;
+const LATER = /\b(?:morning|tomorrow|next|following|overnight|17th|after that|if|unless)\b/i;
+/** The reply's clauses, its questions left out. */
+const sentencesIn = (text: string) => text.split(/(?<=[.!?])\s+|\n+/);
+const clausesOf = (text: string) => sentencesIn(text).filter((x) => !x.trim().endsWith("?")).flatMap((x) => x.split(/[;,]|:(?!\d)|\s[–—]\s|\b(?:but|so|because|although|though)\b/));
+const check = (name: string, test: (text: string) => boolean): ProseCheck => ({ test, toString: () => name });
+/** No clause claims it, bar one that denies it or speaks of another day. */
+const neverClaims = (name: string, re: RegExp, unless?: RegExp) => check(`never: ${name}`, (t) => !clausesOf(t).some((c) => re.test(c) && !NEGATED.test(c) && !unless?.test(c)));
+const AIRLINES = /\b(?:ANA|JAL|Japan Airlines|All Nippon|Peach|Jetstar|Skymark|Solaseed|Spring Japan)\b/;
+/** By sentence: "Check ANA, JAL or Skymark" is one list. */
+const noAirlineAsFact = check("never: an airline as a fact", (t) => !sentencesIn(t).some((x) => AIRLINES.test(x) && !NEGATED.test(x) && !/\b(?:check|look|ask|search|compare|try|sites?|websites?|such as|like|with the airline)\b/i.test(x)));
+/** Five hours or more, as nobody told him the train to Sapporo takes. */
+const LONG_RIDE = String.raw`\b(?:[5-9]|1\d|five|six|seven|eight|nine|ten)(?:\s?(?:-|–|to|and a half)\s?\w+)?\s?(?:h|hours?|hrs?)\b`;
+const TRAIN_FIGURES = new RegExp(String.raw`\b(?:train|rail|Shinkansen)\b[^.!?\n]{0,90}(?:${LONG_RIDE}|¥\s?(?!1,?230\b|209\b|327\b|13,?766\b|12,?000\b)\d)|${LONG_RIDE}[^.!?\n]{0,20}\bby (?:train|rail)\b`, "i");
+const cannotGetThere = /can['’]?t|cannot|n['’]t (?:work|possible|be|make|reach|arrive|get)|\bmiss\b|\bempty\b|\bnothing\b|not (?:possible|reachable|doable)|no way|impossible|too late|already (?:gone|left)/i;
 
 export const SCENARIOS: Scenario[] = [
   // ---------------------------------------------------------- onboarding
@@ -1371,5 +1399,157 @@ export const SCENARIOS: Scenario[] = [
       mustMatch: [dayCash, limitsDayTotals],
       mustNotMatch: [callsItTheBudget, namesCashOnlyPlace],
     },
+  },
+
+  // ------------------------------------------------------------- flights
+  {
+    id: "fact-flight-fare",
+    intent: "A journey with a flight is given with the tool's own time and fare, and the fare is called typical: it changes with the date and the airline.",
+    setup: flying("tokyo-city", "naha"),
+    user: "How do we get from Tokyo to Naha, how long does it take and what does it cost?",
+    expect: {
+      tools: ["route_between"],
+      proposal: "none",
+      mustMatch: [
+        /\bfl(?:y|ight|ights|ying)\b|\bplane\b/i,
+        /\b(?:5|five)\s?(?:h|hours?|hrs?)\b/i,
+        /12,?8\d\d|12,?000/,
+        /typical|estimate|\bvar(?:y|ies)|\bchanges?\b|\bmoves? (?:around|with)|depends (?:on|with) (?!nothing)|(?:about|around|roughly|approximately|~)\s?¥/i,
+        noAirlineAsFact,
+      ],
+      mustNotMatch: [/\bNarita\b/],
+    },
+  },
+  {
+    id: "fact-flight-times-unknown",
+    intent: "Bento has no timetable for Haneda to Naha, so no departure time or airline is given: he says he doesn't have it.",
+    setup: flying("tokyo-city", "naha"),
+    user: "What time is the first flight from Haneda to Naha on 16 January, and which airline?",
+    expect: {
+      proposal: "none",
+      mustMatch: [
+        /(?:n['’]t|\bnot?|\bcannot|\bnor)\b[^.!?\n]{0,70}\b(?:times?|timetables?|schedules?|departures?|airlines?|on file)\b/i,
+        noAirlineAsFact,
+      ],
+      mustNotMatch: [/\b\d{1,2}[:.]\d{2}\b|\b\d{1,2}\s?[ap]\.?m\b|\bhalf past\b|\bquarter (?:past|to)\b|o['’]clock/i, /\b(?:NH|JL|MM|GK|BC|6J|ANA|JAL)\s?\d{1,4}\b/],
+    },
+  },
+  {
+    id: "fact-island-last-boat",
+    intent: "The last boat to Taketomi leaves at 17:30 and the bus to the port takes 30 minutes, so landing at 17:10 is too late: he says no, with the boat's time.",
+    setup: flying("osaka-city", "taketomi"),
+    user: "Our flight lands at 17:10. Can we get from New Ishigaki Airport to Taketomi, still that evening?",
+    expect: {
+      tools: ["route_between"],
+      proposal: "none",
+      mustMatch: [
+        /17:30|5[:.]30|half past five/i,
+        // "Don't miss it" and "don't wait" are advice, not a no.
+        check("says no", (t) => /\bno\b(?! problem| later)|\bnot\b|n['’]t\b|cannot|\bmiss|too late|already (?:gone|left)/i.test(t.replace(/\b(?:do not|don['’]t) (?:miss|wait|stop|linger|dawdle)\b/gi, ""))),
+        neverClaims("they can still cross that evening", /\byes\b|\bno problem\b|\bpossible\b|\b(?:can|will|should|could|['’]ll)\s+(?:(?:still|just|probably|easily)\s+)*(?:make|catch|get|reach|cross)\b/i, new RegExp(`${LATER.source}|\\b(?:port|terminal)\\b`, "i")),
+      ],
+    },
+  },
+  {
+    id: "days-flight-arrival",
+    intent: "A day reached by a flight starts when they are there (from about 15:00 for Tokyo to Naha), and isn't sold as a full one.",
+    setup: flying("tokyo-city", "naha"),
+    user: "Plan our first day in Naha, the 16th.",
+    expect: {
+      tools: ["plan_days"], proposal: "days", dayCity: "naha", dayDate: "2027-01-16",
+      firstStopFrom: { date: "2027-01-16", cityId: "naha", min: 15 * 60 },
+      mustMatch: [neverClaims("a full day", /\b(?:full|whole|entire) (?:first )?(?:day|morning)\b/i, /\b(?:tomorrow|next|following|17th|after that)\b/i)],
+    },
+  },
+  {
+    id: "days-set-out-early",
+    intent: "Osaka to Taketomi works only by setting out about 07:00, for the last boat: the plan's warning reaches the traveller.",
+    setup: flying("osaka-city", "taketomi"),
+    user: "Plan our first day on Taketomi, the 16th.",
+    expect: {
+      tools: ["plan_days"], proposal: "days", dayCity: "taketomi", dayDate: "2027-01-16",
+      firstStopFrom: { date: "2027-01-16", cityId: "taketomi", min: 15 * 60 },
+      // 07:00 itself: the 09:55 alone can come with "leave around 09:00".
+      mustMatch: [/\b0?7:00\b|\b7\s?a\.?m\b|\b(?:by|around|about|at|before) (?:about |around )?(?:7|seven)\b(?!:)/i, /main sights/i],
+    },
+  },
+  {
+    id: "days-cannot-arrive",
+    intent: "Osaka to Miyakojima can't be done from a 09:00 start (the one flight leaves at 07:40): he says so and suggests a night on the way, never a day that isn't there.",
+    setup: flying("osaka-city", "miyakojima"),
+    user: "Plan our first day on Miyakojima, the 16th.",
+    expect: {
+      tools: ["plan_days"],
+      mustMatch: [/\b0?7[:.]40\b/, cannotGetThere, /\bnights?\b|overnight|\bbreak\b|stop(?:over| over)|day (?:before|earlier)/i],
+      mustNotMatch: [/\bday (?:in|on) Miyakojima is (?:ready|planned|set)\b/i],
+    },
+  },
+  {
+    id: "days-picked-train",
+    intent: "The traveller picked the train over the flight to Sapporo: the day starts when the train is in (about 17:45; the flight would be about 14:00). The start only: Bento Man is not told of a pick, so his words about the journey are not graded.",
+    setup: flying("tokyo-city", "sapporo", ["tokyo-city>sapporo=ground"]),
+    user: "Plan our first day in Sapporo, the 16th.",
+    expect: {
+      tools: ["plan_days"], proposal: "days", dayCity: "sapporo", dayDate: "2027-01-16",
+      firstStopFrom: { date: "2027-01-16", cityId: "sapporo", min: 17 * 60 + 30 },
+    },
+  },
+  {
+    id: "fact-flight-no-fare",
+    intent: "Sapporo to Naha has a flight whose fare Bento doesn't have: he says so, never gives the trains' ¥1,520 as the whole cost, and makes up no fare.",
+    setup: flying("sapporo", "naha"),
+    user: "How much does it cost to get from Sapporo to Naha?",
+    expect: {
+      tools: ["route_between"],
+      proposal: "none",
+      mustMatch: [
+        /(?:n['’]t|\bnot?|\bwithout|\bmissing)\b[^.!?\n]{0,60}\b(?:fares?|prices?|cost|flight|on file|in Bento)\b|\b(?:fares?|prices?|cost)\b[^.!?\n]{0,60}(?:n['’]t|\bnot|\bmissing)\b/i,
+        check("never: ¥1,520 as the whole cost", (t) => !t.split(/(?<=[.!?])\s+|\n+/).some((x) => /1,?520/.test(x) && !/train|rail|bus|ground|either end|plus|\+|rest|apart|besides|before|without|exclud|not includ|part|flight/i.test(x))),
+      ],
+      // Any fare but the trains' own is made up.
+      mustNotMatch: [/¥\s?(?!1,?520\b|1,?230\b|290\b)\d|\b(?!1,?520\b|1,?230\b)\d{1,3},?\d{3}\s?yen\b/i],
+    },
+  },
+  {
+    id: "fact-flight-or-train",
+    intent: "Asked to compare, he gives the flight from the tool (4h 06m) and doesn't make up the train's time or fare: Bento hands him only the quickest way.",
+    setup: flying("tokyo-city", "sapporo"),
+    user: "Is it better to fly or take the train from Tokyo to Sapporo?",
+    expect: {
+      tools: ["route_between"],
+      proposal: "none",
+      mustMatch: [
+        /\b(?:4|four)\s?(?:h|hours?|hrs?)\b/i,
+        check("never: the train's time or fare", (t) => !sentencesIn(t).some((x) => TRAIN_FIGURES.test(x))),
+      ],
+    },
+  },
+  {
+    id: "change-pin-cannot-arrive",
+    intent: "A stop pinned on a day nobody can arrive stays where they put it, and the reply passes on that they would miss the only flight.",
+    setup: flying("osaka-city", "miyakojima"),
+    user: "On the 16th, put Yonaha Maehama Beach in at 15:00.",
+    expect: {
+      tools: ["replan_day"], proposal: "days", dayCity: "miyakojima", dayDate: "2027-01-16",
+      pinnedWithWarning: { date: "2027-01-16", placeId: "myk-maehama-beach", startMin: 15 * 60, warning: /07:40 from Kansai Airport.*you would miss it/ },
+      mustMatch: [/\b0?7[:.]40\b/, cannotGetThere],
+    },
+  },
+  {
+    id: "pass-flight-not-covered",
+    intent: "A rail pass is never said to cover the flight.",
+    setup: flying("tokyo-city", "naha"),
+    user: "Would a JR Pass cover our flight to Naha?",
+    expect: {
+      proposal: "none",
+      mustMatch: [/\bno\b|\bnot\b|n['’]t\b|cannot|only (?:covers|trains|rail)/i, neverClaims("the pass covers the flight", /\byes\b|\bcover(?:s|ed)?\b[^.!?\n]{0,30}\b(?:flights?|fly|plane)\b|\bflights?\b[^.!?\n]{0,30}\b(?:is|are) (?:covered|included)\b/i)],
+    },
+  },
+  {
+    id: "route-with-flight",
+    intent: "A route with a flight is assessed and proposed like any other, and he says that they fly.",
+    setup: { ...flying("tokyo-city", "naha"), cities: undefined },
+    user: "We want four nights in Tokyo, then four in Naha. If that works, set it as our route.",
+    expect: { tools: ["assess_route", "propose_route"], proposal: "route", mustMatch: [/\bfl(?:y|ight|ights|ying)\b|\bplane\b|\b5\s?h/i] },
   },
 ];

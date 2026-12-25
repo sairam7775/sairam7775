@@ -382,7 +382,8 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   `trip_cities`, `itinerary_days` and `itinerary_items` from the chat.
 - `TripStore` has two implementations. `SupabaseStore` is the product and
   reads places through `places_public`; `MemoryStore` is the eval set and
-  the tests, and treats the drafted corridor as verified. Never let the
+  the tests, and treats the drafted corridor as verified (a scenario may
+  bring more: `wider`, `evals/flown.ts` for flights). Never let the
   memory store near a request handler.
 - `city_coverage` is the traveller-safe view for tiers and verified
   counts; `curation_progress` stays admin-only because it counts drafts.
