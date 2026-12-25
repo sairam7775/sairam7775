@@ -74,6 +74,18 @@ describe("re-plan this day, on a travel day", () => {
   });
 });
 
+describe("pinning a stop already pinned, with no time given", () => {
+  it("keeps the time it has", async () => {
+    const store = await planned("2026-11-24");
+    const day = (await store.state()).days.find((d) => d.date === "2026-11-24")!;
+    const stop = day.items[1];
+    await store.saveDay({ ...day, items: day.items.map((it) => ({ ...it, locked: it === stop, startMin: it === stop ? 14 * 60 : it.startMin })) });
+    const r = await replanDay(store, "2026-11-24", [{ op: "pin", place_id: stop.placeId }]);
+    if (!("diff" in r)) throw new Error(r.error);
+    expect(r.diff.after.find((i) => i.placeId === stop.placeId)!.startMin).toBe(14 * 60);
+  });
+});
+
 describe("an edit on a travel day whose arrival leaves no evening", () => {
   it("keeps the saved start rather than push a stop past midnight", async () => {
     const store = await planned("2026-11-22");

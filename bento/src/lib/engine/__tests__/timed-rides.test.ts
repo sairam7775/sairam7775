@@ -159,6 +159,9 @@ describe("setting out a little earlier for one", () => {
     expect(earlySetOut(NINE, m)).toBeNull();
     expect(longWait(NINE, m)).toMatch(/^From a 09:00 start, the next from Miyako Airport to Kansai Airport Bento plans on is at 19:45: about \d+ hours of waiting/);
     expect(longWait(NINE, move("fukuoka-city", "ishigaki"))).toBeNull();
+    // In after midnight: that is what is said.
+    expect(arrivalMin(NINE, move("miyakojima", "takayama"))).toBeGreaterThanOrEqual(1440);
+    expect(longWait(NINE, move("miyakojima", "takayama"))).toBeNull();
     expect(longWait(NINE, move("tokyo-city", "kyoto-city"))).toBeNull();
   });
 });
@@ -204,7 +207,22 @@ describe("what the plan says about it", () => {
     // Pinned times stay: the day is told, not moved.
     const kept = at([{ placeId: a, startMin: hm("14:00") }, { placeId: b, startMin: hm("17:00") }]);
     expect(kept.items.find((i) => i.placeId === a)!.startMin).toBe(hm("14:00"));
-    for (const i of kept.items) expect(i.startMin, i.name).toBeLessThan(1440);
+    // And nothing is planned round them.
+    expect(kept.items.map((i) => i.placeId)).toEqual([a, b]);
+    const island = (more: Partial<Parameters<typeof planDay>[0]> = {}) => planDay({
+      date: "2027-05-12", cityId: "taketomi", places: allPlaces.filter((p) => p.city === "taketomi").map((p) => seedToPlaceInput(p, { tier: "deep", status: "verified" })), travel: travelFromGraph(g), move: move("kyoto-city", "taketomi"), locked: [{ placeId: "tkt-kaiji-beach", startMin: hm("15:00") }],
+      traveller: { pace: "packed", interestTags: [], energy: 0.5, crowdTolerance: 0.6, discovery: 0.5, excludes: [], mobility: [], budgetBand: null },
+      ...more,
+    });
+    expect(island().items.map((i) => [i.placeId, i.startMin])).toEqual([["tkt-kaiji-beach", hm("15:00")]]);
+    // Nor the city's main sight, on the only day there.
+    const only = planDay({
+      date: "2027-05-12", cityId: "miyakojima", places: allPlaces.filter((p) => p.city === "miyakojima").map((p) => seedToPlaceInput(p, { tier: "deep", status: "verified" })), travel: travelFromGraph(g), move: move("osaka-city", "miyakojima"), locked: [{ placeId: "myk-yukishio-museum", startMin: hm("15:00") }], onlyDay: true,
+      traveller: { pace: "standard", interestTags: [], energy: 0.5, crowdTolerance: 0.6, discovery: 0.5, excludes: [], mobility: [], budgetBand: null },
+    });
+    expect(only.items.map((i) => [i.placeId, i.startMin])).toEqual([["myk-yukishio-museum", hm("15:00")]]);
+    // Nor one more for a pin Bento no longer has.
+    expect(island({ locked: [{ placeId: "tkt-kaiji-beach", startMin: hm("15:00") }, { placeId: "gone", startMin: null }] }).items).toHaveLength(1);
     expect(kept.warnings.join(" ")).toContain("you would miss it");
     // One with no time isn't put on it at all.
     const added = at([{ placeId: a, startMin: null }]);

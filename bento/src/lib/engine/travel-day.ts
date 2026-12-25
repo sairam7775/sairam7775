@@ -308,7 +308,7 @@ export function earlyMove(usualStart: number, move: TravelMove | undefined | nul
 /** What to say when the journey there waits hours for a flight or a boat and
  *  setting out early doesn't help. Null when it doesn't. */
 export function longWait(usualStart: number, move: TravelMove | undefined | null): string | null {
-  if (!move?.timed || missedRide(usualStart, move) || earlySetOut(usualStart, move)) return null;
+  if (!move?.timed || lateMove(usualStart, move) || earlySetOut(usualStart, move)) return null;
   const wait = moveWait(usualStart, move);
   if (wait < LONG_WAIT_MIN) return null;
   const taken = ridesTaken(usualStart, move.timed);

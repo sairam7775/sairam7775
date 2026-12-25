@@ -293,7 +293,10 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   // The day grows until its time is spent: relaxed holds fewer stops
   // because its visits are the full ones and its budget the shortest. On a
   // long stay it takes no more than its share of the places left (below).
-  let maxItems = input.maxItems ?? MAX_STOPS;
+  // Only what is pinned on a day nobody can arrive: a pin Bento no longer
+  // has leaves no room for another, nor does the city's main sight go in.
+  const pinsOnly = input.dayStartMin == null && pinnedAt.length > 0;
+  let maxItems = pinsOnly ? locked.filter((l) => input.places.some((p) => p.id === l.placeId)).length : input.maxItems ?? MAX_STOPS;
   // When a chosen daytime stop must end (`dayEndFor`).
   const dayEndMin = dayEndFor(dayStart, t.pace, moveMin);
 
@@ -1184,7 +1187,7 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   // unless the day already has a start.
   const mains = pool.filter((p) => isMainSight(p) && (!input.keepSights || input.keepSights.includes(p.id)));
   seen?.sights.push(...mains);
-  const known = !input.move?.dayTrip && !input.onlyDay ? [] : mains
+  const known = pinsOnly || (!input.move?.dayTrip && !input.onlyDay) ? [] : mains
     .map((p) => ({ p, s: scorePlace(p, t, ctx(), w).total }))
     .sort((a, b) => b.p.signature - a.p.signature || b.s - a.s);
   /** The main sight, when a pin on the day already runs late. */

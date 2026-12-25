@@ -829,7 +829,8 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
     switch (op.op) {
       case "pin":
       case "add":
-        lockedMap.set(op.place_id!, { placeId: op.place_id!, startMin: parseHHMM(op.time) });
+        // Pinned already and no time given: the time it has.
+        lockedMap.set(op.place_id!, { placeId: op.place_id!, startMin: parseHHMM(op.time) ?? lockedMap.get(op.place_id!)?.startMin });
         excluded.delete(op.place_id!);
         break;
       case "unpin":
