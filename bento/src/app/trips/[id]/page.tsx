@@ -95,11 +95,12 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   // for what's off about its stops (none said if they can't be read), and
   // the trip's rides and day money for the passes card (a failure leaves the
   // card off). The travel reads share the store's city and graph reads.
+  const travelRead = tripTravelDays(store, state).catch(() => null);
   const [moves, travel, backgrounds, gaps, warnPlaces, rides] = await Promise.all([
     tripMoves(store, state).catch(() => null),
-    tripTravelDays(store, state).catch(() => null),
+    travelRead,
     loadBackgrounds(db, selectedItems.map((i) => i.placeId)),
-    gapsFrom(db, gapSourceOf(state, (bookingRows ?? []).map(bookingRowOf), (dismissals ?? []).map((d) => d.gap_key)), today).catch(() => null),
+    gapsFrom(db, gapSourceOf(state, (bookingRows ?? []).map(bookingRowOf), (dismissals ?? []).map((d) => d.gap_key)), today, travelRead).catch(() => null),
     stopWarningPlaces(db, state, firstView.selected).catch(() => null),
     tripRides(store, state).catch(() => null),
   ]);

@@ -64,6 +64,16 @@ describe("gapsFrom", () => {
     expect(report.dismissed.map((g) => g.key)).toEqual(["flight:none"]);
   });
 
+  it("knows a move by air from the trip's own journeys, and does without them when they can't be read", async () => {
+    const detail = async (travel?: Parameters<typeof gapsFrom>[3]) => {
+      const report = await gapsFrom(fakeDb(placesDb).db, gapSourceOf(state, bookingDb.map(bookingRowOf), []), "2026-11-22", travel);
+      return report.gaps.find((g) => g.key === "move:kyoto-city:osaka")!.bookingType;
+    };
+    const on = (date: string, flies?: true) => Promise.resolve(new Map([[date, [{ flies }]]]));
+    expect(await detail(on("2026-12-03", true))).toBe("flight");
+    for (const travel of [on("2026-12-03"), on("2026-12-02", true), Promise.resolve(null), undefined]) expect(await detail(travel)).toBe("transport");
+  });
+
   it("takes the vault page's own rows as the full read did", () => {
     const row = { city_id: "kyoto-city", nights: 2, sort_order: 0, arrive_date: "2026-12-01", depart_date: "2026-12-03" };
     expect(gapCityOf({ ...row, cities: { name: "Kyoto" } })).toEqual({ cityId: "kyoto-city", name: "Kyoto", nights: 2, sortOrder: 0, arriveDate: "2026-12-01", departDate: "2026-12-03" });
