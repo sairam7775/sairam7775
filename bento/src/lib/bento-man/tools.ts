@@ -463,6 +463,19 @@ function daysKept(state: TripState): TripState["days"] {
 /** A day planned earlier in the turn: its city, and its stops once planned. */
 type TurnDay = { date: string; cityId: string | null; after?: { placeId: string }[] };
 
+/** The places on the trip's days other than `except`, saved or planned earlier
+ *  in the turn. A stop the turn took off a saved day still counts, so it
+ *  doesn't turn up on the next day; a day the turn gave to another city frees
+ *  what it had. A free-text stop's key is per day, so it never counts. */
+function placesOn(saved: TripState["days"], turn: TurnDay[], except: ReadonlySet<string>): Set<string> {
+  const moved = (d: TripState["days"][number]) => d.cityId != null && turn.some((x) => x.after && x.date === d.date && x.cityId !== d.cityId);
+  const items = [
+    ...saved.filter((d) => !except.has(d.date) && !moved(d)).flatMap((d) => d.items),
+    ...turn.filter((d) => !except.has(d.date)).flatMap((d) => d.after ?? []),
+  ];
+  return new Set(items.map((i) => i.placeId).filter((id) => !isCustomStop(id)));
+}
+
 /** Every date the trip spends in `cityId`, laid out, saved or planned this
  *  turn (`turn`, later ones winning; one without `after` is still to be
  *  planned); which still have to be planned, not counting days before
@@ -841,16 +854,15 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
     }
   }
   const pool = [...all.filter((x) => !excluded.has(x.id) && !(avoidCategories.has(x.category.toLowerCase()) && !lockedMap.has(x.id))), ...customs.places];
-  // A free-text stop's key is per day: the same name another day is no reuse.
-  const used = new Set(state.days.filter((d) => d.date !== date).flatMap((d) => d.items.map((i) => i.placeId)).filter((id) => !isCustomStop(id)));
+  const used = placesOn(state.days, turn, new Set([date]));
   const budget = state.cities.find((c) => c.cityId === cityId)?.budgetBand ?? null;
   // A long stay's share, as plan_days gives it: this day and the later days
-  // in this city not planned yet. A planned day keeps its own places
+  // in this city not planned yet, nor this turn. A planned day keeps its own places
   // (`used`), so it doesn't count.
   const moveFor = movesFor(state, graph, factsMap(cities));
   const traveller = travellerFor(state.prefs, budget);
   const pace = traveller.pace;
-  const later = [...plannedDates(state)].filter(([d, c]) => d > date && c === cityId && !state.days.find((x) => x.date === d)?.items.length);
+  const later = [...plannedDates(state)].filter(([d, c]) => d > date && c === cityId && !state.days.find((x) => x.date === d)?.items.length && !turn.some((x) => x.date === d && x.after));
   const cityDaysLeft = dayShare(pace, move) + later.reduce((s, [d]) => s + dayShare(pace, moveFor(d, cityId)), 0);
   const travel = aroundCustomStops(travelFromGraph(graph, { mobility: state.prefs.mobility }));
   const plan = planDay({
@@ -1133,7 +1145,8 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         targets = [...byDate.entries()].filter(([date]) => !(existing.get(date)?.items.length)).map(([date, cityId]) => ({ date, cityId }));
         if (!targets.length) return failNotProposed(state.cities.length ? "every day already has a plan — use replan_day with dates to change one" : "no accepted route yet — propose a route first");
       }
-      targets.sort((x, y) => x.date.localeCompare(y.date));
+      // A date given twice is planned once, as given last.
+      targets = [...new Map(targets.map((t) => [t.date, t])).values()].sort((x, y) => x.date.localeCompare(y.date));
 
       const travel = aroundCustomStops(travelFromGraph(graph, { mobility: state.prefs.mobility }));
       // A travel day starts after the move from the last stay. A day trip
@@ -1141,7 +1154,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       const moveOn = movesFor(state, graph, facts);
       const targetDates = new Set(targets.map((t) => t.date));
       // What a day the new route drops had is free again.
-      const used = new Set((ctx.proposal?.route ? daysKept(state) : state.days).filter((d) => !targetDates.has(d.date)).flatMap((d) => d.items.map((i) => i.placeId)).filter((id) => !isCustomStop(id)));
+      const used = placesOn(ctx.proposal?.route ? daysKept(state) : state.days, ctx.proposal?.days ?? [], targetDates);
       const savedOn = (date: string) => state.days.find((d) => d.date === date)?.items ?? [];
       const planned = new Map<string, { diff: DayDiff; tier: CoverageTier }>();
       const skipped = targets.filter((t) => facts.get(t.cityId)!.tier === "stub").map((t) => `${t.date}: ${copy.plan.route.notCovered(facts.get(t.cityId)!.name)}`);
