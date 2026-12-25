@@ -296,6 +296,44 @@ describe("a longer stay's top sight, planned and re-planned from the chat", () =
     expect(await again([item("hmj-engyoji")])).not.toContain("hmj-castle");
   });
 
+  it("a re-plan never gives up the stay's only one to a day saved empty", async () => {
+    // Four nights in Himeji leave the last day empty: it was taken for a
+    // later chance, and "re-plan this day" dropped the castle.
+    const s = new MemoryStore({
+      trip: { startDate: "2026-11-03", endDate: "2026-11-09" },
+      prefs: { pace: "relaxed", crowdTolerance: 0.3, interestTags: ["nature"] },
+      cities: [{ cityId: "himeji", nights: 4 }, { cityId: "osaka-city", nights: 2 }],
+      days: [],
+    });
+    const ctx = context(s);
+    await runTool("plan_days", {}, ctx);
+    const on3 = on(ctx, "2026-11-03");
+    expect(on3).toContain("hmj-castle");
+    await s.applyProposal(ctx.proposal!);
+    const r = await replanDay(s, "2026-11-03", []);
+    if ("error" in r) throw new Error(r.error);
+    expect(r.diff.after.map((i) => i.placeId)).toContain("hmj-castle");
+  });
+
+  it("a day already past is no chance", async () => {
+    for (const [tool, input] of [["plan_days", { dates: [{ date: "2026-11-21" }] }], ["replan_day", { date: "2026-11-21", ops: [{ op: "start_at", time: "09:00" }] }]] as const) {
+      const ctx = { ...context(store()), today: "2026-11-21" } as ToolContext;
+      const r = await runTool(tool, input, ctx);
+      expect(ctx.proposal, r.result).toBeTruthy();
+      expect(on(ctx, "2026-11-21"), tool).toContain("hmj-castle");
+    }
+  });
+
+  it("plan_days uses an earlier day when the last is taken up by a pin", async () => {
+    const ctx = context(store([{ date: "2026-11-21", cityId: "himeji", items: [item("hmj-kokoen", { startMin: 600, locked: true }), item("hmj-engyoji", { startMin: 780, sortOrder: 1, locked: true })] }]));
+    await runTool("plan_days", { dates: [{ date: "2026-11-20" }, { date: "2026-11-21" }] }, ctx);
+    expect(ctx.proposal!.days.map((d) => d.date)).toEqual(["2026-11-20", "2026-11-21"]);
+    expect(on(ctx, "2026-11-21")).toEqual(expect.arrayContaining(["hmj-kokoen", "hmj-engyoji"]));
+    expect(on(ctx, "2026-11-20")).toContain("hmj-castle");
+    // Pinned on the 21st, so not offered on the 20th as well.
+    expect(on(ctx, "2026-11-20")).not.toContain("hmj-kokoen");
+  });
+
   it("a re-plan of a day not planned yet, the other saved without it", async () => {
     const r = await replanDay(store([{ date: "2026-11-20", cityId: "himeji", items: [item("hmj-engyoji")] }]), "2026-11-21", []);
     if ("error" in r) throw new Error(r.error);

@@ -1,5 +1,5 @@
 import { planDay } from "./schedule";
-import { sightsToHold } from "./stay-sight";
+import { planStay, sightsToHold, topSights } from "./stay-sight";
 import { dayShare, travelAround, travelAsMove } from "./travel-day";
 import type { DayInput, DayPlan, LockedItem, PlaceInput, TravelFn, TravellerInput } from "./types";
 import type { BudgetBand } from "@/lib/types";
@@ -52,8 +52,6 @@ export interface TripPlan {
  *  city must not read as overspending in another. A place pinned to one
  *  day is kept off every other day, so an earlier day can't take it first. */
 export function planTrip(input: TripInput): TripPlan {
-  const used = new Set<string>();
-  const days: DayPlan[] = [];
   const pinnedOn = new Map<string, string>();
   for (const d of input.days) for (const l of d.locked ?? []) if (!pinnedOn.has(l.placeId)) pinnedOn.set(l.placeId, d.date);
 
@@ -62,38 +60,49 @@ export function planTrip(input: TripInput): TripPlan {
   // trains there and back, a day on the way its ride on to the stay.
   const trains = input.trainMinutes ?? (() => null);
   const moveOf = (d: TripDay) => travelAsMove(travelAround(d.bed ?? d.cityId, d.movingFrom ?? null, d.cityId, trains), d.cityId, trains);
-  for (const [i, d] of input.days.entries()) {
-    // The days still to plan in this city, a travel day counted by the
-    // time its move leaves.
-    const cityDaysLeft = input.days.slice(i).filter((x) => x.cityId === d.cityId).reduce((s, x) => s + dayShare(input.traveller.pace, moveOf(x)), 0);
-    const pinnedElsewhere = [...pinnedOn].filter(([, date]) => date !== d.date).map(([id]) => id);
-    const places = input.placesByCity[d.cityId] ?? [];
-    const traveller = { ...input.traveller, budgetBand: input.budgetByCity[d.cityId] ?? null };
-    const usedPlaceIds = [...used, ...pinnedElsewhere];
-    const onlyDay = input.days.filter((x) => x.cityId === d.cityId).length === 1;
-    const plan = planDay({
-      date: d.date,
-      cityId: d.cityId,
-      places,
-      traveller,
-      travel: input.travel,
-      locked: d.locked,
-      bookedPlaceIds: input.bookedPlaceIds,
-      usedPlaceIds,
-      weights: input.weights,
-      cityDaysLeft,
-      onlyDay,
-      holdSights: onlyDay ? undefined : sightsToHold({
-        cityId: d.cityId, places, traveller, date: d.date,
-        chances: input.days.slice(i + 1).filter((x) => x.cityId === d.cityId).map((x) => x.date),
-        seen: new Set(usedPlaceIds),
-        booked: () => input.bookedPlaceIds ?? [],
-      }),
-      move: moveOf(d),
-    });
-    for (const it of plan.items) used.add(it.placeId);
-    days.push(plan);
+  // City by city: a place is in one city, so no stay's plan touches another's.
+  const planned = new Map<TripDay, DayPlan>();
+  for (const cityId of new Set(input.days.map((d) => d.cityId))) {
+    const stay = input.days.filter((d) => d.cityId === cityId);
+    const places = input.placesByCity[cityId] ?? [];
+    const traveller = { ...input.traveller, budgetBand: input.budgetByCity[cityId] ?? null };
+    const booked = () => input.bookedPlaceIds ?? [];
+    const onlyDay = stay.length === 1;
+    const plan = (lastChance?: string): DayPlan[] => {
+      const used = new Set<string>();
+      return stay.map((d, i) => {
+        // The days still to plan in this city, a travel day counted by the
+        // time its move leaves.
+        const cityDaysLeft = stay.slice(i).reduce((s, x) => s + dayShare(input.traveller.pace, moveOf(x)), 0);
+        const pinnedElsewhere = [...pinnedOn].filter(([, date]) => date !== d.date).map(([id]) => id);
+        const usedPlaceIds = [...used, ...pinnedElsewhere];
+        const day = planDay({
+          date: d.date,
+          cityId,
+          places,
+          traveller,
+          travel: input.travel,
+          locked: d.locked,
+          bookedPlaceIds: input.bookedPlaceIds,
+          usedPlaceIds,
+          weights: input.weights,
+          cityDaysLeft,
+          onlyDay,
+          holdSights: onlyDay ? undefined : sightsToHold({
+            cityId, places, traveller, booked, date: d.date, seen: new Set(usedPlaceIds),
+            chances: d.date === lastChance ? [] : stay.slice(i + 1).map((x) => x.date),
+          }),
+          move: moveOf(d),
+        });
+        for (const it of day.items) used.add(it.placeId);
+        return day;
+      });
+    };
+    const top = topSights({ cityId, places, traveller, booked, dates: stay.map((d) => d.date), seen: new Set(pinnedOn.keys()) });
+    const days = planStay(onlyDay ? [] : top.openOn, plan, (ps) => ps.some((p) => p.items.some((it) => top.ids.includes(it.placeId))));
+    stay.forEach((d, i) => planned.set(d, days[i]));
   }
+  const days = input.days.map((d) => planned.get(d)!);
 
   const byCityMap = new Map<string, CityTotals>();
   for (const p of days) {
