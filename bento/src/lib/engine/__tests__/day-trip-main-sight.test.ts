@@ -277,6 +277,38 @@ describe("a one-day stay has the city's main sight", () => {
       if (ids(usual).includes(top) && usual.items.length > 1) expect(run(true).items.map((i) => [i.placeId, i.startMin]), `${cityId} ${pace} ${crowdTolerance}`).toEqual(usual.items.map((i) => [i.placeId, i.startMin]));
     }
   });
+
+  it("starts a one-day stay later for a sight that opens late", () => {
+    // Asahiyama Zoo opens at 10:30 in winter, the hours Bento holds all year
+    // (9:30 in summer). From a 9:00 start the day didn't wait, and
+    // from 7:00 it was half an hour over the limit: Otokoyama took its place.
+    for (const pace of PACES) for (const crowdTolerance of [0.2, 0.6]) for (const interestTags of [[], ["food"], ["history"]] as TravellerInput["interestTags"][]) {
+      const day = planDay({ date: "2027-05-13", cityId: "asahikawa", places: inputs("asahikawa"), travel, traveller: who(pace, { crowdTolerance, interestTags }), cityDaysLeft: 1, onlyDay: true });
+      expect(ids(day), `${pace} ${crowdTolerance} ${interestTags}`).toContain("ash-asahiyama-zoo");
+      // A start the traveller named isn't moved.
+      expect(planDay({ date: "2027-05-13", cityId: "asahikawa", places: inputs("asahikawa"), travel, traveller: who(pace, { crowdTolerance, interestTags }), cityDaysLeft: 1, onlyDay: true, dayStartMin: 8 * 60, startNamed: true }).dayStartMin).toBe(8 * 60);
+    }
+  });
+
+  it("fills the time before a sight opens when the start is named or kept", () => {
+    // Named 7:00 to 9:00, the day had Otokoyama and no zoo (review of #244).
+    for (const pace of PACES) for (const crowdTolerance of [0.2, 0.6]) for (const dayStartMin of [7 * 60, 8 * 60, 9 * 60]) for (const startNamed of [true, false]) {
+      const day = planDay({ date: "2027-05-13", cityId: "asahikawa", places: inputs("asahikawa"), travel, traveller: who(pace, { crowdTolerance }), cityDaysLeft: 1, onlyDay: true, dayStartMin, startNamed });
+      const label = `${pace} ${crowdTolerance} ${dayStartMin} ${startNamed}: ${ids(day)}`;
+      expect(ids(day), label).toContain("ash-asahiyama-zoo");
+      expect(day.dayStartMin, label).toBe(dayStartMin);
+    }
+  });
+
+  it("fills it with something short, not a boat tour that runs hours past the opening", () => {
+    // Nagasaki from 7:00: Gunkanjima to 10:00 and the museum, nothing else.
+    for (const startNamed of [true, false]) {
+      const day = planDay({ date: "2027-05-13", cityId: "nagasaki-city", places: inputs("nagasaki-city"), travel, traveller: who("relaxed"), cityDaysLeft: 1, onlyDay: true, dayStartMin: 7 * 60, startNamed });
+      expect(ids(day)).toContain("ngs-atomic-bomb-museum");
+      expect(ids(day)).not.toContain("ngs-gunkanjima");
+      expect(day.items.length).toBeGreaterThanOrEqual(4);
+    }
+  });
 });
 
 // Owner, 25 Dec 2026: the same for two days or more. Before, 887 of 9,408
@@ -331,6 +363,13 @@ describe("a longer stay has the city's top sight", () => {
     }).days;
     expect(ids(tokyo[0])).toContain("tky-sensoji");
     expect(ids(tokyo[1])).toEqual(expect.arrayContaining(["tky-teamlab-borderless", "tky-zojoji"]));
+  });
+
+  it("keeps Asahikawa's zoo on a day it is open", () => {
+    // It opens at 10:30: 66 of 135 two-day plans lost it to the sake museum
+    // when it was open on one of the days only (review of #244).
+    for (const shutOn of [D[0], D[1]]) for (const pace of PACES) for (const crowdTolerance of [0.2, 0.6]) for (const interestTags of [[], ["food"], ["history"]] as TravellerInput["interestTags"][])
+      expect(has(stay("asahikawa", 2, who(pace, { crowdTolerance, interestTags }), shut("asahikawa", ["ash-asahiyama-zoo"], shutOn)), ["ash-asahiyama-zoo"]), `${shutOn} ${pace} ${crowdTolerance} ${interestTags}`).toBe(true);
   });
 
   it("when it can't be seen at all, the next sight down", () => {

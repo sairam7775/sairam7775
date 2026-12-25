@@ -41,4 +41,27 @@ export const asahikawa: PlaceSeed[] = [
     crowdNote: "Rarely crowded.",
     tip: "¥440. The history and culture of the Ainu and of the settlement of the Kamikawa basin. Last admission 16:30. Closed on some Mondays between October and May.",
     cost: 440, pairs: [], sources: ["city.asahikawa.hokkaido.jp/hakubutukan/navi/d000000.html", "city.asahikawa.hokkaido.jp/kankou/2703/d055227_d/fil/Guidemap_Japanese.pdf"] }),
+
+  // Read 25 December 2026 (sake-park.otokoyama.com, otokoyama.com/museum/):
+  // 09:00–17:00, tasting and café to 16:30, closed 31 December – 3 January,
+  // entry free, tastings paid; the brewery's open day, the second Sunday of
+  // February, is 10:00–15:00. Nagayama 2-jo 6-chome, two minutes' walk (its
+  // own page). Position from OpenStreetMap.
+  draft({ id: "ash-otokoyama", city: c, name: "Otokoyama Sake Museum", nameJa: "男山酒造り資料舘", category: "museum", lat: 43.796, lon: 142.4094,
+    station: "nagayama-2jo6-bus", walk: 2, tags: ["history", "food"], energy: 0.2, crowd: 0.4, discovery: 0.4, signature: 0.5, physical: 0.1,
+    taste: 30, typical: 60, full: 90, opens: "09:00", closes: "17:00", closedYearly: ["12-31..01-03"],
+    datedHours: [{ date: "2027-02-14", opens: "10:00", closes: "15:00" }],
+    crowdNote: "Our guess: busiest when tour buses stop between the zoo and Furano.",
+    tip: "Free to go in; tastings cost extra. Old brewing tools, and woodblock prints that show how the Otokoyama name became known, at a brewery with 350 years of history. Tasting ends at 16:30, and isn't for drivers or anyone under 20. A shop and a playground with a slide shaped like a giant sake bottle are next door.",
+    cost: 0, pairs: ["ash-ramen-village"], sources: ["sake-park.otokoyama.com", "otokoyama.com/museum/", "dohokubus.com/files/houmen/nagayama_heijitu.pdf"] }),
+
+  // 11:00–20:00, free entry, some shops shorter for now (ramenmura.com, read
+  // 25 December 2026). It says eight shops and lists seven: no number here.
+  // No closing days on its site. 13 minutes' walk from the bus (OSRM).
+  draft({ id: "ash-ramen-village", city: c, name: "Asahikawa Ramen Village", nameJa: "あさひかわラーメン村", category: "food", lat: 43.7817, lon: 142.4141,
+    station: "nagayama-6jo4-bus", walk: 13, tags: ["food"], energy: 0.2, crowd: 0.5, discovery: 0.3, signature: 0.6, physical: 0.1,
+    taste: 30, typical: 50, full: 75, opens: "11:00", closes: "20:00", hoursVary: true,
+    crowdNote: "Our guess: queues at lunchtime, shorter in mid-afternoon.",
+    tip: "Free to go in; you pay for your bowl. A group of Asahikawa's ramen shops in one place, with a small ramen shrine for photos. Some shops keep shorter hours. By taxi it is about 5 minutes from the Otokoyama Sake Museum and 15 from the zoo.",
+    cost: 0, pairs: ["ash-otokoyama"], sources: ["ramenmura.com", "ramenmura.com/shopinfo.html", "dohokubus.com/files/houmen/nagayama6-jo_heijitu.pdf"] }),
 ];
