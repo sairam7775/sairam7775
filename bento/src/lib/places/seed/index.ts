@@ -36,6 +36,7 @@ import { biei } from "./biei";
 import { naha } from "./naha";
 import { motobu } from "./motobu";
 import { ishigaki } from "./ishigaki";
+import { miyakojima } from "./miyakojima";
 import { taketomi } from "./taketomi";
 import { furano } from "./furano";
 import { kakunodate } from "./kakunodate";
@@ -101,6 +102,7 @@ export const placeSeeds: { file: string; places: PlaceSeed[] }[] = [
   { file: "motobu.ts", places: motobu },
   { file: "ishigaki.ts", places: ishigaki },
   { file: "taketomi.ts", places: taketomi },
+  { file: "miyakojima.ts", places: miyakojima },
   { file: "furano.ts", places: furano },
   { file: "kakunodate.ts", places: kakunodate },
   { file: "matsumoto.ts", places: matsumoto },
