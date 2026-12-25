@@ -74,6 +74,22 @@ describe("re-plan this day, on a travel day", () => {
   });
 });
 
+describe("an edit on a travel day whose arrival leaves no evening", () => {
+  it("keeps the saved start rather than push a stop past midnight", async () => {
+    const store = await planned("2026-11-22");
+    const day = (await store.state()).days.find((d) => d.date === "2026-11-22")!;
+    // From 9:00 the second stop is at about 23:20; lifted to the arrival at
+    // 10:30 it would be tomorrow, which the day can't hold.
+    await store.saveDay({ ...day, items: day.items.slice(0, 2).map((it, i) => ({ ...it, locked: false, startMin: i === 0 ? 9 * 60 : 23 * 60 + 20, durationMin: i === 0 ? 14 * 60 : 30 })) });
+    mocks.store = store;
+    const to = await redirectOf(togglePin, "2026-11-22", day.items[0].placeId);
+    expect(to.searchParams.get("note")).toBeNull();
+    const saved = (await store.state()).days.find((d) => d.date === "2026-11-22")!;
+    expect(saved.items[0].startMin).toBe(9 * 60);
+    expect(Math.max(...saved.items.map((i) => i.startMin ?? 0))).toBeLessThan(24 * 60);
+  });
+});
+
 describe("re-plan this day and edits, on an ordinary day", () => {
   it("re-plan with no pins keeps the first stop's start exactly as before", async () => {
     const store = await planned("2026-11-24");

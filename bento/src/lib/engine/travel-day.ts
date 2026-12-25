@@ -3,7 +3,10 @@
  *  and has that much less time. Pure: the route, the dates and the train
  *  graph in, the move out. */
 import { allocateDates, FIRST_ARRIVAL_MIN, LAST_DEPARTURE_MIN, LAST_RIDE_LEAD_MIN, routeBetweenCities, STOP_LAST_RIDE_MIN, type CityFacts, type RouteCityInput } from "./route";
+import { copy } from "@/copy";
 import type { Graph } from "@/lib/transit/graph";
+import type { Route } from "@/lib/transit/types";
+import { followRides, ridesTaken, setOutBy, timedRidesOf, type MissedRide, type TimedRide } from "./timed-rides";
 import type { TravelMove } from "./types";
 import { DAY_BUDGET_MINUTES, type TravelPace } from "@/lib/types";
 
@@ -27,8 +30,10 @@ export function travelMove(fromCityId: string, trainMin: number | null): TravelM
 }
 
 /** How much of a whole day a day is, for sharing a city's places across a
- *  stay (`cityDaysLeft`): a travel day counts for the time the move leaves. */
-export function dayShare(pace: TravelPace, move?: TravelMove | null): number {
+ *  stay (`cityDaysLeft`): a travel day counts for the time the move leaves,
+ *  and one they can't arrive on for nothing. */
+export function dayShare(pace: TravelPace, move: TravelMove | null | undefined, usualStart: number): number {
+  if (move && arrivalMin(usualStart, move) >= DAY_MIN) return 0;
   const full = DAY_BUDGET_MINUTES[pace];
   return Math.max(0, full - (move?.minutes ?? 0)) / full;
 }
@@ -51,7 +56,12 @@ export function travelDayOrigins(startDate: string | null, cities: RouteCityInpu
 
 /** A train's minutes between two cities, null when unknown. `dayTrip`: the
  *  ride is there or back on a day trip, not a move. */
-export type TrainMinutes = (from: string, to: string, dayTrip?: boolean) => number | null;
+export interface TrainMinutes {
+  (from: string, to: string, dayTrip?: boolean): number | null;
+  /** The journey's rides that can't be taken at any hour, when known;
+   *  `beforeMin` comes before it sets out. */
+  timed?: (from: string, to: string, dayTrip: boolean, beforeMin: number) => TimedRide[];
+}
 
 /** The move for a date planned in a city, from the route: what `plan_days`,
  *  a re-plan, the day box and the ready-made planner (through `travelAsMove`)
@@ -80,7 +90,10 @@ export function travelAsMove(d: DayTravel, cityId: string, trainMinutes: TrainMi
   // The arrival: the move as it always was, all of it before the day.
   const firstIn = cityId === d.origin ? undefined : FIRST_ARRIVAL_MIN[cityId];
   const leaveBy = leaveByMin(d, cityId);
-  const late = { ...(firstIn == null ? {} : { notBeforeMin: firstIn }), ...(leaveBy == null ? {} : { leaveByMin: leaveBy }) };
+  const late = {
+    ...(firstIn == null ? {} : { notBeforeMin: firstIn }), ...(leaveBy == null ? {} : { leaveByMin: leaveBy }),
+    ...(d.timed.length ? { timed: d.timed } : {}), ...(d.timedAfter.length ? { timedAfter: d.timedAfter } : {}),
+  };
   if (d.origin && cityId === d.bed) return { ...travelMove(d.origin, trainMinutes(d.origin, d.bed)), ...late };
   // The day's first train, for the card: from
   // where they woke to the day's city, or (a day kept where they slept on a
@@ -101,6 +114,10 @@ export interface DayTravel {
   backMin: number | null;
   /** A travel day's train was guessed. */
   guessed: boolean;
+  /** The rides before the day, and after it, that can't be taken at any
+   *  hour. */
+  timed: TimedRide[];
+  timedAfter: TimedRide[];
 }
 
 /** A date's travel around a plan spent in `cityId`, as the route lays the
@@ -135,12 +152,13 @@ export function dayTravel(input: {
  *  unknown nothing is counted for it and `thereMin`/`backMin` say so. */
 export function travelAround(bed: string, origin: string | null, cityId: string, t: TrainMinutes): DayTravel {
   const from = origin === bed ? null : origin;
+  const timed = (a: string, b: string, dayTrip: boolean, before: number) => t.timed?.(a, b, dayTrip, before) ?? [];
   if (!from) {
-    if (cityId === bed) return { bed, origin: null, beforeMin: 0, afterMin: 0, dayTrip: false, thereMin: null, backMin: null, guessed: false };
+    if (cityId === bed) return { bed, origin: null, beforeMin: 0, afterMin: 0, dayTrip: false, thereMin: null, backMin: null, guessed: false, timed: [], timedAfter: [] };
     const thereMin = t(bed, cityId, true);
     const backMin = t(cityId, bed, true);
     const known = thereMin != null && backMin != null;
-    return { bed, origin: null, beforeMin: known ? thereMin : 0, afterMin: known ? backMin : 0, dayTrip: true, thereMin, backMin, guessed: false };
+    return { bed, origin: null, beforeMin: known ? thereMin : 0, afterMin: known ? backMin : 0, dayTrip: true, thereMin, backMin, guessed: false, timed: known ? timed(bed, cityId, true, 0) : [], timedAfter: known ? timed(cityId, bed, true, 0) : [] };
   }
   let guessed = false;
   const leg = (a: string, b: string) => {
@@ -150,18 +168,27 @@ export function travelAround(bed: string, origin: string | null, cityId: string,
   };
   let beforeMin: number;
   let afterMin: number;
+  let before: TimedRide[] = [];
+  let after: TimedRide[] = [];
   if (cityId === bed) {
     beforeMin = MOVE_ALLOWANCE_MIN + leg(from, bed);
     afterMin = 0;
+    before = timed(from, bed, false, MOVE_ALLOWANCE_MIN);
   } else if (cityId === from) {
     beforeMin = 0;
     afterMin = MOVE_ALLOWANCE_MIN + leg(from, bed);
+    after = timed(from, bed, false, MOVE_ALLOWANCE_MIN);
   } else {
     beforeMin = MOVE_ALLOWANCE_MIN + leg(from, cityId);
     afterMin = leg(cityId, bed);
+    before = timed(from, cityId, false, MOVE_ALLOWANCE_MIN);
+    after = timed(cityId, bed, false, 0);
   }
-  return { bed, origin: from, beforeMin, afterMin, dayTrip: false, thereMin: null, backMin: null, guessed };
+  return { bed, origin: from, beforeMin, afterMin, dayTrip: false, thereMin: null, backMin: null, guessed, timed: before, timedAfter: after };
 }
+
+const DAY_MIN = 24 * 60;
+const clock = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 
 /** A time said to a traveller about the move, to five minutes: it rests on
  *  an allowance, not a timetable. */
@@ -169,9 +196,145 @@ export function toFive(min: number): number {
   return Math.round(min / 5) * 5;
 }
 
-/** The last ride out of `cityId`, for a traveller who leaves it that day. */
+/** The last ride out of `cityId`, for a traveller who leaves it that day: its
+ *  own, or when to leave for a flight or a boat further on, if sooner. */
 export function leaveByMin(d: DayTravel, cityId: string): number | undefined {
-  return d.afterMin > 0 && cityId !== d.bed ? LAST_DEPARTURE_MIN[cityId] : undefined;
+  if (d.afterMin === 0 || cityId === d.bed) return undefined;
+  const by = Math.min(LAST_DEPARTURE_MIN[cityId] ?? Infinity, setOutBy(d.timedAfter) ?? Infinity);
+  return by === Infinity ? undefined : by;
+}
+
+/** The earliest Bento sets a traveller out for a ride they would miss at
+ *  their usual hour: its own earliest usual start. */
+const EARLY_SET_OUT_MIN = 7 * 60;
+/** Earlier than this it isn't even suggested. */
+export const EARLIEST_SET_OUT_MIN = 5 * 60;
+
+/** A wait worth setting out early for, when that cuts it by as much. */
+const WAIT_CUT_MIN = 120;
+/** A wait worth telling the traveller of, when it can't be helped. */
+const LONG_WAIT_MIN = 180;
+
+/** When they set out: their usual start, or sooner (from 7:00) where that
+ *  catches a flight or a boat they would miss, or cuts hours of waiting for
+ *  one. Of those hours, the one with the shortest journey, the latest first. */
+function setOutFor(usualStart: number, rides: TimedRide[] | undefined): number {
+  if (!rides?.length) return usualStart;
+  const usual = followRides(usualStart, rides);
+  if (!usual.missed && usual.waitMin < WAIT_CUT_MIN) return usualStart;
+  let best = usualStart;
+  let wait = usual.missed ? Infinity : usual.waitMin - WAIT_CUT_MIN + 1;
+  for (let s = usualStart - 1; s >= EARLY_SET_OUT_MIN; s--) {
+    const f = followRides(s, rides);
+    if (!f.missed && f.waitMin < wait) [best, wait] = [s, f.waitMin];
+  }
+  return best;
+}
+
+/** The date's rides from the bed they woke in, and when they set out for
+ *  them: before the day; or after it, on a day kept where they slept, where
+ *  only a ride they would miss matters (they aren't waiting for it). */
+function firstRides(usualStart: number, move: TravelMove): { rides: TimedRide[] | undefined; setOut: number } {
+  if (move.beforeMin !== 0) return { rides: move.timed, setOut: setOutFor(usualStart, move.timed) };
+  const missed = followRides(usualStart, move.timedAfter).missed;
+  return { rides: move.timedAfter, setOut: missed ? setOutFor(usualStart, move.timedAfter) : usualStart };
+}
+
+/** The ride they set out early for: `setOutBy` is when, `nextMin` the one
+ *  they would otherwise wait for, `miss` the ride they would otherwise miss
+ *  (it, or a later one it is in time for). Null when they set out as usual. */
+export function earlySetOut(usualStart: number, move: TravelMove | undefined | null): (Omit<MissedRide, "setOutBy"> & { setOutBy: number; nextMin: number | null; miss: MissedRide | null }) | null {
+  if (!move) return null;
+  const { rides, setOut } = firstRides(usualStart, move);
+  if (!rides || setOut >= usualStart) return null;
+  const then = ridesTaken(usualStart, rides);
+  const now = ridesTaken(setOut, rides);
+  const miss = followRides(usualStart, rides).missed;
+  // Missed: the first ride they take sooner for it. Waited for: the one
+  // whose departure moves the most. A frequent one's last has no time.
+  const sooner = (k: number) => (now[k] == null ? -1 : then[k] == null ? 0 : then[k]! - now[k]!);
+  const i = miss
+    ? rides.findIndex((_, k) => now[k] != null && now[k] !== then[k])
+    : rides.map((_, k) => k).reduce((a, b) => (sooner(b) > sooner(a) ? b : a));
+  if (i < 0) return { ...miss!, setOutBy: setOut, nextMin: null, miss };
+  return { fromName: rides[i].fromName, toName: rides[i].toName, leavesMin: now[i]!, setOutBy: setOut, nextMin: then[i], miss };
+}
+
+/** A ride of the day's travel that has gone by the time they are there,
+ *  even setting out early: the journey can't be made that day. */
+export function missedRide(usualStart: number, move: TravelMove | undefined | null): MissedRide | null {
+  if (!move) return null;
+  const { rides, setOut } = firstRides(usualStart, move);
+  return followRides(setOut, rides).missed
+    ?? (move.beforeMin ? followRides(arrivalMin(usualStart, move), move.timedAfter).missed : null);
+}
+
+/** A missed ride in words, setting out at `leave`; when to have left, if
+ *  that is no sooner than `from`. */
+export function missedLine(r: MissedRide, leave: number, from: number, dayTrip = false): string {
+  const by = Math.floor(r.setOutBy / 5) * 5;
+  return copy.plan.warnings.missedRide(r.fromName, r.toName, clock(r.leavesMin), clock(toFive(leave)), by >= from && by < leave ? clock(by) : null, dayTrip);
+}
+
+/** What to say when the day's travel can't be done that day: a ride that has
+ *  gone, or an arrival after midnight (before the day; a ride on after its
+ *  stops depends on them, and the travel card says it). Null when it can. */
+export function lateMove(usualStart: number, move: TravelMove | undefined | null): string | null {
+  if (!move) return null;
+  const w = copy.plan.warnings;
+  const missed = missedRide(usualStart, move);
+  // One before the day is missed from the bed; one after it, from the city.
+  if (missed) {
+    const { rides, setOut } = firstRides(usualStart, move);
+    if (followRides(setOut, rides).missed) return missedLine(missed, usualStart, EARLIEST_SET_OUT_MIN, move.dayTrip);
+    const there = arrivalMin(usualStart, move);
+    return missedLine(missed, there, there, move.dayTrip);
+  }
+  return !move.guessed && toFive(arrivalMin(usualStart, move)) >= DAY_MIN ? w.arrivesAfterMidnight(clock(usualStart)) : null;
+}
+
+/** What to say when they set out early for a ride. Null when they don't. */
+export function earlyMove(usualStart: number, move: TravelMove | undefined | null): string | null {
+  const r = earlySetOut(usualStart, move);
+  if (!r) return null;
+  const w = copy.plan.warnings;
+  const itself = r.miss && r.miss.leavesMin === r.leavesMin && r.miss.toName === r.toName;
+  const why = itself ? w.earlyForLast
+    : r.miss ? w.earlyOrMiss(clock(usualStart), clock(r.miss.leavesMin), r.miss.fromName, r.miss.toName)
+    : w.earlyOrWait(clock(usualStart), clock(r.nextMin!));
+  return w.setOutEarly(clock(Math.floor(r.setOutBy / 5) * 5), r.fromName, r.toName, clock(r.leavesMin), why, move?.beforeMin !== 0);
+}
+
+/** What to say when the journey there waits hours for a flight or a boat and
+ *  setting out early doesn't help. Null when it doesn't. */
+export function longWait(usualStart: number, move: TravelMove | undefined | null): string | null {
+  if (!move?.timed || missedRide(usualStart, move) || earlySetOut(usualStart, move)) return null;
+  const wait = moveWait(usualStart, move);
+  if (wait < LONG_WAIT_MIN) return null;
+  const taken = ridesTaken(usualStart, move.timed);
+  let before = 0;
+  const waits = move.timed.map((r, i) => {
+    const w = taken[i] == null ? 0 : taken[i]! - usualStart - before - r.readyMin;
+    before += w;
+    return w;
+  });
+  const i = waits.indexOf(Math.max(...waits));
+  return copy.plan.warnings.longWait(clock(usualStart), move.timed[i].fromName, move.timed[i].toName, clock(taken[i]!), Math.round(wait / 60));
+}
+
+/** The minutes a journey before the day waits for its flights and boats. */
+export function moveWait(usualStart: number, move: TravelMove): number {
+  return followRides(setOutFor(usualStart, move.timed), move.timed).waitMin;
+}
+
+/** When a traveller who sets out at their usual start (or sooner, for a ride
+ *  they would miss) is in the day's city, the wait for a flight with few a
+ *  day included. One that has gone puts it past midnight: not that day. */
+export function arrivalMin(usualStart: number, move?: TravelMove): number {
+  const setOut = setOutFor(usualStart, move?.timed);
+  const { waitMin, missed } = followRides(setOut, move?.timed);
+  const there = Math.max(setOut + (move?.beforeMin ?? move?.minutes ?? 0) + waitMin, move?.notBeforeMin ?? 0);
+  return missed ? Math.max(there, DAY_MIN) : there;
 }
 
 /** The last ride from the stop a place is reached from: the day's own last
@@ -192,11 +355,6 @@ export function visitEndBy(leaveBy: number, stationWalkMin: number | null | unde
   return leaveBy - (stationWalkMin ?? 10);
 }
 
-/** When a traveller who sets out at their usual start is in the day's city. */
-export function arrivalMin(usualStart: number, move?: TravelMove): number {
-  return Math.max(usualStart + (move?.beforeMin ?? move?.minutes ?? 0), move?.notBeforeMin ?? 0);
-}
-
 /** When a travel day starts. Nothing kept: the usual start plus the move.
  *  A kept start (a re-plan or an edit keeping its first stop) stays, unless
  *  it is before the traveller can arrive: a day saved before the move was
@@ -205,7 +363,15 @@ export function arrivalMin(usualStart: number, move?: TravelMove): number {
 export function travelDayStart(kept: number | null | undefined, usualStart: number, move?: TravelMove): number {
   const arrive = arrivalMin(usualStart, move);
   if (kept == null) return arrive;
-  return move ? Math.max(kept, arrive) : kept;
+  // Not that day at all: a day already planned stays as it is, and is told.
+  return move && arrive < DAY_MIN ? Math.max(kept, arrive) : kept;
+}
+
+/** The start for re-timing a day already saved (an edit, a swap): as
+ *  `travelDayStart`, but never midnight or later, which a day can't hold. */
+export function savedDayStart(kept: number | null | undefined, usualStart: number, move?: TravelMove): number {
+  const start = travelDayStart(kept, usualStart, move);
+  return start < DAY_MIN ? start : usualStart;
 }
 
 /** Train minutes between two cities' hubs, as the route's legs count them;
@@ -213,10 +379,13 @@ export function travelDayStart(kept: number | null | undefined, usualStart: numb
  *  (`ridePicks`), for its moves; a day trip goes as Bento suggests, since
  *  its card offers no choice. */
 export function cityTrainMinutes(graph: Graph, facts?: Map<string, CityFacts>, picks?: ReadonlySet<string>): TrainMinutes {
-  const memo = new Map<string, number | null>();
-  return (from, to, dayTrip = false) => {
+  const memo = new Map<string, Route | null>();
+  const routeOf = (from: string, to: string, dayTrip: boolean) => {
     const k = `${from}>${to}${dayTrip ? ":day-trip" : ""}`;
-    if (!memo.has(k)) memo.set(k, routeBetweenCities(from, to, graph, facts, dayTrip ? undefined : picks)?.minutes ?? null);
+    if (!memo.has(k)) memo.set(k, routeBetweenCities(from, to, graph, facts, dayTrip ? undefined : picks));
     return memo.get(k)!;
   };
+  const minutes: TrainMinutes = (from, to, dayTrip = false) => routeOf(from, to, dayTrip)?.minutes ?? null;
+  minutes.timed = (from, to, dayTrip, beforeMin) => timedRidesOf(routeOf(from, to, dayTrip), beforeMin);
+  return minutes;
 }

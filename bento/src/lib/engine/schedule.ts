@@ -4,7 +4,7 @@ import { buildReason, chooseDuration, DEFAULT_WEIGHTS, scorePlace, type ScoreCon
 import type { Alternative, DayInput, DayPlan, Meal, PlaceInput, PlannedItem, Rejected, TravelLeg, TravellerInput, Weights } from "./types";
 import { copy } from "@/copy";
 import { CITY_HUBS, SIGHTS_END_MIN } from "./route";
-import { arrivalMin, lastRideAt, lastRideEndBy, toFive, visitEndBy } from "./travel-day";
+import { arrivalMin, lastRideAt, lastRideEndBy, earlyMove, lateMove, longWait, toFive, visitEndBy } from "./travel-day";
 import { metresBetween } from "./travel";
 import { daylightEndMin } from "./daylight";
 import { hoursOn } from "./hours";
@@ -283,7 +283,13 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   const moveMin = input.move?.minutes ?? 0;
   const budgetMin = Math.max(0, DAY_BUDGET_MINUTES[t.pace] - moveMin);
   const arriveMin = arrivalMin(usualDayStart(t.crowdTolerance), input.move);
-  const dayStart = input.dayStartMin ?? arriveMin;
+  // On a day nobody can arrive, a pinned time stays where it was put and the
+  // plan says so (below); a stop with no time isn't put on it. It starts an
+  // hour before the first, or lunch would push a pin at midday later.
+  const pinnedAt = arriveMin < 24 * 60 ? [] : (input.locked ?? []).flatMap((l) => l.startMin ?? []);
+  const dayStart = input.dayStartMin ?? (pinnedAt.length ? Math.max(0, Math.min(...pinnedAt) - 60) : arriveMin);
+  const nobodyArrives = dayStart >= 24 * 60;
+  const locked = nobodyArrives ? [] : input.locked ?? [];
   // The day grows until its time is spent: relaxed holds fewer stops
   // because its visits are the full ones and its budget the shortest. On a
   // long stay it takes no more than its share of the places left (below).
@@ -306,8 +312,15 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   const considered: Rejected[] = [];
   const warnings: string[] = [];
   if (input.move?.guessed) warnings.push(copy.plan.warnings.moveUnknown(input.move.minutes));
+  // The journey can't be made that day, or gets in after midnight.
+  const tooLate = lateMove(usualDayStart(t.crowdTolerance), input.move);
+  const early = tooLate ? null : earlyMove(usualDayStart(t.crowdTolerance), input.move);
+  if (early) warnings.push(early);
+  const wait = longWait(usualDayStart(t.crowdTolerance), input.move);
+  if (wait) warnings.push(wait);
+  if (tooLate) warnings.push(tooLate);
   // A start the traveller named, before the move lets them arrive.
-  if (input.move && dayStart < arriveMin) warnings.push((input.move.dayTrip ? copy.plan.warnings.beforeDayTripArrival : copy.plan.warnings.beforeArrival)(clock(dayStart), clock(toFive(arriveMin))));
+  else if (input.move && dayStart < arriveMin) warnings.push((input.move.dayTrip ? copy.plan.warnings.beforeDayTripArrival : copy.plan.warnings.beforeArrival)(clock(dayStart), clock(toFive(arriveMin))));
   const byId = new Map(places.map((p) => [p.id, p]));
 
   // 2 FILTER
@@ -317,7 +330,8 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
     bookedPlaceIds: new Set(input.bookedPlaceIds ?? []),
     usedPlaceIds: new Set(input.usedPlaceIds ?? []),
   };
-  const lockedIds = new Set((input.locked ?? []).map((l) => l.placeId));
+  const lockedIds = new Set(locked.map((l) => l.placeId));
+  if (nobodyArrives) for (const l of input.locked ?? []) considered.push({ placeId: l.placeId, name: byId.get(l.placeId)?.name ?? l.name ?? l.placeId, stage: "validate", term: "no_time", detail: copy.plan.leftOut.noArrival });
   const pool: PlaceInput[] = [];
   for (const p of places) {
     if (p.cityId !== cityId) continue;
@@ -432,7 +446,7 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   // Pinned items go in first and are never moved or dropped (§08). An
   // untimed evening pin goes after the untimed others: the day reaches the
   // evening last.
-  for (const l of input.locked ?? []) {
+  for (const l of locked) {
     const p = byId.get(l.placeId);
     // Another city's pin (a day made a day trip), or a place no longer
     // published. A saved stop Bento has no name for is stored by its id.
@@ -1340,7 +1354,8 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
     faresJpy: timed.fares,
     costJpy: placesJpy + timed.fares,
     fareKind: timed.fareKind,
-    considered: dedupe(considered),
+    // On a day nobody arrives, no place is left out for its own hours.
+    considered: dedupe(nobodyArrives ? considered.map((r) => (r.stage === "grow" || r.stage === "validate" ? { ...r, term: "no_time", detail: copy.plan.leftOut.noArrival } : r)) : considered),
     warnings,
   };
 }

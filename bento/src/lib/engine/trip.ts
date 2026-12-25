@@ -1,4 +1,4 @@
-import { planDay } from "./schedule";
+import { planDay, usualDayStart } from "./schedule";
 import { planStay, sightsToHold, topSights } from "./stay-sight";
 import { dayShare, travelAround, travelAsMove } from "./travel-day";
 import type { DayInput, DayPlan, LockedItem, PlaceInput, TravelFn, TravellerInput } from "./types";
@@ -73,7 +73,7 @@ export function planTrip(input: TripInput): TripPlan {
       return stay.map((d, i) => {
         // The days still to plan in this city, a travel day counted by the
         // time its move leaves.
-        const cityDaysLeft = stay.slice(i).reduce((s, x) => s + dayShare(input.traveller.pace, moveOf(x)), 0);
+        const cityDaysLeft = stay.slice(i).reduce((s, x) => s + dayShare(input.traveller.pace, moveOf(x), usualDayStart(input.traveller.crowdTolerance)), 0);
         const pinnedElsewhere = [...pinnedOn].filter(([, date]) => date !== d.date).map(([id]) => id);
         const usedPlaceIds = [...used, ...pinnedElsewhere];
         const day = planDay({

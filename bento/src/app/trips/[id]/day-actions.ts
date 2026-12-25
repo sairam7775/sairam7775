@@ -12,7 +12,7 @@ import { customStopKey, isCustomStop } from "@/lib/bento-man/custom-stop";
 import type { PlaceInput, TravelFn, TravelMove } from "@/lib/engine/types";
 import { movesFor, plannedDates, replanDay, travellerFor, type ReplanFailure } from "@/lib/bento-man/tools";
 import { usualDayStart } from "@/lib/engine/schedule";
-import { travelDayStart } from "@/lib/engine/travel-day";
+import { arrivalMin, lateMove, savedDayStart } from "@/lib/engine/travel-day";
 import { SupabaseStore } from "@/lib/bento-man/store.supabase";
 import { clock, dayBase } from "@/lib/bento-man/diff";
 import { OutcomeUnknownError, StaleDayError, type DayCheck, type DayRow, type ItemRow, type TripState, type TripStore } from "@/lib/bento-man/store";
@@ -131,17 +131,22 @@ function replanError(r: ReplanFailure, pinned: ItemRow[]): string {
 async function editDay(store: TripStore, date: string, edit: (items: ItemRow[]) => ItemRow[], read?: DayClock | null, expect?: DayCheck): Promise<{ lifted: boolean; day?: DayRow }> {
   const ctx = read === undefined ? await dayClock(store, date) : read;
   if (!ctx) return { lifted: false };
-  const { day, places, move, kept, dayStart } = ctx;
+  const { day, places, move, kept } = ctx;
   const items = edit(day.items);
 
-  const timed = retimeDay({
+  const from = (dayStartMin: number) => retimeDay({
     date,
     items: retimeItems(items, places),
     places,
     travel: ctx.travel,
     pace: ctx.state.prefs.pace,
-    dayStartMin: dayStart,
+    dayStartMin,
   });
+  let dayStart = ctx.dayStart;
+  let timed = from(dayStart);
+  // A lift that would push a stop past midnight, which a day can't hold,
+  // isn't made: the travel card says what is wrong instead.
+  if (kept != null && dayStart > kept && timed.items.some((t) => (t.startMin ?? 0) >= 24 * 60)) timed = from(dayStart = kept);
 
   const next: DayRow = {
     ...day,
@@ -189,7 +194,7 @@ async function dayClock(store: TripStore, date: string, orNew = false): Promise<
   const starts = day.items.map((i) => i.startMin).filter((m): m is number => m != null);
   // The same rule as a re-plan: a travel day never starts before the move.
   const kept = starts.length ? Math.min(...starts) : null;
-  const dayStart = travelDayStart(kept, usualDayStart(state.prefs.crowdTolerance), move);
+  const dayStart = savedDayStart(kept, usualDayStart(state.prefs.crowdTolerance), move);
   return { state, day, places, travel: travelFromGraph(graph, { mobility: state.prefs.mobility }), move, kept, dayStart };
 }
 
@@ -316,6 +321,12 @@ export async function addPlaceToDay(input: { tripId: string; date: string; place
       bookedPlaceIds: bookedPlaceIds(bookings, [place], date),
       usedPlaceIds: state.days.filter((d) => d.date !== date).flatMap((d) => d.items.map((i) => i.placeId)),
     });
+    // A day nobody can arrive on fits nothing, whatever its hours say.
+    const late = noArrival(ctx);
+    if (late) {
+      fit.fits = false;
+      fit.problems = [late, ...fit.problems];
+    }
     if (!fit.fits && !anyway) return { status: "doesnt-fit", name: place.name, startMin: fit.startMin, problems: fit.problems, notes: fit.notes };
 
     const row: ItemRow = {
@@ -376,6 +387,7 @@ export async function addCustomStop(input: { tripId: string; date: string; name:
     if (!(await plannable(store, ctx))) return { status: "error", error: ad.errors.notCovered };
     if (ctx.day.items.some((i) => i.placeId === key)) return { status: "error", error: ad.errors.alreadyHere(name) };
 
+    const late = noArrival(ctx);
     const check = fitUnchecked({
       key,
       name,
@@ -407,11 +419,20 @@ export async function addCustomStop(input: { tripId: string; date: string; name:
     const edited = await editDay(store, date, (items) => [...items.slice(0, check.at), row, ...items.slice(check.at)], ctx, readCheck(ctx));
     revalidatePath(`/trips/${tripId}`);
     const saved = edited.day?.items.find((i) => i.placeId === key);
-    return { status: "added", name, startMin: saved?.startMin ?? null, problems: check.problems, notes: check.notes };
+    return { status: "added", name, startMin: saved?.startMin ?? null, problems: [...(late ? [late] : []), ...check.problems], notes: check.notes };
   } catch (e) {
     if (e instanceof OutcomeUnknownError || e instanceof StaleDayError) return { status: "error", error: e.message };
     return { status: "error", error: ad.errors.failed };
   }
+}
+
+/** Why nobody can be in the day's city that day (a flight or a boat that has
+ *  gone, an arrival after midnight); null when they can. */
+function noArrival(ctx: DayClock): FitProblem | null {
+  const usual = usualDayStart(ctx.state.prefs.crowdTolerance);
+  if (!ctx.move || arrivalMin(usual, ctx.move) < 24 * 60) return null;
+  const text = lateMove(usual, ctx.move);
+  return text ? { term: "no_arrival", text } : null;
 }
 
 /** Bento can plan days in the day's own city: never add to one it can't. */

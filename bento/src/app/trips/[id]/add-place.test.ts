@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/copy";
 import { MemoryStore } from "@/lib/bento-man/store.memory";
 import { runTool, type ToolContext } from "@/lib/bento-man/tools";
+import { buildGraph } from "@/lib/transit/graph";
+import { edges, stations } from "@/lib/transit/seed";
 import { OutcomeUnknownError, type DayRow } from "@/lib/bento-man/store";
 
 const mocks = vi.hoisted(() => ({ store: null as unknown, user: { id: "u1" } as { id: string } | null }));
@@ -42,6 +44,20 @@ const dayOf = async (store: MemoryStore, date = DAY): Promise<DayRow> => (await 
 beforeEach(() => {
   mocks.store = null;
   mocks.user = { id: "u1" };
+});
+
+describe("addPlaceToDay: a day nobody can arrive on", () => {
+  it("says so before anything is written, and never calls it a fit", async () => {
+    const store = await tripWith([]);
+    // Osaka to Kyoto, sixty times as slow: in after midnight.
+    vi.spyOn(store, "graph").mockResolvedValue(buildGraph(stations, edges.map((e) => ({ ...e, minutes: e.minutes * 60 }))));
+    mocks.store = store;
+    const save = vi.spyOn(store, "saveDay");
+    const r = await addPlaceToDay({ tripId: TRIP, date: "2026-11-22", placeId: "kyt-gion" });
+    expect(r).toMatchObject({ status: "doesnt-fit" });
+    expect("problems" in r && r.problems[0].text).toBe(copy.plan.warnings.arrivesAfterMidnight("09:00"));
+    expect(save).not.toHaveBeenCalled();
+  });
 });
 
 describe("addPlaceToDay: validation and ownership", () => {

@@ -187,6 +187,16 @@ class MinHeap {
   }
 }
 
+/** What changing from one line to another at a station costs, in minutes:
+ *  the usual penalty, or more where the change is slow or means waiting for
+ *  the next train. */
+export function changeCost(station: string, from: string, to: string, penalty = 5): number {
+  const next = NEXT_TRAIN_CHANGES[station];
+  if (next && from.startsWith(next.line) && to.startsWith(next.line)) return Math.max(penalty, next.minutes);
+  const slow = SLOW_SHINKANSEN_CHANGES[station];
+  return slow != null && isShinkansen(from) !== isShinkansen(to) ? Math.max(penalty, slow) : penalty;
+}
+
 /** The fewest minutes from every station to one, with no change penalties,
  *  so never more than a real route takes. Kept per graph and destination. */
 const leftMemo = new WeakMap<Graph, Map<string, Map<string, number>>>();
@@ -224,12 +234,6 @@ export function route(g: Graph, fromId: string, toId: string, opts: RouteOptions
   }
 
   const penalty = opts.transferPenaltyMin ?? 5;
-  const changeCost = (station: string, from: string, to: string) => {
-    const next = NEXT_TRAIN_CHANGES[station];
-    if (next && from.startsWith(next.line) && to.startsWith(next.line)) return Math.max(penalty, next.minutes);
-    const slow = SLOW_SHINKANSEN_CHANGES[station];
-    return slow != null && isShinkansen(from) !== isShinkansen(to) ? Math.max(penalty, slow) : penalty;
-  };
   // Only between cities. Inside one city the hops are short, and 20 minutes
   // more can double one (Shibuya → Tochomae: 11 minutes with a change, 23
   // without), which would make a day's timings silly.
@@ -296,7 +300,7 @@ export function route(g: Graph, fromId: string, toId: string, opts: RouteOptions
       const newLeg = s.line !== e.line || s.mode !== e.mode;
       const newTrain = newLeg && e.mode !== "walk";
       const nc: Cost = {
-        min: c.min + e.minutes + (flight ? AIRPORT_MIN : 0) + (isTransfer ? changeCost(s.station, s.line, e.line) : 0),
+        min: c.min + e.minutes + (flight ? AIRPORT_MIN : 0) + (isTransfer ? changeCost(s.station, s.line, e.line, penalty) : 0),
         changes: c.changes + (newTrain && s.rode ? 1 : 0),
         legs: c.legs + (newLeg ? 1 : 0),
         sig: c.sig === "" ? edgeToken(e) : c.sig + SEP + edgeToken(e),

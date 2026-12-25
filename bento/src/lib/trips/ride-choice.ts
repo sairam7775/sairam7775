@@ -8,7 +8,8 @@ import { ridePick, type WayName } from "@/lib/engine/cheaper";
 import { retimeDay } from "@/lib/engine/retime";
 import { usualDayStart } from "@/lib/engine/schedule";
 import { travelFromGraph } from "@/lib/engine/travel";
-import { arrivalMin, toFive } from "@/lib/engine/travel-day";
+import { followRides } from "@/lib/engine/timed-rides";
+import { arrivalMin, EARLIEST_SET_OUT_MIN, earlyMove, lateMove, longWait, missedLine, missedRide, toFive } from "@/lib/engine/travel-day";
 import type { TravelMove } from "@/lib/engine/types";
 import { clock } from "@/lib/bento-man/diff-text";
 import type { ItemRow, TripState, TripStore } from "@/lib/bento-man/store";
@@ -102,6 +103,20 @@ export function rideNotes(input: {
   if (input.note === "ride-retimed" && starts != null && !input.plan?.changes) lines.push(t.nowStarts(clock(toFive(starts))));
   const missed = new Set<string>();
   const there = arrivalMin(input.usualStart, input.move);
+  // A flight or a boat that has gone; or, with nothing to choose, only a
+  // way that arrives after midnight.
+  const late = missedRide(input.usualStart, input.move) || !input.slower ? lateMove(input.usualStart, input.move) : null;
+  if (late) return { lines: [...lines, late], retime: false };
+  const early = earlyMove(input.usualStart, input.move);
+  if (early) lines.push(early);
+  const wait = longWait(input.usualStart, input.move);
+  if (wait) lines.push(wait);
+  // Stops kept before a wait's late arrival (an edit doesn't move them past
+  // midnight for it).
+  if (!input.slower && input.move.timed && first != null && toFive(first) < toFive(there)) {
+    const w = copy.plan.warnings;
+    lines.push((input.move.dayTrip ? w.beforeDayTripArrival : w.beforeArrival)(clock(first), clock(toFive(there))));
+  }
   if (input.slower && toFive(there) >= DAY_MIN) return { lines: [...lines, t.afterMidnight(clock(input.usualStart), input.items.length > 0)], retime: false };
   if (input.slower) {
     for (const i of timed) {
@@ -117,9 +132,10 @@ export function rideNotes(input: {
 
 /** What the card of a ride on, after the day's stops, says when it arrives
  *  after midnight, whichever way it goes: leaving after the last stop, or at
- *  the usual start (or once they are there) with nothing planned. The ride's minutes are the move's
- *  after the day (`beforeMin` is the part before it), its allowance included.
- *  Null when there is nothing to say, or the train is a guess. */
+ *  the usual start (or once they are there) with nothing planned. Or that a
+ *  flight or a boat on the way has gone by then. The ride's minutes are the
+ *  move's after the day (`beforeMin` is the part before it), its allowance
+ *  included. Null when there is nothing to say, or the train is a guess. */
 export function onwardNote(input: {
   /** How many minutes quicker the other way is, when the day goes the slower
    *  of two; null otherwise. */
@@ -137,7 +153,14 @@ export function onwardNote(input: {
   const last = ends.length ? ends.reduce((a, b) => (b.end > a.end ? b : a)) : null;
   // Nothing timed: from when they are in the day's city.
   const leave = last?.end ?? arrivalMin(input.usualStart, move);
-  if (toFive(leave + rideMin) < DAY_MIN) return null;
-  const faster = input.fasterBy != null && toFive(leave + rideMin - input.fasterBy) < DAY_MIN;
+  // The ride there is after midnight itself: its own card says so.
+  if (!last && leave >= DAY_MIN) return null;
+  const early = last ? null : earlyMove(input.usualStart, move);
+  if (early) return early;
+  const { waitMin, missed } = followRides(leave, move.timedAfter);
+  if (missed) return missedLine(missed, toFive(leave), move.beforeMin === 0 ? EARLIEST_SET_OUT_MIN : arrivalMin(input.usualStart, move));
+  const there = leave + rideMin + waitMin;
+  if (toFive(there) < DAY_MIN) return null;
+  const faster = input.fasterBy != null && toFive(there - input.fasterBy) < DAY_MIN;
   return last ? t.onwardAfterMidnight(last.name, clock(toFive(leave)), faster) : t.onwardEmptyAfterMidnight(clock(toFive(leave)), faster);
 }

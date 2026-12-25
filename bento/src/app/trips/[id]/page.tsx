@@ -56,6 +56,7 @@ import { RideChoiceForm, RideRetimeForm } from "./ride-choice-card";
 import { onwardNote, rideNotes, rideRetime } from "@/lib/trips/ride-choice";
 import { fasterByMin, slowerPicked } from "@/lib/engine/route";
 import { usualDayStart } from "@/lib/engine/schedule";
+import { lateMove, moveWait } from "@/lib/engine/travel-day";
 
 const t = copy.trip;
 
@@ -410,9 +411,9 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
               {trains && trains.there.length > 0 && (
                 <section aria-label={t.travelDay.label} className="tile up mb-3 px-5 py-4">
                   <p className="mono text-[0.62rem] uppercase tracking-[0.1em] text-ink-3">{t.travelDay.label}</p>
-                  {move && (
+                  {move && !lateMove(usualDayStart(state.prefs.crowdTolerance), move) && (
                     <p className="mt-2 text-[0.86rem] leading-snug text-ink-2">
-                      {travelMoveLine(move, fromName, trains.there.some((l) => l.flies))}
+                      {travelMoveLine(move, fromName, trains.there.some((l) => l.flies), moveWait(usualDayStart(state.prefs.crowdTolerance), move))}
                     </p>
                   )}
                   {lifted && <p role="status" className="mt-1 text-[0.86rem] font-medium leading-snug text-ink">{lifted}</p>}
