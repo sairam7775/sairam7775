@@ -1,8 +1,6 @@
 **Documentation:** start at [docs/README.md](docs/README.md).
 
-- 👋 Hi, I’m @sairam7775
-- 👀 I’m interested in Java programming
-- 🌱 I’m currently learning Springboot
+- 👋 Hi, I’m @sai
 - 📫 How to reach me pulakandam.sairam@gmail.com
 
 <!---
