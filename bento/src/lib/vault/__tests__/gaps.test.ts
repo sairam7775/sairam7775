@@ -180,7 +180,7 @@ describe("detectGaps — moves and dismissals", () => {
     const moves = r.gaps.filter((g) => g.key.startsWith("move:"));
     expect(moves).toHaveLength(2);
     expect(moves.every((m) => m.severity === "worth_knowing")).toBe(true);
-    expect(moves[0].detail).toMatch(/IC card and no reservation/);
+    expect(moves[0].detail).toMatch(/Local trains need no booking/);
   });
 
   it("asks for a flight where the move is by air, and says to book it early", () => {
@@ -211,6 +211,12 @@ describe("detectGaps — moves and dismissals", () => {
     for (const startsOn of ["2026-11-21", "2026-11-28", null]) expect(reminded({ startsOn }), String(startsOn)).toBe(true);
     // To a city taken off the route: still inside Japan.
     expect(reminded({ startsOn: "2026-11-25", toCityId: "fukuoka-city" })).toBe(true);
+  });
+
+  it("never says a move by train needs no reservation: some trains are reserved seats only", () => {
+    const { detail } = detectGaps(base()).gaps.find((g) => g.key === "move:kyoto-city:hiroshima-city")!;
+    expect(detail).not.toMatch(/no reservation/);
+    expect(detail).toMatch(/reserved seats only/);
   });
 
   it("sends a move's cities to the booking form", () => {
