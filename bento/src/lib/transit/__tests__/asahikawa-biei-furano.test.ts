@@ -107,7 +107,7 @@ describe("Asahikawa's, Biei's and Furano's places", () => {
 
   it("has its first drafts, each at a seeded station of its own network", () => {
     const ids = new Set(abf.stations.map((s) => s.id));
-    // All but the Cheese Factory: its three buses a day leave no visit.
+    // All but the Cheese Factory: three buses a day, at awkward times.
     for (const [c, n] of [["asahikawa", 4], ["biei", 4], ["furano", 4]] as const) {
       const mine = allPlaces.filter((x) => x.city === c);
       expect(mine.length, c).toBeGreaterThanOrEqual(n);
@@ -167,7 +167,7 @@ describe("Asahikawa's, Biei's and Furano's places", () => {
     expect(facts("bie-shikisai")).toEqual(["bibaushi", 39, "09:10", "16:30", 800]);
     expect(at("bie-shikisai").tip).toMatch(/July to September, and free otherwise/);
     expect(at("bie-shikisai").tip).toMatch(/November has neither/);
-    // Three buses a day, at times that leave no visit.
+    // Three buses a day, at awkward times.
     expect(facts("fur-cheese-factory")).toEqual([null, null, "09:00", "16:00", 0]);
     expect(at("fur-cheese-factory").tip).toMatch(/taxi/);
   });

@@ -5,6 +5,7 @@ import { allPlaces } from "@/lib/places/seed";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import type { TravelPace } from "@/lib/types";
 import { planDay } from "../schedule";
+import { planTrip } from "../trip";
 import { travelFromGraph } from "../travel";
 import { cityTrainMinutes, travelDayMoves } from "../travel-day";
 import type { DayInput, TravellerInput } from "../types";
@@ -210,5 +211,90 @@ describe("a day trip has the city's main sight", () => {
   it("leaves a day that isn't a day trip to the planner as before", () => {
     const stay = planDay({ date, cityId: "himeji", places: inputs("himeji"), travel, traveller: who("relaxed") });
     expect(stay.items[0].placeId).not.toBe("hmj-castle");
+  });
+});
+
+// Owner, 25 Dec 2026: the same for a city they sleep in with one day to see
+// it. Before, one such plan in six held none of their city's main sights.
+describe("a one-day stay has the city's main sight", () => {
+  const ids = (d: { items: { placeId: string }[] }) => d.items.map((i) => i.placeId);
+  const plan = (days: { date: string; cityId: string; movingFrom?: string; bed?: string }[], traveller: TravellerInput) =>
+    planTrip({ days, traveller, budgetByCity: {}, placesByCity: Object.fromEntries(days.map((d) => [d.cityId, inputs(d.cityId)])), travel, trainMinutes: minutes }).days;
+  const cases = [["himeji", "osaka-city", "hmj-castle"], ["nikko", "tokyo-city", "nko-toshogu"], ["kumamoto-city", "hakata", "kmm-castle"], ["naha", "motobu", "nah-shuri-castle"]] as const;
+
+  it("on the day they arrive, and on a day with no move, at every pace", () => {
+    for (const [cityId, movingFrom, id] of cases) for (const pace of PACES) for (const from of [undefined, movingFrom]) for (const interestTags of [[], ["food"]] as TravellerInput["interestTags"][]) {
+      expect(ids(plan([{ date, cityId, movingFrom: from }], who(pace, { interestTags }))[0]), `${cityId} ${pace} ${from} ${interestTags}`).toContain(id);
+    }
+  });
+
+  it("leaves time for something else: no visit over half the day when a shorter one exists", () => {
+    // A relaxed visit to Yokohama's Chinatown is four hours, all an arrival
+    // day after a 90-minute ride had.
+    const day = planDay({ date, cityId: "yokohama", places: inputs("yokohama"), travel, traveller: who("relaxed"), cityDaysLeft: 1, onlyDay: true, move: { fromCityId: "nagoya", trainMin: 90, minutes: 90 } });
+    const visit = day.items.find((i) => i.placeId === "ykh-chinatown")!;
+    expect(visit.endMin - visit.startMin).toBeLessThanOrEqual(day.budgetMin / 2);
+    expect(day.items.length).toBeGreaterThan(1);
+  });
+
+  it("adds none to a day that already has one pinned", () => {
+    // Kyoto's east side with Kiyomizu-dera pinned: Fushimi Inari on top sent
+    // the day across town and back.
+    for (const pace of PACES) {
+      const run = (onlyDay: boolean) => ids(planDay({ date, cityId: "kyoto-city", places: inputs("kyoto-city"), travel, traveller: who(pace), cityDaysLeft: 1, onlyDay, locked: [{ placeId: "kyt-kiyomizu" }] }));
+      expect(run(true), pace).toEqual(run(false));
+    }
+  });
+
+  it("never thins a pinned day for it", () => {
+    // Minoo Falls at 11:00, packed: ten stops became the castle and the falls.
+    for (const pace of PACES) for (const [cityId, pin, startMin] of [["osaka-city", "osk-minoo-falls", 11 * 60], ["kyoto-city", "kyt-kinkakuji", 13 * 60], ["tokyo-city", "tky-ueno-park", 12 * 60]] as const) {
+      const run = (onlyDay: boolean) => planDay({ date, cityId, places: inputs(cityId), travel, traveller: who(pace), cityDaysLeft: 1, onlyDay, locked: [{ placeId: pin, startMin }] });
+      expect(run(true).items.length, `${cityId} ${pace}`).toBeGreaterThanOrEqual(run(false).items.length - 2);
+    }
+  });
+
+  it("moves no pin past its closing", () => {
+    for (const [cityId, pace, locked] of [
+      ["kyoto-city", "relaxed", [{ placeId: "kyt-imperial-palace" }, { placeId: "kyt-shimogamo", startMin: 13 * 60 }]],
+      ["kyoto-city", "standard", [{ placeId: "kyt-imperial-palace", startMin: 15 * 60 }, { placeId: "kyt-shimogamo" }]],
+      ["osaka-city", "standard", [{ placeId: "osk-kuromon" }, { placeId: "osk-nakanoshima-museum" }, { placeId: "osk-sumiyoshi-taisha", startMin: 13 * 60 + 30 }]],
+      ["himeji", "standard", [{ placeId: "hmj-engyoji", startMin: 14 * 60 }, { placeId: "hmj-history-museum" }]],
+    ] as const) {
+      const run = (onlyDay: boolean) => planDay({ date: "2027-05-13", cityId, places: inputs(cityId), travel, traveller: who(pace, { crowdTolerance: 0.6 }), cityDaysLeft: 1, onlyDay, locked: [...locked] });
+      const late = (d: ReturnType<typeof planDay>) => d.warnings.filter((w) => w.includes("before this visit ends"));
+      expect(late(run(false)), cityId).toEqual([]);
+      expect(late(run(true)), cityId).toEqual([]);
+    }
+  });
+
+  it("keeps the ordinary plan when that already has the sight", () => {
+    // Matsumoto Castle, early: the rule alone moved the start from 7:00 to 10:00.
+    for (const pace of PACES) for (const crowdTolerance of [0.2, 0.6]) for (const cityId of ["matsumoto", "himeji", "nikko"]) {
+      const run = (onlyDay: boolean) => planDay({ date, cityId, places: inputs(cityId), travel, traveller: who(pace, { crowdTolerance }), cityDaysLeft: 1, onlyDay });
+      const top = [...inputs(cityId)].sort((a, b) => b.signature - a.signature)[0].id;
+      const usual = run(false);
+      if (ids(usual).includes(top) && usual.items.length > 1) expect(run(true).items.map((i) => [i.placeId, i.startMin]), `${cityId} ${pace} ${crowdTolerance}`).toEqual(usual.items.map((i) => [i.placeId, i.startMin]));
+    }
+  });
+
+  it("starts a one-day stay later for a sight that opens late", () => {
+    // Asahiyama Zoo opens at 10:30. From a 9:00 start the day didn't wait, and
+    // from 7:00 it was half an hour over the limit: Otokoyama took its place.
+    for (const pace of PACES) for (const crowdTolerance of [0.2, 0.6]) for (const interestTags of [[], ["food"], ["history"]] as TravellerInput["interestTags"][]) {
+      const day = planDay({ date: "2027-05-13", cityId: "asahikawa", places: inputs("asahikawa"), travel, traveller: who(pace, { crowdTolerance, interestTags }), cityDaysLeft: 1, onlyDay: true });
+      expect(ids(day), `${pace} ${crowdTolerance} ${interestTags}`).toContain("ash-asahiyama-zoo");
+      // A start the traveller named isn't moved.
+      expect(planDay({ date: "2027-05-13", cityId: "asahikawa", places: inputs("asahikawa"), travel, traveller: who(pace, { crowdTolerance, interestTags }), cityDaysLeft: 1, onlyDay: true, dayStartMin: 8 * 60, startNamed: true }).dayStartMin).toBe(8 * 60);
+    }
+  });
+
+  it("leaves a longer stay's days as they were", () => {
+    for (const pace of PACES) {
+      const [first, second] = plan([{ date, cityId: "himeji" }, { date: "2027-05-13", cityId: "himeji" }], who(pace));
+      const alone = planDay({ date, cityId: "himeji", places: inputs("himeji"), travel, traveller: who(pace), cityDaysLeft: 2 });
+      expect(ids(first)).toEqual(ids(alone));
+      expect(ids(second)).toEqual(ids(planDay({ date: "2027-05-13", cityId: "himeji", places: inputs("himeji"), travel, traveller: who(pace), cityDaysLeft: 1, usedPlaceIds: ids(first) })));
+    }
   });
 });

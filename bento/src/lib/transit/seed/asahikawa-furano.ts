@@ -58,7 +58,7 @@
  *    six minutes' walk from the station, to Nagayama 6-jo 4-chome (the
  *    Ramen Village), ¥330, back to 1-jo 7. New Year has its own timetable.
  *    The Cheese Factory's bus (Furano Bus, Goryo Line) isn't seeded: three a
- *    day, at times that leave no visit.
+ *    day, at awkward times.
  *  Positions: Wikidata for the stations; the bus stops beside the places
  *  they serve, APPROXIMATE; Shin Furano Prince APPROXIMATE.
  *
