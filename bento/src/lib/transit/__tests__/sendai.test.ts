@@ -2,18 +2,18 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, ridesOf, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as sendai from "../seed/sendai";
-import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { checkPasses, type DatedRide } from "@/lib/engine/passes";
 import { RAIL_PASSES } from "../passes";
 import { allPlaces } from "@/lib/places/seed";
 import { owner } from "@/lib/engine/__fixtures__/kyoto";
 import { hardFilter } from "@/lib/engine/filter";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
-import { WHOLE_NETWORK_MS } from "./whole-network";
+import { MAINLAND, WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
 // Matsushima, Hiraizumi, Aomori and Kakunodate join at Sendai, so they go too.
-const before = networks.filter((n) => !["sendai.ts", "matsushima.ts", "hiraizumi.ts", "aomori.ts", "kakunodate.ts", "hakodate.ts", "sapporo.ts", "otaru.ts", "noboribetsu.ts", "lake-toya.ts", "asahikawa-furano.ts"].includes(n.file));
+const before = networks.filter((n) => !["sendai.ts", "matsushima.ts", "hiraizumi.ts", "aomori.ts", "kakunodate.ts", "hakodate.ts", "sapporo.ts", "otaru.ts", "noboribetsu.ts", "lake-toya.ts", "asahikawa-furano.ts", "okinawa-flights.ts"].includes(n.file));
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 
 describe("sendai.ts", () => {
@@ -51,7 +51,7 @@ describe("sendai.ts", () => {
   });
 
   it("changes no journey between two other cities", () => {
-    const cities = Object.keys(CITY_HUBS).filter((id) => !["sendai", "matsushima", "hiraizumi", "aomori-city", "kakunodate", "hakodate", "sapporo", "otaru", "noboribetsu", "lake-toya", "asahikawa", "biei", "furano"].includes(id));
+    const cities = MAINLAND.filter((id) => !["sendai", "matsushima", "hiraizumi", "aomori-city", "kakunodate", "hakodate", "sapporo", "otaru", "noboribetsu", "lake-toya", "asahikawa", "biei", "furano"].includes(id));
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
       const now = fastestBetweenCities(a, b, g);

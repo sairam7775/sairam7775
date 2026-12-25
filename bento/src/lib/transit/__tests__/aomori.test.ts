@@ -2,16 +2,16 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, ridesOf, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as aomori from "../seed/aomori";
-import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { checkPasses, type DatedRide } from "@/lib/engine/passes";
 import { RAIL_PASSES } from "../passes";
 import { allPlaces } from "@/lib/places/seed";
 import { closedYearlyOn } from "@/lib/engine/closures";
-import { WHOLE_NETWORK_MS } from "./whole-network";
+import { MAINLAND, WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
 // Hakodate joins at Shin-Aomori, so it goes with it.
-const before = networks.filter((n) => !["aomori.ts", "hakodate.ts", "sapporo.ts", "otaru.ts", "noboribetsu.ts", "lake-toya.ts", "asahikawa-furano.ts"].includes(n.file));
+const before = networks.filter((n) => !["aomori.ts", "hakodate.ts", "sapporo.ts", "otaru.ts", "noboribetsu.ts", "lake-toya.ts", "asahikawa-furano.ts", "okinawa-flights.ts"].includes(n.file));
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 const HAYABUSA = "Tohoku Shinkansen · Hayabusa";
 const HAYABUSA_NORTH = "Tohoku Shinkansen · Hayabusa (Sendai–Shin-Aomori)";
@@ -76,7 +76,7 @@ describe("aomori.ts", () => {
   });
 
   it("changes no journey between two other cities", () => {
-    const cities = Object.keys(CITY_HUBS).filter((id) => !["aomori-city", "hakodate", "sapporo", "otaru", "noboribetsu", "lake-toya", "asahikawa", "biei", "furano"].includes(id));
+    const cities = MAINLAND.filter((id) => !["aomori-city", "hakodate", "sapporo", "otaru", "noboribetsu", "lake-toya", "asahikawa", "biei", "furano"].includes(id));
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
       const now = fastestBetweenCities(a, b, g);

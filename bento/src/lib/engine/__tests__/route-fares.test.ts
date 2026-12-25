@@ -52,7 +52,9 @@ describe("assessRoute fares", () => {
     const ids = Object.keys(CITY_HUBS).sort();
     const unpriced = (a: string, b: string) => (routeBetweenCities(a, b, graph)?.unpricedRides ?? 0) > 0;
     const oneWay = ids.flatMap((a) => ids.filter((b) => a < b && unpriced(a, b) !== unpriced(b, a)).map((b) => `${a} ⇄ ${b}`));
-    expect(oneWay).toEqual([]);
+    // Out by Peach from Fukuoka, whose fare Bento doesn't have, and back to
+    // Kansai, quicker with the wind: two different journeys.
+    expect(oneWay).toEqual(["himeji ⇄ iriomote", "himeji ⇄ ishigaki", "himeji ⇄ taketomi"]);
   }, WHOLE_NETWORK_MS);
 
   it.each([

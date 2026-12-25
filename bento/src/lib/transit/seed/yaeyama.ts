@@ -16,8 +16,8 @@
  *  Village, 22 to Kabira Park). Positions: the port from Wikidata; the
  *  Yaima Village stop from Okinawa's bus-stop data and Taketomi's port at
  *  its passenger terminal (as Codex read them); the airport, the Kabira stop
- *  and Taketomi's village approximate, from the map. No flight into Ishigaki yet: it comes with the
- *  flight-or-ground chooser, so the cities stay stubs on live until then.
+ *  and Taketomi's village approximate, from the map. The flights are in
+ *  okinawa-flights.ts; the cities stay stubs on live until those are loaded.
  *
  *  Read 25 December 2026: the ferry to Ohara, ¥2,520 with either company, 45 minutes on Anei's winter
  *  timetable (40–45); Iriomote Island Transport's bus from Ohara Port to

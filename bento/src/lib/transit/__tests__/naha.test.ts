@@ -6,11 +6,11 @@ import { CITY_HUBS, fastestBetweenCities, hubFor } from "@/lib/engine/route";
 import { allPlaces } from "@/lib/places/seed";
 import { hardFilter } from "@/lib/engine/filter";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
-import { WHOLE_NETWORK_MS } from "./whole-network";
+import { MAINLAND, WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
 // Motobu's buses start at Naha's stations, so they leave with it.
-const before = networks.filter((n) => n.file !== "naha.ts" && n.file !== "okinawa-north.ts");
+const before = networks.filter((n) => !["naha.ts", "okinawa-north.ts", "okinawa-flights.ts"].includes(n.file));
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 
 describe("naha.ts", () => {
@@ -57,7 +57,7 @@ describe("naha.ts", () => {
   });
 
   it("changes no journey between other cities", () => {
-    const cities = Object.keys(CITY_HUBS).filter((id) => id !== "naha" && id !== "motobu");
+    const cities = MAINLAND;
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
       const now = fastestBetweenCities(a, b, g);

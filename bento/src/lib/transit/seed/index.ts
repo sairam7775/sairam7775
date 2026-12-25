@@ -35,6 +35,7 @@ import * as naha from "./naha";
 import * as yaeyama from "./yaeyama";
 import * as okinawaNorth from "./okinawa-north";
 import * as miyako from "./miyako";
+import * as okinawaFlights from "./okinawa-flights";
 import * as kakunodate from "./kakunodate";
 import * as matsumoto from "./matsumoto";
 import * as kinosaki from "./kinosaki";
@@ -102,6 +103,7 @@ export const networks: TransitNetwork[] = [
   { file: "yaeyama.ts", label: "Ishigaki and Taketomi", stations: yaeyama.stations, edges: yaeyama.edges },
   { file: "okinawa-north.ts", label: "Motobu (Yanbaru Express)", stations: okinawaNorth.stations, edges: okinawaNorth.edges },
   { file: "miyako.ts", label: "Miyakojima", stations: miyako.stations, edges: miyako.edges },
+  { file: "okinawa-flights.ts", label: "Flights to Okinawa", stations: okinawaFlights.stations, edges: okinawaFlights.edges },
 ];
 
 /** Every station of every network. Edges cross networks (Tokyo's

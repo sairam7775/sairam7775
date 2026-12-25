@@ -1,3 +1,5 @@
+import { CITY_HUBS } from "@/lib/engine/route";
+
 /** Time allowed for a test that routes every pair of cities twice, once
  *  on the whole network and once without the seed under test ("changes no
  *  journey between other cities"). The pairs grow with the square of the
@@ -11,3 +13,10 @@
  *  each took about three times as long and four ran out of time. That way is
  *  checked once for the whole country, in nearly-as-fast.test.ts. */
 export const WHOLE_NETWORK_MS = 180_000;
+
+/** Every city but Okinawa's, which only flights join to the rest: leaving
+ *  out a seed one of those flights lands in leaves out the flights too, so
+ *  every journey to Okinawa would count as changed. Those are checked in
+ *  okinawa-flights.test.ts. */
+export const OKINAWA = ["naha", "motobu", "ishigaki", "taketomi", "iriomote", "miyakojima"];
+export const MAINLAND = Object.keys(CITY_HUBS).filter((id) => !OKINAWA.includes(id));
