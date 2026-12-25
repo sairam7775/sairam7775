@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import { CITY_HUBS, STOP_LAST_RIDE_MIN, hubFor } from "@/lib/engine/route";
+import { copy } from "@/copy";
 import { hardFilter } from "@/lib/engine/filter";
 import { planDay } from "@/lib/engine/schedule";
 import { travelFromGraph } from "@/lib/engine/travel";
@@ -143,6 +144,13 @@ describe("days on Miyakojima", () => {
       expect(mine, `${pin} ${pace} ${date} ${energy} ${dayStartMin}`).toBeLessThan(2);
     }
     expect(seen).toBeGreaterThan(20);
+  });
+
+  it("gives a true reason for leaving the second one out", () => {
+    // They are neighbours: the trouble is the wait for a bus, not the distance.
+    const why = copy.plan.leftOut.clash("Yukishio Museum");
+    expect(why).not.toMatch(/opposite ends/);
+    expect(why).toMatch(/Yukishio Museum[^.]*getting between them takes too long/);
   });
 
   it("ends every visit by bus in time for the last one", () => {
