@@ -52,7 +52,7 @@ Reached only by air in practice. On the main island there is the Naha monorail (
 
 **Motobu** (the Churaumi Aquarium, Bise, Nakijin Castle) is a destination of its own: the owner decided on 24 December 2026. Travellers stay there or come for the day from Naha on the Yanbaru Express. Its row is in `seed_destinations.sql`; adding it to the live database still needs the owner's OK. Kouri Island and Ocean Expo Park's other sights were drafted on 25 December 2026.
 
-**Miyakojima** has thirteen drafts, from 25 December 2026. Nine are by car or taxi, because no dependable bus reaches them ([the transit data](../30-software/transit.md) says why). Bento has no car setting, so it plans those legs at 45 minutes each and doesn't group them by where they are.
+**Miyakojima** has twelve drafts, from 25 December 2026. Eight are by car or taxi, because no dependable bus reaches them ([the transit data](../30-software/transit.md) says why). Bento has no car setting, so it plans those legs at 45 minutes each and doesn't group them by where they are. A third day there can come out with one stop, because each long leg costs a place more than a lesser sight is worth.
 
 ## Ready-made trips for the two regions
 

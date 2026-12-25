@@ -18,23 +18,17 @@ export const miyakojima: PlaceSeed[] = [
     tip: "Free. About 7 km of white sand and clear emerald water, often called one of the most beautiful beaches in East Asia. Go by car or taxi: the one bus here runs with certain flights and is cancelled when they are. The city warns that its natural beaches aren't official swimming beaches, so watch the depth and currents.",
     cost: 0, pairs: ["myk-german-village"], sources: [CITY] }),
 
-  // Free; a national place of scenic beauty (the city's scenery page).
-  draft({ id: "myk-higashi-hennazaki", city: c, name: "Cape Higashi-Hennazaki", nameJa: "東平安名崎", category: "viewpoint", lat: 24.7188, lon: 125.4691,
+  // Free; a national place of scenic beauty (the city's scenery page). The
+  // lighthouse on it: ¥300; 9:30–12:00 and 13:00–16:30 (to 17:00 at
+  // weekends, holidays and busy times from March to September), last entry 15
+  // minutes before each (tokokai.org, from 1 March 2026). In the tip, not a
+  // stop of its own: its hours would send people out here twice.
+  draft({ id: "myk-higashi-hennazaki", city: c, name: "Cape Higashi-Hennazaki and its lighthouse", nameJa: "東平安名崎", category: "viewpoint", lat: 24.7188, lon: 125.4691,
     station: null, walk: null, tags: ["nature"], energy: 0.3, crowd: 0.4, discovery: 0.2, signature: 0.9, physical: 0.3,
     taste: 30, typical: 60, full: 90,
     crowdNote: "Our guess: quieter early in the day.",
-    tip: "Free. A narrow cape reaching 2 km into the sea, with the East China Sea on one side and the Pacific on the other. White trumpet lilies bloom in early spring. Go by car or taxi: the nearest bus stop is more than 4 km away.",
-    cost: 0, pairs: ["myk-hennazaki-lighthouse", "myk-aragusuku-beach"], sources: [CITY] }),
-
-  // ¥300; 9:30–12:00 and 13:00–16:30 (to 17:00 at weekends, holidays and
-  // busy times from March to September), last entry 15 minutes before each
-  // (tokokai.org, from 1 March 2026). One span a day here: the afternoon.
-  draft({ id: "myk-hennazaki-lighthouse", city: c, name: "Hennazaki Lighthouse", nameJa: "平安名埼灯台", category: "viewpoint", lat: 24.7195, lon: 125.4685,
-    station: null, walk: null, tags: ["nature"], energy: 0.4, crowd: 0.3, discovery: 0.3, signature: 0.5, physical: 0.6,
-    taste: 15, typical: 30, full: 45, opens: "13:00", closes: "16:30", skipIf: ["limited_mobility", "wheelchair", "step_free"],
-    crowdNote: "Our guess: a short wait at busy times.",
-    tip: "¥300. A white lighthouse you can climb, at the end of Cape Higashi-Hennazaki. It also opens in the morning, and shuts for an hour from noon. Last entry is 15 minutes before it closes. Bad weather can close it. Go by car or taxi.",
-    cost: 300, pairs: ["myk-higashi-hennazaki"], sources: ["tokokai.org"] }),
+    tip: "Free. A narrow cape reaching 2 km into the sea, with the East China Sea on one side and the Pacific on the other. White trumpet lilies bloom in early spring. You can climb the white lighthouse near the end for ¥300, from 9:30 to 12:00 and 13:00 to 16:30, with last entry 15 minutes before each closing. Go by car or taxi: the nearest bus stop is more than 4 km away.",
+    cost: 0, pairs: ["myk-aragusuku-beach"], sources: [CITY, "tokokai.org"] }),
 
   // Free (the city's beach page: over a sand hill, a rock tunnel). Two
   // buses a day pass Narikawa, 1.2 km off: no station. Travel sites say the
@@ -105,8 +99,8 @@ export const miyakojima: PlaceSeed[] = [
     station: "chugakko-mae", walk: 20, tags: ["nature"], energy: 0.3, crowd: 0.3, discovery: 0.3, signature: 0.55, physical: 0.4,
     taste: 30, typical: 45, full: 75, opens: "09:00", closes: "17:00",
     crowdNote: "Our guess: busier when it rains.",
-    tip: "¥1,000. Windows below the surface look out at the reef's fish, without getting wet. Last entry 16:45. By bus it's a 20-minute walk with little shade: carry water, and take a taxi in summer. At weekends and on holidays, a bus back leaves at 16:10 and the next is nearly four hours later.",
-    cost: 1000, pairs: ["myk-yukishio-museum"], sources: ["miyakojima-kaichukoen.com"] }),
+    tip: "¥1,000. Windows below the surface look out at the reef's fish, without getting wet. Last entry 16:45. By bus it's a 20-minute walk with little shade: carry water, and take a taxi in summer. At weekends and on holidays, a bus back leaves at 16:10 and the next is nearly four hours later. Buses are up to two hours apart, so by bus choose this or the Yukishio Museum, or take a taxi between them.",
+    cost: 1000, pairs: [], sources: ["miyakojima-kaichukoen.com"] }),
 
   // Free; 9:00–17:00 from September to March, to 18:00 from April to
   // August, 10:00–17:00 on 1 January (Yukishio's own page). 1,324 m, 18
@@ -115,8 +109,8 @@ export const miyakojima: PlaceSeed[] = [
     station: "karimata", walk: 20, tags: ["food", "offbeat"], energy: 0.3, crowd: 0.3, discovery: 0.5, signature: 0.35, physical: 0.4,
     taste: 20, typical: 40, full: 60, opens: "09:00", closes: "17:00", hoursVary: true, datedHours: [{ date: "2027-01-01", opens: "10:00", closes: "17:00" }],
     crowdNote: "Our guess: busiest around midday.",
-    tip: "Free. See how the island's powder-fine snow salt is made from seawater. Open an hour longer from April to August. By bus it's a 20-minute walk with little shade: carry water, and take a taxi in summer. At weekends and on holidays, a bus back leaves at 16:08 and the next is nearly four hours later.",
-    cost: 0, pairs: ["myk-underwater-observatory", "myk-nishi-hennazaki"], sources: ["yukishio.com"] }),
+    tip: "Free. See how the island's powder-fine snow salt is made from seawater. Open an hour longer from April to August. By bus it's a 20-minute walk with little shade: carry water, and take a taxi in summer. At weekends and on holidays, a bus back leaves at 16:08 and the next is nearly four hours later. Buses are up to two hours apart, so by bus choose this or the underwater observatory, or take a taxi between them.",
+    cost: 0, pairs: ["myk-nishi-hennazaki"], sources: ["yukishio.com"] }),
 
   // Free (the city's beach page). 1,051 m, 14 minutes from Ichiba-dori.
   draft({ id: "myk-painagama-beach", city: c, name: "Painagama Beach", nameJa: "パイナガマビーチ", category: "nature", lat: 24.8029, lon: 125.2709,

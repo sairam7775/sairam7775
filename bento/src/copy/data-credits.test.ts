@@ -12,7 +12,7 @@ const NEEDS_CREDIT = [
   { used: /wikivoyage/i, credit: /Wikivoyage/, href: "https://creativecommons.org/licenses/by-sa/4.0/" },
   { used: /wikipedia/i, credit: /Wikipedia/, href: "https://creativecommons.org/licenses/by-sa/4.0/" },
   { used: /city\.hakodate\.hokkaido[\s\S]{0,200}CC BY 2\.1 JP/, credit: /City of Hakodate/, href: "https://creativecommons.org/licenses/by/2.1/jp/" },
-  { used: /ottop/i, credit: /OTTOP/, href: "https://creativecommons.org/licenses/by/4.0/" },
+  { used: /ottop/i, credit: /GTFS[^.]*OTTOP[^.]*Miyako Kyoei Bus[^.]*Yachiyo Bus[^.]*4\.0 International/, href: "https://creativecommons.org/licenses/by/4.0/" },
 ];
 
 const files = (dir: string): string[] => readdirSync(dir).flatMap((f) => {

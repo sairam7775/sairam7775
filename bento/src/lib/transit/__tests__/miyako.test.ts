@@ -29,7 +29,6 @@ describe("miyako.ts", () => {
       ["shimojishima-airport", "miyako-airport", 700, 43, 43, 24],
       ["kita-sho-mae", "chugakko-mae", 360, 31, 31, 11],
       ["kita-sho-mae", "karimata", 380, 33, 33, 12],
-      ["chugakko-mae", "karimata", 140, 2, 2, 1],
     ];
     for (const [a, b, fare, there, back, stops] of rides) {
       for (const [x, y, min] of [[a, b, there], [b, a, back]] as const) {
@@ -43,6 +42,27 @@ describe("miyako.ts", () => {
     // Narikawa has two buses a day; the ones to Maehama and Toguchi beaches
     // wait for flights and are cancelled with them.
     expect(mine().stations.map((s) => s.id).sort()).toEqual(["chugakko-mae", "ichiba-dori", "karimata", "kita-sho-mae", "miyako-airport", "shimojishima-airport", "ueno-german-village"]);
+  });
+
+  it("offers no quick hop between Chugakko-mae and Karimata: buses are about two hours apart", () => {
+    expect(route(g, "chugakko-mae", "karimata")!.minutes).toBeGreaterThan(60);
+  });
+
+  it("puts each stop where the operators' data has it", () => {
+    expect(mine().stations.map((s) => [s.id, s.lat, s.lon])).toEqual([
+      ["ichiba-dori", 24.8047, 125.2795], ["miyako-airport", 24.7796, 125.2981], ["shimojishima-airport", 24.8301, 125.149], ["ueno-german-village", 24.7203, 125.3219],
+      ["kita-sho-mae", 24.8055, 125.2815], ["chugakko-mae", 24.8868, 125.28], ["karimata", 24.894, 125.277],
+    ]);
+  });
+
+  it("says when the last buses leave, and which run only on some days", () => {
+    const note = (from: string, to: string) => mine().edges.find((e) => e.from === from && e.to === to)!.note!;
+    expect(note("ichiba-dori", "miyako-airport")).toMatch(/city at 17:44[^.]*airport at 18:43/);
+    expect(note("ichiba-dori", "ueno-german-village")).toMatch(/18:28/);
+    expect(note("shimojishima-airport", "ichiba-dori")).toMatch(/Shimojishima Airport at 17:00[^.]*city at 15:38[^.]*Miyako Airport at 15:23/);
+    expect(note("shimojishima-airport", "ichiba-dori")).toMatch(/Wednesdays and Saturdays only/);
+    expect(note("kita-sho-mae", "karimata")).toMatch(/two hours apart/);
+    expect(note("kita-sho-mae", "karimata")).toMatch(/Karimata at 16:08[^.]*18:08 on weekdays only[^.]*19:48/);
   });
 
   it("warns that the Shimojishima bus runs with its flights", () => {
@@ -67,10 +87,14 @@ describe("Miyakojima's places", () => {
   it("has the island's main sights, by bus only where the bus is dependable", () => {
     const by = Object.fromEntries(allPlaces.filter((x) => x.city === "miyakojima").map((x) => [x.id, x.station]));
     expect(by).toEqual({
-      "myk-maehama-beach": null, "myk-higashi-hennazaki": null, "myk-hennazaki-lighthouse": null, "myk-sunayama-beach": null,
+      "myk-maehama-beach": null, "myk-higashi-hennazaki": null, "myk-sunayama-beach": null,
       "myk-irabu-bridge": null, "myk-toriike": null, "myk-toguchi-beach": null, "myk-nishi-hennazaki": null, "myk-aragusuku-beach": null,
       "myk-german-village": "ueno-german-village", "myk-underwater-observatory": "chugakko-mae", "myk-yukishio-museum": "karimata", "myk-painagama-beach": "ichiba-dori",
     });
+  });
+
+  it("tells a bus traveller to choose between the two northern museums", () => {
+    for (const id of ["myk-underwater-observatory", "myk-yukishio-museum"]) expect(p(id).tip, id).toMatch(/two hours apart/);
   });
 
   it("tells travellers to take a car or taxi where Bento plans no bus", () => {
@@ -89,9 +113,9 @@ describe("Miyakojima's places", () => {
     expect(f("myk-german-village")).toEqual([750, "09:30", "17:30"]);
     expect(f("myk-underwater-observatory")).toEqual([1000, "09:00", "17:00"]);
     expect(f("myk-yukishio-museum")).toEqual([0, "09:00", "17:00"]);
-    // Shut 12:00 to 13:00, and Bento keeps one span a day: the afternoon.
-    expect(f("myk-hennazaki-lighthouse")).toEqual([300, "13:00", "16:30"]);
-    expect(p("myk-hennazaki-lighthouse").tip).toMatch(/morning/i);
+    // The lighthouse stands on the cape: one stop, its hours in the tip.
+    expect(f("myk-higashi-hennazaki")).toEqual([0, undefined, undefined]);
+    expect(p("myk-higashi-hennazaki").tip).toMatch(/lighthouse[^.]*¥300[^.]*9:30 to 12:00[^.]*13:00 to 16:30/i);
     expect(p("myk-underwater-observatory").tip).toMatch(/weekends[^.]*16:10[^.]*four hours/);
     expect(p("myk-yukishio-museum").tip).toMatch(/weekends[^.]*16:08[^.]*four hours/);
   });
@@ -109,10 +133,13 @@ describe("days on Miyakojima", () => {
   it("ends every visit by bus in time for the last one", () => {
     const LAST: Record<string, number> = { "myk-german-village": 18 * 60 + 28, "myk-underwater-observatory": 16 * 60 + 10, "myk-yukishio-museum": 16 * 60 + 8 };
     let seen = 0;
+    const north = ["myk-underwater-observatory", "myk-yukishio-museum"];
     // A Wednesday, when the German village is open; late starts and all three
     // paces; the bus places alone, so the plan can't avoid them.
     for (const pace of ["relaxed", "standard", "packed"] as const) for (const dayStartMin of [undefined, 12 * 60, 14 * 60]) for (const set of [places, places.filter((x) => LAST[x.id])]) {
       const d = planDay({ date: "2027-05-12", cityId: "miyakojima", places: set, travel, traveller: { ...base, pace, interestTags: [], excludes: [], mobility: [] }, ...(dayStartMin == null ? {} : { dayStartMin, startNamed: true }) });
+      // One bus trip north a day: the next bus on is about two hours later.
+      expect(d.items.filter((i) => north.includes(i.placeId)).length, `${pace} ${dayStartMin}`).toBeLessThan(2);
       for (const i of d.items) if (LAST[i.placeId]) {
         seen++;
         expect(i.endMin + places.find((x) => x.id === i.placeId)!.stationWalkMin!, `${i.placeId} ${pace} ${dayStartMin}`).toBeLessThanOrEqual(LAST[i.placeId]);

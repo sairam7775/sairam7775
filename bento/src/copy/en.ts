@@ -2242,7 +2242,7 @@ export const en = {
     // this against the sources the seeds name.
     data: {
       heading: "Map and place data",
-      body: "The positions of many places and stations come from OpenStreetMap: © OpenStreetMap contributors, available under the Open Database License. Others come from Wikidata, which is in the public domain.\n\nSome details of places and stations draw on Wikivoyage and Wikipedia, by their contributors, used under the Creative Commons Attribution-ShareAlike 4.0 licence.\n\nHakodate's tram fares and distances come from the City of Hakodate's open data (函館市), used under the Creative Commons Attribution 2.1 Japan licence.\n\nMiyakojima's bus stops, times and fares come from Okinawa's open transport data platform (OTTOP), published by Miyako Kyoei Bus (宮古協栄バス) and Yachiyo Bus and Taxi (八千代バス・タクシー), used under the Creative Commons Attribution 4.0 licence.\n\nBento has selected and adapted all of these.",
+      body: "The positions of many places and stations come from OpenStreetMap: © OpenStreetMap contributors, available under the Open Database License. Others come from Wikidata, which is in the public domain.\n\nSome details of places and stations draw on Wikivoyage and Wikipedia, by their contributors, used under the Creative Commons Attribution-ShareAlike 4.0 licence.\n\nHakodate's tram fares and distances come from the City of Hakodate's open data (函館市), used under the Creative Commons Attribution 2.1 Japan licence.\n\nMiyakojima's bus stops, times and fares are adapted from the GTFS timetable data published by OTTOP and provided by Miyako Kyoei Bus (宮古協栄バス) and Yachiyo Bus and Taxi (八千代バス・タクシー), used under the Creative Commons Attribution 4.0 International licence.\n\nBento has selected and adapted all of these.",
       links: [
         { label: "OpenStreetMap copyright and licence", href: "https://www.openstreetmap.org/copyright" },
         { label: "Wikivoyage", href: "https://www.wikivoyage.org/" },
@@ -2251,7 +2251,7 @@ export const en = {
         { label: "City of Hakodate tram fares", href: "https://www.city.hakodate.hokkaido.jp/docs/2014012100946/" },
         { label: "Creative Commons Attribution 2.1 Japan", href: "https://creativecommons.org/licenses/by/2.1/jp/" },
         { label: "OTTOP (Okinawa open transport data)", href: "https://www.ottop.org/" },
-        { label: "Creative Commons Attribution 4.0", href: "https://creativecommons.org/licenses/by/4.0/" },
+        { label: "Creative Commons Attribution 4.0 International", href: "https://creativecommons.org/licenses/by/4.0/" },
       ],
     },
     credits: {
