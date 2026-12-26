@@ -57,9 +57,9 @@ To move to another address, a sign-in must start and finish on the same one, so 
   - Reset password: `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=recovery`
   - Confirm sign up: `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email`
 
-  Send resets from Bento's own form, not from Supabase's dashboard (Users → Send password recovery): those carry no page to return to, so the link in Bento's template doesn't work.
-
   An email link then stops at "Is this your account?" before signing in, so no template change is needed for that.
+
+  Send resets from Bento's own form, not from Supabase's dashboard (Users → Send password recovery): those carry no page to return to, so the link in Bento's template doesn't work.
 
 ## How to check it worked
 
