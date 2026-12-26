@@ -7,7 +7,7 @@ import { MAINLAND, WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
 // Dazaifu (at Tenjin), Nagasaki, Kumamoto, Kagoshima, Beppu and Yufuin, and Okayama (at Hakata, with Kurashiki, Naoshima, Takamatsu, Matsuyama and Onomichi beyond it) join Fukuoka, so they go too.
-const JOINED = ["fukuoka.ts", "dazaifu.ts", "nagasaki.ts", "kumamoto.ts", "kagoshima.ts", "beppu-yufuin.ts", "okayama.ts", "kurashiki.ts", "naoshima.ts", "takamatsu.ts", "matsuyama.ts", "onomichi.ts", "sapporo.ts", "otaru.ts", "noboribetsu.ts", "lake-toya.ts", "asahikawa-furano.ts", "okinawa-flights.ts"];
+const JOINED = ["fukuoka.ts", "dazaifu.ts", "nagasaki.ts", "kumamoto.ts", "kagoshima.ts", "beppu-yufuin.ts", "okayama.ts", "kurashiki.ts", "naoshima.ts", "takamatsu.ts", "matsuyama.ts", "onomichi.ts", "sapporo.ts", "otaru.ts", "noboribetsu.ts", "lake-toya.ts", "asahikawa-furano.ts", "okinawa-flights.ts", "nagoya.ts"];
 const before = networks.filter((n) => !JOINED.includes(n.file));
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 
