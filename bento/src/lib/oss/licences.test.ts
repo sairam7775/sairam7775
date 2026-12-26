@@ -65,6 +65,7 @@ describe("open source licences", () => {
     expect(load('const x = () => import("a");')).toEqual(["a"]);
     expect(load('export * from "a";\nexport { b } from "b";')).toEqual(["a", "b"]);
     expect(load('@import "a";\n@import url("b/c.css");')).toEqual(["a", "b/c.css"]);
+    expect(load('src: url(../../node_modules/@s/a/files/x.woff2) format("woff2"), url("../../node_modules/b/y.woff");')).toEqual(["@s/a/files/x.woff2", "b/y.woff"]);
     expect(load('import type { X } from "a";\nexport type { Y } from "b";\nimport z from "./z";')).toEqual([]);
   });
 
@@ -75,7 +76,7 @@ describe("open source licences", () => {
     const loads = readdirSync(src, { recursive: true, encoding: "utf8" })
       .filter((f) => /\.(tsx?|css)$/.test(f) && !/\.test\.tsx?$/.test(f))
       .flatMap((f) => packagesLoaded(readFileSync(path.join(src, f), "utf8")).map((from) => ({ f, from })));
-    for (const known of ["lottie-web/build/player/lottie_light", "posthog-js", "tailwindcss"]) expect(loads.map((l) => l.from)).toContain(known);
+    for (const known of ["lottie-web/build/player/lottie_light", "posthog-js", "tailwindcss", "@fontsource/dm-mono/files/dm-mono-latin-400-normal.woff2"]) expect(loads.map((l) => l.from)).toContain(known);
     expect(loads.filter(({ from }) => tools.some((t) => from === t || from.startsWith(`${t}/`)))).toEqual([]);
   });
 

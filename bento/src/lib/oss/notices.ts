@@ -46,9 +46,11 @@ const textsIn = (dir: string) =>
     .map((f) => tidy(readFileSync(path.join(dir, f), "utf8"))).filter(Boolean);
 
 const LOADS = /(?:^import (?!type\b)[^;]*?|^export (?!type\b)[^;"']*? from |\bimport\(\s*|^@import (?:url\()?)["']([^"'.][^"']*)["']/gm;
+/** A stylesheet's way to a package's file, as fonts.css loads every font. */
+const FILES = /\burl\(\s*["']?(?:\.\.?\/)+node_modules\/([^"')]+)/g;
 
 /** What a code or style file loads by name, its own files and types left out. */
-export const packagesLoaded = (code: string): string[] => [...code.matchAll(LOADS)].map((m) => m[1]);
+export const packagesLoaded = (code: string): string[] => [...code.matchAll(LOADS), ...code.matchAll(FILES)].map((m) => m[1]);
 
 /** Packages of our own list that carry no licence text. Next.js's copies aren't here. */
 export function withoutText(root: string, lock: Lock): string[] {
