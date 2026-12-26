@@ -61,7 +61,7 @@ The welcome is a courtesy: it goes out after the page is sent, and a failure is 
 
 Before the first one goes out:
 
-- Send only to confirmed addresses whose `newsletter.on` is true at that moment.
+- Send only to confirmed addresses whose `newsletter.on` is true at that moment. A yes given at sign-up (`from: "sign-up"`) counts only if the account has been used since, for example if it has a trip: opening the link confirms the address even when the person then says "That's not me", and nothing records whether they pressed Continue.
 - Every newsletter needs a link that stops it in one click without signing in, which isn't built.
 - Japan's law on promotional email (特定電子メール法) asks for the sender's **official name in the email itself** (for a sole operator, their own name: "Bento" isn't enough), the way to stop, the sender's postal address, and a phone number, email or link for complaints. The address and the complaints contact may be on a linked page ([guideline](https://www.soumu.go.jp/main_sosiki/joho_tsusin/d_syohi/pdf/m_mail_081114_1.pdf)). The record of consent is kept until a month after the last one sent; deleting an account deletes it too, so decide how to handle that first. This is a reading of the guideline's 2011 edition, not legal advice.
 - An email that asks people to say yes counts as promotional too, so the welcome doesn't invite anyone. It only tells someone whose sign-up ticked the box, and so does "Is this your account?": somebody else can sign up with their address, and Supabase keeps that first sign-up.
