@@ -26,6 +26,8 @@ export interface PlaceSeed {
   lon: number;
   /** Station id in the transit seed, or null when only a bus or walk serves it. */
   station: string | null;
+  /** Minutes on foot from the station. With no station: the ride back to the
+   *  hub, for a place a day trip must leave in time for a boat. */
   walk: number | null;
   tags: InterestTag[];
   /** 0 sit and look · 1 all-day effort */
