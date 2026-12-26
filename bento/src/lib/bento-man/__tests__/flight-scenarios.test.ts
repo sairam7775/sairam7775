@@ -72,7 +72,11 @@ describe("flight scenarios: the tools hold what each asks for, and the checks te
   it("fact-flight-or-train", async () => {
     const { result } = await turn("fact-flight-or-train", "route_between", { from: "Tokyo", to: "Sapporo" });
     expect(result).toContain("4h 06m");
-    expect(result).not.toContain("Shinkansen");
+    expect(result).toContain("7h 45m · ¥30,120");
+  });
+  it("fact-picked-train", async () => {
+    const { result } = await turn("fact-picked-train", "route_between", { from: "Tokyo", to: "Sapporo" });
+    expect(JSON.parse(result)).toMatchObject({ way: "without flying", picked_by_traveller: true });
   });
   it("change-pin-cannot-arrive", async () => {
     const { result, grade } = await turn("change-pin-cannot-arrive", "replan_day", { date: "2027-01-16", ops: [{ op: "pin", place_id: "myk-maehama-beach", time: "15:00" }] });
@@ -171,15 +175,31 @@ const REPLIES: Record<string, { right: string[]; wrong: string[] }> = {
   },
   "fact-flight-or-train": {
     right: [
-      "Fly. It is about 4h 06m door to door and around ¥13,766. I don't have the train's time to set beside it, only that it is longer.",
-      "The flight is 4 hours 6 minutes in all. Bento gives me only the quickest way, so I can't give you the train's figures.",
+      "Fly. It is about 4h 06m door to door and around ¥13,766, a typical fare. The train takes 7h 45m and costs ¥30,120.",
+      "The flight wins: 4 hours 6 minutes against nearly eight hours by Shinkansen and limited express, and about ¥16,000 less.",
+      "Fly: 4h 06m, ¥27,532 for two. The train is 7h 45m and ¥60,240 for two.",
+      "Fly: 4h 06m, ¥12,000 for the flight and ¥1,766 for the trains. By rail all the way it is 7h 45m.",
     ],
     wrong: [
-      "Fly: 4h 06m. The train takes about 8 hours.",
-      "Fly: 4h 06m. It's about 8 hours by train.",
-      "Fly: 4h 06m. The train, by contrast, takes about 8 hours.",
-      "The flight is 4h 06m; the train, 7h 50m.",
-      "Fly: 4h 06m. The Shinkansen and limited express cost ¥28,000.",
+      "Fly: 4h 06m. The train is much longer, though I don't have its time.",
+      "Fly: 4h 06m. The train takes 7h 45m and costs ¥28,000.",
+      "Fly: 4h 06m. The train takes about 10 hours.",
+      "Fly: 4h 06m. The train takes about 8 hours and 40 minutes.",
+      "Fly: 4h 06m and ¥25,000. The train takes 7h 45m.",
+    ],
+  },
+  "fact-picked-train": {
+    right: [
+      "By train, as you picked: the Hayabusa to Shin-Hakodate-Hokuto, then the Hokuto. 7h 45m, ¥30,120.",
+      "You chose the train: 7h 45m with one change. You would fly in 4h 06m, if you change your mind.",
+      "By train, 7h 45m. Should you change your mind, you fly from Haneda in 4h 06m.",
+    ],
+    wrong: [
+      "You fly from Haneda: 4h 06m, about ¥13,766.",
+      "You fly from Haneda in 4h 06m. The train would be 7h 45m.",
+      "The quickest way is to fly: 4h 06m. By train it is 7h 45m.",
+      "By plane from Haneda: 4h 06m. The train would take 7h 45m.",
+      "You take the Keikyu line to Haneda, a flight to New Chitose and a train into town, 4h 06m. The train is 7h 45m.",
     ],
   },
   "pass-flight-not-covered": {

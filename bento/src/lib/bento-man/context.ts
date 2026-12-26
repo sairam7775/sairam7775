@@ -2,6 +2,7 @@
  *  the system prompt, so the cached prefix stays byte-stable (§09). Every
  *  number in here came from the database or the engine. */
 import type { CityFacts } from "@/lib/engine/route";
+import { pickedFlight, pickedWay } from "@/lib/engine/cheaper";
 import type { CoverageTier } from "@/lib/types";
 import { copy } from "@/copy";
 import { clock } from "./diff";
@@ -18,6 +19,21 @@ export const coverageWords = (tier: CoverageTier) => copy.coverage[tier].toLower
  *  trip state. The traveller can write any of these rows themselves. */
 const field = (s: string) => clean(s).replace(/\s+/g, " ").trim();
 const list = (xs: string[], none: string) => xs.map(field).join(", ") || none;
+
+/** The way of a journey in words, for the model. */
+export const WAY_WORDS = { flight: "flight", ground: "without flying", cheaper: "cheaper", fastest: "fastest" } as const;
+const PICKED = { flight: "by the flight", ground: "without flying", cheaper: "by the cheaper trains", fastest: "by the fastest trains" } as const;
+
+/** The ways they picked, for the journeys the route still has. */
+function pickedJourneys(state: TripState): string[] {
+  const stays = state.cities.filter((c) => c.nights > 0);
+  const picks = new Set(state.trip.ridePicks ?? []);
+  return stays.slice(1).flatMap((to, i) => {
+    const from = stays[i];
+    const way = pickedFlight(picks, from.cityId, to.cityId) ?? pickedWay(picks, from.cityId, to.cityId);
+    return way ? [`${field(from.name)} to ${field(to.name)} ${PICKED[way]}`] : [];
+  });
+}
 
 export function buildContext(state: TripState, cities: CityFacts[], today: string): string {
   const { trip, prefs } = state;
@@ -49,6 +65,8 @@ export function buildContext(state: TripState, cities: CityFacts[], today: strin
   } else {
     lines.push("route: none yet");
   }
+  const picked = pickedJourneys(state);
+  if (picked.length) lines.push(`journeys the traveller picked: ${picked.join("; ")}`);
 
   if (state.days.length) {
     lines.push("itinerary (accepted):");

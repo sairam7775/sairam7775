@@ -13,7 +13,7 @@ import { travelFromGraph } from "@/lib/engine/travel";
 import { cityTrainMinutes, dayShare, toFive, travelDayMoves, travelDayStart } from "@/lib/engine/travel-day";
 import { costBandWords } from "@/lib/engine/cost-band";
 import { yearlyRangeWords } from "@/lib/engine/closures";
-import { allocateDates, assessRoute, hubFor, suggestRoute, type CityFacts, type RouteAssessment } from "@/lib/engine/route";
+import { cityWays, allocateDates, assessRoute, hubFor, suggestRoute, type CityFacts, type RouteAssessment } from "@/lib/engine/route";
 import { planStay, sightsToHold, topSights } from "@/lib/engine/stay-sight";
 import type { DayInput, LockedItem, PlaceInput, TravellerInput } from "@/lib/engine/types";
 import { placeRoute, route, type Graph } from "@/lib/transit/graph";
@@ -33,7 +33,7 @@ import { tripRides } from "@/lib/trips/trip-rides";
 import { moneyFigures, passesView } from "@/lib/trips/passes-view";
 import { datesBetween } from "@/lib/trips/review";
 import { copy } from "@/copy";
-import { coverageWords } from "./context";
+import { coverageWords, WAY_WORDS } from "./context";
 
 export interface ToolContext {
   store: TripStore;
@@ -1268,10 +1268,14 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       const p = RouteBetween.safeParse(rawInput);
       if (!p.success) return fail(`invalid input: ${p.error.issues[0].message}`);
       const [graph, cities] = await Promise.all([store.graph(), store.cities()]);
-      const atStation = (id: string) => ({ stationId: id, walkMin: 0, walkKnown: true, label: graph.stations.get(id)!.name });
+      const atStation = (id: string) => ({ stationId: id, walkMin: 0, walkKnown: true, label: graph.stations.get(id)!.name, station: true as const });
       // A walk to the station is only counted when it is on record. The
       // journey never contains a number nobody verified.
-      type Placed = { stationId: string; walkMin: number; walkKnown: boolean; label: string };
+      /** The city an end stands for: named as one, by a name or an id a
+       *  station may share ("sapporo"), or by the station its stays start from. */
+      const cityAt = (key: string, end: Placed): string | null =>
+        end.cityId ?? (end.station ? (cities.find((c) => c.id === key) ?? cities.find((c) => hubFor(c.id, graph) === end.stationId))?.id ?? null : null);
+      type Placed = { stationId: string; walkMin: number; walkKnown: boolean; label: string; cityId?: string; station?: true };
       const resolve = async (key: string): Promise<Placed | { ask: string }> => {
         if (graph.stations.has(key)) return atStation(key);
         // Named as a station ("Kyoto Station", "Nara (JR)"): that station.
@@ -1289,7 +1293,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
           h?.nearestStation ? { stationId: h.nearestStation, walkMin: h.stationWalkMin ?? 0, walkKnown: h.stationWalkMin != null, label: h.name } : null;
         const hubOf = (cityId: string): Placed | null => {
           const hub = hubFor(cityId, graph);
-          return hub ? atStation(hub) : null;
+          return hub ? { ...atStation(hub), cityId } : null;
         };
         // A city by its name or id is its hub, not the first place whose
         // name holds it ("Kyoto" was the Imperial Palace).
@@ -1307,6 +1311,13 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       const [a, b] = await Promise.all([resolve(p.data.from), resolve(p.data.to)]);
       if ("ask" in a) return fail(a.ask);
       if ("ask" in b) return fail(b.ask);
+      // City to city, with a flight to choose or a way they picked: both ways.
+      const [fromCity, toCity] = [cityAt(p.data.from, a), cityAt(p.data.to, b)];
+      const ways = fromCity && toCity ? cityWays(fromCity, toCity, graph, factsMap(cities), new Set((await store.state()).trip.ridePicks ?? [])) : null;
+      if (ways) {
+        const other = WAY_WORDS[ways.way === "flight" ? "ground" : ways.way === "ground" ? "flight" : ways.way === "cheaper" ? "fastest" : "cheaper"];
+        return { result: j({ from: a.label, to: b.label, way: WAY_WORDS[ways.way], picked_by_traveller: ways.picked, summary: ways.taken.summary, legs: ways.taken.lines, other_way: { way: other, summary: ways.other.summary, legs: ways.other.lines } }) };
+      }
       const r = a.walkMin || b.walkMin ? placeRoute(graph, a, b) : route(graph, a.stationId, b.stationId);
       if (!r) return { result: j({ route: null, note: `no route in the graph between ${a.label} and ${b.label} — say you can't give the journey yet` }) };
       const d = describeRoute(r);
