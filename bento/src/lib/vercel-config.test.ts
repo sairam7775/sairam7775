@@ -42,10 +42,14 @@ describe("vercel.json's skip check", () => {
   });
 
   it("skips when only files outside the app changed", () => {
-    expect(run(git("rev-parse", "HEAD"))).toBe(0);
     git("checkout", "-q", docsOnly);
     expect(run(first)).toBe(0);
     git("checkout", "-q", "-");
+  });
+
+  // Nobody redeploys the same commit by accident: a variable changed.
+  it("builds a redeploy of the version that's already live", () => {
+    expect(run(git("rev-parse", "HEAD"))).toBe(1);
   });
 
   it("builds, rather than failing, when the last deployed commit is gone (a rewritten branch)", () => {
