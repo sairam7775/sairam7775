@@ -15,9 +15,9 @@ export const nagoya: PlaceSeed[] = [
   // ¥1,000 since 1 October 2026 (¥500 before; info/faq). 9:00 to 16:30,
   // the palace's door to 16:00, 10 minutes from either gate; closed 29 to
   // 31 December and 1 January (info). 1 to 1½ hours for all of it (faq).
-  // The keep is closed (guide/tenshu). Walk ESTIMATED.
+  // The keep is closed (guide/tenshu). 5 minutes from exit 7 (home page).
   draft({ id: "ngy-castle", city: c, name: "Nagoya Castle", nameJa: "名古屋城", category: "castle", lat: 35.1850, lon: 136.8997,
-    station: "nagoyajo", walk: 7, tags: ["history"], energy: 0.4, crowd: 0.6, discovery: 0.1, signature: 0.95, physical: 0.3,
+    station: "nagoyajo", walk: 5, tags: ["history"], energy: 0.4, crowd: 0.6, discovery: 0.1, signature: 0.95, physical: 0.3,
     taste: 60, typical: 80, full: 110, opens: "09:00", closes: "16:30",
     crowdNote: "Our guess: busiest late morning, and at weekends.",
     tip: "¥1,000. The sight is the Honmaru Palace, the lords' residence of 1615, burned in 1945 and rebuilt with its gold-leaf screens and carved transoms. The main keep with the golden shachihoko is closed: you see it from outside. Be at the palace door by 16:00, about 10 minutes' walk from the gates. Closed 29 December to 1 January.",
@@ -32,7 +32,7 @@ export const nagoya: PlaceSeed[] = [
     station: "ozone", walk: 15, tags: ["art", "history"], energy: 0.3, crowd: 0.3, discovery: 0.4, signature: 0.6, physical: 0.2,
     taste: 50, typical: 75, full: 100, opens: "10:00", closes: "17:00",
     crowdNote: "Our guess: quiet on weekdays.",
-    tip: "¥2,000. The treasures of the Owari Tokugawa, the lords of Nagoya: swords, armour, tea things and robes. It owns the oldest scrolls of the Tale of Genji, a National Treasure, but they are not always on show: check its site. Last entry 16:30. The garden next door is ¥150 more. Closed Mondays (the next weekday when Monday is a holiday) and over New Year; this winter until 4 January.",
+    tip: "¥2,000. The treasures of the Owari Tokugawa, the lords of Nagoya: swords, armour, tea things and robes. It owns the oldest scrolls of the Tale of Genji, a National Treasure, but they are not always on show: check its site. Last entry 16:30. The garden next door has its own ticket, ¥300. Closed Mondays (the next weekday when Monday is a holiday) and over New Year; this winter until 4 January.",
     cost: 2000, closedWeekdays: [1], closedDates: ["2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04", ...afterHoliday([1])], pairs: ["ngy-tokugawaen", "ngy-castle"], sources: ["tokugawa-art-museum.jp/visitor-information/"] }),
 
   // ¥300. 9:30 to 17:30, last entry 17:00. Closed Mondays (the next weekday
@@ -52,7 +52,7 @@ export const nagoya: PlaceSeed[] = [
     station: "atsuta-jingu-nishi", walk: 7, tags: ["shrines", "history", "nature"], energy: 0.2, crowd: 0.4, discovery: 0.2, signature: 0.7, physical: 0.2,
     taste: 30, typical: 50, full: 80,
     crowdNote: "Our guess: calm most days, packed in the first days of January.",
-    tip: "Free. One of Japan's great shrines, about 1,900 years old by tradition, in a wood of old trees. It keeps the sword Kusanagi, one of the three imperial treasures, which nobody is shown. From Nagoya station the cheapest way is JR to Atsuta (¥200, 8 minutes), then 8 minutes on foot.",
+    tip: "Free. One of Japan's great shrines, about 1,900 years old by tradition, in its own wood. It is the home of the sword Kusanagi, one of the three imperial treasures. From Nagoya station the cheapest way is JR to Atsuta (¥200, 8 minutes), then 8 minutes on foot.",
     cost: 0, pairs: ["ngy-osu"], sources: ["atsutajingu.or.jp/en/intro/", "atsutajingu.or.jp/jingu/access/"] }),
 
   // The temple is beside exit 2 of Osu Kannon station (osu-kannon.jp/access).
@@ -61,7 +61,7 @@ export const nagoya: PlaceSeed[] = [
     station: "osu-kannon", walk: 2, tags: ["shopping", "food", "shrines"], energy: 0.4, crowd: 0.6, discovery: 0.3, signature: 0.6, physical: 0.2,
     taste: 40, typical: 80, full: 150, opens: "11:00", closes: "19:00",
     crowdNote: "Our guess: busy on weekend afternoons.",
-    tip: "Free. A big temple hall by the station, rebuilt in 1970, then covered streets of old clothes, electronics, sweets and street food. Shops keep their own hours, most of them open from late morning; the temple grounds are open earlier.",
+    tip: "Free. A big temple hall by the station, rebuilt in 1970, then covered streets of old clothes, electronics, sweets and street food. Shops keep their own hours; Bento plans this for 11:00 to 19:00, which is our guess.",
     cost: 0, pairs: ["ngy-atsuta", "ngy-mirai-tower"], sources: ["osu-kannon.jp/access/index.html", "osu.nagoya"] }),
 
   // ¥1,200. 10:00 to 17:30, last entry 17:00. Closed 28 December to 1
@@ -143,8 +143,8 @@ export const nagoya: PlaceSeed[] = [
     station: "ai-chikyuhaku-kinen-koen", walk: 10, tags: ["popculture", "art", "nature"], energy: 0.6, crowd: 0.6, discovery: 0.2, signature: 0.8, physical: 0.4,
     taste: 180, typical: 270, full: 390, opens: "10:00", closes: "17:00",
     booking: "required", lead: 60,
-    crowdNote: "Entry is by timed ticket, but weekends and holidays still sell out first.",
-    tip: "Buy a timed ticket ahead: they go on sale on the 10th, two months before. The Standard pass is ¥3,300 on weekdays and ¥3,800 at weekends; the one that also opens the houses inside is ¥7,300 or ¥7,800. Enter the Grand Warehouse within an hour of your time. No rides like a theme park: you walk through the films' buildings, spread across a big park. Closed most Tuesdays and some other days: check its calendar.",
+    crowdNote: "Our guess: busiest at weekends and in school holidays; entry is by timed ticket.",
+    tip: "Buy a timed ticket ahead: they go on sale on the 10th, two months before. The Standard pass (¥3,300 on weekdays, ¥3,800 at weekends) covers three of the five areas: the Grand Warehouse, Mononoke Village and the Valley of Witches. The Premium pass (¥7,300 or ¥7,800) covers all five and the houses inside. Enter the Grand Warehouse within an hour of your time. No rides like a theme park: you walk through the films' buildings, spread across a big park. Closed most Tuesdays and some other days: check its calendar.",
     cost: 3300, closedWeekdays: [2],
     closedDates: ["2026-12-28", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-02-24", "2027-05-06", "2027-06-14", "2027-06-16", "2027-06-17", "2027-06-18", "2027-06-19", "2027-06-20", "2027-06-21"],
     pairs: [], sources: ["ghibli-park.jp/en/ticket/", "ghibli-park.jp/en/calendar/", "ghibli-park.jp/en/directions/"] }),
