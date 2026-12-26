@@ -60,4 +60,21 @@ export const ishigaki: PlaceSeed[] = [
     crowdNote: "Busiest late morning.",
     tip: "Free to walk in. Local produce, fish and island sweets in the covered Euglena Mall arcade; the shops around it keep their own hours. Closed the second and fourth Sundays of the month, and over New Year: last year the ground-floor food market shut 1–3 January while the upstairs shops and third-floor restaurants shut only on the 1st; on 31 December the food and souvenir floors close at 18:00, the restaurants at 20:00. The upstairs Ishigaki specialty products shop is closed for renovation (since October 2026; reopening not yet announced).",
     cost: 0, pairs: [], sources: ["ishigaki-kousetsu-ichiba.com/access", "ishigaki-kousetsu-ichiba.com/info/4713", "ishigaki-kousetsu-ichiba.com/info/4742"] }),
+
+  // Free, always open, a view of 20–30 minutes, three minutes from its car
+  // park (gltjp.com, checked by the facility and supervised by Ishigaki's
+  // tourism association; read 25 December 2026), 20 minutes by car from the
+  // airport. By car or taxi: Azuma Bus's lines 3 and 6 stop near it, but
+  // daily buses are few (azumabus.co.jp, timetable of February 2026: out at
+  // 11:20, 15:45 and 18:20, back at 14:09, 18:19 and 20:20), so a short view
+  // means a wait of an hour or more. `walk` with no station is the ride back:
+  // Bento's 45 minutes for such a leg, so a day trip leaves in time for its
+  // boat. The signature is low so that a stop needing a taxi rarely takes
+  // the place of one a bus reaches.
+  draft({ id: "ish-tamatorizaki", city: c, name: "Tamatorizaki Viewpoint", nameJa: "玉取崎展望台", category: "viewpoint", lat: 24.4905, lon: 124.2789,
+    station: null, walk: 45, tags: ["nature"], energy: 0.2, crowd: 0.3, discovery: 0.3, signature: 0.3, physical: 0.2,
+    taste: 20, typical: 30, full: 45,
+    crowdNote: "Our guess: people come and go, and few stay long.",
+    tip: "Free. A hilltop view over the reef and the long Hirakubo Peninsula, reached by a paved path lined with hibiscus, about three minutes from the car park. Go by car or taxi: it's about 20 minutes from the airport, and longer from town. Buses are few: the 11:20 from the Bus Terminal gets in at 12:16, and the next back is the 14:09, so you'd have nearly two hours here.",
+    cost: 0, pairs: [], sources: ["gltjp.com/ja/directory/item/16354/", "azumabus.co.jp/localbus/"] }),
 ];
