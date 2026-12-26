@@ -24,9 +24,11 @@
  *
  *  Every number here is a SEED VALUE. */
 import { bothWays } from "../graph";
+import { TO_NAGOYA } from "../nozomi-note";
 import type { Edge, Station } from "../types";
 
 const c = "nagoya";
+const SANYO = "Tokaido–Sanyo Shinkansen · Nozomi";
 const HIGASHIYAMA = "Nagoya Subway Higashiyama Line";
 const MEIJO = "Nagoya Subway Meijo Line";
 const TSURUMAI = "Nagoya Subway Tsurumai Line";
@@ -60,6 +62,12 @@ const sub = (from: string, to: string, line: string, km: number, minutes: number
   bothWays({ from, to, line, mode: "rail", operator: "nagoya-subway", km, minutes, stops });
 
 export const edges: Edge[] = [
+  // ---- The Nozomi west, straight through Shin-Osaka, at one ticket's fare
+  // (Ekitan, sf-4455/st-6489 and st-7930 and back, read 26 December 2026 for
+  // 20 January 2027: 97 and 95 minutes, 200 and 199). Here, not in
+  // takayama.ts, so that it joins files a test may leave out one by one.
+  ...bothWays({ from: "nagoya", to: "okayama", line: SANYO, mode: "rail", operator: "jr-central", km: 366.9, minutes: 97, stops: 4, fareJpy: 10550, note: TO_NAGOYA }),
+  ...bothWays({ from: "nagoya", to: "hakata", line: SANYO, mode: "rail", operator: "jr-central", km: 808.9, minutes: 200, stops: 7, fareJpy: 17830, note: TO_NAGOYA }),
   // ---- Higashiyama Line
   ...sub("kamejima", "nagoya", HIGASHIYAMA, 1.1, 2),
   ...sub("nagoya", "nagoya-fushimi", HIGASHIYAMA, 1.4, 2),

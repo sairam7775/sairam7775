@@ -12,7 +12,8 @@ import { WHOLE_NETWORK_MS } from "./whole-network";
 const g = buildGraph(stations, edges);
 // Kurashiki, Naoshima, Takamatsu, Matsuyama and Onomichi join at Okayama, so they go too.
 const before = networks.filter((n) => !["okayama.ts", "kurashiki.ts", "naoshima.ts", "takamatsu.ts", "matsuyama.ts", "onomichi.ts"].includes(n.file));
-const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
+// nagoya.ts stays, without its train to Okayama.
+const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges).filter((e) => e.from !== "okayama" && e.to !== "okayama"));
 
 describe("okayama.ts", () => {
   it("is registered, shares no station id, and is all in Okayama", () => {

@@ -946,7 +946,8 @@ Explained in `../docs/bento/30-software/transit.md`.
   goes by the shortest way whatever way is ridden: a pair where Bento rides
   a longer one needs a `THROUGH_FARES["nagoya-subway"]` row
   (`nagoya.test.ts` checks every pair). Tests that build a graph without
-  Takayama or Inuyama leave it out too.
+  Takayama or Inuyama leave it out too. It also holds the Nozomi from Nagoya
+  to Okayama and Hakata, so a test without those drops these edges.
 - `seed/hakodate.ts` holds the first real flight (Haneda – Hakodate, a
   typical fare) beside the Hayabusa, whose Tokyo, Sendai and Shin-Aomori
   rides are each one exact through edge, so the Japan Rail Pass (which now

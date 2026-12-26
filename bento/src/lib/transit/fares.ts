@@ -304,7 +304,8 @@ const TWO_TRAIN_FARES: [string, string, string, string, string, number][] = [
   // Ekitan (ekitan.com/transit/fare/), read 26 December 2026 for 20 January
   // 2027: Matsumoto st-3726 and Nagano st-3646 from sf-5198 (Kyoto),
   // sf-5429 (Shin-Osaka), sf-5435 (Shin-Kobe), sf-5884 (Himeji) and
-  // sf-6858 (Hiroshima); Maibara st-5971 from sf-2590 (Tokyo) and sf-2236
+  // sf-6858 (Hiroshima); all three, with Takayama st-4325, from sf-6489
+  // (Okayama) and sf-7930 (Hakata); Maibara st-5971 from sf-2590 (Tokyo) and sf-2236
   // (Shinagawa).
   ["Tokaido Shinkansen · Nozomi", "tokyo", "nagoya", "Hida", "takayama", 15_290],
   ["Tokaido Shinkansen · Nozomi", "shinagawa", "nagoya", "Hida", "takayama", 15_290],
@@ -313,16 +314,22 @@ const TWO_TRAIN_FARES: [string, string, string, string, string, number][] = [
   ["Tokaido–Sanyo Shinkansen · Nozomi", "shin-kobe", "nagoya", "Hida", "takayama", 12_530],
   ["Tokaido–Sanyo Shinkansen · Nozomi", "himeji", "nagoya", "Hida", "takayama", 13_080],
   ["Tokaido–Sanyo Shinkansen · Nozomi", "hiroshima", "nagoya", "Hida", "takayama", 17_500],
+  ["Tokaido–Sanyo Shinkansen · Nozomi", "okayama", "nagoya", "Hida", "takayama", 15_280],
+  ["Tokaido–Sanyo Shinkansen · Nozomi", "hakata", "nagoya", "Hida", "takayama", 21_240],
   ["Tokaido Shinkansen · Nozomi", "kyoto", "nagoya", "JR Chuo Line · Shinano", "matsumoto", 10_470],
   ["Tokaido Shinkansen · Nozomi", "shin-osaka", "nagoya", "JR Chuo Line · Shinano", "matsumoto", 11_130],
   ["Tokaido–Sanyo Shinkansen · Nozomi", "shin-kobe", "nagoya", "JR Chuo Line · Shinano", "matsumoto", 12_550],
   ["Tokaido–Sanyo Shinkansen · Nozomi", "himeji", "nagoya", "JR Chuo Line · Shinano", "matsumoto", 13_320],
   ["Tokaido–Sanyo Shinkansen · Nozomi", "hiroshima", "nagoya", "JR Chuo Line · Shinano", "matsumoto", 17_520],
+  ["Tokaido–Sanyo Shinkansen · Nozomi", "okayama", "nagoya", "JR Chuo Line · Shinano", "matsumoto", 15_300],
+  ["Tokaido–Sanyo Shinkansen · Nozomi", "hakata", "nagoya", "JR Chuo Line · Shinano", "matsumoto", 21_590],
   ["Tokaido Shinkansen · Nozomi", "kyoto", "nagoya", "JR Chuo Line · Shinano", "nagano", 11_620],
   ["Tokaido Shinkansen · Nozomi", "shin-osaka", "nagoya", "JR Chuo Line · Shinano", "nagano", 12_500],
   ["Tokaido–Sanyo Shinkansen · Nozomi", "shin-kobe", "nagoya", "JR Chuo Line · Shinano", "nagano", 13_590],
   ["Tokaido–Sanyo Shinkansen · Nozomi", "himeji", "nagoya", "JR Chuo Line · Shinano", "nagano", 14_470],
   ["Tokaido–Sanyo Shinkansen · Nozomi", "hiroshima", "nagoya", "JR Chuo Line · Shinano", "nagano", 18_450],
+  ["Tokaido–Sanyo Shinkansen · Nozomi", "okayama", "nagoya", "JR Chuo Line · Shinano", "nagano", 16_450],
+  ["Tokaido–Sanyo Shinkansen · Nozomi", "hakata", "nagoya", "JR Chuo Line · Shinano", "nagano", 22_190],
   ["Tokaido Shinkansen · Nozomi", "tokyo", "nagoya", "Tokaido Shinkansen · Hikari (Nagoya–Maibara)", "maibara", 12_100],
   ["Tokaido Shinkansen · Nozomi", "shinagawa", "nagoya", "Tokaido Shinkansen · Hikari (Nagoya–Maibara)", "maibara", 12_100],
 ];
