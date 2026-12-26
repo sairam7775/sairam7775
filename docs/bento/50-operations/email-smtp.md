@@ -47,13 +47,13 @@ All three share one design, in `bento/src/lib/email/emails.ts`, with their words
 |---|---|---|
 | Confirm your email | Supabase, from `bento/supabase/templates/confirm-sign-up.html` | Email sign-up |
 | Reset your password | Supabase, from `bento/supabase/templates/reset-password.html` | "Forgot password" |
-| Welcome | Bento (`bento/src/lib/email/welcome.ts`) | Once, when an address has just been confirmed: by the email link, or on a first Google sign-in |
+| Welcome | Bento (`bento/src/lib/email/welcome.ts`) | Once, to a new account: after Continue on "Is this your account?", or on a first Google sign-in |
 
 **To change confirm or reset:** edit the words, run `npx tsx scripts/export-email-templates.ts`, merge, wait for the deploy (the pictures come from the live site), then paste each file into Supabase → Authentication → Emails, with its subject line from `en.ts`. A test fails if the files and the words differ. Nothing checks what was pasted into Supabase.
 
 **To turn the welcome on:** Resend → API keys: create one named "Bento site", sending access to this domain only. Put it in Vercel as `BENTO_RESEND_API_KEY`, **Production only**, marked sensitive, and redeploy. To turn it off, remove it and redeploy; nothing else changes.
 
-The welcome is a courtesy: it goes out after the page is sent, and a failure is logged by status only and never retried. It is sent only within ten minutes of the address being confirmed, and Resend drops a repeat for a day (the idempotency key), so nobody with an older account gets one.
+The welcome is a courtesy: it goes out after the page is sent, and a failure is logged by status only and never retried. It is sent only within fifteen minutes of the address being confirmed, and Resend drops a repeat for a day (the idempotency key), so nobody with an older account gets one.
 
 ## How to check it worked
 

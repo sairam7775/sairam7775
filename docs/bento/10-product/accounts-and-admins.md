@@ -19,7 +19,7 @@ Travellers sign up with email and password or with Google, must be 16 or over, a
 
 ## User journey
 
-1. **Sign up** with email (a confirmation email follows) or **Continue with Google**. Both pass the age screen (16 and over); the birth date is never stored. Sign-up names the terms and the privacy policy. Once the address is confirmed, one welcome email follows, whichever way they joined ([email](../50-operations/email-smtp.md)).
+1. **Sign up** with email (a confirmation email follows) or **Continue with Google**. Both pass the age screen (16 and over); the birth date is never stored. Sign-up names the terms and the privacy policy. Once they've confirmed the account is theirs, one welcome email follows, whichever way they joined ([email](../50-operations/email-smtp.md)).
 2. **Sign in.** An email sign-in link opens an "Is this your account?" page showing the address, with **Continue** and **That's not me**, so a forwarded link can't sign someone into the wrong account. Google sign-in goes straight in.
 3. **Settings** is a short list, each row opening its own page:
    - Personal information (email, an optional name, password);

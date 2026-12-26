@@ -2065,7 +2065,7 @@ export const en = {
       button: "Confirm my email",
       notes: [
         "Bento will show you this address and ask if the account is yours. Choose Continue to sign in.",
-        "The link works once, and stops working after a while. If that happens, sign up again with the same address to get a new one.",
+        "The link works once, and stops working after a while. If it has stopped, try signing in. If that doesn't work, sign up again with the same address and the same password.",
       ],
       why: "You're getting this because someone signed up for Bento with this address. If it wasn't you, ignore this email and nothing more will happen.",
     },
@@ -2076,7 +2076,7 @@ export const en = {
       body: ["You asked to reset the password for your Bento account."],
       button: "Choose a new password",
       notes: [
-        "Bento will show you this address and ask if the account is yours. Choose Continue, then type the new password.",
+        "Bento will show you this address and ask if the account is yours. Choose Continue, then type the new password. If you use an authenticator app with Bento, have its six-digit code ready.",
         "The link works once, and stops working after a while. You can ask for another from the sign-in page.",
       ],
       why: "If you didn't ask for this, ignore this email. Your password stays as it is.",

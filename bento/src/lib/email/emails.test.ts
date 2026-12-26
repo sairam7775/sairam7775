@@ -59,4 +59,9 @@ describe("the welcome", () => {
   it("leaves no markup in the plain text", () => {
     expect(email.text).not.toMatch(/<[a-z/]|&amp;|&#39;/i);
   });
+
+  it("keeps its shape in Outlook on Windows, which ignores max-width and a link's padding", () => {
+    expect(email.html).toMatch(/<table [^>]*width="520"[^>]*max-width:520px/);
+    expect(email.html).toMatch(/<td [^>]*mso-padding-alt:15px 30px/);
+  });
 });

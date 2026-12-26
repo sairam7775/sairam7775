@@ -10,7 +10,7 @@ New travellers should feel looked after and start a first trip. Today's confirm 
 
 1. **Three emails in one design**: confirm your email, reset your password, welcome. Logo, rice background, one salmon button, dark mode, no tracking.
    - Confirm and reset are Supabase templates, pasted in by the owner. They use token-hash links, so they work in any browser.
-   - The welcome is sent by Bento through Resend, once, when an address has just been confirmed (email link or first Google sign-in).
+   - The welcome is sent by Bento through Resend, once, to a new account (after Continue on an email link, or on a first Google sign-in).
 2. **A newsletter choice**: an unticked box at sign-up and a switch in Settings → Privacy & data. It records the answer, when, and where it was given. The welcome email links to the switch, for people who join with Google.
 
 The privacy page changes with each.
@@ -23,8 +23,8 @@ The privacy page changes with each.
 
 ## Approaches
 
-- **Welcome:** a database trigger or webhook fires before the address is confirmed, so Bento could write to someone else's address. Supabase's email hook would make Bento responsible for every sign-in email. Chosen: send at the point where the link or Google sign-in lands.
-- **"Only once":** a database column needs a live change. Chosen: only within ten minutes of the address being confirmed, with Resend's idempotency key (kept 24 hours) to stop a repeat.
+- **Welcome:** a database trigger or webhook fires before the address is confirmed, so Bento could write to someone else's address. Supabase's email hook would make Bento responsible for every sign-in email. Chosen: send once the person has said the account is theirs. (Review: sending when the link is merely opened would also write after a mail scanner or "That's not me".)
+- **"Only once":** a database column needs a live change. Chosen: only within fifteen minutes of the address being confirmed, with Resend's idempotency key (kept 24 hours) to stop a repeat.
 - **The newsletter answer:** a table needs a live change and isn't needed for a yes or no. Chosen: the account's own metadata, where the name already lives.
 
 ## Later, each with its own approval
