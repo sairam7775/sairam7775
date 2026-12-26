@@ -605,7 +605,9 @@ Explained in `../docs/bento/10-product/day-view.md` and `../docs/bento/20-design
   The logo wordmark stays outlined Bricolage Grotesque (it is artwork).
 - The seasonal scenes and particles (`components/seasonal/`) are the one
   exception to "tokens, not hex": they are illustration with their own
-  palette, like the logo. Keep them behind the veil, `aria-hidden`, and
+  palette, like the logo. There is no veil: text
+  reads straight on them, so a new colour goes in `palettes.ts`, where
+  `palettes.test.ts` checks it in both themes. Keep them `aria-hidden` and
   out of anything a traveller reads.
 - Which season shows: `?season=` preview, then Settings → Appearance → Background (the
   `bento_season` cookie, passed from the root layout as `chosen`), then a
