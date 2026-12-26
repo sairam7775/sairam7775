@@ -60,7 +60,7 @@ export interface TrainMinutes {
   (from: string, to: string, dayTrip?: boolean): number | null;
   /** The journey's rides that can't be taken at any hour, when known;
    *  `beforeMin` comes before it sets out. */
-  timed?: (from: string, to: string, dayTrip: boolean, beforeMin: number) => TimedRide[];
+  timed?: (from: string, to: string, dayTrip: boolean, beforeMin: number, date?: string) => TimedRide[];
 }
 
 /** The move for a date planned in a city, from the route: what `plan_days`,
@@ -138,7 +138,7 @@ export function dayTravel(input: {
   for (const c of allocateDates(input.startDate, input.route, input.endDate)) if (c.dates.includes(input.date)) bed = c.cityId;
   if (!bed) return null;
   const origin = travelDayOrigins(input.startDate, input.route, input.endDate).get(input.date) ?? null;
-  return travelAround(bed, origin, input.cityId, input.trainMinutes);
+  return travelAround(bed, origin, input.cityId, input.trainMinutes, input.date);
 }
 
 /** The travel around a day in `cityId` for a traveller who sleeps in `bed`
@@ -149,10 +149,11 @@ export function dayTravel(input: {
  *  know on a travel day is the cautious `UNKNOWN_TRAIN_MIN` guess
  *  (`guessed`), since the move happens anyway. On any other date a plan
  *  outside the bed's city is a day trip there and back; with either train
- *  unknown nothing is counted for it and `thereMin`/`backMin` say so. */
-export function travelAround(bed: string, origin: string | null, cityId: string, t: TrainMinutes): DayTravel {
+ *  unknown nothing is counted for it and `thereMin`/`backMin` say so.
+ *  `date` is for boats that keep other times on one day. */
+export function travelAround(bed: string, origin: string | null, cityId: string, t: TrainMinutes, date?: string): DayTravel {
   const from = origin === bed ? null : origin;
-  const timed = (a: string, b: string, dayTrip: boolean, before: number) => t.timed?.(a, b, dayTrip, before) ?? [];
+  const timed = (a: string, b: string, dayTrip: boolean, before: number) => t.timed?.(a, b, dayTrip, before, date) ?? [];
   if (!from) {
     if (cityId === bed) return { bed, origin: null, beforeMin: 0, afterMin: 0, dayTrip: false, thereMin: null, backMin: null, guessed: false, timed: [], timedAfter: [] };
     const thereMin = t(bed, cityId, true);
@@ -314,7 +315,7 @@ export function longWait(usualStart: number, move: TravelMove | undefined | null
   const taken = ridesTaken(usualStart, move.timed);
   let before = 0;
   const waits = move.timed.map((r, i) => {
-    const w = taken[i] == null ? 0 : taken[i]! - usualStart - before - r.readyMin;
+    const w = taken[i] == null ? 0 : taken[i]! - usualStart - before - r.readyMin + (r.boardMin ?? 0);
     before += w;
     return w;
   });
@@ -386,6 +387,6 @@ export function cityTrainMinutes(graph: Graph, facts?: Map<string, CityFacts>, p
     return memo.get(k)!;
   };
   const minutes: TrainMinutes = (from, to, dayTrip = false) => routeOf(from, to, dayTrip)?.minutes ?? null;
-  minutes.timed = (from, to, dayTrip, beforeMin) => timedRidesOf(routeOf(from, to, dayTrip), beforeMin);
+  minutes.timed = (from, to, dayTrip, beforeMin, date) => timedRidesOf(routeOf(from, to, dayTrip), beforeMin, date);
   return minutes;
 }

@@ -7,7 +7,7 @@ import { allPlaces } from "@/lib/places/seed";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { planDay } from "../schedule";
 import { travelFromGraph } from "../travel";
-import { DEPARTURES, followRides, setOutBy, timedRidesOf, type TimedRide } from "../timed-rides";
+import { DEPARTURES, followRides, ridesTaken, setOutBy, timedRidesOf, type TimedRide } from "../timed-rides";
 import { arrivalMin, cityTrainMinutes, dayShare, earlyMove, earlySetOut, lateMove, longWait, missedRide, MOVE_ALLOWANCE_MIN, travelAround, travelAsMove, savedDayStart, travelDayStart } from "../travel-day";
 
 const g = buildGraph(stations, edges);
@@ -41,6 +41,36 @@ describe("rides that can't be taken at any hour", () => {
     expect(setOutBy([])).toBeUndefined();
     expect(setOutBy([ride(60, ["8:00", "11:00"])])).toBe(hm("10:00"));
     expect(setOutBy([ride(60, ["8:00", "11:00"]), ride(180, ["12:30"], false)])).toBe(hm("7:00"));
+  });
+
+  it("wait for a boat from before they board, and count the time after it", () => {
+    // At the quay at 10:00, aboard for the 11:00: an hour's wait, boarding included.
+    const boat: TimedRide = { ...ride(90, ["11:00"]), boardMin: 30 };
+    expect(followRides(NINE, [boat])).toEqual({ waitMin: 60, missed: null });
+    // Too late to board is too late, though the boat hasn't left.
+    expect(followRides(NINE + 31, [boat]).missed).toMatchObject({ leavesMin: hm("11:00"), setOutBy: hm("9:30") });
+    // What follows is timed from the departure: 40 minutes at sea, then 60 at an airport for the 12:40.
+    const after = ride(60 + 40 + 60, ["12:30", "12:40"]);
+    expect(followRides(NINE, [boat, after])).toEqual({ waitMin: 60, missed: null });
+    expect(ridesTaken(NINE, [boat, after])).toEqual([hm("11:00"), hm("12:40")]);
+    // The 11:00 gets there too late for the 12:30, so it's the 10:30.
+    expect(setOutBy([{ ...boat, leaves: [hm("10:30"), hm("11:00")] }, ride(160, ["12:30"])])).toBe(hm("9:00"));
+  });
+
+  it("give boarding time only to the boats that list it", () => {
+    const boat = timedRidesOf(routeBetweenCities("naha", "tokashiki", g))[0];
+    const r = routeBetweenCities("naha", "tokashiki", g)!;
+    expect([boat.boardMin, boat.readyMin]).toEqual([30, r.minutes - 40 + 30]);
+    for (const [a, b] of [["ishigaki", "taketomi"], ["osaka-city", "miyakojima"]]) expect(timedRidesOf(routeBetweenCities(a, b, g))[0]).not.toHaveProperty("boardMin");
+  });
+
+  it("follow a date with its own times", () => {
+    const out = (date?: string) => timedRidesOf(routeBetweenCities("naha", "tokashiki", g), 0, date)[0].leaves;
+    expect([out(), out("2027-02-05"), out("2027-02-06")]).toEqual([[hm("9:00"), hm("16:00")], [hm("9:00"), hm("16:00")], [hm("9:00"), hm("15:00")]]);
+    // Through the travel day too, by its date.
+    const on = (date: string) => arrivalMin(NINE, travelAsMove(travelAround("tokashiki", "ishigaki", "tokashiki", trains, date), "tokashiki", trains)!);
+    expect(on("2027-02-05")).toBe(hm("16:40"));
+    expect(on("2027-02-06")).not.toBe(hm("16:40"));
   });
 
   it("are found in a real journey, with the airport's hour", () => {

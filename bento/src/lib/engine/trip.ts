@@ -59,7 +59,7 @@ export function planTrip(input: TripInput): TripPlan {
   // (`travelAround`, as `travelDayMoves` uses it): a day trip loses its
   // trains there and back, a day on the way its ride on to the stay.
   const trains = input.trainMinutes ?? (() => null);
-  const moveOf = (d: TripDay) => travelAsMove(travelAround(d.bed ?? d.cityId, d.movingFrom ?? null, d.cityId, trains), d.cityId, trains);
+  const moveOf = (d: TripDay) => travelAsMove(travelAround(d.bed ?? d.cityId, d.movingFrom ?? null, d.cityId, trains, d.date), d.cityId, trains);
   // City by city: a place is in one city, so no stay's plan touches another's.
   const planned = new Map<TripDay, DayPlan>();
   for (const cityId of new Set(input.days.map((d) => d.cityId))) {

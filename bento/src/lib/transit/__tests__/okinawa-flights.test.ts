@@ -81,7 +81,7 @@ describe("journeys between cities, with Okinawa", () => {
   });
 
   it("reaches every island city from every other city, by exactly one flight between island groups", () => {
-    const group = (c: string) => (["naha", "motobu"].includes(c) ? "main" : c === "miyakojima" ? "miyako" : OKINAWA.includes(c) ? "yaeyama" : "rest");
+    const group = (c: string) => (["naha", "motobu", "zamami", "tokashiki"].includes(c) ? "main" : c === "miyakojima" ? "miyako" : OKINAWA.includes(c) ? "yaeyama" : "rest");
     for (const a of ["tokyo-city", "kyoto-city", "hiroshima-city", "fukuoka-city", "kagoshima-city", "sapporo", ...OKINAWA]) for (const b of OKINAWA) {
       if (a === b) continue;
       expect(flightsOf(a, b), `${a} ${b}`).toHaveLength(group(a) === group(b) ? 0 : 1);
