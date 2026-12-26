@@ -195,7 +195,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </div>
       </section>
 
-      <footer className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-rule py-6 text-[0.85rem] text-ink-3">
+      <footer className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-rule py-6 text-[0.85rem] text-ink-2">
         <span className="inline-flex items-center gap-2"><BentoMark size={18} /> {t.footer}</span>
         <LegalNav className="-mx-2.5" />
         <span lang="ja">{t.footerJa}</span>

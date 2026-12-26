@@ -45,15 +45,15 @@ export const PALETTES: Record<Background, { light: Palette; dark: Palette }> = {
   },
   night: {
     light: { sky: ["#f1e7f4", "#ffebdf"], disc: "#f6b48c", paper: ["#f5effb", "#edecfa", "#f4e6f2", "#f1e7de"], line: ["#dfceec", "#d1cdef", "#e2c5df", "#e2c7b2"], edge: "#c59a4e", art: ["#f0b765", "#e8cfa6"] },
-    dark: { sky: ["#191127", "#3d1d33"], disc: "#f2e3c4", paper: ["#2e243f", "#2f2e4a", "#432f48", "#4e3632"], line: ["#493b61", "#48466e", "#634769", "#714e47"], edge: "#c9a765", art: ["#8f6234", "#5b4650"] },
+    dark: { sky: ["#191127", "#3d1d33"], disc: "#f2e3c4", paper: ["#2e243f", "#2f2e4a", "#432f48", "#4e3632"], line: ["#493b61", "#48466e", "#634769", "#714e47"], edge: "#c9a765", art: ["#704913", "#5c3c4b"] },
   },
   matsuri: {
-    light: { sky: ["#e8eafa", "#fff0e5"], disc: "#d9573f", paper: ["#edf1ff", "#fde8e7", "#e1ecfe", "#fde2df"], line: ["#ccd4f8", "#f2c5c4", "#bcd0f5", "#f2bfba"], edge: "#c59a4e", art: ["#ee8468", "#e8b95a"] },
-    dark: { sky: ["#12122e", "#241d41"], disc: "#f3c56a", paper: ["#242549", "#4d2227", "#233661", "#60292b"], line: ["#3c3e6d", "#71383d", "#385087", "#854042"], edge: "#c9a765", art: ["#a5482f", "#8a6420"] },
+    light: { sky: ["#e8eafa", "#fff0e5"], disc: "#d9573f", paper: ["#edf1ff", "#fde8e7", "#e1ecfe", "#fde2df"], line: ["#ccd4f8", "#f2c5c4", "#bcd0f5", "#f2bfba"], edge: "#c59a4e", art: ["#f69a86", "#e8b95a"] },
+    dark: { sky: ["#12122e", "#241d41"], disc: "#f3c56a", paper: ["#242549", "#4d2227", "#233661", "#60292b"], line: ["#3c3e6d", "#71383d", "#385087", "#854042"], edge: "#c9a765", art: ["#8c3019", "#6c4c02"] },
   },
   shrine: {
-    light: { sky: ["#eff6ea", "#fef4df"], disc: "#f5c48c", paper: ["#e8f6ea", "#dff3e7", "#e0f1e0", "#f5e6da"], line: ["#bfe0c5", "#b4ddc4", "#b9dab8", "#e6c6ad"], edge: "#c59a4e", art: ["#e2694a", "#cf8a68"] },
-    dark: { sky: ["#071d16", "#182a1c"], disc: "#f1e6c8", paper: ["#163123", "#16392b", "#224028", "#513629"], line: ["#264d39", "#265743", "#345d3e", "#744d3c"], edge: "#c9a765", art: ["#b8412a", "#2a1a1a"] },
+    light: { sky: ["#eff6ea", "#fef4df"], disc: "#f5c48c", paper: ["#e8f6ea", "#dff3e7", "#e0f1e0", "#f5e6da"], line: ["#bfe0c5", "#b4ddc4", "#b9dab8", "#e6c6ad"], edge: "#c59a4e", art: ["#f89981", "#e1a286"] },
+    dark: { sky: ["#071d16", "#182a1c"], disc: "#f1e6c8", paper: ["#163123", "#16392b", "#224028", "#513629"], line: ["#264d39", "#265743", "#345d3e", "#744d3c"], edge: "#c9a765", art: ["#8f2b14", "#2a1a1a"] },
   },
 };
 

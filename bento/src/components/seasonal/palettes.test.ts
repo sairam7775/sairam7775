@@ -35,15 +35,20 @@ describe("background palettes", () => {
 
   // Torii, lanterns, lit windows, Fuji's snow: headings and body text scroll
   // over them, because the backdrop stays still.
-  it("keeps headings readable on a scene's subject", () => {
+  it("keeps headings and body text readable on a scene's subject", () => {
     let seen = 0;
     for (const [scene, themes] of Object.entries(PALETTES))
       for (const theme of ["light", "dark"] as const)
         for (const colour of themes[theme].art ?? []) {
           seen++;
-          expect(contrast(token("ink", theme), colour), `${scene} ${theme} ${colour}`).toBeGreaterThanOrEqual(4.5);
+          for (const text of ["ink", "ink-2"])
+            expect(contrast(token(text, theme), colour), `${scene} ${theme} ${text} on ${colour}`).toBeGreaterThanOrEqual(4.5);
         }
     expect(seen).toBe(4 * 2 * 2);
+  });
+
+  it("never cuts the top off the paper on a wide, low window", () => {
+    expect(css.match(/\.season-art \{[^}]*\}/)?.[0]).toContain("overflow: visible");
   });
 
   it("gives the dark theme a real night: every sky is dark, none is grey", () => {
