@@ -24,6 +24,6 @@ describe("the policy pages stay true to the code", () => {
   // The licences of OpenStreetMap, Wikipedia and Wikivoyage let anyone reuse
   // what comes from them, so the ban on bulk copying can't cover it.
   it("the terms leave open data to its own licences", () => {
-    expect(copy.terms.sections.use.body).toMatch(/OpenStreetMap.*own licences.*Who runs Bento/s);
+    expect(copy.terms.sections.use.body).toMatch(/OpenStreetMap[\s\S]*own licences[\s\S]*Who runs Bento/);
   });
 });
