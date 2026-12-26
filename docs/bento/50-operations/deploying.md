@@ -23,7 +23,7 @@ Access to the Vercel team `bento-box` and the Supabase project.
 - **Production branch:** `main`.
 - **Region:** `bento/vercel.json` pins the functions to `hnd1` (Tokyo), next to the database in `ap-northeast-1`. One chat turn makes several database round trips, so **move both together or neither** ([region move](supabase-region-move.md)).
 - Security headers live in `next.config.ts`, so they apply on any host.
-- **Skipping unchanged builds:** `ignoreCommand` in `bento/vercel.json` skips a deployment when nothing under `bento/` changed since the branch's last deployed commit. If that commit is gone (the branch was rewritten) or git fails, it builds rather than failing the deployment. Tested in `src/lib/vercel-config.test.ts`.
+- **Skipping unchanged builds:** `ignoreCommand` in `bento/vercel.json` skips a deployment when nothing under `bento/` changed since the branch's last deployed commit. If that commit is gone (the branch was rewritten) or git fails, it builds rather than failing the deployment. Tested in `src/lib/vercel-config.test.ts`. A redeploy after changing only a variable is skipped too (seen 26 December 2026): the new value goes live with the next change under `bento/`.
 
 ## Environment variables
 
@@ -37,15 +37,21 @@ Access to the Vercel team `bento-box` and the Supabase project.
 | `BENTO_MONTHLY_SPEND_CAP_USD` | Owner's choice | AI spend per user per month; defaults to 20 ([costs](../40-non-functional/costs.md)) |
 | `BENTO_GLOBAL_MONTHLY_SPEND_CAP_USD` | Owner's choice | AI spend for everyone together per month; defaults to 50 |
 | `BENTO_GOOGLE_SIGN_IN` | `1` to show "Continue with Google" | Only after the Google provider is set up in Supabase |
-| `NEXT_PUBLIC_SITE_URL` | The live address | Production |
+| `NEXT_PUBLIC_SITE_URL` | The live address, `https://bentoman.app` | Production. Built in: a change needs a new build |
 | `NEXT_PUBLIC_POSTHOG_KEY`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_ID` | PostHog (EU) | Analytics and its deletion ([privacy](../40-non-functional/privacy.md)) |
 | `CRON_SECRET` | Random | Protects the daily analytics-deletion retry |
 
 Production and Preview each hold their own copy of a variable; change both when switching projects.
 
+## The domain
+
+`bentoman.app` is registered with Cloudflare, which also holds its DNS. Two records, both "DNS only" (Cloudflare's proxy gets in Vercel's way): an A record for the domain itself and a CNAME for `www`, with the values Vercel shows under Settings → Domains. `www.bentoman.app` forwards to `bentoman.app`.
+
+To move to another address, a sign-in must start and finish on the same one, so do these together: `NEXT_PUBLIC_SITE_URL` with a new build, Supabase's Site URL and redirect URLs (below), then forward the old address in Vercel so shared links keep working. Travellers sign in once more on the new address.
+
 ## Supabase settings that go with a deploy
 
-- **URL Configuration:** Site URL `https://bento-zeta-six.vercel.app`; redirect URLs `https://bento-zeta-six.vercel.app/**` and `http://localhost:3000/**` (and `https://*-bento-box.vercel.app/**` only if testing sign-in on previews).
+- **URL Configuration:** Site URL `https://bentoman.app`; redirect URLs `https://bentoman.app/**`, `https://bento-zeta-six.vercel.app/**` (the address before 26 December 2026) and `http://localhost:3000/**` (and `https://*-bento-box.vercel.app/**` only if testing sign-in on previews).
 - **Email templates** need a token-hash link, so they work in any browser. Supabase's default PKCE links only work in the browser that asked. Editing templates needs custom SMTP ([email](email-smtp.md)). The links are:
   - Reset password: `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=recovery`
   - Confirm sign up: `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email`
