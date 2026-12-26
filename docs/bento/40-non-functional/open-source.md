@@ -17,7 +17,7 @@ last_reviewed: 2026-12-26
 |---|---|
 | O1 | **Every package has a licence Bento can keep to.** Licences that ask only for credit are fine anywhere. MPL is fine in tools only. A licence that mixes "and" with "or" needs every licence it names to be fine. LGPL is fine only for the image library Next.js loads on the server. GPL, AGPL and a missing licence are refused |
 | O2 | **Packages are credited.** `/third-party-notices.txt`, linked from "Who runs Bento", lists the packages in what Bento serves, the fonts and the packages inside Next.js included, each with its licence text, or a line saying it includes none |
-| O3 | **Known weaknesses are heard about.** GitHub's security alerts are on for the repository, and so is secret scanning, which warns when a key or password is found in it |
+| O3 | **Known weaknesses are heard about.** GitHub's security alerts are on for the repository, and so is secret scanning, which warns when it finds a key from a known service, such as Google or AWS. It isn't set up to find passwords |
 | O4 | **Bento's own code is all rights reserved,** though the repository is public. `bento/LICENSE` says so, and leaves packages and open data to their own licences |
 | O5 | **Open data is credited** on `/about` ([privacy](privacy.md), P10) |
 
