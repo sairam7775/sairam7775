@@ -8,6 +8,7 @@ import { safeNext } from "@/lib/safe-next";
 import { siteOrigin } from "@/lib/site-origin";
 import { authErrorMessage } from "@/lib/friendly-errors";
 import { cleanName } from "@/lib/account/name";
+import { newsletterAnswer } from "@/lib/account/newsletter";
 import { googleSignInEnabled, inPasswordReset, PASSWORD_RESET_COOKIE } from "@/lib/auth-config";
 import { AGE_BLOCKED_COOKIE, AGE_OK_COOKIE, AGE_OK_VALUE, MIN_AGE, ageOn, ageStatus, secondsUntilEligible } from "@/lib/age-gate";
 import { copy } from "@/copy";
@@ -118,6 +119,9 @@ export async function signUpWithPassword(formData: FormData) {
   // Optional: kept only when given, so a later Google sign-in can still
   // offer its first name (lib/account/name.ts).
   const name = cleanName(formData.get("name"));
+  // Only a ticked box is an answer; an empty one records nothing.
+  const newsletter = formData.get("newsletter") === "yes" ? newsletterAnswer(true, "sign-up", new Date()) : null;
+  const data = { ...(name ? { display_name: name } : {}), ...(newsletter ? { newsletter } : {}) };
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
     ...parsed.data,
@@ -125,7 +129,7 @@ export async function signUpWithPassword(formData: FormData) {
       // A custom email template appends &token_hash=… to this (README), so it
       // always carries a query string.
       emailRedirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent("/trips")}`,
-      ...(name ? { data: { display_name: name } } : {}),
+      ...(name || newsletter ? { data } : {}),
     },
   });
 

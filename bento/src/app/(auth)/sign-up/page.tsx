@@ -76,6 +76,14 @@ export default async function SignUp({ searchParams }: PageProps<"/sign-up">) {
             <Field id="name" name="name" type="text" label={t.name} autoComplete="given-name" hint={t.nameHint} optional maxLength={NAME_MAX} />
             <Field id="email" name="email" type="email" label={copy.auth.email} autoComplete="email" placeholder={copy.auth.emailPlaceholder} />
             <Field id="password" name="password" type="password" label={copy.auth.password} autoComplete="new-password" hint={copy.auth.passwordHint} />
+            {/* Starts empty: a yes has to be given, never assumed. */}
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[0.95rem] leading-relaxed">
+              <input type="checkbox" name="newsletter" value="yes" className="mt-1 size-5 shrink-0 accent-accent" aria-describedby="newsletter-hint" />
+              <span>
+                <span className="font-medium">{t.newsletter.label}</span>
+                <span id="newsletter-hint" className="block text-[0.88rem] text-ink-2">{t.newsletter.hint}</span>
+              </span>
+            </label>
             <Submit label={t.submit} pending={t.pending} />
           </form>
 

@@ -1,4 +1,5 @@
 import { copy } from "@/copy";
+import { wantsNewsletter } from "@/lib/account/newsletter";
 import { welcomeEmail } from "./emails";
 
 /** How long after an address is confirmed a landing still counts as the
@@ -6,7 +7,7 @@ import { welcomeEmail } from "./emails";
  *  has an account is welcomed. */
 const JUST_CONFIRMED_MS = 10 * 60 * 1000;
 
-type NewUser = { id: string; email?: string; email_confirmed_at?: string } | null;
+type NewUser = { id: string; email?: string; email_confirmed_at?: string; user_metadata?: Record<string, unknown> } | null;
 
 /** The welcome email, once, to someone who has just proved an address is
  *  theirs. It is a courtesy: it never throws, and with no key set (previews,
@@ -28,7 +29,7 @@ export async function sendWelcome(user: NewUser): Promise<void> {
         // Resend remembers this for a day, so landing twice sends one email.
         "Idempotency-Key": `welcome/${user.id}`,
       },
-      body: JSON.stringify({ from: `${copy.emails.brand} <${copy.legal.contact}>`, to: [user.email], ...welcomeEmail(site) }),
+      body: JSON.stringify({ from: `${copy.emails.brand} <${copy.legal.contact}>`, to: [user.email], ...welcomeEmail(site, { newsletter: wantsNewsletter(user) }) }),
       signal: AbortSignal.timeout(8000),
     });
     // The reply can repeat the address, so only its status is logged.

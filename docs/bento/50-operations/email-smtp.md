@@ -55,6 +55,16 @@ All three share one design, in `bento/src/lib/email/emails.ts`, with their words
 
 The welcome is a courtesy: it goes out after the page is sent, and a failure is logged by status only and never retried. It is sent only within ten minutes of the address being confirmed, and Resend drops a repeat for a day (the idempotency key), so nobody with an older account gets one.
 
+## The newsletter
+
+**Nothing sends one yet.** Bento only collects the yeses: the box at sign-up and the switch in Settings → Privacy & data, kept in the account's metadata (`newsletter`) with when and where each was given.
+
+Before the first one goes out:
+
+- Send only to confirmed addresses whose `newsletter.on` is true at that moment.
+- Every newsletter needs a link that stops it in one click without signing in, which isn't built.
+- Japan's law on promotional email (特定電子メール法) asks for the sender's name, the way to stop, and the sender's postal address, which may be on a linked page ([guideline](https://www.soumu.go.jp/main_sosiki/joho_tsusin/d_syohi/pdf/m_mail_081114_1.pdf)). The record of consent is kept until a month after the last one sent; deleting an account deletes it too, so decide how to handle that first. This is a reading of the guideline, not legal advice.
+
 ## How to check it worked
 
 - Request "Forgot password" for your own address: it arrives from `hello@bentoman.app` (check spam; a new domain has no reputation yet).

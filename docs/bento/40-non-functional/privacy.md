@@ -47,6 +47,7 @@ Bento is run from Japan and stores its data in Japan (Tokyo); Japan's Act on the
 ## Known gaps
 
 - **Email:** Resend sends Bento's emails and keeps them for 30 days in the United States; Cloudflare forwards what people write to `hello@bentoman.app` to the operator's Gmail inbox, which Google runs under its own terms. The privacy page names all three (26 December 2026). Change it with the provider ([email](../50-operations/email-smtp.md)).
+- **Newsletter:** a traveller's yes or no is kept in their account's metadata, with when and where it was given. It goes with the account when that is deleted, and is never sent to Bento Man or analytics. Nothing sends a newsletter yet ([email](../50-operations/email-smtp.md)).
 - Free-tier Gemini prompts may be used by Google; production booking text must not go through it. The booking reader stays on Anthropic for that reason ([Bento Man (software)](../30-software/bento-man.md)).
 - The operator's full name and address are given on request until the business is registered.
 

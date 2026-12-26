@@ -2,13 +2,16 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { ChoiceButton } from "@/components/form-controls";
 import { LegalNav } from "@/components/legal/legal-page";
+import { wantsNewsletter } from "@/lib/account/newsletter";
 import { ANALYTICS_COOKIE, parseConsent } from "@/lib/analytics/consent";
 import { copy } from "@/copy";
 import { setAnalytics } from "../actions";
 import { SETTINGS } from "../paths";
 import { LinkRow, RowList, SettingsPage, signedIn } from "../ui";
+import { NewsletterForm } from "./newsletter-form";
 
-/** Settings → Privacy & data: usage analytics (where it can run), what
+/** Settings → Privacy & data: usage analytics (where it can run), the
+ *  newsletter (the welcome email links to #newsletter), what
  *  Bento keeps and its terms, and the way to deleting the account, which
  *  has a page of its own so the form isn't left open here. */
 export default async function PrivacyAndData() {
@@ -47,6 +50,12 @@ export default async function PrivacyAndData() {
             </form>
           </section>
         )}
+
+        <section className="p-6">
+          <h2 id="newsletter" className="scroll-mt-6 text-[1.1rem] font-bold">{t.newsletter.heading}</h2>
+          <p className="mt-2 text-[0.95rem] leading-relaxed text-ink-2">{t.newsletter.body}</p>
+          <NewsletterForm on={wantsNewsletter(user)} />
+        </section>
 
         <section className="p-6">
           <h2 className="text-[1.1rem] font-bold">{t.legal.heading}</h2>

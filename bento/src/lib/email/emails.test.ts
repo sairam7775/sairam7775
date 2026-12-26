@@ -59,4 +59,12 @@ describe("the welcome", () => {
   it("leaves no markup in the plain text", () => {
     expect(email.text).not.toMatch(/<[a-z/]|&amp;|&#39;/i);
   });
+
+  it("points to the newsletter switch, unless they've already said yes", () => {
+    const link = `${SITE}/settings/privacy#newsletter`;
+    expect(email.html).toContain(`href="${link}"`);
+    expect(email.text).toContain(link);
+    const already = welcomeEmail(SITE, { newsletter: true });
+    expect(already.html + already.text).not.toContain("#newsletter");
+  });
 });

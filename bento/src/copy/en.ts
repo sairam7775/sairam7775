@@ -120,6 +120,10 @@ export const en = {
       haveAccount: "Already have an account?",
       name: "What should Bento call you?",
       nameHint: "Optional. Only used to greet you; you can change it in Settings.",
+      newsletter: {
+        label: "Send me Bento's newsletter",
+        hint: "Optional. Japan travel tips and what's new in Bento, about once a month. Stop any time.",
+      },
       // One sentence with two links: start, terms link, middle, privacy link, end.
       agree: {
         start: "By creating an account you agree to the",
@@ -1887,7 +1891,7 @@ export const en = {
       appearance: (theme: string, background: string) => `${theme} theme · ${background} background`,
       // Analytics is mentioned only where it can run (null: no key).
       privacy: (analytics: boolean | null) =>
-        analytics === null ? "Your data, Bento's terms, delete account" : `Usage analytics ${analytics ? "on" : "off"} · your data · delete account`,
+        analytics === null ? "Newsletter, your data, delete account" : `Usage analytics ${analytics ? "on" : "off"} · newsletter · your data · delete account`,
     },
     passwordChanged: "Your password was changed.",
     personal: {
@@ -1994,6 +1998,13 @@ export const en = {
       off: "Off",
       more: "How Bento uses data",
     },
+    newsletter: {
+      heading: "Newsletter",
+      body: "Bento's newsletter has Japan travel tips and what's new in Bento, about once a month. It only comes if you say yes, and you can stop it here at any time.",
+      on: "On",
+      off: "Off",
+      failed: "That couldn't be saved just now, so nothing changed. Try again in a moment.",
+    },
     // Admins only: a second factor before admin pages, which show
     // travellers' trip reviews. An authenticator app (TOTP), via Supabase.
     twoFactor: {
@@ -2093,6 +2104,8 @@ export const en = {
       ],
       button: "Start your first trip",
       notes: ["A question, or something that looks wrong? Reply to this email."],
+      // Left out for someone who already said yes at sign-up.
+      newsletter: { text: "Want Japan travel tips about once a month?", link: "Turn on the newsletter" },
       why: "You're getting this once, because you just opened a Bento account.",
     },
   },
@@ -2144,11 +2157,11 @@ export const en = {
       },
       purposes: {
         heading: "Why Bento uses it",
-        body: "Your account and your plans: to give you the service you signed up for.\n\nKeeping Bento secure, within its spending limit, and fixing what breaks: Bento's legitimate interest in keeping it working for everyone.\n\nUsage analytics: only with your consent, which you can withdraw at any time.\n\nBento doesn't sell your data, doesn't use it for advertising, and doesn't use it to make decisions about you that have legal or similarly serious effects.",
+        body: "Your account and your plans: to give you the service you signed up for.\n\nKeeping Bento secure, within its spending limit, and fixing what breaks: Bento's legitimate interest in keeping it working for everyone.\n\nUsage analytics: only with your consent, which you can withdraw at any time.\n\nThe newsletter: only with your consent, which you can withdraw at any time.\n\nBento doesn't sell your data, doesn't use it for advertising, and doesn't use it to make decisions about you that have legal or similarly serious effects.",
       },
       emails: {
         heading: "Emails",
-        body: "Bento only emails you about your account: a link to confirm your address when you sign up, a welcome once your account is ready, and a link to reset your password when you ask for one. They come with having an account, so they have no unsubscribe link.\n\nBento sends no newsletters or marketing. If that ever changes, it will only be with your yes, and every such email will have a link that stops them in one click.",
+        body: "Bento only emails you about your account: a link to confirm your address when you sign up, a welcome once your account is ready, and a link to reset your password when you ask for one. They come with having an account, so they have no unsubscribe link.\n\nBento sends its newsletter only if you say yes, at sign-up or in Settings. It has Japan travel tips and what's new in Bento, about once a month. Bento keeps your answer with your account, with when and where you gave it. You can stop it at any time in Settings, and every newsletter will have a link that stops it in one click.",
       },
       cookies: {
         heading: "Cookies",
