@@ -3,31 +3,31 @@ type: design
 status: accepted
 code:
   - bento/src/components/seasonal/
-last_reviewed: 2026-11-22
+last_reviewed: 2026-12-26
 ---
 
 # The seasonal backdrop
 
 ## Current
 
-Behind every page sits a softly blurred Japanese scene for the season, with something drifting in front of it:
+Behind every page sit hills cut from Japanese patterned paper under a plain sky, in the season's colours, with something small drifting in front. Each has a day version for the light theme and a night version for the dark one. The owner chose this look over a detailed village print on 26 December 2026, because the old scenes looked gloomy in the dark theme and generic in both.
 
 | Season (months) | Scene | Motion |
 |---|---|---|
-| Spring (March–May) | Cherry tree, Fuji, green hills | Petals falling, the tree sways |
-| Summer (June–August) | Fuji at dusk, bamboo | Fireflies drift and blink, bamboo sways |
-| Autumn (September–November) | Maple tree, a Kyoto pagoda on the hills | Maple leaves falling and spinning |
-| Winter (December–February) | Snowy Alps, cedars, the Jigokudani hot spring with a snow monkey | Snowfall, steam, the monkey bobs and blinks |
+| Spring (March–May) | Cherry-blossom and hemp-leaf paper, a pale sun or full moon | Petals fall |
+| Summer (June–August) | Hemp-leaf, steam and wave papers, a low coastline | Fireflies drift and blink |
+| Autumn (September–November) | Tortoiseshell, maple-leaf and arrow-feather papers, a valley | Maple leaves fall and spin |
+| Winter (December–February) | Hemp-leaf, snow-ring, wave and linked-circle papers | Snow falls |
 
 Five more scenes show only when chosen, never by date:
 
 | Scene | Drawing | Motion |
 |---|---|---|
-| Rainy season | Misty hills, hydrangea bushes, puddles | Soft rain, rings on the puddles |
-| Mount Fuji | Fuji at dawn over a still lake | Light glints on the water, haze drifts |
-| Night city | A lantern-lit street of wooden townhouses at dusk | Some lanterns swing, warm glow drifts |
-| Summer festival | Fireworks over stalls and paper lanterns | Fireworks open and fade, some lanterns swing |
-| Grand shrine | A path of vermilion torii up to the main hall | Cedars sway, sun motes drift |
+| Rainy season | Steam, fawn-spot and net papers in hydrangea colours | Soft rain |
+| Mount Fuji | Fuji in hemp-leaf paper, over a lake of waves | Haze drifts |
+| Night city | Two rows of tiled roofs, some windows lit | Warm glow drifts |
+| Summer festival | A string of paper lanterns, fireworks at the edges | Fireworks open and fade, every other lantern swings |
+| Grand shrine | Three vermilion torii, one behind another | Sun motes drift |
 
 **Which scene shows**, in order of priority:
 1. A `?season=` preview in the address (a season or a scene, such as `?season=fuji`).
@@ -39,11 +39,13 @@ Automatic (no choice) only ever shows one of the four seasons.
 
 ## Rules
 
-- A paper **veil** sits over the scene, densest over the centre column where the content is, so text contrast is unchanged.
-- The far scene is blurred once (static); the near scene isn't filtered, because it moves. There's no `backdrop-filter`.
+- **The papers.** Four sheets back to front, each with one traditional pattern (`motifs.tsx`), a hairline shadow on the sheet behind, and a gold edge on some. The patterns are centuries old and belong to nobody; the drawings of them are Bento's own.
+- **Two sets of colours.** `palettes.ts` holds each scene's day and night colours. The backdrop carries both as CSS variables and `globals.css` picks one, so a theme change needs no script. A dark theme gets a real night sky, never a dark layer over the day's drawing: that turned the old scenes grey-brown.
+- **No blur and no veil.** The colours keep text readable themselves: every ink, small grey text and links included, is at least 4.5:1 on every sky and paper, and headings and body text (`ink`, `ink-2`) are on the lanterns, torii, windows and snow (`palettes.test.ts`). Captions (`ink-3`) and links aren't held to that on those subjects, so text that comes to rest at the foot of a page uses `ink-2`. The pattern lines, gold edges, falling particles and fireworks are thin and aren't measured, and neither are the status colours: put those on a tile.
+- **The sun or moon** hangs near the top, between the logo and the links, and scrolls away with the page, so nothing bright passes under the text below. A long back link may cover part of it. Anything else added to the header needs a fill of its own. It is hidden where the header has no room (under 360 px, and 641–1023 px). The rainy season has none; the festival has a firework there.
+- The paper covers the bottom 54% of the screen (40% on a phone). Fireworks keep to the edges.
 - The scenes use their own illustration palette (hex), the one exception to tokens-only colour.
 - Every drawing is original: no shop names, signs, writing, logos or copies of a photo.
-- Each scene must read in both themes. Skies stay light enough at the top for the logo's dark mark in the dark theme, and nothing bright or busy sits behind the page's text.
 - Motion is kept cheap: moving drawings repaint every frame, so heavy shapes stay still, and a hidden tab pauses all of it.
 - Drawn in SVG and CSS, with no image downloads. Particle positions are deterministic, and phones get fewer particles.
 - Decoration only: `aria-hidden`, can't be clicked, out of anything a traveller reads. Under reduced motion the scene is still and nothing falls.

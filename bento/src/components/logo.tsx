@@ -9,7 +9,8 @@ export function BentoMark({
   tone?: "dark" | "light";
   className?: string;
 }) {
-  const line = tone === "dark" ? "#221C1E" : "#FBF8F3";
+  // On the page the lines are the text colour, so the box shows on a dark sky.
+  const line = tone === "dark" ? "var(--color-ink)" : "#FBF8F3";
   return (
     <svg
       width={size}
