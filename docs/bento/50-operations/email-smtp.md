@@ -1,47 +1,60 @@
 ---
 type: runbook
 status: accepted
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-26
 ---
 
-# Email: sending through Gmail SMTP
+# Email: receiving and sending as hello@bentoman.app
 
-Bento's sign-in emails (confirmations, password resets, security notices) are sent by Supabase Auth through Bento's Gmail account.
+| Direction | Service | What it does |
+|---|---|---|
+| **In** | Cloudflare Email Routing (free) | Forwards mail for `hello@bentoman.app` to the operator's own inbox |
+| **Out** | Resend (free plan: 100 emails a day) | Sends the sign-in emails Supabase Auth writes: confirmations and password resets |
+
+The address is on the legal pages (`CONTACT` in `bento/src/copy/en.ts`), and both services are named on the privacy page, with the Gmail inbox mail is forwarded to. That page also says these are the only emails Bento sends: change it first if security notices are switched on in Supabase.
 
 ## When to use it
 
-Setting up email on a new Supabase project, or when emails stop arriving.
+Setting up email on a new Supabase project or domain, or when emails stop arriving.
 
-## Before you start
+## Receiving
 
-- **2-Step Verification must be on** for the sending Google account. Without it, an app password can't be created or used, and Gmail refuses the login. The "Is it you?" prompts Google sends to a phone aren't 2-Step Verification.
+1. Cloudflare → Compute → Email Service → Email Routing → Onboard Domain (older menus: `bentoman.app` → Email → Email Routing): enable it for `bentoman.app`. It adds the MX and SPF records of the domain itself.
+2. Add the inbox to forward to as a destination, and press the link Cloudflare emails there.
+3. Add a custom address, `hello`, that sends to that inbox.
+4. Check: write to `hello@bentoman.app` **from another account**. Gmail can hide a message you sent to yourself.
 
-## Steps
+Cloudflare only forwards. **A reply goes out from the operator's own address and shows it**, unless Gmail is set up to send as `hello@bentoman.app`: Gmail → Settings → Accounts → "Send mail as", with the Resend server below and an API key of its own.
 
-1. Signed in as the sending account, open myaccount.google.com/apppasswords, create an app password (named, for example, "Supabase Bento"), and copy the 16 letters.
-2. Supabase → Authentication → Emails → SMTP Settings → enable custom SMTP:
-   - Sender email: the Gmail address itself (Gmail rewrites any other sender address);
-   - Host `smtp.gmail.com`, port `465`;
-   - Username: the full Gmail address;
-   - Password: the app password, **without spaces**. The box always looks empty, so paste it again whenever you save.
-3. Save. Then set the email rate limit under Authentication → Rate Limits.
+## Sending
+
+1. Resend → Domains: add `bentoman.app`, sending region Tokyo. (The region is only where mail leaves from; Resend stores it in the United States either way.)
+2. Add the records Resend shows to Cloudflare's DNS, exactly as given and "DNS only". They sit under `send` and `resend._domainkey`, so they don't touch the ones Email Routing uses. Wait for "Verified". Leave **Receiving** off (its MX record could take mail meant for Cloudflare) and **click and open tracking** off (click tracking rewrites the reset links).
+3. Add a DMARC record if there is none: TXT, name `_dmarc`, value `v=DMARC1; p=none;`.
+4. Resend → API keys: create one named "Supabase", with **sending access** to this domain only. It is shown once and is a secret: paste it straight into Supabase, nowhere else.
+5. Supabase → Authentication → Emails → SMTP Settings:
+   - Sender email `hello@bentoman.app`, sender name `Bento`;
+   - Host `smtp.resend.com`, port `465`, username `resend`;
+   - Password: the API key. The box always looks empty, so paste it again whenever you save.
+6. Supabase allows 30 emails an hour when custom SMTP is first switched on; change it under Authentication → Rate Limits if needed.
+7. Once it works, revoke the Gmail app password used before, and keep reading the old inbox for a while: people may still have that address.
 
 ## How to check it worked
 
-- Request "Forgot password" for your own address; it arrives (check spam).
-- The Auth logs show the request completing with status 200.
-- To test the login without sending anything, the owner's workspace has `tools/smtp-check.cjs`.
+- Request "Forgot password" for your own address: it arrives from `hello@bentoman.app` (check spam; a new domain has no reputation yet).
+- In Gmail, "Show original" says PASS for SPF, DKIM and DMARC.
+- The Auth logs show the request completing with status 200, and Resend → Emails shows it delivered.
 
 ## If emails fail
 
-Search the Auth logs:
-- `535 … Username and Password not accepted`: the app password is wrong or missing, or 2-Step Verification is off;
-- `534`: Google blocked the sign-in.
+- Search the Auth logs for the SMTP error. A refused login (usually `535`) means the API key is wrong, missing or revoked.
+- Resend → Emails shows a bounce or a refusal, and whether the day's 100 are used up.
+- The app says it couldn't send only when Supabase reports an error; a message lost later shows nothing.
 
-The app itself shows nothing; the user simply never gets the email.
+## How to undo it
+
+Go back to a Gmail account: host `smtp.gmail.com`, port `465`, username and sender the full Gmail address, password an app password without spaces. That account needs 2-Step Verification, or Gmail refuses the login (`534`, `535`). Then name Google in place of Resend on the privacy page, under who handles data, where and how long. Receiving through Cloudflare can stay. Lesson: `knowledge/lessons/2026-11-13-gmail-smtp-needs-2sv.md` (shared knowledge base).
 
 ## Limits
 
-A personal Gmail account sends about 500 emails a day. When Bento outgrows that, use a transactional email service with Bento's own domain.
-
-Lesson: `knowledge/lessons/2026-11-13-gmail-smtp-needs-2sv.md` (shared knowledge base).
+100 emails a day (counted from midnight UTC, 09:00 in Japan) and 3,000 a month on the free plan. Past that, sign-ups and resets stop getting their emails until the count starts again, so move to a paid plan before opening sign-ups widely.

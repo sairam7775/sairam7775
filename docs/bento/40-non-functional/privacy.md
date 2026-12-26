@@ -7,7 +7,7 @@ code:
   - bento/src/lib/account/
   - bento/src/lib/age-gate.ts
   - bento/src/copy/en.ts
-last_reviewed: 2026-11-22
+last_reviewed: 2026-12-26
 ---
 
 # Privacy
@@ -46,7 +46,7 @@ Bento is run from Japan and stores its data in Japan (Tokyo); Japan's Act on the
 
 ## Known gaps
 
-- **Emails are sent through Gmail** (Google), and the privacy page doesn't name an email provider. The owner chose to keep the current wording for now (13 November 2026). Revisit when the email provider changes or before opening sign-ups widely.
+- **Email:** Resend sends Bento's emails and keeps them for 30 days in the United States; Cloudflare forwards what people write to `hello@bentoman.app` to the operator's Gmail inbox, which Google runs under its own terms. The privacy page names all three (26 December 2026). Change it with the provider ([email](../50-operations/email-smtp.md)).
 - Free-tier Gemini prompts may be used by Google; production booking text must not go through it. The booking reader stays on Anthropic for that reason ([Bento Man (software)](../30-software/bento-man.md)).
 - The operator's full name and address are given on request until the business is registered.
 

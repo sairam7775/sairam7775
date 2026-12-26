@@ -11,7 +11,7 @@
  *  address are given to anyone who asks, which Japan's privacy law allows.
  *  Change it here once registered, and the pages follow. */
 const OPERATOR = "Bento Man";
-const CONTACT = "bentoman.me@gmail.com";
+const CONTACT = "hello@bentoman.app";
 const MIN_AGE = 16;
 const nightCount = (n: number) => `${n} night${n === 1 ? "" : "s"}`;
 
@@ -2063,7 +2063,7 @@ export const en = {
 
   privacy: {
     title: "How Bento uses data",
-    updated: "Last updated 25 December 2026",
+    updated: "Last updated 26 December 2026",
     intro: "Bento is a trip planner. This page says what it keeps about you, who else handles it, and what you can do about it. In short: your plan stays yours, booking references are encrypted, and usage analytics only run if you say yes.",
     // Links shown under a section, by the section's key.
     links: {
@@ -2114,12 +2114,13 @@ export const en = {
         // `googleSignIn`: whether "Continue with Google" is switched on (BENTO_GOOGLE_SIGN_IN).
         body: (chat: "gemini" | "anthropic", googleSignIn: boolean) =>
           (chat === "gemini"
-            ? "Supabase (database and sign-in), Vercel (hosting), Google (Bento Man), Anthropic (reading pasted confirmations) and, only with your consent, PostHog (analytics, EU)."
-            : "Supabase (database and sign-in), Vercel (hosting), Anthropic (Bento Man and reading pasted confirmations) and, only with your consent, PostHog (analytics, EU).") +
+            ? "Supabase (database and sign-in), Vercel (hosting), Resend (sending Bento's emails), Cloudflare (forwarding what you write to us), Google (Bento Man), Anthropic (reading pasted confirmations) and, only with your consent, PostHog (analytics, EU)."
+            : "Supabase (database and sign-in), Vercel (hosting), Resend (sending Bento's emails), Cloudflare (forwarding what you write to us), Anthropic (Bento Man and reading pasted confirmations) and, only with your consent, PostHog (analytics, EU).") +
           (googleSignIn ? " If you continue with Google, Google also confirms who you are and shares your email address and name with Bento." : "") +
+          " What you write to us by email arrives in the operator's Gmail inbox, which Google runs under its own terms and privacy policy." +
           (chat === "gemini"
-            ? " Apart from Google's use of Bento Man messages described above, each handles data only to provide its service to Bento."
-            : " Each handles data only to provide its service to Bento."),
+            ? " Apart from that inbox and Google's use of Bento Man messages described above, each handles data only to provide its service to Bento."
+            : " Apart from that inbox, each handles data only to provide its service to Bento."),
       },
       maps: {
         heading: "Map and directions links",
@@ -2136,7 +2137,8 @@ export const en = {
           (chat === "gemini"
             ? "Bento Man's replies are made by Google, and pasted confirmations are read by Anthropic, mainly in the United States."
             : "Bento Man's replies and the reading of pasted confirmations are made by Anthropic, mainly in the United States.") +
-          " Usage analytics, if you allow them, are stored in the EU (Germany).\n\nPrivacy law differs between these places: Japan has its Act on the Protection of Personal Information (APPI), and the EU recognises it as protecting personal data to the EU's standard; the EU has the GDPR; and the United States has no single national privacy law. Each company works under its terms with Bento, which limit what it may do with your data. Ask us if you'd like more detail about any of them.",
+          " Emails Bento sends you, such as a password reset, go through Resend, which keeps them in the United States." +
+          " Usage analytics, if you allow them, are stored in the EU (Germany).\n\nPrivacy law differs between these places: Japan has its Act on the Protection of Personal Information (APPI), and the EU recognises it as protecting personal data to the EU's standard; the EU has the GDPR; and the United States has no single national privacy law. Apart from Google's for the inbox you write to, each company works under its terms with Bento, which limit what it may do with your data. Ask us if you'd like more detail about any of them.",
       },
       protect: {
         heading: "How it's protected",
@@ -2144,7 +2146,7 @@ export const en = {
       },
       keep: {
         heading: "How long it's kept",
-        body: "Your account and trips are kept until you delete them. A shared link works until you switch it off, make a new one, its chosen expiry arrives or you delete the trip. Analytics events are kept for up to one year.",
+        body: "Your account and trips are kept until you delete them. A shared link works until you switch it off, make a new one, its chosen expiry arrives or you delete the trip. Analytics events are kept for up to one year.\n\nA copy of each email Bento sends you is kept by Resend for 30 days, even if you delete your account in that time. What you write to us is kept until it has been dealt with and is no longer needed.",
       },
       children: {
         heading: "Children",
@@ -2257,7 +2259,7 @@ export const en = {
 
   about: {
     title: "Who runs Bento",
-    updated: "Last updated 25 December 2026",
+    updated: "Last updated 26 December 2026",
     intro: "Bento is a small, independent trip planner for first trips to Japan.",
     details: {
       heading: "Business details",
