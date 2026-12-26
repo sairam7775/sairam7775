@@ -24,13 +24,13 @@ Setting up email on a new Supabase project or domain, or when emails stop arrivi
 3. Add a custom address, `hello`, that sends to that inbox.
 4. Check: write to `hello@bentoman.app` **from another account**. Gmail can hide a message you sent to yourself.
 
-Cloudflare only forwards. **A reply goes out from the operator's own address and shows it**, unless Gmail is set up to send as `hello@bentoman.app`: Gmail → Settings → Accounts → "Send mail as", with the Resend server below and an API key of its own.
+Cloudflare only forwards. **A reply goes out from the operator's own address and shows it**, unless Gmail is set up to send as `hello@bentoman.app`: Gmail → Settings → Accounts → "Send mail as", with the Resend server below and an API key of its own. Then choose `hello@bentoman.app` as the sender in each reply, or set Gmail to reply from the address the message was sent to. It has to go through Resend: with the DMARC policy below, mail as `hello@` from any other server is refused.
 
 ## Sending
 
 1. Resend → Domains: add `bentoman.app`, sending region Tokyo. (The region is only where mail leaves from; Resend stores it in the United States either way.)
-2. Add the records Resend shows to Cloudflare's DNS, exactly as given and "DNS only". They sit under `send` and `resend._domainkey`, so they don't touch the ones Email Routing uses. Wait for "Verified". Leave **Receiving** off (its MX record could take mail meant for Cloudflare) and **click and open tracking** off (click tracking rewrites the reset links).
-3. Add a DMARC record if there is none: TXT, name `_dmarc`, value `v=DMARC1; p=none;`.
+2. Add the records Resend shows to Cloudflare's DNS, exactly as given and "DNS only" (`send` is a CNAME for this domain; older setups get an MX and a TXT record). They sit under `send` and `resend._domainkey`, so they don't touch the ones Email Routing uses. Wait for "Verified". Leave **Receiving** off (its MX record could take mail meant for Cloudflare) and **click and open tracking** off (click tracking rewrites the reset links).
+3. Add a DMARC record if there is none: TXT, name `_dmarc`, value `v=DMARC1; p=none;`, tightened once emails arrive and pass. **`bentoman.app` is on `p=reject` (26 December 2026)**: receiving servers are told to refuse mail that says it is from `@bentoman.app` but fails the check. That stops fakes, but if the Resend records are deleted or changed, sign-up and reset emails are refused too, not just marked as spam.
 4. Resend → API keys: create one named "Supabase", with **sending access** to this domain only. It is shown once and is a secret: paste it straight into Supabase, nowhere else.
 5. Supabase → Authentication → Emails → SMTP Settings:
    - Sender email `hello@bentoman.app`, sender name `Bento`;

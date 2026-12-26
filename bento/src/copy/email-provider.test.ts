@@ -17,7 +17,7 @@ describe("Bento's email", () => {
       expect(copy.privacy.sections.who.body(chat, true)).toMatch(/operator's Gmail inbox, which Google runs under its own terms/);
       expect(copy.privacy.sections.who.body(chat, true)).toMatch(/Apart from [^.]*that inbox[^.]*, each handles data only to provide its service to Bento/);
       expect(copy.privacy.sections.where.body(chat)).toMatch(/Resend.*United States/);
-      expect(copy.privacy.sections.where.body(chat)).toMatch(/Apart from Google's for the inbox you write to, each company works under its terms/);
+      expect(copy.privacy.sections.where.body(chat)).toMatch(/The exception is the Gmail inbox you write to, where Google's own terms apply and which Google may keep outside Japan\./);
     }
     expect(copy.privacy.sections.keep.body).toMatch(/30 days/);
   });
