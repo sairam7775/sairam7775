@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { copy } from "@/copy";
-import { NOTICES_FILE, SHIPPED_TOOLS, buildNotices, licenceProblems, withoutText, type Lock } from "./notices";
+import { NOTICES_FILE, SHIPPED_TOOLS, buildNotices, licenceProblems, packagesLoaded, withoutText, type Lock } from "./notices";
 
 const ROOT = path.resolve(__dirname, "../../..");
 const lock = JSON.parse(readFileSync(path.join(ROOT, "package-lock.json"), "utf8")) as Lock;
@@ -57,15 +57,26 @@ describe("open source licences", () => {
     expect(withoutText(ROOT, lock)).toEqual(["@next/env", "@posthog/browser-common", "client-only", "standardwebhooks"]);
   });
 
+  it("sees every way a file can load a package", () => {
+    const load = (code: string) => packagesLoaded(code);
+    expect(load('import x from "a";')).toEqual(["a"]);
+    expect(load('import {\n  x,\n} from "@s/a/file";')).toEqual(["@s/a/file"]);
+    expect(load('import "a/style";')).toEqual(["a/style"]);
+    expect(load('const x = () => import("a");')).toEqual(["a"]);
+    expect(load('export * from "a";\nexport { b } from "b";')).toEqual(["a", "b"]);
+    expect(load('@import "a";\n@import url("b/c.css");')).toEqual(["a", "b/c.css"]);
+    expect(load('import type { X } from "a";\nexport type { Y } from "b";\nimport z from "./z";')).toEqual([]);
+  });
+
   it("no page uses a package installed only as a tool, whose notice would be missing", () => {
     const { devDependencies } = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")) as { devDependencies: Record<string, string> };
     const tools = Object.keys(devDependencies).filter((d) => !SHIPPED_TOOLS.includes(d));
     const src = path.join(ROOT, "src");
-    const uses = readdirSync(src, { recursive: true, encoding: "utf8" })
-      .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
-      .flatMap((f) => [...readFileSync(path.join(src, f), "utf8").matchAll(/^import (?!type\b)[^;]*?["']([^"'.][^"']*)["']/gm)].map((m) => ({ f, from: m[1] })))
-      .filter(({ from }) => tools.some((t) => from === t || from.startsWith(`${t}/`)));
-    expect(uses).toEqual([]);
+    const loads = readdirSync(src, { recursive: true, encoding: "utf8" })
+      .filter((f) => /\.(tsx?|css)$/.test(f) && !/\.test\.tsx?$/.test(f))
+      .flatMap((f) => packagesLoaded(readFileSync(path.join(src, f), "utf8")).map((from) => ({ f, from })));
+    for (const known of ["lottie-web/build/player/lottie_light", "posthog-js", "tailwindcss"]) expect(loads.map((l) => l.from)).toContain(known);
+    expect(loads.filter(({ from }) => tools.some((t) => from === t || from.startsWith(`${t}/`)))).toEqual([]);
   });
 
   it("the About page links them", () => {

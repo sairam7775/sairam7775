@@ -45,6 +45,11 @@ const textsIn = (dir: string) =>
   readdirSync(dir, { withFileTypes: true }).filter((f) => f.isFile() && LICENCE_FILE.test(f.name)).map((f) => f.name).sort()
     .map((f) => tidy(readFileSync(path.join(dir, f), "utf8"))).filter(Boolean);
 
+const LOADS = /(?:^import (?!type\b)[^;]*?|^export (?!type\b)[^;"']*? from |\bimport\(\s*|^@import (?:url\()?)["']([^"'.][^"']*)["']/gm;
+
+/** What a code or style file loads by name, its own files and types left out. */
+export const packagesLoaded = (code: string): string[] => [...code.matchAll(LOADS)].map((m) => m[1]);
+
 /** Packages of our own list that carry no licence text. Next.js's copies aren't here. */
 export function withoutText(root: string, lock: Lock): string[] {
   return listed(lock).filter(([key]) => textsIn(path.join(root, key)).length === 0).map(([key]) => nameOf(key)).sort();

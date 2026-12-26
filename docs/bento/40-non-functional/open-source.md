@@ -24,7 +24,7 @@ last_reviewed: 2026-12-26
 ## How it's checked
 
 - `bento/src/lib/oss/licences.test.ts` runs in CI. It fails on a licence that isn't on the list, and when the notices file is out of date.
-- The same tests fail when a package loses its licence text, and when a page uses a package that is installed only as a tool.
+- The same tests fail when a package Bento installs loses its licence text (not one inside Next.js), and when Bento's code or styles load a package that is installed only as a tool.
 - After adding, removing or updating a package, run `npm run notices` and commit the file.
 - A new licence is added to the list in `notices.ts` only after reading what it asks for.
 - An alert is fixed with the smallest update that clears it, in its own PR.
@@ -38,5 +38,5 @@ last_reviewed: 2026-12-26
 - **Share-alike data:** OpenStreetMap (ODbL), Wikipedia and Wikivoyage (CC BY-SA) may require what Bento adapts from them to be shared under the same terms. Not settled; ask a lawyer before Bento earns money.
 - Optional packages, such as the image library, are left out of the notices, because which ones are installed depends on the computer. They run on the server and aren't sent to visitors.
 - Four packages Bento installs, and fourteen inside Next.js, name a licence but include no text; nine more inside Next.js name none. The notices say so.
-- `whatwg-fetch`, which Next.js sends to old browsers, has no licence file there, so its text is kept in `bento/src/lib/oss/` and listed by hand. Look again when Next.js is updated.
+- `whatwg-fetch`, which Next.js sends to old browsers, has no licence file there, so its text is kept in `bento/src/lib/oss/` and listed by hand. `core-js`, in the same file, is credited only because PostHog uses it too. Look at both again when Next.js or PostHog is updated.
 - No lawyer has reviewed the licence list or `bento/LICENSE`.
