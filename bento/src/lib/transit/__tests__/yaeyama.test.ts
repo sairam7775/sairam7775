@@ -79,12 +79,12 @@ describe("Ishigaki's and Taketomi's places", () => {
     date, weekday: new Date(`${date}T00:00:00Z`).getUTCDay(), bookedPlaceIds: new Set(), usedPlaceIds: new Set(),
   } as unknown as Parameters<typeof hardFilter>[2])?.term === "closed";
 
-  it("has every one at a seeded station of its own city", () => {
-    for (const [city, n] of [["ishigaki", 4], ["taketomi", 4], ["iriomote", 2]] as const) {
+  it("has every one at a seeded station of its own city, but for Tamatorizaki by car", () => {
+    for (const [city, n] of [["ishigaki", 5], ["taketomi", 4], ["iriomote", 2]] as const) {
       const mine = allPlaces.filter((x) => x.city === city);
       expect(mine.length, city).toBe(n);
       const ids = new Set(yaeyama.stations.filter((s) => s.cityId === city).map((s) => s.id));
-      for (const x of mine) expect(ids.has(x.station!), x.id).toBe(true);
+      expect(mine.filter((x) => !ids.has(x.station!)).map((x) => x.id), city).toEqual(city === "ishigaki" ? ["ish-tamatorizaki"] : []);
     }
   });
 
@@ -158,5 +158,29 @@ describe("Iriomote", () => {
       }
     }
     expect(yubu).toBeGreaterThan(8);
+  });
+});
+
+describe("Tamatorizaki, by car or taxi", () => {
+  const plan = (places: ReturnType<typeof seedToPlaceInput>[], pace: "relaxed" | "standard" | "packed", locked: { placeId: string; startMin: number | null }[] = [], onlyDay = false) => planDay({
+    date: "2027-01-20", cityId: "ishigaki", places, travel: travelFromGraph(g), locked, onlyDay,
+    traveller: { pace, energy: 0.5, crowdTolerance: 0.5, discovery: 0.5, budgetBand: null, interestTags: [], excludes: [], mobility: [] },
+  });
+  const all = allPlaces.filter((x) => x.city === "ishigaki").map((x) => seedToPlaceInput(x, { tier: "deep", status: "verified" }));
+
+  it("has no stop Bento can count on, and says why", () => {
+    const p = allPlaces.find((x) => x.id === "ish-tamatorizaki")!;
+    expect([p.station, p.walk, p.cost]).toEqual([null, null, 0]);
+    expect(p.tip).toMatch(/car or taxi/);
+    expect(p.tip).toMatch(/11:20[^.]*14:09/);
+  });
+
+  it("takes no day away from Kabira Bay, and is planned when asked for", () => {
+    for (const pace of ["relaxed", "standard", "packed"] as const) for (const onlyDay of [false, true]) {
+      const before = plan(all.filter((x) => x.id !== "ish-tamatorizaki"), pace, [], onlyDay).items.map((i) => i.placeId);
+      const now = plan(all, pace, [], onlyDay).items.map((i) => i.placeId);
+      if (before.includes("ish-kabira-bay")) expect(now, `${pace} ${onlyDay}`).toContain("ish-kabira-bay");
+      expect(plan(all, pace, [{ placeId: "ish-tamatorizaki", startMin: null }], onlyDay).items.map((i) => i.placeId), pace).toContain("ish-tamatorizaki");
+    }
   });
 });
