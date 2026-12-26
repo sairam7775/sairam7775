@@ -1,0 +1,24 @@
+import { describe, expect, it } from "vitest";
+import { copy } from "@/copy";
+
+// The addresses travellers are told to write to, and who handles their email
+// (docs/bento/50-operations/email-smtp.md). Change these with the provider.
+describe("Bento's email", () => {
+  it("gives an address on Bento's own domain, the same one everywhere", () => {
+    expect(copy.legal.contact).toBe("hello@bentoman.app");
+    expect(copy.about.details.rows.contact.value).toBe(copy.legal.contact);
+    expect(JSON.stringify(copy)).not.toMatch(/@gmail\.com/);
+  });
+
+  it("says who sends its emails, who forwards and keeps what people write, where and how long", () => {
+    for (const chat of ["gemini", "anthropic"] as const) {
+      expect(copy.privacy.sections.who.body(chat, true)).toMatch(/Resend \(sending Bento's emails\), Cloudflare \(forwarding what you write to us\)/);
+      // The inbox is a personal one, so Google's terms for it aren't Bento's.
+      expect(copy.privacy.sections.who.body(chat, true)).toMatch(/operator's Gmail inbox, which Google runs under its own terms/);
+      expect(copy.privacy.sections.who.body(chat, true)).toMatch(/Apart from [^.]*that inbox[^.]*, each handles data only to provide its service to Bento/);
+      expect(copy.privacy.sections.where.body(chat)).toMatch(/Resend.*United States/);
+      expect(copy.privacy.sections.where.body(chat)).toMatch(/The exception is the Gmail inbox you write to, where Google's own terms apply and which Google may keep outside Japan\./);
+    }
+    expect(copy.privacy.sections.keep.body).toMatch(/30 days/);
+  });
+});

@@ -45,7 +45,7 @@ Production and Preview each hold their own copy of a variable; change both when 
 
 ## The domain
 
-`bentoman.app` is registered with Cloudflare, which also holds its DNS. Two records, both "DNS only" (Cloudflare's proxy gets in Vercel's way): an A record for the domain itself and a CNAME for `www`, with the values Vercel shows under Settings → Domains. `www.bentoman.app` forwards to `bentoman.app`.
+`bentoman.app` is registered with Cloudflare, which also holds its DNS. Two records point it at Vercel, both "DNS only" (Cloudflare's proxy gets in Vercel's way): an A record for the domain itself and a CNAME for `www`, with the values Vercel shows under Settings → Domains. `www.bentoman.app` forwards to `bentoman.app`. The other records there belong to [email](email-smtp.md): MX, TXT and the `send` CNAME. Don't delete them, or sign-up and reset emails stop.
 
 To move to another address, a sign-in must start and finish on the same one, so do these together: `NEXT_PUBLIC_SITE_URL` with a new build, Supabase's Site URL and redirect URLs (below), then forward the old address in Vercel so shared links keep working. Travellers sign in once more on the new address.
 

@@ -39,7 +39,8 @@ P1 foundation · P2 data spine · P3 transit · P4 the engine · P5 deep data ·
   - "Is this your account?" for email links;
   - database limits ([security](../40-non-functional/security.md)).
 - **Moved to Tokyo** (12 November 2026): the database and the Vercel functions ([region move](../50-operations/supabase-region-move.md)).
-- Google sign-in live (12 November 2026); emails sent through Gmail SMTP ([email](../50-operations/email-smtp.md)).
+- Google sign-in live (12 November 2026); emails sent through Gmail SMTP until 26 December 2026, then from `hello@bentoman.app` through Resend ([email](../50-operations/email-smtp.md)).
+- Own domain, `bentoman.app` (26 December 2026; [deploying](../50-operations/deploying.md)).
 
 ## Checked how
 
