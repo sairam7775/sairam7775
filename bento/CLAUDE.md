@@ -941,6 +941,12 @@ Explained in `../docs/bento/30-software/transit.md`.
   Shinkansen's from Tsuruga, so it is right only for rides to Kanazawa.
   The Shinkansen to Nagoya (`takayama.ts`, `kobe.ts`) carries its own fare;
   one ticket on by JR from there is a `TWO_TRAIN_FARES` row.
+- `seed/nagoya.ts` is Nagoya's own network; its hub, `nagoya`, stays in
+  `takayama.ts` and Meitetsu's terminal in `inuyama.ts`. The subway's fare
+  goes by the shortest way whatever way is ridden: a pair where Bento rides
+  a longer one needs a `THROUGH_FARES["nagoya-subway"]` row
+  (`nagoya.test.ts` checks every pair). Tests that build a graph without
+  Takayama or Inuyama leave it out too.
 - `seed/hakodate.ts` holds the first real flight (Haneda – Hakodate, a
   typical fare) beside the Hayabusa, whose Tokyo, Sendai and Shin-Aomori
   rides are each one exact through edge, so the Japan Rail Pass (which now

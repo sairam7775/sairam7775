@@ -16,6 +16,9 @@ const BANDS: Record<string, [number, number][]> = {
   ],
   keihan: [[3, 170], [7, 220], [11, 280], [15, 340], [19, 400], [25, 430], [31, 480]],
   "kyoto-subway": [[3, 220], [7, 260], [11, 290], [15, 330], [20, 360]],
+  // By the shortest way, whatever way is ridden: see THROUGH_FARES. ¥340 is
+  // the top fare, with no upper limit; 60 km is past any ride on it.
+  "nagoya-subway": [[3, 210], [7, 240], [11, 270], [15, 310], [60, 340]],
   "osaka-metro": [[3, 190], [7, 240], [13, 290], [19, 340], [25, 390]],
   nankai: [[3, 160], [6, 200], [10, 260], [15, 310], [20, 370], [30, 470], [40, 590], [50, 700]],
   /** Tokyo, IC fares checked on the operators' pages, October 2026. They
@@ -186,6 +189,13 @@ const THROUGH_FARES: Record<string, [string, string, number][]> = {
     ["shin-osaka", "kobe", 660],
   ],
   "hakone-tozan": [["odawara", "gora", 770]],
+  // Where Bento's ride is longer than the shortest way, which sets the fare.
+  "nagoya-subway": [
+    ["nagoya", "atsuta-jingu-nishi", 240],
+    ["nagoya", "nagoyako", 270],
+    ["motoyama", "atsuta-jingu-temmacho", 270],
+    ["higashiyama-koen", "atsuta-jingu-temmacho", 270],
+  ],
   "kamenoi-bus": [["beppu", "yufuin", 1100]],
   "jr-hokkaido": [
     ["sapporo", "otaru", 800],

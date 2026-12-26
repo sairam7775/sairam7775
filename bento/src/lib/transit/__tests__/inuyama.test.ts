@@ -21,7 +21,7 @@ describe("inuyama.ts", () => {
     const others = new Set(before.flatMap((n) => n.stations.map((s) => s.id)));
     expect(inuyama.stations.filter((s) => others.has(s.id))).toEqual([]);
     expect(hubFor("inuyama", g)).toBe("inuyama");
-    expect(stations.find((s) => s.id === "meitetsu-nagoya")!.cityId).toBeNull();
+    expect(stations.find((s) => s.id === "meitetsu-nagoya")!.cityId).toBe("nagoya");
   });
 
   it("Meitetsu Nagoya ↔ Inuyama: ¥630, 26 minutes each way, 4 stops, 28.2 km, Meitetsu", () => {
