@@ -17,18 +17,16 @@ describe("the Shinkansen to Nagoya", () => {
 
   it("costs one ticket's fare with a JR train on from there, both ways", () => {
     for (const [from, to, yen] of [
-      ["tokyo", "takayama", 15_290], ["kyoto", "takayama", 10_450], ["shin-osaka", "takayama", 11_110], ["shin-kobe", "takayama", 12_530], ["himeji", "takayama", 13_080], ["hiroshima", "takayama", 17_500],
+      ["tokyo", "takayama", 15_290], ["shinagawa", "takayama", 15_290], ["kyoto", "takayama", 10_450], ["shin-osaka", "takayama", 11_110], ["shin-kobe", "takayama", 12_530], ["himeji", "takayama", 13_080], ["hiroshima", "takayama", 17_500],
       ["kyoto", "matsumoto", 10_470], ["shin-osaka", "matsumoto", 11_130], ["shin-kobe", "matsumoto", 12_550], ["himeji", "matsumoto", 13_320], ["hiroshima", "matsumoto", 17_520],
       ["kyoto", "nagano", 11_620], ["shin-osaka", "nagano", 12_500], ["shin-kobe", "nagano", 13_590], ["himeji", "nagano", 14_470], ["hiroshima", "nagano", 18_450],
-      ["tokyo", "maibara", 12_100],
+      ["tokyo", "maibara", 12_100], ["shinagawa", "maibara", 12_100],
     ] as const) {
-      for (const [a, b] of [[from, to], [to, from]]) {
-        const r = route(g, a, b)!;
-        if (r.legs.filter((l) => l.mode !== "walk").length !== 2 || !r.legs.some((l) => [l.from.id, l.to.id].includes("nagoya"))) continue;
-        expect(r.fareJpy, `${a} → ${b}`).toBe(yen);
-      }
+      // Only the trains through Nagoya, so that no other way is taken.
+      const via = buildGraph(stations, edges.filter((e) => [e.from, e.to].includes("nagoya") && e.mode === "rail"));
+      for (const [a, b] of [[from, to], [to, from]]) expect(route(via, a, b)!.fareJpy, `${a} → ${b}`).toBe(yen);
     }
-    // The ones above that go another way are skipped, but these never do.
+    // And on the whole network, where these do go through Nagoya.
     expect([fare("tokyo", "takayama"), fare("kyoto", "takayama"), fare("tokyo", "maibara")]).toEqual([15_290, 10_450, 12_100]);
   });
 
