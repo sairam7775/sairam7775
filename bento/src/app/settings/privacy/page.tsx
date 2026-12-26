@@ -11,7 +11,7 @@ import { LinkRow, RowList, SettingsPage, signedIn } from "../ui";
 import { NewsletterForm } from "./newsletter-form";
 
 /** Settings → Privacy & data: usage analytics (where it can run), the
- *  newsletter (the welcome email links to #newsletter), what
+ *  newsletter (a welcome email can link to #newsletter), what
  *  Bento keeps and its terms, and the way to deleting the account, which
  *  has a page of its own so the form isn't left open here. */
 export default async function PrivacyAndData() {

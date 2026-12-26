@@ -60,11 +60,17 @@ describe("the welcome", () => {
     expect(email.text).not.toMatch(/<[a-z/]|&amp;|&#39;/i);
   });
 
-  it("points to the newsletter switch, unless they've already said yes", () => {
+  it("says when the account asked for the newsletter, with the way to stop it, and otherwise doesn't mention it", () => {
     const link = `${SITE}/settings/privacy#newsletter`;
-    expect(email.html).toContain(`href="${link}"`);
-    expect(email.text).toContain(link);
-    const already = welcomeEmail(SITE, { newsletter: true });
-    expect(already.html + already.text).not.toContain("#newsletter");
+    const asked = welcomeEmail(SITE, { newsletter: true });
+    expect(asked.html).toContain(`href="${link}"`);
+    expect(asked.text).toContain(link);
+    // An email that asks for a yes is itself promotional under Japan's rules.
+    expect(email.html + email.text).not.toMatch(/newsletter/i);
+  });
+
+  it("keeps its shape in Outlook on Windows, which ignores max-width and a link's padding", () => {
+    expect(email.html).toMatch(/<table [^>]*width="520"[^>]*max-width:520px/);
+    expect(email.html).toMatch(/<td [^>]*mso-padding-alt:15px 30px/);
   });
 });

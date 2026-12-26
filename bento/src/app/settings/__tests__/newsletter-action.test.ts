@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ getUser: vi.fn(), updateUser: vi.fn() }));
+const mocks = vi.hoisted(() => ({ getUser: vi.fn(), updateUser: vi.fn(), revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(`redirect:${path}`); } }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: vi.fn(), set: vi.fn(), delete: vi.fn() }) }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: mocks.getUser, updateUser: mocks.updateUser } }) }));
 
 import { setNewsletter } from "../actions";
@@ -19,6 +19,7 @@ describe("Settings → Newsletter", () => {
     signedIn();
     await expect(answer("yes")).resolves.toBe("saved");
     expect(mocks.updateUser).toHaveBeenCalledWith({ data: { newsletter: expect.objectContaining({ on: true, from: "settings" }) } });
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/settings/privacy");
   });
 
   it("stops it, keeping when the yes was given", async () => {
@@ -31,6 +32,8 @@ describe("Settings → Newsletter", () => {
     signedIn(YES);
     await expect(answer("yes")).resolves.toBe("saved");
     expect(mocks.updateUser).not.toHaveBeenCalled();
+    // This page may still show the old answer: it was changed in another tab.
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/settings/privacy");
   });
 
   it("says so when it couldn't be saved, and ignores an unknown answer", async () => {

@@ -12,7 +12,9 @@ export const PENDING_SIGN_IN_COOKIE = "bento_pending_signin";
 export const PENDING_SIGN_IN_PATH = "/auth";
 export const PENDING_SIGN_IN_TTL_S = 10 * 60;
 
-export type PendingSignIn = { refreshToken: string; userId: string; email: string; next: string };
+/** `newsletter`: the account says yes to the newsletter, so the page can say
+ *  so before anyone confirms it's theirs. */
+export type PendingSignIn = { refreshToken: string; userId: string; email: string; next: string; newsletter?: boolean };
 
 const key = () => serverKey("bento pending sign-in v1");
 
@@ -37,10 +39,10 @@ export function openPendingSignIn(value: string | undefined, now = Date.now()): 
     const decipher = createDecipheriv("aes-256-gcm", k, iv);
     decipher.setAuthTag(tag);
     const body = JSON.parse(Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8"));
-    const { refreshToken, userId, email, next, exp } = body ?? {};
+    const { refreshToken, userId, email, next, newsletter, exp } = body ?? {};
     if (typeof exp !== "number" || exp * 1000 < now) return null;
     if (![refreshToken, userId, email, next].every((v) => typeof v === "string" && v)) return null;
-    return { refreshToken, userId, email, next };
+    return { refreshToken, userId, email, next, ...(newsletter === true ? { newsletter } : {}) };
   } catch {
     return null;
   }

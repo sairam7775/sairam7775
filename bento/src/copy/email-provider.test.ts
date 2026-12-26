@@ -39,6 +39,13 @@ describe("Bento's email", () => {
     expect(copy.privacy.sections.emails.body).toMatch(/when and where you gave it/);
     expect(copy.privacy.sections.emails.body).toMatch(/one click/);
     expect(copy.privacy.sections.purposes.body).toMatch(/newsletter: only with your consent/i);
-    expect(copy.privacy.sections.emails.body).not.toMatch(/sends no newsletters/);
+    expect(copy.privacy.sections.emails.body).toMatch(/record of your yes stays/);
+    expect(copy.privacy.sections.rights.body("gemini", true, true)).toMatch(/newsletter/);
+  });
+
+  it("doesn't promise that signing up again changes the password: Supabase keeps the first one", () => {
+    const advice = copy.emails.confirm.notes.join(" ");
+    expect(advice).toMatch(/try signing in/);
+    expect(advice).toMatch(/same password/);
   });
 });

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { copy } from "@/copy";
 import { sendWelcome } from "./welcome";
 
 const NOW = new Date("2027-01-10T03:00:00Z");
@@ -22,7 +23,24 @@ describe("sendWelcome", () => {
     expect(init.headers.Authorization).toBe("Bearer test-key");
     // Resend drops a repeat with the same key, so a second landing sends nothing.
     expect(init.headers["Idempotency-Key"]).toBe("welcome/u-1");
-    expect(JSON.parse(init.body)).toMatchObject({ from: "Bento <hello@bentoman.app>", to: ["new@example.com"] });
+    expect(JSON.parse(init.body)).toEqual({
+      from: "Bento <hello@bentoman.app>",
+      to: ["new@example.com"],
+      subject: copy.emails.welcome.subject,
+      html: expect.stringContaining("<h1"),
+      text: expect.stringContaining("https://bentoman.app/trips"),
+    });
+    // Never waits for Resend for ever.
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it.each([
+    ["the whole wait at \"Is this your account?\"", "2027-01-10T02:49:30Z", 1],
+    ["a database clock a little ahead", "2027-01-10T03:00:40Z", 1],
+    ["an account from earlier today", "2027-01-10T02:30:00Z", 0],
+  ])("allows for %s", async (_, confirmed, sent) => {
+    await sendWelcome(user(confirmed));
+    expect(fetchMock).toHaveBeenCalledTimes(sent);
   });
 
   it.each([
@@ -50,5 +68,10 @@ describe("sendWelcome", () => {
     await expect(sendWelcome(user(JUST_NOW))).resolves.toBeUndefined();
     expect(log).toHaveBeenCalledTimes(2);
     expect(JSON.stringify(log.mock.calls)).not.toContain("new@example.com");
+  });
+
+  it("tells someone whose sign-up asked for the newsletter", async () => {
+    await sendWelcome({ ...user(JUST_NOW), user_metadata: { newsletter: { on: true } } });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).text).toContain("#newsletter");
   });
 });

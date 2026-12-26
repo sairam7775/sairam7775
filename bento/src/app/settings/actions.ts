@@ -77,7 +77,11 @@ export async function setNewsletter(_prev: NewsletterState, formData: FormData):
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/sign-in?next=${SETTINGS.privacy}`);
   const on = parsed.data === "yes";
-  if (wantsNewsletter(user) === on) return "saved";
+  // Already that, but the page asking may show an older answer (another tab).
+  if (wantsNewsletter(user) === on) {
+    revalidatePath(SETTINGS.privacy);
+    return "saved";
+  }
   const { error } = await supabase.auth.updateUser({ data: { newsletter: newsletterAnswer(on, "settings", new Date(), user) } });
   if (error) {
     console.error("Saving the newsletter answer failed:", error.message);

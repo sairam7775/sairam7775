@@ -35,9 +35,6 @@ export async function GET(request: NextRequest) {
   if (tokenHash && type && EMAIL_TYPES.includes(type)) {
     const { data, error } = await linkChecker().auth.verifyOtp({ type, token_hash: tokenHash });
     if (error) return linkFailed(origin, next);
-    // Either landing can be the first with a proven address. Sent after the
-    // response, so it never slows or stops a sign-in.
-    after(() => sendWelcome(data.user));
     return holdForConfirmation(origin, next, data.session, data.user);
   }
 
@@ -45,6 +42,9 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) return linkFailed(origin, next, isWrongBrowser(error));
+    // A first Google sign-in is a new account. Sent after the response, so it
+    // never slows or stops a sign-in. An email link waits for Continue
+    // (confirmSignIn): a mail scanner or a forwarded link can open it too.
     after(() => sendWelcome(data.user));
     return landSignedIn(origin, next, data.user);
   }

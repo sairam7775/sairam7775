@@ -3,7 +3,11 @@ import { copy } from "@/copy";
 /** Bento's emails, in one design. Email apps drop stylesheets, scripts and
  *  most modern CSS, so this is tables and inline styles; the <style> block
  *  only adds dark mode and phone sizes where they're supported. No tracking
- *  pictures or links (docs/bento/50-operations/email-smtp.md). */
+ *  pictures or links (docs/bento/50-operations/email-smtp.md).
+ *
+ *  Outlook on Windows ignores max-width and a link's padding, so the card
+ *  has a width attribute and the button's cell has mso-padding-alt, which
+ *  only Outlook reads. No comments in the HTML: Supabase strips them. */
 
 /** Where the pictures and page links in Supabase's templates point: a
  *  template is pasted in once, so it can't follow the deployment. */
@@ -59,7 +63,7 @@ function html(site: string, e: Email): string {
 <table role="presentation" class="page" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fbf8f3;font-family:${FONT};">
   <tr>
     <td align="center" style="padding:32px 16px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
+      <table role="presentation" width="520" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:520px;">
         <tr>
           <td style="padding:0 4px 20px;">
             <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
@@ -81,7 +85,7 @@ function html(site: string, e: Email): string {
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 6px;">${e.steps.map(step).join("")}
                   </table>` : ""}
                   <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:10px 0 26px;"><tr>
-                    <td align="center" bgcolor="#ff7757" style="border-radius:999px;background:#ff7757;"><a href="${escape(e.button.href)}" style="display:inline-block;padding:15px 30px;font-size:16px;font-weight:700;line-height:1.2;color:#221c1e;text-decoration:none;border-radius:999px;">${escape(e.button.label)}</a></td>
+                    <td align="center" bgcolor="#ff7757" style="border-radius:999px;background:#ff7757;mso-padding-alt:15px 30px;"><a href="${escape(e.button.href)}" style="display:inline-block;padding:15px 30px;font-size:16px;font-weight:700;line-height:1.2;color:#221c1e;text-decoration:none;border-radius:999px;">${escape(e.button.label)}</a></td>
                   </tr></table>
                   ${e.notes.map(small).join("\n                  ")}${e.aside ? `
                   <p class="ink2" style="margin:0 0 10px;font-size:14px;line-height:1.6;color:#5a5256;">${escape(e.aside.text)} <a class="link" href="${escape(e.aside.href)}" style="color:#b34128;">${escape(e.aside.link)}</a></p>` : ""}
@@ -117,8 +121,10 @@ function text(site: string, e: Email): string {
   ].join("\n\n") + "\n";
 }
 
-/** Supabase fills these in when it sends. RedirectTo always carries a query
- *  already ((auth)/actions.ts), so the token is added with an &. */
+/** Supabase fills these in when it sends. Bento's own forms always give a
+ *  RedirectTo with a query ((auth)/actions.ts), so the token is added with
+ *  an &. An email sent from Supabase's dashboard has none, and its link
+ *  doesn't work. */
 const tokenLink = (type: "email" | "recovery") => `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=${type}`;
 
 /** Supabase → Authentication → Emails → Confirm sign up. */
@@ -133,15 +139,15 @@ export function resetTemplate(): string {
   return html(LIVE_SITE, { ...t, button: { label: button, href: tokenLink("recovery") } });
 }
 
-/** The welcome, which Bento sends itself (./welcome.ts). `newsletter`: they
- *  already said yes to it, so it isn't mentioned. */
-export function welcomeEmail(site: string, { newsletter: has = false } = {}): { subject: string; html: string; text: string } {
+/** The welcome, which Bento sends itself (./welcome.ts). `newsletter`: the
+ *  account said yes to it, so the welcome says so and how to stop it. */
+export function welcomeEmail(site: string, { newsletter: asked = false } = {}): { subject: string; html: string; text: string } {
   const { button, newsletter, ...t } = copy.emails.welcome;
   const email: Email = {
     ...t,
     button: { label: button, href: `${site}/trips` },
     figure: true,
-    ...(has ? {} : { aside: { ...newsletter, href: `${site}/settings/privacy#newsletter` } }),
+    ...(asked ? { aside: { ...newsletter, href: `${site}/settings/privacy#newsletter` } } : {}),
   };
   return { subject: email.subject, html: html(site, email), text: text(site, email) };
 }

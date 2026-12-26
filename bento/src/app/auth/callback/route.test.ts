@@ -7,9 +7,9 @@ const mocks = vi.hoisted(() => ({
   cookieVerifyOtp: vi.fn(),
   exchangeCodeForSession: vi.fn(),
   sendWelcome: vi.fn(),
+  after: vi.fn(),
 }));
-// The welcome goes out once the page is on its way.
-vi.mock("next/server", async (original) => ({ ...(await original<object>()), after: (work: () => unknown) => void work() }));
+vi.mock("next/server", async (original) => ({ ...(await original<object>()), after: mocks.after }));
 vi.mock("@/lib/email/welcome", () => ({ sendWelcome: mocks.sendWelcome }));
 // A client that keeps nothing (the link's session is only held) …
 vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ auth: { verifyOtp: mocks.verifyOtp } }) }));
@@ -69,13 +69,22 @@ describe("/auth/callback", () => {
     expect(res.cookies.get(PENDING_SIGN_IN_COOKIE)).toBeUndefined();
   });
 
-  it("offers a welcome to whoever just proved an address is theirs, by link or by Google", async () => {
+  it("offers a welcome to someone Google signs in, once the page is on its way", async () => {
     const user = { id: "u-1", email: "a@example.com" };
-    mocks.verifyOtp.mockResolvedValue({ data: { session: { refresh_token: "rt-1" }, user }, error: null });
-    await callback("token_hash=abc&type=email&next=%2Ftrips");
     mocks.exchangeCodeForSession.mockResolvedValue({ data: { user }, error: null });
     await callback("code=xyz&next=%2Ftrips");
-    expect(mocks.sendWelcome.mock.calls).toEqual([[user], [user]]);
+    expect(mocks.sendWelcome).not.toHaveBeenCalled();
+    mocks.after.mock.calls[0][0]();
+    expect(mocks.sendWelcome.mock.calls).toEqual([[user]]);
+  });
+
+  it("waits for Continue before welcoming an email link: a mail scanner or a forwarded link can open it too", async () => {
+    mocks.verifyOtp.mockResolvedValue({
+      data: { session: { refresh_token: "rt-1" }, user: { id: "u-1", email: "a@example.com" } },
+      error: null,
+    });
+    await callback("token_hash=abc&type=email&next=%2Ftrips");
+    expect(mocks.after).not.toHaveBeenCalled();
   });
 
   it("offers none when the link didn't work", async () => {
@@ -83,6 +92,15 @@ describe("/auth/callback", () => {
     await callback("token_hash=abc&type=email&next=%2Ftrips");
     mocks.exchangeCodeForSession.mockResolvedValue({ data: { user: null }, error: { code: "bad_code_verifier" } });
     await callback("code=xyz&next=%2Ftrips");
-    expect(mocks.sendWelcome).not.toHaveBeenCalled();
+    expect(mocks.after).not.toHaveBeenCalled();
+  });
+
+  it.each([[true], [false]])("carries whether the sign-up asked for the newsletter (%s) to the confirm page", async (on) => {
+    mocks.verifyOtp.mockResolvedValue({
+      data: { session: { refresh_token: "rt-1" }, user: { id: "u-1", email: "a@example.com", user_metadata: on ? { newsletter: { on } } : {} } },
+      error: null,
+    });
+    const res = await callback("token_hash=abc&type=email&next=%2Ftrips");
+    expect(openPendingSignIn(res.cookies.get(PENDING_SIGN_IN_COOKIE)?.value)?.newsletter === true).toBe(on);
   });
 });

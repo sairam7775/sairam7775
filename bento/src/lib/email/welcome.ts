@@ -1,16 +1,16 @@
 import { copy } from "@/copy";
 import { wantsNewsletter } from "@/lib/account/newsletter";
+import { PENDING_SIGN_IN_TTL_S } from "@/lib/pending-sign-in";
 import { welcomeEmail } from "./emails";
 
-/** How long after an address is confirmed a landing still counts as the
- *  first. Longer than any page load, short enough that nobody who already
- *  has an account is welcomed. */
-const JUST_CONFIRMED_MS = 10 * 60 * 1000;
+/** How long after an address is confirmed a sign-in still counts as the
+ *  first: the wait at "Is this your account?" and a little over, for clocks
+ *  that differ. Short enough that nobody with an older account is welcomed. */
+const JUST_CONFIRMED_MS = (PENDING_SIGN_IN_TTL_S + 5 * 60) * 1000;
 
 type NewUser = { id: string; email?: string; email_confirmed_at?: string; user_metadata?: Record<string, unknown> } | null;
 
-/** The welcome email, once, to someone who has just proved an address is
- *  theirs. It is a courtesy: it never throws, and with no key set (previews,
+/** The welcome email, once, to someone whose address was just confirmed. It is a courtesy: it never throws, and with no key set (previews,
  *  local) it sends nothing. */
 export async function sendWelcome(user: NewUser): Promise<void> {
   const key = process.env.BENTO_RESEND_API_KEY;
