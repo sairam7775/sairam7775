@@ -2166,6 +2166,10 @@ export const en = {
         heading: "Emails",
         body: "Bento only emails you about your account: a link to confirm your address when you sign up, a welcome once your account is ready, and a link to reset your password when you ask for one. They come with having an account, so they have no unsubscribe link.\n\nBento sends its newsletter only if you say yes, at sign-up or in Settings. It has Japan travel tips and what's new in Bento, about once a month. Bento keeps your answer with your account, with when and where you gave it. You can stop it at any time in Settings. The record of your yes stays with your account after that, to show it was given, until you delete the account. Every newsletter will have a link that stops it in one click.",
       },
+      security: {
+        heading: "Keeping accounts safe",
+        body: "To stop people guessing passwords or codes, Bento counts attempts to sign in, sign up, reset a password, or enter your current password or a two-factor code. It counts them by your device's internet address, the email address typed in or the account, kept only in a scrambled form that doesn't show which. Counts unused for more than a day are cleared out from time to time, as new attempts come in.\n\nTo stop one account overloading Bento, it also counts how much each account saves and how often it uses Bento Man and the confirmation reader. These counts hold none of what you write, and are deleted with your account.\n\nVercel, which hosts Bento, also sees your device's internet address, as any website's host does.",
+      },
       cookies: {
         heading: "Cookies",
         body: "Bento uses cookies to keep you signed in and to remember your choices: theme, background, the tour, the no-undo warning, the age check and your analytics answer. These are needed for the site to work.\n\nPostHog sets its own cookie and local storage only after you allow analytics. The cookies page lists each one, what it's for and how long it lasts.",
@@ -2228,7 +2232,7 @@ export const en = {
 
   terms: {
     title: "Terms of use",
-    updated: "Last updated 20 October 2026",
+    updated: "Last updated 26 December 2026",
     intro: "The agreement between you and Bento when you use it. It's written to be read: if anything here is unclear, write to us and we'll explain.",
     sections: {
       service: {
@@ -2257,7 +2261,7 @@ export const en = {
       },
       use: {
         heading: "Using Bento fairly",
-        body: "Please don't use Bento to break the law; try to get into other people's accounts or trips; try to break, overload or get round Bento's security or limits; copy Bento's place and train information in bulk, by script or otherwise; or get Bento Man to write things that are hateful, harassing or meant to harm.\n\nIf an account is used like this, we may suspend or close it. Unless the law or someone's safety stops us, we'll tell you why and give you a chance to explain.",
+        body: "Please don't use Bento to break the law; try to get into other people's accounts or trips; try to break, overload or get round Bento's security or limits; copy Bento's place and train information in bulk, by script or otherwise; or get Bento Man to write things that are hateful, harassing or meant to harm.\n\nSome of that information comes from open sources, such as OpenStreetMap, Wikipedia and Wikivoyage, whose licences let anyone reuse it on their terms. For those parts, their own licences apply instead of the rule on copying; \"Who runs Bento\" names them.\n\nIf an account is used like this, we may suspend or close it. Unless the law or someone's safety stops us, we'll tell you why and give you a chance to explain.",
       },
       changes: {
         heading: "When Bento or these terms change",
@@ -2276,7 +2280,7 @@ export const en = {
 
   cookies: {
     title: "Cookies",
-    updated: "Last updated 30 November 2026",
+    updated: "Last updated 26 December 2026",
     intro: "Cookies are small files a site keeps in your browser. Bento uses a few, to keep you signed in and to remember your choices. They stay on this device and are never used for advertising.",
     purpose: "What it's for",
     lasts: "How long",
@@ -2287,6 +2291,7 @@ export const en = {
       rows: {
         session: { name: "sb-…-auth-token", purpose: "Keeps you signed in. Removed when you sign out.", lasts: "Up to 400 days" },
         emailLink: { name: "sb-…-code-verifier", purpose: "Finishes signing you in from a link we email you, in the browser that asked for it.", lasts: "Until you use the link" },
+        pendingSignIn: { name: "bento_pending_signin", purpose: "Holds a sign-in from a link we email you, encrypted, until you confirm the account is yours.", lasts: "10 minutes" },
         reset: { name: "bento_pw_reset", purpose: "Lets you choose a new password after opening a reset link.", lasts: "15 minutes" },
         ageOk: { name: "bento_age_ok", purpose: "Remembers that you passed the age check at sign-up, so it's asked once. Your date of birth is never kept.", lasts: "1 year" },
         ageBlocked: { name: "bento_age_blocked", purpose: "Remembers that the age check didn't pass, so it can't simply be retried with another date.", lasts: "Until the birthday that makes you old enough" },
@@ -2314,7 +2319,7 @@ export const en = {
     },
     browser: {
       heading: "In your browser",
-      body: "You can also delete or block cookies in your browser's settings. If you block the ones Bento needs, you won't be able to sign in.",
+      body: "You can also delete or block cookies in your browser's settings. If you block the ones Bento needs, you won't be able to sign in.\n\nWhen you start a trip from the planning form, Bento also keeps your first message to Bento Man in that browser tab until the chat opens. It isn't a cookie, and it isn't sent to Bento Man until you press Send.",
     },
   },
 
