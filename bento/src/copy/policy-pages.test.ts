@@ -10,7 +10,7 @@ const sources = readdirSync(SRC, { recursive: true, encoding: "utf8" })
 
 describe("the policy pages stay true to the code", () => {
   it("the cookies page lists every cookie Bento sets", () => {
-    const set = sources.flatMap((s) => [...s.matchAll(/_COOKIE = "(bento_[a-z_]+)"/g)].map((m) => m[1]));
+    const set = sources.flatMap((s) => [...s.matchAll(/_COOKIE(?:: string)? = "(bento_[a-z_]+)"/g)].map((m) => m[1]));
     expect(set.length).toBeGreaterThanOrEqual(9);
     const listed = Object.values(copy.cookies.needed.rows).map((r) => r.name);
     expect(listed).toEqual(expect.arrayContaining(set));
@@ -18,7 +18,7 @@ describe("the policy pages stay true to the code", () => {
 
   it("the privacy page says what the password-guessing limits keep", () => {
     const { security } = copy.privacy.sections;
-    for (const word of ["internet address", "scrambled", "a day"]) expect(security.body).toContain(word);
+    for (const word of ["internet address", "scrambled", "a day", "how much each account saves"]) expect(security.body).toContain(word);
   });
 
   // The licences of OpenStreetMap, Wikipedia and Wikivoyage let anyone reuse

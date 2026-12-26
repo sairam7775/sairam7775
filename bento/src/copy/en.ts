@@ -2168,7 +2168,7 @@ export const en = {
       },
       security: {
         heading: "Keeping accounts safe",
-        body: "To stop people guessing passwords or codes, Bento counts sign-in, sign-up and password-reset attempts, by your device's internet address, the email address typed in and the account. It keeps these only in a scrambled form that doesn't show the address, and clears them out once they've gone unused for at least a day.\n\nVercel, which hosts Bento, also sees your device's internet address, as any website's host does.",
+        body: "To stop people guessing passwords or codes, Bento counts attempts to sign in, sign up, reset a password, or enter your current password or a two-factor code. It counts them by your device's internet address, the email address typed in or the account, kept only in a scrambled form that doesn't show which. Counts unused for more than a day are cleared out from time to time, as new attempts come in.\n\nTo stop one account overloading Bento, it also counts how much each account saves and how often it uses Bento Man and the confirmation reader. These counts hold none of what you write, and are deleted with your account.\n\nVercel, which hosts Bento, also sees your device's internet address, as any website's host does.",
       },
       cookies: {
         heading: "Cookies",
@@ -2261,7 +2261,7 @@ export const en = {
       },
       use: {
         heading: "Using Bento fairly",
-        body: "Please don't use Bento to break the law; try to get into other people's accounts or trips; try to break, overload or get round Bento's security or limits; copy Bento's place and train information in bulk, by script or otherwise; or get Bento Man to write things that are hateful, harassing or meant to harm.\n\nSome of that information comes from open sources, such as OpenStreetMap, Wikipedia and Wikivoyage, whose licences let anyone reuse it. For those parts, their own licences apply instead of the rule on copying; \"Who runs Bento\" names them.\n\nIf an account is used like this, we may suspend or close it. Unless the law or someone's safety stops us, we'll tell you why and give you a chance to explain.",
+        body: "Please don't use Bento to break the law; try to get into other people's accounts or trips; try to break, overload or get round Bento's security or limits; copy Bento's place and train information in bulk, by script or otherwise; or get Bento Man to write things that are hateful, harassing or meant to harm.\n\nSome of that information comes from open sources, such as OpenStreetMap, Wikipedia and Wikivoyage, whose licences let anyone reuse it on their terms. For those parts, their own licences apply instead of the rule on copying; \"Who runs Bento\" names them.\n\nIf an account is used like this, we may suspend or close it. Unless the law or someone's safety stops us, we'll tell you why and give you a chance to explain.",
       },
       changes: {
         heading: "When Bento or these terms change",
@@ -2286,7 +2286,7 @@ export const en = {
     lasts: "How long",
     needed: {
       heading: "Needed for Bento to work",
-      body: "Set when you use the part of Bento they belong to. They can't be switched off here, because Bento wouldn't work without them, but you can delete them in your browser.\n\nWhen you start a trip from the planning form, Bento also keeps your first message to Bento Man in that browser tab until the chat opens. It isn't a cookie, and nothing is sent until you press Send.",
+      body: "Set when you use the part of Bento they belong to. They can't be switched off here, because Bento wouldn't work without them, but you can delete them in your browser.",
       // Each row: the cookie's name, what it's for and how long it lasts. In this order.
       rows: {
         session: { name: "sb-…-auth-token", purpose: "Keeps you signed in. Removed when you sign out.", lasts: "Up to 400 days" },
@@ -2319,7 +2319,7 @@ export const en = {
     },
     browser: {
       heading: "In your browser",
-      body: "You can also delete or block cookies in your browser's settings. If you block the ones Bento needs, you won't be able to sign in.",
+      body: "You can also delete or block cookies in your browser's settings. If you block the ones Bento needs, you won't be able to sign in.\n\nWhen you start a trip from the planning form, Bento also keeps your first message to Bento Man in that browser tab until the chat opens. It isn't a cookie, and it isn't sent to Bento Man until you press Send.",
     },
   },
 
