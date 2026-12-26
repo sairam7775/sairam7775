@@ -18,5 +18,5 @@ export const WHOLE_NETWORK_MS = 180_000;
  *  out a seed one of those flights lands in leaves out the flights too, so
  *  every journey to Okinawa would count as changed. Those are checked in
  *  okinawa-flights.test.ts. */
-export const OKINAWA = ["naha", "motobu", "ishigaki", "taketomi", "iriomote", "miyakojima"];
+export const OKINAWA = ["naha", "motobu", "ishigaki", "taketomi", "iriomote", "miyakojima", "zamami", "tokashiki"];
 export const MAINLAND = Object.keys(CITY_HUBS).filter((id) => !OKINAWA.includes(id));

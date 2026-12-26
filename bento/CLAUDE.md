@@ -994,6 +994,11 @@ Explained in `../docs/bento/30-software/transit.md`.
   the airport bus, Azuma Bus line 9 as pair edges, the ferries to
   Taketomi and Ohara, Iriomote's bus to Yubu, and the walk to Taketomi's
   village, its hub (a stay there is in the village).
+- `seed/kerama.ts` is Zamami and Tokashiki: the fast boats from Tomari's
+  north quay (joined to `naha.ts` by the walk from Miebashi, so a test that
+  drops `naha.ts` drops it too) and each village's bus. Winter times: recheck
+  in March. A boat that is boarded early goes in `BOARD_BEFORE_MIN`, and one
+  date's own times in `DEPARTURES_ON` (`engine/timed-rides.ts`).
 - `seed/okinawa-north.ts` is Motobu (the Churaumi Aquarium) and Nakijin
   Castle: Yanbaru Express's airport line as pair edges from Naha's own
   Kenchomae and Naha Airport stations (so `naha.ts` lists those lines, and

@@ -9,8 +9,8 @@ import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { MAINLAND, WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
-// Motobu's buses start at Naha's stations, so they leave with it.
-const before = networks.filter((n) => !["naha.ts", "okinawa-north.ts", "okinawa-flights.ts"].includes(n.file));
+// Motobu's buses and the Kerama boats start at Naha's stations, so they leave with it.
+const before = networks.filter((n) => !["naha.ts", "okinawa-north.ts", "kerama.ts", "okinawa-flights.ts"].includes(n.file));
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 
 describe("naha.ts", () => {

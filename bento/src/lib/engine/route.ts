@@ -190,6 +190,9 @@ export const CITY_HUBS: Record<string, string> = {
   // Ohara's ferry terminal, in the south, where the boats run most days.
   iriomote: "ohara-port",
   motobu: "kinen-koen-mae",
+  // Each island's port, where its boats and its bus leave.
+  zamami: "zamami-port",
+  tokashiki: "tokashiki-port",
   // The city centre's stop, near the hotels and restaurants.
   miyakojima: "ichiba-dori",
   // The Komachi's stop; the samurai street is a 20-minute walk.
@@ -242,6 +245,13 @@ export const LAST_RIDE_LEAD_MIN: Record<string, number> = {
   "nakijin-castle-entrance": 17,
   // 14:04 from Yubu: the next, the 16:39, reaches the port at 17:10.
   "yubu-buffalo-bus": 176,
+  // The Kerama boats are boarded from 30 minutes before, and these count
+  // from then: 15:30 and 16:30. The 14:35 from Furuzamami (the 15:55 makes
+  // only the usual 16:20 boat); Ama is a 15-minute walk from the port; the
+  // 16:00 from Aharen, the last.
+  "furuzamami-bus": 55,
+  "ama-bus": 20,
+  "aharen-bus": 30,
 };
 
 /** The last ride Bento plans on from a stop with few, for everyone: a
@@ -263,6 +273,10 @@ export const STOP_LAST_RIDE_MIN: Record<string, number> = {
   // Yubu's last bus, for someone sleeping on Iriomote (read 25 December
   // 2026, winter timetable).
   "yubu-buffalo-bus": 16 * 60 + 39,
+  // The Kerama Islands' last buses, for someone sleeping there (winter
+  // timetables, read 26 December 2026).
+  "furuzamami-bus": 16 * 60 + 45,
+  "aharen-bus": 16 * 60,
 };
 
 /** When a day's sights end, back at the hub, in a city whose evening starts
@@ -271,6 +285,11 @@ export const SIGHTS_END_MIN: Record<string, number> = {
   // Its temples serve their guests dinner from 17:30 and want them in by
   // 17:00 (japan-guide.com, e4905); the sights shut then anyway.
   koyasan: 17 * 60,
+  // Beaches and lookouts, up unlit hill roads: the afternoon boats arrive at
+  // 16:10 and 16:40, and in January the sun sets about 18:00. The way to a
+  // day's first stop isn't counted, so an hour is left for it.
+  zamami: 17 * 60,
+  tokashiki: 17 * 60,
 };
 
 /** Packing up, checking out, getting to the station, checking in at the
