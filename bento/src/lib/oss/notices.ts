@@ -15,26 +15,29 @@ const ANYWHERE = new Set(["MIT", "MIT-0", "ISC", "BSD-2-Clause", "BSD-3-Clause",
 /** Asks for changed files to be shared: fine for tools we run unchanged and don't pass on. */
 const TOOLS_ONLY = new Set(["MPL-2.0"]);
 /** libvips, which Next's image resizer loads on the server. Unchanged, and never sent to a visitor. */
-const LGPL_IMAGES = /^@img\/sharp-/;
+const LGPL_IMAGES = /^@img\/sharp-(libvips-|win32-|wasm32$)/;
 
 const nameOf = (key: string) => key.slice(key.lastIndexOf("node_modules/") + "node_modules/".length);
 
 /** Packages whose licence isn't on the list, as "name@version: licence".
- *  "A OR B" needs one of them to be fine; "A AND B" needs both. */
+ *  "A OR B" needs one of them to be fine; "A AND B" needs both. One that
+ *  mixes the two needs every licence it names, so brackets can't hide one. */
 export function licenceProblems(lock: Lock): string[] {
   return Object.entries(lock.packages).filter(([key]) => key).flatMap(([key, p]) => {
     const name = nameOf(key);
     const label = `${name}@${p.version}`;
     if (!p.license) return [`${label}: no licence named`];
     const fine = (id: string) => ANYWHERE.has(id) || (Boolean(p.dev) && TOOLS_ONLY.has(id)) || (id === "LGPL-3.0-or-later" && LGPL_IMAGES.test(name));
-    const ok = p.license.replace(/[()]/g, "").split(" OR ").some((option) => option.split(" AND ").every((id) => fine(id.trim())));
+    const ids = p.license.replace(/[()]/g, "").split(/ (?:OR|AND) /).map((id) => id.trim());
+    const choice = p.license.includes(" OR ") && !p.license.includes(" AND ");
+    const ok = choice ? ids.some(fine) : ids.every(fine);
     return ok ? [] : [`${label}: ${p.license}`];
   });
 }
 
 /** Installed as tools, but part of what visitors receive: two fonts and the
  *  base styles Tailwind writes into the stylesheet. */
-const SHIPPED_TOOLS = ["@fontsource/bricolage-grotesque", "@fontsource/dm-mono", "tailwindcss"];
+export const SHIPPED_TOOLS = ["@fontsource/bricolage-grotesque", "@fontsource/dm-mono", "tailwindcss"];
 
 const LICENCE_FILE = /^(licen[cs]e|copying|notice)([.-].*)?$/i;
 const tidy = (text: string) => text.replace(/\r\n?/g, "\n").replace(/[ \t]+$/gm, "").trim();
@@ -42,14 +45,32 @@ const textsIn = (dir: string) =>
   readdirSync(dir, { withFileTypes: true }).filter((f) => f.isFile() && LICENCE_FILE.test(f.name)).map((f) => f.name).sort()
     .map((f) => tidy(readFileSync(path.join(dir, f), "utf8"))).filter(Boolean);
 
+/** Packages of our own list that carry no licence text. Next.js's copies aren't here. */
+export function withoutText(root: string, lock: Lock): string[] {
+  return listed(lock).filter(([key]) => textsIn(path.join(root, key)).length === 0).map(([key]) => nameOf(key)).sort();
+}
+
+const listed = (lock: Lock) =>
+  Object.entries(lock.packages).filter(([key, p]) => key && !p.optional && (!p.dev || SHIPPED_TOOLS.includes(nameOf(key))));
+
+/** The packages Next.js carries copies of: each folder, "@scope/name" included. */
+const packagesIn = (dir: string) =>
+  readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory())
+    .flatMap((d) => (d.name.startsWith("@") ? readdirSync(path.join(dir, d.name), { withFileTypes: true }).filter((s) => s.isDirectory()).map((s) => `${d.name}/${s.name}`) : [d.name]));
+
+/** Code Next.js sends to old browsers (its polyfill-nomodule.js), which has
+ *  no folder or licence file of its own there. The text is whatwg-fetch
+ *  3.6.20's. core-js, in the same file, is already listed under its own name. */
+const OLD_BROWSERS = { name: "whatwg-fetch (inside Next.js, for old browsers)", file: "src/lib/oss/whatwg-fetch.LICENSE.txt" };
+
 /** The notices file: every package in what Bento serves, with its licence
- *  text; packages with word-for-word the same text share it. Optional
+ *  text, or a line saying it includes none; packages with word-for-word the
+ *  same text share it. Optional
  *  packages are left out, because which ones are installed depends on the
  *  computer; they run on the server only. */
 export function buildNotices(root: string, lock: Lock): string {
   const items: { name: string; licence: string; text: string }[] = [];
-  for (const [key, p] of Object.entries(lock.packages)) {
-    if (!key || p.optional || (p.dev && !SHIPPED_TOOLS.includes(nameOf(key)))) continue;
+  for (const [key, p] of listed(lock)) {
     items.push({ name: `${nameOf(key)} ${p.version}`, licence: p.license ?? "", text: textsIn(path.join(root, key)).join("\n\n") });
   }
   // Next.js carries copies of other packages inside itself.
@@ -60,7 +81,17 @@ export function buildNotices(root: string, lock: Lock): string {
     if (text) items.push({ name: `${path.relative(inside, dir).split(path.sep).join("/")} (inside Next.js)`, licence: "", text });
     for (const d of readdirSync(dir, { withFileTypes: true })) if (d.isDirectory()) walk(path.join(dir, d.name));
   };
-  walk(inside);
+  for (const name of packagesIn(inside)) {
+    const before = items.length;
+    walk(path.join(inside, name));
+    if (items.length > before) continue;
+    const about = path.join(inside, name, "package.json");
+    const licence = existsSync(about) ? (JSON.parse(readFileSync(about, "utf8")) as { license?: string }).license : undefined;
+    items.push(licence
+      ? { name: `${name} (inside Next.js, ${licence})`, licence: "", text: "" }
+      : { name: `${name} (inside Next.js)`, licence: "", text: "Next.js includes this without naming a licence for it. Next.js itself is under the MIT licence." });
+  }
+  items.push({ name: OLD_BROWSERS.name, licence: "", text: tidy(readFileSync(path.join(root, OLD_BROWSERS.file), "utf8")) });
 
   const groups = new Map<string, string[]>();
   const order = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
