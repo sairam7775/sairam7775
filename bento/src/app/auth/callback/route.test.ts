@@ -6,7 +6,11 @@ const mocks = vi.hoisted(() => ({
   verifyOtp: vi.fn(),
   cookieVerifyOtp: vi.fn(),
   exchangeCodeForSession: vi.fn(),
+  sendWelcome: vi.fn(),
 }));
+// The welcome goes out once the page is on its way.
+vi.mock("next/server", async (original) => ({ ...(await original<object>()), after: (work: () => unknown) => void work() }));
+vi.mock("@/lib/email/welcome", () => ({ sendWelcome: mocks.sendWelcome }));
 // A client that keeps nothing (the link's session is only held) …
 vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ auth: { verifyOtp: mocks.verifyOtp } }) }));
 // … and the cookie client, which would sign this browser in.
@@ -63,5 +67,22 @@ describe("/auth/callback", () => {
     const res = await callback("code=xyz&next=%2Ftrips");
     expect(res.headers.get("location")).toBe("https://bento.test/trips");
     expect(res.cookies.get(PENDING_SIGN_IN_COOKIE)).toBeUndefined();
+  });
+
+  it("offers a welcome to whoever just proved an address is theirs, by link or by Google", async () => {
+    const user = { id: "u-1", email: "a@example.com" };
+    mocks.verifyOtp.mockResolvedValue({ data: { session: { refresh_token: "rt-1" }, user }, error: null });
+    await callback("token_hash=abc&type=email&next=%2Ftrips");
+    mocks.exchangeCodeForSession.mockResolvedValue({ data: { user }, error: null });
+    await callback("code=xyz&next=%2Ftrips");
+    expect(mocks.sendWelcome.mock.calls).toEqual([[user], [user]]);
+  });
+
+  it("offers none when the link didn't work", async () => {
+    mocks.verifyOtp.mockResolvedValue({ data: { session: null, user: null }, error: { code: "otp_expired" } });
+    await callback("token_hash=abc&type=email&next=%2Ftrips");
+    mocks.exchangeCodeForSession.mockResolvedValue({ data: { user: null }, error: { code: "bad_code_verifier" } });
+    await callback("code=xyz&next=%2Ftrips");
+    expect(mocks.sendWelcome).not.toHaveBeenCalled();
   });
 });

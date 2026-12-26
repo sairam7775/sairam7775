@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Confirm your email for Bento</title>
+<style>
+@media (max-width:480px){.pad{padding-left:24px!important;padding-right:24px!important}.title{font-size:24px!important}}
+@media (prefers-color-scheme:dark){.page{background:#171213!important}.card{background:#221c1e!important;border-color:#3a3235!important}.ink{color:#fbf8f3!important}.ink2{color:#cfc6c1!important}.num{background:#3a231d!important;color:#ff8a6e!important}.link{color:#ff8a6e!important}.rule{border-color:#3a3235!important}}
+</style>
+</head>
+<body class="page" style="margin:0;padding:0;background:#fbf8f3;">
+<div style="display:none;max-height:0;overflow:hidden;">One tap, and you can start planning Japan.</div>
+<table role="presentation" class="page" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fbf8f3;font-family:'Hiragino Maru Gothic ProN','Hiragino Sans','Yu Gothic',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <tr>
+    <td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
+        <tr>
+          <td style="padding:0 4px 20px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+              <td><img src="https://bentoman.app/icons/icon-192.png" width="36" height="36" alt="" style="display:block;border:0;border-radius:9px;"></td>
+              <td class="ink" style="padding-left:10px;font-size:20px;font-weight:700;color:#221c1e;">Bento</td>
+            </tr></table>
+          </td>
+        </tr>
+        <tr>
+          <td class="card" style="background:#ffffff;border:1px solid #eae3dc;border-radius:24px;overflow:hidden;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td class="pad" style="padding:36px 40px 30px;">
+                  <h1 class="ink title" style="margin:0 0 14px;font-size:27px;line-height:1.25;font-weight:700;color:#221c1e;">Confirm your email</h1>
+                  <p class="ink2" style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#5a5256;">You signed up for Bento with this address. Confirm it&#39;s yours, and you can start planning.</p>
+                  <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:10px 0 26px;"><tr>
+                    <td align="center" bgcolor="#ff7757" style="border-radius:999px;background:#ff7757;"><a href="{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;padding:15px 30px;font-size:16px;font-weight:700;line-height:1.2;color:#221c1e;text-decoration:none;border-radius:999px;">Confirm my email</a></td>
+                  </tr></table>
+                  <p class="ink2" style="margin:0 0 10px;font-size:14px;line-height:1.6;color:#5a5256;">Bento will show you this address and ask if the account is yours. Choose Continue to sign in.</p>
+                  <p class="ink2" style="margin:0 0 10px;font-size:14px;line-height:1.6;color:#5a5256;">The link works once, and stops working after a while. If that happens, sign up again with the same address to get a new one.</p>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:22px 6px 0;">
+            <p class="ink2" style="margin:0 0 8px;font-size:13px;line-height:1.6;color:#6f666b;">You&#39;re getting this because someone signed up for Bento with this address. If it wasn&#39;t you, ignore this email and nothing more will happen.</p>
+            <p class="ink2" style="margin:0;font-size:13px;line-height:1.6;color:#6f666b;"><a class="link" href="mailto:hello@bentoman.app" style="color:#b34128;">hello@bentoman.app</a> &nbsp;·&nbsp; <a class="link" href="https://bentoman.app/privacy" style="color:#b34128;">Privacy</a></p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

@@ -21,4 +21,10 @@ describe("Bento's email", () => {
     }
     expect(copy.privacy.sections.keep.body).toMatch(/30 days/);
   });
+
+  it("names every email Bento sends", () => {
+    expect(copy.privacy.sections.emails.body).toMatch(/confirm your address/);
+    expect(copy.privacy.sections.emails.body).toMatch(/a welcome once/);
+    expect(copy.privacy.sections.emails.body).toMatch(/reset your password/);
+  });
 });

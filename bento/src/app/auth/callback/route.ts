@@ -1,9 +1,10 @@
 import { createClient as createSupabaseClient, type EmailOtpType } from "@supabase/supabase-js";
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, after, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/safe-next";
 import { supabaseFetch } from "@/lib/supabase/timeout";
 import { holdForConfirmation, isWrongBrowser, landSignedIn, linkFailed } from "@/lib/auth-landing";
+import { sendWelcome } from "@/lib/email/welcome";
 import { copy } from "@/copy";
 
 const EMAIL_TYPES: readonly EmailOtpType[] = ["recovery", "email", "signup", "magiclink", "invite", "email_change"];
@@ -34,6 +35,9 @@ export async function GET(request: NextRequest) {
   if (tokenHash && type && EMAIL_TYPES.includes(type)) {
     const { data, error } = await linkChecker().auth.verifyOtp({ type, token_hash: tokenHash });
     if (error) return linkFailed(origin, next);
+    // Either landing can be the first with a proven address. Sent after the
+    // response, so it never slows or stops a sign-in.
+    after(() => sendWelcome(data.user));
     return holdForConfirmation(origin, next, data.session, data.user);
   }
 
@@ -41,6 +45,7 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) return linkFailed(origin, next, isWrongBrowser(error));
+    after(() => sendWelcome(data.user));
     return landSignedIn(origin, next, data.user);
   }
 

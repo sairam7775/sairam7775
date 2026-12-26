@@ -2051,6 +2051,51 @@ export const en = {
 
   // Shared by the legal pages: the links between them (also in the home
   // footer and Settings) and the contact line at the end of each.
+  // The emails Bento sends (lib/email/emails.ts). After changing confirm or
+  // reset, run scripts/export-email-templates.ts and paste them into Supabase.
+  emails: {
+    brand: "Bento",
+    figureAlt: "Bento Man, waving, with a map in his hand",
+    privacy: "Privacy",
+    confirm: {
+      subject: "Confirm your email for Bento",
+      preview: "One tap, and you can start planning Japan.",
+      title: "Confirm your email",
+      body: ["You signed up for Bento with this address. Confirm it's yours, and you can start planning."],
+      button: "Confirm my email",
+      notes: [
+        "Bento will show you this address and ask if the account is yours. Choose Continue to sign in.",
+        "The link works once, and stops working after a while. If that happens, sign up again with the same address to get a new one.",
+      ],
+      why: "You're getting this because someone signed up for Bento with this address. If it wasn't you, ignore this email and nothing more will happen.",
+    },
+    reset: {
+      subject: "Reset your Bento password",
+      preview: "Choose a new one. If you didn't ask, ignore this email.",
+      title: "Choose a new password",
+      body: ["You asked to reset the password for your Bento account."],
+      button: "Choose a new password",
+      notes: [
+        "Bento will show you this address and ask if the account is yours. Choose Continue, then type the new password.",
+        "The link works once, and stops working after a while. You can ask for another from the sign-in page.",
+      ],
+      why: "If you didn't ask for this, ignore this email. Your password stays as it is.",
+    },
+    welcome: {
+      subject: "Welcome to Bento",
+      preview: "Three things to do first.",
+      title: "Welcome to Bento",
+      body: ["I'm Bento Man. I help you plan Japan day by day, and I'll tell you when a plan won't work."],
+      steps: [
+        { title: "Start a trip", body: "Dates can come later." },
+        { title: "Add what you've booked", body: "Flights, hotels, tickets. I'll tell you what's still missing." },
+        { title: "Ask me anything", body: "Trains, opening days, what to skip." },
+      ],
+      button: "Start your first trip",
+      notes: ["A question, or something that looks wrong? Reply to this email."],
+      why: "You're getting this once, because you just opened a Bento account.",
+    },
+  },
   legal: {
     navLabel: "About Bento and your data",
     privacy: "Privacy",
@@ -2103,7 +2148,7 @@ export const en = {
       },
       emails: {
         heading: "Emails",
-        body: "Bento only emails you about your account: a link to confirm your address when you sign up, and a link to reset your password when you ask for one. They come with having an account, so they have no unsubscribe link.\n\nBento sends no newsletters or marketing. If that ever changes, it will only be with your yes, and every such email will have a link that stops them in one click.",
+        body: "Bento only emails you about your account: a link to confirm your address when you sign up, a welcome once your account is ready, and a link to reset your password when you ask for one. They come with having an account, so they have no unsubscribe link.\n\nBento sends no newsletters or marketing. If that ever changes, it will only be with your yes, and every such email will have a link that stops them in one click.",
       },
       cookies: {
         heading: "Cookies",

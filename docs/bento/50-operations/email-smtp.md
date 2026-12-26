@@ -9,9 +9,9 @@ last_reviewed: 2026-12-26
 | Direction | Service | What it does |
 |---|---|---|
 | **In** | Cloudflare Email Routing (free) | Forwards mail for `hello@bentoman.app` to the operator's own inbox |
-| **Out** | Resend (free plan: 100 emails a day) | Sends the sign-in emails Supabase Auth writes: confirmations and password resets |
+| **Out** | Resend (free plan: 100 emails a day) | Sends the sign-in emails Supabase Auth writes (confirmations and password resets) and the welcome Bento writes itself |
 
-The address is on the legal pages (`CONTACT` in `bento/src/copy/en.ts`), and both services are named on the privacy page, with the Gmail inbox mail is forwarded to. That page also says these are the only emails Bento sends: change it first if security notices are switched on in Supabase.
+The address is on the legal pages (`CONTACT` in `bento/src/copy/en.ts`), and both services are named on the privacy page, with the Gmail inbox mail is forwarded to. That page also lists every email Bento sends: change it first if security notices are switched on in Supabase.
 
 ## When to use it
 
@@ -39,6 +39,22 @@ Cloudflare only forwards. **A reply goes out from the operator's own address and
 6. Supabase allows 30 emails an hour when custom SMTP is first switched on; change it under Authentication → Rate Limits if needed.
 7. Once it works, revoke the Gmail app password used before, and keep reading the old inbox for a while: people may still have that address.
 
+## The emails themselves
+
+All three share one design, in `bento/src/lib/email/emails.ts`, with their words in `bento/src/copy/en.ts` (`emails`). No tracking pictures or links.
+
+| Email | Sent by | When |
+|---|---|---|
+| Confirm your email | Supabase, from `bento/supabase/templates/confirm-sign-up.html` | Email sign-up |
+| Reset your password | Supabase, from `bento/supabase/templates/reset-password.html` | "Forgot password" |
+| Welcome | Bento (`bento/src/lib/email/welcome.ts`) | Once, when an address has just been confirmed: by the email link, or on a first Google sign-in |
+
+**To change confirm or reset:** edit the words, run `npx tsx scripts/export-email-templates.ts`, merge, wait for the deploy (the pictures come from the live site), then paste each file into Supabase → Authentication → Emails, with its subject line from `en.ts`. A test fails if the files and the words differ. Nothing checks what was pasted into Supabase.
+
+**To turn the welcome on:** Resend → API keys: create one named "Bento site", sending access to this domain only. Put it in Vercel as `BENTO_RESEND_API_KEY`, **Production only**, marked sensitive, and redeploy. To turn it off, remove it and redeploy; nothing else changes.
+
+The welcome is a courtesy: it goes out after the page is sent, and a failure is logged by status only and never retried. It is sent only within ten minutes of the address being confirmed, and Resend drops a repeat for a day (the idempotency key), so nobody with an older account gets one.
+
 ## How to check it worked
 
 - Request "Forgot password" for your own address: it arrives from `hello@bentoman.app` (check spam; a new domain has no reputation yet).
@@ -57,4 +73,4 @@ Go back to a Gmail account: host `smtp.gmail.com`, port `465`, username and send
 
 ## Limits
 
-100 emails a day (counted from midnight UTC, 09:00 in Japan) and 3,000 a month on the free plan. Past that, sign-ups and resets stop getting their emails until the count starts again, so move to a paid plan before opening sign-ups widely.
+An email sign-up uses two (confirm and welcome), a Google one uses one. 100 emails a day (counted from midnight UTC, 09:00 in Japan) and 3,000 a month on the free plan. Past that, sign-ups and resets stop getting their emails until the count starts again, so move to a paid plan before opening sign-ups widely.
