@@ -15,8 +15,8 @@ describe("Settings row summaries", () => {
   });
 
   it("mentions analytics only where it can run", () => {
-    expect(privacySummary(null)).toBe("Your data, Bento's terms, delete account");
-    expect(privacySummary(true)).toBe("Usage analytics on · your data · delete account");
-    expect(privacySummary(false)).toBe("Usage analytics off · your data · delete account");
+    expect(privacySummary(null)).toBe("Newsletter, your data, delete account");
+    expect(privacySummary(true)).toBe("Usage analytics on · newsletter · your data · delete account");
+    expect(privacySummary(false)).toBe("Usage analytics off · newsletter · your data · delete account");
   });
 });

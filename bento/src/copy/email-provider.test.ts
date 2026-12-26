@@ -28,6 +28,21 @@ describe("Bento's email", () => {
     expect(copy.privacy.sections.emails.body).toMatch(/reset your password/);
   });
 
+  it("asks for the newsletter in plain words, and the privacy page says what a yes does", () => {
+    const { label, hint } = copy.auth.signUp.newsletter;
+    for (const asked of [`${label} ${hint}`, copy.settings.newsletter.body]) {
+      expect(asked).toMatch(/newsletter/i);
+      expect(asked).toMatch(/once a month/);
+      expect(asked).toMatch(/[Ss]top/);
+    }
+    expect(copy.privacy.sections.emails.body).toMatch(/newsletter only if you say yes/);
+    expect(copy.privacy.sections.emails.body).toMatch(/when and where you gave it/);
+    expect(copy.privacy.sections.emails.body).toMatch(/one click/);
+    expect(copy.privacy.sections.purposes.body).toMatch(/newsletter: only with your consent/i);
+    expect(copy.privacy.sections.emails.body).toMatch(/record of your yes stays/);
+    expect(copy.privacy.sections.rights.body("gemini", true, true)).toMatch(/newsletter/);
+  });
+
   it("doesn't promise that signing up again changes the password: Supabase keeps the first one", () => {
     const advice = copy.emails.confirm.notes.join(" ");
     expect(advice).toMatch(/try signing in/);

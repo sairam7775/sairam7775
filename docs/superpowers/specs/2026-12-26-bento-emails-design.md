@@ -11,7 +11,7 @@ New travellers should feel looked after and start a first trip. Today's confirm 
 1. **Three emails in one design**: confirm your email, reset your password, welcome. Logo, rice background, one salmon button, dark mode, no tracking.
    - Confirm and reset are Supabase templates, pasted in by the owner. They use token-hash links, so they work in any browser.
    - The welcome is sent by Bento through Resend, once, to a new account (after Continue on an email link, or on a first Google sign-in).
-2. **A newsletter choice**: an unticked box at sign-up and a switch in Settings → Privacy & data. It records the answer, when, and where it was given. The welcome email links to the switch, for people who join with Google.
+2. **A newsletter choice**: an unticked box at sign-up and a switch in Settings → Privacy & data. It records the answer, when, and where it was given. People who join with Google find it in Settings. (Review: the welcome was going to invite them, but an email asking for a yes is itself promotional under Japan's rules.) The welcome and "Is this your account?" do tell someone whose sign-up ticked the box, in case it wasn't them.
 
 The privacy page changes with each.
 
@@ -30,4 +30,4 @@ The privacy page changes with each.
 ## Later, each with its own approval
 
 - Trip reminders, on a switch of their own.
-- The first newsletter. Japan's rules on promotional email ask for consent and a record of it, the sender's name, a way to unsubscribe, and a postal address (a linked page will do). It also needs an unsubscribe link that works signed out.
+- The first newsletter. Japan's rules on promotional email ask for consent and a record of it, the sender's official name in the email, a way to unsubscribe, and a postal address and complaints contact (a linked page will do). It also needs an unsubscribe link that works signed out.

@@ -38,6 +38,10 @@ export default async function ConfirmSignIn() {
         </div>
       ) : null}
       <p className="mt-4 text-[0.92rem] leading-relaxed text-ink-2">{t.check}</p>
+      {/* Whoever filled in the sign-up form may not own this address. */}
+      {pending.newsletter && !pending.next.startsWith(PASSWORD_RESET_PATH) && (
+        <p className="mt-3 text-[0.92rem] leading-relaxed text-ink-2">{t.newsletter}</p>
+      )}
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <form action={confirmSignIn} className="flex">

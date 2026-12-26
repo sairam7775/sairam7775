@@ -1,4 +1,5 @@
 import { copy } from "@/copy";
+import { wantsNewsletter } from "@/lib/account/newsletter";
 import { PENDING_SIGN_IN_TTL_S } from "@/lib/pending-sign-in";
 import { welcomeEmail } from "./emails";
 
@@ -7,7 +8,7 @@ import { welcomeEmail } from "./emails";
  *  that differ. Short enough that nobody with an older account is welcomed. */
 const JUST_CONFIRMED_MS = (PENDING_SIGN_IN_TTL_S + 5 * 60) * 1000;
 
-type NewUser = { id: string; email?: string; email_confirmed_at?: string } | null;
+type NewUser = { id: string; email?: string; email_confirmed_at?: string; user_metadata?: Record<string, unknown> } | null;
 
 /** The welcome email, once, to someone whose address was just confirmed. It is a courtesy: it never throws, and with no key set (previews,
  *  local) it sends nothing. */
@@ -28,7 +29,7 @@ export async function sendWelcome(user: NewUser): Promise<void> {
         // Resend remembers this for a day, so landing twice sends one email.
         "Idempotency-Key": `welcome/${user.id}`,
       },
-      body: JSON.stringify({ from: `${copy.emails.brand} <${copy.legal.contact}>`, to: [user.email], ...welcomeEmail(site) }),
+      body: JSON.stringify({ from: `${copy.emails.brand} <${copy.legal.contact}>`, to: [user.email], ...welcomeEmail(site, { newsletter: wantsNewsletter(user) }) }),
       signal: AbortSignal.timeout(8000),
     });
     // The reply can repeat the address, so only its status is logged.

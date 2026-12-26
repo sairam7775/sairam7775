@@ -5,9 +5,11 @@ import { z } from "zod";
 import { THEME_COOKIE, THEMES } from "@/lib/theme";
 import { BACKGROUND_COOKIE, BACKGROUNDS } from "@/components/seasonal/season";
 import { ANALYTICS_COOKIE } from "@/lib/analytics/consent";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { cleanName } from "@/lib/account/name";
+import { newsletterAnswer, wantsNewsletter } from "@/lib/account/newsletter";
 import { SETTINGS } from "./paths";
 
 const KEEP = { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 } as const;
@@ -60,5 +62,31 @@ export async function setDisplayName(_prev: NameState, formData: FormData): Prom
     console.error("Saving a name failed:", error.message);
     return "failed";
   }
+  return "saved";
+}
+
+/** How saving the newsletter answer went; null before the first try. */
+export type NewsletterState = "saved" | "failed" | null;
+
+/** Settings → Privacy & data → Newsletter. An answer that changes nothing
+ *  isn't written again, so the record keeps when a yes was first given. */
+export async function setNewsletter(_prev: NewsletterState, formData: FormData): Promise<NewsletterState> {
+  const parsed = z.enum(["yes", "no"]).safeParse(formData.get("newsletter"));
+  if (!parsed.success) return "failed";
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(`/sign-in?next=${SETTINGS.privacy}`);
+  const on = parsed.data === "yes";
+  // Already that, but the page asking may show an older answer (another tab).
+  if (wantsNewsletter(user) === on) {
+    revalidatePath(SETTINGS.privacy);
+    return "saved";
+  }
+  const { error } = await supabase.auth.updateUser({ data: { newsletter: newsletterAnswer(on, "settings", new Date(), user) } });
+  if (error) {
+    console.error("Saving the newsletter answer failed:", error.message);
+    return "failed";
+  }
+  revalidatePath(SETTINGS.privacy);
   return "saved";
 }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { Session, User } from "@supabase/supabase-js";
 import { PASSWORD_RESET_COOKIE, PASSWORD_RESET_PATH, PASSWORD_RESET_TTL_S, signResetMarker } from "@/lib/auth-config";
 import { PENDING_SIGN_IN_COOKIE, PENDING_SIGN_IN_PATH, PENDING_SIGN_IN_TTL_S, sealPendingSignIn } from "@/lib/pending-sign-in";
+import { wantsNewsletter } from "@/lib/account/newsletter";
 import { copy } from "@/copy";
 
 /** A code exchange that failed because this browser isn't the one that asked
@@ -58,7 +59,7 @@ export function landSignedIn(origin: string, next: string, user: User | null): N
  *  be safeNext'd. A link that gave no session lands as before. */
 export function holdForConfirmation(origin: string, next: string, session: Session | null, user: User | null): NextResponse {
   if (!session || !user) return landSignedIn(origin, next, user);
-  const sealed = user.email ? sealPendingSignIn({ refreshToken: session.refresh_token, userId: user.id, email: user.email, next }) : null;
+  const sealed = user.email ? sealPendingSignIn({ refreshToken: session.refresh_token, userId: user.id, email: user.email, next, ...(wantsNewsletter(user) ? { newsletter: true } : {}) }) : null;
   if (!sealed) return NextResponse.redirect(`${origin}/sign-in?${new URLSearchParams({ error: copy.auth.serverError })}`);
   const response = NextResponse.redirect(`${origin}/auth/confirm`);
   response.cookies.set(PENDING_SIGN_IN_COOKIE, sealed, {

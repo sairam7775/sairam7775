@@ -69,4 +69,9 @@ describe("sendWelcome", () => {
     expect(log).toHaveBeenCalledTimes(2);
     expect(JSON.stringify(log.mock.calls)).not.toContain("new@example.com");
   });
+
+  it("tells someone whose sign-up asked for the newsletter", async () => {
+    await sendWelcome({ ...user(JUST_NOW), user_metadata: { newsletter: { on: true } } });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).text).toContain("#newsletter");
+  });
 });

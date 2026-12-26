@@ -120,6 +120,10 @@ export const en = {
       haveAccount: "Already have an account?",
       name: "What should Bento call you?",
       nameHint: "Optional. Only used to greet you; you can change it in Settings.",
+      newsletter: {
+        label: "Send me Bento's newsletter",
+        hint: "Optional. Japan travel tips and what's new in Bento, about once a month. Stop any time.",
+      },
       // One sentence with two links: start, terms link, middle, privacy link, end.
       agree: {
         start: "By creating an account you agree to the",
@@ -170,6 +174,7 @@ export const en = {
       continue: "Continue",
       pending: "Signing in…",
       notMe: "That’s not me",
+      newsletter: "This account asked for Bento’s newsletter when it signed up. If you don’t want it, turn it off in Settings → Privacy & data.",
       points: {
         once: { title: "Each link works once", body: "It signs in one browser, and you can ask for a new one any time." },
       },
@@ -1887,7 +1892,7 @@ export const en = {
       appearance: (theme: string, background: string) => `${theme} theme · ${background} background`,
       // Analytics is mentioned only where it can run (null: no key).
       privacy: (analytics: boolean | null) =>
-        analytics === null ? "Your data, Bento's terms, delete account" : `Usage analytics ${analytics ? "on" : "off"} · your data · delete account`,
+        analytics === null ? "Newsletter, your data, delete account" : `Usage analytics ${analytics ? "on" : "off"} · newsletter · your data · delete account`,
     },
     passwordChanged: "Your password was changed.",
     personal: {
@@ -1994,6 +1999,13 @@ export const en = {
       off: "Off",
       more: "How Bento uses data",
     },
+    newsletter: {
+      heading: "Newsletter",
+      body: "Bento's newsletter has Japan travel tips and what's new in Bento, about once a month. It only comes if you say yes, and you can stop it here at any time.",
+      on: "On",
+      off: "Off",
+      failed: "That couldn't be saved just now, so nothing changed. Try again in a moment.",
+    },
     // Admins only: a second factor before admin pages, which show
     // travellers' trip reviews. An authenticator app (TOTP), via Supabase.
     twoFactor: {
@@ -2093,6 +2105,10 @@ export const en = {
       ],
       button: "Start your first trip",
       notes: ["A question, or something that looks wrong? Reply to this email."],
+      // Only for an account that said yes at sign-up, in case it wasn't the
+      // address's owner who ticked the box. Never an invitation to say yes:
+      // that would make the welcome a promotional email.
+      newsletter: { text: "This account asked for Bento's newsletter when it signed up. If you don't want it,", link: "turn it off in Settings" },
       why: "You're getting this once, because you just opened a Bento account.",
     },
   },
@@ -2144,11 +2160,11 @@ export const en = {
       },
       purposes: {
         heading: "Why Bento uses it",
-        body: "Your account and your plans: to give you the service you signed up for.\n\nKeeping Bento secure, within its spending limit, and fixing what breaks: Bento's legitimate interest in keeping it working for everyone.\n\nUsage analytics: only with your consent, which you can withdraw at any time.\n\nBento doesn't sell your data, doesn't use it for advertising, and doesn't use it to make decisions about you that have legal or similarly serious effects.",
+        body: "Your account and your plans: to give you the service you signed up for.\n\nKeeping Bento secure, within its spending limit, and fixing what breaks: Bento's legitimate interest in keeping it working for everyone.\n\nUsage analytics: only with your consent, which you can withdraw at any time.\n\nThe newsletter: only with your consent, which you can withdraw at any time.\n\nBento doesn't sell your data, doesn't use it for advertising, and doesn't use it to make decisions about you that have legal or similarly serious effects.",
       },
       emails: {
         heading: "Emails",
-        body: "Bento only emails you about your account: a link to confirm your address when you sign up, a welcome once your account is ready, and a link to reset your password when you ask for one. They come with having an account, so they have no unsubscribe link.\n\nBento sends no newsletters or marketing. If that ever changes, it will only be with your yes, and every such email will have a link that stops them in one click.",
+        body: "Bento only emails you about your account: a link to confirm your address when you sign up, a welcome once your account is ready, and a link to reset your password when you ask for one. They come with having an account, so they have no unsubscribe link.\n\nBento sends its newsletter only if you say yes, at sign-up or in Settings. It has Japan travel tips and what's new in Bento, about once a month. Bento keeps your answer with your account, with when and where you gave it. You can stop it at any time in Settings. The record of your yes stays with your account after that, to show it was given, until you delete the account. Every newsletter will have a link that stops it in one click.",
       },
       cookies: {
         heading: "Cookies",
@@ -2205,7 +2221,7 @@ export const en = {
           (analyticsDeletion
             ? "Analytics linked to your account are deleted from PostHog at the same time. If PostHog can't be reached, you're told so when your account is deleted, and Bento tries again once a day for up to ten days, keeping only your account's internal number until it works. If it still can't, they are deleted by hand. "
             : "To have analytics linked to your account deleted too, write to the address below. ") +
-          "Records of what Bento's AI calls cost (Bento Man and the confirmation reader) are kept without any link to you, because they enforce the spending limit.\n\nIf you can't sign in, write to us from the email address on the account and we will delete it within 30 days.\n\nYou can also ask for a copy of your data, ask us to correct it or stop using it, or withdraw consent for analytics at any time. Write to the address below and we will answer within 30 days.\n\nIf you're unhappy with how Bento handles your data, please tell us first. You can also complain to Japan's Personal Information Protection Commission, or to the data protection authority where you live.",
+          "Records of what Bento's AI calls cost (Bento Man and the confirmation reader) are kept without any link to you, because they enforce the spending limit.\n\nIf you can't sign in, write to us from the email address on the account and we will delete it within 30 days.\n\nYou can also ask for a copy of your data, ask us to correct it or stop using it, or withdraw consent for analytics or the newsletter at any time. Write to the address below and we will answer within 30 days.\n\nIf you're unhappy with how Bento handles your data, please tell us first. You can also complain to Japan's Personal Information Protection Commission, or to the data protection authority where you live.",
       },
     },
   },

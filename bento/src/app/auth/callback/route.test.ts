@@ -94,4 +94,13 @@ describe("/auth/callback", () => {
     await callback("code=xyz&next=%2Ftrips");
     expect(mocks.after).not.toHaveBeenCalled();
   });
+
+  it.each([[true], [false]])("carries whether the sign-up asked for the newsletter (%s) to the confirm page", async (on) => {
+    mocks.verifyOtp.mockResolvedValue({
+      data: { session: { refresh_token: "rt-1" }, user: { id: "u-1", email: "a@example.com", user_metadata: on ? { newsletter: { on } } : {} } },
+      error: null,
+    });
+    const res = await callback("token_hash=abc&type=email&next=%2Ftrips");
+    expect(openPendingSignIn(res.cookies.get(PENDING_SIGN_IN_COOKIE)?.value)?.newsletter === true).toBe(on);
+  });
 });

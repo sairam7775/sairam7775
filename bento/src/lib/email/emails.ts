@@ -27,6 +27,8 @@ type Email = {
   button: { label: string; href: string };
   /** Small print under the button. */
   notes: readonly string[];
+  /** A last line of small print with a link of its own. */
+  aside?: { text: string; link: string; href: string };
   why: string;
   figure?: boolean;
 };
@@ -85,7 +87,8 @@ function html(site: string, e: Email): string {
                   <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:10px 0 26px;"><tr>
                     <td align="center" bgcolor="#ff7757" style="border-radius:999px;background:#ff7757;mso-padding-alt:15px 30px;"><a href="${escape(e.button.href)}" style="display:inline-block;padding:15px 30px;font-size:16px;font-weight:700;line-height:1.2;color:#221c1e;text-decoration:none;border-radius:999px;">${escape(e.button.label)}</a></td>
                   </tr></table>
-                  ${e.notes.map(small).join("\n                  ")}
+                  ${e.notes.map(small).join("\n                  ")}${e.aside ? `
+                  <p class="ink2" style="margin:0 0 10px;font-size:14px;line-height:1.6;color:#5a5256;">${escape(e.aside.text)} <a class="link" href="${escape(e.aside.href)}" style="color:#b34128;">${escape(e.aside.link)}</a></p>` : ""}
                 </td>
               </tr>
             </table>
@@ -113,6 +116,7 @@ function text(site: string, e: Email): string {
     ...(e.steps ? [e.steps.map((s, i) => `${i + 1}. ${s.title}\n   ${s.body}`).join("\n\n")] : []),
     `${e.button.label}:\n${e.button.href}`,
     ...e.notes,
+    ...(e.aside ? [`${e.aside.text}\n${e.aside.link}: ${e.aside.href}`] : []),
     `--\n${e.why}\n${copy.legal.contact}\n${site}/privacy`,
   ].join("\n\n") + "\n";
 }
@@ -135,9 +139,15 @@ export function resetTemplate(): string {
   return html(LIVE_SITE, { ...t, button: { label: button, href: tokenLink("recovery") } });
 }
 
-/** The welcome, which Bento sends itself (./welcome.ts). */
-export function welcomeEmail(site: string): { subject: string; html: string; text: string } {
-  const { button, ...t } = copy.emails.welcome;
-  const email: Email = { ...t, button: { label: button, href: `${site}/trips` }, figure: true };
+/** The welcome, which Bento sends itself (./welcome.ts). `newsletter`: the
+ *  account said yes to it, so the welcome says so and how to stop it. */
+export function welcomeEmail(site: string, { newsletter: asked = false } = {}): { subject: string; html: string; text: string } {
+  const { button, newsletter, ...t } = copy.emails.welcome;
+  const email: Email = {
+    ...t,
+    button: { label: button, href: `${site}/trips` },
+    figure: true,
+    ...(asked ? { aside: { ...newsletter, href: `${site}/settings/privacy#newsletter` } } : {}),
+  };
   return { subject: email.subject, html: html(site, email), text: text(site, email) };
 }

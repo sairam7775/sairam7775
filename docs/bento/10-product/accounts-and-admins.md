@@ -19,12 +19,12 @@ Travellers sign up with email and password or with Google, must be 16 or over, a
 
 ## User journey
 
-1. **Sign up** with email (a confirmation email follows) or **Continue with Google**. Both pass the age screen (16 and over); the birth date is never stored. Sign-up names the terms and the privacy policy. Once they've confirmed the account is theirs, one welcome email follows, whichever way they joined ([email](../50-operations/email-smtp.md)).
+1. **Sign up** with email (a confirmation email follows) or **Continue with Google**. Both pass the age screen (16 and over); the birth date is never stored. Sign-up names the terms and the privacy policy. Once they've confirmed the account is theirs, one welcome email follows, whichever way they joined ([email](../50-operations/email-smtp.md)). The email form also has an unticked **newsletter** box; people who join with Google find the same choice in Settings.
 2. **Sign in.** An email sign-in link opens an "Is this your account?" page showing the address, with **Continue** and **That's not me**, so a forwarded link can't sign someone into the wrong account. Google sign-in goes straight in.
 3. **Settings** is a short list, each row opening its own page:
    - Personal information (email, an optional name, password);
    - Appearance (theme, background);
-   - Privacy & data (analytics consent, Delete account on its own page);
+   - Privacy & data (analytics consent, the newsletter, Delete account on its own page);
    - "Show the tour again";
    - Admin, for admins only.
 4. **Admins** reach curation tools, this month's AI spend and the live model, and the admin list. Admin pages need a second factor this session (an authenticator app, set up once).
@@ -34,6 +34,7 @@ Travellers sign up with email and password or with Google, must be 16 or over, a
 - Every way to create an account passes the age screen; a test keeps the privacy page, the terms and the screen's age equal.
 - Every password, reset and two-factor attempt is rate-limited per visitor, per email and per account **before** Supabase is asked; when the limiter can't answer, the attempt is refused ([security](../40-non-functional/security.md)).
 - An account with two-factor sign-in also gives a six-digit code to set a new password, from a reset link or from Settings; Supabase refuses the change without it. The code is checked after the current password, because that check starts a session without the second factor.
+- The newsletter is off until the traveller says yes: the box starts empty, and an empty box records nothing. A yes is kept with when and where it was given, and that record stays after they turn it off.
 - A name is optional, cleaned on the way out, used only for greetings, and never sent to Bento Man, analytics or admin pages. A name saved as empty stays empty, so Google's first name doesn't come back.
 - Every admin page and action calls `requireAdmin()`, which also needs the second factor. Adding or removing an admin goes through two locked database functions: they re-check that the person acting is still an admin, and refuse to remove yourself or the last admin.
 - Each settings action returns the traveller to the page they were on, saying what happened.
@@ -54,6 +55,6 @@ Travellers sign up with email and password or with Google, must be 16 or over, a
 
 - Sign-in and sign-up actions: `bento/src/app/(auth)/actions.ts`; the email confirm page: `bento/src/app/auth/confirm/`; the held sign-in: `bento/src/lib/pending-sign-in.ts`.
 - Rate limiting: `bento/src/lib/guards/auth-limit.ts`.
-- Settings pages: `bento/src/app/settings/`; the name: `bento/src/lib/account/name.ts`; deletion: `bento/src/lib/account/delete.ts`.
+- Settings pages: `bento/src/app/settings/`; the name: `bento/src/lib/account/name.ts`; the newsletter answer: `bento/src/lib/account/newsletter.ts`; deletion: `bento/src/lib/account/delete.ts`.
 - Admins: `bento/src/lib/admin.ts`; the age screen: `bento/src/lib/age-gate.ts`.
 - Agent rules: [bento/CLAUDE.md](../../../bento/CLAUDE.md), "Invariants" and "Names and admins".
