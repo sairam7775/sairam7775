@@ -2,12 +2,14 @@
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/safe-next";
 import { siteOrigin } from "@/lib/site-origin";
 import { authErrorMessage } from "@/lib/friendly-errors";
 import { cleanName } from "@/lib/account/name";
+import { sendWelcome } from "@/lib/email/welcome";
 import { googleSignInEnabled, inPasswordReset, PASSWORD_RESET_COOKIE } from "@/lib/auth-config";
 import { AGE_BLOCKED_COOKIE, AGE_OK_COOKIE, AGE_OK_VALUE, MIN_AGE, ageOn, ageStatus, secondsUntilEligible } from "@/lib/age-gate";
 import { copy } from "@/copy";
@@ -259,6 +261,10 @@ export async function confirmSignIn(formData: FormData) {
   const { data, error } = await supabase.auth.refreshSession({ refresh_token: pending.refreshToken });
   if (error || !data.user) redirect(linkFailedPath(next));
   markLanding(jar, next, data.user.id);
+  // Only now have they said the account is theirs. It writes to new accounts
+  // only, after the page is sent.
+  const { user } = data;
+  after(() => sendWelcome(user));
   redirect(next);
 }
 

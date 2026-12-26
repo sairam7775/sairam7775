@@ -3,7 +3,9 @@ import { copy } from "@/copy";
 import { PASSWORD_RESET_COOKIE } from "@/lib/auth-config";
 import { PENDING_SIGN_IN_COOKIE, sealPendingSignIn } from "@/lib/pending-sign-in";
 
-const mocks = vi.hoisted(() => ({ refreshSession: vi.fn(), cookieGet: vi.fn(), cookieSet: vi.fn(), cookieDelete: vi.fn() }));
+const mocks = vi.hoisted(() => ({ refreshSession: vi.fn(), cookieGet: vi.fn(), cookieSet: vi.fn(), cookieDelete: vi.fn(), after: vi.fn(), sendWelcome: vi.fn() }));
+vi.mock("next/server", async (original) => ({ ...(await original<object>()), after: mocks.after }));
+vi.mock("@/lib/email/welcome", () => ({ sendWelcome: mocks.sendWelcome }));
 vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(`redirect:${path}`); } }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: mocks.cookieGet, set: mocks.cookieSet, delete: mocks.cookieDelete }),
@@ -86,5 +88,21 @@ describe("confirming an email link's account", () => {
     await expect(cancelSignIn()).rejects.toThrow("redirect:/sign-in");
     heldCookieCleared();
     expect(mocks.refreshSession).not.toHaveBeenCalled();
+  });
+
+  it("welcomes them once they've said the account is theirs", async () => {
+    holding("/trips");
+    await expect(confirmSignIn(shown())).rejects.toThrow("redirect:/trips");
+    expect(mocks.sendWelcome).not.toHaveBeenCalled();
+    mocks.after.mock.calls[0][0]();
+    expect(mocks.sendWelcome).toHaveBeenCalledWith({ id: USER_ID });
+  });
+
+  it("welcomes nobody who says it isn't theirs, or whose link no longer works", async () => {
+    holding("/trips");
+    await redirectOf(cancelSignIn());
+    mocks.refreshSession.mockResolvedValue({ data: { user: null, session: null }, error: { code: "refresh_token_not_found" } });
+    await redirectOf(confirmSignIn(shown()));
+    expect(mocks.after).not.toHaveBeenCalled();
   });
 });

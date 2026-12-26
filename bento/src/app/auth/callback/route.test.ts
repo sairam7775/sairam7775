@@ -6,7 +6,11 @@ const mocks = vi.hoisted(() => ({
   verifyOtp: vi.fn(),
   cookieVerifyOtp: vi.fn(),
   exchangeCodeForSession: vi.fn(),
+  sendWelcome: vi.fn(),
+  after: vi.fn(),
 }));
+vi.mock("next/server", async (original) => ({ ...(await original<object>()), after: mocks.after }));
+vi.mock("@/lib/email/welcome", () => ({ sendWelcome: mocks.sendWelcome }));
 // A client that keeps nothing (the link's session is only held) …
 vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ auth: { verifyOtp: mocks.verifyOtp } }) }));
 // … and the cookie client, which would sign this browser in.
@@ -63,5 +67,31 @@ describe("/auth/callback", () => {
     const res = await callback("code=xyz&next=%2Ftrips");
     expect(res.headers.get("location")).toBe("https://bento.test/trips");
     expect(res.cookies.get(PENDING_SIGN_IN_COOKIE)).toBeUndefined();
+  });
+
+  it("offers a welcome to someone Google signs in, once the page is on its way", async () => {
+    const user = { id: "u-1", email: "a@example.com" };
+    mocks.exchangeCodeForSession.mockResolvedValue({ data: { user }, error: null });
+    await callback("code=xyz&next=%2Ftrips");
+    expect(mocks.sendWelcome).not.toHaveBeenCalled();
+    mocks.after.mock.calls[0][0]();
+    expect(mocks.sendWelcome.mock.calls).toEqual([[user]]);
+  });
+
+  it("waits for Continue before welcoming an email link: a mail scanner or a forwarded link can open it too", async () => {
+    mocks.verifyOtp.mockResolvedValue({
+      data: { session: { refresh_token: "rt-1" }, user: { id: "u-1", email: "a@example.com" } },
+      error: null,
+    });
+    await callback("token_hash=abc&type=email&next=%2Ftrips");
+    expect(mocks.after).not.toHaveBeenCalled();
+  });
+
+  it("offers none when the link didn't work", async () => {
+    mocks.verifyOtp.mockResolvedValue({ data: { session: null, user: null }, error: { code: "otp_expired" } });
+    await callback("token_hash=abc&type=email&next=%2Ftrips");
+    mocks.exchangeCodeForSession.mockResolvedValue({ data: { user: null }, error: { code: "bad_code_verifier" } });
+    await callback("code=xyz&next=%2Ftrips");
+    expect(mocks.after).not.toHaveBeenCalled();
   });
 });

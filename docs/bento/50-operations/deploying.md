@@ -36,6 +36,7 @@ Access to the Vercel team `bento-box` and the Supabase project.
 | `BENTO_MAN_PROVIDER`, `BENTO_MAN_MODEL`, `BENTO_MAN_EFFORT`, a model API key | The model provider | See [Bento Man (software)](../30-software/bento-man.md) |
 | `BENTO_MONTHLY_SPEND_CAP_USD` | Owner's choice | AI spend per user per month; defaults to 20 ([costs](../40-non-functional/costs.md)) |
 | `BENTO_GLOBAL_MONTHLY_SPEND_CAP_USD` | Owner's choice | AI spend for everyone together per month; defaults to 50 |
+| `BENTO_RESEND_API_KEY` | Resend → API keys, sending access only | Production only. Sends the welcome email; unset, none is sent ([email](email-smtp.md)) |
 | `BENTO_GOOGLE_SIGN_IN` | `1` to show "Continue with Google" | Only after the Google provider is set up in Supabase |
 | `NEXT_PUBLIC_SITE_URL` | The live address, `https://bentoman.app` | Production. Built in: a change needs a new build |
 | `NEXT_PUBLIC_POSTHOG_KEY`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_ID` | PostHog (EU) | Analytics and its deletion ([privacy](../40-non-functional/privacy.md)) |
@@ -52,11 +53,13 @@ To move to another address, a sign-in must start and finish on the same one, so 
 ## Supabase settings that go with a deploy
 
 - **URL Configuration:** Site URL `https://bentoman.app`; redirect URLs `https://bentoman.app/**`, `https://bento-zeta-six.vercel.app/**` (the address before 26 December 2026) and `http://localhost:3000/**` (and `https://*-bento-box.vercel.app/**` only if testing sign-in on previews).
-- **Email templates** need a token-hash link, so they work in any browser. Supabase's default PKCE links only work in the browser that asked. Editing templates needs custom SMTP ([email](email-smtp.md)). The links are:
+- **Email templates** need a token-hash link, so they work in any browser. Supabase's default PKCE links only work in the browser that asked. Bento's own are in `bento/supabase/templates/`, ready to paste; editing them needs custom SMTP ([email](email-smtp.md)). Their links are:
   - Reset password: `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=recovery`
   - Confirm sign up: `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email`
 
   An email link then stops at "Is this your account?" before signing in, so no template change is needed for that.
+
+  Send resets from Bento's own form, not from Supabase's dashboard (Users → Send password recovery): those carry no page to return to, so the link in Bento's template doesn't work.
 
 ## How to check it worked
 

@@ -21,4 +21,16 @@ describe("Bento's email", () => {
     }
     expect(copy.privacy.sections.keep.body).toMatch(/30 days/);
   });
+
+  it("names every email Bento sends", () => {
+    expect(copy.privacy.sections.emails.body).toMatch(/confirm your address/);
+    expect(copy.privacy.sections.emails.body).toMatch(/a welcome once/);
+    expect(copy.privacy.sections.emails.body).toMatch(/reset your password/);
+  });
+
+  it("doesn't promise that signing up again changes the password: Supabase keeps the first one", () => {
+    const advice = copy.emails.confirm.notes.join(" ");
+    expect(advice).toMatch(/try signing in/);
+    expect(advice).toMatch(/same password/);
+  });
 });
