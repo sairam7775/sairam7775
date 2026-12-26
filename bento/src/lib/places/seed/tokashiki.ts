@@ -13,8 +13,8 @@ export const tokashiki: PlaceSeed[] = [
   draft({ id: "tok-aharen-beach", city: c, name: "Aharen Beach", nameJa: "阿波連ビーチ", category: "nature", lat: 26.1691, lon: 127.3446,
     station: "aharen-bus", walk: 3, tags: ["nature"], energy: 0.3, crowd: 0.5, discovery: 0.4, signature: 0.9, physical: 0.2,
     taste: 90, typical: 150, full: 180,
-    crowdNote: "Busy in summer between the morning and afternoon boats.",
-    tip: "Free. A curve of white sand and clear water in front of the village, with places to eat and rent snorkel gear. Swim only where there's a lifeguard (from mid-April to November, 9:00–18:00), and snorkelling there needs a life jacket: it's the village's rule. In winter the bus back to the port leaves only at 9:00, 14:30 and 16:00, so plan to spend the time here. Bring cash.",
+    crowdNote: "The island's main beach, so its busiest.",
+    tip: "Free. A curve of white sand and clear water in front of the village, which has places to eat and to book sea activities. Swim only where there's a lifeguard (from mid-April to November, 9:00–18:00), and snorkelling there needs a life jacket: it's the village's rule. In winter the bus back to the port leaves only at 9:00, 14:30 and 16:00, so plan to spend the time here. Bring cash.",
     cost: 0, pairs: ["tok-kubandaki"], conflicts: ["tok-tokashiku-beach"], sources: ["vill.tokashiki.okinawa.jp", "env.go.jp/nature/nationalparks/list/kerama-shoto/spot/"] }),
 
   // A path up from the east to a lookout on a 27 m hill, on the headland west

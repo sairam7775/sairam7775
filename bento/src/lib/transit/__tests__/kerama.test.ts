@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as kerama from "../seed/kerama";
-import { CITY_HUBS, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { CITY_HUBS, hubFor, LAST_DEPARTURE_MIN, routeBetweenCities, STOP_LAST_RIDE_MIN } from "@/lib/engine/route";
+import { DEPARTURES } from "@/lib/engine/timed-rides";
+import { planTrip } from "@/lib/engine/trip";
 import { planDay } from "@/lib/engine/schedule";
 import { travelFromGraph } from "@/lib/engine/travel";
-import { arrivalMin, cityTrainMinutes, lastRideEndBy, travelAround, travelAsMove } from "@/lib/engine/travel-day";
+import { arrivalMin, cityTrainMinutes, lastRideEndBy, travelAround, travelAsMove, travelDayMoves } from "@/lib/engine/travel-day";
 import { allPlaces } from "@/lib/places/seed";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { MAINLAND } from "./whole-network";
@@ -99,7 +101,45 @@ describe("a day trip to the Kerama Islands", () => {
   });
 });
 
+describe("the boats and buses nobody may miss", () => {
+  it("are the villages' own last ones", () => {
+    // Queen Zamami's and the Marine Liner's January and February 2027 times.
+    expect(DEPARTURES["zamami-port>tomari-north"]).toMatchObject({ times: [hm("10:00"), hm("16:00")] });
+    expect(DEPARTURES["tokashiki-port>tomari-north"]).toMatchObject({ times: [hm("10:00"), hm("17:00")] });
+    expect([dayTrip("zamami").leaveByMin, dayTrip("tokashiki").leaveByMin]).toEqual([hm("15:30"), hm("16:30")]);
+    expect([LAST_DEPARTURE_MIN.zamami, LAST_DEPARTURE_MIN.tokashiki]).toEqual([undefined, undefined]);
+    // For someone sleeping there: the winter timetables' last bus back.
+    expect([STOP_LAST_RIDE_MIN["furuzamami-bus"], STOP_LAST_RIDE_MIN["aharen-bus"]]).toEqual([hm("16:45"), hm("16:00")]);
+    expect(lastRideEndBy(undefined, { nearestStation: "aharen-bus", stationWalkMin: 0 })).toBe(hm("16:00"));
+  });
+
+  it("follow 6 February's own timetable in every planner", () => {
+    // The afternoon boat leaves at 15:00 that day, not 16:00.
+    for (const [start, on, at] of [["2027-02-04", "2027-02-05", "16:40"], ["2027-02-05", "2027-02-06", "15:40"]]) {
+      const cities = [{ cityId: "ishigaki", nights: 1 }, { cityId: "tokashiki", nights: 2 }];
+      const move = travelDayMoves(start, null, cities, trains)(on, "tokashiki")!;
+      expect(arrivalMin(NINE, move), `travelDayMoves ${on}`).toBe(hm(at));
+      // A place that takes a minute, at the port, shows when the day begins.
+      const port = { ...places("tokashiki")[0], id: "port", lat: 26.1993, lon: 127.368, nearestStation: "tokashiki-port", stationWalkMin: 0, durationTasteMin: 5, durationTypicalMin: 5, durationFullMin: 5, conflicts: [], pairs: [] };
+      const [day] = planTrip({ days: [{ date: on, cityId: "tokashiki", movingFrom: "ishigaki", bed: "tokashiki" }], traveller: { ...traveller, pace: "packed" }, budgetByCity: {}, placesByCity: { tokashiki: [port] }, travel: travelFromGraph(g), trainMinutes: trains }).days;
+      expect(day.items.map((i) => i.startMin), `planTrip ${on}`).toEqual([hm(at)]);
+    }
+  });
+});
+
 describe("a stay on the Kerama Islands", () => {
+  it.each(["zamami", "tokashiki"])("%s: arriving by the afternoon boat, nobody is sent up a hill in the dark", (city) => {
+    for (const from of ["naha", "ishigaki", "motobu", "miyakojima", "tokyo-city", "osaka-city"]) for (const date of ["2027-01-20", "2027-02-06"]) for (const pace of ["relaxed", "standard", "packed"] as const) {
+      const move = travelAsMove(travelAround(city, from, city, trains, date), city, trains)!;
+      const d = planDay({ date, cityId: city, places: places(city), travel: travelFromGraph(g), move, traveller: { ...traveller, pace } });
+      for (const i of d.items) {
+        const back = places(city).find((x) => x.id === i.placeId)!.stationWalkMin!;
+        // Sunset is about 18:00 in January.
+        expect(i.startMin! + i.durationMin! + back, `${from} ${date} ${pace} ${i.placeId}`).toBeLessThanOrEqual(hm("17:00"));
+      }
+    }
+  });
+
   it.each([["zamami", "zam-furuzamami-beach"], ["tokashiki", "tok-aharen-beach"]])("%s: the day they arrive has its main beach, at every pace", (city, beach) => {
     const move = travelAsMove(travelAround(city, "naha", city, trains, "2027-01-20"), city, trains)!;
     for (const pace of ["relaxed", "standard", "packed"] as const) {

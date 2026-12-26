@@ -285,6 +285,11 @@ export const SIGHTS_END_MIN: Record<string, number> = {
   // Its temples serve their guests dinner from 17:30 and want them in by
   // 17:00 (japan-guide.com, e4905); the sights shut then anyway.
   koyasan: 17 * 60,
+  // Beaches and lookouts, up unlit hill roads: the afternoon boats arrive at
+  // 16:10 and 16:40, and in January the sun sets about 18:00. The way to a
+  // day's first stop isn't counted, so an hour is left for it.
+  zamami: 17 * 60,
+  tokashiki: 17 * 60,
 };
 
 /** Packing up, checking out, getting to the station, checking in at the

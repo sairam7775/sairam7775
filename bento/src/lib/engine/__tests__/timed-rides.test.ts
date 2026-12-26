@@ -57,6 +57,15 @@ describe("rides that can't be taken at any hour", () => {
     expect(setOutBy([{ ...boat, leaves: [hm("10:30"), hm("11:00")] }, ride(160, ["12:30"])])).toBe(hm("9:00"));
   });
 
+  it("name the longer of two waits, a boat's boarding counted in its own", () => {
+    // 200 minutes for the boat, then 190 for the flight.
+    const boat: TimedRide = { ...ride(90, ["13:20"]), fromName: "Quay", boardMin: 30 };
+    const flight: TimedRide = { ...ride(160, ["18:10"]), fromName: "Airport" };
+    const line = longWait(NINE, { fromCityId: "a", trainMin: 160, minutes: 160, beforeMin: 160, timed: [boat, flight] });
+    expect(line).toContain("Quay");
+    expect(line).toContain("13:20");
+  });
+
   it("give boarding time only to the boats that list it", () => {
     const boat = timedRidesOf(routeBetweenCities("naha", "tokashiki", g))[0];
     const r = routeBetweenCities("naha", "tokashiki", g)!;

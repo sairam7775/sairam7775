@@ -43,11 +43,13 @@ const pair = (edge: Edge, backNote = edge.note): Edge[] => [edge, { ...edge, fro
 
 const TAX = "The ¥100 island tax isn't in the fare.";
 const SEA = "Rough seas cancel sailings: the village decides at about 8:00 that morning, so check its status page before you set out.";
-const QUEEN_OUT = `Two a day in winter, at 9:00 and 15:00, from the north quay, not the Tomarin building. 50 minutes, or 70 when it calls at Aka first. Book ahead: seats go in summer and on holidays. Be aboard 10 minutes before. ${TAX} The slow ferry (¥2,900) leaves Tomarin at 10:00 and takes two hours. ${SEA}`;
+const QUEEN_OUT = `Two a day in winter, at 9:00 and 15:00, from the north quay, not the Tomarin building. 50 minutes, or 70 when it calls at Aka first. Book ahead: seats go in summer and on holidays. Be aboard 10 minutes before. ${TAX} The slow ferry (¥2,900) leaves Tomarin at 10:00 and takes two hours; it doesn't run on 19 and 26 February 2027. ${SEA}`;
 const QUEEN_BACK = `Two a day in winter, at 10:00 and 16:20 (at 10:20 and 16:00 on 10 January and 20 February 2027): Bento plans on 16:00. Book it with the way out. Be aboard 10 minutes before. ${TAX} The slow ferry (¥2,900) leaves at 14:00. ${SEA}`;
 const MARINE_OUT = `Two a day in winter, at 9:00 and 16:00, from the north quay, not the Tomarin building. Book ahead, and have your ticket 30 minutes before. ${TAX} The slow ferry (¥2,200) leaves Tomarin at 10:00 and takes 70 minutes; it mostly doesn't run from 15 to 28 February 2027. ${SEA}`;
 const MARINE_BACK = `Two a day in winter, at 10:00 and 17:00. Book it with the way out. On 6 February 2027, the island's marathon, the last fast boat leaves at 16:00 and the slow ferry at 17:00. ${TAX} ${SEA}`;
 const TICKET = "Buy the ticket before you board, at the machine at Ao no Yukurukan by the port: the driver doesn't sell them.";
+// Zamami's bus page: Furuzamami has no machine.
+const TICKET_BACK = "There's no ticket machine at the beach: buy a return at the port before you come.";
 
 export const edges: Edge[] = [
   ...pair({ from: "miebashi", to: "tomari-north", ...WALK, km: 1.1, minutes: 15 }),
@@ -55,7 +57,7 @@ export const edges: Edge[] = [
   ...pair({ from: "tomari-north", to: "tokashiki-port", line: MARINE, mode: "ferry", operator: "tokashiki-ferry", km: 33, minutes: 40, stops: 1, fareJpy: 3300, note: MARINE_OUT }, MARINE_BACK),
   ...pair(
     { from: "zamami-port", to: "furuzamami-bus", line: FURUZAMAMI, mode: "bus", operator: "zamami-bus", km: 1.3, minutes: 10, stops: 1, fareJpy: 300, note: `Seven a day in winter: 9:15, 10:20, 12:30, 13:25, 14:30, 15:45 and 16:40. ${TICKET}` },
-    `Seven a day in winter: 9:25, 10:30, 12:40, 13:30, 14:35, 15:55 and 16:45. ${TICKET}`),
+    `Seven a day in winter: 9:25, 10:30, 12:40, 13:30, 14:35, 15:55 and 16:45. ${TICKET_BACK}`),
   ...pair(
     { from: "zamami-port", to: "ama-bus", line: AMA, mode: "bus", operator: "zamami-bus", km: 1.2, minutes: 10, stops: 1, fareJpy: 300, note: `Nine a day in winter, or a 15-minute walk. ${TICKET}` }),
   ...pair({ from: "zamami-port", to: "ama-bus", ...WALK, km: 1.2, minutes: 15 }),
