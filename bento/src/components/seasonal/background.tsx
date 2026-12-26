@@ -1,10 +1,10 @@
 "use client";
 
-/** The seasonal backdrop: a blurred Japanese scene behind every page, with
- *  something falling in front of it — maple leaves in autumn, snow over the
- *  Jigokudani monkeys in winter, cherry petals in spring, fireflies in
- *  summer. Five more scenes (rain over hydrangeas, Fuji at dawn, a lantern-lit
- *  street, a summer festival, a shrine's torii path) show only when chosen.
+/** The seasonal backdrop: hills cut from Japanese patterned paper behind
+ *  every page, with something small drifting in front — petals in spring,
+ *  fireflies in summer, maple leaves in autumn, snow in winter. Five more
+ *  scenes (the rainy season, Fuji, a town at dusk, a festival, a shrine's
+ *  gates) show only when chosen.
  *
  *  The season follows today's date, unless a page says otherwise: a trip
  *  page sets its trip's season with <UseSeason>, so a November trip looks
@@ -15,7 +15,9 @@
  *  It is decoration only: fixed behind the content, aria-hidden, never
  *  interactive, and still under prefers-reduced-motion (globals.css). */
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import { Scene } from "./scenes";
+import { MAPLE } from "./motifs";
+import { cssVars } from "./palettes";
+import { Disc, Scene } from "./scenes";
 import { noise, previewOf, seasonOf, type Background, type Season } from "./season";
 
 const SetSeason = createContext<(s: Season | null) => void>(() => {});
@@ -69,20 +71,19 @@ const tabHidden = () => document.visibilityState === "hidden";
 function Backdrop({ season }: { season: Background }) {
   const hidden = useSyncExternalStore(onVisibility, tabHidden, () => false);
   return (
-    <div aria-hidden className="season-backdrop pointer-events-none fixed inset-0 -z-10 overflow-hidden" data-season={season} data-paused={hidden ? "" : undefined}>
-      <Scene season={season} />
-      {/* The veil keeps text readable over the scene: densest in the middle,
-          where content sits, lighter at the edges where the tree, the onsen
-          and the bamboo are. */}
-      <div className="season-veil absolute inset-0" />
-      <Particles season={season} />
+    <div aria-hidden className="season-backdrop" style={cssVars(season) as CSSProperties} data-season={season} data-paused={hidden ? "" : undefined}>
+      <div className="season-scene pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+        <Scene season={season} />
+        <Particles season={season} />
+      </div>
+      <Disc season={season} />
     </div>
   );
 }
 
 const COUNT: Record<Background, number> = {
-  autumn: 18, winter: 50, spring: 24, summer: 18,
-  tsuyu: 44, fuji: 14, night: 14, matsuri: 16, shrine: 14,
+  autumn: 12, winter: 34, spring: 16, summer: 14,
+  tsuyu: 34, fuji: 10, night: 10, matsuri: 10, shrine: 10,
 };
 /** Each drifting-light scene places its motes from its own seed, so they
  *  don't all land in the same spots. */
@@ -117,12 +118,12 @@ function Particles({ season }: { season: Background }) {
         } as CSSProperties;
 
         if (season === "winter") {
-          const size = 3 + noise(i, 6) * 6;
+          const size = 2 + noise(i, 6) * 3;
           return (
             <span
               key={i}
               className="season-snow"
-              style={{ ...style, width: size, height: size, animationDuration: `${9 + noise(i, 7) * 10}s`, opacity: 0.6 + noise(i, 8) * 0.4 }}
+              style={{ ...style, width: size, height: size, animationDuration: `${9 + noise(i, 7) * 10}s`, opacity: 0.45 + noise(i, 8) * 0.4 }}
             />
           );
         }
@@ -139,7 +140,7 @@ function Particles({ season }: { season: Background }) {
         const mote = MOTE[season];
         if (mote) {
           const j = i + (MOTE_SEED[season] ?? 0);
-          const size = 4 + noise(j, 6) * 6;
+          const size = 3 + noise(j, 6) * 3;
           const top = (season === "matsuri" ? 20 : 30) + noise(j, 9) * 60;
           return (
             <span
@@ -170,16 +171,16 @@ function Particles({ season }: { season: Background }) {
             />
           );
         }
-        const size = season === "autumn" ? 18 + noise(i, 6) * 16 : 12 + noise(i, 6) * 8;
+        const size = season === "autumn" ? 14 + noise(i, 6) * 10 : 9 + noise(i, 6) * 6;
         const color = season === "autumn" ? LEAF[i % LEAF.length] : PETAL[i % PETAL.length];
         return (
           <span key={i} className="season-fall" style={{ ...style, animationDuration: `${12 + noise(i, 7) * 12}s` }}>
             <span className="season-sway" style={{ animationDuration: `${3 + noise(i, 8) * 3}s` }}>
               <svg width={size} height={size} viewBox="0 0 24 24" fill={color}>
                 {season === "autumn" ? (
-                  <path d="M12 2l1.6 4.2 3-2.1-.6 3.9 4-1-2.4 3.3 3.4 1.7-4 1.2 1.8 3.4-3.9-1.3L12 22l-1.9-6.7-3.9 1.3 1.8-3.4-4-1.2 3.4-1.7L5 6.1l4 1-.6-3.9 3 2.1z" />
+                  <path d={MAPLE} />
                 ) : (
-                  <path d="M12 3c4 3 5 9 0 18C7 12 8 6 12 3z" />
+                  <path d="M12 21C4 15 5 7 9 3L12 6L15 3C19 7 20 15 12 21Z" />
                 )}
               </svg>
             </span>

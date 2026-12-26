@@ -12,7 +12,7 @@
   --color-rice: #fbf8f3;
   --color-ink: #221c1e;
   --color-ink-2: #4a4145;
-  --color-ink-3: #6f666b;
+  --color-ink-3: #5f575c;
   --color-rule: #eae3dc;
 
   --color-accent: #ff7757;       /* salmon */
@@ -73,7 +73,7 @@
     --color-rice: #fbf8f3;
     --color-ink: #fbf8f3;
     --color-ink-2: #d5cdc9;
-    --color-ink-3: #9a9095;
+    --color-ink-3: #b3a9ae;
     --color-rule: #3a3235;
 
     --color-accent: #ff8a6e;
@@ -111,7 +111,7 @@
   --color-rice: #fbf8f3;
   --color-ink: #fbf8f3;
   --color-ink-2: #d5cdc9;
-  --color-ink-3: #9a9095;
+  --color-ink-3: #b3a9ae;
   --color-rule: #3a3235;
 
   --color-accent: #ff8a6e;
@@ -294,31 +294,80 @@ h1, h2, h3, h4 {
   transform-origin: center;
   animation: bento-squish 1.8s ease-in-out infinite;
 }
-/* ---- Seasonal backdrop (components/seasonal). The scene is blurred —
-   far layer heavily, near layer lightly — and scaled up a touch so the blur
-   never shows a hard edge. Particles fall in front of it, unblurred. ---- */
-.season-backdrop { animation: season-in 1.2s ease-out both; }
-/* Only the far layer is filtered, and nothing in it moves, so the browser
-   rasterises its blur once. The near layer animates (trees, steam, the
-   monkey) and stays unfiltered — a filter there re-blurs the whole screen
-   every frame. The veil softens it instead. */
-.season-far { filter: blur(10px); transform: scale(1.06); }
-.season-near { transform: scale(1.02); }
-@keyframes season-in { from { opacity: 0; } to { opacity: 1; } }
-.season-veil {
-  background:
-    radial-gradient(ellipse 42% 70% at 50% 45%, color-mix(in srgb, var(--color-paper) 82%, transparent), transparent 100%),
-    linear-gradient(to bottom,
-      color-mix(in srgb, var(--color-paper) 68%, transparent),
-      color-mix(in srgb, var(--color-paper) 52%, transparent) 60%,
-      color-mix(in srgb, var(--color-paper) 48%, transparent));
+/* ---- Seasonal backdrop (components/seasonal): hills cut from patterned
+   paper under a plain sky. No blur and no veil: the palettes themselves keep
+   text readable (palettes.test.ts). The backdrop carries both themes' colours
+   (palettes.ts); these rules pick one. The two dark blocks must match. ---- */
+.season-backdrop {
+  --bg-sky0: var(--light-sky0);
+  --bg-sky1: var(--light-sky1);
+  --bg-disc: var(--light-disc);
+  --bg-paper0: var(--light-paper0);
+  --bg-paper1: var(--light-paper1);
+  --bg-paper2: var(--light-paper2);
+  --bg-paper3: var(--light-paper3);
+  --bg-line0: var(--light-line0);
+  --bg-line1: var(--light-line1);
+  --bg-line2: var(--light-line2);
+  --bg-line3: var(--light-line3);
+  --bg-edge: var(--light-edge);
+  --bg-art0: var(--light-art0);
+  --bg-art1: var(--light-art1);
 }
-
-/* Trees and bamboo breathe in the wind. */
-.season-canopy { animation: season-breeze 7s ease-in-out infinite; }
-@keyframes season-breeze {
-  0%, 100% { transform: rotate(-0.8deg); }
-  50% { transform: rotate(0.8deg); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .season-backdrop {
+    --bg-sky0: var(--dark-sky0);
+    --bg-sky1: var(--dark-sky1);
+    --bg-disc: var(--dark-disc);
+    --bg-paper0: var(--dark-paper0);
+    --bg-paper1: var(--dark-paper1);
+    --bg-paper2: var(--dark-paper2);
+    --bg-paper3: var(--dark-paper3);
+    --bg-line0: var(--dark-line0);
+    --bg-line1: var(--dark-line1);
+    --bg-line2: var(--dark-line2);
+    --bg-line3: var(--dark-line3);
+    --bg-edge: var(--dark-edge);
+    --bg-art0: var(--dark-art0);
+    --bg-art1: var(--dark-art1);
+  }
+}
+:root[data-theme="dark"] .season-backdrop {
+  --bg-sky0: var(--dark-sky0);
+  --bg-sky1: var(--dark-sky1);
+  --bg-disc: var(--dark-disc);
+  --bg-paper0: var(--dark-paper0);
+  --bg-paper1: var(--dark-paper1);
+  --bg-paper2: var(--dark-paper2);
+  --bg-paper3: var(--dark-paper3);
+  --bg-line0: var(--dark-line0);
+  --bg-line1: var(--dark-line1);
+  --bg-line2: var(--dark-line2);
+  --bg-line3: var(--dark-line3);
+  --bg-edge: var(--dark-edge);
+  --bg-art0: var(--dark-art0);
+  --bg-art1: var(--dark-art1);
+}
+.season-scene {
+  background: linear-gradient(to bottom, var(--bg-sky0), var(--bg-sky1) 75%);
+  animation: season-in 1.2s ease-out both;
+}
+@keyframes season-in { from { opacity: 0; } to { opacity: 1; } }
+/* The paper fills the foot of the screen, less of it on a phone, so the sky
+   behind headings stays plain. A wide, low window needs more height than that
+   for the whole drawing: it shows above the box instead of being cut flat. */
+.season-art { position: absolute; inset: auto 0 0; width: 100%; height: 54%; overflow: visible; }
+/* The sun or moon hangs in the header's gap, between the logo and the links,
+   and scrolls away with the page. */
+.season-disc {
+  position: absolute;
+  z-index: -10;
+  left: calc(50% - 28px);
+  top: 30px;
+  width: 56px;
+  height: 56px;
+  pointer-events: none;
+  animation: season-in 1.2s ease-out both;
 }
 
 /* Leaves and petals: a long fall with a drift, and a sway inside it. */
@@ -370,25 +419,6 @@ h1, h2, h3, h4 {
 }
 @keyframes season-glow { from { opacity: 0.1; } to { opacity: 1; } }
 
-/* Onsen steam rises and thins; the monkey bobs and blinks now and then. */
-.season-steam { animation: season-steam 4s ease-out infinite; transform-box: fill-box; transform-origin: bottom; }
-@keyframes season-steam {
-  0% { transform: translateY(0) scaleX(1); opacity: 0; }
-  25% { opacity: 0.8; }
-  100% { transform: translateY(-80px) scaleX(1.5); opacity: 0; }
-}
-.season-blink { animation: season-blink 5s infinite; }
-@keyframes season-blink {
-  0%, 92%, 100% { transform: scaleY(1); }
-  95% { transform: scaleY(0.1); }
-}
-.season-monkey { animation: season-bob 6s ease-in-out infinite; }
-@keyframes season-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(4px); }
-}
-
-/* The chosen scenes (rainy season, Fuji, night city, festival, shrine). */
 /* Rain: thin slanted streaks, quick and steady. */
 .season-rain {
   position: absolute;
@@ -403,19 +433,6 @@ h1, h2, h3, h4 {
 @keyframes season-rain {
   from { transform: translate3d(0, -15vh, 0) rotate(8deg); }
   to { transform: translate3d(-18vh, 112vh, 0) rotate(8deg); }
-}
-/* Rings spreading on the puddles. */
-.season-ripple { animation: season-ripple 3.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
-@keyframes season-ripple {
-  0% { transform: scale(0.2); opacity: 0; }
-  20% { opacity: 0.7; }
-  100% { transform: scale(1.3); opacity: 0; }
-}
-/* Light on the lake comes and goes. */
-.season-glint { animation: season-glint 3.6s ease-in-out infinite; }
-@keyframes season-glint {
-  0%, 100% { opacity: 0.15; }
-  50% { opacity: 0.9; }
 }
 /* Paper lanterns swing a little from where they hang. */
 .season-lantern { animation: season-lantern 4.5s ease-in-out infinite alternate; }
@@ -451,16 +468,19 @@ h1, h2, h3, h4 {
    data-paused from document.visibilityState). */
 .season-backdrop[data-paused], .season-backdrop[data-paused] * { animation-play-state: paused; }
 
-/* Fuji's summit is moved clear of the home page's text (scenes.tsx): above
-   the day card on a wide screen, at the right edge on a phone. Static. */
-.season-fuji { transform: translateX(347px) scaleY(1.17); transform-origin: 0 640px; }
+/* Where the header has no gap (the narrowest phones, and tablets, where a
+   trip's dates join the links) there is no sun or moon. */
+@media (max-width: 359px), (min-width: 641px) and (max-width: 1023px) {
+  .season-disc { display: none; }
+}
 
 /* Fewer particles on a phone. Drifting light only in the lower part of the
    screen there (data-low), where it doesn't cross the text. */
 @media (max-width: 640px) {
   .season-fall:nth-child(n + 7), .season-snow:nth-child(n + 21), .season-firefly:nth-child(n + 7) { display: none; }
   .season-rain:nth-child(n + 23), .season-mote:not([data-low]) { display: none; }
-  .season-fuji { transform: translateX(200px); }  /* no stretch on a phone */
+  .season-art { height: 40%; }
+  .season-disc { left: 146px; top: 26px; width: 34px; height: 34px; }
 }
 
 /* ---- A how-to page's picture (components/guide/scene.tsx): its layers
@@ -502,8 +522,7 @@ h1, h2, h3, h4 {
 @media (prefers-reduced-motion: reduce) {
   .up, .settle, .grow, .pop, .ring { animation: none; }
   .scene-rise, .scene-roll, .scene-slide, .scene-lean, .scene-wave { animation: none; }
-  .season-backdrop, .season-canopy, .season-steam, .season-blink, .season-monkey { animation: none; }
-  .season-ripple, .season-glint, .season-lantern, .season-burst { animation: none; }
+  .season-scene, .season-disc, .season-lantern, .season-burst { animation: none; }
   .season-fall, .season-snow, .season-firefly, .season-rain, .season-mote { display: none; }
   .lift, .lift:hover { transform: none; transition: none; }
   .bento-hop { animation: none; transform: translate(18px, 18px); }

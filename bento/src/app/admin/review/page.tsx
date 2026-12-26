@@ -68,7 +68,7 @@ export default async function Review({ searchParams }: PageProps<"/admin/review"
   return (
     <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:py-14">
       <AppHeader back={{ href: "/admin", label: "Curation" }}>
-        <span className="mono text-[0.72rem] text-ink-3">
+        <span className="mono rounded-full bg-surface px-3 py-1 text-[0.72rem] text-ink-2">
           {notesOnly ? `${disputed.length} with disagreements` : `${remaining ?? 0} drafts left`}{city ? ` · ${city}` : ""}
         </span>
         <span className="mono rounded-full bg-sunk px-3 py-1 text-[0.68rem] uppercase tracking-[0.1em] text-ink-2">Admin</span>
