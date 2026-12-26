@@ -79,6 +79,7 @@ export function Field({
   max,
   optional = false,
   maxLength,
+  inputMode,
 }: {
   id: string;
   name: string;
@@ -91,6 +92,7 @@ export function Field({
   /** Not required; the hint should say so. */
   optional?: boolean;
   maxLength?: number;
+  inputMode?: "numeric";
 }) {
   // The hint is read out with the field, not only seen under it.
   const described = hint ? `${id}-hint` : undefined;
@@ -104,7 +106,7 @@ export function Field({
       ) : type === "date" ? (
         <DateInput id={id} name={name} required={!optional} max={max} autoComplete={autoComplete} aria-describedby={described} className={fieldInput} />
       ) : (
-        <input id={id} name={name} type={type} required={!optional} maxLength={maxLength} autoComplete={autoComplete} placeholder={placeholder} aria-describedby={described} className={fieldInput} />
+        <input id={id} name={name} type={type} required={!optional} maxLength={maxLength} inputMode={inputMode} autoComplete={autoComplete} placeholder={placeholder} aria-describedby={described} className={fieldInput} />
       )}
       {hint && <p id={described} className="text-[0.8rem] text-ink-3">{hint}</p>}
     </div>

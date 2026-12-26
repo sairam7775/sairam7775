@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { createClient } from "@/lib/supabase/server";
 import { inPasswordReset, PASSWORD_RESET_COOKIE } from "@/lib/auth-config";
+import { authenticatorId } from "@/lib/two-factor";
 import { updatePassword } from "@/app/(auth)/actions";
 import { ErrorNote, Field, Submit } from "@/app/(auth)/ui";
 import { copy } from "@/copy";
@@ -29,6 +30,9 @@ export default async function ChangePassword({ searchParams }: PageProps<"/setti
             {!reset && <Field id="current" name="current" type="password" label={t.current} autoComplete="current-password" />}
             <Field id="password" name="password" type="password" label={t.new} autoComplete="new-password" hint={copy.auth.passwordHint} />
             <Field id="confirm" name="confirm" type="password" label={t.again} autoComplete="new-password" />
+            {authenticatorId(user) && (
+              <Field id="code" name="code" type="text" inputMode="numeric" label={copy.settings.twoFactor.code} autoComplete="one-time-code" maxLength={7} hint={t.codeHint} />
+            )}
             <Submit label={t.submit} pending={copy.common.saving} />
           </form>
           {!reset && (

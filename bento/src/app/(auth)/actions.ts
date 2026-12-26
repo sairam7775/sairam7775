@@ -17,6 +17,7 @@ import { googleOnly } from "@/lib/account/identity";
 import { SETTINGS } from "@/app/settings/paths";
 import { authGate, clientIp } from "@/lib/guards/auth-limit";
 import { linkFailedPath, markLanding } from "@/lib/auth-landing";
+import { authenticatorId, sixDigits } from "@/lib/two-factor";
 import { openPendingSignIn, PENDING_SIGN_IN_COOKIE, PENDING_SIGN_IN_PATH } from "@/lib/pending-sign-in";
 
 const credentials = z.object({
@@ -207,6 +208,9 @@ export async function updatePassword(formData: FormData) {
 
   const parsed = newPassword.safeParse({ password: formData.get("password"), confirm: formData.get("confirm") });
   if (!parsed.success) back(parsed.error.issues[0].message);
+  const factorId = authenticatorId(user);
+  const code = sixDigits(formData.get("code"));
+  if (factorId && !code) back(copy.settings.twoFactor.badCode);
 
   // Changing it from Settings asks for the current one, so a session left
   // open on a shared computer can't be used to take the account over.
@@ -217,6 +221,19 @@ export async function updatePassword(formData: FormData) {
     const current = String(formData.get("current") ?? "");
     const check = await supabase.auth.signInWithPassword({ email: user.email ?? "", password: current });
     if (check.error) back(check.error.status === 429 ? authErrorMessage(check.error) : copy.auth.errors.wrongCurrent);
+  }
+
+  // After the check above, whose sign-in starts a session without the second
+  // factor. A reset link's session has none either.
+  if (factorId && code) {
+    const gate = await authGate([["mfa_user", user.id]]);
+    if (gate !== "ok") back(gateMessage(gate));
+    const { error: refused } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
+    if (refused?.code === "mfa_verification_failed") back(copy.settings.twoFactor.wrongCode);
+    if (refused) {
+      console.error("Checking a two-factor code failed:", refused.code ?? refused.message);
+      back(copy.settings.twoFactor.verifyFailed);
+    }
   }
 
   const { error } = await supabase.auth.updateUser({ password: parsed.data!.password });
