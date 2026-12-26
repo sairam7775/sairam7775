@@ -31,6 +31,7 @@ Bento is run from Japan and stores its data in Japan (Tokyo); Japan's Act on the
 
 ## How it's checked
 
+- `bento/src/copy/policy-pages.test.ts`: every cookie the code names is on the cookies page, the privacy page says what the password-guessing limits keep, and the terms leave open data to its own licences.
 - Tests on the rules (see Evidence); the privacy copy is reviewed in every PR that collects something new (the Docs impact section).
 - After a region move, the "where" wording is updated in the same change ([region move](../50-operations/supabase-region-move.md)).
 
