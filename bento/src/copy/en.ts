@@ -152,6 +152,7 @@ export const en = {
       current: "Current password",
       new: "New password",
       again: "New password again",
+      codeHint: "From your authenticator app, because this account has two-factor sign-in.",
       submit: "Save password",
       forgotCurrent: "Forgot your current one?",
       resetByEmail: "Reset it by email",

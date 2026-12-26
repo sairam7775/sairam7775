@@ -33,6 +33,7 @@ Travellers sign up with email and password or with Google, must be 16 or over, a
 
 - Every way to create an account passes the age screen; a test keeps the privacy page, the terms and the screen's age equal.
 - Every password, reset and two-factor attempt is rate-limited per visitor, per email and per account **before** Supabase is asked; when the limiter can't answer, the attempt is refused ([security](../40-non-functional/security.md)).
+- An account with two-factor sign-in also gives a six-digit code to set a new password, from a reset link or from Settings; Supabase refuses the change without it. The code is checked after the current password, because that check starts a session without the second factor.
 - A name is optional, cleaned on the way out, used only for greetings, and never sent to Bento Man, analytics or admin pages. A name saved as empty stays empty, so Google's first name doesn't come back.
 - Every admin page and action calls `requireAdmin()`, which also needs the second factor. Adding or removing an admin goes through two locked database functions: they re-check that the person acting is still an admin, and refuse to remove yourself or the last admin.
 - Each settings action returns the traveller to the page they were on, saying what happened.

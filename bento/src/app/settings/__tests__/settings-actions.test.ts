@@ -4,6 +4,7 @@ import { copy } from "@/copy";
 const mocks = vi.hoisted(() => ({
   getUser: vi.fn(), updateUser: vi.fn(), signInWithPassword: vi.fn(), maybeSingle: vi.fn(),
   requireAdmin: vi.fn(), cookieGet: vi.fn(), cookieDelete: vi.fn(), cookieSet: vi.fn(), deleteAccountData: vi.fn(), signOut: vi.fn(),
+  challengeAndVerify: vi.fn(), authGate: vi.fn(), inPasswordReset: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(`redirect:${path}`); } }));
 vi.mock("next/headers", () => ({
@@ -12,12 +13,14 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
-    auth: { getUser: mocks.getUser, updateUser: mocks.updateUser, signInWithPassword: mocks.signInWithPassword, signOut: mocks.signOut },
+    auth: { getUser: mocks.getUser, updateUser: mocks.updateUser, signInWithPassword: mocks.signInWithPassword, signOut: mocks.signOut, mfa: { challengeAndVerify: mocks.challengeAndVerify } },
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mocks.maybeSingle }) }) }),
   }),
 }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/account/delete", () => ({ deleteAccountData: mocks.deleteAccountData, postHogDeleter: vi.fn() }));
+vi.mock("@/lib/guards/auth-limit", async (original) => ({ ...(await original<object>()), authGate: mocks.authGate }));
+vi.mock("@/lib/auth-config", async (original) => ({ ...(await original<object>()), inPasswordReset: mocks.inPasswordReset }));
 vi.mock("@/lib/admin", () => ({ requireAdmin: mocks.requireAdmin }));
 
 import { setBackground, setDisplayName } from "../actions";
@@ -35,6 +38,8 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.getUser.mockResolvedValue({ data: { user: USER } });
   mocks.updateUser.mockResolvedValue({ error: null });
+  mocks.authGate.mockResolvedValue("ok");
+  mocks.inPasswordReset.mockReturnValue(false);
   mocks.maybeSingle.mockResolvedValue({ data: null });
 });
 
@@ -116,5 +121,74 @@ describe("where Settings actions return to", () => {
   it("an admin change goes back to the Admin page", async () => {
     mocks.requireAdmin.mockResolvedValue({ user: { id: "u1" }, db: {} });
     await expect(addAdmin(form({ email: "not-an-email" }))).rejects.toThrow("redirect:/settings/admin?adminError=badEmail");
+  });
+});
+
+// Supabase refuses a new password from a session without the second factor
+// when the account has one ("insufficient_aal"), so the form asks for a code.
+describe("a new password on an account with two-factor sign-in", () => {
+  const t = copy.settings.twoFactor;
+  const failed = (message: string) => `redirect:/settings/password?${new URLSearchParams({ error: message })}`;
+  const fields = { password: "new-password", confirm: "new-password" };
+  beforeEach(() => {
+    const factor = (id: string, status: string) => ({ id, factor_type: "totp", status });
+    mocks.getUser.mockResolvedValue({ data: { user: { ...USER, factors: [factor("old", "unverified"), factor("f1", "verified")] } } });
+    mocks.signInWithPassword.mockResolvedValue({ error: null });
+    mocks.challengeAndVerify.mockResolvedValue({ error: null });
+  });
+
+  it("checks the code from a reset link, then saves", async () => {
+    mocks.inPasswordReset.mockReturnValue(true);
+    await expect(updatePassword(form({ ...fields, code: "123 456" }))).rejects.toThrow("redirect:/settings/personal?updated=password");
+    expect(mocks.challengeAndVerify).toHaveBeenCalledWith({ factorId: "f1", code: "123456" });
+    expect(mocks.challengeAndVerify.mock.invocationCallOrder[0]).toBeLessThan(mocks.updateUser.mock.invocationCallOrder[0]);
+    expect(mocks.signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("checks the code after the current password from Settings, whose sign-in drops the second factor", async () => {
+    await expect(updatePassword(form({ ...fields, current: "old-password", code: "123456" }))).rejects.toThrow("updated=password");
+    expect(mocks.signInWithPassword.mock.invocationCallOrder[0]).toBeLessThan(mocks.challengeAndVerify.mock.invocationCallOrder[0]);
+  });
+
+  it("asks again for a code that isn't six digits, before anything is checked", async () => {
+    for (const code of ["", "12345", "abcdef"])
+      await expect(updatePassword(form({ ...fields, current: "old-password", code }))).rejects.toThrow(failed(t.badCode));
+    expect(mocks.signInWithPassword).not.toHaveBeenCalled();
+    expect(mocks.challengeAndVerify).not.toHaveBeenCalled();
+    expect(mocks.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("saves nothing on a wrong code, and keeps the reset going", async () => {
+    mocks.inPasswordReset.mockReturnValue(true);
+    mocks.challengeAndVerify.mockResolvedValue({ error: { code: "mfa_verification_failed" } });
+    await expect(updatePassword(form({ ...fields, code: "123456" }))).rejects.toThrow(failed(t.wrongCode));
+    expect(mocks.updateUser).not.toHaveBeenCalled();
+    expect(mocks.cookieDelete).not.toHaveBeenCalled();
+  });
+
+  it("says it couldn't check the code when Supabase fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.inPasswordReset.mockReturnValue(true);
+    mocks.challengeAndVerify.mockResolvedValue({ error: { code: "unexpected_failure" } });
+    await expect(updatePassword(form({ ...fields, code: "123456" }))).rejects.toThrow(failed(t.verifyFailed));
+    expect(mocks.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("counts the tries per account, and asks Supabase nothing over the limit or when it can't count", async () => {
+    mocks.inPasswordReset.mockReturnValue(true);
+    mocks.authGate.mockResolvedValue("limited");
+    await expect(updatePassword(form({ ...fields, code: "123456" }))).rejects.toThrow(failed(copy.auth.supabase.over_request_rate_limit));
+    mocks.authGate.mockResolvedValue("error");
+    await expect(updatePassword(form({ ...fields, code: "123456" }))).rejects.toThrow("redirect:/settings/password?error=");
+    expect(mocks.authGate).toHaveBeenCalledWith([["mfa_user", "u1"]]);
+    expect(mocks.challengeAndVerify).not.toHaveBeenCalled();
+    expect(mocks.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("asks for no code without a finished two-factor setup", async () => {
+    mocks.inPasswordReset.mockReturnValue(true);
+    mocks.getUser.mockResolvedValue({ data: { user: { ...USER, factors: [{ id: "old", factor_type: "totp", status: "unverified" }] } } });
+    await expect(updatePassword(form(fields))).rejects.toThrow("updated=password");
+    expect(mocks.challengeAndVerify).not.toHaveBeenCalled();
   });
 });
