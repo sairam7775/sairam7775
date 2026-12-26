@@ -30,8 +30,8 @@ import type { Edge, Station } from "../types";
 export const INUYAMA_LINE = "Meitetsu Inuyama Line · Limited Express";
 
 export const stations: Station[] = [
-  // ---- Outside Bento's cities: Meitetsu's Nagoya terminal, next to JR's.
-  { id: "meitetsu-nagoya", name: "Meitetsu Nagoya", nameJa: "名鉄名古屋", cityId: null, lat: 35.1685, lon: 136.8838, lines: [INUYAMA_LINE] },
+  // ---- Meitetsu's Nagoya terminal, next to JR's.
+  { id: "meitetsu-nagoya", name: "Meitetsu Nagoya", nameJa: "名鉄名古屋", cityId: "nagoya", lat: 35.1685, lon: 136.8838, lines: [INUYAMA_LINE] },
   // ---- Inuyama
   { id: "inuyama", name: "Inuyama", nameJa: "犬山", cityId: "inuyama", lat: 35.3802, lon: 136.9457, lines: [INUYAMA_LINE] },
 ];
