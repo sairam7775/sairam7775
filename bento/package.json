@@ -2,6 +2,7 @@
   "name": "bento",
   "version": "0.1.0",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -12,7 +13,8 @@
     "test:watch": "vitest",
     "mascot": "tsx scripts/build-mascot.ts",
     "fonts": "tsx scripts/build-fonts.ts",
-    "map": "tsx scripts/build-network-map.ts"
+    "map": "tsx scripts/build-network-map.ts",
+    "notices": "tsx scripts/export-notices.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.125.0",

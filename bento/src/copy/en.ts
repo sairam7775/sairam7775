@@ -2364,6 +2364,11 @@ export const en = {
       body: "Text is set in Zen Maru Gothic (© The Zen Maru Gothic Authors), Zen Kaku Gothic New (© The Zen Project Authors) and DM Mono (© The DM Mono Project Authors). The Bento wordmark is drawn from Bricolage Grotesque (© The Bricolage Grotesque Project Authors). All four are used under the SIL Open Font License 1.1. The fonts are served by Bento itself, so no font service sees your visit.\n\nThe logo, icons, Bento Man and the seasonal illustrations were made for Bento. Bento uses no stock photos or other people's images.",
       licence: "Read the SIL Open Font License",
     },
+    code: {
+      heading: "Open source software",
+      body: "Bento is built with open source packages, such as Next.js, React and Tailwind CSS. Each is used under its own licence.\n\nBento's own code can be read on GitHub, but it isn't open source: all rights are reserved, except for the packages and open data named on this page, which keep their own licences.",
+      link: { label: "Read the packages' licences", href: "/third-party-notices.txt" },
+    },
   },
 
   guides: {

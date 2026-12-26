@@ -1,0 +1,16 @@
+Copyright (c) 2026 the operator of Bento ("Bento Man"). All rights reserved.
+
+This covers Bento's own code, words, drawings and documents: this folder
+(bento/), and docs/ and design/ beside it. They are public so that people can
+read them. Nobody may copy, change, publish or sell them, or run a service
+made from them, without written permission. Ask at hello@bentoman.app.
+
+This doesn't cover, and takes nothing away from:
+
+- Open source packages Bento uses. Each keeps its own licence: see
+  public/third-party-notices.txt.
+- Data that comes from open sources, such as OpenStreetMap, Wikipedia,
+  Wikivoyage, the City of Hakodate and OTTOP. It keeps its own licence: see
+  "Map and place data" at https://bentoman.app/about.
+- Anything here that names another owner or licence.
+- What GitHub's terms allow people to do with a public repository on GitHub.
