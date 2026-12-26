@@ -31,7 +31,7 @@
  *  change. No ODPT data, no Google Maps data. */
 import { bothWays } from "../graph";
 import type { Edge, Station } from "../types";
-import { NOZOMI_UNRESERVED } from "../nozomi-note";
+import { NOZOMI_UNRESERVED, TO_NAGOYA } from "../nozomi-note";
 
 const RAPID = "JR Kobe Line · Special Rapid";
 const LOCAL = "JR Kobe Line · Local";
@@ -69,11 +69,11 @@ export const edges: Edge[] = [
   ...bothWays(e({ from: "sannomiya", to: "nada", line: LOCAL, operator: "jr-west", km: 2.3, minutes: 4 })),
   ...bothWays(e({ from: "nada", to: "jr-sumiyoshi", line: LOCAL, operator: "jr-west", km: 4.5, minutes: 6, stops: 2 })),
 
-  // ---- The Shinkansen, and the subway down from it. To Nagoya it carries
-  // the rest of the through fare to Takayama (¥12,530, Yahoo), as the other
-  // ways there do: see takayama.ts.
+  // ---- The Shinkansen, and the subway down from it. To Nagoya, its
+  // own fare (Ekitan, sf-5435/st-4455, read 26 December 2026); one ticket on
+  // from there is in fares.ts, as for the other ways: see takayama.ts.
   ...bothWays(e({ from: "tokyo", to: "shin-kobe", line: NOZOMI, operator: "jr-central", km: 552.6, minutes: 160, stops: 6, fareJpy: 14420, note: `${NOZOMI_UNRESERVED} A reserved seat costs a little more. A case over 160 cm (length, width and height added up) needs a seat with space for big bags, booked ahead.` })),
-  ...bothWays(e({ from: "shin-kobe", to: "nagoya", line: NOZOMI, operator: "jr-central", km: 223.5, minutes: 64, stops: 3, fareJpy: 6920, note: `${NOZOMI_UNRESERVED} The fare shown assumes one JR ticket with a change at Nagoya. If both trains are JR, buy one ticket for the whole way. A Shinkansen ticket on its own costs more.` })),
+  ...bothWays(e({ from: "shin-kobe", to: "nagoya", line: NOZOMI, operator: "jr-central", km: 223.5, minutes: 64, stops: 3, fareJpy: 7470, note: TO_NAGOYA })),
   ...bothWays(e({ from: "shin-kobe", to: "sannomiya", line: SUBWAY, operator: "kobe-subway", km: 1.3, minutes: 2, fareJpy: 210 })),
 
   // ---- Arima Onsen: the subway and two Shintetsu trains, the planner

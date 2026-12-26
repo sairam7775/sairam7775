@@ -25,9 +25,10 @@
  *    10:50).
  *  - Positions: OpenStreetMap (Nominatim).
  *
- *  Not here: the Hikari's through tickets from Tokyo (one ticket to Hikone
- *  is ¥12,100; Bento adds the Nozomi to Nagoya, the Hikari and the local,
- *  ¥12,970), the Kodama, the Ohmi Railway, the Omi-Hachiman and
+ *  From Tokyo, one ticket to Hikone is ¥12,100; Bento takes the ¥12,100 to
+ *  Maibara (fares.ts) and adds the local, ¥12,290.
+ *
+ *  Not here: the Kodama, the Ohmi Railway, the Omi-Hachiman and
  *  Nagahama stops, the lake boats.
  *
  *  Every number here is a SEED VALUE. */

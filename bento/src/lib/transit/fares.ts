@@ -242,7 +242,7 @@ export function connectingDiscount(first: { operator: string; from: string }, at
  *  rides keep their own fares, so a pass covering one of them is weighed
  *  right (engine/passes.ts); the route takes the saving. Each entry names
  *  its source and the date read, and holds for an ordinary reserved seat in
- *  the regular season. */
+ *  the regular season, or for unreserved seats where it says so. */
 const TWO_TRAIN_FARES: [string, string, string, string, string, number][] = [
   // The Hayabusa and the Hakodate Liner, changing at Shin-Hakodate-Hokuto:
   // one base fare and the Hayabusa's reserved seat (the Liner has no
@@ -286,6 +286,35 @@ const TWO_TRAIN_FARES: [string, string, string, string, string, number][] = [
   // Asahikawa ¥6,340.
   ["JR Limited Express Lilac or Kamui (Sapporo–Takikawa)", "sapporo", "takikawa", "JR Nemuro Line · Local (Takikawa–Furano)", "furano", 4_760],
   ["JR Rapid Airport", "new-chitose-airport", "sapporo", "JR Limited Express Lilac or Kamui (Sapporo–Asahikawa)", "asahikawa", 6_340],
+  // Through Nagoya: the Nozomi and the JR train on, one base fare and both
+  // UNRESERVED charges (one charge to Maibara, both trains being
+  // Shinkansen), the same both ways. Takayama: jr-group.jp/hida-ryokin
+  // (Tokyo, Shin-Osaka), Ekitan (Kyoto, Hiroshima) and Yahoo (Shin-Kobe,
+  // Himeji), December 2026; Shinagawa is in Tokyo's fare zone. The rest:
+  // Ekitan (ekitan.com/transit/fare/), read 26 December 2026 for 20 January
+  // 2027: Matsumoto st-3726 and Nagano st-3646 from sf-5198 (Kyoto),
+  // sf-5429 (Shin-Osaka), sf-5435 (Shin-Kobe), sf-5884 (Himeji) and
+  // sf-6858 (Hiroshima); Maibara st-5971 from sf-2590 (Tokyo) and sf-2236
+  // (Shinagawa).
+  ["Tokaido Shinkansen · Nozomi", "tokyo", "nagoya", "Hida", "takayama", 15_290],
+  ["Tokaido Shinkansen · Nozomi", "shinagawa", "nagoya", "Hida", "takayama", 15_290],
+  ["Tokaido Shinkansen · Nozomi", "kyoto", "nagoya", "Hida", "takayama", 10_450],
+  ["Tokaido Shinkansen · Nozomi", "shin-osaka", "nagoya", "Hida", "takayama", 11_110],
+  ["Tokaido–Sanyo Shinkansen · Nozomi", "shin-kobe", "nagoya", "Hida", "takayama", 12_530],
+  ["Tokaido–Sanyo Shinkansen · Nozomi", "himeji", "nagoya", "Hida", "takayama", 13_080],
+  ["Tokaido–Sanyo Shinkansen · Nozomi", "hiroshima", "nagoya", "Hida", "takayama", 17_500],
+  ["Tokaido Shinkansen · Nozomi", "kyoto", "nagoya", "JR Chuo Line · Shinano", "matsumoto", 10_470],
+  ["Tokaido Shinkansen · Nozomi", "shin-osaka", "nagoya", "JR Chuo Line · Shinano", "matsumoto", 11_130],
+  ["Tokaido–Sanyo Shinkansen · Nozomi", "shin-kobe", "nagoya", "JR Chuo Line · Shinano", "matsumoto", 12_550],
+  ["Tokaido–Sanyo Shinkansen · Nozomi", "himeji", "nagoya", "JR Chuo Line · Shinano", "matsumoto", 13_320],
+  ["Tokaido–Sanyo Shinkansen · Nozomi", "hiroshima", "nagoya", "JR Chuo Line · Shinano", "matsumoto", 17_520],
+  ["Tokaido Shinkansen · Nozomi", "kyoto", "nagoya", "JR Chuo Line · Shinano", "nagano", 11_620],
+  ["Tokaido Shinkansen · Nozomi", "shin-osaka", "nagoya", "JR Chuo Line · Shinano", "nagano", 12_500],
+  ["Tokaido–Sanyo Shinkansen · Nozomi", "shin-kobe", "nagoya", "JR Chuo Line · Shinano", "nagano", 13_590],
+  ["Tokaido–Sanyo Shinkansen · Nozomi", "himeji", "nagoya", "JR Chuo Line · Shinano", "nagano", 14_470],
+  ["Tokaido–Sanyo Shinkansen · Nozomi", "hiroshima", "nagoya", "JR Chuo Line · Shinano", "nagano", 18_450],
+  ["Tokaido Shinkansen · Nozomi", "tokyo", "nagoya", "Tokaido Shinkansen · Hikari (Nagoya–Maibara)", "maibara", 12_100],
+  ["Tokaido Shinkansen · Nozomi", "shinagawa", "nagoya", "Tokaido Shinkansen · Hikari (Nagoya–Maibara)", "maibara", 12_100],
 ];
 
 /** The published through fare for line A from `from` to `at` then line B

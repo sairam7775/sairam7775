@@ -13,12 +13,8 @@
  *    meitetsu.co.jp/train/station_info/line12/). Cars 1 and 2 are
  *    reserved and need a μ-ticket; the rest need only the fare
  *    (meitetsu.co.jp/train/guidance/first_class_car/).
- *  - The Shinkansen to Nagoya is priced in takayama.ts as part of a JR
- *    through ticket, which Meitetsu isn't in. Bought alone it is ¥10,560
- *    from Tokyo (¥880 more), ¥5,170 from Kyoto (¥330 more) and ¥5,940 from
- *    Osaka or Shin-Osaka (¥440 more than Shin-Osaka's edge) (Ekitan, 17
- *    December 2026). The note
- *    on the Meitetsu edge says so.
+ *  - Meitetsu isn't part of a JR ticket, so a trip by Shinkansen pays both
+ *    fares in full; the note on the Meitetsu edge says so.
  *  - JR Nagoya – Meitetsu Nagoya: a 5-minute walk (the same Ekitan
  *    journeys).
  *  - Positions: OpenStreetMap (Nominatim); Meitetsu Nagoya's ESTIMATED
