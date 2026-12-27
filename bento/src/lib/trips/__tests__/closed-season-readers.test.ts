@@ -181,10 +181,14 @@ describe("the swap sheet, with hours to keep", () => {
 
 describe("the swap sheet as shown", () => {
   const day = { date: "2026-11-22", dateWord: "Sun 22 Nov", cityName: "Osaka", planned: false, why: [], after: [] as string[] };
-  const html = (after: string[]) => renderToStaticMarkup(createElement(Sheet, { sheet: { days: [{ ...day, after }, { ...day, date: "2026-11-23" }], free: false, bookings: [] } as never }));
+  const html = (after: string[]) => renderToStaticMarkup(createElement(Sheet, { sheet: { days: [{ ...day, after }, { ...day, date: "2026-11-23", dateWord: "Mon 23 Nov" }], free: false, bookings: [] } as never }));
   it("shows a warning on a day with nothing planned", () => {
     expect(html(["The bus doesn't run"])).toContain("The bus doesn&#x27;t run");
     expect(html(["The bus doesn't run"])).toContain(copy.day.swap.nothingPlanned);
+    // It is the other date's: said under its name, not this day's heading.
+    const [head, rest] = html(["The bus doesn't run"]).split(copy.day.swap.afterLabel("Mon 23 Nov"));
+    expect(head).toContain("Sun 22 Nov");
+    expect(rest).toContain("The bus doesn&#x27;t run");
     expect(html([]).match(/<ul/g)).toBeNull();
   });
 });

@@ -194,7 +194,12 @@ export function Sheet({ sheet }: { sheet: SwapSheet }) {
             {!d.planned ? (
               <>
                 <p className="text-[0.88rem] text-ink-2">{t.nothingPlanned}</p>
-                {d.after.length > 0 && <div className="text-[0.88rem]"><Lines items={d.after} /></div>}
+                {d.after.length > 0 && (
+                  <div className="text-[0.88rem]">
+                    <p className="text-ink-2">{t.afterLabel(to)}</p>
+                    <Lines items={d.after} />
+                  </div>
+                )}
               </>
             ) : (
               <>
