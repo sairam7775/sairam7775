@@ -2,7 +2,7 @@
  *  day in the new city starts once they are there, not at the usual hour,
  *  and has that much less time. Pure: the route, the dates and the train
  *  graph in, the move out. */
-import { allocateDates, CITY_HUBS, FIRST_ARRIVAL_MIN, LAST_DEPARTURE_MIN, LAST_RIDE_LEAD_MIN, routeBetweenCities, STOP_LAST_RIDE_MIN, type CityFacts, type RouteCityInput } from "./route";
+import { allocateDates, CITY_HUBS, FIRST_ARRIVAL_MIN, LAST_DEPARTURE_MIN, LAST_RIDE_LEAD_MIN, routeBetweenCities, STOP_LAST_RIDE_MIN, STOP_LAST_RIDE_ON, type CityFacts, type RouteCityInput } from "./route";
 import { copy } from "@/copy";
 import type { Graph } from "@/lib/transit/graph";
 import type { Route } from "@/lib/transit/types";
@@ -368,15 +368,15 @@ export function arrivalMin(usualStart: number, move?: TravelMove): number {
 
 /** The last ride from the stop a place is left from: the day's own last
  *  ride out (`leaveBy`) when it calls there, or that stop's if it is sooner. Infinity when
- *  neither is known. */
-export function lastRideAt(leaveBy: number | undefined, p?: { id?: string; nearestStation: string | null }): number {
+ *  neither is known. `date`: for a stop with its own last ride that day. */
+export function lastRideAt(leaveBy: number | undefined, p: { id?: string; nearestStation: string | null } | undefined, date: string): number {
   const stop = (p && leavesFrom(p))?.nearestStation ?? "";
-  return Math.min((leaveBy ?? Infinity) - (LAST_RIDE_LEAD_MIN[stop] ?? 0), STOP_LAST_RIDE_MIN[stop] ?? Infinity);
+  return Math.min((leaveBy ?? Infinity) - (LAST_RIDE_LEAD_MIN[stop] ?? 0), STOP_LAST_RIDE_ON[date]?.[stop] ?? STOP_LAST_RIDE_MIN[stop] ?? Infinity);
 }
 
 /** When a visit there must end to walk back for it. */
-export function lastRideEndBy(leaveBy: number | undefined, p?: { id?: string; stationWalkMin: number | null; nearestStation: string | null }): number {
-  return visitEndBy(lastRideAt(leaveBy, p), (p && leavesFrom(p))?.stationWalkMin);
+export function lastRideEndBy(leaveBy: number | undefined, p: { id?: string; stationWalkMin: number | null; nearestStation: string | null } | undefined, date: string): number {
+  return visitEndBy(lastRideAt(leaveBy, p, date), (p && leavesFrom(p))?.stationWalkMin);
 }
 
 /** When a visit must end to walk to its station by `leaveBy`. */
@@ -425,7 +425,7 @@ export function cityTrainMinutes(graph: Graph, facts?: Map<string, CityFacts>, p
  *  makes the last ride out. Null when neither is so. */
 export function taxiBackAfter(leaveBy: number | undefined, last: PlaceInput | undefined, endMin: number, date: string): number | null {
   const p = last && leavesFrom(last);
-  if (leaveBy == null || !p?.nearestStation || endMin > lastRideEndBy(leaveBy, p)) return null;
+  if (leaveBy == null || !p?.nearestStation || endMin > lastRideEndBy(leaveBy, p, date)) return null;
   return lastBusGone(p.nearestStation, CITY_HUBS[p.cityId], endMin + (p.stationWalkMin ?? 0), date);
 }
 

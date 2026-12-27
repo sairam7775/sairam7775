@@ -70,9 +70,9 @@ describe("a walk that ends somewhere else", () => {
   it("must end in time for the last ride of the stop it ends at", () => {
     STOP_LAST_RIDE_MIN.bottom = 17 * 60;
     try {
-      expect(lastRideAt(undefined, walk)).toBe(17 * 60);
-      expect(lastRideEndBy(undefined, walk)).toBe(17 * 60 - 6);
-      expect(lastRideAt(undefined, topTown)).toBe(Infinity);
+      expect(lastRideAt(undefined, walk, "2027-06-10")).toBe(17 * 60);
+      expect(lastRideEndBy(undefined, walk, "2027-06-10")).toBe(17 * 60 - 6);
+      expect(lastRideAt(undefined, topTown, "2027-06-10")).toBe(Infinity);
     } finally { delete STOP_LAST_RIDE_MIN.bottom; }
   });
 

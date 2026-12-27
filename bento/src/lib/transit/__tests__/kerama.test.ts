@@ -81,7 +81,7 @@ describe("a day trip to the Kerama Islands", () => {
   const LAST_BUS = { "furuzamami-bus": hm("14:35"), "aharen-bus": hm("16:00") } as const;
 
   it("counts an outlying beach's last bus from the bus itself", () => {
-    const at = (city: string, stop: string) => lastRideEndBy(dayTrip(city).leaveByMin, { nearestStation: stop, stationWalkMin: 0 });
+    const at = (city: string, stop: string) => lastRideEndBy(dayTrip(city).leaveByMin, { nearestStation: stop, stationWalkMin: 0 }, "2027-01-20");
     expect(at("zamami", "furuzamami-bus")).toBe(LAST_BUS["furuzamami-bus"]);
     expect(at("tokashiki", "aharen-bus")).toBe(LAST_BUS["aharen-bus"]);
   });
@@ -94,7 +94,7 @@ describe("a day trip to the Kerama Islands", () => {
       expect(d.items.map((i) => i.placeId), why).toContain(beach);
       for (const i of d.items) {
         const p = places(city).find((x) => x.id === i.placeId)!;
-        expect(i.startMin! + i.durationMin!, `${why} ${i.placeId}`).toBeLessThanOrEqual(lastRideEndBy(move.leaveByMin, p));
+        expect(i.startMin! + i.durationMin!, `${why} ${i.placeId}`).toBeLessThanOrEqual(lastRideEndBy(move.leaveByMin, p, date));
       }
       expect(d.warnings.join(" "), why).not.toMatch(/last of the day|last ride/);
     }
@@ -110,7 +110,7 @@ describe("the boats and buses nobody may miss", () => {
     expect([LAST_DEPARTURE_MIN.zamami, LAST_DEPARTURE_MIN.tokashiki]).toEqual([undefined, undefined]);
     // For someone sleeping there: the winter timetables' last bus back.
     expect([STOP_LAST_RIDE_MIN["furuzamami-bus"], STOP_LAST_RIDE_MIN["aharen-bus"]]).toEqual([hm("16:45"), hm("16:00")]);
-    expect(lastRideEndBy(undefined, { nearestStation: "aharen-bus", stationWalkMin: 0 })).toBe(hm("16:00"));
+    expect(lastRideEndBy(undefined, { nearestStation: "aharen-bus", stationWalkMin: 0 }, "2027-01-20")).toBe(hm("16:00"));
   });
 
   it("follow 6 February's own timetable in every planner", () => {

@@ -1037,7 +1037,10 @@ Explained in `../docs/bento/30-software/transit.md`.
   north quay (joined to `naha.ts` by the walk from Miebashi, so a test that
   drops `naha.ts` drops it too) and each village's bus. Winter times: recheck
   in March. A boat that is boarded early goes in `BOARD_BEFORE_MIN`, and one
-  date's own times in `DEPARTURES_ON` (`engine/timed-rides.ts`).
+  date's own times in `DEPARTURES_ON` (`engine/timed-rides.ts`), a stop's
+  own last ride that date in `STOP_LAST_RIDE_ON` (`route.ts`): add both.
+  `travelFromGraph` knows no date, so its rides carry such dates (`on`) and
+  `followHop` picks the day's.
 - `seed/okinawa-north.ts` is Motobu (the Churaumi Aquarium) and Nakijin
   Castle: Yanbaru Express's airport line as pair edges from Naha's own
   Kenchomae and Naha Airport stations (so `naha.ts` lists those lines, and

@@ -199,11 +199,11 @@ describe("a day trip to Motobu from Naha", () => {
   const busAt = (id: string) => LAST[id] ?? 17 * 60 + 15;
   it("knows the last useful bus from each stop, for a day trip and for someone staying in Motobu", () => {
     for (const id of Object.keys(LAST)) {
-      const at = (leaveBy?: number) => lastRideAt(leaveBy, places.find((x) => x.id === id)!);
+      const at = (leaveBy?: number) => lastRideAt(leaveBy, places.find((x) => x.id === id)!, "2027-01-20");
       // The castle has later local buses (65, 66) for someone staying.
       expect([at(17 * 60 + 15), at()], id).toEqual([LAST[id], id === "mtb-nakijin-castle" ? Infinity : LAST[id]]);
     }
-    expect(lastRideAt(undefined, places.find((x) => x.id === "mtb-churaumi-aquarium")!)).toBe(Infinity);
+    expect(lastRideAt(undefined, places.find((x) => x.id === "mtb-churaumi-aquarium")!, "2027-01-20")).toBe(Infinity);
   });
 
   it("strands nobody who stays in Motobu, planned or saved", () => {

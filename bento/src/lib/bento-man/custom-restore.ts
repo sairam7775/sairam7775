@@ -62,7 +62,7 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
     const back = end ? backWarning(leaveByMin, placeOf.get(end.placeId), end.endMin, plan.date) : null;
     const missed = plan.items.flatMap((it) => {
       const p = placeOf.get(it.placeId);
-      return p && it.endMin > lastRideEndBy(leaveByMin, p) ? [copy.plan.warnings.missesLastRide(p.name, clock(lastRideAt(leaveByMin, p)))] : [];
+      return p && it.endMin > lastRideEndBy(leaveByMin, p, plan.date) ? [copy.plan.warnings.missesLastRide(p.name, clock(lastRideAt(leaveByMin, p, plan.date)))] : [];
     });
     return [...missed, ...(back ? [back] : [])];
   };

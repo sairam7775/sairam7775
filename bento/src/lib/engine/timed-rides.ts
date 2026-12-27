@@ -40,7 +40,7 @@ const DOWN_BUSES = ["6:50", "8:20", "9:21", "9:35", "10:28", "11:05", "11:41", "
 /** The dates those buses are published for: the winter timetable (its
  *  notice of October 2026). */
 const WINTER_BUSES: [string, string] = ["2026-12-05", "2027-04-05"];
-const PUBLISHED_FOR: Record<string, [string, string]> = {
+export const PUBLISHED_FOR: Record<string, [string, string]> = {
   "yudanaka>snow-monkey-park": WINTER_BUSES,
   "yudanaka>shibu-onsen": WINTER_BUSES,
   "shibu-onsen>snow-monkey-park": WINTER_BUSES,
@@ -152,7 +152,7 @@ export function closedRideOf(route: Route | null, date?: string): ClosedRide | n
 export const closedRideLine = (r: ClosedRide): string => copy.plan.warnings.notRunning(r.mode, r.fromName, r.toName, yearlyRangeWords(r.range));
 
 /** A date's own departures, where a notice changes them. */
-const DEPARTURES_ON: Record<string, Record<string, Departures>> = {
+export const DEPARTURES_ON: Record<string, Record<string, Departures>> = {
   // Tokashiki's marathon. The fast boat's last back is 16:00 that day, but
   // the slow ferry leaves at 17:00, so the way back keeps its usual times.
   "2027-02-06": { "tomari-north>tokashiki-port": few("9:00", "15:00") },
@@ -190,8 +190,32 @@ export interface TimedRide {
   taxi?: true;
   /** The first and last date its times are published for, when they end. */
   dates?: [string, string];
+  /** Dates with their own times, on a ride asked for with no date
+   *  (`travelFromGraph`): read by `onDate`. */
+  on?: Record<string, Pick<TimedRide, "leaves" | "slowerMin" | "everyRide">>;
   everyRide: boolean;
 }
+
+/** A ride's departures on a date, or its usual ones. */
+const departuresOn = (key: string, date?: string): Departures | undefined =>
+  (date ? DEPARTURES_ON[date]?.[key] : undefined) ?? DEPARTURES[key];
+
+/** Whether a ride's times are known for a date: its own that day, or its
+ *  usual ones within the dates they are published for. */
+const timesKnown = (key: string, date: string): boolean => {
+  const dates = PUBLISHED_FOR[key];
+  return DEPARTURES_ON[date]?.[key] != null || !dates || (date >= dates[0] && date <= dates[1]);
+};
+
+/** A listed ride's departures, for a ride of the route's `minutes`. */
+const timesOf = (d: Departures, minutes: number): Pick<TimedRide, "leaves" | "slowerMin" | "everyRide"> =>
+  ({ everyRide: "times" in d, leaves: "times" in d ? d.times : [d.last], ...("inAt" in d && d.inAt ? { slowerMin: d.inAt.map((x, k) => x - d.times[k] - minutes) } : {}) });
+
+/** The ride as it runs on `date`. */
+const onDate = (r: TimedRide, date: string): TimedRide => {
+  const own = r.on?.[date];
+  return own ? { ...r, slowerMin: undefined, dates: undefined, ...own } : r;
+};
 
 /** The rides of a route that can't be taken at any hour, in order.
  *  `beforeMin`: what comes before it sets out; `date`: the day it is made,
@@ -210,9 +234,11 @@ export function timedRidesOf(route: Route | null, beforeMin = 0, date?: string):
   for (const [i, l] of route.legs.entries()) {
     min += changes[i];
     const key = `${l.from.id}>${l.to.id}`;
-    const d = (date ? DEPARTURES_ON[date]?.[key] : undefined) ?? DEPARTURES[key];
+    const d = departuresOn(key, date);
+    const own = date ? [] : Object.entries(DEPARTURES_ON).flatMap(([on, rides]) => (rides[key] ? [[on, timesOf(rides[key], l.minutes)] as const] : []));
+    const on = own.length ? Object.fromEntries(own) : null;
     const boardMin = BOARD_BEFORE_MIN[key];
-    if (d && !shutOn(l.from.id, l.to.id, date)) out.push({ fromName: l.from.name, toName: l.to.name, readyMin: min + (l.airportMinutes ? AIRPORT_BEFORE_MIN : 0) + (boardMin ?? 0), ...(boardMin ? { boardMin } : {}), leaves: "times" in d ? d.times : [d.last], ...("inAt" in d && d.inAt ? { slowerMin: d.inAt.map((x, k) => x - d.times[k] - l.minutes) } : {}), ...(l.mode === "bus" ? { taxi: true as const } : {}), ...(PUBLISHED_FOR[key] ? { dates: PUBLISHED_FOR[key] } : {}), everyRide: "times" in d });
+    if (d && !shutOn(l.from.id, l.to.id, date)) out.push({ fromName: l.from.name, toName: l.to.name, readyMin: min + (l.airportMinutes ? AIRPORT_BEFORE_MIN : 0) + (boardMin ?? 0), ...(boardMin ? { boardMin } : {}), ...timesOf(d, l.minutes), ...(on ? { on } : {}), ...(l.mode === "bus" ? { taxi: true as const } : {}), ...(PUBLISHED_FOR[key] && !(date && DEPARTURES_ON[date]?.[key]) ? { dates: PUBLISHED_FOR[key] } : {}) });
     min += l.minutes + (l.airportMinutes ?? 0);
   }
   return out;
@@ -262,7 +288,8 @@ export function followHop(setOut: number, leg: TravelLeg, date: string): { reach
   /** What the directions don't already say. */
   const unsaid: string[] = [];
   const guessed: string[] = [];
-  for (const r of leg.timed ?? []) {
+  for (const listed of leg.timed ?? []) {
+    const r = onDate(listed, date);
     if (r.dates && (date < r.dates[0] || date > r.dates[1])) {
       added += UNKNOWN_BUS_WAIT_MIN;
       guessed.push(w.busWaitGuessed(r.fromName, r.toName, UNKNOWN_BUS_WAIT_MIN));
@@ -287,18 +314,16 @@ export const reachBy = (setOut: number, leg: TravelLeg, date: string) => followH
 
 /** Whether a local bus runs between two stops whose times aren't published
  *  for `date`. */
-export const busTimesUnknown = (from: string, to: string, date: string): boolean => {
-  const dates = PUBLISHED_FOR[`${from}>${to}`];
-  return dates != null && (date < dates[0] || date > dates[1]);
-};
+export const busTimesUnknown = (from: string, to: string, date: string): boolean => !timesKnown(`${from}>${to}`, date);
 
 /** When the last local bus between two stops leaves, if it has gone by
  *  `ready`; null when it hasn't, or no times are published for the date. */
 export function lastBusGone(from: string, to: string, ready: number, date: string): number | null {
-  const dates = PUBLISHED_FOR[`${from}>${to}`];
-  const d = DEPARTURES[`${from}>${to}`];
-  if (!dates || !d || !("times" in d) || date < dates[0] || date > dates[1]) return null;
-  const last = d.times[d.times.length - 1];
+  const key = `${from}>${to}`;
+  const own = DEPARTURES_ON[date]?.[key];
+  const d = own ?? DEPARTURES[key];
+  if (!d || !(own || PUBLISHED_FOR[key]) || !timesKnown(key, date)) return null;
+  const last = "times" in d ? d.times[d.times.length - 1] : d.last;
   return ready > last ? last : null;
 }
 
