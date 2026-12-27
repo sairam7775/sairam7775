@@ -58,7 +58,18 @@ const steepByTrain = (p: PlaceInput) => (p.physicalDemand ?? 0) >= STEEP_DEMAND 
  *  to another, or null without both positions. Equirectangular: exact enough
  *  over a walk. */
 export function metresBetween(from: PlaceInput, b: PlaceInput): number | null {
-  const a = leavesFrom(from);
+  return metresOf(leavesFrom(from), b);
+}
+
+/** Metres in a straight line from where a place is entered to where it is
+ *  left: a walk's that ends somewhere else, 0 for any other. */
+export function metresAlong(p: PlaceInput): number {
+  const end = leavesFrom(p);
+  return end === p ? 0 : metresOf(p, end) ?? 0;
+}
+
+/** Metres in a straight line between where two places are entered. */
+export function metresOf(a: PlaceInput, b: PlaceInput): number | null {
   if (a.lat == null || a.lon == null || b.lat == null || b.lon == null) return null;
   const rad = Math.PI / 180;
   const x = (b.lon - a.lon) * rad * Math.cos(((a.lat + b.lat) / 2) * rad);

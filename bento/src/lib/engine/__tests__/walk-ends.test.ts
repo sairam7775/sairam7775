@@ -6,10 +6,11 @@ import { bothWays, buildGraph } from "@/lib/transit/graph";
 import type { Station } from "@/lib/transit/types";
 import { allPlaces } from "@/lib/places/seed";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
+import { runTool } from "@/lib/bento-man/tools";
 import { planSwap } from "@/lib/trips/swap-days";
 import { fitPlace } from "../fit";
 import { BEFORE_HUB, CITY_HUBS, STOP_LAST_RIDE_MIN } from "../route";
-import { planDay } from "../schedule";
+import { planDay, straysAt } from "../schedule";
 import { cityTrainMinutes, lastRideAt, lastRideEndBy } from "../travel-day";
 import { metresBetween, travelFromGraph } from "../travel";
 import { leavesFrom, WALK_ENDS } from "../walk-ends";
@@ -34,11 +35,11 @@ const bottomTown = place("bottom-town", "bottom", 35.579);
 const traveller = { energy: 0.5, crowdTolerance: 0.5, discovery: 0.5, budgetBand: null, excludes: [], mobility: [], pace: "standard" as const, interestTags: [] };
 
 beforeAll(() => {
-  WALK_ENDS["the-walk"] = { station: "bottom", walkMin: 6, lat: 35.5795, lon: 137.6 };
+  WALK_ENDS.set("the-walk", { station: "bottom", walkMin: 6, lat: 35.5795, lon: 137.6 });
   CITY_HUBS.valley = "hub";
 });
 afterAll(() => {
-  delete WALK_ENDS["the-walk"];
+  WALK_ENDS.delete("the-walk");
   delete CITY_HUBS.valley;
 });
 
@@ -47,6 +48,8 @@ describe("a walk that ends somewhere else", () => {
     expect(leavesFrom(walk)).toEqual({ ...walk, nearestStation: "bottom", stationWalkMin: 6, lat: 35.5795, lon: 137.6 });
     expect(leavesFrom(topTown)).toBe(topTown);
     expect(leavesFrom(leavesFrom(walk))).toEqual(leavesFrom(walk));
+    const oddly = { ...topTown, id: "constructor" };
+    expect(leavesFrom(oddly)).toBe(oddly);
   });
 
   it("is reached at its start and followed from its end", () => {
@@ -95,15 +98,67 @@ describe("a walk that ends somewhere else", () => {
     expect(roomUntil({ ...walk, id: "a-loop" }) - roomUntil(walk)).toBe(30 + 6 - (25 + 4));
   });
 
-  it("isn't a detour for a town at its end", () => {
-    const row = (p: PlaceInput, durationMin: number) => ({ placeId: p.id, durationMin, locked: false, startMin: null });
-    const near = place("bottom-too", "bottom", 35.5785);
-    const at = (w: PlaceInput) => fitPlace({
-      date: "2027-06-10", place: bottomTown, places: new Map([w, near, bottomTown].map((p) => [p.id, p])), travel, traveller, dayStartMin: 540,
-      items: [row(w, 170), row(near, 30)] as never, at: 1,
-    } as never);
-    expect(at(walk).endMin - at(walk).startMin).toBe(at({ ...walk, id: "a-loop" }).endMin - at({ ...walk, id: "a-loop" }).startMin);
-    expect(at(walk).startMin).toBeLessThan(at({ ...walk, id: "a-loop" }).startMin);
+  // Straight lines, in km north of the top town, and east of it.
+  const spot = (id: string, north: number, east = 0) => place(id, "top", 35.522 + north / 111.2, { lon: 137.6 + east / 90.5 });
+  const locked = false;
+  const day = (...places: PlaceInput[]) => places.map((p) => ({ place: p, locked }));
+
+  it("isn't a detour between the towns it joins", () => {
+    expect(straysAt(day(topTown, bottomTown), walk, 1)).toBe(false);
+    // Nor is the town at its end, before another a street on.
+    expect(straysAt(day(walk, spot("a-street-on", 6.6)), bottomTown, 1)).toBe(false);
+    expect(straysAt(day({ ...walk, id: "a-loop" }, spot("by-its-start", 0.2)), bottomTown, 1)).toBe(true);
+  });
+
+  it("counts its own length: one that starts far off the way is a detour, wherever it ends", () => {
+    const far = { ...walk, id: "far-walk", lat: topTown.lat, lon: 137.6 + 10 / 90.5 };
+    WALK_ENDS.set("far-walk", { station: "bottom", walkMin: 6, lat: bottomTown.lat!, lon: 137.6 });
+    try {
+      // 10 km out to it, over 11 back along it, for towns 6 km apart.
+      expect(straysAt(day(topTown, bottomTown), far, 1)).toBe(true);
+      const row = (p: PlaceInput, durationMin: number) => ({ placeId: p.id, durationMin, locked, startMin: null });
+      const fit = (p: PlaceInput) => fitPlace({
+        date: "2027-06-10", place: p, places: new Map([topTown, bottomTown, p].map((x) => [x.id, x])), travel, traveller, dayStartMin: 540,
+        items: [row(topTown, 45), row(bottomTown, 45)] as never, at: 1,
+      } as never).problems.find((x) => x.term === "out_of_way")?.text;
+      expect(fit(far)).toMatch(/1[45]\.\d km/);
+      expect(fit(walk)).toBeUndefined();
+    } finally { WALK_ENDS.delete("far-walk"); }
+  });
+
+  it("knows a return to either end of it", () => {
+    const away = spot("away", 3, 8);
+    // Back to where it starts: before it, after it, and round by its end.
+    expect(straysAt(day(topTown, away), walk, 2)).toBe(true);
+    expect(straysAt(day(away, walk), topTown, 0)).toBe(true);
+    expect(straysAt(day(walk, bottomTown), topTown, 2)).toBe(true);
+    expect(straysAt(day(walk), topTown, 1)).toBe(true);
+    // And to where it ends.
+    expect(straysAt(day(walk, away), bottomTown, 2)).toBe(true);
+    // On past its end is no return.
+    expect(straysAt(day(topTown, walk), bottomTown, 2)).toBe(false);
+    expect(straysAt(day(walk, bottomTown), spot("further-on", 9), 2)).toBe(false);
+  });
+
+  it("never comes back to the town at its start once the day has walked away from it", () => {
+    for (const pace of ["relaxed", "standard", "packed"] as const) {
+      const ids = days([walk, topTown, bottomTown], { traveller: { ...traveller, pace } }).items.map((i) => i.placeId);
+      if (ids.includes("top-town")) expect(ids.indexOf("top-town"), pace).toBeLessThan(ids.indexOf("the-walk"));
+    }
+  });
+
+  it("has Bento Man give the way on from its end, and the way there to its start", async () => {
+    const store = {
+      graph: async () => g, cities: async () => [], place: async () => null,
+      searchPlaces: async (q: string) => [walk, topTown, bottomTown].filter((p) => p.id === q),
+    };
+    const ask = async (from: string, to: string) => JSON.parse((await runTool("route_between", { from, to }, { store, today: "2027-01-05" } as never)).result);
+    const on = await ask("the-walk", "hub");
+    expect(on.legs.join(" ")).toContain("Bottom");
+    expect([on.from, on.walk_in_min]).toEqual(["the-walk", 6]);
+    const there = await ask("hub", "the-walk");
+    expect(there.legs.join(" ")).toContain("Top");
+    expect(there.walk_out_min).toBe(4);
   });
 
   it("goes home from where it ends when two days are swapped", () => {

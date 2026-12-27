@@ -13,12 +13,12 @@ export interface WalkEnd {
   lon: number;
 }
 
-export const WALK_ENDS: Record<string, WalkEnd> = {};
+export const WALK_ENDS = new Map<string, WalkEnd>();
 
 /** A place as it is left: itself, or with its walk's end for its station and
  *  position. For whatever comes after a visit (the next stop, the last bus,
  *  the ride home), never for getting there. */
 export function leavesFrom<T extends { id?: string }>(p: T): T {
-  const end = p.id == null ? undefined : WALK_ENDS[p.id];
+  const end = p.id == null ? undefined : WALK_ENDS.get(p.id);
   return end ? { ...p, nearestStation: end.station, stationWalkMin: end.walkMin, lat: end.lat, lon: end.lon } : p;
 }

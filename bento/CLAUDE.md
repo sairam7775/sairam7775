@@ -222,7 +222,9 @@ Explained in `../docs/bento/30-software/engine.md`.
   end. Code about what comes after a visit (the next hop, the last ride,
   the way home) reads the place through `leavesFrom`; `travelFromGraph`
   and `metresBetween` do it for their first place, so distances are
-  one-way: never cache one under a sorted pair.
+  one-way: never cache one under a sorted pair. The day's shape is measured
+  with `wayKm` and `comesBackTo` (`schedule.ts`), which count the walk's own
+  length and a return to either end; `route_between` leaves from its end.
 - Scores shown on items are recomputed against the final order, so "your
   third temple today" is the third one shown.
 - An evening-only place (`eveningOnly`, 0033, set from the place's own

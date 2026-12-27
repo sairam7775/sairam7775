@@ -18,7 +18,7 @@ import { FALLBACK_TRAVEL_MIN, retimeDay, type RetimeItem, type RetimedDay } from
 import { dayEndFor, eveningFrom, eveningStartOf, eveningWindow, EVENING_WAIT_MAX, OPEN_WAIT_MAX_MIN, RETURN_NEAR_M, straysAt } from "./schedule";
 import { lastRideAt, lastRideEndBy, stopBusUnknown, taxiBackAfter } from "./travel-day";
 import { daylightEndMin } from "./daylight";
-import { metresBetween } from "./travel";
+import { metresAlong, metresBetween } from "./travel";
 import { leavesFrom } from "./walk-ends";
 import type { PlaceInput, TravelFn, TravellerInput } from "./types";
 
@@ -275,7 +275,8 @@ export function fitPlace(input: FitInput): PlaceFit {
     return [prev, next];
   }
 
-  /** Kilometres off the straight line between the stops either side, or
+  /** Kilometres off the straight line between the stops either side (along
+   *  the place itself too, for a walk that ends somewhere else), or
    *  null without both neighbours' positions and its own. */
   function detourKm(at: number): number | null {
     const [prev, next] = neighbours(at);
@@ -284,7 +285,7 @@ export function fitPlace(input: FitInput): PlaceFit {
     const b = metresBetween(place, next);
     const ab = metresBetween(prev, next);
     if (a == null || b == null || ab == null) return null;
-    return (a + b - ab) / 1000;
+    return (a + metresAlong(place) + b - ab) / 1000;
   }
 
   /** The score as the planner gives it, counting only the stops before it,
