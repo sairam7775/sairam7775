@@ -283,6 +283,10 @@ describe("what the plan says about it", () => {
     expect(only.items.map((i) => [i.placeId, i.startMin])).toEqual([["myk-yukishio-museum", hm("15:00")]]);
     // Nor one more for a pin Bento no longer has.
     expect(island({ locked: [{ placeId: "tkt-kaiji-beach", startMin: hm("15:00") }, { placeId: "gone", startMin: null }] }).items).toHaveLength(1);
+    // Nor one in its place, when it was the only pin; the day still says why.
+    const lost = island({ locked: [{ placeId: "gone", startMin: hm("15:00") }] });
+    expect(lost.items).toEqual([]);
+    expect(lost.warnings.join(" ")).toContain("you would miss it");
     expect(kept.warnings.join(" ")).toContain("you would miss it");
     // One with no time isn't put on it at all.
     const added = at([{ placeId: a, startMin: null }]);
