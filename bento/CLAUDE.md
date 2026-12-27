@@ -937,8 +937,8 @@ Explained in `../docs/bento/30-software/transit.md`.
   Kawaguchiko) has its hub at the lakeside ropeway stop. The Fujikyu fare
   band holds only for the stations seeded. The Excursion is operator
   `fujikyu`, so the Japan Rail Pass isn't shown as covering all of it.
-- `seed/kanazawa.ts`: the Thunderbird's fare is the through fare less the
-  Shinkansen's from Tsuruga, so it is right only for rides to Kanazawa.
+- `seed/kanazawa.ts`: the Thunderbird carries its own fare; one ticket on
+  by the Shinkansen from Tsuruga is a `TWO_TRAIN_FARES` row.
   The Shinkansen to Nagoya (`takayama.ts`, `kobe.ts`) carries its own fare;
   one ticket on by JR from there is a `TWO_TRAIN_FARES` row.
 - `seed/nagoya.ts` is Nagoya's own network; its hub, `nagoya`, stays in
