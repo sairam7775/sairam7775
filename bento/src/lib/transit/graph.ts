@@ -96,6 +96,9 @@ export const SLOW_SHINKANSEN_CHANGES: Record<string, number> = { "shin-osaka": 1
  *  Code, not data, like `SLOW_SHINKANSEN_CHANGES`. */
 export const NEXT_TRAIN_CHANGES: Record<string, { line: string; minutes: number }> = {
   noboribetsu: { line: "JR Limited Express Hokuto", minutes: 60 },
+  // Kyoto to Ise: the two limited expresses meet with 7 to 15 minutes
+  // between them (Ekitan, 27 Dec 2026).
+  "yamato-yagi": { line: "Kintetsu Limited Express", minutes: 10 },
   toya: { line: "JR Limited Express Hokuto", minutes: 60 },
   // Getting off one Donan bus at Date Jidaimura for another: the next bus,
   // two or three an hour (donanbus.co.jp/map/noboribetsu_ashiyu/).

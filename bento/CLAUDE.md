@@ -948,6 +948,10 @@ Explained in `../docs/bento/30-software/transit.md`.
   (`nagoya.test.ts` checks every pair). Tests that build a graph without
   Takayama or Inuyama leave it out too. It also holds the Nozomi from Nagoya
   to Okayama and Hakata, so a test without those drops these edges.
+- `seed/ise.ts` is Ise and Toba, by Kintetsu. Kyoto's trains are two legs
+  with the change at Yamato-Yagi, never one edge: most services do change
+  there. Each pair of bus stops has its own line name and exact fare. Tests
+  that build a graph without Takayama leave it out too.
 - `seed/hakodate.ts` holds the first real flight (Haneda – Hakodate, a
   typical fare) beside the Hayabusa, whose Tokyo, Sendai and Shin-Aomori
   rides are each one exact through edge, so the Japan Rail Pass (which now

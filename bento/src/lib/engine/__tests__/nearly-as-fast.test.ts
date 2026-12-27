@@ -9,7 +9,8 @@ import { WHOLE_NETWORK_MS } from "@/lib/transit/__tests__/whole-network";
  *  tests compare the fastest ways only, so this is where a new city that
  *  changes one of these shows. So
  *  far all are Nagano's, by Nagoya and the Shinano instead of Tokyo and the
- *  Kagayaki, or for Osaka instead of the Thunderbird and Kanazawa. Read each journey before listing it here. */
+ *  Kagayaki, or for Osaka instead of the Thunderbird and Kanazawa; and
+ *  Ise's, from Kyoto by Kintetsu instead of the Nozomi and Nagoya. Read each journey before listing it here. */
 it("goes the much cheaper way by itself on these journeys only", () => {
   const g = buildGraph(stations, edges);
   const cities = Object.keys(CITY_HUBS);
@@ -20,18 +21,26 @@ it("goes the much cheaper way by itself on these journeys only", () => {
     if (fast && taken && taken.fareJpy !== fast.fareJpy) out.push(`${a} > ${b}: ${taken.minutes} min ¥${taken.fareJpy}, not ${fast.minutes} min ¥${fast.fareJpy}`);
   }
   expect(out).toEqual([
+    "kyoto-city > ise: 132 min ¥4070, not 126 min ¥8250",
     "kyoto-city > nagano-city: 222 min ¥11620, not 219 min ¥21770",
     "osaka-city > nagano-city: 248 min ¥12690, not 240 min ¥18580",
     "nara-city > nagano-city: 262 min ¥12900, not 259 min ¥23050",
     "hiroshima-city > nagano-city: 323 min ¥18450, not 315 min ¥26830",
     "himeji > nagano-city: 268 min ¥14470, not 262 min ¥23850",
     "miyajima > nagano-city: 369 min ¥18980, not 361 min ¥27360",
+    "kanazawa > ise: 257 min ¥11790, not 251 min ¥15970",
     "koyasan > nagano-city: 389 min ¥14680, not 387 min ¥24500",
     "kobe > nagano-city: 255 min ¥13800, not 252 min ¥23080",
     "fukuoka-city > nagano-city: 384 min ¥22190, not 382 min ¥30670",
     "dazaifu > nagano-city: 430 min ¥22880, not 428 min ¥31360",
+    "kinosaki-onsen > ise: 288 min ¥9440, not 282 min ¥13620",
     "kinosaki-onsen > nagano-city: 378 min ¥16990, not 375 min ¥27140",
+    "uji > ise: 161 min ¥4310, not 155 min ¥8490",
     "uji > nagano-city: 251 min ¥11860, not 248 min ¥22010",
+    "ise > kyoto-city: 131 min ¥4070, not 124 min ¥8250",
+    "ise > kanazawa: 256 min ¥11790, not 249 min ¥15970",
+    "ise > kinosaki-onsen: 280 min ¥9440, not 273 min ¥13620",
+    "ise > uji: 160 min ¥4310, not 153 min ¥8490",
     "nagano-city > kyoto-city: 224 min ¥11620, not 219 min ¥21770",
     "nagano-city > osaka-city: 250 min ¥12690, not 240 min ¥18580",
     "nagano-city > nara-city: 264 min ¥12900, not 259 min ¥23050",
