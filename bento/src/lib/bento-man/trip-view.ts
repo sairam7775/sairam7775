@@ -2,7 +2,7 @@
  *  outside components. Stored days override the route's date allocation. */
 import { allocateDates, cityLeg, type RouteLegAssessment } from "@/lib/engine/route";
 import { dayStats } from "@/lib/engine/day-stats";
-import { cannotGo, cityTrainMinutes, dayTravel, toFive, travelAsMove, travelDayMoves, travelDayOrigins } from "@/lib/engine/travel-day";
+import { cityTrainMinutes, dayTravel, toFive, travelDayMoves, travelDayOrigins } from "@/lib/engine/travel-day";
 import { clock } from "./diff";
 import type { TravelMove } from "@/lib/engine/types";
 import { showsMainSights } from "@/lib/trips/route-card";
@@ -44,27 +44,25 @@ export async function tripTravelDays(store: Pick<TripStore, "cities" | "graph">,
   return out;
 }
 
-/** Each saved day trip's rides there and back, for its cards. As Bento
- *  suggests, whatever the trip's own moves picked, like the planner's time
- *  for them (`cityTrainMinutes`). A day whose way in or out is shut has
- *  none: the page says that instead (`closedDayLine`). */
-export async function dayTripRides(store: Pick<TripStore, "cities" | "graph">, state: TripState) {
-  const out = new Map<string, { there: RouteLegAssessment; back: RouteLegAssessment }>();
+/** The rides there and back of the day trip saved on `date`, for its
+ *  cards; null when it isn't one. As Bento suggests, whatever the trip's
+ *  own moves picked, like the planner's time for them (`cityTrainMinutes`).
+ *  A day whose way in or out is shut has none: the page says that instead
+ *  (`closedDayLine`). One date only, since the page shows one. */
+export async function dayTripRides(store: Pick<TripStore, "cities" | "graph">, state: TripState, date: string | null): Promise<{ there: RouteLegAssessment; back: RouteLegAssessment } | null> {
+  const cityId = state.days.find((d) => d.date === date)?.cityId;
+  if (!date || !cityId) return null;
+  const { startDate, endDate } = state.trip;
   const route = [...state.cities].sort(byRouteOrder);
-  if (!route.length || !state.days.length) return out;
+  // Whether it is a day trip, and from which bed, needs no train.
+  const around = dayTravel({ startDate, endDate, route, date, cityId, trainMinutes: () => null });
+  if (!around?.dayTrip) return null;
+  const { bed } = around;
   const [list, graph] = await Promise.all([store.cities(), store.graph()]);
   const facts = new Map(list.map((f) => [f.id, f]));
-  const trainMinutes = cityTrainMinutes(graph, facts);
-  const { startDate, endDate } = state.trip;
-  for (const { date, cityId } of state.days) {
-    if (!cityId) continue;
-    const around = dayTravel({ startDate, endDate, route, date, cityId, trainMinutes });
-    if (!around?.dayTrip) continue;
-    const move = travelAsMove(around, cityId, trainMinutes);
-    if (move && cannotGo(move)) continue;
-    out.set(date, { there: cityLeg(around.bed, cityId, null, graph, facts), back: cityLeg(cityId, around.bed, null, graph, facts) });
-  }
-  return out;
+  const { closed } = cityTrainMinutes(graph, facts);
+  if (closed?.(bed, cityId, true, date) || closed?.(cityId, bed, true, date)) return null;
+  return { there: cityLeg(bed, cityId, null, graph, facts), back: cityLeg(cityId, bed, null, graph, facts) };
 }
 
 /** Each date's travel (a travel day's move, a day trip's trains there and

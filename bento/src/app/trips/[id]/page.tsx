@@ -89,7 +89,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   const selectedItems = firstView.dayItems ?? [];
   // Then what needs the trip: each travel day's move as the planner allowed
   // it (a failure leaves every day measured as a whole day), each travel
-  // day's trains and each day trip's rides (a failure only leaves them off
+  // day's trains and the selected day trip's rides (a failure only leaves them off
   // the page), the day's checked backgrounds (0027; none shown if they can't
   // be read), the gaps (a failure leaves the bookings bar off), the selected
   // day's own places for what's off about its stops (none said if they can't
@@ -97,14 +97,14 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   // failure leaves the card off). The travel reads share the store's city and
   // graph reads.
   const travelRead = tripTravelDays(store, state).catch(() => null);
-  const [moves, travel, backgrounds, gaps, warnPlaces, rides, dayTrips] = await Promise.all([
+  const [moves, travel, backgrounds, gaps, warnPlaces, rides, dayTrip] = await Promise.all([
     tripMoves(store, state).catch(() => null),
     travelRead,
     loadBackgrounds(db, selectedItems.map((i) => i.placeId)),
     gapsFrom(db, gapSourceOf(state, (bookingRows ?? []).map(bookingRowOf), (dismissals ?? []).map((d) => d.gap_key)), today, travelRead).catch(() => null),
     stopWarningPlaces(db, state, firstView.selected).catch(() => null),
     tripRides(store, state).catch(() => null),
-    dayTripRides(store, state).catch(() => null),
+    dayTripRides(store, state, firstView.selected).catch(() => null),
   ]);
 
   const { dayList, statsByDate, selected, selectedDay, dayItems, selectedMeta, stats } = buildTripView(state, requested, moves);
@@ -124,8 +124,6 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   // The day's trains in the day's order: the ride there above the stops, a
   // ride on out of the day's city (Himeji, then Hiroshima) below them.
   const trains = selected && travel?.get(selected) ? travelDayParts(travel.get(selected)!, selectedMeta?.cityId ?? "") : null;
-  // A day trip's two rides, in the same places.
-  const dayTrip = selected ? dayTrips?.get(selected) ?? null : null;
   const slower = Boolean(trains?.there.some((l) => l.choice && slowerPicked(l.choice)));
   // Where the ride there has two ways: the stops the slower one is too late
   // for, and the day timed again for the picked one, offered, never done by
@@ -433,7 +431,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
                   </div>
                 </section>
               )}
-              {dayTrip && <DayTripCard title={t.travelDay.dayTripThere(cityName(dayTrip.there.fromCityId))} leg={dayTrip.there} tripId={id} date={selected} cityName={cityName} className="mb-3" />}
+              {dayTrip && <DayTripCard way="there" leg={dayTrip.there} tripId={id} date={selected} cityName={cityName} />}
               <DayBox
                 key={selected}
                 tripId={id}
@@ -456,7 +454,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
                 bookings={bookings}
                 tripDays={dayList.map(([d]) => d)}
               />
-              {dayTrip && <DayTripCard title={t.travelDay.dayTripBack(cityName(dayTrip.back.toCityId))} leg={dayTrip.back} tripId={id} date={selected} cityName={cityName} className="mt-3" />}
+              {dayTrip && <DayTripCard way="back" leg={dayTrip.back} tripId={id} date={selected} cityName={cityName} />}
               {trains && trains.onward.length > 0 && (
                 <section aria-label={t.travelDay.onward(cityName(trains.onward[0].toCityId))} className="tile up mt-3 px-5 py-4">
                   <p className="mono text-[0.62rem] uppercase tracking-[0.1em] text-ink-3">{t.travelDay.onward(cityName(trains.onward[0].toCityId))}</p>

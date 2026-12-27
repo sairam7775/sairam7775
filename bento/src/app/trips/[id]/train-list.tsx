@@ -37,10 +37,14 @@ export function TrainList({ legs, tripId, date, cityName, justPicked }: { legs: 
 
 /** A day trip's ride there, above the day's stops, or its ride back, below
  *  them. It goes as Bento suggests, with no choice (`cityTrainMinutes`). */
-export function DayTripCard({ title, leg, tripId, date, cityName, className = "" }: { title: string; leg: RouteLegAssessment; tripId: string; date: string; cityName: (cityId: string) => string; className?: string }) {
+export function DayTripCard({ way, leg, tripId, date, cityName }: { way: "there" | "back"; leg: RouteLegAssessment; tripId: string; date: string; cityName: (cityId: string) => string }) {
+  const there = way === "there";
+  const heading = `day-trip-${way}`;
   return (
-    <section aria-label={title} className={`tile up px-5 py-4 ${className}`}>
-      <p className="mono text-[0.62rem] uppercase tracking-[0.1em] text-ink-3">{title}</p>
+    <section aria-labelledby={heading} className={`tile up px-5 py-4 ${there ? "mb-3" : "mt-3"}`}>
+      <h3 id={heading} className="mono text-[0.62rem] font-normal uppercase tracking-[0.1em] text-ink-3">
+        {there ? t.travelDay.dayTripThere(cityName(leg.fromCityId)) : t.travelDay.dayTripBack(cityName(leg.toCityId))}
+      </h3>
       <TrainList legs={[leg]} tripId={tripId} date={date} cityName={cityName} justPicked={null} />
       {showsEstimate([leg]) && <p className="mt-3 text-[0.78rem] text-ink-3">{t.travelDay.estimate}</p>}
     </section>
