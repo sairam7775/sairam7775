@@ -217,6 +217,12 @@ Explained in `../docs/bento/30-software/engine.md`.
   Places need `lat`/`lon` for that (`places_public.coords`, read with
   `readPoint`). `ready-made-order.test.ts` keeps days from crossing town
   and back.
+- A walk that ends in another town (`WALK_ENDS`, `engine/walk-ends.ts`, by
+  place id; none in the seeds yet) is reached at its start and left from its
+  end. Code about what comes after a visit (the next hop, the last ride,
+  the way home) reads the place through `leavesFrom`; `travelFromGraph`
+  and `metresBetween` do it for their first place, so distances are
+  one-way: never cache one under a sorted pair.
 - Scores shown on items are recomputed against the final order, so "your
   third temple today" is the third one shown.
 - An evening-only place (`eveningOnly`, 0033, set from the place's own

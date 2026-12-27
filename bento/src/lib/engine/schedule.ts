@@ -8,6 +8,7 @@ import { BEFORE_HUB, CITY_HUBS, SIGHTS_END_MIN } from "./route";
 import { followHop, reachBy } from "./timed-rides";
 import { arrivalMin, cannotGo, lastRideAt, lastRideEndBy, earlyMove, lateMove, longWait, backWarning, toFive, visitEndBy } from "./travel-day";
 import { metresBetween } from "./travel";
+import { leavesFrom } from "./walk-ends";
 import { daylightEndMin } from "./daylight";
 import { hoursOn } from "./hours";
 
@@ -312,7 +313,7 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
     const by = SIGHTS_END_MIN[cityId];
     if (by == null) return lastRide(p);
     // Back at the hub, the bus there included; never less than the walk.
-    const home = Math.min(visitEndBy(by, p.stationWalkMin), by - (travel(p, hubPlace(p, CITY_HUBS[cityId]))?.minutes ?? 0));
+    const home = Math.min(visitEndBy(by, leavesFrom(p).stationWalkMin), by - (travel(p, hubPlace(p, CITY_HUBS[cityId]))?.minutes ?? 0));
     return Math.min(lastRide(p), home);
   };
 
@@ -381,9 +382,10 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   /** What a fallback leg of the day says: which end has no station, or
    *  that two stations have no route between them. */
   const fallbackWarnings = (a: PlaceInput, b: PlaceInput): string[] => {
+    const left = leavesFrom(a);
     const out: string[] = [];
-    for (const p of [a, b]) if (!p.nearestStation) out.push(copy.plan.warnings.noStation(p.name, FALLBACK_TRAVEL_MIN));
-    if (a.nearestStation && b.nearestStation) out.push(copy.plan.warnings.noRoute(a.nearestStation, b.nearestStation, FALLBACK_TRAVEL_MIN));
+    for (const p of [left, b]) if (!p.nearestStation) out.push(copy.plan.warnings.noStation(p.name, FALLBACK_TRAVEL_MIN));
+    if (left.nearestStation && b.nearestStation) out.push(copy.plan.warnings.noRoute(left.nearestStation, b.nearestStation, FALLBACK_TRAVEL_MIN));
     return out;
   };
   const tmin = (a: PlaceInput | undefined, b: PlaceInput | undefined) => (a && b ? legBetween(a, b).minutes : 0);
@@ -400,11 +402,12 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   const hubChange = hubNext?.line === "" ? hubNext.minutes : 0;
   const hubRide = (p: PlaceInput | undefined, way: "in" | "out"): number => {
     if (!hub || !p) return 0;
-    const before = BEFORE_HUB[hub]?.[p.nearestStation ?? ""];
-    if (before) return (p.stationWalkMin ?? 0) - before;
+    const stop = way === "in" ? p : leavesFrom(p);
+    const before = BEFORE_HUB[hub]?.[stop.nearestStation ?? ""];
+    if (before) return (stop.stationWalkMin ?? 0) - before;
     const at = hubPlace(p, hub);
     const ride = (way === "in" ? travel(at, p) : travel(p, at))?.minutes ?? 0;
-    return ride && p.nearestStation !== hub ? ride + hubChange : ride;
+    return ride && stop.nearestStation !== hub ? ride + hubChange : ride;
   };
   /** The ride in from the hub, where the day's train goes on to it. */
   const hubLegIn = (p: PlaceInput) => (BEFORE_HUB[hub!]?.[p.nearestStation ?? ""] ? null : travel(hubPlace(p, hub!), p));
@@ -491,7 +494,7 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   // place without one has no shape to break (0 km).
   const kmMemo = new Map<string, number>();
   const km = (a: PlaceInput, b: PlaceInput): number => {
-    const key = a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`;
+    const key = `${a.id}|${b.id}`;
     let v = kmMemo.get(key);
     if (v == null) { v = (metresBetween(a, b) ?? 0) / 1000; kmMemo.set(key, v); }
     return v;

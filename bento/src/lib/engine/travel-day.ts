@@ -9,6 +9,7 @@ import type { Route } from "@/lib/transit/types";
 import { busTimesUnknown, closedRideLine, closedRideOf, followRides, lastBusGone, ridesTaken, setOutBy, slowerBy, timedRidesOf, type ClosedRide, type MissedRide, type TimedRide } from "./timed-rides";
 import type { PlaceInput, TravelMove } from "./types";
 import { DAY_BUDGET_MINUTES, type TravelPace } from "@/lib/types";
+import { leavesFrom } from "./walk-ends";
 
 /** The morning of a move, besides the train: checking out, getting to the
  *  departure station and onto the platform with bags, and from the arrival
@@ -365,17 +366,17 @@ export function arrivalMin(usualStart: number, move?: TravelMove): number {
   return missed || cannotGo(move) ? Math.max(there, DAY_MIN) : there;
 }
 
-/** The last ride from the stop a place is reached from: the day's own last
+/** The last ride from the stop a place is left from: the day's own last
  *  ride out (`leaveBy`) when it calls there, or that stop's if it is sooner. Infinity when
  *  neither is known. */
-export function lastRideAt(leaveBy: number | undefined, p?: { nearestStation: string | null }): number {
-  const stop = p?.nearestStation ?? "";
+export function lastRideAt(leaveBy: number | undefined, p?: { id?: string; nearestStation: string | null }): number {
+  const stop = (p && leavesFrom(p))?.nearestStation ?? "";
   return Math.min((leaveBy ?? Infinity) - (LAST_RIDE_LEAD_MIN[stop] ?? 0), STOP_LAST_RIDE_MIN[stop] ?? Infinity);
 }
 
 /** When a visit there must end to walk back for it. */
-export function lastRideEndBy(leaveBy: number | undefined, p?: { stationWalkMin: number | null; nearestStation: string | null }): number {
-  return visitEndBy(lastRideAt(leaveBy, p), p?.stationWalkMin);
+export function lastRideEndBy(leaveBy: number | undefined, p?: { id?: string; stationWalkMin: number | null; nearestStation: string | null }): number {
+  return visitEndBy(lastRideAt(leaveBy, p), (p && leavesFrom(p))?.stationWalkMin);
 }
 
 /** When a visit must end to walk to its station by `leaveBy`. */
@@ -422,7 +423,8 @@ export function cityTrainMinutes(graph: Graph, facts?: Map<string, CityFacts>, p
 /** The last stop of a day that leaves the city: when the last bus back to the
  *  city's station leaves, if they are done too late for it and a taxi still
  *  makes the last ride out. Null when neither is so. */
-export function taxiBackAfter(leaveBy: number | undefined, p: PlaceInput | undefined, endMin: number, date: string): number | null {
+export function taxiBackAfter(leaveBy: number | undefined, last: PlaceInput | undefined, endMin: number, date: string): number | null {
+  const p = last && leavesFrom(last);
   if (leaveBy == null || !p?.nearestStation || endMin > lastRideEndBy(leaveBy, p)) return null;
   return lastBusGone(p.nearestStation, CITY_HUBS[p.cityId], endMin + (p.stationWalkMin ?? 0), date);
 }
@@ -433,7 +435,8 @@ export const stopBusUnknown = (leaveBy: number | undefined, p: PlaceInput | unde
   leaveBy != null && p?.nearestStation != null && busTimesUnknown(p.nearestStation, CITY_HUBS[p.cityId], date);
 
 /** What to say of the way back from the day's last stop, or null. */
-export function backWarning(leaveBy: number | undefined, p: PlaceInput | undefined, endMin: number, date: string): string | null {
+export function backWarning(leaveBy: number | undefined, last: PlaceInput | undefined, endMin: number, date: string): string | null {
+  const p = last && leavesFrom(last);
   if (p && stopBusUnknown(leaveBy, p, date)) return copy.plan.warnings.busTimesUnknown(p.name);
   const at = taxiBackAfter(leaveBy, p, endMin, date);
   return at == null ? null : copy.plan.warnings.taxiBack(p!.name, `${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}`);

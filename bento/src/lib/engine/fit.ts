@@ -19,6 +19,7 @@ import { dayEndFor, eveningFrom, eveningStartOf, eveningWindow, EVENING_WAIT_MAX
 import { lastRideAt, lastRideEndBy, stopBusUnknown, taxiBackAfter } from "./travel-day";
 import { daylightEndMin } from "./daylight";
 import { metresBetween } from "./travel";
+import { leavesFrom } from "./walk-ends";
 import type { PlaceInput, TravelFn, TravellerInput } from "./types";
 
 export interface FitInput {
@@ -427,7 +428,7 @@ export function savedDayProblems(input: {
     }
     if (!p) return out;
     // The first stop hangs on the bus out, the last on the bus back.
-    if ((i === 0 || i === input.items.length - 1) && stopBusUnknown(input.leaveByMin, p, input.date)) out.push(copy.plan.fit.busTimesUnknown());
+    if ((i === 0 && stopBusUnknown(input.leaveByMin, p, input.date)) || (i === input.items.length - 1 && stopBusUnknown(input.leaveByMin, leavesFrom(p), input.date))) out.push(copy.plan.fit.busTimesUnknown());
     if (i === input.items.length - 1 && it.startMin != null && it.durationMin != null) {
       const lastBus = taxiBackAfter(input.leaveByMin, p, it.startMin + it.durationMin, input.date);
       if (lastBus != null) out.push(copy.plan.fit.taxiBack(clock(lastBus)));
