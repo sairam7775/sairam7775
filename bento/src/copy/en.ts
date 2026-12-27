@@ -551,6 +551,9 @@ export const en = {
       moveUnknown: (from: string, flies = false) => `The plan allows time to move from ${from}: checking out, ${flies ? "the flight" : "the train"} and leaving your bags.`,
       /** Below the day: the ride on to the next stay once the day here is done (Himeji, then Hiroshima). */
       onward: (to: string) => `After the day here: on to ${to}`,
+      /** A day trip's two rides: the one there above the stops, the one back below them. */
+      dayTripThere: (from: string) => `Day trip from ${from}`,
+      dayTripBack: (to: string) => `After the day here: back to ${to}`,
       /** Two ways to make one journey, where a much cheaper one exists. Fares are per adult. */
       choice: {
         label: "Time or money?",

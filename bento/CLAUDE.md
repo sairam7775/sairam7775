@@ -822,7 +822,8 @@ Explained in `../docs/bento/30-software/transit.md`.
   (`tripTravelDays` in `trip-view.ts`, which keeps the engine out of the
   page), so they always match it. A leg's
   `movingTo` is the stay it ends at; day trips there and back have none
-  and no travel day. The travel-day card is built date by date from the
+  and no travel day: a saved one has its own two cards (`dayTripRides`), as
+  Bento suggests, never a pick. The travel-day card is built date by date from the
   city saved for that date, as the planner's move is (`travelDayMoves`);
   a route card takes a zero-night city as on the way only when a ready-made
   trip's `dayTrips` say so (`stopKinds`), else it guesses from the trains.

@@ -2,7 +2,7 @@
  *  outside components. Stored days override the route's date allocation. */
 import { allocateDates, cityLeg, type RouteLegAssessment } from "@/lib/engine/route";
 import { dayStats } from "@/lib/engine/day-stats";
-import { cityTrainMinutes, toFive, travelDayMoves, travelDayOrigins } from "@/lib/engine/travel-day";
+import { cannotGo, cityTrainMinutes, dayTravel, toFive, travelAsMove, travelDayMoves, travelDayOrigins } from "@/lib/engine/travel-day";
 import { clock } from "./diff";
 import type { TravelMove } from "@/lib/engine/types";
 import { showsMainSights } from "@/lib/trips/route-card";
@@ -40,6 +40,29 @@ export async function tripTravelDays(store: Pick<TripStore, "cities" | "graph">,
     // city slept in has the move after it (`travelDayParts`).
     const via = day !== stay && day !== from ? day : null;
     out.set(date, via ? [leg(from, via, stay), leg(via, stay, stay)] : [leg(from, stay, stay)]);
+  }
+  return out;
+}
+
+/** Each saved day trip's rides there and back, for its cards. As Bento
+ *  suggests, whatever the trip's own moves picked, like the planner's time
+ *  for them (`cityTrainMinutes`). A day whose way in or out is shut has
+ *  none: the page says that instead (`closedDayLine`). */
+export async function dayTripRides(store: Pick<TripStore, "cities" | "graph">, state: TripState) {
+  const out = new Map<string, { there: RouteLegAssessment; back: RouteLegAssessment }>();
+  const route = [...state.cities].sort(byRouteOrder);
+  if (!route.length || !state.days.length) return out;
+  const [list, graph] = await Promise.all([store.cities(), store.graph()]);
+  const facts = new Map(list.map((f) => [f.id, f]));
+  const trainMinutes = cityTrainMinutes(graph, facts);
+  const { startDate, endDate } = state.trip;
+  for (const { date, cityId } of state.days) {
+    if (!cityId) continue;
+    const around = dayTravel({ startDate, endDate, route, date, cityId, trainMinutes });
+    if (!around?.dayTrip) continue;
+    const move = travelAsMove(around, cityId, trainMinutes);
+    if (move && cannotGo(move)) continue;
+    out.set(date, { there: cityLeg(around.bed, cityId, null, graph, facts), back: cityLeg(cityId, around.bed, null, graph, facts) });
   }
   return out;
 }
