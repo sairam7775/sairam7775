@@ -224,6 +224,8 @@ export const CITY_HUBS: Record<string, string> = {
   "nagano-city": "nagano",
   "toyama-city": "toyama",
   yudanaka: "yudanaka",
+  // The bus terminal, where every visit starts; the bridge is 6 minutes on.
+  kamikochi: "kamikochi-terminal",
   // The JR stations; Beppu's hells are a bus ride up to Kannawa.
   beppu: "beppu",
   yufuin: "yufuin",

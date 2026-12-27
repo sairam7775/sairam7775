@@ -216,7 +216,8 @@ export function toFive(min: number): number {
 /** The last ride out of `cityId`, for a traveller who leaves it that day: its
  *  own, or when to leave for a flight or a boat further on, if sooner. */
 export function leaveByMin(d: DayTravel, cityId: string): number | undefined {
-  if (d.afterMin === 0 || cityId === d.bed) return undefined;
+  // Nor for a way out that is shut: a train further on still has its times.
+  if (d.afterMin === 0 || cityId === d.bed || d.closedAfter) return undefined;
   const by = Math.min(LAST_DEPARTURE_MIN[cityId] ?? Infinity, setOutBy(d.timedAfter) ?? Infinity);
   return by === Infinity ? undefined : by;
 }

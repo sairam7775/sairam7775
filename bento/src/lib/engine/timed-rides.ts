@@ -107,6 +107,14 @@ export const DEPARTURES: Record<string, Departures> = {
   "snow-monkey-park>shibu-onsen": few(...DOWN_BUSES),
   "snow-monkey-park>yudanaka": few(...DOWN_BUSES),
   "shibu-onsen>yudanaka": plus(4, DOWN_BUSES),
+  // Up to Kamikochi and back, by Alpico's train and the bus that meets it
+  // (visit-nagano.alpico.co.jp, read 27 December 2026): the 2026 season's
+  // times, 17 April to 15 November. 2027's aren't out: the rides' notes say
+  // so. Only the trains that meet a bus. Recheck in March.
+  "matsumoto>shin-shimashima": trains("6:31>7:01", "7:15>7:49", "8:01>8:31", "8:43>9:14", "9:24>9:54", "10:10>10:40", "10:45>11:15", "11:30>12:00", "12:09>12:39", "12:50>13:20", "13:29>13:59", "14:08>14:38", "14:47>15:17"),
+  "shin-shimashima>kamikochi-terminal": trains("7:10>8:15", "8:00>9:05", "8:40>9:45", "9:30>10:35", "10:05>11:10", "10:50>11:55", "11:30>12:35", "12:10>13:15", "12:50>13:55", "13:30>14:35", "14:10>15:15", "14:50>15:55", "15:30>16:35"),
+  "kamikochi-terminal>shin-shimashima": trains("7:50>8:55", "9:30>10:35", "10:40>11:45", "11:25>12:30", "12:05>13:10", "12:40>13:45", "13:20>14:25", "14:05>15:10", "14:40>15:45", "15:15>16:20", "16:00>17:05", "16:40>17:45", "17:15>18:20", "17:55>19:00"),
+  "shin-shimashima>matsumoto": trains("9:22>9:51", "10:53>11:22", "12:07>12:36", "12:48>13:17", "13:27>13:56", "14:06>14:35", "14:45>15:14", "15:25>15:55", "16:04>16:33", "16:43>17:13", "17:22>17:51", "18:00>18:29", "18:41>19:10", "19:25>19:54"),
 };
 
 /** Rides shut for part of every year, as `closedYearly` writes it. Only a
