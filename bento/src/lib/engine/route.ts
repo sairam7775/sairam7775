@@ -208,6 +208,7 @@ export const CITY_HUBS: Record<string, string> = {
   // Meitetsu's station; the castle is a 20-minute walk.
   inuyama: "inuyama",
   nagoya: "nagoya",
+  ise: "ise-shi",
   // The JR station; Zenkoji is a 15-minute bus ride up the hill.
   "nagano-city": "nagano",
   // The JR stations; Beppu's hells are a bus ride up to Kannawa.
