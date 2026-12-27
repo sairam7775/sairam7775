@@ -957,6 +957,10 @@ Explained in `../docs/bento/30-software/transit.md`.
   walk edge). The seasonal express bus to the snow monkeys is in notes only:
   an edge has no season. Every daily train, with its arrival, is in
   `DEPARTURES`. Tests that build a graph without Nagano leave it out too.
+- `seed/toyama.ts` is Toyama city only. The Alpine Route waits for its 2027
+  timetable and for a season on edges: don't add its links without one, or a
+  January trip gets sent up a closed mountain. The glass museum's closing
+  dates after March 2027 are worked out from its rule: recheck in April.
 - `seed/hakodate.ts` holds the first real flight (Haneda – Hakodate, a
   typical fare) beside the Hayabusa, whose Tokyo, Sendai and Shin-Aomori
   rides are each one exact through edge, so the Japan Rail Pass (which now

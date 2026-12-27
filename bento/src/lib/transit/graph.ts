@@ -104,6 +104,10 @@ export const NEXT_TRAIN_CHANGES: Record<string, { line: string; minutes: number 
   // minutes after the limited express gets in, and gets back 14 to 16
   // before one leaves (both timetables, 27 Dec 2026).
   yudanaka: { line: "", minutes: 12 },
+  // One Hokuriku Shinkansen for another at Toyama: a few minutes for the
+  // next one. Also keeps a journey the trains run straight through (Tsuruga
+  // to Nagano) from being split here, where nobody would get off.
+  toyama: { line: "Hokuriku Shinkansen", minutes: 10 },
   // Getting off one Donan bus at Date Jidaimura for another: the next bus,
   // two or three an hour (donanbus.co.jp/map/noboribetsu_ashiyu/).
   "date-jidaimura-bus": { line: "Donan Bus", minutes: 30 },

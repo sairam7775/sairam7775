@@ -335,6 +335,10 @@ const TWO_TRAIN_FARES: [string, string, string, string, string, number][] = [
   // Kintetsu's one limited express ticket for two trains, counted by the
   // whole distance (Ekitan sf-5198/st-3853 and back, read 27 December 2026).
   ["Kintetsu Limited Express (Kyoto–Yamato-Yagi)", "kyoto", "yamato-yagi", "Kintetsu Limited Express (Yamato-Yagi–Ise)", "ise-shi", 4_070],
+  // Osaka to Toyama, changing at Tsuruga: reserved, regular season, ¥220
+  // under the two apart (jr-group.jp/tsurugi-ryokin/, read 27 December 2026).
+  // Kyoto's two add up to its one ticket, ¥8,820.
+  ["Thunderbird", "osaka", "tsuruga", "Hokuriku Shinkansen (Toyama–Tsuruga)", "toyama", 10_290],
 ];
 
 /** The published through fare for line A from `from` to `at` then line B
