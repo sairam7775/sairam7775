@@ -15,7 +15,9 @@
  *
  *  Only what nothing else covers: a last airport bus isn't here, since a taxi
  *  does the same trip (its note says when the last one goes). */
+import { copy } from "@/copy";
 import type { Route } from "@/lib/transit/types";
+import type { TravelLeg } from "./types";
 import { AIRPORT_BEFORE_MIN, changeCost } from "@/lib/transit/graph";
 
 /** Minutes after midnight: every departure, where there are few, or only the
@@ -201,24 +203,48 @@ export function followRides(setOut: number, rides: TimedRide[] | undefined): { w
 }
 
 /** A hop inside a day on `date`, setting out then: when it gets there, the
- *  waits included, and the last buses that had gone, each made by taxi with
- *  no wait. A train that has gone means the next morning's. */
-export function followHop(setOut: number, leg: { minutes: number; timed?: TimedRide[] }, date: string): { reachMin: number; byTaxi: TimedRide[] } {
+ *  waits included, and the leg as it is made that day. A local bus that has
+ *  gone is a taxi: no wait, and its fare isn't the bus's. Any other last ride
+ *  that has gone is said (`gone`), with no wait: a day's clock can't run into
+ *  the next morning. What is said is in the leg's detail too, which a day
+ *  is saved with. */
+export function followHop(setOut: number, leg: TravelLeg, date: string): { reachMin: number; leg: TravelLeg; gone: string[]; guessed: string[] } {
+  const w = copy.plan.warnings;
+  const at = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
   let added = 0;
-  const byTaxi: TimedRide[] = [];
+  let made = leg;
+  const gone: string[] = [];
+  const guessed: string[] = [];
   for (const r of leg.timed ?? []) {
     if (r.dates && (date < r.dates[0] || date > r.dates[1])) {
       added += UNKNOWN_BUS_WAIT_MIN;
+      guessed.push(w.busWaitGuessed(r.fromName, r.toName, UNKNOWN_BUS_WAIT_MIN));
       continue;
     }
     const f = followRides(setOut + added, [r]);
-    if (!f.missed) added += f.waitMin;
-    else if (r.taxi) byTaxi.push(r);
-    else added += followRides(setOut + added - 24 * 60, [r]).waitMin;
+    if (!f.missed) {
+      added += f.waitMin;
+      continue;
+    }
+    gone.push((r.taxi ? w.lastBusGone : w.lastRideGone)(r.fromName, r.toName, at(f.missed.leavesMin)));
+    if (!r.taxi) continue;
+    const bus = made.rides?.find((x) => x.fromName === r.fromName && x.toName === r.toName);
+    made = { ...made, fareJpy: made.fareJpy - (bus?.fareJpy ?? 0), unpricedRides: (made.unpricedRides ?? 0) + 1, ...(made.rides ? { rides: made.rides.filter((x) => x !== bus) } : {}) };
   }
-  return { reachMin: setOut + leg.minutes + added, byTaxi };
+  const said = [...gone, ...guessed];
+  return { reachMin: setOut + leg.minutes + added, leg: said.length ? { ...made, detail: [leg.detail, ...said].join(". ") } : leg, gone, guessed };
 }
-export const reachBy = (setOut: number, leg: { minutes: number; timed?: TimedRide[] }, date: string) => followHop(setOut, leg, date).reachMin;
+export const reachBy = (setOut: number, leg: TravelLeg, date: string) => followHop(setOut, leg, date).reachMin;
+
+/** When the last local bus between two stops leaves, if it has gone by
+ *  `ready`; null when it hasn't, or no times are published for the date. */
+export function lastBusGone(from: string, to: string, ready: number, date: string): number | null {
+  const dates = PUBLISHED_FOR[`${from}>${to}`];
+  const d = DEPARTURES[`${from}>${to}`];
+  if (!dates || !d || !("times" in d) || date < dates[0] || date > dates[1]) return null;
+  const last = d.times[d.times.length - 1];
+  return ready > last ? last : null;
+}
 
 /** When each of a journey's timed rides leaves, setting out then: null from
  *  the first one missed, and for a frequent one (taken as it comes). */

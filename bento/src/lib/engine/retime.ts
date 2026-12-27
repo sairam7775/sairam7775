@@ -96,7 +96,8 @@ export function retimeDay(input: {
     }
     const travelMin = guessed || prev ? (leg?.minutes ?? FALLBACK_TRAVEL_MIN) : 0;
     // A bus few a day is waited for.
-    const reach = (from: number) => (leg ? followHop(from, leg, input.date).reachMin : from + travelMin);
+    const plain = leg;
+    const reach = (from: number) => (plain ? followHop(from, plain, input.date).reachMin : from + travelMin);
     let start = reach(clockMin);
 
     // Lunch goes in the first gap it fits, before the stop that would
@@ -112,7 +113,9 @@ export function retimeDay(input: {
     // Said for when they really leave: after lunch, if that came first.
     if (leg) {
       const left = meals.length && meals[meals.length - 1].startMin >= clockMin ? meals[meals.length - 1].endMin : clockMin;
-      for (const r of followHop(left, leg, input.date).byTaxi) warnings.push(copy.plan.warnings.lastBusGone(r.fromName, r.toName, clock(r.leaves.at(-1)!)));
+      const hop = followHop(left, leg, input.date);
+      warnings.push(...hop.gone);
+      leg = hop.leg;
     }
     let pinShortMin = 0;
     let waitMin = 0;

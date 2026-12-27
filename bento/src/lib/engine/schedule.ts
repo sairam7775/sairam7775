@@ -6,7 +6,7 @@ import { copy } from "@/copy";
 import { NEXT_TRAIN_CHANGES } from "@/lib/transit/graph";
 import { BEFORE_HUB, CITY_HUBS, SIGHTS_END_MIN } from "./route";
 import { followHop, reachBy } from "./timed-rides";
-import { arrivalMin, lastRideAt, lastRideEndBy, earlyMove, lateMove, longWait, toFive, visitEndBy } from "./travel-day";
+import { arrivalMin, lastRideAt, lastRideEndBy, earlyMove, lateMove, longWait, taxiBackAfter, toFive, visitEndBy } from "./travel-day";
 import { metresBetween } from "./travel";
 import { daylightEndMin } from "./daylight";
 import { hoursOn } from "./hours";
@@ -404,6 +404,8 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
     const ride = (way === "in" ? travel(at, p) : travel(p, at))?.minutes ?? 0;
     return ride && p.nearestStation !== hub ? ride + hubChange : ride;
   };
+  /** The ride in from the hub, where the day's train goes on to it. */
+  const hubLegIn = (p: PlaceInput) => (BEFORE_HUB[hub!]?.[p.nearestStation ?? ""] ? null : travel(hubPlace(p, hub!), p));
   /** The earliest the day's first stop can be reached: a floor, so a start
    *  kept from the day as planned isn't pushed later again. A start the
    *  traveller named is taken as it is. */
@@ -411,7 +413,7 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
     const ride = hubRide(p, "in");
     if (ride === 0 || input.startNamed) return dayStart;
     // A bus from the hub with its own times says more than the usual change.
-    const leg = BEFORE_HUB[hub!]?.[p.nearestStation ?? ""] ? null : travel(hubPlace(p, hub!), p);
+    const leg = hubLegIn(p);
     return Math.max(dayStart, leg?.timed ? reachBy(arriveMin, leg, date) : arriveMin + ride);
   };
 
@@ -957,14 +959,23 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
     seq.forEach((d, i) => {
       const p = d.place;
       let arriveBy: TravelLeg | null = null;
-      if (i === 0) tNow = firstReach(p);
+      if (i === 0) {
+        tNow = firstReach(p);
+        // No leg is shown for the way in, so what is off about it is said here.
+        const leg = !input.startNamed && hubRide(p, "in") !== 0 ? hubLegIn(p) : null;
+        if (leg?.timed) {
+          const hop = followHop(arriveMin, leg, date);
+          warnings.push(...hop.gone, ...hop.guessed);
+        }
+      }
       if (i > 0) {
         arriveBy = legBetween(seq[i - 1].place, p);
         if (fallbackLegs.has(arriveBy))
           for (const msg of fallbackWarnings(seq[i - 1].place, p)) if (!warnings.includes(msg)) warnings.push(msg);
         const hop = followHop(tNow, arriveBy, date);
-        for (const r of hop.byTaxi) warnings.push(copy.plan.warnings.lastBusGone(r.fromName, r.toName, clock(r.leaves.at(-1)!)));
+        warnings.push(...hop.gone);
         tNow = hop.reachMin;
+        arriveBy = hop.leg;
         fares += arriveBy.fareJpy;
         if (arriveBy.fareKind === "estimate") fareKind = "estimate";
         if (arriveBy.unpricedRides) unpriced += arriveBy.unpricedRides;
@@ -1351,6 +1362,10 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
     if (seen && i.locked) seen.latePins++;
     warnings.push(copy.plan.warnings.missesLastRide(p.name, clock(lastRideAt(input.move?.leaveByMin, p))));
   }
+  const lastItem = timed.items.at(-1);
+  const lastPlace = lastItem && byId.get(lastItem.placeId);
+  const lastBus = lastItem ? taxiBackAfter(input.move?.leaveByMin, lastPlace, lastItem.endMin, date) : null;
+  if (lastBus != null) warnings.push(copy.plan.warnings.taxiBack(lastPlace!.name, clock(lastBus)));
   if (timed.unpriced) {
     warnings.push(copy.plan.warnings.unpriced(timed.unpriced));
   }

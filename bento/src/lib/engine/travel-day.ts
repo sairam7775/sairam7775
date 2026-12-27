@@ -2,12 +2,12 @@
  *  day in the new city starts once they are there, not at the usual hour,
  *  and has that much less time. Pure: the route, the dates and the train
  *  graph in, the move out. */
-import { allocateDates, FIRST_ARRIVAL_MIN, LAST_DEPARTURE_MIN, LAST_RIDE_LEAD_MIN, routeBetweenCities, STOP_LAST_RIDE_MIN, type CityFacts, type RouteCityInput } from "./route";
+import { allocateDates, CITY_HUBS, FIRST_ARRIVAL_MIN, LAST_DEPARTURE_MIN, LAST_RIDE_LEAD_MIN, routeBetweenCities, STOP_LAST_RIDE_MIN, type CityFacts, type RouteCityInput } from "./route";
 import { copy } from "@/copy";
 import type { Graph } from "@/lib/transit/graph";
 import type { Route } from "@/lib/transit/types";
-import { followRides, ridesTaken, setOutBy, slowerBy, timedRidesOf, type MissedRide, type TimedRide } from "./timed-rides";
-import type { TravelMove } from "./types";
+import { followRides, lastBusGone, ridesTaken, setOutBy, slowerBy, timedRidesOf, type MissedRide, type TimedRide } from "./timed-rides";
+import type { PlaceInput, TravelMove } from "./types";
 import { DAY_BUDGET_MINUTES, type TravelPace } from "@/lib/types";
 
 /** The morning of a move, besides the train: checking out, getting to the
@@ -392,4 +392,12 @@ export function cityTrainMinutes(graph: Graph, facts?: Map<string, CityFacts>, p
   const minutes: TrainMinutes = (from, to, dayTrip = false) => routeOf(from, to, dayTrip)?.minutes ?? null;
   minutes.timed = (from, to, dayTrip, beforeMin, date) => timedRidesOf(routeOf(from, to, dayTrip), beforeMin, date);
   return minutes;
+}
+
+/** The last stop of a day that leaves the city: when the last bus back to the
+ *  city's station leaves, if they are done too late for it and a taxi still
+ *  makes the last ride out. Null when neither is so. */
+export function taxiBackAfter(leaveBy: number | undefined, p: PlaceInput | undefined, endMin: number, date: string): number | null {
+  if (leaveBy == null || !p?.nearestStation || endMin > lastRideEndBy(leaveBy, p)) return null;
+  return lastBusGone(p.nearestStation, CITY_HUBS[p.cityId], endMin + (p.stationWalkMin ?? 0), date);
 }

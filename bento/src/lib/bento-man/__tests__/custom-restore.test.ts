@@ -36,6 +36,18 @@ describe("restoreCustomStops", () => {
     expect(rows(p)).toEqual([["custom:k", 600, 720], ["b", 765, 795], ["d", 907, 937]]);
   });
 
+  it("keeps a meal only when the bus after it, or before it, gets there", () => {
+    // b ends 12:20; lunch 12:35–13:35; d at 14:18. The 13:33 has gone by the end of lunch.
+    const bus = (leaves: number[], minutes: number) => ({ ...walk, mode: "bus", minutes, timed: [{ fromName: "B", toName: "D", readyMin: 0, leaves, everyRide: true }] }) as unknown as Leg;
+    const lunch = (leaves: number[], minutes: number) => restoreCustomStops(
+      plan([stop("b", 710, 30), stop("d", 858, 30, { arriveBy: bus(leaves, minutes) }), stop("custom:k", 1000, 60, { arriveBy: guess })], { meals: [{ kind: "lunch", startMin: 755, endMin: 815 }] }),
+      [own("k", 1000, 60)], { ...using(), travel: () => bus(leaves, minutes) }).meals.length;
+    expect(lunch([813, 920], 40)).toBe(0);
+    expect(lunch([813, 815], 40)).toBe(1);
+    // There before lunch, on the 12:20.
+    expect(lunch([740, 920], 10)).toBe(1);
+  });
+
   it("says a stop the journey makes late, though the stop before ends in time", () => {
     const p = restoreCustomStops(plan([stop("b", 1080, 45), stop("custom:k", 1170, 90, { arriveBy: guess })]), [own("k", 1140, 90)], using());
     expect(rows(p)).toEqual([["b", 1080, 1125], ["custom:k", 1140, 1230]]);

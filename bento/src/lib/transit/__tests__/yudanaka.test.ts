@@ -5,8 +5,10 @@ import * as yudanaka from "../seed/yudanaka";
 import { fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { planDay } from "@/lib/engine/schedule";
 import { planTrip } from "@/lib/engine/trip";
-import { DEPARTURES, followRides, reachBy } from "@/lib/engine/timed-rides";
+import { DEPARTURES, followHop, followRides, reachBy } from "@/lib/engine/timed-rides";
+import { savedDayProblems } from "@/lib/engine/fit";
 import { retimeDay } from "@/lib/engine/retime";
+import { planSwap } from "@/lib/trips/swap-days";
 import { travelFromGraph } from "@/lib/engine/travel";
 import { cityTrainMinutes, travelAround, travelAsMove } from "@/lib/engine/travel-day";
 import { allPlaces } from "@/lib/places/seed";
@@ -149,8 +151,6 @@ describe("Yudanaka's places", () => {
     expect(reach("yud-shibu-street", "yud-kaede-no-yu", "19:30")).toBeLessThan(clock("20:00"));
     // And the train after that taxi is still waited for: the 19:15 has gone, so the 20:11, in at 20:44.
     expect(reach("yud-shibu-street", "yud-obuse-centre", "19:10")).toBe(clock("20:52"));
-    // After the last train there is no way on that night.
-    expect(reach("yud-kaede-no-yu", "yud-obuse-centre", "22:30")).toBeGreaterThan(24 * 60);
     // Down to Obuse: the 13:36 bus, in at 13:50, then the 14:16 train, 12 minutes needed to change.
     expect(reach(MONKEYS, "yud-obuse-centre", "12:00")).toBe(clock("15:08"));
     // A stay's hops and a day trip's never start before their bus is in.
@@ -185,7 +185,7 @@ describe("Yudanaka's places", () => {
       date: "2027-01-21", cityId: "yudanaka", places: inputs, travel: go, bookedPlaceIds: [], onlyDay: true,
       locked: [{ placeId: id, startMin: clock(start) }] as never,
       move: travelAsMove(travelAround("nagano-city", null, "yudanaka", trains), "yudanaka", trains)!, traveller: { ...trav, pace: "standard", interestTags: [] },
-    }).warnings.filter((w) => w.includes("last ride out"));
+    }).warnings.filter((w) => w.includes("ends too late"));
     // Forty minutes in the street, an hour in Obuse.
     // The 21:17 from Yudanaka: a taxi from Shibu is about 10 minutes, and a few more to change.
     expect(pinned("yud-shibu-street", "20:50")).toEqual([expect.stringContaining("leave by 21:02")]);
@@ -195,12 +195,75 @@ describe("Yudanaka's places", () => {
     expect(pinned("yud-obuse-centre", "21:00")).toEqual([expect.stringContaining("leave by 21:58")]);
   });
 
-  it("says when the last bus has gone", () => {
-    const d = retimeDay({
-      date: "2027-01-21", places: new Map(inputs.map((x) => [x.id, x])), travel: go, pace: "standard", dayStartMin: clock("19:00"),
-      items: [{ placeId: "yud-shibu-street", durationMin: 40, locked: false, startMin: null }, { placeId: "yud-kaede-no-yu", durationMin: 30, locked: false, startMin: null }] as never,
-    });
-    expect(d.warnings.filter((w) => w.includes("taxi"))).toEqual([expect.stringContaining("19:05")]);
+  const edited = (start: string, ...ids: string[]) => retimeDay({
+    date: "2027-01-21", places: new Map(inputs.map((x) => [x.id, x])), travel: go, pace: "standard", dayStartMin: clock(start),
+    items: ids.map((placeId) => ({ placeId, durationMin: 40, locked: false, startMin: null })),
+  });
+
+  it("makes a hop by taxi once its last bus has gone, and doesn't charge the bus", () => {
+    // Saved with the leg, so an edited day keeps saying it.
+    const near = edited("19:00", "yud-shibu-street", "yud-kaede-no-yu");
+    expect(near.items[1].arriveBy!.detail).toMatch(/19:05.*taxi/);
+    expect(near.warnings.filter((w) => w.includes("taxi"))).toHaveLength(1);
+    expect([near.items[1].arriveBy!.fareJpy, near.items[1].arriveBy!.unpricedRides]).toEqual([0, 1]);
+    // The train after it is still paid for.
+    const far = edited("18:30", "yud-shibu-street", "yud-obuse-centre").items[1].arriveBy!;
+    expect([far.fareJpy, far.unpricedRides, far.rides!.length]).toEqual([860, 1, 1]);
+    // In time for the bus, nothing is said.
+    const early = edited("17:00", "yud-shibu-street", "yud-kaede-no-yu").items[1].arriveBy!;
+    expect([early.fareJpy, early.detail.includes("taxi")]).toEqual([250, false]);
+  });
+
+  it("says a last train has gone, on a day that can still be saved", () => {
+    const d = edited("21:50", "yud-kaede-no-yu", "yud-obuse-centre");
+    // A stop's start is saved as a time of day: 24:00 or later can't be.
+    expect(d.items[1].startMin).toBeLessThan(24 * 60);
+    expect(d.items[1].arriveBy!.detail).toContain("22:10");
+    expect(d.warnings.some((w) => w.includes("22:10"))).toBe(true);
+  });
+
+  it("says a bus wait is a guess on a date with no published times", () => {
+    const hop = (date: string) => followHop(clock("13:33"), go(input("yud-kaede-no-yu"), input(MONKEYS))!, date).leg.detail;
+    expect(hop("2027-07-14")).toMatch(/guess/);
+    expect(hop("2027-01-21")).not.toMatch(/guess/);
+  });
+
+  it("says the way back to the last train needs a taxi", () => {
+    const planned = (start: string) => planDay({
+      date: "2027-01-21", cityId: "yudanaka", places: inputs, travel: go, bookedPlaceIds: [], onlyDay: true,
+      locked: [{ placeId: "yud-shibu-street", startMin: clock(start) }], traveller: { ...trav, pace: "standard", interestTags: [] },
+      move: travelAsMove(travelAround("nagano-city", null, "yudanaka", trains), "yudanaka", trains)!,
+    }).warnings.filter((w) => w.includes("taxi"));
+    expect(planned("20:15")).toEqual([expect.stringContaining("19:05")]);
+    expect(planned("17:00")).toEqual([]);
+    const saved = (start: string, leaveByMin?: number) => savedDayProblems({
+      date: "2027-01-21", places: new Map(inputs.map((x) => [x.id, x])), traveller: { ...trav, pace: "standard", interestTags: [] }, leaveByMin, dayEnd: false,
+      items: [{ placeId: "yud-shibu-street", startMin: clock(start), durationMin: 40 }],
+    })[0].filter((w) => w.includes("taxi"));
+    expect(saved("20:15", clock("21:17"))).toEqual([expect.stringContaining("19:05")]);
+    expect(saved("17:00", clock("21:17"))).toEqual([]);
+    // Someone who sleeps in the city has no train to catch.
+    expect(saved("20:15")).toEqual([]);
+  });
+
+  it("counts the way home from Obuse, not from Yudanaka, when two days are swapped", () => {
+    const row = (placeId: string) => ({ placeId, name: placeId, sortOrder: 0, startMin: null, durationMin: 60, locked: false, reason: null, reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null });
+    const swap = (last: string) => {
+      const r = planSwap({
+        a: "2027-01-20", b: "2027-01-22", trip: { startDate: "2027-01-19", endDate: "2027-01-24" },
+        route: [{ cityId: "nagano-city", nights: 2 }, { cityId: "yudanaka", nights: 3 }],
+        days: [{ date: "2027-01-22", cityId: "yudanaka", items: [row(MONKEYS), row(last)] }],
+        places: new Map(inputs.map((x) => [x.id, x])), traveller: { ...trav, pace: "standard", interestTags: [] }, usualStartMin: clock("09:00"),
+        travel: go, trainMinutes: trains, bookings: [], cityName: (id) => id,
+      });
+      if ("error" in r) throw new Error(r.error);
+      return r.sides.find((s) => s.from === "2027-01-22")!;
+    };
+    expect(swap("yud-kaede-no-yu").dayTrip).toEqual({ from: "nagano-city", thereMin: 60, backMin: 61 });
+    // The direct train is 24 minutes, and 15 to change at Nagano.
+    expect(swap("yud-obuse-centre").dayTrip).toEqual({ from: "nagano-city", thereMin: 60, backMin: 40 });
+    expect(swap("yud-obuse-centre").after[0]).toContain("40");
+    expect(swap("yud-obuse-centre").budgetMin - swap("yud-kaede-no-yu").budgetMin).toBe(21);
   });
 
   it("keeps the bus wait on a day the traveller edits", () => {
@@ -234,6 +297,22 @@ describe("Yudanaka's places", () => {
     expect(rides(home)).toHaveLength(1);
     expect([home.fareJpy, home.minutes]).toEqual([970, 24 + 15]);
     expect(home.legs.flatMap((l) => [l.from.id, l.to.id])).not.toContain("yudanaka");
+  });
+
+  it("counts a whole day trip to the park and Obuse, with both walks and the direct train home", () => {
+    const d = planDay({
+      date: "2027-01-21", cityId: "yudanaka", places: [input(MONKEYS), input("yud-obuse-centre")], travel: go, bookedPlaceIds: [], onlyDay: true,
+      locked: [{ placeId: MONKEYS }, { placeId: "yud-obuse-centre" }], traveller: { ...trav, pace: "standard", interestTags: [] },
+      move: travelAsMove(travelAround("nagano-city", null, "yudanaka", trains), "yudanaka", trains)!,
+    });
+    expect(ids(d)).toEqual([MONKEYS, "yud-obuse-centre"]);
+    const walk = (id: string) => input(id).stationWalkMin!;
+    const hop = go(input(MONKEYS), input("yud-obuse-centre"))!;
+    expect(hop.minutes).toBe(walk(MONKEYS) + 14 + 12 + 22 + walk("yud-obuse-centre"));
+    const visits = d.items.reduce((s, i) => s + i.durationMin, 0);
+    // In: the change at Yudanaka, the bus and the walk up. Home: to Obuse's own station, 21 minutes nearer Nagano.
+    expect(d.activeMin - visits).toBe(12 + 10 + walk(MONKEYS) + hop.minutes + walk("yud-obuse-centre") - 21);
+    expect(d.warnings.filter((w) => /taxi|last ride/.test(w))).toEqual([]);
   });
 
   it("has the monkeys once in a two-night stay from Tokyo", () => {

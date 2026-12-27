@@ -29,7 +29,7 @@ import { hoursOn } from "@/lib/engine/hours";
 import { copy } from "@/copy";
 import { savedDayProblems } from "@/lib/engine/fit";
 import { retimeDay, type RetimedItem, type RetimeItem } from "@/lib/engine/retime";
-import { allocateDates, FIRST_ARRIVAL_MIN, type RouteCityInput } from "@/lib/engine/route";
+import { allocateDates, beforeHubMin, FIRST_ARRIVAL_MIN, type RouteCityInput } from "@/lib/engine/route";
 import { eveningFrom } from "@/lib/engine/schedule";
 import type { TimedRide } from "@/lib/engine/timed-rides";
 import { dayTravel, lateMove, leaveByMin, toFive, savedDayStart, type TrainMinutes } from "@/lib/engine/travel-day";
@@ -192,6 +192,13 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
     const cityId = plan.items.length ? plan.cityId ?? beds.get(plan.date)! : beds.get(to)!;
     const src = context(plan.date, cityId);
     const dst = context(to, cityId);
+    // A day trip that starts or ends at a stop on the way (Obuse) doesn't
+    // ride on to the city's station: its time each way is that much less.
+    if (dst.dayTrip?.thereMin != null && dst.dayTrip.backMin != null && plan.items.length) {
+      const sooner = [plan.items[0], plan.items[plan.items.length - 1]].map((it) => beforeHubMin(placeOf(it)));
+      dst.dayTrip = { ...dst.dayTrip, thereMin: dst.dayTrip.thereMin - sooner[0], backMin: dst.dayTrip.backMin - sooner[1] };
+      dst.outMin -= sooner[0] + sooner[1];
+    }
     const starts = plan.items.map((i) => i.startMin).filter((m): m is number => m != null);
     // A start the day kept, unless it was set by a train that day had.
     const kept = starts.length && src.pushMin === 0 ? Math.min(...starts) : null;

@@ -7,6 +7,7 @@
  *  worked out is named in `uncertain`, never dropped. Fares are per adult. */
 import { cityLeg, type RouteLegAssessment } from "@/lib/engine/route";
 import type { DatedRide } from "@/lib/engine/passes";
+import { followHop } from "@/lib/engine/timed-rides";
 import { travelFromGraph } from "@/lib/engine/travel";
 import { cityTrainMinutes, dayTravel } from "@/lib/engine/travel-day";
 import type { PlaceInput } from "@/lib/engine/types";
@@ -109,7 +110,10 @@ export async function tripRides(store: Pick<TripStore, "cities" | "graph" | "pla
         const a = known[k - 1];
         const b = known[k];
         if (!a || !b) continue; // already named above
-        const leg = travel(a, b);
+        const plain = travel(a, b);
+        // As made at that hour: after the last local bus it is a taxi.
+        const { startMin, durationMin } = items[k - 1];
+        const leg = plain?.timed && startMin != null && durationMin != null ? followHop(startMin + durationMin, plain, date).leg : plain;
         if (!leg || !leg.rides) {
           note(copy.plan.passes.noTravel(items[k - 1].name, items[k].name));
           day.localFareKind = "estimate";

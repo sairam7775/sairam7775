@@ -124,6 +124,11 @@ export interface RouteAssessment {
  *  Yudanaka, 17:10 back for the 16:45 (Nagano Electric Railway). */
 export const BEFORE_HUB: Record<string, Record<string, number>> = { yudanaka: { obuse: 21 } };
 
+/** How much sooner than the hub a day trip's train is at this place's stop,
+ *  coming in or going home; 0 where it isn't on the way. */
+export const beforeHubMin = (p: { cityId: string; nearestStation: string | null } | undefined): number =>
+  p ? BEFORE_HUB[CITY_HUBS[p.cityId]]?.[p.nearestStation ?? ""] ?? 0 : 0;
+
 export const CITY_HUBS: Record<string, string> = {
   "tokyo-city": "tokyo",
   "kyoto-city": "kyoto",

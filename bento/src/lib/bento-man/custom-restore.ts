@@ -5,7 +5,7 @@ import type { DayPlan, LockedItem, PlaceInput, PlannedItem, TravelFn, TravelLeg 
 import { daylightEndMin } from "@/lib/engine/daylight";
 import { parseClock } from "@/lib/engine/filter";
 import { hoursOn } from "@/lib/engine/hours";
-import { reachBy } from "@/lib/engine/timed-rides";
+import { followHop, reachBy } from "@/lib/engine/timed-rides";
 import { uncheckedLeg } from "@/lib/engine/retime";
 import { eveningFrom, eveningWindow, pastClosingWarning } from "@/lib/engine/schedule";
 import { copy } from "@/copy";
@@ -50,13 +50,19 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
   const pinAt = new Map(locked.map((l) => [l.placeId, l.startMin ?? null]));
   const planned = new Map(plan.items.map((it, k) => [it.placeId, { startMin: it.startMin, leg: it.arriveBy, prev: plan.items[k - 1]?.placeId ?? null }]));
 
+  // Said again below, for when each hop is really made.
+  const goneBefore = new Set(plan.items.flatMap((it, k) => (k && it.arriveBy ? followHop(plan.items[k - 1].endMin, it.arriveBy, plan.date).gone : [])));
+  plan.warnings = plan.warnings.filter((w) => !goneBefore.has(w));
+
   const legFor = (prev: string | null, id: string): TravelLeg | null => {
     if (prev == null) return null;
     const was = planned.get(id)!;
-    if (was.prev === prev) return was.leg;
-    if (isCustomStop(prev) || isCustomStop(id)) return uncheckedLeg();
     const a = placeOf.get(prev);
     const b = placeOf.get(id);
+    // One with rides at set times was made for the planner's hour (a taxi,
+    // say): taken plain again, and made for the new hour below.
+    if (was.prev === prev) return (was.leg?.timed && a && b ? travel(a, b) : null) ?? was.leg;
+    if (isCustomStop(prev) || isCustomStop(id)) return uncheckedLeg();
     // No route on record: the planner's own flat guess.
     return (a && b ? travel(a, b) : null) ?? uncheckedLeg();
   };
@@ -152,7 +158,11 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
 
   plan.items = inOrder([...fixed, ...movable]);
   plan.items.forEach((it, k) => {
-    it.arriveBy = legFor(plan.items[k - 1]?.placeId ?? null, it.placeId);
+    const prev = plan.items[k - 1];
+    const leg = legFor(prev?.placeId ?? null, it.placeId);
+    const hop = prev && leg ? followHop(prev.endMin, leg, plan.date) : null;
+    it.arriveBy = hop?.leg ?? leg;
+    plan.warnings.push(...(hop?.gone ?? []));
   });
 
   // What can't be reached in time, said from the day as it now stands.
@@ -226,8 +236,9 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
     const next = plan.items.find((it) => it.startMin >= m.endMin);
     const prev = plan.items.filter((it) => it.endMin <= m.startMin).pop();
     if (!prev || !next) return true;
-    const fed = prev.endMin + m.endMin - m.startMin;
-    return next.startMin >= (next.arriveBy ? reachBy(fed, next.arriveBy, plan.date) : fed);
+    // With rides at set times: there before the meal, or leaving after it.
+    if (next.arriveBy?.timed) return reachBy(prev.endMin, next.arriveBy, plan.date) <= m.startMin || reachBy(m.endMin, next.arriveBy, plan.date) <= next.startMin;
+    return next.startMin - prev.endMin >= m.endMin - m.startMin + (next.arriveBy?.minutes ?? 0);
   });
   return plan;
 }

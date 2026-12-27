@@ -1613,6 +1613,12 @@ export const en = {
       beforeArrival: (start: string, arrive: string) => `This day starts at ${start}, before you could arrive from your last stay (about ${arrive}, after checking out and the train)`,
       /** A local bus on a hop inside the day, after its last of the day. */
       lastBusGone: (from: string, to: string, at: string) => `The last bus from ${from} to ${to} Bento plans on leaves at ${at}, before you get there: take a taxi`,
+      /** The same for a train or a boat, with no other way. */
+      lastRideGone: (from: string, to: string, at: string) => `The last ride from ${from} to ${to} Bento plans on leaves at ${at}, before you get there: do this stop sooner, or on another day`,
+      /** A bus on a date with no published times. */
+      busWaitGuessed: (from: string, to: string, min: number) => `Bento has no bus times from ${from} to ${to} for this date: the ${min}-minute wait is a guess, so check them`,
+      /** The day's last stop, when the way back to the last ride is by taxi. */
+      taxiBack: (name: string, at: string) => `The last bus back from ${name} leaves at ${at}, before you're done there: take a taxi to make the last ride out`,
       missesLastRide: (name: string, at: string) => `${name} ends too late: leave by ${at} for the last ride out Bento plans on`,
       /** A flight, boat or bus on the way that has gone by the time they are
        *  there. `by`: when setting out would catch it; null when that is too
@@ -1669,6 +1675,7 @@ export const en = {
       onTheWay: (from: string, to: string) => `it's on your way between ${from} and ${to}`,
       walkFrom: (min: number, from: string) => `${min} min on foot from ${from}`,
       missesLastRide: (at: string) => `ends too late: leave by ${at} for the last ride out Bento plans on`,
+      taxiBack: (at: string) => `the last bus back leaves at ${at}, before you're done here: take a taxi to make the last ride out`,
       // A saved evening-only stop timed before its evening (savedDayProblems).
       beforeEvening: (from: string) => `planned before its evening, which starts at ${from}`,
       // `dated`: these are the date's own hours (a short New Year day), not the usual ones.
