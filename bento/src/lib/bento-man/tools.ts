@@ -29,6 +29,7 @@ import { aroundCustomStops, customStopsForPlan } from "./custom-plan";
 import { restoreCustomStops } from "./custom-restore";
 import { bookedPlaceIds } from "@/lib/vault/match";
 import { checkPasses } from "@/lib/engine/passes";
+import { leavesFrom } from "@/lib/engine/walk-ends";
 import { tripRides } from "@/lib/trips/trip-rides";
 import { moneyFigures, passesView } from "@/lib/trips/passes-view";
 import { datesBetween } from "@/lib/trips/review";
@@ -1272,7 +1273,8 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       // A walk to the station is only counted when it is on record. The
       // journey never contains a number nobody verified.
       type Placed = { stationId: string; walkMin: number; walkKnown: boolean; label: string };
-      const resolve = async (key: string): Promise<Placed | { ask: string }> => {
+      // `leaving`: the journey starts there, so at a walk's end.
+      const resolve = async (key: string, leaving = false): Promise<Placed | { ask: string }> => {
         if (graph.stations.has(key)) return atStation(key);
         // Named as a station ("Kyoto Station", "Nara (JR)"): that station.
         const named = stationsNamed(key, graph);
@@ -1285,8 +1287,10 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         const said = named.explicit ? station() : null;
         if (said) return said;
         const hits = await store.searchPlaces(key, null);
-        const place = (h: (typeof hits)[number] | undefined): Placed | null =>
-          h?.nearestStation ? { stationId: h.nearestStation, walkMin: h.stationWalkMin ?? 0, walkKnown: h.stationWalkMin != null, label: h.name } : null;
+        const place = (hit: (typeof hits)[number] | undefined): Placed | null => {
+          const h = hit && leaving ? leavesFrom(hit) : hit;
+          return h?.nearestStation ? { stationId: h.nearestStation, walkMin: h.stationWalkMin ?? 0, walkKnown: h.stationWalkMin != null, label: h.name } : null;
+        };
         const hubOf = (cityId: string): Placed | null => {
           const hub = hubFor(cityId, graph);
           return hub ? atStation(hub) : null;
@@ -1304,7 +1308,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
           { ask: `can't place "${key}": no station, city or Bento place goes by that name, so no journey was looked up. Call get_place with the place's name and pass its id here, or pass a station id or name, such as "kyoto" or "Kyoto Station".` }
         );
       };
-      const [a, b] = await Promise.all([resolve(p.data.from), resolve(p.data.to)]);
+      const [a, b] = await Promise.all([resolve(p.data.from, true), resolve(p.data.to)]);
       if ("ask" in a) return fail(a.ask);
       if ("ask" in b) return fail(b.ask);
       const r = a.walkMin || b.walkMin ? placeRoute(graph, a, b) : route(graph, a.stationId, b.stationId);

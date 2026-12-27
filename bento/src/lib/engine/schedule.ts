@@ -7,7 +7,8 @@ import { NEXT_TRAIN_CHANGES } from "@/lib/transit/graph";
 import { BEFORE_HUB, CITY_HUBS, SIGHTS_END_MIN } from "./route";
 import { followHop, reachBy } from "./timed-rides";
 import { arrivalMin, cannotGo, lastRideAt, lastRideEndBy, earlyMove, lateMove, longWait, backWarning, toFive, visitEndBy } from "./travel-day";
-import { metresBetween } from "./travel";
+import { metresAlong, metresBetween, metresOf } from "./travel";
+import { leavesFrom } from "./walk-ends";
 import { daylightEndMin } from "./daylight";
 import { hoursOn } from "./hours";
 
@@ -148,6 +149,32 @@ export function isReturnKm(direct: number, path: number): boolean {
   return direct <= Math.max(RETURN_NEAR_M / 1000, path / 4) && path - direct > RETURN_DETOUR_KM;
 }
 
+type Km = (a: PlaceInput, b: PlaceInput) => number;
+const kmBetween: Km = (a, b) => (metresBetween(a, b) ?? 0) / 1000;
+const kmAlong = (p: PlaceInput) => metresAlong(p) / 1000;
+
+/** The way through `stops`, in km, from where the first is left to where the
+ *  last is entered: along each walk between them too. */
+export function wayKm(stops: readonly PlaceInput[], km: Km = kmBetween): number {
+  let sum = 0;
+  for (let j = 0; j + 1 < stops.length; j++) sum += km(stops[j], stops[j + 1]) + (j ? kmAlong(stops[j]) : 0);
+  return sum;
+}
+
+/** Is getting to the last of `stops` a return to the first: to where it was
+ *  left, or, for a walk that ends somewhere else, to where it began? */
+export function comesBackTo(stops: readonly PlaceInput[], km: Km = kmBetween): boolean {
+  const [first, last] = [stops[0], stops[stops.length - 1]];
+  return isReturnKm(km(first, last), wayKm(stops, km)) || comesBackToStart(stops, km);
+}
+
+/** Is it a return to where the first of `stops`, a walk that ends somewhere
+ *  else, began? */
+function comesBackToStart(stops: readonly PlaceInput[], km: Km): boolean {
+  const along = kmAlong(stops[0]);
+  return along > 0 && isReturnKm((metresOf(stops[0], stops[stops.length - 1]) ?? 0) / 1000, along + wayKm(stops, km));
+}
+
 /** Would a stop at `at` in `seq` take the day out of its way? Between two
  *  stops: a detour of over RETURN_DETOUR_KM off the straight line between
  *  them (Kyoto Tower between Yasaka Shrine and Gion). At the day's end: back
@@ -158,38 +185,33 @@ export function straysAt(
   seq: ReadonlyArray<{ place: PlaceInput; locked: boolean }>,
   p: PlaceInput,
   at: number,
-  km: (a: PlaceInput, b: PlaceInput) => number = (a, b) => (metresBetween(a, b) ?? 0) / 1000,
+  km: Km = kmBetween,
 ): boolean {
-  const isReturn = isReturnKm;
   if (!hasPoint(p)) return false;
   const prev = seq[at - 1]?.place;
   const next = seq[at]?.place;
-  if (prev && next) return km(prev, p) + km(p, next) - km(prev, next) > RETURN_DETOUR_KM;
+  if (prev && next) return wayKm([prev, p, next], km) - km(prev, next) > RETURN_DETOUR_KM;
   const near = RETURN_NEAR_M / 1000;
   if (prev) {
     if (km(prev, p) <= near) return false;
-    for (let i = 0; i < at - 1; i++) {
-      if (!hasPoint(seq[i].place)) continue;
-      let path = km(prev, p);
-      for (let j = i; j < at - 1; j++) path += km(seq[j].place, seq[j + 1].place);
-      if (isReturn(km(seq[i].place, p), path)) return true;
-    }
+    for (let i = 0; i < at; i++)
+      if (hasPoint(seq[i].place) && comesBackTo([...seq.slice(i, at).map((d) => d.place), p], km)) return true;
     return false;
   }
   // At the day's start, the same the other way round: not where the day
   // will come back to after leaving (Tsukiji before Senso-ji, when Kabuki-za
   // beside Tsukiji is pinned after it).
-  if (!next || km(p, next) <= near) return false;
+  if (!next) return false;
+  // Beside the first stop it adds no return, except to where a walk began.
+  const beside = km(p, next) <= near;
+  if (beside && !kmAlong(p)) return false;
+  const back = beside ? comesBackToStart : comesBackTo;
   // Nor across town from a pin the day opens with: the pin is where the
   // traveller chose to be (Nijo Castle before Kiyomizu-dera, on a day of
   // the east bank).
   if (seq[at].locked && km(p, next) > RETURN_DETOUR_KM) return true;
-  for (let k = at + 1; k < seq.length; k++) {
-    if (!hasPoint(seq[k].place)) continue;
-    let path = km(p, next);
-    for (let j = at; j < k; j++) path += km(seq[j].place, seq[j + 1].place);
-    if (isReturn(km(seq[k].place, p), path)) return true;
-  }
+  for (let k = at; k < seq.length; k++)
+    if (hasPoint(seq[k].place) && back([p, ...seq.slice(at, k + 1).map((d) => d.place)], km)) return true;
   return false;
 }
 
@@ -312,7 +334,7 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
     const by = SIGHTS_END_MIN[cityId];
     if (by == null) return lastRide(p);
     // Back at the hub, the bus there included; never less than the walk.
-    const home = Math.min(visitEndBy(by, p.stationWalkMin), by - (travel(p, hubPlace(p, CITY_HUBS[cityId]))?.minutes ?? 0));
+    const home = Math.min(visitEndBy(by, leavesFrom(p).stationWalkMin), by - (travel(p, hubPlace(p, CITY_HUBS[cityId]))?.minutes ?? 0));
     return Math.min(lastRide(p), home);
   };
 
@@ -381,9 +403,10 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   /** What a fallback leg of the day says: which end has no station, or
    *  that two stations have no route between them. */
   const fallbackWarnings = (a: PlaceInput, b: PlaceInput): string[] => {
+    const left = leavesFrom(a);
     const out: string[] = [];
-    for (const p of [a, b]) if (!p.nearestStation) out.push(copy.plan.warnings.noStation(p.name, FALLBACK_TRAVEL_MIN));
-    if (a.nearestStation && b.nearestStation) out.push(copy.plan.warnings.noRoute(a.nearestStation, b.nearestStation, FALLBACK_TRAVEL_MIN));
+    for (const p of [left, b]) if (!p.nearestStation) out.push(copy.plan.warnings.noStation(p.name, FALLBACK_TRAVEL_MIN));
+    if (left.nearestStation && b.nearestStation) out.push(copy.plan.warnings.noRoute(left.nearestStation, b.nearestStation, FALLBACK_TRAVEL_MIN));
     return out;
   };
   const tmin = (a: PlaceInput | undefined, b: PlaceInput | undefined) => (a && b ? legBetween(a, b).minutes : 0);
@@ -400,11 +423,12 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   const hubChange = hubNext?.line === "" ? hubNext.minutes : 0;
   const hubRide = (p: PlaceInput | undefined, way: "in" | "out"): number => {
     if (!hub || !p) return 0;
-    const before = BEFORE_HUB[hub]?.[p.nearestStation ?? ""];
-    if (before) return (p.stationWalkMin ?? 0) - before;
+    const stop = way === "in" ? p : leavesFrom(p);
+    const before = BEFORE_HUB[hub]?.[stop.nearestStation ?? ""];
+    if (before) return (stop.stationWalkMin ?? 0) - before;
     const at = hubPlace(p, hub);
     const ride = (way === "in" ? travel(at, p) : travel(p, at))?.minutes ?? 0;
-    return ride && p.nearestStation !== hub ? ride + hubChange : ride;
+    return ride && stop.nearestStation !== hub ? ride + hubChange : ride;
   };
   /** The ride in from the hub, where the day's train goes on to it. */
   const hubLegIn = (p: PlaceInput) => (BEFORE_HUB[hub!]?.[p.nearestStation ?? ""] ? null : travel(hubPlace(p, hub!), p));
@@ -491,12 +515,11 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   // place without one has no shape to break (0 km).
   const kmMemo = new Map<string, number>();
   const km = (a: PlaceInput, b: PlaceInput): number => {
-    const key = a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`;
+    const key = `${a.id}|${b.id}`;
     let v = kmMemo.get(key);
     if (v == null) { v = (metresBetween(a, b) ?? 0) / 1000; kmMemo.set(key, v); }
     return v;
   };
-  const isReturn = isReturnKm;
   /** `straysAt`, on the day as it stands now. */
   const strays = (p: PlaceInput, at: number): boolean => straysAt(seq, p, at, km);
   /** Where a day comes back to an area it left: a stop within RETURN_NEAR_M
@@ -508,16 +531,14 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   const returnsOf = (s: Draft[], tm: ReturnType<typeof time>, acrossPins = false): { i: number; k: number }[] => {
     const starts = new Map(tm.items.map((it) => [it.placeId, it.startMin]));
     const out: { i: number; k: number }[] = [];
-    for (let k = 2; k < s.length; k++) {
+    for (let k = 1; k < s.length; k++) {
       if (!hasPoint(s[k].place)) continue;
       const from = eveningOf(s[k]) ?? eveningWindow(s[k].place);
       if (from != null && (starts.get(s[k].place.id) ?? 0) >= from) continue;
-      for (let i = 0; i < k - 1; i++) {
+      for (let i = 0; i < k; i++) {
         if (!hasPoint(s[i].place)) continue;
         if (!acrossPins && s.slice(i + 1, k).some((d) => d.locked)) continue;
-        let path = 0;
-        for (let j = i; j < k; j++) path += km(s[j].place, s[j + 1].place);
-        if (isReturn(km(s[i].place, s[k].place), path)) { out.push({ i, k }); break; }
+        if (comesBackTo(s.slice(i, k + 1).map((d) => d.place), km)) { out.push({ i, k }); break; }
       }
     }
     return out;
@@ -535,15 +556,13 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
         const b = s[k + w].place;
         if (run.some((d) => d.locked || d.anchored || !hasPoint(d.place)) || !hasPoint(a) || !hasPoint(b)) break;
         const pts = [a, ...run.map((d) => d.place), b];
-        let path = 0;
-        for (let j = 0; j + 1 < pts.length; j++) path += km(pts[j], pts[j + 1]);
-        const excess = path - km(a, b);
+        const excess = wayKm(pts, km) - km(a, b);
         if (excess <= DETOUR_DROP_KM * w) continue;
         // The stop of the run whose leaving shortens the way most.
         let best = run[0];
         let gain = -1;
         run.forEach((d, j) => {
-          const g = km(pts[j], d.place) + km(d.place, pts[j + 2]) - km(pts[j], pts[j + 2]);
+          const g = wayKm([pts[j], d.place, pts[j + 2]], km) - km(pts[j], pts[j + 2]);
           if (g > gain) { gain = g; best = d; }
         });
         out.push({ d: best, excess });

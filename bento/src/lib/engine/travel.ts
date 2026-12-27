@@ -3,6 +3,7 @@ import { describeLeg, twoTrainFareLines } from "@/lib/transit/describe";
 import { HARD_MOBILITY } from "./score";
 import { timedRidesOf } from "./timed-rides";
 import type { PlaceInput, TravelFn, TravelLeg } from "./types";
+import { leavesFrom } from "./walk-ends";
 import { copy } from "@/copy";
 
 // Walks straight between two places are estimates from their positions,
@@ -53,9 +54,22 @@ const detourFor = (a: PlaceInput, b: PlaceInput) => (a.category === "castle" || 
 // slope is there whichever way you arrive, so it walks straight like any.
 const steepByTrain = (p: PlaceInput) => (p.physicalDemand ?? 0) >= STEEP_DEMAND && p.nearestStation != null;
 
-/** Metres in a straight line between two places, or null without both
- *  positions. Equirectangular: exact enough over a walk. */
-export function metresBetween(a: PlaceInput, b: PlaceInput): number | null {
+/** Metres in a straight line from one place, where it is left (a walk's end),
+ *  to another, or null without both positions. Equirectangular: exact enough
+ *  over a walk. */
+export function metresBetween(from: PlaceInput, b: PlaceInput): number | null {
+  return metresOf(leavesFrom(from), b);
+}
+
+/** Metres in a straight line from where a place is entered to where it is
+ *  left: a walk's that ends somewhere else, 0 for any other. */
+export function metresAlong(p: PlaceInput): number {
+  const end = leavesFrom(p);
+  return end === p ? 0 : metresOf(p, end) ?? 0;
+}
+
+/** Metres in a straight line between where two places are entered. */
+export function metresOf(a: PlaceInput, b: PlaceInput): number | null {
   if (a.lat == null || a.lon == null || b.lat == null || b.lon == null) return null;
   const rad = Math.PI / 180;
   const x = (b.lon - a.lon) * rad * Math.cos(((a.lat + b.lat) / 2) * rad);
@@ -86,7 +100,8 @@ export function travelFromGraph(graph: Graph, opts: { mobility?: readonly string
     mode: "walk", minutes, fareJpy: 0, fareKind: "exact", lines: [], rides: [],
     detail: straight ? copy.plan.transit.walkStraight(minutes) : copy.plan.transit.walkOnly(minutes),
   });
-  return (a: PlaceInput, b: PlaceInput) => {
+  return (from: PlaceInput, b: PlaceInput) => {
+    const a = leavesFrom(from);
     const k = `${a.id}>${b.id}`;
     if (memo.has(k)) return memo.get(k)!;
     let leg: TravelLeg | null = null;
