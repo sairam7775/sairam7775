@@ -100,6 +100,10 @@ export const NEXT_TRAIN_CHANGES: Record<string, { line: string; minutes: number 
   // between them (Ekitan, 27 Dec 2026).
   "yamato-yagi": { line: "Kintetsu Limited Express", minutes: 10 },
   toya: { line: "JR Limited Express Hokuto", minutes: 60 },
+  // Any change at Yudanaka: the bus to the snow monkeys leaves 4 to 12
+  // minutes after the limited express gets in, and gets back 14 to 16
+  // before one leaves (both timetables, 27 Dec 2026).
+  yudanaka: { line: "", minutes: 12 },
   // Getting off one Donan bus at Date Jidaimura for another: the next bus,
   // two or three an hour (donanbus.co.jp/map/noboribetsu_ashiyu/).
   "date-jidaimura-bus": { line: "Donan Bus", minutes: 30 },

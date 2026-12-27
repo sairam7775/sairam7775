@@ -1,0 +1,147 @@
+import { describe, expect, it } from "vitest";
+import { buildGraph, route } from "../graph";
+import { edges, networks, stations } from "../seed";
+import * as yudanaka from "../seed/yudanaka";
+import { fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
+import { planDay } from "@/lib/engine/schedule";
+import { planTrip } from "@/lib/engine/trip";
+import { travelFromGraph } from "@/lib/engine/travel";
+import { cityTrainMinutes, travelAround, travelAsMove } from "@/lib/engine/travel-day";
+import { allPlaces } from "@/lib/places/seed";
+import { seedToPlaceInput } from "@/lib/places/seed/to-input";
+import { MAINLAND, WHOLE_NETWORK_MS } from "./whole-network";
+
+const g = buildGraph(stations, edges);
+const mine = allPlaces.filter((x) => x.city === "yudanaka");
+const p = (id: string) => mine.find((x) => x.id === id)!;
+const inputs = mine.map((x) => seedToPlaceInput(x, { tier: "deep", status: "verified" }));
+const trav = { energy: 0.5, crowdTolerance: 0.5, discovery: 0.5, budgetBand: null, excludes: [], mobility: [] };
+const rides = (r: { legs: { mode: string; line: string }[] }) => r.legs.filter((l) => l.mode !== "walk").map((l) => l.line);
+const MONKEYS = "yud-snow-monkeys";
+const PACES = ["relaxed", "standard", "packed"] as const;
+
+describe("yudanaka.ts", () => {
+  it("is registered, and a stay starts at Yudanaka station", () => {
+    expect(networks.map((n) => n.file)).toContain("yudanaka.ts");
+    expect(hubFor("yudanaka", g)).toBe("yudanaka");
+    // The private railway's own station, under JR's: Nagano's hub stays JR's.
+    expect(g.stations.get("nagaden-nagano")!.cityId).toBe("nagano-city");
+    expect(hubFor("nagano-city", g)).toBe("nagano");
+  });
+
+  it("matches the railway's and the bus company's own fares and times, each way", () => {
+    // [from, to, yen, minutes there, back]
+    for (const [a, b, yen, there, back] of [
+      ["nagaden-nagano", "yudanaka", 1760, 45, 46], ["nagaden-nagano", "obuse", 970, 23, 24], ["obuse", "yudanaka", 860, 22, 22],
+      ["yudanaka", "snow-monkey-park", 390, 10, 14], ["yudanaka", "shibu-onsen", 250, 4, 10], ["shibu-onsen", "snow-monkey-park", 250, 6, 4],
+    ] as const) for (const [x, y, min] of [[a, b, there], [b, a, back]] as const) {
+      const r = route(g, x, y)!;
+      expect([r.fareJpy, r.fareKind, r.minutes, rides(r).length], `${x} → ${y}`).toEqual([yen, "exact", min, 1]);
+    }
+  });
+
+  it("goes from Tokyo by the Shinkansen and the private train, with the walk between the stations", () => {
+    for (const [a, b] of [["tokyo-city", "yudanaka"], ["yudanaka", "tokyo-city"]]) {
+      const r = routeBetweenCities(a, b, g)!;
+      expect(r.fareJpy, a).toBe(8_450 + 1_760);
+      expect(rides(r), a).toHaveLength(2);
+    }
+    const nagano = routeBetweenCities("nagano-city", "yudanaka", g)!;
+    // 15 minutes to change, ticket included, by the railway's own page.
+    expect([nagano.fareJpy, nagano.minutes, rides(nagano).length]).toEqual([1_760, 60, 1]);
+  });
+
+  it("changes no journey between other cities", () => {
+    const own = new Set(yudanaka.stations.map((s) => s.id));
+    const without = buildGraph(stations.filter((s) => !own.has(s.id)), edges.filter((e) => !own.has(e.from) && !own.has(e.to)));
+    const cities = MAINLAND.filter((c) => c !== "yudanaka");
+    for (const a of cities) for (const b of cities) if (a !== b)
+      expect(fastestBetweenCities(a, b, g), `${a} → ${b}`).toEqual(fastestBetweenCities(a, b, without));
+  }, WHOLE_NETWORK_MS);
+});
+
+describe("Yudanaka's places", () => {
+  const trains = cityTrainMinutes(g);
+  const day = (date: string, bed: string, pace: (typeof PACES)[number], from = inputs, mobility: string[] = []) => planDay({
+    date, cityId: "yudanaka", places: from, travel: travelFromGraph(g), locked: [], bookedPlaceIds: [],
+    onlyDay: true, ...(bed === "yudanaka" ? {} : { move: travelAsMove(travelAround(bed, null, "yudanaka", trains), "yudanaka", trains)! }),
+    traveller: { ...trav, mobility, pace, interestTags: [] },
+  });
+  /** One place alone, from its own stop at a set time. */
+  const at = (id: string, date: string, start: number) => planDay({
+    date, cityId: "yudanaka", places: inputs.filter((x) => x.id === id), travel: travelFromGraph(g), locked: [], bookedPlaceIds: [],
+    dayStartMin: start, traveller: { ...trav, pace: "packed", interestTags: [] },
+  });
+  const ids = (d: { items: { placeId?: string | null }[] }) => d.items.map((i) => i.placeId);
+
+  it("has 8, each at a seeded station in the city", () => {
+    expect(mine).toHaveLength(8);
+    for (const x of mine) expect(g.stations.get(x.station!)?.cityId, x.id).toBe("yudanaka");
+  });
+
+  it("puts the monkeys in every stay and every day trip from Nagano or Tokyo, before the park shuts", () => {
+    for (const date of ["2027-01-20", "2027-07-14"]) for (const bed of ["yudanaka", "nagano-city", "tokyo-city"]) for (const pace of PACES) {
+      // Trains of about five hours leave a relaxed day from Tokyo only Shibu.
+      if (bed === "tokyo-city" && pace === "relaxed") {
+        expect(ids(day(date, bed, pace))).toEqual(["yud-shibu-street"]);
+        continue;
+      }
+      const monkeys = day(date, bed, pace).items.find((i) => i.placeId === MONKEYS);
+      expect(monkeys, `${date} ${bed} ${pace}`).toBeTruthy();
+      expect(monkeys!.startMin!, `${date} ${bed} ${pace}`).toBeLessThanOrEqual(15 * 60 + 30);
+      expect(monkeys!.startMin! + monkeys!.durationMin!, `${date} ${bed} ${pace}`).toBeLessThanOrEqual(16 * 60);
+    }
+  });
+
+  it("has the monkeys once in a two-night stay from Tokyo", () => {
+    for (const pace of PACES) {
+      const plan = planTrip({
+        days: [{ date: "2027-01-20", cityId: "yudanaka", movingFrom: "tokyo-city", bed: "yudanaka" }, { date: "2027-01-21", cityId: "yudanaka", bed: "yudanaka" }],
+        traveller: { ...trav, pace, interestTags: [] }, budgetByCity: {}, placesByCity: { yudanaka: inputs }, travel: travelFromGraph(g), trainMinutes: trains,
+      });
+      expect(plan.days.flatMap(ids).filter((id) => id === MONKEYS), pace).toHaveLength(1);
+    }
+  });
+
+  it("never sends someone who can't take steps to the monkeys", () => {
+    for (const need of ["wheelchair", "step_free", "limited_mobility"]) {
+      const d = day("2027-01-20", "yudanaka", "standard", inputs, [need]);
+      expect(ids(d), need).not.toContain(MONKEYS);
+      expect(d.considered.find((c) => c.placeId === MONKEYS), need).toBeTruthy();
+    }
+  });
+
+  it("gets everyone in before the last entry", () => {
+    const min = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+    // Even the shortest visit has to start by the last entry to end in time.
+    for (const [id, last] of [[MONKEYS, "15:30"], ["yud-hokusai-museum", "16:30"], ["yud-takai-kozan", "16:30"], ["yud-kaede-no-yu", "20:30"]])
+      expect(min(p(id).closes!) - p(id).taste, id).toBeLessThanOrEqual(min(last));
+    // The Hokusai Museum shuts at 15:00 on 1 January; the last visitors go in at 14:30.
+    for (const date of ["2026-12-31", "2027-01-01"]) {
+      expect(ids(at("yud-hokusai-museum", date, 14 * 60 + 20)), date).toEqual(["yud-hokusai-museum"]);
+      expect(ids(at("yud-hokusai-museum", date, 14 * 60 + 35)), date).toEqual([]);
+    }
+    expect(ids(at("yud-hokusai-museum", "2027-01-08", 14 * 60 + 35))).toEqual(["yud-hokusai-museum"]);
+  });
+
+  it("is shut on the days the operators publish", () => {
+    const open = (id: string, date: string) => ids(at(id, date, 10 * 60)).includes(id);
+    // Wednesdays in winter, and 29 December to 3 January.
+    expect(["2027-01-06", "2027-01-02", "2027-01-07"].map((d) => open("yud-takai-kozan", d))).toEqual([false, false, true]);
+    // Ganshoin's three days a year.
+    expect(["2027-04-20", "2027-09-23", "2027-12-08", "2027-04-21"].map((d) => open("yud-ganshoin", d))).toEqual([false, false, false, true]);
+    // The first Tuesday of the month; the day after when that is a holiday.
+    expect(["2027-01-05", "2027-05-06", "2027-12-07", "2027-01-12"].map((d) => open("yud-kaede-no-yu", d))).toEqual([false, false, false, true]);
+    expect(open("yud-hokusai-museum", "2027-12-31")).toBe(false);
+  });
+
+  it("fits Obuse beside the monkeys on a day trip from Nagano, in the order the train runs", () => {
+    const obuse = new Set(mine.filter((x) => x.station === "obuse").map((x) => x.id));
+    const d = day("2027-01-21", "nagano-city", "packed");
+    const at = ids(d).map((id) => (obuse.has(id!) ? "obuse" : "yudanaka"));
+    expect(ids(d)).toContain(MONKEYS);
+    expect(at).toContain("obuse");
+    // Never Obuse, Yudanaka, then Obuse again, nor the other way round.
+    expect(at.filter((x, i) => i > 0 && x !== at[i - 1]).length).toBeLessThanOrEqual(1);
+  });
+});
