@@ -29,7 +29,7 @@ import { hoursOn } from "@/lib/engine/hours";
 import { copy } from "@/copy";
 import { savedDayProblems } from "@/lib/engine/fit";
 import { retimeDay, type RetimedItem, type RetimeItem } from "@/lib/engine/retime";
-import { allocateDates, FIRST_ARRIVAL_MIN, type RouteCityInput } from "@/lib/engine/route";
+import { allocateDates, beforeHubMin, FIRST_ARRIVAL_MIN, type RouteCityInput } from "@/lib/engine/route";
 import { eveningFrom } from "@/lib/engine/schedule";
 import type { TimedRide } from "@/lib/engine/timed-rides";
 import { dayTravel, lateMove, leaveByMin, toFive, savedDayStart, type TrainMinutes } from "@/lib/engine/travel-day";
@@ -118,7 +118,7 @@ export interface SwapPlan {
   bookings: string[];
 }
 
-export type SwapRefusal = { error: "same" | "not-a-day" | "nothing" };
+export type SwapRefusal = { error: "same" | "not-a-day" | "nothing" | "midnight" };
 
 interface DayContext {
   bed: string;
@@ -181,6 +181,8 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
   const sideA = moveSide(pa, b);
   const sideB = moveSide(pb, a);
   const bookings = [...doubleCheck(pa, b), ...doubleCheck(pb, a)];
+  // A day can't hold a stop that starts after midnight.
+  if ([sideA, sideB].some((x) => x.items.some((i) => (i.startMin ?? 0) >= 24 * 60))) return { error: "midnight" };
   return {
     sides: [sideA, sideB],
     free: !sideA.why.length && !sideB.why.length && !bookings.length,
@@ -192,6 +194,13 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
     const cityId = plan.items.length ? plan.cityId ?? beds.get(plan.date)! : beds.get(to)!;
     const src = context(plan.date, cityId);
     const dst = context(to, cityId);
+    // A day trip that starts or ends at a stop on the way (Obuse) doesn't
+    // ride on to the city's station: its time each way is that much less.
+    if (dst.dayTrip?.thereMin != null && dst.dayTrip.backMin != null && plan.items.length) {
+      const sooner = [plan.items[0], plan.items[plan.items.length - 1]].map((it) => beforeHubMin(placeOf(it)));
+      dst.dayTrip = { ...dst.dayTrip, thereMin: dst.dayTrip.thereMin - sooner[0], backMin: dst.dayTrip.backMin - sooner[1] };
+      dst.outMin -= sooner[0] + sooner[1];
+    }
     const starts = plan.items.map((i) => i.startMin).filter((m): m is number => m != null);
     // A start the day kept, unless it was set by a train that day had.
     const kept = starts.length && src.pushMin === 0 ? Math.min(...starts) : null;
@@ -261,6 +270,7 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
       const row = plan.items[idx];
       if (row.locked && row.startMin != null && t.pinShortMin > 0) after.push(s.pinLate(row.name, clock(row.startMin), clock(row.startMin + t.pinShortMin)));
     });
+    after.push(...timed.gone);
     if (timed.overBy > 0) after.push(s.over(dur(timed.overBy), dur(timed.budgetMin)));
     if (!after.length) after.push(s.fits);
 

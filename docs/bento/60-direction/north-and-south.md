@@ -66,13 +66,12 @@ After their cities merge: Hokkaido in five to seven days (Hakodate, Sapporo, Ota
 
 The destinations in Bento's catalogue of 99 that have no places yet, roughly in order of how many first-time visitors go there. Each follows the same steps.
 
-1. Yudanaka for the snow monkeys (Nagano, Nagoya and Ise are drafted)
-2. Toyama and the Tateyama Kurobe Alpine Route, Kamikochi, the Kiso Valley
-3. Kawagoe, Kusatsu Onsen, Izu
-4. Matsue and Izumo, Kumano Kodo and Nachi, Amanohashidate
-5. Hirosaki, Aizu-Wakamatsu, Ginzan Onsen, Yamadera, Zao Onsen
-6. Aso, Takachiho, Kurokawa Onsen, Yakushima, Ibusuki
-7. The rest, by what travellers ask for ([phase 5](ready-made-trips.md#phase-5-the-rest-of-japan-led-by-demand))
+1. Toyama and the Tateyama Kurobe Alpine Route, Kamikochi, the Kiso Valley
+2. Kawagoe, Kusatsu Onsen, Izu
+3. Matsue and Izumo, Kumano Kodo and Nachi, Amanohashidate
+4. Hirosaki, Aizu-Wakamatsu, Ginzan Onsen, Yamadera, Zao Onsen
+5. Aso, Takachiho, Kurokawa Onsen, Yakushima, Ibusuki
+6. The rest, by what travellers ask for ([phase 5](ready-made-trips.md#phase-5-the-rest-of-japan-led-by-demand))
 
 ## Not decided yet
 

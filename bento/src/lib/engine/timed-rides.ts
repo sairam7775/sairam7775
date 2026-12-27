@@ -1,6 +1,6 @@
 /** Rides that can't be taken at any hour. The graph says how long a ride
  *  takes, never when it runs: true enough for a train every ten minutes, not
- *  for a flight once a day or the last boat to an island. For those, this
+ *  for a flight once a day, the last boat to an island or a country railway. For those, this
  *  says when they leave, and works out when a journey really gets there.
  *
  *  In code, not on the edges: like `FIRST_ARRIVAL_MIN` it is a planning rule,
@@ -15,16 +15,40 @@
  *
  *  Only what nothing else covers: a last airport bus isn't here, since a taxi
  *  does the same trip (its note says when the last one goes). */
+import { copy } from "@/copy";
 import type { Route } from "@/lib/transit/types";
+import type { TravelLeg } from "./types";
 import { AIRPORT_BEFORE_MIN, changeCost } from "@/lib/transit/graph";
 
 /** Minutes after midnight: every departure, where there are few, or only the
  *  last, where there are plenty before it. */
-type Departures = { times: number[] } | { last: number };
+type Departures = { times: number[]; inAt?: number[] } | { last: number };
 
 const at = (...hhmm: string[]) => hhmm.map((t) => Number(t.split(":")[0]) * 60 + Number(t.split(":")[1]));
 const few = (...hhmm: string[]): Departures => ({ times: at(...hhmm) });
 const last = (hhmm: string): Departures => ({ last: at(hhmm)[0] });
+/** Rides of different speeds, "leaves>gets in": the route's minutes are one
+ *  train's, so each says when it is really there. */
+const trains = (...rows: string[]): Departures => ({ times: at(...rows.map((r) => r.split(">")[0])), inAt: at(...rows.map((r) => r.split(">")[1])) });
+
+/** The same buses at a stop `min` minutes on. */
+const plus = (min: number, from: string[]): Departures => ({ times: at(...from).map((t) => t + min) });
+const UP_BUSES = ["7:10", "7:40", "8:25", "9:18", "9:20", "10:48", "11:15", "11:53", "12:30", "13:15", "13:33", "15:20", "15:58", "16:25", "17:40", "18:43"];
+const DOWN_BUSES = ["6:50", "8:20", "9:21", "9:35", "10:28", "11:05", "11:41", "12:10", "12:26", "13:36", "13:50", "14:23", "15:06", "16:15", "16:51", "17:41", "17:56", "18:55", "19:01"];
+
+/** The dates those buses are published for: the winter timetable (its
+ *  notice of October 2026). */
+const WINTER_BUSES: [string, string] = ["2026-12-05", "2027-04-05"];
+const PUBLISHED_FOR: Record<string, [string, string]> = {
+  "yudanaka>snow-monkey-park": WINTER_BUSES,
+  "yudanaka>shibu-onsen": WINTER_BUSES,
+  "shibu-onsen>snow-monkey-park": WINTER_BUSES,
+  "snow-monkey-park>shibu-onsen": WINTER_BUSES,
+  "snow-monkey-park>yudanaka": WINTER_BUSES,
+  "shibu-onsen>yudanaka": WINTER_BUSES,
+};
+/** Assumed: the wait for such a bus on a date with no published times. */
+const UNKNOWN_BUS_WAIT_MIN = 30;
 
 /** By the two stations the ride runs between, "from>to". */
 export const DEPARTURES: Record<string, Departures> = {
@@ -63,6 +87,25 @@ export const DEPARTURES: Record<string, Departures> = {
   "zamami-port>tomari-north": few("10:00", "16:00"),
   "tomari-north>tokashiki-port": few("9:00", "16:00"),
   "tokashiki-port>tomari-north": few("10:00", "17:00"),
+  // The Nagano Electric Railway (timetable of 13 March 2021, still the
+  // current one: seed/yudanaka.ts): the limited expresses, and the slower
+  // trains that get in before the next express does, most with a change at
+  // Shinshu-Nakano. Only what runs every day: not the Nonbiri (13:08 out,
+  // 11:20 back, weekends and holidays), and the 6:46 back by its weekend
+  // connection. The 8:30 meets the 9:09 express from Suzaka at Shinshu-Nakano.
+  "nagaden-nagano>yudanaka": trains("6:15>7:32", "6:41>8:00", "7:05>8:27", "8:01>9:09", "8:30>9:37", "9:53>10:37", "10:26>11:36", "11:33>12:18", "11:48>12:57", "12:44>13:29", "12:57>14:04", "14:27>15:12", "14:41>15:48", "15:32>16:17", "15:41>16:59", "16:46>17:33", "16:48>18:05", "18:00>18:56", "18:50>19:56", "19:40>20:29", "19:58>21:07", "20:40>21:57", "22:14>23:08"),
+  "yudanaka>nagaden-nagano": trains("6:21>7:34", "6:46>8:05", "7:15>8:12", "7:43>8:55", "8:10>9:23", "8:39>9:48", "9:19>10:35", "9:54>10:42", "10:19>11:32", "10:50>11:36", "12:00>13:12", "12:31>13:17", "13:11>14:30", "13:50>14:38", "14:16>15:36", "15:34>16:19", "15:59>17:05", "16:45>17:34", "17:15>18:37", "17:51>18:44", "18:15>19:27", "19:15>20:26", "20:11>21:17", "20:40>21:29", "21:17>22:31"),
+  "obuse>yudanaka": trains("5:41>6:08", "5:55>6:37", "6:22>7:03", "6:48>7:32", "7:16>8:00", "7:44>8:27", "8:35>9:09", "9:15>9:37", "10:16>10:37", "10:59>11:36", "11:56>12:18", "12:24>12:57", "13:07>13:29", "13:29>14:04", "14:50>15:12", "15:14>15:48", "15:55>16:17", "16:18>16:59", "17:11>17:33", "17:24>18:05", "18:28>18:56", "19:25>19:56", "20:07>20:29", "20:31>21:07", "21:14>21:57", "22:41>23:08"),
+  "yudanaka>obuse": trains("6:21>6:59", "6:46>7:29", "7:15>7:44", "7:43>8:21", "8:10>8:48", "8:39>9:14", "9:19>10:02", "9:54>10:15", "10:19>10:59", "10:50>11:12", "12:00>12:36", "12:31>12:53", "13:11>13:55", "13:50>14:12", "14:16>15:00", "15:34>15:55", "15:59>16:32", "16:45>17:10", "17:15>18:01", "17:51>18:16", "18:15>18:54", "19:15>19:52", "20:11>20:44", "20:40>21:01", "21:17>21:58", "22:10>22:41"),
+  // Its buses to the snow monkeys, lines 20, K and S (nagadenbus.co.jp, from
+  // 5 December 2026, read 27 December): up to 107 minutes apart. Only those
+  // that run on weekdays and at weekends both. Recheck in April.
+  "yudanaka>snow-monkey-park": few(...UP_BUSES),
+  "yudanaka>shibu-onsen": few(...UP_BUSES),
+  "shibu-onsen>snow-monkey-park": plus(4, UP_BUSES),
+  "snow-monkey-park>shibu-onsen": few(...DOWN_BUSES),
+  "snow-monkey-park>yudanaka": few(...DOWN_BUSES),
+  "shibu-onsen>yudanaka": plus(4, DOWN_BUSES),
 };
 
 /** A date's own departures, where a notice changes them. */
@@ -95,6 +138,15 @@ export interface TimedRide {
   boardMin?: number;
   /** Every departure, or only the last (`everyRide` false). */
   leaves: number[];
+  /** Beside each departure, the minutes it takes over the route's own
+   *  (fewer than none for a quicker one). */
+  slowerMin?: number[];
+  /** Its line in the leg's directions. */
+  line?: string;
+  /** A local bus: after the last one a taxi does the same trip. */
+  taxi?: true;
+  /** The first and last date its times are published for, when they end. */
+  dates?: [string, string];
   everyRide: boolean;
 }
 
@@ -117,7 +169,7 @@ export function timedRidesOf(route: Route | null, beforeMin = 0, date?: string):
     const key = `${l.from.id}>${l.to.id}`;
     const d = (date ? DEPARTURES_ON[date]?.[key] : undefined) ?? DEPARTURES[key];
     const boardMin = BOARD_BEFORE_MIN[key];
-    if (d) out.push({ fromName: l.from.name, toName: l.to.name, readyMin: min + (l.airportMinutes ? AIRPORT_BEFORE_MIN : 0) + (boardMin ?? 0), ...(boardMin ? { boardMin } : {}), leaves: "times" in d ? d.times : [d.last], everyRide: "times" in d });
+    if (d) out.push({ fromName: l.from.name, toName: l.to.name, readyMin: min + (l.airportMinutes ? AIRPORT_BEFORE_MIN : 0) + (boardMin ?? 0), ...(boardMin ? { boardMin } : {}), leaves: "times" in d ? d.times : [d.last], ...("inAt" in d && d.inAt ? { slowerMin: d.inAt.map((x, k) => x - d.times[k] - l.minutes) } : {}), ...(l.mode === "bus" ? { taxi: true as const } : {}), ...(PUBLISHED_FOR[key] ? { dates: PUBLISHED_FOR[key] } : {}), everyRide: "times" in d });
     min += l.minutes + (l.airportMinutes ?? 0);
   }
   return out;
@@ -133,17 +185,78 @@ export interface MissedRide {
   setOutBy: number;
 }
 
-/** Following a journey's timed rides from when it sets out: the minutes spent
- *  waiting for them, or the first one missed. */
+/** What a departure adds to the route's minutes for being a slower one. */
+export const slowerBy = (r: TimedRide, leaves: number) => r.slowerMin?.[r.leaves.indexOf(leaves)] ?? 0;
+
+/** Following a journey's timed rides from when it sets out: the minutes they
+ *  add to the route's (waiting, and riding a slower one), or the first one
+ *  missed. */
 export function followRides(setOut: number, rides: TimedRide[] | undefined): { waitMin: number; missed: MissedRide | null } {
   let waitMin = 0;
   for (const r of rides ?? []) {
     const ready = setOut + waitMin + r.readyMin;
     const end = r.leaves[r.leaves.length - 1];
     if (ready > end) return { waitMin, missed: { fromName: r.fromName, toName: r.toName, leavesMin: end, setOutBy: setOutBy(rides)! } };
-    if (r.everyRide) waitMin += r.leaves.find((t) => t >= ready)! - ready + (r.boardMin ?? 0);
+    if (!r.everyRide) continue;
+    const leaves = r.leaves.find((t) => t >= ready)!;
+    waitMin += leaves - ready + (r.boardMin ?? 0) + slowerBy(r, leaves);
   }
   return { waitMin, missed: null };
+}
+
+/** A hop inside a day on `date`, setting out then: when it gets there, the
+ *  waits included, and the leg as it is made that day. A local bus that has
+ *  gone is a taxi: no wait, and its fare isn't the bus's. Any other last ride
+ *  that has gone is said (`gone`), with no wait: a day's clock can't run into
+ *  the next morning. What is said is in the leg's detail too, which a day
+ *  is saved with. */
+export function followHop(setOut: number, leg: TravelLeg, date: string): { reachMin: number; leg: TravelLeg; gone: string[]; guessed: string[] } {
+  const w = copy.plan.warnings;
+  const at = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+  let added = 0;
+  let made = leg;
+  const gone: string[] = [];
+  /** What the directions don't already say. */
+  const unsaid: string[] = [];
+  const guessed: string[] = [];
+  for (const r of leg.timed ?? []) {
+    if (r.dates && (date < r.dates[0] || date > r.dates[1])) {
+      added += UNKNOWN_BUS_WAIT_MIN;
+      guessed.push(w.busWaitGuessed(r.fromName, r.toName, UNKNOWN_BUS_WAIT_MIN));
+      continue;
+    }
+    const f = followRides(setOut + added, [r]);
+    if (!f.missed) {
+      added += f.waitMin;
+      continue;
+    }
+    if (!r.taxi || !r.line) unsaid.push((r.taxi ? w.lastBusGone : w.lastRideGone)(r.fromName, r.toName, at(f.missed.leavesMin)));
+    gone.push((r.taxi ? w.lastBusGone : w.lastRideGone)(r.fromName, r.toName, at(f.missed.leavesMin)));
+    if (!r.taxi) continue;
+    if (r.line) made = { ...made, detail: made.detail.replace(r.line, () => copy.plan.transit.taxiFor(r.fromName, r.toName, at(f.missed!.leavesMin))), lines: made.lines.map((x) => (x === r.line ? copy.plan.transit.taxiFor(r.fromName, r.toName, at(f.missed!.leavesMin)) : x)) };
+    const bus = made.rides?.find((x) => x.fromName === r.fromName && x.toName === r.toName);
+    made = { ...made, fareJpy: made.fareJpy - (bus?.fareJpy ?? 0), unpricedRides: (made.unpricedRides ?? 0) + 1, ...(made.rides ? { rides: made.rides.filter((x) => x !== bus) } : {}) };
+  }
+  const said = [...unsaid, ...guessed];
+  return { reachMin: setOut + leg.minutes + added, leg: said.length ? { ...made, detail: [made.detail, ...said].join(". ") } : made, gone, guessed };
+}
+export const reachBy = (setOut: number, leg: TravelLeg, date: string) => followHop(setOut, leg, date).reachMin;
+
+/** Whether a local bus runs between two stops whose times aren't published
+ *  for `date`. */
+export const busTimesUnknown = (from: string, to: string, date: string): boolean => {
+  const dates = PUBLISHED_FOR[`${from}>${to}`];
+  return dates != null && (date < dates[0] || date > dates[1]);
+};
+
+/** When the last local bus between two stops leaves, if it has gone by
+ *  `ready`; null when it hasn't, or no times are published for the date. */
+export function lastBusGone(from: string, to: string, ready: number, date: string): number | null {
+  const dates = PUBLISHED_FOR[`${from}>${to}`];
+  const d = DEPARTURES[`${from}>${to}`];
+  if (!dates || !d || !("times" in d) || date < dates[0] || date > dates[1]) return null;
+  const last = d.times[d.times.length - 1];
+  return ready > last ? last : null;
 }
 
 /** When each of a journey's timed rides leaves, setting out then: null from
@@ -156,7 +269,7 @@ export function ridesTaken(setOut: number, rides: TimedRide[]): (number | null)[
     const leaves = missed ? undefined : r.leaves.find((t) => t >= ready);
     if (leaves == null) missed = true;
     if (leaves == null || !r.everyRide) return null;
-    waitMin += leaves - ready + (r.boardMin ?? 0);
+    waitMin += leaves - ready + (r.boardMin ?? 0) + slowerBy(r, leaves);
     return leaves;
   });
 }
@@ -168,7 +281,7 @@ export function setOutBy(rides: TimedRide[] | undefined): number | undefined {
   // Backwards: what the later rides need of the earlier ones.
   let by = Infinity;
   for (const r of [...rides].reverse()) {
-    const ends = r.leaves.filter((t) => t - r.readyMin + (r.boardMin ?? 0) <= by);
+    const ends = r.leaves.filter((t) => t - r.readyMin + (r.boardMin ?? 0) + slowerBy(r, t) <= by);
     by = Math.min(by, (ends.length ? ends[ends.length - 1] : r.leaves[0]) - r.readyMin);
   }
   return by;

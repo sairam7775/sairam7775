@@ -7,6 +7,8 @@ import { customStopKey } from "@/lib/bento-man/custom-stop";
 import { buildGraph } from "@/lib/transit/graph";
 import { edges, stations } from "@/lib/transit/seed";
 import { copy } from "@/copy";
+import { allPlaces } from "@/lib/places/seed";
+import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { tripRides } from "../trip-rides";
 
 const item = (placeId: string, sortOrder: number, patch: Partial<ItemRow> = {}): ItemRow => ({
@@ -65,6 +67,22 @@ describe("tripRides", () => {
     expect(day.localFaresJpy).toBeGreaterThan(0);
     expect(day.localFareKind).toBe("estimate"); // a band fare
     expect(out.uncertain).toEqual([]);
+  });
+
+  it("doesn't charge a local bus that has gone: that hop is a taxi, with no fare Bento knows", async () => {
+    const day = async (start: number) => {
+      const mem = new MemoryStore({
+        trip: { startDate: "2027-01-20", endDate: "2027-01-22" }, cities: [{ cityId: "yudanaka", nights: 2 }],
+        days: [{ date: "2027-01-21", cityId: "yudanaka", items: [item("yud-shibu-street", 0, { startMin: start, durationMin: 40 }), item("yud-kaede-no-yu", 1)] }],
+      });
+      const places = allPlaces.filter((x) => x.city === "yudanaka").map((x) => seedToPlaceInput(x, { tier: "deep", status: "verified" }));
+      const out = await tripRides({ ...withStore(mem, { wholeGraph: true }), places: async () => places }, await mem.state());
+      const d = out.days.find((x) => x.date === "2027-01-21")!;
+      return [d.localFaresJpy, d.localFareKind];
+    };
+    // The last bus from Shibu is the 19:05.
+    expect(await day(17 * 60)).toEqual([250, "exact"]);
+    expect(await day(19 * 60)).toEqual([0, "estimate"]);
   });
 
   it("names a custom stop's travel as uncertain and marks the day's fares an estimate", async () => {

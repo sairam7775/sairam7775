@@ -9,6 +9,7 @@
 import { hoursOn } from "./hours";
 import { DAY_BUDGET_MINUTES, type TravelPace } from "@/lib/types";
 import { parseClock } from "./filter";
+import { followHop } from "./timed-rides";
 import type { PlaceInput, TravelFn, TravelLeg } from "./types";
 import { copy } from "@/copy";
 
@@ -51,6 +52,8 @@ export interface RetimedDay {
   /** Minutes past the budget, 0 when it fits. */
   overBy: number;
   warnings: string[];
+  /** Of those, the last buses and trains gone by the time they are there. */
+  gone: string[];
 }
 
 export const FALLBACK_TRAVEL_MIN = 45;
@@ -73,6 +76,7 @@ export function retimeDay(input: {
   // A travel day's move comes out of the day's time, as the box measures it.
   const budgetMin = Math.max(0, DAY_BUDGET_MINUTES[input.pace] - (input.moveMin ?? 0));
   const warnings: string[] = [];
+  const gone: string[] = [];
   const out: RetimedItem[] = [];
   let clockMin = input.dayStartMin;
   let activeMin = 0;
@@ -94,18 +98,29 @@ export function retimeDay(input: {
       if (!leg) warnings.push(copy.plan.warnings.noRouteAssumed(prev.name, place.name, FALLBACK_TRAVEL_MIN));
     }
     const travelMin = guessed || prev ? (leg?.minutes ?? FALLBACK_TRAVEL_MIN) : 0;
-    let start = clockMin + travelMin;
+    // A bus few a day is waited for.
+    const plain = leg;
+    const reach = (from: number) => (plain ? followHop(from, plain, input.date).reachMin : from + travelMin);
+    let start = reach(clockMin);
 
     // Lunch goes in the first gap it fits, before the stop that would
     // otherwise start after the window closes.
     if (!lunchDone && start >= LUNCH_EARLIEST && start <= LUNCH_LATEST + LUNCH_MIN) {
       const lunchStart = Math.max(clockMin, LUNCH_EARLIEST);
       meals.push({ kind: "lunch", startMin: lunchStart, endMin: lunchStart + LUNCH_MIN });
-      start = Math.max(start, lunchStart + LUNCH_MIN + travelMin);
+      start = Math.max(start, reach(lunchStart + LUNCH_MIN));
       lunchDone = true;
     }
 
     const reachedMin = start;
+    // Said for when they really leave: after lunch, if that came first.
+    if (leg) {
+      const left = meals.length && meals[meals.length - 1].startMin >= clockMin ? meals[meals.length - 1].endMin : clockMin;
+      const hop = followHop(left, leg, input.date);
+      warnings.push(...hop.gone);
+      gone.push(...hop.gone);
+      leg = hop.leg;
+    }
     let pinShortMin = 0;
     let waitMin = 0;
     if (it.locked && it.startMin != null) {
@@ -162,6 +177,7 @@ export function retimeDay(input: {
     activeMin,
     overBy,
     warnings,
+    gone,
   };
 }
 

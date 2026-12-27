@@ -43,8 +43,8 @@
  *  - Positions: OpenStreetMap (Nominatim).
  *
  *  Not here: the Hakutaka through from Nagano to Tsuruga (a change at
- *  Kanazawa is counted), the Asama, the Nagano Electric Railway, the buses to Togakushi and
- *  Jigokudani.
+ *  Kanazawa is counted), the Asama, the bus to Togakushi. The Nagano
+ *  Electric Railway and the snow monkeys are in yudanaka.ts.
  *
  *  Every number here is a SEED VALUE. */
 import { bothWays } from "../graph";

@@ -2,12 +2,12 @@
  *  day in the new city starts once they are there, not at the usual hour,
  *  and has that much less time. Pure: the route, the dates and the train
  *  graph in, the move out. */
-import { allocateDates, FIRST_ARRIVAL_MIN, LAST_DEPARTURE_MIN, LAST_RIDE_LEAD_MIN, routeBetweenCities, STOP_LAST_RIDE_MIN, type CityFacts, type RouteCityInput } from "./route";
+import { allocateDates, CITY_HUBS, FIRST_ARRIVAL_MIN, LAST_DEPARTURE_MIN, LAST_RIDE_LEAD_MIN, routeBetweenCities, STOP_LAST_RIDE_MIN, type CityFacts, type RouteCityInput } from "./route";
 import { copy } from "@/copy";
 import type { Graph } from "@/lib/transit/graph";
 import type { Route } from "@/lib/transit/types";
-import { followRides, ridesTaken, setOutBy, timedRidesOf, type MissedRide, type TimedRide } from "./timed-rides";
-import type { TravelMove } from "./types";
+import { busTimesUnknown, followRides, lastBusGone, ridesTaken, setOutBy, slowerBy, timedRidesOf, type MissedRide, type TimedRide } from "./timed-rides";
+import type { PlaceInput, TravelMove } from "./types";
 import { DAY_BUDGET_MINUTES, type TravelPace } from "@/lib/types";
 
 /** The morning of a move, besides the train: checking out, getting to the
@@ -310,20 +310,23 @@ export function earlyMove(usualStart: number, move: TravelMove | undefined | nul
  *  setting out early doesn't help. Null when it doesn't. */
 export function longWait(usualStart: number, move: TravelMove | undefined | null): string | null {
   if (!move?.timed || lateMove(usualStart, move) || earlySetOut(usualStart, move)) return null;
-  const wait = moveWait(usualStart, move);
-  if (wait < LONG_WAIT_MIN) return null;
+  if (moveWait(usualStart, move) < LONG_WAIT_MIN) return null;
   const taken = ridesTaken(usualStart, move.timed);
   let before = 0;
   const waits = move.timed.map((r, i) => {
     const w = taken[i] == null ? 0 : taken[i]! - usualStart - before - r.readyMin + (r.boardMin ?? 0);
-    before += w;
+    before += w + (taken[i] == null ? 0 : slowerBy(r, taken[i]!));
     return w;
   });
+  // A slower train's own minutes are spent riding it.
+  const wait = waits.reduce((a, b) => a + b, 0);
+  if (wait < LONG_WAIT_MIN) return null;
   const i = waits.indexOf(Math.max(...waits));
   return copy.plan.warnings.longWait(clock(usualStart), move.timed[i].fromName, move.timed[i].toName, clock(taken[i]!), Math.round(wait / 60));
 }
 
-/** The minutes a journey before the day waits for its flights and boats. */
+/** The minutes its flights, boats and few trains add to a journey before the
+ *  day: waiting for them, and riding a slower one. */
 export function moveWait(usualStart: number, move: TravelMove): number {
   return followRides(setOutFor(usualStart, move.timed), move.timed).waitMin;
 }
@@ -389,4 +392,24 @@ export function cityTrainMinutes(graph: Graph, facts?: Map<string, CityFacts>, p
   const minutes: TrainMinutes = (from, to, dayTrip = false) => routeOf(from, to, dayTrip)?.minutes ?? null;
   minutes.timed = (from, to, dayTrip, beforeMin, date) => timedRidesOf(routeOf(from, to, dayTrip), beforeMin, date);
   return minutes;
+}
+
+/** The last stop of a day that leaves the city: when the last bus back to the
+ *  city's station leaves, if they are done too late for it and a taxi still
+ *  makes the last ride out. Null when neither is so. */
+export function taxiBackAfter(leaveBy: number | undefined, p: PlaceInput | undefined, endMin: number, date: string): number | null {
+  if (leaveBy == null || !p?.nearestStation || endMin > lastRideEndBy(leaveBy, p)) return null;
+  return lastBusGone(p.nearestStation, CITY_HUBS[p.cityId], endMin + (p.stationWalkMin ?? 0), date);
+}
+
+/** Whether a stop of a day that leaves the city hangs on a bus to and from
+ *  the city's station with no times published for the date. */
+export const stopBusUnknown = (leaveBy: number | undefined, p: PlaceInput | undefined, date: string): boolean =>
+  leaveBy != null && p?.nearestStation != null && busTimesUnknown(p.nearestStation, CITY_HUBS[p.cityId], date);
+
+/** What to say of the way back from the day's last stop, or null. */
+export function backWarning(leaveBy: number | undefined, p: PlaceInput | undefined, endMin: number, date: string): string | null {
+  if (p && stopBusUnknown(leaveBy, p, date)) return copy.plan.warnings.busTimesUnknown(p.name);
+  const at = taxiBackAfter(leaveBy, p, endMin, date);
+  return at == null ? null : copy.plan.warnings.taxiBack(p!.name, `${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}`);
 }

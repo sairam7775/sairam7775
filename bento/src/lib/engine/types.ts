@@ -96,6 +96,8 @@ export interface TravelLeg {
    *  Empty for a walk; absent when Bento doesn't know the rides (an
    *  estimate, or a leg saved before rides were kept). */
   rides?: Ride[];
+  /** Rides on this hop that run at set times (`timed-rides.ts`), when any. */
+  timed?: TimedRide[];
   /** One line a traveller can follow. */
   detail: string;
   lines: string[];

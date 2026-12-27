@@ -952,6 +952,11 @@ Explained in `../docs/bento/30-software/transit.md`.
   with the change at Yamato-Yagi, never one edge: most services do change
   there. Each pair of bus stops has its own line name and exact fare. Tests
   that build a graph without Takayama leave it out too.
+- `seed/yudanaka.ts` is Yudanaka, Shibu Onsen and Obuse, by the private
+  railway from its own station under Nagano's (`nagaden-nagano`, a 15-minute
+  walk edge). The seasonal express bus to the snow monkeys is in notes only:
+  an edge has no season. Every daily train, with its arrival, is in
+  `DEPARTURES`. Tests that build a graph without Nagano leave it out too.
 - `seed/hakodate.ts` holds the first real flight (Haneda – Hakodate, a
   typical fare) beside the Hayabusa, whose Tokyo, Sendai and Shin-Aomori
   rides are each one exact through edge, so the Japan Rail Pass (which now

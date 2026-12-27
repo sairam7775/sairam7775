@@ -118,6 +118,17 @@ export interface RouteAssessment {
  *  land at their main station; any other city falls back to its station
  *  with the smallest id (`hubFor`). A new network adds its city here with
  *  its station file. */
+/** Stops a day trip's train calls at before the city's hub, and how much
+ *  sooner than the hub: a day that starts or ends there never goes on to it.
+ *  Only where every way in passes them. Obuse: 10:16 for the 10:37 at
+ *  Yudanaka, 17:10 back for the 16:45 (Nagano Electric Railway). */
+export const BEFORE_HUB: Record<string, Record<string, number>> = { yudanaka: { obuse: 21 } };
+
+/** How much sooner than the hub a day trip's train is at this place's stop,
+ *  coming in or going home; 0 where it isn't on the way. */
+export const beforeHubMin = (p: { cityId: string; nearestStation: string | null } | undefined): number =>
+  p ? BEFORE_HUB[CITY_HUBS[p.cityId]]?.[p.nearestStation ?? ""] ?? 0 : 0;
+
 export const CITY_HUBS: Record<string, string> = {
   "tokyo-city": "tokyo",
   "kyoto-city": "kyoto",
@@ -211,6 +222,7 @@ export const CITY_HUBS: Record<string, string> = {
   ise: "ise-shi",
   // The JR station; Zenkoji is a 15-minute bus ride up the hill.
   "nagano-city": "nagano",
+  yudanaka: "yudanaka",
   // The JR stations; Beppu's hells are a bus ride up to Kannawa.
   beppu: "beppu",
   yufuin: "yufuin",
@@ -254,6 +266,11 @@ export const LAST_RIDE_LEAD_MIN: Record<string, number> = {
   "furuzamami-bus": 55,
   "ama-bus": 20,
   "aharen-bus": 30,
+  // The bus or a taxi back to Yudanaka, and 5 minutes to change.
+  "shibu-onsen": 15,
+  "snow-monkey-park": 19,
+  // The 21:17 from Yudanaka, the last, calls at 21:58.
+  obuse: -41,
 };
 
 /** The last ride Bento plans on from a stop with few, for everyone: a

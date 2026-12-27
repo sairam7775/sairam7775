@@ -28,6 +28,54 @@ const using = (over: Record<string, Partial<PlaceInput>> = {}, pins: Record<stri
 const rows = (p: DayPlan) => p.items.map((i) => [i.placeId, i.startMin, i.endMin]);
 
 describe("restoreCustomStops", () => {
+  it("has a stop it moves wait for the bus that really runs", () => {
+    // Pushed to 12:45, b ends at 13:15; the next bus to d is the 15:00.
+    const bus = { ...walk, mode: "bus", timed: [{ fromName: "B", toName: "D", readyMin: 0, leaves: [600, 900], everyRide: true }] } as unknown as Leg;
+    const p = restoreCustomStops(plan([stop("b", 610, 30), stop("d", 650, 30, { arriveBy: bus }), stop("custom:k", 700, 120, { arriveBy: guess })]),
+      [own("k", 600, 120)], { ...using(), travel: () => bus });
+    expect(rows(p)).toEqual([["custom:k", 600, 720], ["b", 765, 795], ["d", 907, 937]]);
+  });
+
+  it("keeps a meal only when the bus after it, or before it, gets there", () => {
+    // b ends 12:20; lunch 12:35–13:35; d at 14:18. The 13:33 has gone by the end of lunch.
+    const bus = (leaves: number[], minutes: number) => ({ ...walk, mode: "bus", minutes, timed: [{ fromName: "B", toName: "D", readyMin: 0, leaves, everyRide: true }] }) as unknown as Leg;
+    const lunch = (leaves: number[], minutes: number) => restoreCustomStops(
+      plan([stop("b", 710, 30), stop("d", 858, 30, { arriveBy: bus(leaves, minutes) }), stop("custom:k", 1000, 60, { arriveBy: guess })], { meals: [{ kind: "lunch", startMin: 755, endMin: 815 }] }),
+      [own("k", 1000, 60)], { ...using(), travel: () => bus(leaves, minutes) }).meals.length;
+    expect(lunch([813, 920], 40)).toBe(0);
+    expect(lunch([813, 815], 40)).toBe(1);
+    // There before lunch, on the 12:20.
+    expect(lunch([740, 920], 10)).toBe(1);
+  });
+
+  it("says the taxi back for the day's last stop as it ends up", () => {
+    const at = (over: Partial<PlaceInput>) => ({ cityId: "yudanaka", nearestStation: "shibu-onsen", stationWalkMin: 3, name: "b", ...over });
+    const taxi = W.taxiBack("b", "19:05");
+    // The planner put b last, to 19:20; the free-text stop goes back after it.
+    const later = restoreCustomStops(plan([stop("custom:k", 900, 60), stop("b", 1120, 40, { arriveBy: guess })], { date: "2027-01-21", warnings: [taxi] }),
+      [own("k", 1200, 60)], { ...using({ b: at({}) }), leaveByMin: 1277 });
+    expect(later.items.at(-1)!.placeId).toBe("custom:k");
+    expect(later.warnings).not.toContain(taxi);
+    // Pushed past the 19:05 by the free-text stop, b is now the last and too late for it.
+    const pushed = restoreCustomStops(plan([stop("b", 1020, 40), stop("custom:k", 1100, 60, { arriveBy: guess })], { date: "2027-01-21", dayEndMin: 1300 }),
+      [own("k", 1010, 100)], { ...using({ b: at({}) }), leaveByMin: 1277 });
+    expect(pushed.items.at(-1)!.placeId).toBe("b");
+    expect(pushed.warnings).toContain(taxi);
+  });
+
+  it("says a stop it moves past the last ride out, in place of the taxi that would have made it", () => {
+    const shibu = { cityId: "yudanaka", nearestStation: "shibu-onsen", stationWalkMin: 3, name: "b" };
+    const [taxi, missed] = [W.taxiBack("b", "19:05"), W.missesLastRide("b", "21:02")];
+    const day = (bStart: number, warnings: string[], kStart: number, kMin: number) => restoreCustomStops(
+      plan([stop("custom:k", bStart - 45 - kMin, kMin), stop("b", bStart, 40, { locked: true, arriveBy: guess })], { date: "2027-01-21", dayEndMin: 1300, warnings }),
+      [own("k", kStart, kMin)], { ...using({ b: shibu }, { b: bStart }), leaveByMin: 1277 });
+    // 19:30–20:10, a taxi away from the 21:17; pushed to 20:45–21:25, too late for it.
+    const late = day(1170, [taxi], 1140, 60);
+    expect(rows(late).at(-1)).toEqual(["b", 1245, 1285]);
+    expect(late.warnings).toContain(missed);
+    expect(late.warnings).not.toContain(taxi);
+  });
+
   it("says a stop the journey makes late, though the stop before ends in time", () => {
     const p = restoreCustomStops(plan([stop("b", 1080, 45), stop("custom:k", 1170, 90, { arriveBy: guess })]), [own("k", 1140, 90)], using());
     expect(rows(p)).toEqual([["b", 1080, 1125], ["custom:k", 1140, 1230]]);

@@ -138,7 +138,7 @@ async function readSwap(store: TripStore, a: string, b: string): Promise<SwapRea
     bookings,
     cityName,
   });
-  if ("error" in plan) return { error: plan.error === "same" ? e.same : plan.error === "nothing" ? e.nothing : e.notADay };
+  if ("error" in plan) return { error: plan.error === "same" ? e.same : plan.error === "nothing" ? e.nothing : plan.error === "midnight" ? e.midnight : e.notADay };
 
   const [toB, toA] = plan.sides;
   const writes: [SwapWrite, SwapWrite] = [

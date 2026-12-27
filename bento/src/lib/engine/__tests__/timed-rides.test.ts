@@ -24,6 +24,11 @@ describe("rides that can't be taken at any hour", () => {
       expect(runs.has(k), k).toBe(true);
       const t = "times" in d ? d.times : [d.last];
       expect([...t].sort((a, b) => a - b), k).toEqual(t);
+      // Each gets in before the next does, or nobody would take it.
+      const inAt = "times" in d ? d.inAt : undefined;
+      if (!inAt) continue;
+      expect(inAt, k).toHaveLength(t.length);
+      inAt.forEach((x, i) => expect(x > t[i] && (i === 0 || x > inAt[i - 1]), `${k} ${i}`).toBe(true));
     }
   });
 
@@ -41,6 +46,22 @@ describe("rides that can't be taken at any hour", () => {
     expect(setOutBy([])).toBeUndefined();
     expect(setOutBy([ride(60, ["8:00", "11:00"])])).toBe(hm("10:00"));
     expect(setOutBy([ride(60, ["8:00", "11:00"]), ride(180, ["12:30"], false)])).toBe(hm("7:00"));
+  });
+
+  it("get in when their own train does, where some are slower", () => {
+    // The 10:00 takes as long as the route says; the 11:00, 24 minutes more.
+    const train: TimedRide = { ...ride(60, ["10:00", "11:00"]), slowerMin: [0, 24] };
+    expect(followRides(NINE, [train])).toEqual({ waitMin: 0, missed: null });
+    expect(followRides(NINE + 1, [train])).toEqual({ waitMin: 59 + 24, missed: null });
+    // 40 minutes on the route, so in at 12:04 and too late for a 12:00.
+    const after = ride(60 + 40, ["12:00", "13:00"]);
+    expect(ridesTaken(NINE + 1, [train, after])).toEqual([hm("11:00"), hm("13:00")]);
+    expect(setOutBy([train, ride(60 + 40, ["11:50"])])).toBe(hm("9:00"));
+    expect(setOutBy([train, ride(60 + 40, ["12:04"])])).toBe(hm("10:00"));
+    // The slower ride isn't time spent waiting.
+    const slow: TimedRide = { ...ride(60, ["12:50"]), slowerMin: [30] };
+    expect(longWait(NINE, { fromCityId: "a", trainMin: 160, minutes: 160, beforeMin: 160, timed: [slow] })).toBeNull();
+    expect(longWait(NINE, { fromCityId: "a", trainMin: 160, minutes: 160, beforeMin: 160, timed: [{ ...slow, leaves: [hm("13:05")] }] })).toContain("about 3 hours");
   });
 
   it("wait for a boat from before they board, and count the time after it", () => {
