@@ -78,8 +78,8 @@ export const toyama: PlaceSeed[] = [
     station: "higashi-iwase", walk: 10, tags: ["history", "food", "offbeat"], energy: 0.3, crowd: 0.3, discovery: 0.6, signature: 0.7, physical: 0.3,
     taste: 30, typical: 60, full: 90, window: ["late_morning", "afternoon"],
     crowdNote: "Our guess: quiet on weekdays.",
-    tip: "Free. A street of wooden merchants' houses from the days when trading ships ran up this coast, now with sake shops, glass and pottery studios and small restaurants. Each keeps its own days off; several close on Monday or Tuesday.",
-    cost: 0, pairs: ["tym-baba-house", "tym-port-tower"], sources: ["toyamashi-kankoukyoukai.jp/model-course/iwase-area-walking-tour/"] }),
+    tip: "Free. A street of wooden merchants' houses from the days when trading ships ran up this coast, now with sake shops, glass and pottery studios and small restaurants. Each keeps its own days off; several close on Monday or Tuesday, and many over New Year.",
+    cost: 0, pairs: ["tym-baba-house", "tym-port-tower"], sources: ["toyamashi-kankoukyoukai.jp/model-course/iwase-area-walking-tour/", "toyamashi-kankoukyoukai.jp/news/newyear-2026-2027/"] }),
 
   // ¥100, or ¥180 with the Mori house. 9:00 to 17:00, last entry 16:30; 28
   // December to 4 January and odd days (info-toyama.com/attractions/80558,
