@@ -6,7 +6,7 @@ import { daylightEndMin } from "@/lib/engine/daylight";
 import { parseClock } from "@/lib/engine/filter";
 import { hoursOn } from "@/lib/engine/hours";
 import { followHop, reachBy } from "@/lib/engine/timed-rides";
-import { backWarning } from "@/lib/engine/travel-day";
+import { backWarning, lastRideAt, lastRideEndBy } from "@/lib/engine/travel-day";
 import { uncheckedLeg } from "@/lib/engine/retime";
 import { eveningFrom, eveningWindow, pastClosingWarning } from "@/lib/engine/schedule";
 import { copy } from "@/copy";
@@ -55,12 +55,19 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
 
   // Said again below, for when each hop is really made.
   const goneBefore = new Set(plan.items.flatMap((it, k) => (k && it.arriveBy ? followHop(plan.items[k - 1].endMin, it.arriveBy, plan.date).gone : [])));
-  const wayBack = () => {
+  /** The planner's lines on getting out in time, for the day as it stands:
+   *  stops that miss the last ride, and the way back from the last one. */
+  const waysOut = (): string[] => {
     const end = plan.items.at(-1);
-    return end ? backWarning(leaveByMin, placeOf.get(end.placeId), end.endMin, plan.date) : null;
+    const back = end ? backWarning(leaveByMin, placeOf.get(end.placeId), end.endMin, plan.date) : null;
+    const missed = plan.items.flatMap((it) => {
+      const p = placeOf.get(it.placeId);
+      return p && it.endMin > lastRideEndBy(leaveByMin, p) ? [copy.plan.warnings.missesLastRide(p.name, clock(lastRideAt(leaveByMin, p)))] : [];
+    });
+    return [...missed, ...(back ? [back] : [])];
   };
-  const backBefore = wayBack();
-  plan.warnings = plan.warnings.filter((w) => !goneBefore.has(w) && w !== backBefore);
+  const outBefore = new Set(waysOut());
+  plan.warnings = plan.warnings.filter((w) => !goneBefore.has(w) && !outBefore.has(w));
 
   const legFor = (prev: string | null, id: string): TravelLeg | null => {
     if (prev == null) return null;
@@ -172,8 +179,7 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
     it.arriveBy = hop?.leg ?? leg;
     plan.warnings.push(...(hop?.gone ?? []));
   });
-  const back = wayBack();
-  if (back) plan.warnings.push(back);
+  plan.warnings.push(...waysOut());
 
   // What can't be reached in time, said from the day as it now stands.
   const unsay = (name: string, at: number) => {

@@ -63,6 +63,19 @@ describe("restoreCustomStops", () => {
     expect(pushed.warnings).toContain(taxi);
   });
 
+  it("says a stop it moves past the last ride out, in place of the taxi that would have made it", () => {
+    const shibu = { cityId: "yudanaka", nearestStation: "shibu-onsen", stationWalkMin: 3, name: "b" };
+    const [taxi, missed] = [W.taxiBack("b", "19:05"), W.missesLastRide("b", "21:02")];
+    const day = (bStart: number, warnings: string[], kStart: number, kMin: number) => restoreCustomStops(
+      plan([stop("custom:k", bStart - 45 - kMin, kMin), stop("b", bStart, 40, { locked: true, arriveBy: guess })], { date: "2027-01-21", dayEndMin: 1300, warnings }),
+      [own("k", kStart, kMin)], { ...using({ b: shibu }, { b: bStart }), leaveByMin: 1277 });
+    // 19:30–20:10, a taxi away from the 21:17; pushed to 20:45–21:25, too late for it.
+    const late = day(1170, [taxi], 1140, 60);
+    expect(rows(late).at(-1)).toEqual(["b", 1245, 1285]);
+    expect(late.warnings).toContain(missed);
+    expect(late.warnings).not.toContain(taxi);
+  });
+
   it("says a stop the journey makes late, though the stop before ends in time", () => {
     const p = restoreCustomStops(plan([stop("b", 1080, 45), stop("custom:k", 1170, 90, { arriveBy: guess })]), [own("k", 1140, 90)], using());
     expect(rows(p)).toEqual([["b", 1080, 1125], ["custom:k", 1140, 1230]]);
