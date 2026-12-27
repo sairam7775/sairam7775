@@ -133,6 +133,16 @@ describe("a walk that ends somewhere else", () => {
     expect(straysAt(day(away, walk), topTown, 0)).toBe(true);
     expect(straysAt(day(walk, bottomTown), topTown, 2)).toBe(true);
     expect(straysAt(day(walk), topTown, 1)).toBe(true);
+    // Put first, beside the stop it ends at, with its start still to come.
+    expect(straysAt(day(bottomTown, topTown), walk, 0)).toBe(true);
+    expect(straysAt(day(bottomTown, spot("further-on", 9)), walk, 0)).toBe(false);
+    // A return the day already made isn't the walk's.
+    expect(straysAt(day(bottomTown, away, spot("by-its-end", 6.5)), walk, 0)).toBe(false);
+    const row = (p: PlaceInput) => ({ placeId: p.id, durationMin: 45, locked, startMin: null });
+    expect(fitPlace({
+      date: "2027-06-10", place: walk, places: new Map([topTown, bottomTown, walk].map((x) => [x.id, x])), travel, traveller, dayStartMin: 480,
+      items: [row(bottomTown), row(topTown)] as never, at: 0,
+    } as never).problems.map((x) => x.term)).toContain("out_of_way");
     // And to where it ends.
     expect(straysAt(day(walk, away), bottomTown, 2)).toBe(true);
     // On past its end is no return.

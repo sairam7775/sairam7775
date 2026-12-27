@@ -165,10 +165,14 @@ export function wayKm(stops: readonly PlaceInput[], km: Km = kmBetween): number 
  *  left, or, for a walk that ends somewhere else, to where it began? */
 export function comesBackTo(stops: readonly PlaceInput[], km: Km = kmBetween): boolean {
   const [first, last] = [stops[0], stops[stops.length - 1]];
-  const way = wayKm(stops, km);
-  if (isReturnKm(km(first, last), way)) return true;
-  const along = kmAlong(first);
-  return along > 0 && isReturnKm((metresOf(first, last) ?? 0) / 1000, along + way);
+  return isReturnKm(km(first, last), wayKm(stops, km)) || comesBackToStart(stops, km);
+}
+
+/** Is it a return to where the first of `stops`, a walk that ends somewhere
+ *  else, began? */
+function comesBackToStart(stops: readonly PlaceInput[], km: Km): boolean {
+  const along = kmAlong(stops[0]);
+  return along > 0 && isReturnKm((metresOf(stops[0], stops[stops.length - 1]) ?? 0) / 1000, along + wayKm(stops, km));
 }
 
 /** Would a stop at `at` in `seq` take the day out of its way? Between two
@@ -197,13 +201,17 @@ export function straysAt(
   // At the day's start, the same the other way round: not where the day
   // will come back to after leaving (Tsukiji before Senso-ji, when Kabuki-za
   // beside Tsukiji is pinned after it).
-  if (!next || km(p, next) <= near) return false;
+  if (!next) return false;
+  // Beside the first stop it adds no return, except to where a walk began.
+  const beside = km(p, next) <= near;
+  if (beside && !kmAlong(p)) return false;
+  const back = beside ? comesBackToStart : comesBackTo;
   // Nor across town from a pin the day opens with: the pin is where the
   // traveller chose to be (Nijo Castle before Kiyomizu-dera, on a day of
   // the east bank).
   if (seq[at].locked && km(p, next) > RETURN_DETOUR_KM) return true;
   for (let k = at; k < seq.length; k++)
-    if (hasPoint(seq[k].place) && comesBackTo([p, ...seq.slice(at, k + 1).map((d) => d.place)], km)) return true;
+    if (hasPoint(seq[k].place) && back([p, ...seq.slice(at, k + 1).map((d) => d.place)], km)) return true;
   return false;
 }
 
