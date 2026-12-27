@@ -23,22 +23,22 @@ export const ise: PlaceSeed[] = [
     cost: 0, pairs: ["ise-geku", "ise-okage-yokocho"], sources: ["isejingu.or.jp/visit/", "isejingu.or.jp/about/naiku/", "sanco.co.jp/krs/stops/7351"] }),
 
   // Free, the same hours. Courses of 30 and 60 minutes. Sengukan: 9:00 to 16:30, last entry 16:00,
-  // closed the second and fourth Tuesdays (sengukan.jp/en).
+  // closed the second and fourth Tuesdays, the next day after a holiday (sengukan.jp/en).
   draft({ id: "ise-geku", city: c, name: "Ise Jingu, the Outer Shrine (Geku)", nameJa: "豊受大神宮（外宮）", category: "shrine", lat: 34.4874, lon: 136.7037,
     station: "geku-mae", walk: 5, tags: ["shrines", "history", "nature"], energy: 0.3, crowd: 0.4, discovery: 0.2, signature: 0.8, physical: 0.2,
     taste: 30, typical: 45, full: 60, opens: "05:00", closes: "17:00", hoursVary: true, window: ["early_morning", "morning"],
     crowdNote: "Our guess: quieter than the Inner Shrine all day.",
-    tip: "Free. The shrine of Toyouke, who provides the sun goddess's food, in a wood a short walk from Ise-shi station. People come here first, then take the bus to the Inner Shrine. The Sengukan museum by the pond shows how the shrines are rebuilt, with part of the main hall at full size; it has its own ticket, takes the last visitors at 16:00 and is closed on the second and fourth Tuesdays.",
+    tip: "Free. The shrine of Toyouke, who provides the sun goddess's food, in a wood a short walk from Ise-shi station. People come here first, then take the bus to the Inner Shrine. The Sengukan museum by the pond shows how the shrines are rebuilt, with part of the main hall at full size; it has its own ticket, takes the last visitors at 16:00 and is closed on the second and fourth Tuesdays (the next day when that Tuesday is a holiday).",
     cost: 0, pairs: ["ise-naiku"], sources: ["isejingu.or.jp/visit/", "isejingu.or.jp/about/geku/", "sengukan.jp/en/"] }),
 
   // Free, every day. 9:30 to 17:00 November to February, 17:30 otherwise,
-  // 18:00 in August and September (okageyokocho.com). The hours are Okage
+  // 18:00 in August and September; earlier openings at New Year (okageyokocho.com). The hours are Okage
   // Yokocho's; the shops of Oharaimachi keep their own.
   draft({ id: "ise-okage-yokocho", city: c, name: "Okage Yokocho and Oharaimachi", nameJa: "おかげ横丁・おはらい町", category: "street", lat: 34.4624, lon: 136.7229,
     station: "naiku-mae", walk: 5, tags: ["food", "shopping", "history"], energy: 0.3, crowd: 0.7, discovery: 0.2, signature: 0.7, physical: 0.1,
     taste: 30, typical: 60, full: 120, opens: "09:30", closes: "17:00", hoursVary: true, window: ["late_morning", "afternoon"],
     crowdNote: "Our guess: packed from late morning to mid-afternoon at weekends.",
-    tip: "Free. The old street that pilgrims walked to the Inner Shrine, and a lane of rebuilt wooden shops off it: akafuku rice cakes, Ise udon, grilled seafood. Okage Yokocho opens every day at 9:30; the shops along Oharaimachi keep their own hours.",
+    tip: "Free. The old street that pilgrims walked to the Inner Shrine, and a lane of rebuilt wooden shops off it: akafuku rice cakes, Ise udon, grilled seafood. Okage Yokocho is open every day, usually from 9:30; the shops along Oharaimachi keep their own hours.",
     cost: 0, pairs: ["ise-naiku"], sources: ["okageyokocho.com", "en.ise-kanko.jp/purpose/oharaimachi-okageyokocho/"] }),
 
   // ¥500 (¥700 with the art museum). 9:00 to 16:30, last entry 16:00.
@@ -78,17 +78,18 @@ export const ise: PlaceSeed[] = [
     station: "toba", walk: 10, tags: ["nature", "popculture"], energy: 0.4, crowd: 0.6, discovery: 0.2, signature: 0.65, physical: 0.2,
     taste: 75, typical: 120, full: 180, opens: "09:30", closes: "17:00", hoursVary: true,
     crowdNote: "Our guess: busiest at weekends and in school holidays, most of all by the sea otters.",
-    tip: "¥2,800. In Toba, the next town from Ise. More than 1,200 species, the most in Japan by its own count, with sea otters and the only dugong in an aquarium in East Asia. Last entry 16:00. The CAN bus runs here straight from the Inner Shrine, about once an hour; the last one that arrives before the doors close leaves at 14:14.",
+    tip: "¥2,800. In Toba, the next town from Ise. More than 1,200 species, the most in Japan by its own count, with sea otters and the only dugong in an aquarium in East Asia. Last entry 16:00. The CAN bus runs here straight from the Inner Shrine, about once an hour; to be sure of getting in, take the 14:14 at the latest.",
     cost: 2800, pairs: ["ise-pearl-island"], sources: ["aquarium.co.jp/eigyo/", "aquarium.co.jp/en/", "sanco.co.jp/shuttle/shuttle03-01/"] }),
 
-  // ¥1,650, ¥1,800 from 1 April 2027. 9:00 to 17:00 (17:30 on 1 to 5
-  // January), tickets stop 60 minutes before; closed three days from the
+  // ¥1,650, ¥1,800 from 1 April 2027. 9:00 to 16:30 from 27 November
+  // to 22 December, 17:00 or 17:30 otherwise; tickets stop 60 minutes
+  // before, so the shortest visit is an hour, to start by 15:30; closed three days from the
   // second Tuesday of December; 5 minutes from Toba
   // (mikimoto-pearl-island.jp).
   draft({ id: "ise-pearl-island", city: c, name: "Mikimoto Pearl Island", nameJa: "ミキモト真珠島", category: "museum", lat: 34.4834, lon: 136.8469,
     station: "toba", walk: 5, tags: ["history", "shopping", "offbeat"], energy: 0.3, crowd: 0.4, discovery: 0.4, signature: 0.5, physical: 0.2,
-    taste: 50, typical: 75, full: 110, opens: "09:00", closes: "17:00", hoursVary: true,
+    taste: 60, typical: 75, full: 110, opens: "09:00", closes: "16:30", hoursVary: true,
     crowdNote: "Our guess: calm on weekdays.",
-    tip: "¥1,650, ¥1,800 from 1 April 2027. In Toba, the next town from Ise: the small island where pearls were first cultured, with a pearl museum and, every day, women divers (ama) in white showing how they gathered the shells. Check the diving times first. Tickets stop at 16:00.",
+    tip: "¥1,650, ¥1,800 from 1 April 2027. In Toba, the next town from Ise: the small island where pearls were first cultured, with a pearl museum and, every day, women divers (ama) in white showing how they gathered the shells. Check the diving times first. Tickets stop an hour before closing, as early as 15:30 in December.",
     cost: 1650, closedDates: ["2027-12-14", "2027-12-15", "2027-12-16"], pairs: ["ise-toba-aquarium"], sources: ["mikimoto-pearl-island.jp", "mikimoto-pearl-island.jp/en/"] }),
 ];

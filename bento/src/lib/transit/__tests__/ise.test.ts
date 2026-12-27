@@ -76,8 +76,8 @@ describe("ise.ts", () => {
 
 describe("Ise's places", () => {
   const trains = cityTrainMinutes(g);
-  const day = (date: string, bed: string, pace: "relaxed" | "standard" | "packed") => planDay({
-    date, cityId: "ise", places: inputs, travel: travelFromGraph(g), locked: [], bookedPlaceIds: [],
+  const day = (date: string, bed: string, pace: "relaxed" | "standard" | "packed", from = inputs) => planDay({
+    date, cityId: "ise", places: from, travel: travelFromGraph(g), locked: [], bookedPlaceIds: [],
     ...(bed === "ise" ? {} : { move: travelAsMove(travelAround(bed, null, "ise", trains), "ise", trains)!, onlyDay: true }),
     traveller: { ...trav, pace, interestTags: [] },
   });
@@ -113,9 +113,23 @@ describe("Ise's places", () => {
     }
   });
 
-  it("never reaches a Toba sight after its last entry", () => {
-    // Both let the last visitor in at 16:00.
-    for (const bed of ["ise", "nagoya", "osaka-city"]) for (const pace of ["relaxed", "standard", "packed"] as const)
-      for (const i of day("2027-01-20", bed, pace).items) if (["ise-toba-aquarium", "ise-pearl-island"].includes(i.placeId!)) expect(i.startMin!, `${bed} ${pace}`).toBeLessThanOrEqual(16 * 60);
+  it("never reaches a Toba or Futami sight after its last entry", () => {
+    // By the shortest hours of the year: tickets stop at 15:30 at Pearl
+    // Island (it closes at 16:30 from late November), 16:00 at the others.
+    const last: Record<string, number> = { "ise-toba-aquarium": 16 * 60, "ise-pearl-island": 15 * 60 + 30, "ise-sea-paradise": 16 * 60 };
+    // Even the shortest visit has to start by then to end before closing.
+    for (const [id, min] of Object.entries(last)) {
+      const [h, m] = p(id).closes!.split(":").map(Number);
+      expect(h * 60 + m - p(id).taste!, id).toBeLessThanOrEqual(min);
+    }
+    // Days with little else to choose, so the planner does reach them late.
+    const few = inputs.filter((x) => last[x.id] || x.id === "ise-naiku" || x.id === "ise-okage-yokocho");
+    const seen = new Set<string>();
+    for (const date of ["2026-12-06", "2027-01-20"]) for (const bed of ["ise", "nagoya", "osaka-city"]) for (const pace of ["relaxed", "standard", "packed"] as const)
+      for (const from of [inputs, few]) for (const i of day(date, bed, pace, from).items) if (last[i.placeId!]) {
+        seen.add(i.placeId!);
+        expect(i.startMin!, `${date} ${bed} ${pace} ${i.placeId}`).toBeLessThanOrEqual(last[i.placeId!]);
+      }
+    expect([...seen].sort()).toEqual(Object.keys(last).sort());
   });
 });
