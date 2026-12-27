@@ -247,21 +247,22 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
     }
     for (const bk of tiedBookings(plan)) why.push(s.booking(bk.b.title, bookingWhen(bk.b)));
     // The other date's rules, in the planner's words: only what is new there.
-    const before = problems(plan.date, plan.items, src);
-    const there = problems(to, items, dst);
-    items.forEach((it, i) => {
+    // Nothing of its hours or its ride where nobody gets there: only that.
+    const before = shut ? [] : problems(plan.date, plan.items, src);
+    const there = shut ? [] : problems(to, items, dst);
+    if (!shut) items.forEach((it, i) => {
       for (const text of there[i]) if (!before[i]?.includes(text)) why.push(s.stopOnOther(swapDateWord(to), it.name, text));
     });
 
     // ---- what the move does
     let tooFar = false;
-    if (dst.dayTrip && !(src.dayTrip && src.dayTrip.from === dst.dayTrip.from)) {
+    if (!shut && dst.dayTrip && !(src.dayTrip && src.dayTrip.from === dst.dayTrip.from)) {
       const { thereMin, backMin } = dst.dayTrip;
       if (thereMin != null && backMin != null) {
         after.push(s.becomesDayTrip(input.cityName(cityId), input.cityName(dst.bed), dur(thereMin), dur(backMin)));
       } else after.push(s.dayTripNoTrain(input.cityName(cityId), input.cityName(dst.bed)));
     }
-    if (dst.dayTrip && dst.dayTrip.thereMin != null && dst.dayTrip.backMin != null) {
+    if (!shut && dst.dayTrip && dst.dayTrip.thereMin != null && dst.dayTrip.backMin != null) {
       const total = dst.dayTrip.thereMin + dst.dayTrip.backMin;
       tooFar = total > fullDay * DAY_TRIP_MAX_SHARE;
       if (tooFar) after.push(s.tooFar(dur(total), dur(fullDay)));

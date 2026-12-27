@@ -182,7 +182,7 @@ function Pick({ a, label, others, pickId, onCheck }: { a: string; label: string;
 
 /** Both days: why each is where it is, what the move does, then the
  *  bookings to double check. */
-function Sheet({ sheet }: { sheet: SwapSheet }) {
+export function Sheet({ sheet }: { sheet: SwapSheet }) {
   const [one, two] = sheet.days;
   return (
     <>
@@ -192,7 +192,10 @@ function Sheet({ sheet }: { sheet: SwapSheet }) {
           <section key={d.date} className="tile flex flex-col gap-2 px-4 py-3">
             <h3 className="disp text-[1rem] font-bold leading-tight">{t.dayHeading(d.dateWord, d.cityName)}</h3>
             {!d.planned ? (
-              <p className="text-[0.88rem] text-ink-2">{t.nothingPlanned}</p>
+              <>
+                <p className="text-[0.88rem] text-ink-2">{t.nothingPlanned}</p>
+                {d.after.length > 0 && <div className="text-[0.88rem]"><Lines items={d.after} /></div>}
+              </>
             ) : (
               <>
                 {d.why.length > 0 && (

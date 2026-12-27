@@ -1,7 +1,10 @@
 /** Everything that reads a trip's travel, on a date when a ride on the way is
  *  shut for the season (`NOT_RUNNING`). Real cities, with one of their rides
  *  shut for the test: no such ride is on live yet. */
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
+import { Sheet } from "@/app/trips/[id]/swap-days";
 import { MemoryStore } from "@/lib/bento-man/store.memory";
 import type { ItemRow } from "@/lib/bento-man/store";
 import { tripMoves } from "@/lib/bento-man/trip-view";
@@ -150,8 +153,17 @@ describe("the swap sheet, with hours to keep", () => {
     const r = planSwap(input([{ date: "2026-11-21", cityId: "kyoto-city", items }, { date: "2026-11-22", cityId: "kyoto-city", items: [row("kyt-kinkakuji", 0, 700)] }]));
     if ("error" in r) throw new Error(r.error);
     expect(r.sides[0].items.map((i) => i.startMin)).toEqual([660, 930]);
-    expect(r.sides[0].after.filter((x) => x !== line && !x.includes("trip"))).toEqual([]);
+    expect(r.sides[0].after).toEqual([line]);
     expect(r.sides[0].overBy).toBe(0);
+  });
+  it("doesn't tell a stop's closing time there, or a day trip's ride", () => {
+    const line = shutRide("osaka-city", "kyoto-city");
+    // Shut by the time of its stop, on the new date only.
+    const early = new Map(byId).set("kyt-tofukuji", { ...byId.get("kyt-tofukuji")!, datedHours: [{ date: "2026-11-22", opens: "09:00", closes: "11:00" }] });
+    const r = planSwap({ ...(input([{ date: "2026-11-21", cityId: "kyoto-city", items: [row("kyt-tofukuji", 0, 900)] }]) as object), places: early, b: "2026-11-22" } as never);
+    if ("error" in r) throw new Error(r.error);
+    expect(r.sides[0].after).toEqual([line]);
+    expect(r.sides[0].why.join()).not.toContain("11:00");
   });
   it("keeps the warning on a side with no stops", () => {
     // Kyoto to Osaka on the 22nd: the empty day is the one they move on.
@@ -164,6 +176,16 @@ describe("the swap sheet, with hours to keep", () => {
     expect(back.sides[0].items).toEqual([]);
     expect(back.sides[0].after).toEqual([line]);
     expect(back.free).toBe(false);
+  });
+});
+
+describe("the swap sheet as shown", () => {
+  const day = { date: "2026-11-22", dateWord: "Sun 22 Nov", cityName: "Osaka", planned: false, why: [], after: [] as string[] };
+  const html = (after: string[]) => renderToStaticMarkup(createElement(Sheet, { sheet: { days: [{ ...day, after }, { ...day, date: "2026-11-23" }], free: false, bookings: [] } as never }));
+  it("shows a warning on a day with nothing planned", () => {
+    expect(html(["The bus doesn't run"])).toContain("The bus doesn&#x27;t run");
+    expect(html(["The bus doesn't run"])).toContain(copy.day.swap.nothingPlanned);
+    expect(html([]).match(/<ul/g)).toBeNull();
   });
 });
 
