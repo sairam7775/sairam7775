@@ -51,7 +51,7 @@ export const stations: Station[] = [
 ];
 
 const NOT_JR = "Not JR, so a JR pass doesn't cover it. The station is underground at Nagano, outside JR's gates on the Zenkoji side. About seven limited expresses a day; the slower trains between them take over an hour, most with a change at Shinshu-Nakano, and cost ¥100 less.";
-const DIRECT = `${NOT_JR} An express bus also runs from Nagano's East Exit straight to the snow monkeys. In winter it needs a dated ticket sold with the park's, bought online up to the day before or, a limited number, that day at the Aruyo machine by the East Exit. You board in the order you queue, so you may wait for the next one; from spring to early December it's the Shiga Kogen line (¥2,000 in 2026). Times: nagadenbus.co.jp, under express buses.`;
+const DIRECT = `${NOT_JR} An express bus also runs from Nagano's East Exit straight to the snow monkeys. In winter it needs a dated ticket sold with the park's, bought online up to the day before or, a limited number, that day at the machine in Aruyo, on the ground floor at the East Exit. You board in the order you queue, so you may wait for the next one; from spring to early December it's the Shiga Kogen line (¥2,000 in 2026). Its times: nagadenbus.co.jp/express/summer/shigakogen/`;
 const train = (from: string, to: string, line: string, km: number, minutes: number, stops: number, fareJpy: number, note: string): Edge =>
   ({ from, to, line, mode: "rail", operator: "nagaden", km, minutes, stops, fareJpy, note });
 const bus = (from: string, to: string, line: string, km: number, minutes: number, stops: number, fareJpy: number): Edge =>

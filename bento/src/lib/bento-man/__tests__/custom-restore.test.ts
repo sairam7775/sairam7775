@@ -28,6 +28,14 @@ const using = (over: Record<string, Partial<PlaceInput>> = {}, pins: Record<stri
 const rows = (p: DayPlan) => p.items.map((i) => [i.placeId, i.startMin, i.endMin]);
 
 describe("restoreCustomStops", () => {
+  it("has a stop it moves wait for the bus that really runs", () => {
+    // Pushed to 12:45, b ends at 13:15; the next bus to d is the 15:00.
+    const bus = { ...walk, mode: "bus", timed: [{ fromName: "B", toName: "D", readyMin: 0, leaves: [600, 900], everyRide: true }] } as unknown as Leg;
+    const p = restoreCustomStops(plan([stop("b", 610, 30), stop("d", 650, 30, { arriveBy: bus }), stop("custom:k", 700, 120, { arriveBy: guess })]),
+      [own("k", 600, 120)], { ...using(), travel: () => bus });
+    expect(rows(p)).toEqual([["custom:k", 600, 720], ["b", 765, 795], ["d", 907, 937]]);
+  });
+
   it("says a stop the journey makes late, though the stop before ends in time", () => {
     const p = restoreCustomStops(plan([stop("b", 1080, 45), stop("custom:k", 1170, 90, { arriveBy: guess })]), [own("k", 1140, 90)], using());
     expect(rows(p)).toEqual([["b", 1080, 1125], ["custom:k", 1140, 1230]]);

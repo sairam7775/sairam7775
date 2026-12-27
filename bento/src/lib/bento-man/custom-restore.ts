@@ -60,7 +60,8 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
     // No route on record: the planner's own flat guess.
     return (a && b ? travel(a, b) : null) ?? uncheckedLeg();
   };
-  const legMin = (prev: string, id: string) => legFor(prev, id)?.minutes ?? uncheckedLeg().minutes;
+  /** When `id` is reached, leaving `prev` then: its buses waited for. */
+  const reach = (prev: string, id: string, leave: number) => reachBy(leave, legFor(prev, id) ?? uncheckedLeg(), plan.date);
   const closesOf = (id: string): { at: number; dark: boolean } | null => {
     const q = placeOf.get(id);
     if (!q) return null;
@@ -105,14 +106,14 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
         // The planner's own timing stands while the stop before is the same
         // Bento stop and was left alone.
         const same = prev != null && prev.placeId === was.prev && !moved.has(prev.placeId) && fixedAt(prev.placeId) == null;
-        if (prev && !same) at = Math.max(at, prev.endMin + legMin(prev.placeId, it.placeId));
+        if (prev && !same) at = Math.max(at, reach(prev.placeId, it.placeId, prev.endMin));
         const end = at + it.durationMin;
         const clash =
           fixed.find((f) => at < f.endMin && end > f.startMin) ??
           // Moved, it must also leave time to reach the next fixed stop.
           (at !== was.startMin ? fixed.find((f) => at < f.startMin && end + uncheckedLeg().minutes > f.startMin) : undefined);
         if (!clash) break;
-        at = Math.max(at, clash.endMin + legMin(clash.placeId, it.placeId));
+        at = Math.max(at, reach(clash.placeId, it.placeId, clash.endMin));
       }
       const end = at + it.durationMin;
       if (at !== was.startMin) {
@@ -183,7 +184,7 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
         unsay(it.name, at);
         resay();
       }
-      const reached = prev ? (it.arriveBy ? reachBy(prev.endMin, it.arriveBy) : prev.endMin) : plan.dayStartMin;
+      const reached = prev ? (it.arriveBy ? reachBy(prev.endMin, it.arriveBy, plan.date) : prev.endMin) : plan.dayStartMin;
       // Whatever still runs, not only the stop just before: one can hold two others.
       const runs = plan.items.slice(0, k).reduce((m, x) => Math.max(m, x.endMin), 0);
       if (runs > it.startMin) say(copy.plan.warnings.pinnedShort(it.name, clock(it.startMin), clock(runs), runs - it.startMin));
@@ -224,7 +225,9 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
     if (plan.items.some((it) => it.startMin < m.endMin && it.endMin > m.startMin)) return false;
     const next = plan.items.find((it) => it.startMin >= m.endMin);
     const prev = plan.items.filter((it) => it.endMin <= m.startMin).pop();
-    return !prev || !next || next.startMin - prev.endMin >= m.endMin - m.startMin + (next.arriveBy?.minutes ?? 0);
+    if (!prev || !next) return true;
+    const fed = prev.endMin + m.endMin - m.startMin;
+    return next.startMin >= (next.arriveBy ? reachBy(fed, next.arriveBy, plan.date) : fed);
   });
   return plan;
 }

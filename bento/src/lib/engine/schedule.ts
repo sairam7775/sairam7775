@@ -5,7 +5,7 @@ import type { Alternative, DayInput, DayPlan, Meal, PlaceInput, PlannedItem, Rej
 import { copy } from "@/copy";
 import { NEXT_TRAIN_CHANGES } from "@/lib/transit/graph";
 import { BEFORE_HUB, CITY_HUBS, SIGHTS_END_MIN } from "./route";
-import { reachBy } from "./timed-rides";
+import { followHop, reachBy } from "./timed-rides";
 import { arrivalMin, lastRideAt, lastRideEndBy, earlyMove, lateMove, longWait, toFive, visitEndBy } from "./travel-day";
 import { metresBetween } from "./travel";
 import { daylightEndMin } from "./daylight";
@@ -386,7 +386,7 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   };
   const tmin = (a: PlaceInput | undefined, b: PlaceInput | undefined) => (a && b ? legBetween(a, b).minutes : 0);
   /** When `b` is reached, leaving `a` then: a bus few a day is waited for. */
-  const reached = (a: PlaceInput, b: PlaceInput, leave: number) => reachBy(leave, legBetween(a, b));
+  const reached = (a: PlaceInput, b: PlaceInput, leave: number) => reachBy(leave, legBetween(a, b), date);
 
   // A day trip's trains run to and from the city's hub, so the ride from
   // there to the first stop and back from the last is the day's own. Not
@@ -412,7 +412,7 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
     if (ride === 0 || input.startNamed) return dayStart;
     // A bus from the hub with its own times says more than the usual change.
     const leg = BEFORE_HUB[hub!]?.[p.nearestStation ?? ""] ? null : travel(hubPlace(p, hub!), p);
-    return Math.max(dayStart, leg?.timed ? reachBy(arriveMin, leg) : arriveMin + ride);
+    return Math.max(dayStart, leg?.timed ? reachBy(arriveMin, leg, date) : arriveMin + ride);
   };
 
   /** What putting `p` at `at` adds to the rides to and from the hub. For
@@ -962,7 +962,9 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
         arriveBy = legBetween(seq[i - 1].place, p);
         if (fallbackLegs.has(arriveBy))
           for (const msg of fallbackWarnings(seq[i - 1].place, p)) if (!warnings.includes(msg)) warnings.push(msg);
-        tNow = reachBy(tNow, arriveBy);
+        const hop = followHop(tNow, arriveBy, date);
+        for (const r of hop.byTaxi) warnings.push(copy.plan.warnings.lastBusGone(r.fromName, r.toName, clock(r.leaves.at(-1)!)));
+        tNow = hop.reachMin;
         fares += arriveBy.fareJpy;
         if (arriveBy.fareKind === "estimate") fareKind = "estimate";
         if (arriveBy.unpricedRides) unpriced += arriveBy.unpricedRides;

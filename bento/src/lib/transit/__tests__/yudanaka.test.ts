@@ -135,7 +135,7 @@ describe("Yudanaka's places", () => {
 
   const go = travelFromGraph(g);
   const input = (id: string) => inputs.find((x) => x.id === id)!;
-  const reach = (from: string, to: string, leave: string) => reachBy(clock(leave), go(input(from), input(to))!);
+  const reach = (from: string, to: string, leave: string, date = "2027-01-21") => reachBy(clock(leave), go(input(from), input(to))!, date);
 
   it("waits for the bus that really runs", () => {
     // Out of the park at 12:00, at the stop at 12:35: the 13:36, in at 13:50.
@@ -147,12 +147,16 @@ describe("Yudanaka's places", () => {
     expect(reach("yud-kaede-no-yu", MONKEYS, "13:33")).toBe(clock("16:05"));
     // After the last bus a taxi does it: no wait for the morning's.
     expect(reach("yud-shibu-street", "yud-kaede-no-yu", "19:30")).toBeLessThan(clock("20:00"));
+    // And the train after that taxi is still waited for: the 19:15 has gone, so the 20:11, in at 20:44.
+    expect(reach("yud-shibu-street", "yud-obuse-centre", "19:10")).toBe(clock("20:52"));
+    // After the last train there is no way on that night.
+    expect(reach("yud-kaede-no-yu", "yud-obuse-centre", "22:30")).toBeGreaterThan(24 * 60);
     // Down to Obuse: the 13:36 bus, in at 13:50, then the 14:16 train, 12 minutes needed to change.
     expect(reach(MONKEYS, "yud-obuse-centre", "12:00")).toBe(clock("15:08"));
     // A stay's hops and a day trip's never start before their bus is in.
     for (const bed of ["yudanaka", "nagano-city", "tokyo-city"]) for (const pace of PACES) {
       const items = day("2027-01-21", bed, pace).items;
-      items.slice(1).forEach((it, i) => expect(it.startMin!, `${bed} ${pace} ${it.placeId}`).toBeGreaterThanOrEqual(reachBy(items[i].startMin! + items[i].durationMin!, it.arriveBy!)));
+      items.slice(1).forEach((it, i) => expect(it.startMin!, `${bed} ${pace} ${it.placeId}`).toBeGreaterThanOrEqual(reachBy(items[i].startMin! + items[i].durationMin!, it.arriveBy!, "2027-01-21")));
     }
   });
 
@@ -167,6 +171,36 @@ describe("Yudanaka's places", () => {
     expect(ids(late("14:04"))).not.toContain(MONKEYS);
     expect(ids(late("14:04")).length).toBeGreaterThan(0);
     expect(late("13:29").items.find((i) => i.placeId === MONKEYS)?.startMin).toBe(clock("14:18"));
+  });
+
+  it("uses the winter buses only while they run", () => {
+    // Until 5 April 2027. After it nobody has published times: half an hour's wait, as a guess.
+    expect(reach("yud-kaede-no-yu", MONKEYS, "13:33", "2027-04-05")).toBe(clock("16:05"));
+    expect(reach("yud-kaede-no-yu", MONKEYS, "13:33", "2027-04-06")).toBe(clock("13:33") + 1 + 30 + 10 + 35);
+    expect(reach("yud-kaede-no-yu", MONKEYS, "13:33", "2026-12-04")).toBe(clock("13:33") + 1 + 30 + 10 + 35);
+  });
+
+  it("gets a day trip back for the last train, from each stop", () => {
+    const pinned = (id: string, start: string) => planDay({
+      date: "2027-01-21", cityId: "yudanaka", places: inputs, travel: go, bookedPlaceIds: [], onlyDay: true,
+      locked: [{ placeId: id, startMin: clock(start) }] as never,
+      move: travelAsMove(travelAround("nagano-city", null, "yudanaka", trains), "yudanaka", trains)!, traveller: { ...trav, pace: "standard", interestTags: [] },
+    }).warnings.filter((w) => w.includes("last ride out"));
+    // Forty minutes in the street, an hour in Obuse.
+    // The 21:17 from Yudanaka: a taxi from Shibu is about 10 minutes, and a few more to change.
+    expect(pinned("yud-shibu-street", "20:50")).toEqual([expect.stringContaining("leave by 21:02")]);
+    expect(pinned("yud-shibu-street", "20:15")).toEqual([]);
+    // The same train calls at Obuse at 21:58.
+    expect(pinned("yud-obuse-centre", "20:45")).toEqual([]);
+    expect(pinned("yud-obuse-centre", "21:00")).toEqual([expect.stringContaining("leave by 21:58")]);
+  });
+
+  it("says when the last bus has gone", () => {
+    const d = retimeDay({
+      date: "2027-01-21", places: new Map(inputs.map((x) => [x.id, x])), travel: go, pace: "standard", dayStartMin: clock("19:00"),
+      items: [{ placeId: "yud-shibu-street", durationMin: 40, locked: false, startMin: null }, { placeId: "yud-kaede-no-yu", durationMin: 30, locked: false, startMin: null }] as never,
+    });
+    expect(d.warnings.filter((w) => w.includes("taxi"))).toEqual([expect.stringContaining("19:05")]);
   });
 
   it("keeps the bus wait on a day the traveller edits", () => {

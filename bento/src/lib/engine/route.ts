@@ -261,6 +261,11 @@ export const LAST_RIDE_LEAD_MIN: Record<string, number> = {
   "furuzamami-bus": 55,
   "ama-bus": 20,
   "aharen-bus": 30,
+  // The bus or a taxi back to Yudanaka, and 5 minutes to change.
+  "shibu-onsen": 15,
+  "snow-monkey-park": 19,
+  // The 21:17 from Yudanaka, the last, calls at 21:58.
+  obuse: -41,
 };
 
 /** The last ride Bento plans on from a stop with few, for everyone: a

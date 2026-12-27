@@ -34,6 +34,20 @@ const plus = (min: number, from: string[]): Departures => ({ times: at(...from).
 const UP_BUSES = ["7:10", "7:40", "8:25", "9:18", "9:20", "10:48", "11:15", "11:53", "12:30", "13:15", "13:33", "15:20", "15:58", "16:25", "17:40", "18:43"];
 const DOWN_BUSES = ["6:50", "8:20", "9:21", "9:35", "10:28", "11:05", "11:41", "12:10", "12:26", "13:36", "13:50", "14:23", "15:06", "16:15", "16:51", "17:41", "17:56", "18:55", "19:01"];
 
+/** The dates those buses are published for: the winter timetable (its
+ *  notice of October 2026). */
+const WINTER_BUSES: [string, string] = ["2026-12-05", "2027-04-05"];
+const PUBLISHED_FOR: Record<string, [string, string]> = {
+  "yudanaka>snow-monkey-park": WINTER_BUSES,
+  "yudanaka>shibu-onsen": WINTER_BUSES,
+  "shibu-onsen>snow-monkey-park": WINTER_BUSES,
+  "snow-monkey-park>shibu-onsen": WINTER_BUSES,
+  "snow-monkey-park>yudanaka": WINTER_BUSES,
+  "shibu-onsen>yudanaka": WINTER_BUSES,
+};
+/** Assumed: the wait for such a bus on a date with no published times. */
+const UNKNOWN_BUS_WAIT_MIN = 30;
+
 /** By the two stations the ride runs between, "from>to". */
 export const DEPARTURES: Record<string, Departures> = {
   "new-chitose-airport>naha-airport": few("11:30"),
@@ -125,6 +139,10 @@ export interface TimedRide {
   /** Beside each departure, the minutes it takes over the route's own
    *  (fewer than none for a quicker one). */
   slowerMin?: number[];
+  /** A local bus: after the last one a taxi does the same trip. */
+  taxi?: true;
+  /** The first and last date its times are published for, when they end. */
+  dates?: [string, string];
   everyRide: boolean;
 }
 
@@ -147,7 +165,7 @@ export function timedRidesOf(route: Route | null, beforeMin = 0, date?: string):
     const key = `${l.from.id}>${l.to.id}`;
     const d = (date ? DEPARTURES_ON[date]?.[key] : undefined) ?? DEPARTURES[key];
     const boardMin = BOARD_BEFORE_MIN[key];
-    if (d) out.push({ fromName: l.from.name, toName: l.to.name, readyMin: min + (l.airportMinutes ? AIRPORT_BEFORE_MIN : 0) + (boardMin ?? 0), ...(boardMin ? { boardMin } : {}), leaves: "times" in d ? d.times : [d.last], ...("inAt" in d && d.inAt ? { slowerMin: d.inAt.map((x, k) => x - d.times[k] - l.minutes) } : {}), everyRide: "times" in d });
+    if (d) out.push({ fromName: l.from.name, toName: l.to.name, readyMin: min + (l.airportMinutes ? AIRPORT_BEFORE_MIN : 0) + (boardMin ?? 0), ...(boardMin ? { boardMin } : {}), leaves: "times" in d ? d.times : [d.last], ...("inAt" in d && d.inAt ? { slowerMin: d.inAt.map((x, k) => x - d.times[k] - l.minutes) } : {}), ...(l.mode === "bus" ? { taxi: true as const } : {}), ...(PUBLISHED_FOR[key] ? { dates: PUBLISHED_FOR[key] } : {}), everyRide: "times" in d });
     min += l.minutes + (l.airportMinutes ?? 0);
   }
   return out;
@@ -182,10 +200,25 @@ export function followRides(setOut: number, rides: TimedRide[] | undefined): { w
   return { waitMin, missed: null };
 }
 
-/** When a hop inside a day gets there, setting out then: the wait for its
- *  buses included. After the last bus a taxi does the same trip, so one that
- *  has gone costs no wait. */
-export const reachBy = (setOut: number, leg: { minutes: number; timed?: TimedRide[] }) => setOut + leg.minutes + followRides(setOut, leg.timed).waitMin;
+/** A hop inside a day on `date`, setting out then: when it gets there, the
+ *  waits included, and the last buses that had gone, each made by taxi with
+ *  no wait. A train that has gone means the next morning's. */
+export function followHop(setOut: number, leg: { minutes: number; timed?: TimedRide[] }, date: string): { reachMin: number; byTaxi: TimedRide[] } {
+  let added = 0;
+  const byTaxi: TimedRide[] = [];
+  for (const r of leg.timed ?? []) {
+    if (r.dates && (date < r.dates[0] || date > r.dates[1])) {
+      added += UNKNOWN_BUS_WAIT_MIN;
+      continue;
+    }
+    const f = followRides(setOut + added, [r]);
+    if (!f.missed) added += f.waitMin;
+    else if (r.taxi) byTaxi.push(r);
+    else added += followRides(setOut + added - 24 * 60, [r]).waitMin;
+  }
+  return { reachMin: setOut + leg.minutes + added, byTaxi };
+}
+export const reachBy = (setOut: number, leg: { minutes: number; timed?: TimedRide[] }, date: string) => followHop(setOut, leg, date).reachMin;
 
 /** When each of a journey's timed rides leaves, setting out then: null from
  *  the first one missed, and for a frequent one (taken as it comes). */
