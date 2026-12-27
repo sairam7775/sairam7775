@@ -7,7 +7,8 @@
  *    minutes; Shin-Shimashima – Kamikochi ¥3,100 one way, 65 minutes. No
  *    return discount. Every bus needs a reservation both ways. The times of
  *    the 2026 season are in `DEPARTURES` (engine/timed-rides.ts); 2027's
- *    aren't published yet, and the notes say so. Recheck in March.
+ *    aren't published yet, and the notes say so. Recheck in March. Suica on
+ *    the train: holdings.alpico.co.jp/topics/20261215_2.
  *  - The season: 17 April to 15 November every year (same page), in
  *    `NOT_RUNNING`. Private cars are barred all year.
  *  - Positions: OpenStreetMap. The train's and the bus's km ESTIMATED from
@@ -34,10 +35,10 @@ export const stations: Station[] = [
   { id: "kamikochi-terminal", name: "Kamikochi Bus Terminal", nameJa: "上高地バスターミナル", cityId: c, lat: 36.2462, lon: 137.6353, lines: [BUS] },
 ];
 
-const TRAIN_NOTE = "Not JR, so a JR pass doesn't cover it. From platform 7 at Matsumoto. The ticket machine takes cash only.";
+const TRAIN_NOTE = "Not JR, so a JR pass doesn't cover it. From platform 7 at Matsumoto. It takes Suica and other IC cards from 13 March 2027; before that, buy a ticket at the machine with cash.";
 const LAST_SEASON = "The times are the 2026 season's; the new ones usually come out in spring, so check them before you book.";
-const UP_NOTE = `Every seat is reserved: book online, from a month ahead. Seats left are sold that day at the station. No bus runs from 16 November to 16 April, and private cars can't drive up. ${LAST_SEASON}`;
-const DOWN_NOTE = `Book it with the way up: the last bus leaves at 17:55 and can fill. Seats left are sold that day at the terminal. ${LAST_SEASON}`;
+const UP_NOTE = `Book a departure online, from a month ahead: seats left over are sold that day at the station, and you sit where you like. No bus runs from 16 November to 16 April, and private cars can't drive up. ${LAST_SEASON}`;
+const DOWN_NOTE = `Book a departure back when you book the way up: the last bus leaves at 17:55 and can fill. Seats left are sold that day at the terminal. ${LAST_SEASON}`;
 
 const bus = (from: string, to: string, note: string): Edge => ({ from, to, line: BUS, mode: "bus", operator: "alpico", km: 32, minutes: 65, fareJpy: 3100, note });
 

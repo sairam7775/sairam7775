@@ -69,7 +69,7 @@ describe("kamikochi.ts", () => {
     const back = between("kamikochi", "matsumoto");
     for (const [m, rows] of [
       [out, [["6:31", "8:15"], ["6:32", "9:05"], ["9:24", "11:10"], ["9:25", "11:55"], ["14:47", "16:35"]]],
-      [back, [["7:50", "9:51"], ["12:06", "14:35"], ["17:15", "19:10"], ["17:55", "19:54"]]],
+      [back, [["7:50", "9:51"], ["12:06", "14:35"], ["14:40", "16:33"], ["17:15", "19:10"], ["17:55", "19:54"]]],
     ] as const) for (const [leave, inAt] of rows) {
       const { waitMin, missed } = followRides(clock(leave), m.timed);
       expect(missed, leave).toBeNull();
@@ -146,8 +146,20 @@ describe("Kamikochi's places", () => {
   });
 
   it("keeps the long walks out of a day for somebody who can't walk far", () => {
-    const ids = day("2027-06-10", "kamikochi", "standard", ["wheelchair"]).items.map((i) => i.placeId);
-    expect(ids).not.toContain("kmi-taisho-pond");
-    expect(ids).not.toContain("kmi-myojin-pond");
+    const ids = day("2027-06-10", "matsumoto", "standard", ["limited_mobility"]).items.map((i) => i.placeId);
+    expect(ids).toEqual(["kmi-kappa-bridge", "kmi-dakesawa"]);
+  });
+
+  it("sends nobody up who needs a lift or a wheelchair space: the bus has neither", () => {
+    for (const need of ["wheelchair", "step_free"]) for (const bed of ["kamikochi", "matsumoto"]) {
+      const d = day("2027-06-10", bed, "standard", [need]);
+      expect(d.items.filter((i) => i.placeId), `${need} ${bed}`).toEqual([]);
+    }
+  });
+
+  it("opens the map where each walk starts, not at its far end", () => {
+    // Google Maps opens both of the park's trail names at Kappa Bridge (27 December 2026).
+    expect(mine.find((x) => x.id === "kmi-myojin-pond")!.nameJa).toBe("河童橋・明神自然探勝道");
+    expect(mine.find((x) => x.id === "kmi-taisho-pond")!.nameJa).toBe("自然研究路");
   });
 });
