@@ -1,6 +1,6 @@
 /** The planning engine's contract. Pure data in, pure data out — no
  *  framework, no network, no model (§04). */
-import type { TimedRide } from "./timed-rides";
+import type { ClosedRide, TimedRide } from "./timed-rides";
 import type { BookingRequirement, BudgetBand, CoverageTier, InterestTag, TravelPace, VerificationStatus } from "@/lib/types";
 import type { Ride } from "@/lib/transit/types";
 
@@ -161,6 +161,10 @@ export interface TravelMove {
    *  out (`timed-rides.ts`). Absent when there are none. */
   timed?: TimedRide[];
   timedAfter?: TimedRide[];
+  /** A ride before the day, or after it, that is shut for the season on this
+   *  date (`NOT_RUNNING`): the journey can't be made. */
+  closed?: ClosedRide;
+  closedAfter?: ClosedRide;
   /** A train in it is Bento's cautious guess (`UNKNOWN_TRAIN_MIN`), the
    *  first or a later one: the plan warns and the card gives no figure. */
   guessed?: true;

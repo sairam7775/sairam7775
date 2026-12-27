@@ -1494,6 +1494,8 @@ export const en = {
         // (none within two months either way) a plain ask.
         closedNearest: (day: string) => `The nearest first day that works is ${day}.`,
         closedPickAnother: "Pick another first day.",
+        // A ride on the way shut for the season; `line`: what `notRunning` says.
+        closedRide: (line: string, day: string) => `${line}. This start puts it on ${day}. Pick another first day.`,
         failed: "That trip didn't start. Try again in a moment.",
         create: "start the trip",
       },
@@ -1639,6 +1641,9 @@ export const en = {
       earlyOrMiss: (usual: string, leaves: string, from: string, to: string) => `: setting out around ${usual} you would miss the ${leaves} from ${from} to ${to}, the last of the day Bento plans on`,
       longWait: (setOut: string, from: string, to: string, leaves: string, hours: number) =>
         `From a ${setOut} start, the next from ${from} to ${to} Bento plans on is at ${leaves}: about ${hours} hours of waiting, so there is time where you wake up first`,
+      /** A ride shut for part of every year; `range`: "16 Nov – 16 Apr". */
+      notRunning: (mode: string, from: string, to: string, range: string) =>
+        `The ${mode === "bus" ? "bus" : mode === "ferry" ? "boat" : mode === "flight" ? "flight" : "train"} from ${from} to ${to} doesn't run ${range}, so this journey can't be made on this date`,
       arrivesAfterMidnight: (setOut: string) => `Setting out around ${setOut}, this journey arrives after midnight. Break it with a night on the way`,
       beforeDayTripArrival: (start: string, arrive: string) => `This day starts at ${start}, before you could get there (about ${arrive})`,
       moveUnknown: (min: number) => `This day allows ${Math.floor(min / 60)}h ${min % 60}m for the move: checking out, the train and leaving your bags. Bento doesn't have this train's time yet, so check it`,

@@ -6,7 +6,7 @@ import { allocateDates, CITY_HUBS, FIRST_ARRIVAL_MIN, LAST_DEPARTURE_MIN, LAST_R
 import { copy } from "@/copy";
 import type { Graph } from "@/lib/transit/graph";
 import type { Route } from "@/lib/transit/types";
-import { busTimesUnknown, followRides, lastBusGone, ridesTaken, setOutBy, slowerBy, timedRidesOf, type MissedRide, type TimedRide } from "./timed-rides";
+import { busTimesUnknown, closedRideLine, closedRideOf, followRides, lastBusGone, ridesTaken, setOutBy, slowerBy, timedRidesOf, type ClosedRide, type MissedRide, type TimedRide } from "./timed-rides";
 import type { PlaceInput, TravelMove } from "./types";
 import { DAY_BUDGET_MINUTES, type TravelPace } from "@/lib/types";
 
@@ -61,6 +61,8 @@ export interface TrainMinutes {
   /** The journey's rides that can't be taken at any hour, when known;
    *  `beforeMin` comes before it sets out. */
   timed?: (from: string, to: string, dayTrip: boolean, beforeMin: number, date?: string) => TimedRide[];
+  /** The journey's ride that is shut for the season on `date`, if one is. */
+  closed?: (from: string, to: string, dayTrip: boolean, date?: string) => ClosedRide | null;
 }
 
 /** The move for a date planned in a city, from the route: what `plan_days`,
@@ -86,13 +88,14 @@ export function travelDayMoves(
 /** A date's travel (`travelAround`) for a day in `cityId`, as the planner's
  *  move. Undefined when nothing is counted. */
 export function travelAsMove(d: DayTravel, cityId: string, trainMinutes: TrainMinutes): TravelMove | undefined {
-  if (d.beforeMin + d.afterMin === 0) return undefined;
+  if (d.beforeMin + d.afterMin === 0 && !d.closed && !d.closedAfter) return undefined;
   // The arrival: the move as it always was, all of it before the day.
   const firstIn = cityId === d.origin ? undefined : FIRST_ARRIVAL_MIN[cityId];
   const leaveBy = leaveByMin(d, cityId);
   const late = {
     ...(firstIn == null ? {} : { notBeforeMin: firstIn }), ...(leaveBy == null ? {} : { leaveByMin: leaveBy }),
     ...(d.timed.length ? { timed: d.timed } : {}), ...(d.timedAfter.length ? { timedAfter: d.timedAfter } : {}),
+    ...(d.closed ? { closed: d.closed } : {}), ...(d.closedAfter ? { closedAfter: d.closedAfter } : {}),
   };
   if (d.origin && cityId === d.bed) return { ...travelMove(d.origin, trainMinutes(d.origin, d.bed)), ...late };
   // The day's first train, for the card: from
@@ -118,6 +121,9 @@ export interface DayTravel {
    *  hour. */
   timed: TimedRide[];
   timedAfter: TimedRide[];
+  /** One of them that is shut for the season on this date. */
+  closed?: ClosedRide;
+  closedAfter?: ClosedRide;
 }
 
 /** A date's travel around a plan spent in `cityId`, as the route lays the
@@ -153,6 +159,16 @@ export function dayTravel(input: {
  *  `date` is for boats that keep other times on one day. */
 export function travelAround(bed: string, origin: string | null, cityId: string, t: TrainMinutes, date?: string): DayTravel {
   const from = origin === bed ? null : origin;
+  const d = travelOf(bed, from, cityId, t, date);
+  const shut = (a: string, b: string) => (a === b ? null : t.closed?.(a, b, d.dayTrip, date) ?? null);
+  const closed = shut(from ?? bed, cityId);
+  const closedAfter = shut(cityId, bed);
+  // A move on that nobody can make takes no time from the day it follows.
+  const stays = closedAfter && !d.dayTrip ? { afterMin: 0, timedAfter: [] } : {};
+  return { ...d, ...stays, ...(closed ? { closed } : {}), ...(closedAfter ? { closedAfter } : {}) };
+}
+
+function travelOf(bed: string, from: string | null, cityId: string, t: TrainMinutes, date?: string): DayTravel {
   const timed = (a: string, b: string, dayTrip: boolean, before: number) => t.timed?.(a, b, dayTrip, before, date) ?? [];
   if (!from) {
     if (cityId === bed) return { bed, origin: null, beforeMin: 0, afterMin: 0, dayTrip: false, thereMin: null, backMin: null, guessed: false, timed: [], timedAfter: [] };
@@ -245,7 +261,7 @@ function firstRides(usualStart: number, move: TravelMove): { rides: TimedRide[] 
  *  they would otherwise wait for, `miss` the ride they would otherwise miss
  *  (it, or a later one it is in time for). Null when they set out as usual. */
 export function earlySetOut(usualStart: number, move: TravelMove | undefined | null): (Omit<MissedRide, "setOutBy"> & { setOutBy: number; nextMin: number | null; miss: MissedRide | null }) | null {
-  if (!move) return null;
+  if (!move || move.closed || move.closedAfter) return null;
   const { rides, setOut } = firstRides(usualStart, move);
   if (!rides || setOut >= usualStart) return null;
   const then = ridesTaken(usualStart, rides);
@@ -283,6 +299,8 @@ export function missedLine(r: MissedRide, leave: number, from: number, dayTrip =
 export function lateMove(usualStart: number, move: TravelMove | undefined | null): string | null {
   if (!move) return null;
   const w = copy.plan.warnings;
+  const shut = move.closed ?? move.closedAfter;
+  if (shut) return closedRideLine(shut);
   const missed = missedRide(usualStart, move);
   // One before the day is missed from the bed; one after it, from the city.
   if (missed) {
@@ -331,6 +349,11 @@ export function moveWait(usualStart: number, move: TravelMove): number {
   return followRides(setOutFor(usualStart, move.timed), move.timed).waitMin;
 }
 
+/** Nobody can be in the day's city that day: the ride there is shut for the
+ *  season, or a day trip's ride back is. A move on after the day that can't
+ *  be made is said, and leaves the day where they are. */
+export const cannotGo = (move: TravelMove | undefined | null): boolean => Boolean(move?.closed || (move?.dayTrip && move.closedAfter));
+
 /** When a traveller who sets out at their usual start (or sooner, for a ride
  *  they would miss) is in the day's city, the wait for a flight with few a
  *  day included. One that has gone puts it past midnight: not that day. */
@@ -338,7 +361,7 @@ export function arrivalMin(usualStart: number, move?: TravelMove): number {
   const setOut = setOutFor(usualStart, move?.timed);
   const { waitMin, missed } = followRides(setOut, move?.timed);
   const there = Math.max(setOut + (move?.beforeMin ?? move?.minutes ?? 0) + waitMin, move?.notBeforeMin ?? 0);
-  return missed ? Math.max(there, DAY_MIN) : there;
+  return missed || cannotGo(move) ? Math.max(there, DAY_MIN) : there;
 }
 
 /** The last ride from the stop a place is reached from: the day's own last
@@ -390,6 +413,7 @@ export function cityTrainMinutes(graph: Graph, facts?: Map<string, CityFacts>, p
     return memo.get(k)!;
   };
   const minutes: TrainMinutes = (from, to, dayTrip = false) => routeOf(from, to, dayTrip)?.minutes ?? null;
+  minutes.closed = (from, to, dayTrip, date) => closedRideOf(routeOf(from, to, dayTrip), date);
   minutes.timed = (from, to, dayTrip, beforeMin, date) => timedRidesOf(routeOf(from, to, dayTrip), beforeMin, date);
   return minutes;
 }

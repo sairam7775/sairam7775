@@ -1,6 +1,7 @@
 import { planDay, usualDayStart } from "./schedule";
 import { planStay, sightsToHold, topSights } from "./stay-sight";
-import { dayShare, travelAround, travelAsMove } from "./travel-day";
+import type { ClosedRide } from "./timed-rides";
+import { dayShare, travelAround, travelAsMove, type TrainMinutes } from "./travel-day";
 import type { DayInput, DayPlan, LockedItem, PlaceInput, TravelFn, TravellerInput } from "./types";
 import type { BudgetBand } from "@/lib/types";
 
@@ -45,6 +46,17 @@ export interface TripPlan {
   byCity: CityTotals[];
   costJpy: number;
   fareKind: "exact" | "estimate";
+}
+
+/** The first of a trip's days whose travel can't be made on its date, a ride
+ *  on the way being shut for the season; null when every one can. */
+export function closedTravel(days: TripDay[], trains: TrainMinutes): { date: string; ride: ClosedRide } | null {
+  for (const d of days) {
+    const t = travelAround(d.bed ?? d.cityId, d.movingFrom ?? null, d.cityId, trains, d.date);
+    const ride = t.closed ?? t.closedAfter;
+    if (ride) return { date: d.date, ride };
+  }
+  return null;
 }
 
 /** Plans every day in order, so a place used on Tuesday is not offered

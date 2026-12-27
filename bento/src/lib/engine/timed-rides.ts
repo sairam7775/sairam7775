@@ -18,6 +18,7 @@
 import { copy } from "@/copy";
 import type { Route } from "@/lib/transit/types";
 import type { TravelLeg } from "./types";
+import { closedYearlyOn, yearlyRangeWords } from "./closures";
 import { AIRPORT_BEFORE_MIN, changeCost } from "@/lib/transit/graph";
 
 /** Minutes after midnight: every departure, where there are few, or only the
@@ -108,6 +109,40 @@ export const DEPARTURES: Record<string, Departures> = {
   "shibu-onsen>yudanaka": plus(4, DOWN_BUSES),
 };
 
+/** Rides shut for part of every year, as `closedYearly` writes it. Only a
+ *  dead end's: the router takes no date, so a ride that other cities'
+ *  journeys go by would still be routed over. The bus to Kamikochi runs from
+ *  17 April to 15 November "every year" (visit-nagano.alpico.co.jp, read 27
+ *  December 2026); no car or taxi may go up instead. */
+export const NOT_RUNNING: Record<string, string> = {
+  "shin-shimashima>kamikochi-terminal": "11-16..04-16",
+  "kamikochi-terminal>shin-shimashima": "11-16..04-16",
+};
+
+/** A ride of a journey that is shut on its date. It has no departures, so it
+ *  is never among the timed rides: no clock sum may meet it. */
+export interface ClosedRide {
+  mode: string;
+  fromName: string;
+  toName: string;
+  range: string;
+}
+
+const shutOn = (from: string, to: string, date: string | undefined): string | null => {
+  const range = NOT_RUNNING[`${from}>${to}`];
+  return range && date ? closedYearlyOn({ closedYearly: [range] }, date) : null;
+};
+
+/** The first ride of a route that is shut on `date`, or null. */
+export function closedRideOf(route: Route | null, date?: string): ClosedRide | null {
+  for (const l of route?.legs ?? []) {
+    const range = shutOn(l.from.id, l.to.id, date);
+    if (range) return { mode: l.mode, fromName: l.from.name, toName: l.to.name, range };
+  }
+  return null;
+}
+export const closedRideLine = (r: ClosedRide): string => copy.plan.warnings.notRunning(r.mode, r.fromName, r.toName, yearlyRangeWords(r.range));
+
 /** A date's own departures, where a notice changes them. */
 const DEPARTURES_ON: Record<string, Record<string, Departures>> = {
   // Tokashiki's marathon. The fast boat's last back is 16:00 that day, but
@@ -169,7 +204,7 @@ export function timedRidesOf(route: Route | null, beforeMin = 0, date?: string):
     const key = `${l.from.id}>${l.to.id}`;
     const d = (date ? DEPARTURES_ON[date]?.[key] : undefined) ?? DEPARTURES[key];
     const boardMin = BOARD_BEFORE_MIN[key];
-    if (d) out.push({ fromName: l.from.name, toName: l.to.name, readyMin: min + (l.airportMinutes ? AIRPORT_BEFORE_MIN : 0) + (boardMin ?? 0), ...(boardMin ? { boardMin } : {}), leaves: "times" in d ? d.times : [d.last], ...("inAt" in d && d.inAt ? { slowerMin: d.inAt.map((x, k) => x - d.times[k] - l.minutes) } : {}), ...(l.mode === "bus" ? { taxi: true as const } : {}), ...(PUBLISHED_FOR[key] ? { dates: PUBLISHED_FOR[key] } : {}), everyRide: "times" in d });
+    if (d && !shutOn(l.from.id, l.to.id, date)) out.push({ fromName: l.from.name, toName: l.to.name, readyMin: min + (l.airportMinutes ? AIRPORT_BEFORE_MIN : 0) + (boardMin ?? 0), ...(boardMin ? { boardMin } : {}), leaves: "times" in d ? d.times : [d.last], ...("inAt" in d && d.inAt ? { slowerMin: d.inAt.map((x, k) => x - d.times[k] - l.minutes) } : {}), ...(l.mode === "bus" ? { taxi: true as const } : {}), ...(PUBLISHED_FOR[key] ? { dates: PUBLISHED_FOR[key] } : {}), everyRide: "times" in d });
     min += l.minutes + (l.airportMinutes ?? 0);
   }
   return out;

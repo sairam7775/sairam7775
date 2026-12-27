@@ -56,7 +56,7 @@ export function closedMustSees(trip: ReadyMadeTrip, startDate: string, places: R
 }
 
 const WEEKDAY = copy.plan.weekdays as Record<number, string>;
-const dayWords = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(copy.locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+export const dayWords = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(copy.locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 

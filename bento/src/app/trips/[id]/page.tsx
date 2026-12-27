@@ -53,7 +53,7 @@ import { BusyCards } from "./busy-cards";
 import { PassesCard } from "./passes-card";
 import { FocusNote } from "./focus-note";
 import { RideChoiceForm, RideRetimeForm } from "./ride-choice-card";
-import { onwardNote, rideNotes, rideRetime } from "@/lib/trips/ride-choice";
+import { closedDayLine, onwardNote, rideNotes, rideRetime } from "@/lib/trips/ride-choice";
 import { fasterByMin, slowerPicked } from "@/lib/engine/route";
 import { usualDayStart } from "@/lib/engine/schedule";
 import { lateMove, moveWait } from "@/lib/engine/travel-day";
@@ -129,6 +129,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   // itself (a failure only leaves the offer off).
   const ridePlan = selected && trains?.there.some((l) => l.choice) ? await rideRetime(store, state, selected).catch(() => null) : null;
   const ride = rideNotes({ note: trains?.there.length ? sp.note : null, slower, items: selectedDay?.items ?? [], move: trains?.there.length ? move : null, usualStart: usualDayStart(state.prefs.crowdTolerance), plan: ridePlan });
+  const shut = closedDayLine(move, Boolean(trains?.there.length));
   const onwardLate = trains?.onward.length ? onwardNote({ fasterBy: trains.onward[0].choice ? fasterByMin(trains.onward[0].choice) : null, items: selectedDay?.items ?? [], move, usualStart: usualDayStart(state.prefs.crowdTolerance) }) : null;
   const justPicked = sp.note === "ride-changed" && typeof sp.ride === "string" ? sp.ride : null;
   const cityName = (cityId: string) => state.cities.find((c) => c.cityId === cityId)?.name ?? cityId;
@@ -408,6 +409,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
                   {movedHere.map((note) => <li key={note}>{note}</li>)}
                 </ul>
               )}
+              {shut && <p className="mb-3 rounded-xl bg-tamago-soft px-4 py-3 text-[0.88rem] leading-snug text-ink">{shut}</p>}
               {trains && trains.there.length > 0 && (
                 <section aria-label={t.travelDay.label} className="tile up mb-3 px-5 py-4">
                   <p className="mono text-[0.62rem] uppercase tracking-[0.1em] text-ink-3">{t.travelDay.label}</p>

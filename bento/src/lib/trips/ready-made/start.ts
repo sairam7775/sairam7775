@@ -13,16 +13,18 @@
 import { z } from "zod";
 import { allocateDates, assessRoute, type CityFacts } from "@/lib/engine/route";
 import { tokyoToday } from "@/lib/japan-date";
-import { planTrip } from "@/lib/engine/trip";
+import { closedRideLine } from "@/lib/engine/timed-rides";
+import { closedTravel, planTrip } from "@/lib/engine/trip";
 import { travelFromGraph } from "@/lib/engine/travel";
 import { cityTrainMinutes } from "@/lib/engine/travel-day";
 import type { PlaceInput } from "@/lib/engine/types";
+import type { Graph } from "@/lib/transit/graph";
 import { computeDayDiff, routeDiffFrom, type Proposal, type RouteCity } from "@/lib/bento-man/diff";
 import type { TripStore } from "@/lib/bento-man/store";
 import type { CoverageTier } from "@/lib/types";
 import { copy } from "@/copy";
 import { readyMadeTrips } from "./index";
-import { closedMustSees, closedMustSeeWords, nearestOpenStart } from "./closed";
+import { closedMustSees, closedMustSeeWords, dayWords, nearestOpenStart } from "./closed";
 import { readyMadeStops, readyMadeToPlan } from "./to-plan";
 import type { ReadyMadeTrip, ReadyMadeTripId } from "./types";
 
@@ -129,6 +131,18 @@ export async function startReadyMade(deps: ReadyMadeStartDeps, input: ReadyMadeS
     return { ok: false, error: closedMustSeeWords(closed, nearest) };
   }
 
+  // Nor one with a day whose ride is shut for the season.
+  let graph: Graph;
+  try {
+    graph = await deps.catalogue.graph();
+  } catch (err) {
+    console.error("Starting a ready-made trip failed:", trip.id, err instanceof Error ? err.message : err);
+    return { ok: false, error: e.failed };
+  }
+  const trainMinutes = cityTrainMinutes(graph, facts);
+  const shut = closedTravel(plan.days, trainMinutes);
+  if (shut) return { ok: false, error: e.closedRide(closedRideLine(shut.ride), dayWords(shut.date)) };
+
   const text = copy.readyMade.trips[trip.id];
   let made: { id: string; store: TripStore };
   try {
@@ -138,7 +152,7 @@ export async function startReadyMade(deps: ReadyMadeStartDeps, input: ReadyMadeS
   }
 
   try {
-    const [state, graph] = await Promise.all([made.store.state(), deps.catalogue.graph()]);
+    const state = await made.store.state();
     const { prefs } = state;
     const planned = planTrip({
       days: plan.days,
@@ -154,7 +168,7 @@ export async function startReadyMade(deps: ReadyMadeStartDeps, input: ReadyMadeS
       budgetByCity: {},
       placesByCity,
       travel: travelFromGraph(graph, { mobility: prefs.mobility }),
-      trainMinutes: cityTrainMinutes(graph, facts),
+      trainMinutes,
     });
     // Pins are never dropped by the engine; this is the proof before saving.
     plan.days.forEach((d, i) => {

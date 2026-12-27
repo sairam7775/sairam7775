@@ -31,7 +31,7 @@ import { savedDayProblems } from "@/lib/engine/fit";
 import { retimeDay, type RetimedItem, type RetimeItem } from "@/lib/engine/retime";
 import { allocateDates, beforeHubMin, FIRST_ARRIVAL_MIN, type RouteCityInput } from "@/lib/engine/route";
 import { eveningFrom } from "@/lib/engine/schedule";
-import type { TimedRide } from "@/lib/engine/timed-rides";
+import { closedRideLine, type ClosedRide, type TimedRide } from "@/lib/engine/timed-rides";
 import { dayTravel, lateMove, leaveByMin, toFive, savedDayStart, type TrainMinutes } from "@/lib/engine/travel-day";
 import type { PlaceInput, TravelFn, TravellerInput } from "@/lib/engine/types";
 import { bookedPlaceIds, bookingHoldsPlace, type TicketLike } from "@/lib/vault/match";
@@ -107,6 +107,8 @@ export interface SwapSide {
   /** The time the new date leaves for the plan, and how far over it runs. */
   budgetMin: number;
   overBy: number;
+  /** A ride of its travel is shut for the season on `to`. */
+  shut?: true;
 }
 
 export interface SwapPlan {
@@ -133,6 +135,8 @@ interface DayContext {
   /** The rides there, and on, that can't be taken at any hour. */
   timed: TimedRide[];
   timedAfter: TimedRide[];
+  closed?: ClosedRide;
+  closedAfter?: ClosedRide;
   dayTrip: SwapSide["dayTrip"];
   /** A travel day's train was guessed. */
   guessed: boolean;
@@ -163,6 +167,8 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
       leaveByMin: leaveByMin(d, cityId),
       timed: d.timed,
       timedAfter: d.timedAfter,
+      ...(d.closed ? { closed: d.closed } : {}),
+      ...(d.closedAfter ? { closedAfter: d.closedAfter } : {}),
       dayTrip: d.dayTrip ? { from: d.bed, thereMin: d.thereMin, backMin: d.backMin } : null,
       guessed: d.guessed,
       via: d.origin != null && cityId !== d.bed && cityId !== d.origin,
@@ -185,7 +191,7 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
   if ([sideA, sideB].some((x) => x.items.some((i) => (i.startMin ?? 0) >= 24 * 60))) return { error: "midnight" };
   return {
     sides: [sideA, sideB],
-    free: !sideA.why.length && !sideB.why.length && !bookings.length,
+    free: !sideA.why.length && !sideB.why.length && !bookings.length && !sideA.shut && !sideB.shut,
     bookings,
   };
 
@@ -204,7 +210,9 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
     const starts = plan.items.map((i) => i.startMin).filter((m): m is number => m != null);
     // A start the day kept, unless it was set by a train that day had.
     const kept = starts.length && src.pushMin === 0 ? Math.min(...starts) : null;
-    const dayStartMin = dst.pushMin > 0
+    // Nobody arrives there that day: the plan keeps its hours, and is told.
+    const shut = dst.closed != null || (dst.dayTrip != null && dst.closedAfter != null);
+    const dayStartMin = shut ? (starts.length ? Math.min(...starts) : input.usualStartMin) : dst.pushMin > 0
       ? savedDayStart(kept, input.usualStartMin, { fromCityId: dst.bed, trainMin: null, minutes: dst.pushMin, notBeforeMin: FIRST_ARRIVAL_MIN[cityId], timed: dst.timed })
       : kept ?? input.usualStartMin;
     // Timed on the date it lands on, with that date's hours (0046).
@@ -215,12 +223,15 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
     const own = kept ?? input.usualStartMin;
     const heldBack = dayStartMin > own && timed.items.some((t) => (t.startMin ?? 0) >= 24 * 60);
     if (heldBack) timed = from(own);
-    const items = retimedRows(plan.items, timed.items);
+    const items = shut ? plan.items : retimedRows(plan.items, timed.items);
+    const overBy = shut ? 0 : timed.overBy;
 
     const why: string[] = [];
     const after: string[] = [];
     if (!plan.items.length) {
-      return { from: plan.date, to, fromCityId: plan.cityId ?? beds.get(plan.date)!, cityId, items, why, after, dayTrip: null, tooFar: false, budgetMin: timed.budgetMin, overBy: 0 };
+      const ride = dst.closed ?? dst.closedAfter;
+      if (ride) after.push(closedRideLine(ride));
+      return { from: plan.date, to, fromCityId: plan.cityId ?? beds.get(plan.date)!, cityId, items, why, after, dayTrip: null, tooFar: false, budgetMin: timed.budgetMin, overBy: 0, ...(ride ? { shut: true as const } : {}) };
     }
 
     // ---- why it is where it is
@@ -236,21 +247,22 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
     }
     for (const bk of tiedBookings(plan)) why.push(s.booking(bk.b.title, bookingWhen(bk.b)));
     // The other date's rules, in the planner's words: only what is new there.
-    const before = problems(plan.date, plan.items, src);
-    const there = problems(to, items, dst);
-    items.forEach((it, i) => {
+    // Nothing of its hours or its ride where nobody gets there: only that.
+    const before = shut ? [] : problems(plan.date, plan.items, src);
+    const there = shut ? [] : problems(to, items, dst);
+    if (!shut) items.forEach((it, i) => {
       for (const text of there[i]) if (!before[i]?.includes(text)) why.push(s.stopOnOther(swapDateWord(to), it.name, text));
     });
 
     // ---- what the move does
     let tooFar = false;
-    if (dst.dayTrip && !(src.dayTrip && src.dayTrip.from === dst.dayTrip.from)) {
+    if (!shut && dst.dayTrip && !(src.dayTrip && src.dayTrip.from === dst.dayTrip.from)) {
       const { thereMin, backMin } = dst.dayTrip;
       if (thereMin != null && backMin != null) {
         after.push(s.becomesDayTrip(input.cityName(cityId), input.cityName(dst.bed), dur(thereMin), dur(backMin)));
       } else after.push(s.dayTripNoTrain(input.cityName(cityId), input.cityName(dst.bed)));
     }
-    if (dst.dayTrip && dst.dayTrip.thereMin != null && dst.dayTrip.backMin != null) {
+    if (!shut && dst.dayTrip && dst.dayTrip.thereMin != null && dst.dayTrip.backMin != null) {
       const total = dst.dayTrip.thereMin + dst.dayTrip.backMin;
       tooFar = total > fullDay * DAY_TRIP_MAX_SHARE;
       if (tooFar) after.push(s.tooFar(dur(total), dur(fullDay)));
@@ -258,23 +270,25 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
     if (dst.origin && !(src.origin === dst.origin && src.bed === dst.bed)) {
       const from = input.cityName(dst.origin);
       const bed = input.cityName(dst.bed);
-      if (dst.guessed) after.push(s.ontoTravelDayNoTrain(from, bed));
+      if (dst.closed || dst.closedAfter) { /* said below: no travel to time */ }
+      else if (dst.guessed) after.push(s.ontoTravelDayNoTrain(from, bed));
       else if (dst.via) after.push(s.ontoTravelDayVia(from, bed, input.cityName(cityId), dur(toFive(dst.outMin))));
       else after.push(s.ontoTravelDay(from, bed, dur(toFive(dst.outMin))));
     }
     // A flight or a boat the plan's new date can't catch from there.
-    const late = lateMove(input.usualStartMin, { fromCityId: dst.bed, trainMin: null, minutes: dst.outMin, beforeMin: dst.pushMin, timed: dst.timed, timedAfter: dst.timedAfter, ...(dst.guessed ? { guessed: true as const } : {}), ...(dst.dayTrip ? { dayTrip: true as const } : {}) });
+    const late = lateMove(input.usualStartMin, { fromCityId: dst.bed, trainMin: null, minutes: dst.outMin, beforeMin: dst.pushMin, timed: dst.timed, timedAfter: dst.timedAfter, ...(dst.closed ? { closed: dst.closed } : {}), ...(dst.closedAfter ? { closedAfter: dst.closedAfter } : {}), ...(dst.guessed ? { guessed: true as const } : {}), ...(dst.dayTrip ? { dayTrip: true as const } : {}) });
     if (late) after.push(late);
     else if (heldBack) after.push((dst.dayTrip ? copy.plan.warnings.beforeDayTripArrival : copy.plan.warnings.beforeArrival)(clock(own), clock(toFive(dayStartMin))));
-    timed.items.forEach((t, idx) => {
+    // Its hours on a date nobody gets there mean nothing more.
+    if (!shut) timed.items.forEach((t, idx) => {
       const row = plan.items[idx];
       if (row.locked && row.startMin != null && t.pinShortMin > 0) after.push(s.pinLate(row.name, clock(row.startMin), clock(row.startMin + t.pinShortMin)));
     });
-    after.push(...timed.gone);
-    if (timed.overBy > 0) after.push(s.over(dur(timed.overBy), dur(timed.budgetMin)));
+    if (!shut) after.push(...timed.gone);
+    if (overBy > 0) after.push(s.over(dur(overBy), dur(timed.budgetMin)));
     if (!after.length) after.push(s.fits);
 
-    return { from: plan.date, to, fromCityId: plan.cityId ?? beds.get(plan.date)!, cityId, items, why, after, dayTrip: dst.dayTrip, tooFar, budgetMin: timed.budgetMin, overBy: timed.overBy };
+    return { from: plan.date, to, fromCityId: plan.cityId ?? beds.get(plan.date)!, cityId, items, why, after, dayTrip: dst.dayTrip, tooFar, budgetMin: timed.budgetMin, overBy, ...(dst.closed || dst.closedAfter ? { shut: true as const } : {}) };
   }
 
   function placeOf(it: ItemRow): PlaceInput | undefined {
