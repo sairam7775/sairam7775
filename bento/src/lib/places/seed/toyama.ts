@@ -18,14 +18,15 @@ export const toyama: PlaceSeed[] = [
   // (toyama-glass-art-museum.jp/visitor/). The dates to March 2027 are its
   // own calendar's (a PDF on the same site); after that they are worked out
   // from the rule, a week later when the Wednesday is a holiday, as the
-  // calendar did in May 2026. It names 12 May 2027 itself. A minute's walk
+  // calendar did in May 2026. Its exhibition page names 12 May 2027 as shut
+  // and 5 May and 2 June as open. A minute's walk
   // from Nishicho, by its own page.
   draft({ id: "tym-glass-museum", city: c, name: "Toyama Glass Art Museum", nameJa: "富山市ガラス美術館", category: "museum", lat: 36.6883, lon: 137.2149,
     station: "toyama-nishicho", walk: 1, tags: ["art", "history"], energy: 0.2, crowd: 0.4, discovery: 0.5, signature: 0.9, physical: 0.2,
     taste: 30, typical: 75, full: 120, opens: "09:30", closes: "18:00", window: ["late_morning", "afternoon"],
     crowdNote: "Our guess: busiest on weekend afternoons.",
-    tip: "¥200 for the permanent collection; special exhibitions cost extra. Kengo Kuma's building of cedar, glass and stone is half the visit, and the top floor holds a room of glass by Dale Chihuly. The city library shares the building. Last entry 17:30. Closed on the first and third Wednesdays, or a week later when that is a holiday, and from 29 December to 3 January. A gallery closes now and then while the exhibition changes, so check its calendar.",
-    cost: 200, closedYearly: ["12-29..01-03"], closedDates: ["2027-01-06", "2027-01-20", "2027-02-03", "2027-02-17", "2027-03-03", "2027-03-17", "2027-04-07", "2027-04-21", "2027-05-12", "2027-05-19", "2027-06-02", "2027-06-16", "2027-07-07", "2027-07-21", "2027-08-04", "2027-08-18", "2027-09-01", "2027-09-15", "2027-10-06", "2027-10-20", "2027-11-10", "2027-11-17", "2027-12-01", "2027-12-15"],
+    tip: "¥200 for the permanent collection; special exhibitions cost extra. Kengo Kuma's building of cedar, glass and stone is half the visit, and the top floor holds a room of glass by Dale Chihuly. The city library shares the building. Last entry 17:30. Closed on the first and third Wednesdays, with exceptions (it says it opens on 5 May and 2 June 2027 and shuts on 12 May), and from 29 December to 3 January. A gallery closes now and then while the exhibition changes, so check its calendar.",
+    cost: 200, closedYearly: ["12-29..01-03"], closedDates: ["2027-01-06", "2027-01-20", "2027-02-03", "2027-02-17", "2027-03-03", "2027-03-17", "2027-04-07", "2027-04-21", "2027-05-12", "2027-05-19", "2027-06-16", "2027-07-07", "2027-07-21", "2027-08-04", "2027-08-18", "2027-09-01", "2027-09-15", "2027-10-06", "2027-10-20", "2027-11-10", "2027-11-17", "2027-12-01", "2027-12-15"],
     pairs: ["tym-ikedaya", "tym-castle"], sources: ["toyama-glass-art-museum.jp/visitor/", "toyama-glass-art-museum.jp/cms/wp-content/uploads/aca50f59c08f26bad0014178e412e75b.pdf", "toyama-glass-art-museum.jp/en/exhibition/garden-of-reverie/"] }),
 
   // Free, always open; 9 minutes from the station (kansui-park.jp/access/).
@@ -57,42 +58,43 @@ export const toyama: PlaceSeed[] = [
     station: "toyama", walk: 15, tags: ["history"], energy: 0.2, crowd: 0.3, discovery: 0.3, signature: 0.5, physical: 0.2,
     taste: 30, typical: 45, full: 75, opens: "09:00", closes: "17:00", window: ["morning", "afternoon"],
     crowdNote: "Our guess: quiet, except when the cherry trees by the moat flower.",
-    tip: "¥210 for the small museum inside the keep, about the castle's history; the park, with its moat and stone walls, is free. The keep is a rebuilding from 1954. Last entry to the museum 16:30. Closed from 28 December to 4 January, and for a few days when the exhibition changes.",
-    cost: 210, closedYearly: ["12-28..01-04"], pairs: ["tym-glass-museum"], sources: ["city.toyama.lg.jp/shisei/shisetsu/1011038/1011039/1007546.html", "city.toyama.lg.jp/faq/1008445/1009940/1009250.html"] }),
+    tip: "¥210 for the small museum inside the keep, about the castle's history; the park, with its moat and stone walls, is free. The keep is a rebuilding from 1954. A lift reaches the exhibits on the second floor; the lookout at the top is by stairs only. Last entry to the museum 16:30. Closed from 28 December to 4 January, and for a few days when the exhibition changes.",
+    cost: 210, closedYearly: ["12-28..01-04"], pairs: ["tym-glass-museum"], sources: ["city.toyama.lg.jp/shisei/shisetsu/1011038/1011039/1007546.html", "city.toyama.lg.jp/faq/1008445/1009940/1009250.html", "city.toyama.lg.jp/faq/1008445/1009940/1009251.html"] }),
 
-  // Free to go in. 9:00 to 18:00, no closing days but New Year (年末年始),
-  // whose dates aren't given: stored as 31 December and 1 January, the least
-  // that can mean; making a pill is free, about 10 minutes, no booking; 3
+  // Free to go in. 9:00 to 18:00, no closing days but New Year: the shop is
+  // shut 30 December 2026 to 3 January 2027 (the city's New Year list), and
+  // the same days are stored for every year; making a pill is free, about 10 minutes, no booking; 3
   // minutes from Nishicho (info-toyama.com/attractions/103491).
   draft({ id: "tym-ikedaya", city: c, name: "Ikedaya Yasubei, the old medicine shop", nameJa: "池田屋安兵衛商店", category: "shopping", lat: 36.6877, lon: 137.2172,
     station: "toyama-nishicho", walk: 3, tags: ["history", "shopping", "offbeat"], energy: 0.2, crowd: 0.3, discovery: 0.6, signature: 0.5, physical: 0.1,
     taste: 15, typical: 30, full: 45, opens: "09:00", closes: "18:00", window: ["late_morning", "afternoon"],
     crowdNote: "Our guess: quiet between tour groups.",
-    tip: "Free to go in. Toyama's medicine sellers once walked all over Japan with their boxes, and this shop still sells herbal remedies from wooden counters. You can try rolling pills on the old hand press, free, in about ten minutes. It closes over New Year; the dates aren't published, so check before going then.",
-    cost: 0, closedYearly: ["12-31..01-01"], pairs: ["tym-glass-museum"], sources: ["info-toyama.com/attractions/103491"] }),
+    tip: "Free to go in. Toyama's medicine sellers once walked all over Japan with their boxes, and this shop still sells herbal remedies from wooden counters. You can try rolling pills on the old hand press, free, in about ten minutes. It closes over New Year (30 December 2026 to 3 January 2027).",
+    cost: 0, closedYearly: ["12-30..01-03"], pairs: ["tym-glass-museum"], sources: ["info-toyama.com/attractions/103491", "toyamashi-kankoukyoukai.jp/news/newyear-2026-2027/"] }),
 
-  // Free, always open. The old houses are about 5 minutes from the tram
-  // (the city's Iwase walk).
+  // Free, always open. About 10 minutes from Higashi-Iwase (the city's page
+  // on the Baba house, in the middle of the street).
   draft({ id: "tym-iwase-street", city: c, name: "Iwase's old port street", nameJa: "岩瀬の町並み", category: "street", lat: 36.7568, lon: 137.2286,
-    station: "higashi-iwase", walk: 8, tags: ["history", "food", "offbeat"], energy: 0.3, crowd: 0.3, discovery: 0.6, signature: 0.7, physical: 0.3,
+    station: "higashi-iwase", walk: 10, tags: ["history", "food", "offbeat"], energy: 0.3, crowd: 0.3, discovery: 0.6, signature: 0.7, physical: 0.3,
     taste: 30, typical: 60, full: 90, window: ["late_morning", "afternoon"],
     crowdNote: "Our guess: quiet on weekdays.",
     tip: "Free. A street of wooden merchants' houses from the days when trading ships ran up this coast, now with sake shops, glass and pottery studios and small restaurants. Each keeps its own days off; several close on Monday or Tuesday.",
     cost: 0, pairs: ["tym-baba-house", "tym-port-tower"], sources: ["toyamashi-kankoukyoukai.jp/model-course/iwase-area-walking-tour/"] }),
 
   // ¥100, or ¥180 with the Mori house. 9:00 to 17:00, last entry 16:30; 28
-  // December to 4 January and odd days (info-toyama.com/attractions/80558).
+  // December to 4 January and odd days (info-toyama.com/attractions/80558,
+  // which gives 12 minutes' walk; the city's own page gives 10).
   draft({ id: "tym-baba-house", city: c, name: "Former Baba Family House", nameJa: "旧馬場家住宅", category: "museum", lat: 36.7571, lon: 137.2287,
-    station: "higashi-iwase", walk: 8, skipIf: ["wheelchair", "step_free"], tags: ["history"], energy: 0.2, crowd: 0.2, discovery: 0.6, signature: 0.5, physical: 0.2,
+    station: "higashi-iwase", walk: 12, skipIf: ["wheelchair", "step_free"], tags: ["history"], energy: 0.2, crowd: 0.2, discovery: 0.6, signature: 0.5, physical: 0.2,
     taste: 30, typical: 30, full: 45, opens: "09:00", closes: "17:00", window: ["late_morning", "afternoon"],
     crowdNote: "Our guess: quiet.",
     tip: "¥100. The biggest of Iwase's shipping merchants' houses, with a long earth-floored passage and a great beamed room. Last entry 16:30. Closed from 28 December to 4 January.",
-    cost: 100, closedYearly: ["12-28..01-04"], pairs: ["tym-iwase-street"], sources: ["info-toyama.com/attractions/80558"] }),
+    cost: 100, closedYearly: ["12-28..01-04"], pairs: ["tym-iwase-street"], sources: ["info-toyama.com/attractions/80558", "toyamashi-kankoukyoukai.jp/spot/babake/"] }),
 
   // Free. 9:00 to 16:30, open through New Year 2026–27 (the city's New Year
   // list; its Iwase walk gives about 10 minutes inside).
   draft({ id: "tym-port-tower", city: c, name: "Toyama Port Observatory", nameJa: "富山港展望台", category: "viewpoint", lat: 36.7581, lon: 137.2276,
-    station: "higashi-iwase", walk: 10, skipIf: ["limited_mobility", "wheelchair", "step_free"], tags: ["nature", "offbeat"], energy: 0.4, crowd: 0.2, discovery: 0.5, signature: 0.4, physical: 0.5,
+    station: "higashi-iwase", walk: 13, skipIf: ["limited_mobility", "wheelchair", "step_free"], tags: ["nature", "offbeat"], energy: 0.4, crowd: 0.2, discovery: 0.5, signature: 0.4, physical: 0.5,
     taste: 10, typical: 15, full: 25, opens: "09:00", closes: "16:30", window: ["late_morning", "afternoon"],
     crowdNote: "Our guess: quiet.",
     tip: "Free. A small tower shaped like an old stone lantern, climbed by stairs, over the harbour and Iwase's roofs, with the mountains behind on a clear day.",

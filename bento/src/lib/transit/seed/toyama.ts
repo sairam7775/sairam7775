@@ -10,8 +10,7 @@
  *    quiet days. Tokyo ¥13,180, Nagano ¥7,290, Kanazawa ¥3,390
  *    (jr-group.jp/hakutaka-ryokin/ and ekitan.com/transit/shinkansen/
  *    section/); Tsuruga ¥6,580, Kyoto ¥8,820 and Osaka ¥10,290 through on
- *    one ticket (jr-group.jp/tsurugi-ryokin/). Kyoto's is the sum of its
- *    two trains; Osaka's is ¥220 less and is in `TWO_TRAIN_FARES`.
+ *    one ticket (jr-group.jp/tsurugi-ryokin/), in `TWO_TRAIN_FARES`.
  *  - Minutes, from every train on 27 December 2026 (Ekitan, same pages).
  *    Tokyo: the Kagayaki, 124 to 140, usually 130; the Hakutaka 150 to 169.
  *    Nagano: the Hakutaka, which runs all day, usually 63; the Kagayaki 46,
@@ -61,7 +60,7 @@ const tram = (to: string, line: string, km: number, minutes: number, stops: numb
 
 export const edges: Edge[] = [
   ...shinkansen("tokyo", TOKYO, "jr-east", 391.9, 130, 4, 13180,
-    "By the Kagayaki, where every seat is reserved. Around midday only the slower Hakutaka runs, in about two and a half hours."),
+    "By the Kagayaki, where every seat is reserved. How many run changes with the hour and the date, fewest around midday; the Hakutaka takes about two hours and 40 minutes."),
   ...shinkansen("nagano", NAGANO, "jr-west", 169.5, 63, 5, 7290,
     "By the Hakutaka, reserved; an unreserved seat is ¥530 less. The Kagayaki takes about 46 minutes, with every seat reserved."),
   ...shinkansen("kanazawa", KANAZAWA, "jr-west", 58.6, 23, 2, 3390,
