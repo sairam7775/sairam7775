@@ -1,3 +1,4 @@
+import { copy } from "@/copy";
 import type { RouteLegAssessment } from "@/lib/engine/route";
 
 /** The trains of each move, keyed by the date you arrive where you'll sleep
@@ -25,8 +26,12 @@ export function travelDayParts<L extends Pick<RouteLegAssessment, "fromCityId">>
 }
 
 /** Whether a card with these rides shows a "~" fare, on the journey or on
- *  either way of its choice, so the note explaining it belongs there. */
-export function showsEstimate(legs: Pick<RouteLegAssessment, "fareJpy" | "fareKind" | "choice">[]): boolean {
+ *  either way of its choice, so the note explaining it belongs there. A
+ *  journey with a fare missing has no figure (`fareJpy`), but its words
+ *  still give the part Bento knows. */
+export function showsEstimate(legs: (Pick<RouteLegAssessment, "fareJpy" | "fareKind" | "choice"> & Partial<Pick<RouteLegAssessment, "summary" | "lines">>)[]): boolean {
   const shown = (w: { fareJpy: number | null; fareKind: "exact" | "estimate" }) => w.fareJpy != null && w.fareKind === "estimate";
-  return legs.some((l) => shown(l) || (l.choice && (l.choice.kind === "flight" ? [l.choice.flight, l.choice.ground] : [l.choice.fastest, l.choice.cheaper]).some(shown)));
+  const mark = copy.plan.transit.yen("", true);
+  const said = (l: { summary?: string; lines?: string[] }) => [l.summary, ...(l.lines ?? [])].some((x) => x?.includes(mark));
+  return legs.some((l) => shown(l) || said(l) || (l.choice && (l.choice.kind === "flight" ? [l.choice.flight, l.choice.ground] : [l.choice.fastest, l.choice.cheaper]).some(shown)));
 }

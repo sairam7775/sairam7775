@@ -10,11 +10,9 @@ import { ConfirmButton, DateRangeInputs, SubmitButton } from "@/components/form-
 import { fieldInput, fieldLabel } from "@/components/form-styles";
 import { SupabaseStore } from "@/lib/bento-man/store.supabase";
 import { nightsBetween } from "@/lib/bento-man/store";
-import { buildTripView, dayCoverage, startLiftedLine, travelMoveLine, tripMoves, tripTravelDays } from "@/lib/bento-man/trip-view";
+import { buildTripView, dayCoverage, dayTripRides, startLiftedLine, travelMoveLine, tripMoves, tripTravelDays } from "@/lib/bento-man/trip-view";
 import { fillPercent } from "@/lib/engine/day-stats";
-import { journeyMapUrl } from "@/lib/maps/links";
 import { showsEstimate, travelDayParts } from "@/lib/trips/travel-days";
-import type { RouteLegAssessment } from "@/lib/engine/route";
 import { bookingRowOf, gapSourceOf, gapsFrom } from "@/lib/vault/store";
 import { movedBookingNotes } from "@/lib/vault/gaps";
 import { loadBackgrounds, withBackgrounds } from "@/lib/places/backgrounds";
@@ -52,7 +50,8 @@ import { ArrivalCard } from "./arrival-card";
 import { BusyCards } from "./busy-cards";
 import { PassesCard } from "./passes-card";
 import { FocusNote } from "./focus-note";
-import { RideChoiceForm, RideRetimeForm } from "./ride-choice-card";
+import { RideRetimeForm } from "./ride-choice-card";
+import { DayTripCard, TrainList } from "./train-list";
 import { closedDayLine, onwardNote, rideNotes, rideRetime } from "@/lib/trips/ride-choice";
 import { fasterByMin, slowerPicked } from "@/lib/engine/route";
 import { usualDayStart } from "@/lib/engine/schedule";
@@ -90,20 +89,22 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   const selectedItems = firstView.dayItems ?? [];
   // Then what needs the trip: each travel day's move as the planner allowed
   // it (a failure leaves every day measured as a whole day), each travel
-  // day's trains (a failure only leaves them off the page), the day's checked
-  // backgrounds (0027; none shown if they can't be read), and the gaps (a
-  // failure leaves the bookings bar off), and the selected day's own places
-  // for what's off about its stops (none said if they can't be read), and
-  // the trip's rides and day money for the passes card (a failure leaves the
-  // card off). The travel reads share the store's city and graph reads.
+  // day's trains and the selected day trip's rides (a failure only leaves them off
+  // the page), the day's checked backgrounds (0027; none shown if they can't
+  // be read), the gaps (a failure leaves the bookings bar off), the selected
+  // day's own places for what's off about its stops (none said if they can't
+  // be read), and the trip's rides and day money for the passes card (a
+  // failure leaves the card off). The travel reads share the store's city and
+  // graph reads.
   const travelRead = tripTravelDays(store, state).catch(() => null);
-  const [moves, travel, backgrounds, gaps, warnPlaces, rides] = await Promise.all([
+  const [moves, travel, backgrounds, gaps, warnPlaces, rides, dayTrip] = await Promise.all([
     tripMoves(store, state).catch(() => null),
     travelRead,
     loadBackgrounds(db, selectedItems.map((i) => i.placeId)),
     gapsFrom(db, gapSourceOf(state, (bookingRows ?? []).map(bookingRowOf), (dismissals ?? []).map((d) => d.gap_key)), today, travelRead).catch(() => null),
     stopWarningPlaces(db, state, firstView.selected).catch(() => null),
     tripRides(store, state).catch(() => null),
+    dayTripRides(store, state, firstView.selected).catch(() => null),
   ]);
 
   const { dayList, statsByDate, selected, selectedDay, dayItems, selectedMeta, stats } = buildTripView(state, requested, moves);
@@ -430,6 +431,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
                   </div>
                 </section>
               )}
+              {dayTrip && <DayTripCard way="there" leg={dayTrip.there} tripId={id} date={selected} cityName={cityName} />}
               <DayBox
                 key={selected}
                 tripId={id}
@@ -452,6 +454,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
                 bookings={bookings}
                 tripDays={dayList.map(([d]) => d)}
               />
+              {dayTrip && <DayTripCard way="back" leg={dayTrip.back} tripId={id} date={selected} cityName={cityName} />}
               {trains && trains.onward.length > 0 && (
                 <section aria-label={t.travelDay.onward(cityName(trains.onward[0].toCityId))} className="tile up mt-3 px-5 py-4">
                   <p className="mono text-[0.62rem] uppercase tracking-[0.1em] text-ink-3">{t.travelDay.onward(cityName(trains.onward[0].toCityId))}</p>
@@ -483,33 +486,5 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
         </TripChat>
       </div>
     </main>
-  );
-}
-
-type TrainLeg = Pick<RouteLegAssessment, "fromCityId" | "toCityId" | "summary" | "lines" | "fromStation" | "toStation" | "choice">;
-
-/** A travel day's trains: each leg's summary, its lines and a directions link. */
-function TrainList({ legs, tripId, date, cityName, justPicked }: { legs: TrainLeg[]; tripId: string; date: string; cityName: (cityId: string) => string; justPicked: string | null }) {
-  return (
-    <ul className="mt-2 flex flex-col gap-3">
-      {legs.map((l) => (
-        <li key={`${l.fromCityId}-${l.toCityId}`}>
-          <p className="text-[0.95rem] font-medium leading-snug">{l.summary}</p>
-          {l.lines.map((line) => <p key={line} className="mono mt-1 text-[0.76rem] leading-snug text-ink-2">{line}</p>)}
-          {l.fromStation && l.toStation && (
-            <a
-              href={journeyMapUrl({ from: l.fromStation, to: l.toStation })}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={t.travelDay.openDirections(l.fromStation.name, l.toStation.name)}
-              className="mt-0.5 inline-flex min-h-6 items-center text-[0.82rem] font-medium text-accent-ink hover:underline"
-            >
-              {t.travelDay.directions}
-            </a>
-          )}
-          <RideChoiceForm tripId={tripId} date={date} fromName={cityName(l.fromCityId)} toName={cityName(l.toCityId)} leg={l} saved={justPicked === `${l.fromCityId}>${l.toCityId}`} />
-        </li>
-      ))}
-    </ul>
   );
 }

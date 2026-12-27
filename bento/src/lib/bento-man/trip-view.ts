@@ -2,7 +2,7 @@
  *  outside components. Stored days override the route's date allocation. */
 import { allocateDates, cityLeg, type RouteLegAssessment } from "@/lib/engine/route";
 import { dayStats } from "@/lib/engine/day-stats";
-import { cityTrainMinutes, toFive, travelDayMoves, travelDayOrigins } from "@/lib/engine/travel-day";
+import { cityTrainMinutes, dayTravel, toFive, travelDayMoves, travelDayOrigins } from "@/lib/engine/travel-day";
 import { clock } from "./diff";
 import type { TravelMove } from "@/lib/engine/types";
 import { showsMainSights } from "@/lib/trips/route-card";
@@ -42,6 +42,27 @@ export async function tripTravelDays(store: Pick<TripStore, "cities" | "graph">,
     out.set(date, via ? [leg(from, via, stay), leg(via, stay, stay)] : [leg(from, stay, stay)]);
   }
   return out;
+}
+
+/** The rides there and back of the day trip saved on `date`, for its
+ *  cards; null when it isn't one. As Bento suggests, whatever the trip's
+ *  own moves picked, like the planner's time for them (`cityTrainMinutes`).
+ *  A day whose way in or out is shut has none: the page says that instead
+ *  (`closedDayLine`). One date only, since the page shows one. */
+export async function dayTripRides(store: Pick<TripStore, "cities" | "graph">, state: TripState, date: string | null): Promise<{ there: RouteLegAssessment; back: RouteLegAssessment } | null> {
+  const cityId = state.days.find((d) => d.date === date)?.cityId;
+  if (!date || !cityId) return null;
+  const { startDate, endDate } = state.trip;
+  const route = [...state.cities].sort(byRouteOrder);
+  // Whether it is a day trip, and from which bed, needs no train.
+  const around = dayTravel({ startDate, endDate, route, date, cityId, trainMinutes: () => null });
+  if (!around?.dayTrip) return null;
+  const { bed } = around;
+  const [list, graph] = await Promise.all([store.cities(), store.graph()]);
+  const facts = new Map(list.map((f) => [f.id, f]));
+  const { closed } = cityTrainMinutes(graph, facts);
+  if (closed?.(bed, cityId, true, date) || closed?.(cityId, bed, true, date)) return null;
+  return { there: cityLeg(bed, cityId, null, graph, facts), back: cityLeg(cityId, bed, null, graph, facts) };
 }
 
 /** Each date's travel (a travel day's move, a day trip's trains there and
