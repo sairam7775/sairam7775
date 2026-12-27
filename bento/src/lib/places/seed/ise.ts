@@ -38,7 +38,7 @@ export const ise: PlaceSeed[] = [
     station: "naiku-mae", walk: 5, tags: ["food", "shopping", "history"], energy: 0.3, crowd: 0.7, discovery: 0.2, signature: 0.7, physical: 0.1,
     taste: 30, typical: 60, full: 120, opens: "09:30", closes: "17:00", hoursVary: true, window: ["late_morning", "afternoon"],
     crowdNote: "Our guess: packed from late morning to mid-afternoon at weekends.",
-    tip: "Free. The old street that pilgrims walked to the Inner Shrine, and a lane of rebuilt wooden shops off it: akafuku rice cakes, Ise udon, grilled seafood. Okage Yokocho is open every day, usually from 9:30; the shops along Oharaimachi keep their own hours.",
+    tip: "Free. The old street that pilgrims walked to the Inner Shrine, and a lane of rebuilt wooden shops off it: akafuku rice cakes, Ise udon, grilled seafood. Okage Yokocho is open every day, usually from 9:30 and earlier over New Year (check its site for holiday hours); the shops along Oharaimachi keep their own hours.",
     cost: 0, pairs: ["ise-naiku"], sources: ["okageyokocho.com", "en.ise-kanko.jp/purpose/oharaimachi-okageyokocho/"] }),
 
   // ¥500 (¥700 with the art museum). 9:00 to 16:30, last entry 16:00.
@@ -78,7 +78,7 @@ export const ise: PlaceSeed[] = [
     station: "toba", walk: 10, tags: ["nature", "popculture"], energy: 0.4, crowd: 0.6, discovery: 0.2, signature: 0.65, physical: 0.2,
     taste: 75, typical: 120, full: 180, opens: "09:30", closes: "17:00", hoursVary: true,
     crowdNote: "Our guess: busiest at weekends and in school holidays, most of all by the sea otters.",
-    tip: "¥2,800. In Toba, the next town from Ise. More than 1,200 species, the most in Japan by its own count, with sea otters and the only dugong in an aquarium in East Asia. Last entry 16:00. The CAN bus runs here straight from the Inner Shrine, about once an hour; to be sure of getting in, take the 14:14 at the latest.",
+    tip: "¥2,800. In Toba, the next town from Ise. More than 1,200 species, the most in Japan by its own count, with sea otters and the only dugong in an aquarium in East Asia. Last entry is usually 16:00, 16:30 in the long hours of early May and late July to late August. The CAN bus runs here straight from the Inner Shrine, about once an hour: for a 16:00 last entry, take the 14:14 at the latest.",
     cost: 2800, pairs: ["ise-pearl-island"], sources: ["aquarium.co.jp/eigyo/", "aquarium.co.jp/en/", "sanco.co.jp/shuttle/shuttle03-01/"] }),
 
   // ¥1,650, ¥1,800 from 1 April 2027. 9:00 to 16:30 from 27 November

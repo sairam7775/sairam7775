@@ -132,4 +132,16 @@ describe("Ise's places", () => {
       }
     expect([...seen].sort()).toEqual(Object.keys(last).sort());
   });
+
+  it("turns away an arrival at Pearl Island after tickets stop, in December", () => {
+    const at = (start: number) => planDay({
+      date: "2026-12-08", cityId: "ise", places: inputs.filter((x) => x.id === "ise-pearl-island"), travel: travelFromGraph(g), locked: [], bookedPlaceIds: [],
+      dayStartMin: start, traveller: { ...trav, pace: "packed", interestTags: [] },
+    });
+    // 15:30 is the last ticket, for a 16:30 close.
+    expect(at(15 * 60 + 30).items.map((i) => i.placeId)).toEqual(["ise-pearl-island"]);
+    const late = at(15 * 60 + 45);
+    expect(late.items).toEqual([]);
+    expect(late.considered.find((c) => c.placeId === "ise-pearl-island")).toMatchObject({ term: "hours", detail: "closes at 16:30; you'd arrive at 15:45 and need 60 min" });
+  });
 });
