@@ -93,6 +93,8 @@ describe("kamikochi.ts", () => {
       const note = edges.find((e) => e.from === from && e.to === to)!.note!;
       expect(note).toContain("2026");
       expect(note).toMatch(/[Bb]ook/);
+      // On the ride itself: routes don't know a traveller's mobility.
+      expect(note).toContain("no lift");
     }
   });
 });

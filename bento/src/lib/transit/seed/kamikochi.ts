@@ -37,8 +37,9 @@ export const stations: Station[] = [
 
 const TRAIN_NOTE = "Not JR, so a JR pass doesn't cover it. From platform 7 at Matsumoto. It takes Suica and other IC cards from 13 March 2027; before that, buy a ticket at the machine with cash.";
 const LAST_SEASON = "The times are the 2026 season's; the new ones usually come out in spring, so check them before you book.";
-const UP_NOTE = `Book a departure online, from a month ahead: seats left over are sold that day at the station, and you sit where you like. No bus runs from 16 November to 16 April, and private cars can't drive up. ${LAST_SEASON}`;
-const DOWN_NOTE = `Book a departure back when you book the way up: the last bus leaves at 17:55 and can fill. Seats left are sold that day at the terminal. ${LAST_SEASON}`;
+const LIFT = "The bus has no lift or wheelchair space: a wheelchair goes folded in the hold.";
+const UP_NOTE = `Book a departure online, from a month ahead: seats left over are sold that day at the station, and you sit where you like. No bus runs from 16 November to 16 April, and private cars can't drive up. ${LIFT} ${LAST_SEASON}`;
+const DOWN_NOTE = `Book a departure back when you book the way up: the last bus leaves at 17:55 and can fill. Seats left are sold that day at the terminal. ${LIFT} ${LAST_SEASON}`;
 
 const bus = (from: string, to: string, note: string): Edge => ({ from, to, line: BUS, mode: "bus", operator: "alpico", km: 32, minutes: 65, fareJpy: 3100, note });
 
