@@ -29,6 +29,9 @@ const NEW_YEAR = "2027-01-01";
 const KEY = "a-stop>b-stop";
 const traveller = { energy: 0.5, crowdTolerance: 0.5, discovery: 0.5, budgetBand: null, excludes: [], mobility: [], pace: "standard" as const, interestTags: [] };
 
+/** The tables as they ship, before a test puts its own bus in. */
+const SHIPPED = { rides: Object.entries(DEPARTURES_ON), stops: Object.entries(STOP_LAST_RIDE_ON) };
+
 beforeEach(() => {
   DEPARTURES[KEY] = { times: [hm("10:00"), hm("12:00"), hm("17:00")] };
   DEPARTURES_ON[NEW_YEAR] = { [KEY]: { times: [hm("9:15"), hm("11:30"), hm("15:00")], inAt: [hm("9:40"), hm("11:55"), hm("15:20")] } };
@@ -82,15 +85,6 @@ describe("a ride inside a day, on a date with its own times", () => {
       date, places: new Map([[a.id, a]]), traveller, dayEnd: false, items: [{ placeId: "alpha", startMin: hm("15:00"), durationMin: 60 }],
     } as never)[0].filter((w) => w.includes("15:00"));
     expect([problems(USUAL).length, problems(NEW_YEAR).length]).toEqual([0, 1]);
-  });
-
-  it("changes only rides and stops that have usual times", () => {
-    for (const rides of Object.values(DEPARTURES_ON)) for (const k of Object.keys(rides)) expect(DEPARTURES, k).toHaveProperty([k]);
-    for (const stops of Object.values(STOP_LAST_RIDE_ON)) for (const s of Object.keys(stops)) expect(STOP_LAST_RIDE_MIN, s).toHaveProperty([s]);
-    // A day trip's lead (Yubu's 176 minutes) is counted from the usual times,
-    // so a stop with one can't have a date's own until its lead can too.
-    const from = [...Object.values(STOP_LAST_RIDE_ON).flatMap((s) => Object.keys(s)), ...Object.values(DEPARTURES_ON).flatMap((r) => Object.keys(r).map((k) => k.split(">")[0]))];
-    for (const s of from) if (s !== "a-stop") expect(LAST_RIDE_LEAD_MIN, s).not.toHaveProperty([s]);
   });
 
   it("says the last one back has gone by that date's times", () => {
@@ -165,5 +159,18 @@ describe("a ride inside a day, on a date with its own times", () => {
     };
     expect(end(USUAL)).toBeGreaterThan(hm("15:00"));
     expect(end(NEW_YEAR) ?? 0).toBeLessThanOrEqual(hm("15:00"));
+  });
+});
+
+describe("the dates with their own times", () => {
+  it("change only rides and stops that have usual times", () => {
+    for (const [date, rides] of SHIPPED.rides) for (const k of Object.keys(rides)) expect(DEPARTURES, `${date} ${k}`).toHaveProperty([k]);
+    for (const [date, stops] of SHIPPED.stops) for (const s of Object.keys(stops)) expect(STOP_LAST_RIDE_MIN[s], `${date} ${s}`).toBeDefined();
+  });
+
+  it("leave alone a stop whose day trip lead is counted from the usual times", () => {
+    // Yubu's 176 minutes: until a lead can have a date's own too.
+    for (const [date, rides] of SHIPPED.rides) for (const k of Object.keys(rides)) expect(LAST_RIDE_LEAD_MIN, `${date} ${k}`).not.toHaveProperty([k.split(">")[0]]);
+    for (const [date, stops] of SHIPPED.stops) for (const s of Object.keys(stops)) expect(LAST_RIDE_LEAD_MIN, `${date} ${s}`).not.toHaveProperty([s]);
   });
 });
