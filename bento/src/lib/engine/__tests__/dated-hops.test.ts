@@ -1,15 +1,16 @@
 /** A ride inside a day on a date with its own times (a New Year notice): the
  *  hop is asked for with no date, and followed on one. */
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { bothWays, buildGraph } from "@/lib/transit/graph";
 import { allPlaces } from "@/lib/places/seed";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
+import { planSwap } from "@/lib/trips/swap-days";
 import { savedDayProblems } from "../fit";
 import { retimeDay } from "../retime";
-import { STOP_LAST_RIDE_MIN, STOP_LAST_RIDE_ON } from "../route";
+import { CITY_HUBS, LAST_RIDE_LEAD_MIN, STOP_LAST_RIDE_MIN, STOP_LAST_RIDE_ON } from "../route";
 import { planDay } from "../schedule";
-import { DEPARTURES, DEPARTURES_ON, followHop, lastBusGone, PUBLISHED_FOR, timedRidesOf } from "../timed-rides";
-import { lastRideAt, lastRideEndBy } from "../travel-day";
+import { busTimesUnknown, DEPARTURES, DEPARTURES_ON, followHop, lastBusGone, PUBLISHED_FOR, timedRidesOf } from "../timed-rides";
+import { backWarning, lastRideAt, lastRideEndBy } from "../travel-day";
 import { travelFromGraph } from "../travel";
 import { route } from "@/lib/transit/graph";
 import type { PlaceInput } from "../types";
@@ -27,14 +28,14 @@ const NEW_YEAR = "2027-01-01";
 const KEY = "a-stop>b-stop";
 const traveller = { energy: 0.5, crowdTolerance: 0.5, discovery: 0.5, budgetBand: null, excludes: [], mobility: [], pace: "standard" as const, interestTags: [] };
 
-beforeAll(() => {
+beforeEach(() => {
   DEPARTURES[KEY] = { times: [hm("10:00"), hm("12:00"), hm("17:00")] };
   DEPARTURES_ON[NEW_YEAR] = { [KEY]: { times: [hm("9:15"), hm("11:30"), hm("15:00")], inAt: [hm("9:40"), hm("11:55"), hm("15:20")] } };
   PUBLISHED_FOR[KEY] = ["2026-12-01", "2027-03-31"];
   STOP_LAST_RIDE_MIN["a-stop"] = hm("17:00");
   STOP_LAST_RIDE_ON[NEW_YEAR] = { "a-stop": hm("15:00") };
 });
-afterAll(() => {
+afterEach(() => {
   delete DEPARTURES[KEY];
   delete DEPARTURES_ON[NEW_YEAR];
   delete PUBLISHED_FOR[KEY];
@@ -44,7 +45,7 @@ afterAll(() => {
 
 describe("a ride inside a day, on a date with its own times", () => {
   // Asked for once the times above are in.
-  const hopOf = () => travel(a, b)!;
+  const hopOf = () => travelFromGraph(g)(a, b)!;
 
   it("waits for that date's bus, and takes as long as that one does", () => {
     expect(followHop(hm("10:30"), hopOf(), USUAL).reachMin).toBe(hm("12:20"));
@@ -60,7 +61,8 @@ describe("a ride inside a day, on a date with its own times", () => {
     const r = route(g, "a-stop", "b-stop")!;
     for (const date of [USUAL, NEW_YEAR]) for (const start of ["9:00", "10:30", "14:59", "16:00"]) {
       const early = followHop(hm(start), { ...hopOf(), timed: timedRidesOf(r, 0, date) }, date);
-      expect(early.reachMin, `${date} ${start}`).toBe(followHop(hm(start), hopOf(), date).reachMin);
+      const late = followHop(hm(start), hopOf(), date);
+      expect([early.reachMin, early.gone, early.guessed, early.leg.fareJpy], `${date} ${start}`).toEqual([late.reachMin, late.gone, late.guessed, late.leg.fareJpy]);
     }
   });
 
@@ -84,11 +86,69 @@ describe("a ride inside a day, on a date with its own times", () => {
   it("changes only rides and stops that have usual times", () => {
     for (const rides of Object.values(DEPARTURES_ON)) for (const k of Object.keys(rides)) expect(DEPARTURES, k).toHaveProperty([k]);
     for (const stops of Object.values(STOP_LAST_RIDE_ON)) for (const s of Object.keys(stops)) expect(STOP_LAST_RIDE_MIN, s).toHaveProperty([s]);
+    // A day trip's lead is counted from the usual times: such a stop needs
+    // its own for the date before one may be listed.
+    for (const stops of Object.values(STOP_LAST_RIDE_ON)) for (const s of Object.keys(stops)) expect(LAST_RIDE_LEAD_MIN, s).not.toHaveProperty([s]);
   });
 
   it("says the last one back has gone by that date's times", () => {
     const gone = (date: string) => lastBusGone("a-stop", "b-stop", hm("16:00"), date);
     expect([gone(USUAL), gone(NEW_YEAR)]).toEqual([null, hm("15:00")]);
+  });
+
+  it("takes a date's own times as published, outside the dates the usual ones are for", () => {
+    PUBLISHED_FOR[KEY] = ["2027-01-10", "2027-03-31"];
+    const r = route(g, "a-stop", "b-stop")!;
+    for (const hop of [hopOf(), { ...hopOf(), timed: timedRidesOf(r, 0, NEW_YEAR) }]) {
+      const f = followHop(hm("10:30"), hop, NEW_YEAR);
+      expect([f.reachMin, f.guessed]).toEqual([hm("11:55"), []]);
+    }
+    expect(busTimesUnknown("a-stop", "b-stop", NEW_YEAR)).toBe(false);
+    expect(lastBusGone("a-stop", "b-stop", hm("16:00"), NEW_YEAR)).toBe(hm("15:00"));
+    // Any other date outside them is still a guess.
+    expect(followHop(hm("10:30"), hopOf(), "2027-01-05").guessed).toHaveLength(1);
+    expect(busTimesUnknown("a-stop", "b-stop", "2027-01-05")).toBe(true);
+    delete PUBLISHED_FOR[KEY];
+    expect(lastBusGone("a-stop", "b-stop", hm("16:00"), NEW_YEAR)).toBe(hm("15:00"));
+  });
+
+  it("goes between a full list and a last ride only, either way", () => {
+    const listed = DEPARTURES[KEY];
+    const frequent = { last: hm("15:00") };
+    DEPARTURES_ON[NEW_YEAR] = { [KEY]: frequent };
+    expect(followHop(hm("10:30"), hopOf(), NEW_YEAR).reachMin).toBe(hm("10:50"));
+    expect(followHop(hm("15:30"), hopOf(), NEW_YEAR).gone).toHaveLength(1);
+    expect(lastBusGone("a-stop", "b-stop", hm("16:00"), NEW_YEAR)).toBe(hm("15:00"));
+    DEPARTURES[KEY] = frequent;
+    DEPARTURES_ON[NEW_YEAR] = { [KEY]: listed };
+    expect(followHop(hm("10:30"), hopOf(), USUAL).reachMin).toBe(hm("10:50"));
+    expect(followHop(hm("10:30"), hopOf(), NEW_YEAR).reachMin).toBe(hm("12:20"));
+  });
+
+  it("warns of the last bus back by the date's times", () => {
+    delete STOP_LAST_RIDE_MIN["a-stop"];
+    delete STOP_LAST_RIDE_ON[NEW_YEAR];
+    CITY_HUBS.valley = "b-stop";
+    try {
+      const warning = (date: string) => backWarning(hm("20:00"), a, hm("16:00"), date);
+      expect(warning(USUAL)).toBeNull();
+      expect(warning(NEW_YEAR)).toContain("15:00");
+    } finally { delete CITY_HUBS.valley; }
+  });
+
+  it("follows a day swapped onto the date", () => {
+    const item = (placeId: string, sortOrder: number, startMin: number | null) => ({ id: placeId, placeId, startMin, durationMin: 60, locked: false, status: "suggested", sortOrder, reason: null, travelMode: null, travelMin: null, travelDetail: null });
+    const swapped = (to: string) => {
+      const r = planSwap({
+        a: "2027-01-03", b: to, trip: { startDate: "2026-12-30", endDate: "2027-01-06" }, route: [{ cityId: "valley", nights: 7 }],
+        days: [{ date: "2027-01-03", cityId: "valley", items: [item("alpha", 0, hm("8:00")), item("beta", 1, hm("10:20"))] }],
+        places: new Map([a, b].map((p) => [p.id, p])), traveller, usualStartMin: hm("8:00"), travel, trainMinutes: () => null, bookings: [], cityName: (id: string) => id,
+      } as never);
+      if ("error" in r) throw new Error(r.error);
+      return JSON.stringify(r.sides.find((s) => s.from === "2027-01-03"));
+    };
+    expect(swapped("2027-01-04")).toContain(`"startMin":${hm("10:20")}`);
+    expect(swapped(NEW_YEAR)).toContain(`"startMin":${hm("9:40")}`);
   });
 
   it("plans the day by it", () => {

@@ -200,6 +200,13 @@ export interface TimedRide {
 const departuresOn = (key: string, date?: string): Departures | undefined =>
   (date ? DEPARTURES_ON[date]?.[key] : undefined) ?? DEPARTURES[key];
 
+/** Whether a ride's times are known for a date: its own that day, or its
+ *  usual ones within the dates they are published for. */
+const timesKnown = (key: string, date: string): boolean => {
+  const dates = PUBLISHED_FOR[key];
+  return DEPARTURES_ON[date]?.[key] != null || !dates || (date >= dates[0] && date <= dates[1]);
+};
+
 /** A listed ride's departures, for a ride of the route's `minutes`. */
 const timesOf = (d: Departures, minutes: number): Pick<TimedRide, "leaves" | "slowerMin" | "everyRide"> =>
   ({ everyRide: "times" in d, leaves: "times" in d ? d.times : [d.last], ...("inAt" in d && d.inAt ? { slowerMin: d.inAt.map((x, k) => x - d.times[k] - minutes) } : {}) });
@@ -207,7 +214,7 @@ const timesOf = (d: Departures, minutes: number): Pick<TimedRide, "leaves" | "sl
 /** The ride as it runs on `date`. */
 const onDate = (r: TimedRide, date: string): TimedRide => {
   const own = r.on?.[date];
-  return own ? { ...r, slowerMin: undefined, ...own } : r;
+  return own ? { ...r, slowerMin: undefined, dates: undefined, ...own } : r;
 };
 
 /** The rides of a route that can't be taken at any hour, in order.
@@ -231,7 +238,7 @@ export function timedRidesOf(route: Route | null, beforeMin = 0, date?: string):
     const own = date ? [] : Object.entries(DEPARTURES_ON).flatMap(([on, rides]) => (rides[key] ? [[on, timesOf(rides[key], l.minutes)] as const] : []));
     const on = own.length ? Object.fromEntries(own) : null;
     const boardMin = BOARD_BEFORE_MIN[key];
-    if (d && !shutOn(l.from.id, l.to.id, date)) out.push({ fromName: l.from.name, toName: l.to.name, readyMin: min + (l.airportMinutes ? AIRPORT_BEFORE_MIN : 0) + (boardMin ?? 0), ...(boardMin ? { boardMin } : {}), ...timesOf(d, l.minutes), ...(on ? { on } : {}), ...(l.mode === "bus" ? { taxi: true as const } : {}), ...(PUBLISHED_FOR[key] ? { dates: PUBLISHED_FOR[key] } : {}) });
+    if (d && !shutOn(l.from.id, l.to.id, date)) out.push({ fromName: l.from.name, toName: l.to.name, readyMin: min + (l.airportMinutes ? AIRPORT_BEFORE_MIN : 0) + (boardMin ?? 0), ...(boardMin ? { boardMin } : {}), ...timesOf(d, l.minutes), ...(on ? { on } : {}), ...(l.mode === "bus" ? { taxi: true as const } : {}), ...(PUBLISHED_FOR[key] && !(date && DEPARTURES_ON[date]?.[key]) ? { dates: PUBLISHED_FOR[key] } : {}) });
     min += l.minutes + (l.airportMinutes ?? 0);
   }
   return out;
@@ -307,18 +314,16 @@ export const reachBy = (setOut: number, leg: TravelLeg, date: string) => followH
 
 /** Whether a local bus runs between two stops whose times aren't published
  *  for `date`. */
-export const busTimesUnknown = (from: string, to: string, date: string): boolean => {
-  const dates = PUBLISHED_FOR[`${from}>${to}`];
-  return dates != null && (date < dates[0] || date > dates[1]);
-};
+export const busTimesUnknown = (from: string, to: string, date: string): boolean => !timesKnown(`${from}>${to}`, date);
 
 /** When the last local bus between two stops leaves, if it has gone by
  *  `ready`; null when it hasn't, or no times are published for the date. */
 export function lastBusGone(from: string, to: string, ready: number, date: string): number | null {
-  const dates = PUBLISHED_FOR[`${from}>${to}`];
-  const d = departuresOn(`${from}>${to}`, date);
-  if (!dates || !d || !("times" in d) || date < dates[0] || date > dates[1]) return null;
-  const last = d.times[d.times.length - 1];
+  const key = `${from}>${to}`;
+  const own = DEPARTURES_ON[date]?.[key];
+  const d = own ?? DEPARTURES[key];
+  if (!d || !(own || PUBLISHED_FOR[key]) || !timesKnown(key, date)) return null;
+  const last = "times" in d ? d.times[d.times.length - 1] : d.last;
   return ready > last ? last : null;
 }
 
