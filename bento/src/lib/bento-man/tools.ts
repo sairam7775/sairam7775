@@ -891,7 +891,7 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
     // and the move still comes out of the day, as when it was planned.
     move,
   });
-  restoreCustomStops(plan, existing?.items ?? [], { places: pool, locked: [...lockedMap.values()], travel });
+  restoreCustomStops(plan, existing?.items ?? [], { places: pool, locked: [...lockedMap.values()], travel, leaveByMin: move?.leaveByMin });
   const liftedLine = lifted ? copy.plan.warnings.liftedStart(clock(toFive(dayStartMin!)), factsMap(cities).get(move!.fromCityId)?.name ?? move!.fromCityId) : undefined;
   if (liftedLine) plan.warnings.push(liftedLine);
   return { diff: timedBy(computeDayDiff(existing?.items ?? [], plan, pool), state.trip.ridePicks), tier: f.tier, liftedLine };
@@ -1197,7 +1197,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
                 date: t.date, cityId, places, traveller, used: usedPlaceIds, booked: (on) => bookedPlaceIds(bookings, places, on), lastChance: t.date === lastChance,
               }),
             });
-            restoreCustomStops(day, existing, { places, locked, travel });
+            restoreCustomStops(day, existing, { places, locked, travel, leaveByMin: moveOn(t.date, cityId)?.leaveByMin });
             for (const it of day.items) if (!isCustomStop(it.placeId)) usedHere.add(it.placeId);
             // The base is the day as saved, not as the proposed route leaves it:
             // that route drops a day in a city it no longer visits, but the

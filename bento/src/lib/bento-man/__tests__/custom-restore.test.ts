@@ -48,6 +48,21 @@ describe("restoreCustomStops", () => {
     expect(lunch([740, 920], 10)).toBe(1);
   });
 
+  it("says the taxi back for the day's last stop as it ends up", () => {
+    const at = (over: Partial<PlaceInput>) => ({ cityId: "yudanaka", nearestStation: "shibu-onsen", stationWalkMin: 3, name: "b", ...over });
+    const taxi = W.taxiBack("b", "19:05");
+    // The planner put b last, to 19:20; the free-text stop goes back after it.
+    const later = restoreCustomStops(plan([stop("custom:k", 900, 60), stop("b", 1120, 40, { arriveBy: guess })], { date: "2027-01-21", warnings: [taxi] }),
+      [own("k", 1200, 60)], { ...using({ b: at({}) }), leaveByMin: 1277 });
+    expect(later.items.at(-1)!.placeId).toBe("custom:k");
+    expect(later.warnings).not.toContain(taxi);
+    // Pushed past the 19:05 by the free-text stop, b is now the last and too late for it.
+    const pushed = restoreCustomStops(plan([stop("b", 1020, 40), stop("custom:k", 1100, 60, { arriveBy: guess })], { date: "2027-01-21", dayEndMin: 1300 }),
+      [own("k", 1010, 100)], { ...using({ b: at({}) }), leaveByMin: 1277 });
+    expect(pushed.items.at(-1)!.placeId).toBe("b");
+    expect(pushed.warnings).toContain(taxi);
+  });
+
   it("says a stop the journey makes late, though the stop before ends in time", () => {
     const p = restoreCustomStops(plan([stop("b", 1080, 45), stop("custom:k", 1170, 90, { arriveBy: guess })]), [own("k", 1140, 90)], using());
     expect(rows(p)).toEqual([["b", 1080, 1125], ["custom:k", 1140, 1230]]);

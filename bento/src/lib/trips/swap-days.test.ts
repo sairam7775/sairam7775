@@ -159,6 +159,13 @@ describe("planSwap: same city", () => {
   });
 });
 
+describe("planSwap: past midnight", () => {
+  it("refuses a swap that would start a stop after midnight: the day couldn't be saved", () => {
+    const items = [stop("kyt-sanjusangendo", { startMin: 540, durationMin: 14 * 60 + 55 }), stop("kyt-kiyomizu")];
+    expect(planSwap(input([{ date: "2026-11-26", cityId: "kyoto-city", items }]))).toEqual({ error: "midnight" });
+  });
+});
+
 describe("planSwap: different cities", () => {
   const days = () => [
     { date: "2026-11-24", cityId: "osaka-city", items: [stop("osk-castle", { startMin: 540 }), stop("osk-aquarium")] },

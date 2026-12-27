@@ -118,7 +118,7 @@ export interface SwapPlan {
   bookings: string[];
 }
 
-export type SwapRefusal = { error: "same" | "not-a-day" | "nothing" };
+export type SwapRefusal = { error: "same" | "not-a-day" | "nothing" | "midnight" };
 
 interface DayContext {
   bed: string;
@@ -181,6 +181,8 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
   const sideA = moveSide(pa, b);
   const sideB = moveSide(pb, a);
   const bookings = [...doubleCheck(pa, b), ...doubleCheck(pb, a)];
+  // A day can't hold a stop that starts after midnight.
+  if ([sideA, sideB].some((x) => x.items.some((i) => (i.startMin ?? 0) >= 24 * 60))) return { error: "midnight" };
   return {
     sides: [sideA, sideB],
     free: !sideA.why.length && !sideB.why.length && !bookings.length,
@@ -268,6 +270,7 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
       const row = plan.items[idx];
       if (row.locked && row.startMin != null && t.pinShortMin > 0) after.push(s.pinLate(row.name, clock(row.startMin), clock(row.startMin + t.pinShortMin)));
     });
+    after.push(...timed.gone);
     if (timed.overBy > 0) after.push(s.over(dur(timed.overBy), dur(timed.budgetMin)));
     if (!after.length) after.push(s.fits);
 

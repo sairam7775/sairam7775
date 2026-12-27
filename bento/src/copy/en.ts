@@ -687,6 +687,8 @@ export const en = {
     saveUnknown: "Bento couldn't confirm whether the day was saved. Check it before changing it again.",
     // A stop edit (move, pin, remove) made on a page showing an older day
     // (another tab, an accepted proposal, a swap): nothing was changed.
+    // A stop would start after midnight, which a day can't hold.
+    pastMidnight: (name: string, from: string | null, at: string) => `${from ? `The way from ${from} gets to ${name} at about ${at}, after midnight` : `${name} would start after midnight`}, so nothing was changed. Shorten the day, or put ${name} on another one.`,
     editChanged: "This day changed since the page showed it, so nothing was changed. Look at the day and try again.",
     // A stop the traveller named that isn't one of Bento's places (0036).
     unchecked: "Not one of Bento's places, so its hours and the travel to it aren't checked.",
@@ -826,6 +828,7 @@ export const en = {
         notADay: "One of those dates isn't a day of this trip any more.",
         same: "Pick two different days.",
         nothing: "Neither day has anything planned, so there's nothing to swap.",
+        midnight: "On its new date one of these days would run past midnight, so they can't be swapped. Shorten the day first.",
         changed: "The days changed since Bento checked them, so nothing was swapped. Look again.",
         failed: "Couldn't swap the days. Nothing changed; try again.",
       },
@@ -1618,6 +1621,7 @@ export const en = {
       /** A bus on a date with no published times. */
       busWaitGuessed: (from: string, to: string, min: number) => `Bento has no bus times from ${from} to ${to} for this date: the ${min}-minute wait is a guess, so check them`,
       /** The day's last stop, when the way back to the last ride is by taxi. */
+      busTimesUnknown: (name: string) => `Bento has no bus times for ${name} on this date: check the last bus back before you rely on the last ride out`,
       taxiBack: (name: string, at: string) => `The last bus back from ${name} leaves at ${at}, before you're done there: take a taxi to make the last ride out`,
       missesLastRide: (name: string, at: string) => `${name} ends too late: leave by ${at} for the last ride out Bento plans on`,
       /** A flight, boat or bus on the way that has gone by the time they are
@@ -1675,6 +1679,7 @@ export const en = {
       onTheWay: (from: string, to: string) => `it's on your way between ${from} and ${to}`,
       walkFrom: (min: number, from: string) => `${min} min on foot from ${from}`,
       missesLastRide: (at: string) => `ends too late: leave by ${at} for the last ride out Bento plans on`,
+      busTimesUnknown: () => "Bento has no bus times for this stop on this date: check the buses there and back",
       taxiBack: (at: string) => `the last bus back leaves at ${at}, before you're done here: take a taxi to make the last ride out`,
       // A saved evening-only stop timed before its evening (savedDayProblems).
       beforeEvening: (from: string) => `planned before its evening, which starts at ${from}`,
@@ -1789,6 +1794,8 @@ export const en = {
       free: "free",
       changes: (n: number) => (n === 0 ? "no changes" : n === 1 ? "1 change" : `${n} changes`),
       summary: (from: string, to: string, duration: string, fare: string, changes: string) => `${from} → ${to} · ${duration} · ${fare} · ${changes}`,
+      /** In place of a local bus that has gone. */
+      taxiFor: (from: string, to: string, at: string) => `a taxi from ${from} to ${to} (the last bus leaves at ${at}; Bento doesn't know the taxi fare)`,
       door: (walkTo: number, station: string, legs: string, walkFrom: number) => `Walk ${walkTo} min to ${station}, ${legs}, walk ${walkFrom} min`,
       legJoin: ", then ",
     },

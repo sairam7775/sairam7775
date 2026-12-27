@@ -141,6 +141,8 @@ export interface TimedRide {
   /** Beside each departure, the minutes it takes over the route's own
    *  (fewer than none for a quicker one). */
   slowerMin?: number[];
+  /** Its line in the leg's directions. */
+  line?: string;
   /** A local bus: after the last one a taxi does the same trip. */
   taxi?: true;
   /** The first and last date its times are published for, when they end. */
@@ -214,6 +216,8 @@ export function followHop(setOut: number, leg: TravelLeg, date: string): { reach
   let added = 0;
   let made = leg;
   const gone: string[] = [];
+  /** What the directions don't already say. */
+  const unsaid: string[] = [];
   const guessed: string[] = [];
   for (const r of leg.timed ?? []) {
     if (r.dates && (date < r.dates[0] || date > r.dates[1])) {
@@ -226,15 +230,24 @@ export function followHop(setOut: number, leg: TravelLeg, date: string): { reach
       added += f.waitMin;
       continue;
     }
+    if (!r.taxi || !r.line) unsaid.push((r.taxi ? w.lastBusGone : w.lastRideGone)(r.fromName, r.toName, at(f.missed.leavesMin)));
     gone.push((r.taxi ? w.lastBusGone : w.lastRideGone)(r.fromName, r.toName, at(f.missed.leavesMin)));
     if (!r.taxi) continue;
+    if (r.line) made = { ...made, detail: made.detail.replace(r.line, () => copy.plan.transit.taxiFor(r.fromName, r.toName, at(f.missed!.leavesMin))), lines: made.lines.map((x) => (x === r.line ? copy.plan.transit.taxiFor(r.fromName, r.toName, at(f.missed!.leavesMin)) : x)) };
     const bus = made.rides?.find((x) => x.fromName === r.fromName && x.toName === r.toName);
     made = { ...made, fareJpy: made.fareJpy - (bus?.fareJpy ?? 0), unpricedRides: (made.unpricedRides ?? 0) + 1, ...(made.rides ? { rides: made.rides.filter((x) => x !== bus) } : {}) };
   }
-  const said = [...gone, ...guessed];
-  return { reachMin: setOut + leg.minutes + added, leg: said.length ? { ...made, detail: [leg.detail, ...said].join(". ") } : leg, gone, guessed };
+  const said = [...unsaid, ...guessed];
+  return { reachMin: setOut + leg.minutes + added, leg: said.length ? { ...made, detail: [made.detail, ...said].join(". ") } : made, gone, guessed };
 }
 export const reachBy = (setOut: number, leg: TravelLeg, date: string) => followHop(setOut, leg, date).reachMin;
+
+/** Whether a local bus runs between two stops whose times aren't published
+ *  for `date`. */
+export const busTimesUnknown = (from: string, to: string, date: string): boolean => {
+  const dates = PUBLISHED_FOR[`${from}>${to}`];
+  return dates != null && (date < dates[0] || date > dates[1]);
+};
 
 /** When the last local bus between two stops leaves, if it has gone by
  *  `ready`; null when it hasn't, or no times are published for the date. */

@@ -52,6 +52,8 @@ export interface RetimedDay {
   /** Minutes past the budget, 0 when it fits. */
   overBy: number;
   warnings: string[];
+  /** Of those, the last buses and trains gone by the time they are there. */
+  gone: string[];
 }
 
 export const FALLBACK_TRAVEL_MIN = 45;
@@ -74,6 +76,7 @@ export function retimeDay(input: {
   // A travel day's move comes out of the day's time, as the box measures it.
   const budgetMin = Math.max(0, DAY_BUDGET_MINUTES[input.pace] - (input.moveMin ?? 0));
   const warnings: string[] = [];
+  const gone: string[] = [];
   const out: RetimedItem[] = [];
   let clockMin = input.dayStartMin;
   let activeMin = 0;
@@ -115,6 +118,7 @@ export function retimeDay(input: {
       const left = meals.length && meals[meals.length - 1].startMin >= clockMin ? meals[meals.length - 1].endMin : clockMin;
       const hop = followHop(left, leg, input.date);
       warnings.push(...hop.gone);
+      gone.push(...hop.gone);
       leg = hop.leg;
     }
     let pinShortMin = 0;
@@ -173,6 +177,7 @@ export function retimeDay(input: {
     activeMin,
     overBy,
     warnings,
+    gone,
   };
 }
 

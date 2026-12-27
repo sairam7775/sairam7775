@@ -6,7 +6,7 @@ import { allocateDates, CITY_HUBS, FIRST_ARRIVAL_MIN, LAST_DEPARTURE_MIN, LAST_R
 import { copy } from "@/copy";
 import type { Graph } from "@/lib/transit/graph";
 import type { Route } from "@/lib/transit/types";
-import { followRides, lastBusGone, ridesTaken, setOutBy, slowerBy, timedRidesOf, type MissedRide, type TimedRide } from "./timed-rides";
+import { busTimesUnknown, followRides, lastBusGone, ridesTaken, setOutBy, slowerBy, timedRidesOf, type MissedRide, type TimedRide } from "./timed-rides";
 import type { PlaceInput, TravelMove } from "./types";
 import { DAY_BUDGET_MINUTES, type TravelPace } from "@/lib/types";
 
@@ -400,4 +400,16 @@ export function cityTrainMinutes(graph: Graph, facts?: Map<string, CityFacts>, p
 export function taxiBackAfter(leaveBy: number | undefined, p: PlaceInput | undefined, endMin: number, date: string): number | null {
   if (leaveBy == null || !p?.nearestStation || endMin > lastRideEndBy(leaveBy, p)) return null;
   return lastBusGone(p.nearestStation, CITY_HUBS[p.cityId], endMin + (p.stationWalkMin ?? 0), date);
+}
+
+/** Whether a stop of a day that leaves the city hangs on a bus to and from
+ *  the city's station with no times published for the date. */
+export const stopBusUnknown = (leaveBy: number | undefined, p: PlaceInput | undefined, date: string): boolean =>
+  leaveBy != null && p?.nearestStation != null && busTimesUnknown(p.nearestStation, CITY_HUBS[p.cityId], date);
+
+/** What to say of the way back from the day's last stop, or null. */
+export function backWarning(leaveBy: number | undefined, p: PlaceInput | undefined, endMin: number, date: string): string | null {
+  if (p && stopBusUnknown(leaveBy, p, date)) return copy.plan.warnings.busTimesUnknown(p.name);
+  const at = taxiBackAfter(leaveBy, p, endMin, date);
+  return at == null ? null : copy.plan.warnings.taxiBack(p!.name, `${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}`);
 }

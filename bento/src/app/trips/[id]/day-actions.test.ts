@@ -133,6 +133,22 @@ describe("re-plan this day and edits, on an ordinary day", () => {
 
 /** An edit made from the page as it shows the day now, unless `seen` says
  *  which day the page showed. */
+describe("an edit that pushes a stop past midnight", () => {
+  it("is refused, naming the stop and the way there, and nothing is written", async () => {
+    const store = await planned("2026-11-24");
+    const day = (await store.state()).days.find((d) => d.date === "2026-11-24")!;
+    // The first stop runs to 23:50; the next is a journey away.
+    await store.saveDay({ ...day, items: day.items.slice(0, 2).map((it, i) => ({ ...it, locked: false, startMin: i === 0 ? 9 * 60 : 23 * 60 + 55, durationMin: i === 0 ? 14 * 60 + 50 : 30 })) });
+    mocks.store = store;
+    const before = JSON.stringify((await store.state()).days);
+    const to = await redirectOf(togglePin, "2026-11-24", day.items[0].placeId);
+    expect(to.searchParams.get("error")).toMatch(/midnight/);
+    expect(to.searchParams.get("error")).toContain(day.items[1].name);
+    expect(to.searchParams.get("error")).toContain(day.items[0].name);
+    expect(JSON.stringify((await store.state()).days)).toBe(before);
+  });
+});
+
 async function redirectOf(action: (f: FormData) => Promise<void>, date: string, placeId: string, more: Record<string, string> = {}): Promise<URL> {
   const form = new FormData();
   form.set("tripId", TRIP);

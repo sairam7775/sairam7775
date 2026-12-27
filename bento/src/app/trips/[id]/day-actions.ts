@@ -86,7 +86,7 @@ async function stopEdit(store: TripStore, formData: FormData, date: string, edit
   } catch (e) {
     // The store's own stale words are about adding: an edit says its own.
     if (e instanceof StaleDayError) return { lifted: false, error: copy.day.editChanged };
-    if (e instanceof OutcomeUnknownError) return { lifted: false, error: e.message };
+    if (e instanceof OutcomeUnknownError || e instanceof PastMidnightError) return { lifted: false, error: e.message };
     throw e;
   }
 }
@@ -126,6 +126,9 @@ function replanError(r: ReplanFailure, pinned: ItemRow[]): string {
   }
 }
 
+/** An edit refused because a stop would start after midnight. */
+class PastMidnightError extends Error {}
+
 /** Re-times the day after an edit. Returns whether a kept start was lifted
  *  to the travel day's arrival, so the page can say so. */
 async function editDay(store: TripStore, date: string, edit: (items: ItemRow[]) => ItemRow[], read?: DayClock | null, expect?: DayCheck): Promise<{ lifted: boolean; day?: DayRow }> {
@@ -147,6 +150,13 @@ async function editDay(store: TripStore, date: string, edit: (items: ItemRow[]) 
   // A lift that would push a stop past midnight, which a day can't hold,
   // isn't made: the travel card says what is wrong instead.
   if (kept != null && dayStart > kept && timed.items.some((t) => (t.startMin ?? 0) >= 24 * 60)) timed = from(dayStart = kept);
+
+  // Nor is any other edit that would: a start is saved as a time of day.
+  const late = timed.items.findIndex((x) => x.startMin >= 24 * 60);
+  if (late >= 0) {
+    const nameOf = (i: number) => items.find((x) => x.placeId === timed.items[i]?.placeId)?.name ?? null;
+    throw new PastMidnightError(copy.day.pastMidnight(nameOf(late)!, late ? nameOf(late - 1) : null, clock(timed.items[late].startMin % (24 * 60))));
+  }
 
   const next: DayRow = {
     ...day,
@@ -351,7 +361,7 @@ export async function addPlaceToDay(input: { tripId: string; date: string; place
     return { status: "added", name: place.name, startMin: saved?.startMin ?? null, fits: fit.fits, praise: fit.fits ? fit.praise : [], problems: fit.problems, notes: fit.notes, lifted: edited.lifted };
   } catch (e) {
     // A write that timed out may have landed: say so, claim neither.
-    if (e instanceof OutcomeUnknownError || e instanceof StaleDayError) return { status: "error", error: e.message };
+    if (e instanceof OutcomeUnknownError || e instanceof StaleDayError || e instanceof PastMidnightError) return { status: "error", error: e.message };
     return { status: "error", error: ad.errors.failed };
   }
 }
@@ -421,7 +431,7 @@ export async function addCustomStop(input: { tripId: string; date: string; name:
     const saved = edited.day?.items.find((i) => i.placeId === key);
     return { status: "added", name, startMin: saved?.startMin ?? null, problems: [...(late ? [late] : []), ...check.problems], notes: check.notes };
   } catch (e) {
-    if (e instanceof OutcomeUnknownError || e instanceof StaleDayError) return { status: "error", error: e.message };
+    if (e instanceof OutcomeUnknownError || e instanceof StaleDayError || e instanceof PastMidnightError) return { status: "error", error: e.message };
     return { status: "error", error: ad.errors.failed };
   }
 }

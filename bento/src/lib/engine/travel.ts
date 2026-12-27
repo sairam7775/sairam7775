@@ -106,7 +106,10 @@ export function travelFromGraph(graph: Graph, opts: { mobility?: readonly string
         if (r) {
           const lines = [...r.legs.map((l) => describeLeg(l, r.fareKind)), ...twoTrainFareLines(r)];
           const first = r.legs.find((l) => l.mode !== "walk");
-          const timed = timedRidesOf(r, wa);
+          const timed = timedRidesOf(r, wa).map((t) => {
+            const i = r.legs.findIndex((l) => l.from.name === t.fromName && l.to.name === t.toName);
+            return i < 0 ? t : { ...t, line: lines[i] };
+          });
           leg = {
             mode: first ? first.mode : "walk",
             minutes: r.minutes,

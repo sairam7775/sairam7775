@@ -6,7 +6,7 @@ import { copy } from "@/copy";
 import { NEXT_TRAIN_CHANGES } from "@/lib/transit/graph";
 import { BEFORE_HUB, CITY_HUBS, SIGHTS_END_MIN } from "./route";
 import { followHop, reachBy } from "./timed-rides";
-import { arrivalMin, lastRideAt, lastRideEndBy, earlyMove, lateMove, longWait, taxiBackAfter, toFive, visitEndBy } from "./travel-day";
+import { arrivalMin, lastRideAt, lastRideEndBy, earlyMove, lateMove, longWait, backWarning, toFive, visitEndBy } from "./travel-day";
 import { metresBetween } from "./travel";
 import { daylightEndMin } from "./daylight";
 import { hoursOn } from "./hours";
@@ -1363,9 +1363,8 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
     warnings.push(copy.plan.warnings.missesLastRide(p.name, clock(lastRideAt(input.move?.leaveByMin, p))));
   }
   const lastItem = timed.items.at(-1);
-  const lastPlace = lastItem && byId.get(lastItem.placeId);
-  const lastBus = lastItem ? taxiBackAfter(input.move?.leaveByMin, lastPlace, lastItem.endMin, date) : null;
-  if (lastBus != null) warnings.push(copy.plan.warnings.taxiBack(lastPlace!.name, clock(lastBus)));
+  const back = lastItem ? backWarning(input.move?.leaveByMin, byId.get(lastItem.placeId), lastItem.endMin, date) : null;
+  if (back) warnings.push(back);
   if (timed.unpriced) {
     warnings.push(copy.plan.warnings.unpriced(timed.unpriced));
   }

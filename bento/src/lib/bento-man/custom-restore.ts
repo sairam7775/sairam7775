@@ -6,6 +6,7 @@ import { daylightEndMin } from "@/lib/engine/daylight";
 import { parseClock } from "@/lib/engine/filter";
 import { hoursOn } from "@/lib/engine/hours";
 import { followHop, reachBy } from "@/lib/engine/timed-rides";
+import { backWarning } from "@/lib/engine/travel-day";
 import { uncheckedLeg } from "@/lib/engine/retime";
 import { eveningFrom, eveningWindow, pastClosingWarning } from "@/lib/engine/schedule";
 import { copy } from "@/copy";
@@ -20,6 +21,8 @@ export interface PlannedWith {
   places: PlaceInput[];
   locked: LockedItem[];
   travel: TravelFn;
+  /** The last ride out, when they leave the city that day (`TravelMove`). */
+  leaveByMin?: number;
 }
 
 /** Each free-text stop is a fixed interval at its saved time and length,
@@ -33,7 +36,7 @@ export interface PlannedWith {
  *  the planner's own reason; a pin is kept and what's off is said. Legs,
  *  sums, meals and lateness come from that final day. Without a timed
  *  free-text stop the plan is returned as it was. */
-export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, locked, travel }: PlannedWith): DayPlan {
+export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, locked, travel, leaveByMin }: PlannedWith): DayPlan {
   const saved = new Map(items.filter((i) => isCustomStop(i.placeId)).map((i) => [i.placeId, i]));
   const fixedAt = (id: string) => saved.get(id)?.startMin ?? null;
   for (const it of plan.items) {
@@ -52,7 +55,12 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
 
   // Said again below, for when each hop is really made.
   const goneBefore = new Set(plan.items.flatMap((it, k) => (k && it.arriveBy ? followHop(plan.items[k - 1].endMin, it.arriveBy, plan.date).gone : [])));
-  plan.warnings = plan.warnings.filter((w) => !goneBefore.has(w));
+  const wayBack = () => {
+    const end = plan.items.at(-1);
+    return end ? backWarning(leaveByMin, placeOf.get(end.placeId), end.endMin, plan.date) : null;
+  };
+  const backBefore = wayBack();
+  plan.warnings = plan.warnings.filter((w) => !goneBefore.has(w) && w !== backBefore);
 
   const legFor = (prev: string | null, id: string): TravelLeg | null => {
     if (prev == null) return null;
@@ -164,6 +172,8 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
     it.arriveBy = hop?.leg ?? leg;
     plan.warnings.push(...(hop?.gone ?? []));
   });
+  const back = wayBack();
+  if (back) plan.warnings.push(back);
 
   // What can't be reached in time, said from the day as it now stands.
   const unsay = (name: string, at: number) => {
