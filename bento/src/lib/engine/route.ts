@@ -301,6 +301,9 @@ export const STOP_LAST_RIDE_MIN: Record<string, number> = {
   "aharen-bus": 16 * 60,
 };
 
+/** A date's own last ride from such a stop, where a notice changes it. */
+export const STOP_LAST_RIDE_ON: Record<string, Record<string, number>> = {};
+
 /** When a day's sights end, back at the hub, in a city whose evening starts
  *  early. A stop the traveller chose may run later. */
 export const SIGHTS_END_MIN: Record<string, number> = {

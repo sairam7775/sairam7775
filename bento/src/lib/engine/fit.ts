@@ -424,8 +424,8 @@ export function savedDayProblems(input: {
   return input.items.map((it, i) => {
     const p = placeOf(it);
     const out: string[] = [];
-    if (it.startMin != null && it.durationMin != null && it.startMin + it.durationMin > lastRideEndBy(input.leaveByMin, p)) {
-      out.push(copy.plan.fit.missesLastRide(clock(lastRideAt(input.leaveByMin, p))));
+    if (it.startMin != null && it.durationMin != null && it.startMin + it.durationMin > lastRideEndBy(input.leaveByMin, p, input.date)) {
+      out.push(copy.plan.fit.missesLastRide(clock(lastRideAt(input.leaveByMin, p, input.date))));
     }
     if (!p) return out;
     // The first stop hangs on the bus out, the last on the bus back.
