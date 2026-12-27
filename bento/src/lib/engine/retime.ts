@@ -9,6 +9,7 @@
 import { hoursOn } from "./hours";
 import { DAY_BUDGET_MINUTES, type TravelPace } from "@/lib/types";
 import { parseClock } from "./filter";
+import { reachBy } from "./timed-rides";
 import type { PlaceInput, TravelFn, TravelLeg } from "./types";
 import { copy } from "@/copy";
 
@@ -94,14 +95,16 @@ export function retimeDay(input: {
       if (!leg) warnings.push(copy.plan.warnings.noRouteAssumed(prev.name, place.name, FALLBACK_TRAVEL_MIN));
     }
     const travelMin = guessed || prev ? (leg?.minutes ?? FALLBACK_TRAVEL_MIN) : 0;
-    let start = clockMin + travelMin;
+    // A bus few a day is waited for.
+    const reach = (from: number) => (leg ? reachBy(from, leg) : from + travelMin);
+    let start = reach(clockMin);
 
     // Lunch goes in the first gap it fits, before the stop that would
     // otherwise start after the window closes.
     if (!lunchDone && start >= LUNCH_EARLIEST && start <= LUNCH_LATEST + LUNCH_MIN) {
       const lunchStart = Math.max(clockMin, LUNCH_EARLIEST);
       meals.push({ kind: "lunch", startMin: lunchStart, endMin: lunchStart + LUNCH_MIN });
-      start = Math.max(start, lunchStart + LUNCH_MIN + travelMin);
+      start = Math.max(start, reach(lunchStart + LUNCH_MIN));
       lunchDone = true;
     }
 

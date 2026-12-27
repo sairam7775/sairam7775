@@ -5,6 +5,7 @@ import type { DayPlan, LockedItem, PlaceInput, PlannedItem, TravelFn, TravelLeg 
 import { daylightEndMin } from "@/lib/engine/daylight";
 import { parseClock } from "@/lib/engine/filter";
 import { hoursOn } from "@/lib/engine/hours";
+import { reachBy } from "@/lib/engine/timed-rides";
 import { uncheckedLeg } from "@/lib/engine/retime";
 import { eveningFrom, eveningWindow, pastClosingWarning } from "@/lib/engine/schedule";
 import { copy } from "@/copy";
@@ -182,7 +183,7 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
         unsay(it.name, at);
         resay();
       }
-      const reached = prev ? prev.endMin + (it.arriveBy?.minutes ?? 0) : plan.dayStartMin;
+      const reached = prev ? (it.arriveBy ? reachBy(prev.endMin, it.arriveBy) : prev.endMin) : plan.dayStartMin;
       // Whatever still runs, not only the stop just before: one can hold two others.
       const runs = plan.items.slice(0, k).reduce((m, x) => Math.max(m, x.endMin), 0);
       if (runs > it.startMin) say(copy.plan.warnings.pinnedShort(it.name, clock(it.startMin), clock(runs), runs - it.startMin));

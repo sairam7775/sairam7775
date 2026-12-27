@@ -1,6 +1,7 @@
 import { placeRoute, ridesOf, type Graph } from "@/lib/transit/graph";
 import { describeLeg, twoTrainFareLines } from "@/lib/transit/describe";
 import { HARD_MOBILITY } from "./score";
+import { timedRidesOf } from "./timed-rides";
 import type { PlaceInput, TravelFn, TravelLeg } from "./types";
 import { copy } from "@/copy";
 
@@ -105,6 +106,7 @@ export function travelFromGraph(graph: Graph, opts: { mobility?: readonly string
         if (r) {
           const lines = [...r.legs.map((l) => describeLeg(l, r.fareKind)), ...twoTrainFareLines(r)];
           const first = r.legs.find((l) => l.mode !== "walk");
+          const timed = timedRidesOf(r, wa);
           leg = {
             mode: first ? first.mode : "walk",
             minutes: r.minutes,
@@ -112,6 +114,7 @@ export function travelFromGraph(graph: Graph, opts: { mobility?: readonly string
             fareKind: r.fareKind,
             unpricedRides: r.unpricedRides,
             rides: ridesOf(r),
+            ...(timed.length ? { timed } : {}),
             detail: copy.plan.transit.door(wa, r.from.name, lines.join(copy.plan.transit.legJoin), wb),
             lines,
           };

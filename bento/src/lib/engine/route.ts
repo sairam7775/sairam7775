@@ -118,6 +118,12 @@ export interface RouteAssessment {
  *  land at their main station; any other city falls back to its station
  *  with the smallest id (`hubFor`). A new network adds its city here with
  *  its station file. */
+/** Stops a day trip's train calls at before the city's hub, and how much
+ *  sooner than the hub: a day that starts or ends there never goes on to it.
+ *  Only where every way in passes them. Obuse: 10:16 for the 10:37 at
+ *  Yudanaka, 17:10 back for the 16:45 (Nagano Electric Railway). */
+export const BEFORE_HUB: Record<string, Record<string, number>> = { yudanaka: { obuse: 21 } };
+
 export const CITY_HUBS: Record<string, string> = {
   "tokyo-city": "tokyo",
   "kyoto-city": "kyoto",

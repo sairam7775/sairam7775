@@ -5,7 +5,8 @@ import * as yudanaka from "../seed/yudanaka";
 import { fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { planDay } from "@/lib/engine/schedule";
 import { planTrip } from "@/lib/engine/trip";
-import { DEPARTURES, followRides } from "@/lib/engine/timed-rides";
+import { DEPARTURES, followRides, reachBy } from "@/lib/engine/timed-rides";
+import { retimeDay } from "@/lib/engine/retime";
 import { travelFromGraph } from "@/lib/engine/travel";
 import { cityTrainMinutes, travelAround, travelAsMove } from "@/lib/engine/travel-day";
 import { allPlaces } from "@/lib/places/seed";
@@ -108,16 +109,15 @@ describe("Yudanaka's places", () => {
     const out = between("nagano-city", "yudanaka");
     const back = between("yudanaka", "nagano-city");
     // [set out, in at]: a slower train by its own time, not the express's.
-    // 15 minutes to change at Nagano; one minute's grace, the route's 45 for a train of 44.
-    for (const [m, walkBefore, walkAfter, rows] of [
-      [out, 15, 0, [["9:38", "10:37"], ["9:39", "11:36"], ["19:25", "20:29"], ["19:26", "21:07"], ["19:44", "21:57"], ["20:26", "23:08"]]],
-      [back, 0, 15, [["8:10", "9:23"], ["8:11", "9:48"], ["9:19", "10:35"], ["9:20", "10:42"], ["20:40", "21:29"], ["20:41", "22:31"]]],
+    // 15 minutes to change at Nagano.
+    for (const [m, walkAfter, rows] of [
+      [out, 0, [["9:38", "10:37"], ["9:39", "11:36"], ["19:25", "20:29"], ["19:26", "21:07"], ["19:44", "21:57"], ["20:26", "23:08"]]],
+      [back, 15, [["8:10", "9:23"], ["8:11", "9:48"], ["9:19", "10:35"], ["9:20", "10:42"], ["20:40", "21:29"], ["20:41", "22:31"]]],
     ] as const) for (const [leave, inAt] of rows) {
       const { waitMin, missed } = followRides(clock(leave), m.timed);
       expect(missed, leave).toBeNull();
       const got = clock(leave) + (m.beforeMin ?? m.minutes) + waitMin - walkAfter;
-      expect(got - clock(inAt), `${leave} (${walkBefore})`).toBeGreaterThanOrEqual(0);
-      expect(got - clock(inAt), `${leave} (${walkBefore})`).toBeLessThanOrEqual(1);
+      expect(got, leave).toBe(clock(inAt));
     }
     // After the last train each way there is none.
     expect(followRides(clock("22:00"), out.timed).missed).toMatchObject({ leavesMin: clock("22:14") });
@@ -131,6 +131,64 @@ describe("Yudanaka's places", () => {
     const back = at("yudanaka>nagaden-nagano")!;
     expect(back.times).not.toContain(clock("11:20"));
     expect(back.inAt![back.times.indexOf(clock("6:46"))]).toBe(clock("8:05"));
+  });
+
+  const go = travelFromGraph(g);
+  const input = (id: string) => inputs.find((x) => x.id === id)!;
+  const reach = (from: string, to: string, leave: string) => reachBy(clock(leave), go(input(from), input(to))!);
+
+  it("waits for the bus that really runs", () => {
+    // Out of the park at 12:00, at the stop at 12:35: the 13:36, in at 13:50.
+    expect(reach(MONKEYS, "yud-kaede-no-yu", "12:00")).toBe(clock("13:51"));
+    expect(reach(MONKEYS, "yud-kaede-no-yu", "13:01")).toBe(clock("13:51"));
+    expect(reach(MONKEYS, "yud-kaede-no-yu", "13:02")).toBe(clock("14:05"));
+    // From Yudanaka's bath, the 13:33 and then nothing until 15:20.
+    expect(reach("yud-kaede-no-yu", MONKEYS, "13:32")).toBe(clock("14:18"));
+    expect(reach("yud-kaede-no-yu", MONKEYS, "13:33")).toBe(clock("16:05"));
+    // After the last bus a taxi does it: no wait for the morning's.
+    expect(reach("yud-shibu-street", "yud-kaede-no-yu", "19:30")).toBeLessThan(clock("20:00"));
+    // Down to Obuse: the 13:36 bus, in at 13:50, then the 14:16 train, 12 minutes needed to change.
+    expect(reach(MONKEYS, "yud-obuse-centre", "12:00")).toBe(clock("15:08"));
+    // A stay's hops and a day trip's never start before their bus is in.
+    for (const bed of ["yudanaka", "nagano-city", "tokyo-city"]) for (const pace of PACES) {
+      const items = day("2027-01-21", bed, pace).items;
+      items.slice(1).forEach((it, i) => expect(it.startMin!, `${bed} ${pace} ${it.placeId}`).toBeGreaterThanOrEqual(reachBy(items[i].startMin! + items[i].durationMin!, it.arriveBy!)));
+    }
+  });
+
+  it("doesn't send anyone in on the 14:04 to a park that will be shut", () => {
+    // The next bus is the 15:20: at the park at 16:05.
+    const around = travelAsMove(travelAround("nagano-city", null, "yudanaka", trains), "yudanaka", trains)!;
+    const late = (inAt: string) => planDay({
+      date: "2027-01-21", cityId: "yudanaka", places: inputs, travel: go, locked: [], bookedPlaceIds: [], onlyDay: true,
+      move: { ...around, timed: undefined, minutes: clock(inAt) - clock("9:00"), beforeMin: clock(inAt) - clock("9:00") },
+      traveller: { ...trav, pace: "packed", interestTags: [] },
+    });
+    expect(ids(late("14:04"))).not.toContain(MONKEYS);
+    expect(ids(late("14:04")).length).toBeGreaterThan(0);
+    expect(late("13:29").items.find((i) => i.placeId === MONKEYS)?.startMin).toBe(clock("14:18"));
+  });
+
+  it("keeps the bus wait on a day the traveller edits", () => {
+    const d = retimeDay({
+      date: "2027-01-21", places: new Map(inputs.map((x) => [x.id, x])), travel: go, pace: "standard", dayStartMin: clock("13:20"),
+      items: [{ placeId: MONKEYS, durationMin: 60, locked: false, startMin: null }, { placeId: "yud-kaede-no-yu", durationMin: 45, locked: false, startMin: null }] as never,
+    });
+    // Lunch, then done at 15:20 and at the stop at 15:55: the 16:15, in at 16:29.
+    expect(d.items[0].endMin).toBe(clock("15:20"));
+    expect(d.items[1].startMin).toBe(clock("16:30"));
+  });
+
+  it("times a day in Obuse by the train that stops there, not through Yudanaka", () => {
+    const only = planDay({
+      date: "2027-01-21", cityId: "yudanaka", places: [input("yud-hokusai-museum")], travel: go, locked: [], bookedPlaceIds: [], onlyDay: true,
+      move: travelAsMove(travelAround("nagano-city", null, "yudanaka", trains), "yudanaka", trains)!, traveller: { ...trav, pace: "standard", interestTags: [] },
+    });
+    // The 9:53 calls at 10:16 and the museum is 12 minutes away; but no day
+    // starts before its train is in Yudanaka, at 10:37.
+    expect(only.items[0].startMin).toBe(clock("10:37"));
+    // Each way 21 minutes less than to Yudanaka, and the walk.
+    expect(only.activeMin - only.items[0].durationMin).toBe(2 * (12 - 21));
   });
 
   it("goes from the monkeys to Obuse, and straight on to Nagano from there", () => {
