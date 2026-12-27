@@ -78,7 +78,7 @@ export const ise: PlaceSeed[] = [
     station: "toba", walk: 10, tags: ["nature", "popculture"], energy: 0.4, crowd: 0.6, discovery: 0.2, signature: 0.65, physical: 0.2,
     taste: 75, typical: 120, full: 180, opens: "09:30", closes: "17:00", hoursVary: true,
     crowdNote: "Our guess: busiest at weekends and in school holidays, most of all by the sea otters.",
-    tip: "¥2,800. In Toba, the next town from Ise. More than 1,200 species, the most in Japan by its own count, with sea otters and the only dugong in an aquarium in East Asia. Last entry is usually 16:00, 16:30 in the long hours of early May and late July to late August. The CAN bus runs here straight from the Inner Shrine, about once an hour: for a 16:00 last entry, take the 14:14 at the latest.",
+    tip: "¥2,800. In Toba, the next town from Ise. More than 1,200 species, the most in Japan by its own count, with sea otters and the only dugong in an aquarium in East Asia. Last entry is 16:00, or 16:30 from 1 to 5 May and 24 July to 25 August. The CAN bus runs here straight from the Inner Shrine, about once an hour: take the 14:14 at the latest, or the 15:34 on those longer days.",
     cost: 2800, pairs: ["ise-pearl-island"], sources: ["aquarium.co.jp/eigyo/", "aquarium.co.jp/en/", "sanco.co.jp/shuttle/shuttle03-01/"] }),
 
   // ¥1,650, ¥1,800 from 1 April 2027. 9:00 to 16:30 from 27 November
