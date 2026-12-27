@@ -5,6 +5,7 @@ import * as yudanaka from "../seed/yudanaka";
 import { fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { planDay } from "@/lib/engine/schedule";
 import { planTrip } from "@/lib/engine/trip";
+import { DEPARTURES } from "@/lib/engine/timed-rides";
 import { travelFromGraph } from "@/lib/engine/travel";
 import { cityTrainMinutes, travelAround, travelAsMove } from "@/lib/engine/travel-day";
 import { allPlaces } from "@/lib/places/seed";
@@ -18,6 +19,7 @@ const inputs = mine.map((x) => seedToPlaceInput(x, { tier: "deep", status: "veri
 const trav = { energy: 0.5, crowdTolerance: 0.5, discovery: 0.5, budgetBand: null, excludes: [], mobility: [] };
 const rides = (r: { legs: { mode: string; line: string }[] }) => r.legs.filter((l) => l.mode !== "walk").map((l) => l.line);
 const MONKEYS = "yud-snow-monkeys";
+const clock = (t: string) => Number(t.split(":")[0]) * 60 + Number(t.split(":")[1]);
 const PACES = ["relaxed", "standard", "packed"] as const;
 
 describe("yudanaka.ts", () => {
@@ -93,6 +95,18 @@ describe("Yudanaka's places", () => {
     }
   });
 
+  it("reaches Yudanaka only when a limited express does", () => {
+    // From Nagano at 9:00 the first is the 9:53, in at 10:37; the bus and the walk are 45 minutes more.
+    for (const pace of PACES) {
+      const first = day("2027-01-20", "nagano-city", pace).items[0];
+      expect(first.placeId, pace).toBe(MONKEYS);
+      expect(first.startMin!, pace).toBeGreaterThanOrEqual(10 * 60 + 37 + 45);
+    }
+    // A late arrival at Nagano still gets there: slower trains run until 22:14.
+    expect(DEPARTURES["nagaden-nagano>yudanaka"]).toEqual({ times: ["9:53", "11:33", "12:44", "14:27", "15:32", "16:46", "19:40", "19:58", "20:40", "22:14"].map(clock) });
+    expect(DEPARTURES["yudanaka>nagaden-nagano"]).toEqual({ times: ["9:54", "10:50", "12:31", "13:50", "15:34", "16:45", "17:51", "20:40", "21:17"].map(clock) });
+  });
+
   it("has the monkeys once in a two-night stay from Tokyo", () => {
     for (const pace of PACES) {
       const plan = planTrip({
@@ -112,10 +126,9 @@ describe("Yudanaka's places", () => {
   });
 
   it("gets everyone in before the last entry", () => {
-    const min = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
     // Even the shortest visit has to start by the last entry to end in time.
     for (const [id, last] of [[MONKEYS, "15:30"], ["yud-hokusai-museum", "16:30"], ["yud-takai-kozan", "16:30"], ["yud-kaede-no-yu", "20:30"]])
-      expect(min(p(id).closes!) - p(id).taste, id).toBeLessThanOrEqual(min(last));
+      expect(clock(p(id).closes!) - p(id).taste, id).toBeLessThanOrEqual(clock(last));
     // The Hokusai Museum shuts at 15:00 on 1 January; the last visitors go in at 14:30.
     for (const date of ["2026-12-31", "2027-01-01"]) {
       expect(ids(at("yud-hokusai-museum", date, 14 * 60 + 20)), date).toEqual(["yud-hokusai-museum"]);

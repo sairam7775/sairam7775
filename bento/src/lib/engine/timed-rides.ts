@@ -63,6 +63,14 @@ export const DEPARTURES: Record<string, Departures> = {
   "zamami-port>tomari-north": few("10:00", "16:00"),
   "tomari-north>tokashiki-port": few("9:00", "16:00"),
   "tokashiki-port>tomari-north": few("10:00", "17:00"),
+  // The Nagano Electric Railway's limited expresses, seven a day (timetable
+  // of 13 March 2021, still the current one: seed/yudanaka.ts). The slower
+  // trains between them aren't listed, since the ride is timed as the
+  // express: by day a traveller may get there sooner than Bento says. The
+  // last three from Nagano and the last back are slower, 54 to 77 minutes,
+  // listed so nobody is told the last train has gone.
+  "nagaden-nagano>yudanaka": few("9:53", "11:33", "12:44", "14:27", "15:32", "16:46", "19:40", "19:58", "20:40", "22:14"),
+  "yudanaka>nagaden-nagano": few("9:54", "10:50", "12:31", "13:50", "15:34", "16:45", "17:51", "20:40", "21:17"),
 };
 
 /** A date's own departures, where a notice changes them. */

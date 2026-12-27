@@ -12,7 +12,8 @@
  *    are the limited express's, usual run, each way (Nagano 9:53, Obuse
  *    10:16, Yudanaka 10:37; back 9:54, 10:15, 10:42 the slowest). Seven a
  *    day each way; locals between, about 65 to 80 minutes, with a change at
- *    Shinshu-Nakano.
+ *    Shinshu-Nakano. The expresses' times are in `DEPARTURES`
+ *    (engine/timed-rides.ts).
  *  - Nagano's change: about 15 minutes with buying a ticket, the railway's
  *    own figure (nagaden-net.co.jp/info/station/nagano), all of it on the walk.
  *  - Buses: Nagaden Bus lines 20, K and S (nagadenbus.co.jp/local, fares by

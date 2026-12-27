@@ -955,8 +955,8 @@ Explained in `../docs/bento/30-software/transit.md`.
 - `seed/yudanaka.ts` is Yudanaka, Shibu Onsen and Obuse, by the private
   railway from its own station under Nagano's (`nagaden-nagano`, a 15-minute
   walk edge). The seasonal express bus to the snow monkeys is in notes only:
-  an edge has no season. Tests that build a graph without Nagano leave it
-  out too.
+  an edge has no season. The seven limited expresses a day are in
+  `DEPARTURES`. Tests that build a graph without Nagano leave it out too.
 - `seed/hakodate.ts` holds the first real flight (Haneda – Hakodate, a
   typical fare) beside the Hayabusa, whose Tokyo, Sendai and Shin-Aomori
   rides are each one exact through edge, so the Japan Rail Pass (which now
