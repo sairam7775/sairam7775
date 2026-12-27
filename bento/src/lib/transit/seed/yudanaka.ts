@@ -12,7 +12,7 @@
  *    are the limited express's, usual run, each way (Nagano 9:53, Obuse
  *    10:16, Yudanaka 10:37; back 9:54, 10:15, 10:42 the slowest). Seven a
  *    day each way; locals between, about 65 to 80 minutes, with a change at
- *    Shinshu-Nakano. The expresses' times are in `DEPARTURES`
+ *    Shinshu-Nakano. Every daily train's times are in `DEPARTURES`
  *    (engine/timed-rides.ts).
  *  - Nagano's change: about 15 minutes with buying a ticket, the railway's
  *    own figure (nagaden-net.co.jp/info/station/nagano), all of it on the walk.
@@ -50,8 +50,8 @@ export const stations: Station[] = [
   { id: "snow-monkey-park", name: "Snow Monkey Park (bus)", nameJa: "スノーモンキーパーク", cityId: c, lat: 36.7274, lon: 138.4441, lines: [PARK_BUS, SHIBU_PARK_BUS] },
 ];
 
-const NOT_JR = "Not JR, so a JR pass doesn't cover it. The station is underground at Nagano, outside JR's gates on the Zenkoji side. About seven limited expresses a day; a local costs ¥100 less but takes over an hour.";
-const DIRECT = `${NOT_JR} An express bus also runs from Nagano's East Exit straight to the snow monkeys: its times, price and tickets change with the season, so check nagadenbus.co.jp for your date.`;
+const NOT_JR = "Not JR, so a JR pass doesn't cover it. The station is underground at Nagano, outside JR's gates on the Zenkoji side. About seven limited expresses a day; the slower trains between them take over an hour, most with a change at Shinshu-Nakano, and cost ¥100 less.";
+const DIRECT = `${NOT_JR} An express bus also runs from Nagano's East Exit straight to the snow monkeys. In winter it needs a dated ticket sold with the park's, bought online up to the day before, and you board in the order you queue; from spring to early December it's the Shiga Kogen line (¥2,000 in 2026). Check nagadenbus.co.jp for your date.`;
 const train = (from: string, to: string, line: string, km: number, minutes: number, stops: number, fareJpy: number, note: string): Edge =>
   ({ from, to, line, mode: "rail", operator: "nagaden", km, minutes, stops, fareJpy, note });
 const bus = (from: string, to: string, line: string, km: number, minutes: number, stops: number, fareJpy: number): Edge =>

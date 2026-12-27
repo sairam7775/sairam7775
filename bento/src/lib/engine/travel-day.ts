@@ -6,7 +6,7 @@ import { allocateDates, FIRST_ARRIVAL_MIN, LAST_DEPARTURE_MIN, LAST_RIDE_LEAD_MI
 import { copy } from "@/copy";
 import type { Graph } from "@/lib/transit/graph";
 import type { Route } from "@/lib/transit/types";
-import { followRides, ridesTaken, setOutBy, timedRidesOf, type MissedRide, type TimedRide } from "./timed-rides";
+import { followRides, ridesTaken, setOutBy, slowerBy, timedRidesOf, type MissedRide, type TimedRide } from "./timed-rides";
 import type { TravelMove } from "./types";
 import { DAY_BUDGET_MINUTES, type TravelPace } from "@/lib/types";
 
@@ -310,20 +310,23 @@ export function earlyMove(usualStart: number, move: TravelMove | undefined | nul
  *  setting out early doesn't help. Null when it doesn't. */
 export function longWait(usualStart: number, move: TravelMove | undefined | null): string | null {
   if (!move?.timed || lateMove(usualStart, move) || earlySetOut(usualStart, move)) return null;
-  const wait = moveWait(usualStart, move);
-  if (wait < LONG_WAIT_MIN) return null;
+  if (moveWait(usualStart, move) < LONG_WAIT_MIN) return null;
   const taken = ridesTaken(usualStart, move.timed);
   let before = 0;
   const waits = move.timed.map((r, i) => {
     const w = taken[i] == null ? 0 : taken[i]! - usualStart - before - r.readyMin + (r.boardMin ?? 0);
-    before += w;
+    before += w + (taken[i] == null ? 0 : slowerBy(r, taken[i]!));
     return w;
   });
+  // A slower train's own minutes are spent riding it.
+  const wait = waits.reduce((a, b) => a + b, 0);
+  if (wait < LONG_WAIT_MIN) return null;
   const i = waits.indexOf(Math.max(...waits));
   return copy.plan.warnings.longWait(clock(usualStart), move.timed[i].fromName, move.timed[i].toName, clock(taken[i]!), Math.round(wait / 60));
 }
 
-/** The minutes a journey before the day waits for its flights and boats. */
+/** The minutes its flights, boats and few trains add to a journey before the
+ *  day: waiting for them, and riding a slower one. */
 export function moveWait(usualStart: number, move: TravelMove): number {
   return followRides(setOutFor(usualStart, move.timed), move.timed).waitMin;
 }

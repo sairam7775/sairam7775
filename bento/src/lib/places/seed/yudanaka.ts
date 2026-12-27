@@ -22,7 +22,7 @@ export const yudanaka: PlaceSeed[] = [
     station: "snow-monkey-park", walk: 35, skipIf: ["limited_mobility", "wheelchair", "step_free"], tags: ["nature", "onsen"], energy: 0.6, crowd: 0.8, discovery: 0.2, signature: 0.95, physical: 0.5,
     taste: 40, typical: 60, full: 90, opens: "09:00", closes: "16:00", hoursVary: true, booking: "recommended", window: ["morning", "late_morning"],
     crowdNote: "Busiest from January to March; the park publishes a calendar of the days it expects crowds.",
-    tip: "¥1,000, a little less online. Wild macaques come down to a hot pool in a steep valley, and in the cold they sit in it; people can't bathe there. The walk in is 35 minutes each way from the bus stop on an unpaved path with steps, icy in winter, so wear proper boots. Be there half an hour before closing. From December to April buy your ticket online first: those go in before the rest, and on a full day others may be turned away. The monkeys are wild and some days don't come, most often in autumn, so look at the park's live camera before you set out. The express bus straight from Nagano's East Exit is sold in winter with the park ticket (¥3,800 out, ¥6,800 return, until 5 April 2027), online up to the day before, with few seats left for the day.",
+    tip: "¥1,000, a little less online. Wild macaques come down to a hot pool in a steep valley, and in the cold they sit in it; people can't bathe there. The walk in is 35 minutes each way from the bus stop on an unpaved path with steps, icy in winter, so wear proper boots. Be there half an hour before closing. From December to April buy your ticket online first: those go in before the rest, and on a full day others may be turned away. The monkeys are wild and some days don't come, most often in autumn, so look at the park's live camera before you set out. An express bus also runs straight from Nagano's East Exit. In winter (until 5 April 2027) buy its ticket for your date together with the park's, online up to the day before: ¥3,800 out, ¥6,800 return, park entry included. The same-day tickets at the station are limited. You board in the order you queue, so if a bus is full you wait for the next. From spring to early December it's the Shiga Kogen line instead, ¥2,000 each way in 2026 without the park: check nagadenbus.co.jp for your date.",
     cost: 1000, pairs: ["yud-shibu-street", "yud-shibu-oyu"], sources: ["jigokudani-yaenkoen.co.jp", "en.jigokudani-yaenkoen.co.jp/access/", "jigokudani-yaenkoen.co.jp/information/information-3224/", "jigokudani-yaenkoen.co.jp/information/information-3167/", "nagadenbus.co.jp"] }),
 
   // Free, always open (shibuonsen.net). Nine public baths; eight are for
@@ -45,15 +45,16 @@ export const yudanaka: PlaceSeed[] = [
 
   // ¥500. 10:00 to 21:00, last entry 20:30. Closed the first Tuesday of the
   // month, the next day after a holiday (info-yamanouchi.net/about/kaede/).
-  // 2027's dates are worked out from that rule: 4 May is a holiday, and so
-  // is the 5th, so the 5th and 6th both. On 31 December 2026 it shut at
-  // 18:00 with the last entry at 17:00 (event/9648): 2027's isn't out.
+  // 2027's dates are worked out from that rule: 4 May is a holiday, so
+  // the 5th. On 31 December 2026 it shuts at 18:00 with the last entry at
+  // 17:00 (event/9648), stored as 17:30 so the shortest visit starts by then:
+  // 2027's isn't out.
   draft({ id: "yud-kaede-no-yu", city: c, name: "Kaede no Yu, the bath by Yudanaka station", nameJa: "湯田中駅前温泉 楓の湯", category: "onsen", lat: 36.7417, lon: 138.4149,
     station: "yudanaka", walk: 1, tags: ["onsen"], energy: 0.1, crowd: 0.4, discovery: 0.4, signature: 0.4, physical: 0.1,
     taste: 30, typical: 45, full: 75, opens: "10:00", closes: "21:00", window: ["afternoon", "late_afternoon"],
     crowdNote: "Our guess: busiest just before the afternoon trains back to Nagano.",
-    tip: "¥500. A hot spring bath right beside the platform, indoors and out, so it fits the wait for a train. The foot bath outside is free. Last entry 20:30. Closed on the first Tuesday of the month, or the next day when that is a holiday, and earlier than usual on 31 December.",
-    cost: 500, closedDates: ["2027-01-05", "2027-02-02", "2027-03-02", "2027-04-06", "2027-05-05", "2027-05-06", "2027-06-01", "2027-07-06", "2027-08-03", "2027-09-07", "2027-10-05", "2027-11-02", "2027-12-07"],
+    tip: "¥500. A hot spring bath right beside the platform, indoors and out, so it fits the wait for a train. The foot bath outside is free. Last entry 20:30. Closed on the first Tuesday of the month, or the next day when that is a holiday, and it shuts early on 31 December (in 2026 at 18:00, last entry 17:00).",
+    cost: 500, datedHours: [{ date: "2026-12-31", opens: "10:00", closes: "17:30" }], closedDates: ["2027-01-05", "2027-02-02", "2027-03-02", "2027-04-06", "2027-05-05", "2027-06-01", "2027-07-06", "2027-08-03", "2027-09-07", "2027-10-05", "2027-11-02", "2027-12-07"],
     pairs: ["yud-shibu-street"], sources: ["info-yamanouchi.net/about/kaede/", "info-yamanouchi.net/event/9648/", "town.yamanouchi.nagano.jp/kanko_bunka_sports/662.html"] }),
 
   // ¥1,200. 9:00 to 17:00, last entry half an hour before; 12 minutes from
@@ -64,7 +65,7 @@ export const yudanaka: PlaceSeed[] = [
     station: "obuse", walk: 12, tags: ["art", "history"], energy: 0.2, crowd: 0.4, discovery: 0.4, signature: 0.7, physical: 0.1,
     taste: 35, typical: 60, full: 90, opens: "09:00", closes: "17:00",
     crowdNote: "Our guess: busiest late morning at weekends and in October.",
-    tip: "¥1,200. Hokusai came to Obuse in his eighties and painted here. The museum has his paintings, not only prints, and two festival floats whose ceilings he painted with a dragon, a phoenix and waves. The rest changes with each exhibition. Last entry 16:30.",
+    tip: "¥1,200. Hokusai came to Obuse in his eighties and painted here. The museum has his paintings, not only prints, and two festival floats whose ceilings he painted with a dragon, a phoenix and waves. The rest changes with each exhibition. Last entry 16:30; on 31 December 2026 and 1 January 2027 it opens 10:00 to 15:00 only, last entry 14:30.",
     cost: 1200, closedDates: ["2027-12-31"], datedHours: [{ date: "2026-12-31", opens: "10:00", closes: "15:00" }, { date: "2027-01-01", opens: "10:00", closes: "15:00" }],
     pairs: ["yud-takai-kozan", "yud-obuse-centre", "yud-ganshoin"], sources: ["hokusai-kan.com/user-guide", "hokusai-kan.com/news/8221/"] }),
 

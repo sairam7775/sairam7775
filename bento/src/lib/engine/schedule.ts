@@ -3,6 +3,7 @@ import { hardFilter, parseClock, parseWindow } from "./filter";
 import { buildReason, chooseDuration, DEFAULT_WEIGHTS, scorePlace, type ScoreContext } from "./score";
 import type { Alternative, DayInput, DayPlan, Meal, PlaceInput, PlannedItem, Rejected, TravelLeg, TravellerInput, Weights } from "./types";
 import { copy } from "@/copy";
+import { NEXT_TRAIN_CHANGES } from "@/lib/transit/graph";
 import { CITY_HUBS, SIGHTS_END_MIN } from "./route";
 import { arrivalMin, lastRideAt, lastRideEndBy, earlyMove, lateMove, longWait, toFive, visitEndBy } from "./travel-day";
 import { metresBetween } from "./travel";
@@ -387,12 +388,16 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   // A day trip's trains run to and from the city's hub, so the ride from
   // there to the first stop and back from the last is the day's own. Not
   // on a travel day: its allowance covers getting to the hotel. A hub or
-  // ride Bento doesn't know counts nothing.
+  // ride Bento doesn't know counts nothing. Where every change at the hub
+  // is a slow one (Yudanaka's few buses), so is this one.
   const hub = input.move?.dayTrip ? CITY_HUBS[cityId] : undefined;
+  const hubNext = hub ? NEXT_TRAIN_CHANGES[hub] : undefined;
+  const hubChange = hubNext?.line === "" ? hubNext.minutes : 0;
   const hubRide = (p: PlaceInput | undefined, way: "in" | "out"): number => {
     if (!hub || !p) return 0;
     const at = hubPlace(p, hub);
-    return (way === "in" ? travel(at, p) : travel(p, at))?.minutes ?? 0;
+    const ride = (way === "in" ? travel(at, p) : travel(p, at))?.minutes ?? 0;
+    return ride && p.nearestStation !== hub ? ride + hubChange : ride;
   };
   /** The earliest the day's first stop can be reached: a floor, so a start
    *  kept from the day as planned isn't pushed later again. A start the

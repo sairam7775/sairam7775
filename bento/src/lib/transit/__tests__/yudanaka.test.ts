@@ -5,7 +5,7 @@ import * as yudanaka from "../seed/yudanaka";
 import { fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { planDay } from "@/lib/engine/schedule";
 import { planTrip } from "@/lib/engine/trip";
-import { DEPARTURES } from "@/lib/engine/timed-rides";
+import { DEPARTURES, followRides } from "@/lib/engine/timed-rides";
 import { travelFromGraph } from "@/lib/engine/travel";
 import { cityTrainMinutes, travelAround, travelAsMove } from "@/lib/engine/travel-day";
 import { allPlaces } from "@/lib/places/seed";
@@ -95,16 +95,53 @@ describe("Yudanaka's places", () => {
     }
   });
 
-  it("reaches Yudanaka only when a limited express does", () => {
-    // From Nagano at 9:00 the first is the 9:53, in at 10:37; the bus and the walk are 45 minutes more.
+  it("reaches Yudanaka, and Nagano, only when a train does", () => {
+    // From Nagano at 9:00 the first is the 9:53, in at 10:37. The bus leaves at 10:48, in at 10:58, and the walk is 35 minutes.
     for (const pace of PACES) {
       const first = day("2027-01-20", "nagano-city", pace).items[0];
       expect(first.placeId, pace).toBe(MONKEYS);
-      expect(first.startMin!, pace).toBeGreaterThanOrEqual(10 * 60 + 37 + 45);
+      expect(first.startMin!, pace).toBeGreaterThanOrEqual(clock("11:33"));
+      // Past 11:30 lunch comes first, an hour of it.
+      expect(first.startMin!, pace).toBeLessThanOrEqual(clock("12:40"));
     }
-    // A late arrival at Nagano still gets there: slower trains run until 22:14.
-    expect(DEPARTURES["nagaden-nagano>yudanaka"]).toEqual({ times: ["9:53", "11:33", "12:44", "14:27", "15:32", "16:46", "19:40", "19:58", "20:40", "22:14"].map(clock) });
-    expect(DEPARTURES["yudanaka>nagaden-nagano"]).toEqual({ times: ["9:54", "10:50", "12:31", "13:50", "15:34", "16:45", "17:51", "20:40", "21:17"].map(clock) });
+    const between = (from: string, to: string) => travelAsMove(travelAround(from, null, to, trains), to, trains)!;
+    const out = between("nagano-city", "yudanaka");
+    const back = between("yudanaka", "nagano-city");
+    // [set out, in at]: a slower train by its own time, not the express's.
+    // 15 minutes to change at Nagano; one minute's grace, the route's 45 for a train of 44.
+    for (const [m, walkBefore, walkAfter, rows] of [
+      [out, 15, 0, [["9:38", "10:37"], ["9:39", "11:36"], ["19:25", "20:29"], ["19:26", "21:07"], ["19:44", "21:57"], ["20:26", "23:08"]]],
+      [back, 0, 15, [["8:10", "9:23"], ["8:11", "9:48"], ["9:19", "10:35"], ["9:20", "10:42"], ["20:40", "21:29"], ["20:41", "22:31"]]],
+    ] as const) for (const [leave, inAt] of rows) {
+      const { waitMin, missed } = followRides(clock(leave), m.timed);
+      expect(missed, leave).toBeNull();
+      const got = clock(leave) + (m.beforeMin ?? m.minutes) + waitMin - walkAfter;
+      expect(got - clock(inAt), `${leave} (${walkBefore})`).toBeGreaterThanOrEqual(0);
+      expect(got - clock(inAt), `${leave} (${walkBefore})`).toBeLessThanOrEqual(1);
+    }
+    // After the last train each way there is none.
+    expect(followRides(clock("22:00"), out.timed).missed).toMatchObject({ leavesMin: clock("22:14") });
+    expect(followRides(clock("21:18"), back.timed).missed).toMatchObject({ leavesMin: clock("21:17") });
+  });
+
+  it("lists no train that runs only on some days", () => {
+    // The Nonbiri (13:08 out, 11:20 back) runs at weekends and on holidays; the 7:05 on from Shinshu-Nakano not then.
+    const at = (k: string) => { const d = DEPARTURES[k]; return "times" in d ? d : null; };
+    expect(at("nagaden-nagano>yudanaka")!.times).not.toContain(clock("13:08"));
+    const back = at("yudanaka>nagaden-nagano")!;
+    expect(back.times).not.toContain(clock("11:20"));
+    expect(back.inAt![back.times.indexOf(clock("6:46"))]).toBe(clock("8:05"));
+  });
+
+  it("goes from the monkeys to Obuse, and straight on to Nagano from there", () => {
+    // Back at the stop, the bus down, the change at Yudanaka, one train.
+    const on = route(g, "snow-monkey-park", "obuse")!;
+    expect(rides(on)).toHaveLength(2);
+    expect(on.minutes).toBeGreaterThanOrEqual(14 + 12 + 22);
+    const home = route(g, "obuse", "nagano")!;
+    expect(rides(home)).toHaveLength(1);
+    expect([home.fareJpy, home.minutes]).toEqual([970, 24 + 15]);
+    expect(home.legs.flatMap((l) => [l.from.id, l.to.id])).not.toContain("yudanaka");
   });
 
   it("has the monkeys once in a two-night stay from Tokyo", () => {
@@ -133,7 +170,13 @@ describe("Yudanaka's places", () => {
     for (const date of ["2026-12-31", "2027-01-01"]) {
       expect(ids(at("yud-hokusai-museum", date, 14 * 60 + 20)), date).toEqual(["yud-hokusai-museum"]);
       expect(ids(at("yud-hokusai-museum", date, 14 * 60 + 35)), date).toEqual([]);
+      const d = p("yud-hokusai-museum").datedHours!.find((x) => x.date === date)!;
+      expect(clock(d.closes) - p("yud-hokusai-museum").taste, date).toBeLessThanOrEqual(clock("14:30"));
     }
+    expect(p("yud-hokusai-museum").tip).toContain("14:30");
+    // Kaede no Yu lets nobody in after 17:00 on 31 December 2026.
+    expect(ids(at("yud-kaede-no-yu", "2026-12-31", 16 * 60 + 50))).toEqual(["yud-kaede-no-yu"]);
+    expect(ids(at("yud-kaede-no-yu", "2026-12-31", 17 * 60 + 5))).toEqual([]);
     expect(ids(at("yud-hokusai-museum", "2027-01-08", 14 * 60 + 35))).toEqual(["yud-hokusai-museum"]);
   });
 
@@ -144,7 +187,7 @@ describe("Yudanaka's places", () => {
     // Ganshoin's three days a year.
     expect(["2027-04-20", "2027-09-23", "2027-12-08", "2027-04-21"].map((d) => open("yud-ganshoin", d))).toEqual([false, false, false, true]);
     // The first Tuesday of the month; the day after when that is a holiday.
-    expect(["2027-01-05", "2027-05-06", "2027-12-07", "2027-01-12"].map((d) => open("yud-kaede-no-yu", d))).toEqual([false, false, false, true]);
+    expect(["2027-01-05", "2027-05-05", "2027-12-07", "2027-05-06", "2027-01-12"].map((d) => open("yud-kaede-no-yu", d))).toEqual([false, false, false, true, true]);
     expect(open("yud-hokusai-museum", "2027-12-31")).toBe(false);
   });
 
