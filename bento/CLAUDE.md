@@ -961,6 +961,12 @@ Explained in `../docs/bento/30-software/transit.md`.
   timetable and for a season on edges: don't add its links without one, or a
   January trip gets sent up a closed mountain. The glass museum's closing
   dates after March 2027 are worked out from its rule: recheck in April.
+- `seed/kamikochi.ts` is Alpico's train and bus up from Matsumoto. The bus is
+  shut from 16 November to 16 April: that is `NOT_RUNNING` in
+  `engine/timed-rides.ts`, keyed by these two station ids, so don't rename
+  them, and don't add a second way up without its own entry. The times are
+  the 2026 season's: recheck in March. The two pond walks are places with the
+  walk in their length, not stops with travel between them.
 - `seed/hakodate.ts` holds the first real flight (Haneda – Hakodate, a
   typical fare) beside the Hayabusa, whose Tokyo, Sendai and Shin-Aomori
   rides are each one exact through edge, so the Japan Rail Pass (which now

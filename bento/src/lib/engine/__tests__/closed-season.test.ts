@@ -43,7 +43,8 @@ describe("a ride shut for part of every year", () => {
   });
   it("is no departure at all: no clock sum meets it", () => {
     const r = routeBetweenCities("matsumoto", "kamikochi", g)!;
-    expect(timedRidesOf(r, 0, "2027-01-20")).toEqual([]);
+    // The train below runs all year; the bus up is not among them.
+    expect(timedRidesOf(r, 0, "2027-01-20").map((x) => x.toName)).toEqual(["Shin-Shimashima"]);
     const m = trip("2027-01-20");
     expect(JSON.stringify(m)).not.toMatch(/null,|NaN/);
     expect(m.leaveByMin).toBeUndefined();
