@@ -46,6 +46,7 @@ import * as inuyama from "./inuyama";
 import * as nagoya from "./nagoya";
 import * as ise from "./ise";
 import * as nagano from "./nagano";
+import * as toyama from "./toyama";
 import * as yudanaka from "./yudanaka";
 import * as beppuYufuin from "./beppu-yufuin";
 import * as koyasan from "./koyasan";
@@ -99,6 +100,7 @@ export const networks: TransitNetwork[] = [
   { file: "nagoya.ts", label: "Nagoya", stations: nagoya.stations, edges: nagoya.edges },
   { file: "ise.ts", label: "Ise", stations: ise.stations, edges: ise.edges },
   { file: "nagano.ts", label: "Nagano", stations: nagano.stations, edges: nagano.edges },
+  { file: "toyama.ts", label: "Toyama", stations: toyama.stations, edges: toyama.edges },
   { file: "yudanaka.ts", label: "Yudanaka", stations: yudanaka.stations, edges: yudanaka.edges },
   { file: "beppu-yufuin.ts", label: "Beppu and Yufuin", stations: beppuYufuin.stations, edges: beppuYufuin.edges },
   { file: "sapporo.ts", label: "Sapporo", stations: sapporo.stations, edges: sapporo.edges },

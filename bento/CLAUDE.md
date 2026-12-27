@@ -937,8 +937,8 @@ Explained in `../docs/bento/30-software/transit.md`.
   Kawaguchiko) has its hub at the lakeside ropeway stop. The Fujikyu fare
   band holds only for the stations seeded. The Excursion is operator
   `fujikyu`, so the Japan Rail Pass isn't shown as covering all of it.
-- `seed/kanazawa.ts`: the Thunderbird's fare is the through fare less the
-  Shinkansen's from Tsuruga, so it is right only for rides to Kanazawa.
+- `seed/kanazawa.ts`: the Thunderbird carries its own fare; one ticket on
+  by the Shinkansen from Tsuruga is a `TWO_TRAIN_FARES` row.
   The Shinkansen to Nagoya (`takayama.ts`, `kobe.ts`) carries its own fare;
   one ticket on by JR from there is a `TWO_TRAIN_FARES` row.
 - `seed/nagoya.ts` is Nagoya's own network; its hub, `nagoya`, stays in
@@ -957,6 +957,10 @@ Explained in `../docs/bento/30-software/transit.md`.
   walk edge). The seasonal express bus to the snow monkeys is in notes only:
   an edge has no season. Every daily train, with its arrival, is in
   `DEPARTURES`. Tests that build a graph without Nagano leave it out too.
+- `seed/toyama.ts` is Toyama city only. The Alpine Route waits for its 2027
+  timetable and for a season on edges: don't add its links without one, or a
+  January trip gets sent up a closed mountain. The glass museum's closing
+  dates after March 2027 are worked out from its rule: recheck in April.
 - `seed/hakodate.ts` holds the first real flight (Haneda – Hakodate, a
   typical fare) beside the Hayabusa, whose Tokyo, Sendai and Shin-Aomori
   rides are each one exact through edge, so the Japan Rail Pass (which now

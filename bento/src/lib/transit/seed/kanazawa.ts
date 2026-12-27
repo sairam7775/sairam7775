@@ -76,15 +76,16 @@ export const edges: Edge[] = [
   ...bothWays(e({ from: "tokyo", to: "kanazawa", line: SHINKANSEN, operator: "jr-east", km: 450.5, minutes: 147, stops: 5, fareJpy: 14600,
     note: "By the Kagayaki, where every seat is reserved. Around midday only the slower Hakutaka runs, in about three hours." })),
 
-  // ---- Kyoto and Osaka, changing at Tsuruga. The Shinkansen carries its
-  // own fare and the Thunderbird the rest of the through fare, so the two
-  // add up to what one ticket costs. Thunderbird: 51–55 minutes from
+  // ---- Kyoto and Osaka, changing at Tsuruga. Each train
+  // carries its own reserved fare, regular season (Kyoto ¥3,420, ¥200 less on
+  // 20 January 2027 by Ekitan sf-5198/st-5620; Osaka ¥4,700), and the one
+  // ticket's total is in `TWO_TRAIN_FARES`. Thunderbird: 51–55 minutes from
   // Kyoto, and 28 more from Osaka (the difference between the two cities'
   // fastest journeys). Tsuruga – Kanazawa: 41 at the fastest; 60 allows
   // for the all-stations Tsurugi, an estimate.
-  ...bothWays(e({ from: "kyoto", to: "tsuruga", line: THUNDERBIRD, operator: "jr-west", km: 94.1, minutes: 55, stops: 1, fareJpy: 2240,
+  ...bothWays(e({ from: "kyoto", to: "tsuruga", line: THUNDERBIRD, operator: "jr-west", km: 94.1, minutes: 55, stops: 1, fareJpy: 3420,
     note: "All seats are reserved. Buy one ticket for this train and the Shinkansen together, changing at Tsuruga: the two bought apart cost more." })),
-  ...bothWays(e({ from: "osaka", to: "tsuruga", line: THUNDERBIRD, operator: "jr-west", km: 136.9, minutes: 83, stops: 3, fareJpy: 3930,
+  ...bothWays(e({ from: "osaka", to: "tsuruga", line: THUNDERBIRD, operator: "jr-west", km: 136.9, minutes: 83, stops: 3, fareJpy: 4700,
     note: "All seats are reserved. Buy one ticket for this train and the Shinkansen together, changing at Tsuruga: the two bought apart cost more." })),
   ...bothWays(e({ from: "tsuruga", to: "kanazawa", line: SHINKANSEN, operator: "jr-west", km: 125.1, minutes: 60, stops: 6, fareJpy: 5480 })),
 

@@ -80,8 +80,10 @@ const AIRPORT_MIN = AIRPORT_BEFORE_MIN + AIRPORT_AFTER_MIN;
  *  minutes from the JR platforms (MATCHA, citing JR West's own site; JR
  *  West's page not read, 23 Nov 2026). With five, Osaka → Himeji went by
  *  Shin-Osaka and a change rather than the direct Special Rapid. Code, not
- *  data: the database has no column for it, like `CITY_HUBS`. */
-export const SLOW_SHINKANSEN_CHANGES: Record<string, number> = { "shin-osaka": 10 };
+ *  data: the database has no column for it, like `CITY_HUBS`. At Tsuruga,
+ *  between the Thunderbird and the Shinkansen, 8 minutes by JR West's own
+ *  page (eki.jr-odekake.net, premises 0541413, 27 Dec 2026). */
+export const SLOW_SHINKANSEN_CHANGES: Record<string, number> = { "shin-osaka": 10, tsuruga: 8 };
 
 /** Stations where two of a train's lines meet only because the seeds keep
  *  one exact edge per station pair (one line name each, so no journey is
@@ -104,6 +106,10 @@ export const NEXT_TRAIN_CHANGES: Record<string, { line: string; minutes: number 
   // minutes after the limited express gets in, and gets back 14 to 16
   // before one leaves (both timetables, 27 Dec 2026).
   yudanaka: { line: "", minutes: 12 },
+  // A routing allowance, not a published time (a real change here can be 9
+  // minutes): it keeps a journey the trains run straight through, Tsuruga to
+  // Nagano, from being split at Toyama, where nobody would get off.
+  toyama: { line: "Hokuriku Shinkansen", minutes: 10 },
   // Getting off one Donan bus at Date Jidaimura for another: the next bus,
   // two or three an hour (donanbus.co.jp/map/noboribetsu_ashiyu/).
   "date-jidaimura-bus": { line: "Donan Bus", minutes: 30 },

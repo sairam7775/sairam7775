@@ -222,6 +222,7 @@ export const CITY_HUBS: Record<string, string> = {
   ise: "ise-shi",
   // The JR station; Zenkoji is a 15-minute bus ride up the hill.
   "nagano-city": "nagano",
+  "toyama-city": "toyama",
   yudanaka: "yudanaka",
   // The JR stations; Beppu's hells are a bus ride up to Kannawa.
   beppu: "beppu",
