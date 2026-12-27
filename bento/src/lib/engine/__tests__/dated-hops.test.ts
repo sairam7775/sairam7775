@@ -14,6 +14,7 @@ import { backWarning, lastRideAt, lastRideEndBy } from "../travel-day";
 import { travelFromGraph } from "../travel";
 import { route } from "@/lib/transit/graph";
 import type { PlaceInput } from "../types";
+import { copy } from "@/copy";
 
 const hm = (t: string) => Number(t.split(":")[0]) * 60 + Number(t.split(":")[1]);
 const st = (id: string) => ({ id, name: id === "a-stop" ? "Alpha" : "Beta", cityId: "valley", lat: 35.5, lon: 137.6, lines: ["Bus"] });
@@ -86,9 +87,10 @@ describe("a ride inside a day, on a date with its own times", () => {
   it("changes only rides and stops that have usual times", () => {
     for (const rides of Object.values(DEPARTURES_ON)) for (const k of Object.keys(rides)) expect(DEPARTURES, k).toHaveProperty([k]);
     for (const stops of Object.values(STOP_LAST_RIDE_ON)) for (const s of Object.keys(stops)) expect(STOP_LAST_RIDE_MIN, s).toHaveProperty([s]);
-    // A day trip's lead is counted from the usual times: such a stop needs
-    // its own for the date before one may be listed.
-    for (const stops of Object.values(STOP_LAST_RIDE_ON)) for (const s of Object.keys(stops)) expect(LAST_RIDE_LEAD_MIN, s).not.toHaveProperty([s]);
+    // A day trip's lead (Yubu's 176 minutes) is counted from the usual times,
+    // so a stop with one can't have a date's own until its lead can too.
+    const from = [...Object.values(STOP_LAST_RIDE_ON).flatMap((s) => Object.keys(s)), ...Object.values(DEPARTURES_ON).flatMap((r) => Object.keys(r).map((k) => k.split(">")[0]))];
+    for (const s of from) if (s !== "a-stop") expect(LAST_RIDE_LEAD_MIN, s).not.toHaveProperty([s]);
   });
 
   it("says the last one back has gone by that date's times", () => {
@@ -133,6 +135,11 @@ describe("a ride inside a day, on a date with its own times", () => {
       const warning = (date: string) => backWarning(hm("20:00"), a, hm("16:00"), date);
       expect(warning(USUAL)).toBeNull();
       expect(warning(NEW_YEAR)).toContain("15:00");
+      // A last ride only, outside the dates the usual times are for.
+      PUBLISHED_FOR[KEY] = ["2027-01-10", "2027-03-31"];
+      DEPARTURES_ON[NEW_YEAR] = { [KEY]: { last: hm("14:30") } };
+      expect(warning(NEW_YEAR)).toContain("14:30");
+      expect(warning(NEW_YEAR)).toBe(copy.plan.warnings.taxiBack("alpha", "14:30"));
     } finally { delete CITY_HUBS.valley; }
   });
 

@@ -255,7 +255,9 @@ export const LAST_DEPARTURE_MIN: Record<string, number> = {
 
 /** How long before the hub that last ride leaves an outlying stop on its
  *  way: a visit there must end that much sooner. By station id. For a day
- *  trip only: someone who sleeps in the city has the later local buses. */
+ *  trip only: someone who sleeps in the city has the later local buses.
+ *  Counted from the usual times: a stop here can't be given a date's own
+ *  (`DEPARTURES_ON`, `STOP_LAST_RIDE_ON`) until its lead can have one too. */
 export const LAST_RIDE_LEAD_MIN: Record<string, number> = {
   // 16:58 at the castle's entrance stop, 17:15 at Kinen-koen-mae. The local
   // 65 and 66 reach Kinen-koen-mae into the evening (oki-park.jp acc/147).
