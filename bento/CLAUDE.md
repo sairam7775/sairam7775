@@ -1011,6 +1011,9 @@ Explained in `../docs/bento/30-software/transit.md`.
   early as 7:00 to catch one or save hours of waiting, and one that has gone
   plans nothing that day and says why (`lateMove`). Re-time a saved day from
   `savedDayStart`, never `arrivalMin`: a day can't hold 24:00. A new flight or island boat needs a row there.
+- A ride shut for part of every year goes in `NOT_RUNNING` (same file), dead
+  ends only: the router takes no date. The day carries it as `closed` or
+  `closedAfter`, never as a timed ride with no departures.
 - `seed/yaeyama.ts` is Ishigaki, Taketomi and Iriomote:
   the airport bus, Azuma Bus line 9 as pair edges, the ferries to
   Taketomi and Ohara, Iriomote's bus to Yubu, and the walk to Taketomi's

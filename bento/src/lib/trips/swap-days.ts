@@ -31,7 +31,7 @@ import { savedDayProblems } from "@/lib/engine/fit";
 import { retimeDay, type RetimedItem, type RetimeItem } from "@/lib/engine/retime";
 import { allocateDates, beforeHubMin, FIRST_ARRIVAL_MIN, type RouteCityInput } from "@/lib/engine/route";
 import { eveningFrom } from "@/lib/engine/schedule";
-import type { TimedRide } from "@/lib/engine/timed-rides";
+import type { ClosedRide, TimedRide } from "@/lib/engine/timed-rides";
 import { dayTravel, lateMove, leaveByMin, toFive, savedDayStart, type TrainMinutes } from "@/lib/engine/travel-day";
 import type { PlaceInput, TravelFn, TravellerInput } from "@/lib/engine/types";
 import { bookedPlaceIds, bookingHoldsPlace, type TicketLike } from "@/lib/vault/match";
@@ -133,6 +133,8 @@ interface DayContext {
   /** The rides there, and on, that can't be taken at any hour. */
   timed: TimedRide[];
   timedAfter: TimedRide[];
+  closed?: ClosedRide;
+  closedAfter?: ClosedRide;
   dayTrip: SwapSide["dayTrip"];
   /** A travel day's train was guessed. */
   guessed: boolean;
@@ -163,6 +165,8 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
       leaveByMin: leaveByMin(d, cityId),
       timed: d.timed,
       timedAfter: d.timedAfter,
+      ...(d.closed ? { closed: d.closed } : {}),
+      ...(d.closedAfter ? { closedAfter: d.closedAfter } : {}),
       dayTrip: d.dayTrip ? { from: d.bed, thereMin: d.thereMin, backMin: d.backMin } : null,
       guessed: d.guessed,
       via: d.origin != null && cityId !== d.bed && cityId !== d.origin,
@@ -263,7 +267,7 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
       else after.push(s.ontoTravelDay(from, bed, dur(toFive(dst.outMin))));
     }
     // A flight or a boat the plan's new date can't catch from there.
-    const late = lateMove(input.usualStartMin, { fromCityId: dst.bed, trainMin: null, minutes: dst.outMin, beforeMin: dst.pushMin, timed: dst.timed, timedAfter: dst.timedAfter, ...(dst.guessed ? { guessed: true as const } : {}), ...(dst.dayTrip ? { dayTrip: true as const } : {}) });
+    const late = lateMove(input.usualStartMin, { fromCityId: dst.bed, trainMin: null, minutes: dst.outMin, beforeMin: dst.pushMin, timed: dst.timed, timedAfter: dst.timedAfter, ...(dst.closed ? { closed: dst.closed } : {}), ...(dst.closedAfter ? { closedAfter: dst.closedAfter } : {}), ...(dst.guessed ? { guessed: true as const } : {}), ...(dst.dayTrip ? { dayTrip: true as const } : {}) });
     if (late) after.push(late);
     else if (heldBack) after.push((dst.dayTrip ? copy.plan.warnings.beforeDayTripArrival : copy.plan.warnings.beforeArrival)(clock(own), clock(toFive(dayStartMin))));
     timed.items.forEach((t, idx) => {

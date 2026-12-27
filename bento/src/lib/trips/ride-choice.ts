@@ -8,7 +8,7 @@ import { ridePick, type WayName } from "@/lib/engine/cheaper";
 import { retimeDay } from "@/lib/engine/retime";
 import { usualDayStart } from "@/lib/engine/schedule";
 import { travelFromGraph } from "@/lib/engine/travel";
-import { followRides } from "@/lib/engine/timed-rides";
+import { closedRideLine, followRides } from "@/lib/engine/timed-rides";
 import { arrivalMin, EARLIEST_SET_OUT_MIN, earlyMove, lateMove, longWait, missedLine, missedRide, toFive } from "@/lib/engine/travel-day";
 import type { TravelMove } from "@/lib/engine/types";
 import { clock } from "@/lib/bento-man/diff-text";
@@ -105,7 +105,7 @@ export function rideNotes(input: {
   const there = arrivalMin(input.usualStart, input.move);
   // A flight or a boat that has gone; or, with nothing to choose, only a
   // way that arrives after midnight.
-  const late = missedRide(input.usualStart, input.move) || !input.slower ? lateMove(input.usualStart, input.move) : null;
+  const late = input.move.closed || input.move.closedAfter || missedRide(input.usualStart, input.move) || !input.slower ? lateMove(input.usualStart, input.move) : null;
   if (late) return { lines: [...lines, late], retime: false };
   const early = earlyMove(input.usualStart, input.move);
   if (early) lines.push(early);
@@ -148,6 +148,7 @@ export function onwardNote(input: {
   if (!move || move.dayTrip || move.guessed) return null;
   const rideMin = move.minutes - (move.beforeMin ?? move.minutes);
   if (rideMin <= 0) return null;
+  if (move.closedAfter) return closedRideLine(move.closedAfter);
   const t = copy.trip.travelDay.choice;
   const ends = input.items.flatMap((i) => (i.startMin == null ? [] : [{ name: i.name, end: i.startMin + (i.durationMin ?? 0) }]));
   const last = ends.length ? ends.reduce((a, b) => (b.end > a.end ? b : a)) : null;

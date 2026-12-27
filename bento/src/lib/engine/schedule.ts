@@ -6,7 +6,7 @@ import { copy } from "@/copy";
 import { NEXT_TRAIN_CHANGES } from "@/lib/transit/graph";
 import { BEFORE_HUB, CITY_HUBS, SIGHTS_END_MIN } from "./route";
 import { followHop, reachBy } from "./timed-rides";
-import { arrivalMin, lastRideAt, lastRideEndBy, earlyMove, lateMove, longWait, backWarning, toFive, visitEndBy } from "./travel-day";
+import { arrivalMin, cannotGo, lastRideAt, lastRideEndBy, earlyMove, lateMove, longWait, backWarning, toFive, visitEndBy } from "./travel-day";
 import { metresBetween } from "./travel";
 import { daylightEndMin } from "./daylight";
 import { hoursOn } from "./hours";
@@ -289,7 +289,9 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   // plan says so (below); a stop with no time isn't put on it. It starts an
   // hour before the first, or lunch would push a pin at midday later.
   const pinnedAt = arriveMin < 24 * 60 ? [] : (input.locked ?? []).flatMap((l) => l.startMin ?? []);
-  const dayStart = input.dayStartMin ?? (pinnedAt.length ? Math.max(0, Math.min(...pinnedAt) - 60) : arriveMin);
+  // Shut for the season: no start they name gets them there.
+  const shut = cannotGo(input.move);
+  const dayStart = shut && !input.locked?.length ? arriveMin : input.dayStartMin ?? (pinnedAt.length ? Math.max(0, Math.min(...pinnedAt) - 60) : arriveMin);
   const nobodyArrives = dayStart >= 24 * 60;
   const locked = nobodyArrives ? [] : input.locked ?? [];
   // The day grows until its time is spent: relaxed holds fewer stops
@@ -297,7 +299,7 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   // long stay it takes no more than its share of the places left (below).
   // Only what is pinned on a day nobody can arrive: a pin Bento no longer
   // has leaves no room for another, nor does the city's main sight go in.
-  const pinsOnly = input.dayStartMin == null && pinnedAt.length > 0;
+  const pinsOnly = (input.dayStartMin == null && pinnedAt.length > 0) || (shut && !nobodyArrives);
   let maxItems = pinsOnly ? locked.filter((l) => input.places.some((p) => p.id === l.placeId)).length : input.maxItems ?? MAX_STOPS;
   // When a chosen daytime stop must end (`dayEndFor`).
   const dayEndMin = dayEndFor(dayStart, t.pace, moveMin);
