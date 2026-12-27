@@ -7,9 +7,9 @@
  *  worked out is named in `uncertain`, never dropped. Fares are per adult. */
 import { cityLeg, type RouteLegAssessment } from "@/lib/engine/route";
 import type { DatedRide } from "@/lib/engine/passes";
-import { followHop } from "@/lib/engine/timed-rides";
+import { closedRideLine, followHop } from "@/lib/engine/timed-rides";
 import { travelFromGraph } from "@/lib/engine/travel";
-import { cityTrainMinutes, dayTravel } from "@/lib/engine/travel-day";
+import { cannotGo, cityTrainMinutes, dayTravel, travelAsMove } from "@/lib/engine/travel-day";
 import type { PlaceInput } from "@/lib/engine/types";
 import type { Ride } from "@/lib/transit/types";
 import { isCustomStop } from "@/lib/bento-man/custom-stop";
@@ -82,11 +82,22 @@ export async function tripRides(store: Pick<TripStore, "cities" | "graph" | "pla
   const days: DayMoney[] = [];
 
   for (const date of dates) {
-    for (const leg of travelDays.get(date) ?? []) addLeg(date, leg);
+    for (const leg of travelDays.get(date) ?? []) {
+      // Shut for the season on this date: nobody rides it.
+      const shut = trainMinutes.closed?.(leg.fromCityId, leg.toCityId, false, date);
+      if (shut) note(closedRideLine(shut));
+      else addLeg(date, leg);
+    }
     const saved = savedByDate.get(date);
     // A saved day off the route on a date with no move: a day trip from the
     // bed, whether or not Bento knows its trains.
     const around = saved?.cityId ? dayTravel({ startDate: state.trip.startDate, endDate: state.trip.endDate, route, date, cityId: saved.cityId, trainMinutes }) : null;
+    // A day nobody can be there: no train, no fare and no entry of it counts.
+    const move = around && travelAsMove(around, saved!.cityId!, trainMinutes);
+    if (move && cannotGo(move)) {
+      note(closedRideLine((move.closed ?? move.closedAfter)!));
+      continue;
+    }
     const tripCity = around?.dayTrip ? saved!.cityId! : null;
     const bed = around?.bed ?? null;
     if (tripCity && bed) addTripLeg(date, bed, tripCity);

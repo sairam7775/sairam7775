@@ -107,6 +107,8 @@ export interface SwapSide {
   /** The time the new date leaves for the plan, and how far over it runs. */
   budgetMin: number;
   overBy: number;
+  /** A ride of its travel is shut for the season on `to`. */
+  shut?: true;
 }
 
 export interface SwapPlan {
@@ -189,7 +191,7 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
   if ([sideA, sideB].some((x) => x.items.some((i) => (i.startMin ?? 0) >= 24 * 60))) return { error: "midnight" };
   return {
     sides: [sideA, sideB],
-    free: !sideA.why.length && !sideB.why.length && !bookings.length,
+    free: !sideA.why.length && !sideB.why.length && !bookings.length && !sideA.shut && !sideB.shut,
     bookings,
   };
 
@@ -208,7 +210,9 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
     const starts = plan.items.map((i) => i.startMin).filter((m): m is number => m != null);
     // A start the day kept, unless it was set by a train that day had.
     const kept = starts.length && src.pushMin === 0 ? Math.min(...starts) : null;
-    const dayStartMin = dst.pushMin > 0
+    // Nobody arrives there that day: the plan keeps its hours, and is told.
+    const shut = dst.closed != null || (dst.dayTrip != null && dst.closedAfter != null);
+    const dayStartMin = shut ? (starts.length ? Math.min(...starts) : input.usualStartMin) : dst.pushMin > 0
       ? savedDayStart(kept, input.usualStartMin, { fromCityId: dst.bed, trainMin: null, minutes: dst.pushMin, notBeforeMin: FIRST_ARRIVAL_MIN[cityId], timed: dst.timed })
       : kept ?? input.usualStartMin;
     // Timed on the date it lands on, with that date's hours (0046).
@@ -262,7 +266,8 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
     if (dst.origin && !(src.origin === dst.origin && src.bed === dst.bed)) {
       const from = input.cityName(dst.origin);
       const bed = input.cityName(dst.bed);
-      if (dst.guessed) after.push(s.ontoTravelDayNoTrain(from, bed));
+      if (dst.closed || dst.closedAfter) { /* said below: no travel to time */ }
+      else if (dst.guessed) after.push(s.ontoTravelDayNoTrain(from, bed));
       else if (dst.via) after.push(s.ontoTravelDayVia(from, bed, input.cityName(cityId), dur(toFive(dst.outMin))));
       else after.push(s.ontoTravelDay(from, bed, dur(toFive(dst.outMin))));
     }
@@ -278,7 +283,7 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
     if (timed.overBy > 0) after.push(s.over(dur(timed.overBy), dur(timed.budgetMin)));
     if (!after.length) after.push(s.fits);
 
-    return { from: plan.date, to, fromCityId: plan.cityId ?? beds.get(plan.date)!, cityId, items, why, after, dayTrip: dst.dayTrip, tooFar, budgetMin: timed.budgetMin, overBy: timed.overBy };
+    return { from: plan.date, to, fromCityId: plan.cityId ?? beds.get(plan.date)!, cityId, items, why, after, dayTrip: dst.dayTrip, tooFar, budgetMin: timed.budgetMin, overBy: timed.overBy, ...(dst.closed || dst.closedAfter ? { shut: true as const } : {}) };
   }
 
   function placeOf(it: ItemRow): PlaceInput | undefined {

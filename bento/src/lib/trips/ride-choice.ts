@@ -9,7 +9,7 @@ import { retimeDay } from "@/lib/engine/retime";
 import { usualDayStart } from "@/lib/engine/schedule";
 import { travelFromGraph } from "@/lib/engine/travel";
 import { closedRideLine, followRides } from "@/lib/engine/timed-rides";
-import { arrivalMin, EARLIEST_SET_OUT_MIN, earlyMove, lateMove, longWait, missedLine, missedRide, toFive } from "@/lib/engine/travel-day";
+import { arrivalMin, cannotGo, EARLIEST_SET_OUT_MIN, earlyMove, lateMove, longWait, missedLine, missedRide, toFive } from "@/lib/engine/travel-day";
 import type { TravelMove } from "@/lib/engine/types";
 import { clock } from "@/lib/bento-man/diff-text";
 import type { ItemRow, TripState, TripStore } from "@/lib/bento-man/store";
@@ -130,6 +130,12 @@ export function rideNotes(input: {
   return { lines, retime: Boolean(input.plan?.changes && !input.plan.pastMidnight && (missed.size || couldMove)) };
 }
 
+/** What a saved day says above its stops when its ride there, or a day trip's
+ *  ride back, is shut for the season. A day trip has no travel card to say it
+ *  on; where there is one (`card`), `rideNotes` does. */
+export const closedDayLine = (move: TravelMove | null, card: boolean): string | null =>
+  !card && move && cannotGo(move) ? closedRideLine((move.closed ?? move.closedAfter)!) : null;
+
 /** What the card of a ride on, after the day's stops, says when it arrives
  *  after midnight, whichever way it goes: leaving after the last stop, or at
  *  the usual start (or once they are there) with nothing planned. Or that a
@@ -145,10 +151,11 @@ export function onwardNote(input: {
   usualStart: number;
 }): string | null {
   const { move } = input;
-  if (!move || move.dayTrip || move.guessed) return null;
+  if (!move || move.dayTrip) return null;
+  if (move.closedAfter) return closedRideLine(move.closedAfter);
+  if (move.guessed) return null;
   const rideMin = move.minutes - (move.beforeMin ?? move.minutes);
   if (rideMin <= 0) return null;
-  if (move.closedAfter) return closedRideLine(move.closedAfter);
   const t = copy.trip.travelDay.choice;
   const ends = input.items.flatMap((i) => (i.startMin == null ? [] : [{ name: i.name, end: i.startMin + (i.durationMin ?? 0) }]));
   const last = ends.length ? ends.reduce((a, b) => (b.end > a.end ? b : a)) : null;

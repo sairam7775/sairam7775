@@ -1494,6 +1494,8 @@ export const en = {
         // (none within two months either way) a plain ask.
         closedNearest: (day: string) => `The nearest first day that works is ${day}.`,
         closedPickAnother: "Pick another first day.",
+        // A ride on the way shut for the season; `line`: what `notRunning` says.
+        closedRide: (line: string, day: string) => `${line}. This start puts it on ${day}. Pick another first day.`,
         failed: "That trip didn't start. Try again in a moment.",
         create: "start the trip",
       },

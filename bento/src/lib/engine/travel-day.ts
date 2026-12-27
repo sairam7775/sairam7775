@@ -88,7 +88,7 @@ export function travelDayMoves(
 /** A date's travel (`travelAround`) for a day in `cityId`, as the planner's
  *  move. Undefined when nothing is counted. */
 export function travelAsMove(d: DayTravel, cityId: string, trainMinutes: TrainMinutes): TravelMove | undefined {
-  if (d.beforeMin + d.afterMin === 0) return undefined;
+  if (d.beforeMin + d.afterMin === 0 && !d.closed && !d.closedAfter) return undefined;
   // The arrival: the move as it always was, all of it before the day.
   const firstIn = cityId === d.origin ? undefined : FIRST_ARRIVAL_MIN[cityId];
   const leaveBy = leaveByMin(d, cityId);
@@ -163,7 +163,9 @@ export function travelAround(bed: string, origin: string | null, cityId: string,
   const shut = (a: string, b: string) => (a === b ? null : t.closed?.(a, b, d.dayTrip, date) ?? null);
   const closed = shut(from ?? bed, cityId);
   const closedAfter = shut(cityId, bed);
-  return { ...d, ...(closed ? { closed } : {}), ...(closedAfter ? { closedAfter } : {}) };
+  // A move on that nobody can make takes no time from the day it follows.
+  const stays = closedAfter && !d.dayTrip ? { afterMin: 0, timedAfter: [] } : {};
+  return { ...d, ...stays, ...(closed ? { closed } : {}), ...(closedAfter ? { closedAfter } : {}) };
 }
 
 function travelOf(bed: string, from: string | null, cityId: string, t: TrainMinutes, date?: string): DayTravel {

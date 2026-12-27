@@ -1286,7 +1286,8 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   // 3b ANCHOR — the highest-scoring place with a morning window, for an early
   // riser; otherwise simply the highest-scoring place.
   // An evening place never opens the day.
-  if (seq.length === 0) {
+  // Not on a day only pins are kept on, even when they are all gone.
+  if (seq.length === 0 && !pinsOnly) {
     const scored = pool.filter((p) => eveningStart(p, draftOf(p).durationMin) == null).map((p) => {
       const opens = parseClock(p.opensAt) ?? 0;
       const wait = Math.max(0, opens - dayStart);
