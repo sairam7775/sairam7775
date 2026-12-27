@@ -78,6 +78,18 @@ describe("a move between two stays", () => {
     expect(out.uncertain).toContain(line);
     expect(out.days.map((d) => d.date)).toEqual(["2026-11-22"]);
   });
+  it("counts nothing past the shut ride, on a day spent on the way", async () => {
+    const mem = new MemoryStore({
+      trip: { startDate: "2026-11-20", endDate: "2026-11-24" }, cities: [{ cityId: "osaka-city", nights: 2 }, { cityId: "hiroshima-city", nights: 2 }],
+      days: [{ date: "2026-11-22", cityId: "himeji", items: [row("him-castle", 0, 660)] }],
+    });
+    const store = { cities: () => mem.cities(), graph: async () => g, places: (c: string) => mem.places(c) };
+    const before = (await tripRides(store, await mem.state())).rides.map((r) => r.toStationId);
+    expect(before).toEqual(expect.arrayContaining(["himeji", "hiroshima"]));
+    const line = shutRide("osaka-city", "himeji");
+    const out = await tripRides(store, await mem.state());
+    expect(out).toEqual({ rides: [], uncertain: [line], days: [] });
+  });
   it("takes no time from that day, since nobody rides it", async () => {
     const mem = moving();
     shutRide("osaka-city", "kyoto-city");
@@ -119,6 +131,39 @@ describe("a ready-made trip", () => {
     expect((r as { error: string }).error).toContain(line);
     expect((r as { error: string }).error).toMatch(/\d+ Nov/);
     expect(made).toBe(0);
+    // Trains that can't be read: said plainly, never thrown at the traveller.
+    const broken = { ...(deps as object), catalogue: { cities: () => catalogue.cities(), graph: async () => { throw new Error("down"); }, places: (c: string) => catalogue.places(c) } } as never;
+    expect(await startReadyMade(broken, { tripId: trip.id, startDate: "2027-06-08", people: 2 } as never, now)).toEqual({ ok: false, error: copy.readyMade.picker.errors.failed });
+    expect(made).toBe(0);
+  });
+});
+
+describe("the swap sheet, with hours to keep", () => {
+  const byId = new Map(kyoto.map((p) => [p.id, p]));
+  const input = (days: object[]) => ({
+    a: "2026-11-21", b: "2026-11-22", trip: { startDate: "2026-11-20", endDate: "2026-11-24" }, route: [{ cityId: "osaka-city", nights: 4 }],
+    days, places: byId, traveller: { ...owner, excludes: [] }, usualStartMin: 540, travel: travelFromGraph(g), trainMinutes: cityTrainMinutes(g), bookings: [], cityName: (c: string) => c,
+  }) as never;
+  it("moves no stop's time on a date nobody can get there, and says nothing else of its hours", () => {
+    const line = shutRide("osaka-city", "kyoto-city");
+    const items = [row("kyt-sanjusangendo", 0, 660), row("kyt-tofukuji", 1, 930)];
+    const r = planSwap(input([{ date: "2026-11-21", cityId: "kyoto-city", items }, { date: "2026-11-22", cityId: "kyoto-city", items: [row("kyt-kinkakuji", 0, 700)] }]));
+    if ("error" in r) throw new Error(r.error);
+    expect(r.sides[0].items.map((i) => i.startMin)).toEqual([660, 930]);
+    expect(r.sides[0].after.filter((x) => x !== line && !x.includes("trip"))).toEqual([]);
+    expect(r.sides[0].overBy).toBe(0);
+  });
+  it("keeps the warning on a side with no stops", () => {
+    // Kyoto to Osaka on the 22nd: the empty day is the one they move on.
+    const line = shutRide("kyoto-city", "osaka-city");
+    const r = planSwap({ ...(input([{ date: "2026-11-22", cityId: "osaka-city", items: [] }, { date: "2026-11-23", cityId: "osaka-city", items: [row("kyt-tofukuji", 0, 660)] }]) as object), a: "2026-11-23", b: "2026-11-22", route: [{ cityId: "kyoto-city", nights: 2 }, { cityId: "osaka-city", nights: 2 }] } as never);
+    if ("error" in r) throw new Error(r.error);
+    expect(r.free).toBe(false);
+    const back = planSwap({ ...(input([{ date: "2026-11-23", cityId: "osaka-city", items: [] }, { date: "2026-11-22", cityId: "osaka-city", items: [row("kyt-tofukuji", 0, 660)] }]) as object), a: "2026-11-23", b: "2026-11-22", route: [{ cityId: "kyoto-city", nights: 2 }, { cityId: "osaka-city", nights: 2 }] } as never);
+    if ("error" in back) throw new Error(back.error);
+    expect(back.sides[0].items).toEqual([]);
+    expect(back.sides[0].after).toEqual([line]);
+    expect(back.free).toBe(false);
   });
 });
 

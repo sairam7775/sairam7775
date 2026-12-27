@@ -83,10 +83,13 @@ export async function tripRides(store: Pick<TripStore, "cities" | "graph" | "pla
 
   for (const date of dates) {
     for (const leg of travelDays.get(date) ?? []) {
-      // Shut for the season on this date: nobody rides it.
+      // Shut for the season on this date: nobody rides it, or any after it.
       const shut = trainMinutes.closed?.(leg.fromCityId, leg.toCityId, false, date);
-      if (shut) note(closedRideLine(shut));
-      else addLeg(date, leg);
+      if (shut) {
+        note(closedRideLine(shut));
+        break;
+      }
+      addLeg(date, leg);
     }
     const saved = savedByDate.get(date);
     // A saved day off the route on a date with no move: a day trip from the

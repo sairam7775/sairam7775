@@ -18,6 +18,7 @@ import { closedTravel, planTrip } from "@/lib/engine/trip";
 import { travelFromGraph } from "@/lib/engine/travel";
 import { cityTrainMinutes } from "@/lib/engine/travel-day";
 import type { PlaceInput } from "@/lib/engine/types";
+import type { Graph } from "@/lib/transit/graph";
 import { computeDayDiff, routeDiffFrom, type Proposal, type RouteCity } from "@/lib/bento-man/diff";
 import type { TripStore } from "@/lib/bento-man/store";
 import type { CoverageTier } from "@/lib/types";
@@ -131,7 +132,13 @@ export async function startReadyMade(deps: ReadyMadeStartDeps, input: ReadyMadeS
   }
 
   // Nor one with a day whose ride is shut for the season.
-  const graph = await deps.catalogue.graph();
+  let graph: Graph;
+  try {
+    graph = await deps.catalogue.graph();
+  } catch (err) {
+    console.error("Starting a ready-made trip failed:", trip.id, err instanceof Error ? err.message : err);
+    return { ok: false, error: e.failed };
+  }
   const trainMinutes = cityTrainMinutes(graph, facts);
   const shut = closedTravel(plan.days, trainMinutes);
   if (shut) return { ok: false, error: e.closedRide(closedRideLine(shut.ride), dayWords(shut.date)) };
