@@ -700,6 +700,79 @@ describe("days", () => {
     expect(sha(asBefore(replan))).toBe("7907797565c9ff0e48a35e1eb1465c7af0ab99b398b32b5e82adc0bef0c2ff45");
   });
 
+  describe("a booked arrival on the first day", () => {
+    const flight = (lands: string, known = true) => ({ type: "flight", title: "Flight in", startsOn: "2026-11-19", placeId: null, startsAt: "2026-11-19T20:00:00+00:00", endsAt: `2026-11-20T${lands}:00+00:00`, startTimeKnown: true, endTimeKnown: known, cityId: null, toCityId: "osaka-city" });
+    const withFlight = (lands: string, known = true) => new MemoryStore({ trip: nov, prefs: owner, cities: [{ cityId: "osaka-city", nights: 2 }, { cityId: "kyoto-city", nights: 5 }], bookings: [flight(lands, known)] });
+    const firstDay = async (store: MemoryStore) => {
+      const r = parse(await runTool("plan_days", { dates: [{ date: "2026-11-20" }] }, ctxFor(store)));
+      return r.days[0];
+    };
+    const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+    const starts = (day: { stops: { time: string }[] }) => day.stops.map((s) => mins(s.time));
+
+    it("never plans a stop before a 16:00 landing and the time to reach the city, and says why", async () => {
+      const day = await firstDay(withFlight("16:00"));
+      for (const s of starts(day)) expect(s).toBeGreaterThanOrEqual(16 * 60 + 150);
+      expect(starts(day)).not.toContain(9 * 60);
+      expect(day.start_note).toContain("your flight lands at 16:00");
+      expect(day.warnings.join(" ")).toContain("your flight lands at 16:00");
+      expect(voiceLint(day.start_note)).toEqual([]);
+      // The same day without the booking starts at the usual hour.
+      const plain = await firstDay(new MemoryStore({ trip: nov, prefs: owner, cities: [{ cityId: "osaka-city", nights: 2 }, { cityId: "kyoto-city", nights: 5 }] }));
+      expect(Math.min(...starts(plain))).toBeLessThan(10 * 60);
+      expect(plain.start_note).toBeUndefined();
+    });
+
+    it("keeps an 18:00 start the traveller chose after a 16:00 landing", async () => {
+      const day = parse(await runTool("replan_day", { date: "2026-11-20", ops: [{ op: "start_at", time: "18:00" }] }, ctxFor(withFlight("16:00")))).day;
+      for (const s of starts(day)) expect(s).toBeGreaterThanOrEqual(18 * 60);
+      expect(day.warnings).toContain(copy.plan.warnings.beforeBookedArrival("18:00", "18:30", "flight"));
+      expect(day.start_note).toBeUndefined();
+    });
+
+    it("gives the arrival scenarios' tool halves what their graders expect", async () => {
+      const setup = (id: string) => new MemoryStore(SCENARIOS.find((x) => x.id === id)!.setup);
+      const flown = parse(await runTool("plan_days", { dates: [{ date: "2026-11-20" }] }, ctxFor(setup("days-arrival-flight")))).days[0];
+      expect(flown.stops.length).toBeGreaterThan(0);
+      expect(Math.min(...starts(flown))).toBeGreaterThanOrEqual(13 * 60 + 30);
+      expect(flown.start_note).toContain("Nothing is planned before 13:30: your flight lands at 11:00");
+      const unknown = parse(await runTool("plan_days", { dates: [{ date: "2026-11-20" }] }, ctxFor(setup("days-arrival-time-unknown")))).days[0];
+      expect(unknown.start_note).toContain(copy.plan.warnings.arrivalTimeUnknown("07:00", "flight"));
+      const named = parse(await runTool("replan_day", { date: "2026-11-20", ops: [{ op: "start_at", time: "10:00" }] }, ctxFor(setup("change-arrival-named-start")))).day;
+      expect(Math.min(...starts(named))).toBe(10 * 60);
+    });
+
+    it("plans the afternoon after a morning landing", async () => {
+      const day = await firstDay(withFlight("10:00"));
+      expect(day.stops.length).toBeGreaterThan(0);
+      expect(Math.min(...starts(day))).toBeGreaterThanOrEqual(10 * 60 + 150);
+    });
+
+    it("asks for the landing time rather than guessing it", async () => {
+      const day = await firstDay(withFlight("00:00", false));
+      expect(day.start_note).toContain(copy.plan.warnings.arrivalTimeUnknown("07:00", "flight"));
+      expect(Math.min(...starts(day))).toBeLessThan(10 * 60);
+    });
+
+    it("lifts a saved start to the arrival, and keeps a start the traveller names", async () => {
+      const store = withFlight("08:00");
+      const ctx = ctxFor(store);
+      await runTool("plan_days", { dates: [{ date: "2026-11-20" }] }, ctx);
+      await store.applyProposal(ctx.proposal!);
+      // Saved before the flight was booked: the day started at 07:00.
+      const day = store.days.find((d) => d.date === "2026-11-20")!;
+      day.items[0].startMin = 7 * 60;
+      const drop = { op: "remove", place_id: day.items.at(-1)!.placeId };
+      const kept = parse(await runTool("replan_day", { date: "2026-11-20", ops: [drop] }, ctxFor(store))).day;
+      expect(Math.min(...starts(kept))).toBeGreaterThanOrEqual(10 * 60 + 30);
+      expect(kept.start_note).toContain("your flight lands at 08:00");
+      const named = parse(await runTool("replan_day", { date: "2026-11-20", ops: [{ op: "start_at", time: "10:00" }] }, ctxFor(store))).day;
+      expect(Math.min(...starts(named))).toBe(10 * 60);
+      expect(named.start_note).toBeUndefined();
+      expect(named.warnings).toContain(copy.plan.warnings.beforeBookedArrival("10:00", "10:30", "flight"));
+    });
+  });
+
   it("the main-sights line passes the voice lint", () => {
     expect(voiceLint(copy.mainSightsDay)).toEqual([]);
   });

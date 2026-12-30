@@ -25,6 +25,13 @@ export interface TicketLike {
   startsAt?: string | null;
   startTimeKnown?: boolean;
   plannedOn?: string | null;
+  /** What the planner's booked arrival reads (`arrival-booking.ts`): when it
+   *  ends (wall time there, as if UTC), whether that has a time, and the
+   *  cities it runs from and to. */
+  endsAt?: string | null;
+  endTimeKnown?: boolean;
+  cityId?: string | null;
+  toCityId?: string | null;
 }
 
 /** A bed or a flight is never an attraction's ticket, even one saved with its

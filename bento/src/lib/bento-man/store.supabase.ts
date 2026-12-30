@@ -342,13 +342,14 @@ export class SupabaseStore implements TripStore {
 
   async bookings(): Promise<TicketLike[]> {
     // RLS scopes bookings to the owner. The reference is not selected.
-    const { data, error } = await this.db.from("bookings").select("id, type, title, starts_at, starts_time_known, planned_on, place_id").eq("trip_id", this.tripId);
+    const { data, error } = await this.db.from("bookings").select("id, type, title, starts_at, starts_time_known, ends_at, ends_time_known, city_id, to_city_id, planned_on, place_id").eq("trip_id", this.tripId);
     if (error) throw error;
     // starts_at is the wall time at the place stored as UTC, so its date
     // part is the local date (see vault/actions.ts stamp).
     return (data ?? []).map((b) => ({
       id: b.id, type: b.type, title: b.title, startsOn: b.starts_at ? String(b.starts_at).slice(0, 10) : null, placeId: b.place_id,
       startsAt: b.starts_at ? String(b.starts_at) : null, startTimeKnown: b.starts_time_known !== false, plannedOn: b.planned_on ?? null,
+      endsAt: b.ends_at ? String(b.ends_at) : null, endTimeKnown: b.ends_time_known !== false, cityId: b.city_id ?? null, toCityId: b.to_city_id ?? null,
     }));
   }
 

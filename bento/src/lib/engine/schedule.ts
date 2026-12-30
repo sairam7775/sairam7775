@@ -6,6 +6,7 @@ import { copy } from "@/copy";
 import { NEXT_TRAIN_CHANGES } from "@/lib/transit/graph";
 import { BEFORE_HUB, CITY_HUBS, SIGHTS_END_MIN } from "./route";
 import { followHop, reachBy } from "./timed-rides";
+import { arrivalAllowance, bookedArrivalMin } from "./booked-arrival";
 import { arrivalMin, cannotGo, lastRideAt, lastRideEndBy, earlyMove, lateMove, longWait, backWarning, toFive, visitEndBy } from "./travel-day";
 import { metresAlong, metresBetween, metresOf } from "./travel";
 import { leavesFrom, WALK_ENDS } from "./walk-ends";
@@ -270,6 +271,21 @@ export function planDay(given: DayInput): DayPlan {
   return held;
 }
 
+/** What a day says of its booked arrival, or null: too late for the day,
+ *  the reason nothing is planned before it, a named start before it, or
+ *  that the booking has no time (nothing assumed). */
+function arrivalWarning(input: DayInput, booked: number | null, bookedLater: boolean, dayStart: number): string | null {
+  const a = input.arrival;
+  if (!a) return null;
+  const w = copy.plan.warnings;
+  if (a.atMin == null) return w.arrivalTimeUnknown(clock(dayStart), a.kind);
+  if (!bookedLater || booked == null) return null;
+  if (booked >= 24 * 60) return w.landsTooLate(clock(a.atMin), a.kind);
+  if (input.startNamed && dayStart < booked) return w.beforeBookedArrival(clock(dayStart), clock(toFive(booked)), a.kind);
+  if (input.startNamed) return null;
+  return w.bookedArrival(clock(booked), clock(a.atMin), a.kind, copy.time.duration(arrivalAllowance(a.kind)));
+}
+
 /** What `planOnce` tells `planDay` of a try. */
 interface Seen { sights: PlaceInput[]; latePins: number }
 
@@ -304,16 +320,29 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   // first (`beforeMin`), and all of it comes out of the day's time. A start
   // given as a clock time (a re-plan keeping its start, "start at 10:00")
   // is taken as it is; the travel still comes out of the day.
-  const moveMin = input.move?.minutes ?? 0;
-  const budgetMin = Math.max(0, DAY_BUDGET_MINUTES[t.pace] - moveMin);
-  const arriveMin = arrivalMin(usualDayStart(t.crowdTolerance), input.move);
+  const fromMove = arrivalMin(usualDayStart(t.crowdTolerance), input.move);
+  // A booked arrival that date (`booked-arrival.ts`): in the city no sooner
+  // than it gets in and the time to reach it. Null without a time.
+  const booked = bookedArrivalMin(input.arrival, input.move);
+  const bookedLater = booked != null && booked > fromMove;
+  const arriveMin = bookedLater ? booked : fromMove;
   // On a day nobody can arrive, a pinned time stays where it was put and the
   // plan says so (below); a stop with no time isn't put on it. It starts an
   // hour before the first, or lunch would push a pin at midday later.
   const pinnedAt = arriveMin < 24 * 60 ? [] : (input.locked ?? []).flatMap((l) => l.startMin ?? []);
   // Shut for the season: no start they name gets them there.
   const shut = cannotGo(input.move);
-  const dayStart = shut && !input.locked?.length ? arriveMin : input.dayStartMin ?? (pinnedAt.length ? Math.max(0, Math.min(...pinnedAt) - 60) : arriveMin);
+  const given = shut && !input.locked?.length ? arriveMin : input.dayStartMin ?? (pinnedAt.length ? Math.max(0, Math.min(...pinnedAt) - 60) : arriveMin);
+  // A start kept from the saved day is lifted to the booked arrival, as a
+  // travel day's is to the move (`travelDayStart`); one they named stands.
+  const dayStart = bookedLater && booked < 24 * 60 && input.dayStartMin != null && !input.startNamed && given < booked ? booked : given;
+  // The time before the arrival comes out of the day, as a move's does, so
+  // the day ends as any day does: counted from the usual 09:00, so an early
+  // riser's day isn't the shorter for it. A start named sooner keeps the
+  // time it gives.
+  const lateBy = bookedLater ? Math.max(0, Math.min(booked, Math.max(dayStart, fromMove)) - Math.max(fromMove, USUAL_LATE_START)) : 0;
+  const moveMin = (input.move?.minutes ?? 0) + lateBy;
+  const budgetMin = Math.max(0, DAY_BUDGET_MINUTES[t.pace] - moveMin);
   const nobodyArrives = dayStart >= 24 * 60;
   const locked = nobodyArrives ? [] : input.locked ?? [];
   // The day grows until its time is spent: relaxed holds fewer stops
@@ -354,7 +383,11 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   if (wait) warnings.push(wait);
   if (tooLate) warnings.push(tooLate);
   // A start the traveller named, before the move lets them arrive.
-  else if (input.move && dayStart < arriveMin) warnings.push((input.move.dayTrip ? copy.plan.warnings.beforeDayTripArrival : copy.plan.warnings.beforeArrival)(clock(dayStart), clock(toFive(arriveMin))));
+  else if (input.move && dayStart < fromMove) warnings.push((input.move.dayTrip ? copy.plan.warnings.beforeDayTripArrival : copy.plan.warnings.beforeArrival)(clock(dayStart), clock(toFive(fromMove))));
+  // The booked arrival: when it leaves no time, when it set the day's
+  // start, when a named start is before it, or that its time is missing.
+  const arrivalLine = arrivalWarning(input, booked, bookedLater, dayStart);
+  if (arrivalLine) warnings.push(arrivalLine);
   const byId = new Map(places.map((p) => [p.id, p]));
 
   // 2 FILTER
@@ -1098,7 +1131,8 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
           // starts as any day does.
           const travelFirst = input.move?.beforeMin ?? input.move?.minutes ?? 0;
           const fixed = (input.move != null && !input.move.dayTrip && travelFirst > 0) || input.startNamed === true;
-          const earliest = Math.max(opens, fixed ? dayStart : Math.min(dayStart, input.move?.dayTrip ? arrivalMin(usualDayStart(0), input.move) : usualDayStart(0)));
+          // Nor before a booked arrival, unless they named a start.
+          const earliest = Math.max(opens, fixed ? dayStart : Math.max(booked ?? 0, Math.min(dayStart, input.move?.dayTrip ? arrivalMin(usualDayStart(0), input.move) : usualDayStart(0))));
           const reachable = wins.some(({ before, after }) =>
             (before != null && earliest <= before) || (after != null && Math.max(after, opens) + d.durationMin <= closes));
           extra.push(reachable
@@ -1415,6 +1449,7 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
     costJpy: placesJpy + timed.fares,
     fareKind: timed.fareKind,
     // On a day nobody arrives, no place is left out for its own hours.
+    ...(arrivalLine ? { arrivalLine } : {}),
     considered: dedupe(nobodyArrives ? considered.map((r) => (r.stage === "grow" || r.stage === "validate" ? { ...r, term: "no_time", detail: copy.plan.leftOut.noArrival } : r)) : considered),
     warnings,
   };

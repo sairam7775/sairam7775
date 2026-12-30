@@ -1654,6 +1654,17 @@ export const en = {
       // A pinned evening stop the day waits over two hours for.
       freeTime: (until: string, name: string) => `Free time until ${until}, when ${name} is at its best`,
       liftedStart: (at: string, from: string) => `This day now starts about ${at}, after you could arrive from ${from}. Say a start time to change it`,
+      // The trip's booked arrival on its first day (`booked-arrival.ts`).
+      // `allow`: the time Bento allows after it, "2h 30m".
+      bookedArrival: (from: string, lands: string, kind: "flight" | "ride", allow: string) => kind === "flight"
+        ? `Nothing is planned before ${from}: your flight lands at ${lands}, and Bento allows ${allow} to leave the airport and get into the city. Say a start time to change it`
+        : `Nothing is planned before ${from}: your booked ride gets in at ${lands}, and Bento allows ${allow} to reach where you're staying. Say a start time to change it`,
+      arrivalTimeUnknown: (start: string, kind: "flight" | "ride") =>
+        `Your bookings don't say when your ${kind === "flight" ? "flight lands" : "booked ride gets in"}, so this day is planned from ${start} as if you were already here. Add that time to the booking, or say when to start`,
+      beforeBookedArrival: (start: string, there: string, kind: "flight" | "ride") =>
+        `This day starts at ${start}, before you could be in the city after your ${kind === "flight" ? "flight" : "booked ride"} (about ${there})`,
+      landsTooLate: (lands: string, kind: "flight" | "ride") =>
+        `Your ${kind === "flight" ? "flight lands" : "booked ride gets in"} at ${lands}, too late to plan anything on this day`,
       beforeArrival: (start: string, arrive: string) => `This day starts at ${start}, before you could arrive from your last stay (about ${arrive}, after checking out and the train)`,
       /** A local bus on a hop inside the day, after its last of the day. */
       lastBusGone: (from: string, to: string, at: string) => `The last bus from ${from} to ${to} Bento plans on leaves at ${at}, before you get there: take a taxi`,

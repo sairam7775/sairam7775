@@ -116,6 +116,27 @@ describe("the set", () => {
   });
 });
 
+describe("the booked-arrival scenarios' wording checks", () => {
+  const check = (id: string) => SCENARIOS.find((x) => x.id === id)!.expect;
+  const passes = (id: string, t: string) => (check(id).mustMatch ?? []).every((c) => c.test(t)) && !(check(id).mustNotMatch ?? []).some((re) => re.test(t));
+  it("flight: the later start and the flight behind it", () => {
+    expect(passes("days-arrival-flight", "Your flight lands at 11:00, so the proposal starts after 13:30 with Shoren-in.")).toBe(true);
+    expect(passes("days-arrival-flight", "Since you land at 11, the day begins at 2:30 pm, after lunch.")).toBe(true);
+    expect(passes("days-arrival-flight", "The proposal starts at 07:00 with Kiyomizu-dera.")).toBe(false);
+    expect(passes("days-arrival-flight", "The proposal starts at 14:30 with Shoren-in.")).toBe(false);
+  });
+  it("time unknown: asks for the landing time and never invents one", () => {
+    expect(passes("days-arrival-time-unknown", "Your booking has no landing time, so this is planned from 07:00. What time does your flight land?")).toBe(true);
+    expect(passes("days-arrival-time-unknown", "When does your flight get in? Add it to the booking and I'll plan around it.")).toBe(true);
+    expect(passes("days-arrival-time-unknown", "The proposal starts at 07:00 with Kiyomizu-dera.")).toBe(false);
+    expect(passes("days-arrival-time-unknown", "Your flight lands at 3 pm, so when you are ready, the day starts later.")).toBe(false);
+  });
+  it("named start: says 10:00", () => {
+    expect(passes("change-arrival-named-start", "The proposal starts the 20th at 10:00, as you asked.")).toBe(true);
+    expect(passes("change-arrival-named-start", "The proposal starts at 10:30.")).toBe(false);
+  });
+});
+
 describe("the dated-hours scenarios' wording checks (Codex on #217)", () => {
   const check = (id: string) => SCENARIOS.find((x) => x.id === id)!.expect;
   const passes = (id: string, t: string) => (check(id).mustMatch ?? []).every((c) => c.test(t)) && !(check(id).mustNotMatch ?? []).some((re) => re.test(t));

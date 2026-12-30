@@ -195,7 +195,13 @@ Explained in `../docs/bento/30-software/engine.md`.
   date's travel is one rule everywhere (`travelDayMoves` / `travelAround`,
   engine.md "One travel rule for a date"): a day trip loses its trains
   there and back, a day on the way its ride on; the planner, `plan_days`,
-  `replan_day`, the day box and the swap all read it. A stop
+  `replan_day`, the day box and the swap all read it. The trip's first
+  day starts after its booked arrival (`DayInput.arrival`,
+  `engine/booked-arrival.ts`, picked by `vault/arrival-booking.ts` from
+  kind, dates and cities, never the title): landing plus
+  `AFTER_LANDING_MIN`, or a ride in plus `AFTER_RIDE_IN_MIN`; a named
+  start stands, a kept one is lifted, a missing time is never guessed
+  (the day says so and asks). Only `plan_days` / `replan_day` pass it yet. A stop
   goes only on the day's way (`strays`: no 1.5 km detour off the line
   between its neighbours, no going back to an area the day left, not across
   town from an opening pin), and a chosen daytime stop ends by 09:00 + the
@@ -807,6 +813,9 @@ Explained in `../docs/bento/10-product/booking-vault.md`.
   they never disagree: linked `place_id`, or an activity that day whose
   title contains the place's name. Never "any ticket that day", never a
   bed or a flight (`canHoldTicket`); a ride only when linked.
+  `store.bookings()` also gives each booking's end, its cities and whether
+  the end has a time, for the first day's booked arrival
+  (`arrival-booking.ts`); never the reference, note or provider.
 - An update that matches no row is not an error in PostgREST: a booking
   write asks for the row back (`.select("id")`) before anything says saved.
   `saveBooking` answers a refusal in place (`useActionState`), never by a

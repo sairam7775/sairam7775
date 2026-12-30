@@ -170,6 +170,16 @@ export interface TravelMove {
   guessed?: true;
 }
 
+/** The trip's booked arrival on a date (`arrivalBooking`, vault): a flight
+ *  from outside the trip's cities landing that day, or a booked ride into
+ *  the first city. Plain data: no title, reference or provider. */
+export interface BookedArrival {
+  kind: "flight" | "ride";
+  /** When it gets in, minutes after midnight, wall time there; null when
+   *  the booking gives no time (`ends_time_known`, 0018). */
+  atMin: number | null;
+}
+
 export interface DayInput {
   /** "YYYY-MM-DD" */
   date: string;
@@ -191,6 +201,12 @@ export interface DayInput {
   /** A travel day: the move here from the last stay. The day has that much
    *  less time and, unless `dayStartMin` is given, starts that much later. */
   move?: TravelMove;
+  /** A booked arrival that date (`booked-arrival.ts`): the day starts no
+   *  sooner than it gets in plus the time to reach the city, and has that
+   *  much less time. A start the traveller named stands; one kept from the
+   *  saved day is lifted to it. With no time, nothing is assumed: the day
+   *  starts as it would and says it needs the time. */
+  arrival?: BookedArrival;
   weights?: Partial<Weights>;
   maxItems?: number;
   /** Days still to plan in this city, this one included. A day then takes
@@ -289,4 +305,7 @@ export interface DayPlan {
   fareKind: "exact" | "estimate";
   considered: Rejected[];
   warnings: string[];
+  /** The booked arrival's line among `warnings`, when the day has one
+   *  (`DayInput.arrival`), so a tool result can ask for it to be said. */
+  arrivalLine?: string;
 }
