@@ -53,7 +53,8 @@ export const hiroshima: PlaceSeed[] = [
   // (city.hiroshima.lg.jp, history/1026883/1026891/1044406.html): what is
   // left is the grounds and the rebuilt second bailey, free, whose hours
   // these are, 9:00–16:30 (17:30 April to September), shut 29–31 December
-  // (hiroshimacastle.jp and its /information/). All read 30 December 2026.
+  // this winter (hiroshimacastle.jp and its /information/). The moat and
+  // grounds stay open then, so no closure is stored. Read 30 December 2026.
   // A new museum beside the moat is due from 1 June 2027: look again then.
   draft({ id: "hir-castle", city: c, name: "Hiroshima Castle", nameJa: "広島城", category: "castle", lat: 34.4027, lon: 132.4593,
     station: "kamiyacho-nishi", walk: 12, tags: ["history"], energy: 0.3, crowd: 0.4, discovery: 0.3, signature: 0.5,
