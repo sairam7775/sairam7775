@@ -184,8 +184,8 @@ describe("parts of a place shut that day", () => {
   const parts = [{ part: "Ninomaru Palace", dates: ["2027-01-05"] }];
 
   /** places_public answering one select: an undefined column for one that
-   *  names part_closures when `before0055`. */
-  function db(before0055: boolean, stored: unknown = parts) {
+   *  names part_closures when `before0055`, or `fail` for every read. */
+  function db(before0055: boolean, stored: unknown = parts, fail?: { code: string; message: string }) {
     const selects: string[] = [];
     const from = vi.fn(() => {
       let columns = "";
@@ -194,7 +194,9 @@ describe("parts of a place shut that day", () => {
         in: () => q,
         order: () => q,
         range: () => q,
-        then: (ok: (v: unknown) => unknown, bad?: (e: unknown) => unknown) => Promise.resolve(before0055 && columns.includes("part_closures")
+        then: (ok: (v: unknown) => unknown, bad?: (e: unknown) => unknown) => Promise.resolve(fail
+          ? { data: null, error: fail, count: null }
+          : before0055 && columns.includes("part_closures")
           ? { data: null, error: { code: "42703", message: "column places_public.part_closures does not exist" }, count: null }
           : { data: [before0055 ? castle : { ...castle, part_closures: stored }], error: null, count: 1 }).then(ok, bad),
       };
@@ -223,6 +225,35 @@ describe("parts of a place shut that day", () => {
     expect(places.get("kyt-nijo-castle")).toBeDefined();
     expect(places.get("kyt-nijo-castle")).not.toHaveProperty("partClosures");
     expect(savedStopWarnings({ state: tuesday, date: "2027-01-05", places, bookings: [] }).size).toBe(0);
+  });
+
+  it("reads again only for part_closures missing, and throws on any other failure", async () => {
+    for (const fail of [
+      { code: "42703", message: "column places_public.dated_hours does not exist" },
+      { code: "57014", message: "canceling statement due to statement timeout" },
+      { code: "PGRST000", message: "part_closures: could not connect" },
+    ]) {
+      const { db: read, selects } = db(false, parts, fail);
+      await expect(stopWarningPlaces(read, tuesday, "2027-01-05")).rejects.toMatchObject(fail);
+      expect(selects, fail.code).toHaveLength(1);
+    }
+  });
+
+  it("says once on the server, as a warning, that the database has no part_closures yet", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      // A server process of its own: the warning is said once per process.
+      vi.resetModules();
+      const { stopWarningPlaces: read } = await import("../stop-warnings");
+      await read(db(true).db, tuesday, "2027-01-05");
+      await read(db(true).db, tuesday, "2027-01-05");
+      expect(warn.mock.calls.filter((c) => String(c[0]).includes("part_closures"))).toHaveLength(1);
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+      error.mockRestore();
+    }
   });
 
   it("leaves them off a place with none", async () => {

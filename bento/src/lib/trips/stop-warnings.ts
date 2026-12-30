@@ -40,8 +40,16 @@ function dayTier(state: TripState, day: DayRow) {
  *  carry them. */
 export const STOP_PLACE_COLUMNS = `${PLACE_COLUMNS}, part_closures`;
 
-/** Postgres's undefined column (42703), as PostgREST passes it on. */
-const isUndefinedColumn = (e: unknown) => e != null && typeof e === "object" && (e as { code?: unknown }).code === "42703";
+/** Postgres's undefined column (42703), as PostgREST passes it on, for
+ *  part_closures: the database is from before 0055. Any other failure is
+ *  thrown as it was. */
+const lacksPartClosures = (e: unknown) => e != null && typeof e === "object" &&
+  (e as { code?: unknown }).code === "42703" && String((e as { message?: unknown }).message ?? "").includes("part_closures");
+
+/** Said once per server process, as a warning: expected while 0055 waits
+ *  to be applied, and nothing a traveller sees breaks (they get no part
+ *  lines), so not an error. */
+let saidNoPartClosures = false;
 
 /** Ids asked for per request: a whole trip's list in one address could
  *  pass the URL's limit. */
@@ -59,7 +67,11 @@ async function readStopPlaces(db: SupabaseClient, state: TripState, days: DayRow
   const rows = (await read(STOP_PLACE_COLUMNS).catch((e: unknown) => {
     // A database from before 0055 has no part_closures: read the places
     // without it, so the warnings work either way round.
-    if (isUndefinedColumn(e)) return read(PLACE_COLUMNS);
+    if (lacksPartClosures(e)) {
+      if (!saidNoPartClosures) console.warn("places_public has no part_closures yet (migration 0055): stop warnings leave out parts shut that day.");
+      saidNoPartClosures = true;
+      return read(PLACE_COLUMNS);
+    }
     throw e;
   })).flat() as unknown as ({ id: string; part_closures?: unknown } & Record<string, unknown>)[];
   return new Map(days.map((day) => {

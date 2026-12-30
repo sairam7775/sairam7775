@@ -66,6 +66,16 @@ describe("Nijo Castle (nijo-jocastle.city.kyoto.lg.jp/guide/annai/)", () => {
   });
 });
 
+// Nijo's rules are written out only for 2027: 2028's holidays aren't in
+// holiday-shift.ts yet (the Cabinet Office publishes them in February
+// 2027), and both rules move with holidays. This fails from 1 November of
+// the last year stored, so the dates are extended before they run out.
+it("Nijo's palace dates are extended before they run out", () => {
+  const last = [...parts("kyt-nijo-castle").values()].flat().sort().at(-1)!;
+  const today = new Date().toISOString().slice(0, 10);
+  expect(today < `${last.slice(0, 4)}-11-01`, `Nijo Castle's part closures end on ${last}: add the next year's holidays to holiday-shift.ts, then the palaces' dates (seed and a migration)`).toBe(true);
+});
+
 describe("the National Museum of Western Art (nmwa.go.jp/jp/visit/)", () => {
   it("shuts its permanent collection from 12 January to 19 March 2027", () => {
     expect([...parts("tky-western-art-museum").entries()]).toEqual([["permanent collection", days("2027-01-12", "2027-03-19")]]);

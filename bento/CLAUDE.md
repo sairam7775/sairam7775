@@ -335,7 +335,10 @@ Explained in `../docs/bento/50-operations/curation.md` and `../docs/bento/30-sof
   … is shut that day" (`partsShutOn`), for the day box, the download and
   the shared sheet, never when the place itself is closed. Its reader
   (`stop-warnings.ts`) reads again without the column on a database from
-  before 0055 (42703).
+  before 0055 (42703 naming part_closures only; a warning once per
+  process). Nijo's dates stop at 2027 (no 2028 holidays yet): a test fails
+  from 1 November 2027 until they're extended. The journey's fixture
+  carries the column (`e2e/fixture.ts`).
 - `/admin/review` is the sign-off queue. `verifyPlace` redirects to the
   `back` field so the next draft loads without a round trip to the list;
   `back` must start with `/admin/`.
