@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardFrame, placeCard } from "./place";
+import { cardFrame, naturalHeight, placeCard } from "./place";
 
 const vw = 400;
 const vh = 800;
@@ -47,5 +47,16 @@ describe("cardFrame", () => {
 
   it("is never wider than the viewport", () => {
     expect(cardFrame(null, H, 320, 568).width).toBe(320 - 24);
+  });
+});
+
+describe("naturalHeight", () => {
+  it("is the card's full height even while the window squeezes it and its words scroll", () => {
+    // Squeezed to 296 px, its words area shows 196 of 290 px.
+    expect(naturalHeight({ offsetHeight: 296 }, { clientHeight: 196, scrollHeight: 290 })).toBe(390);
+  });
+
+  it("is its own height when nothing scrolls", () => {
+    expect(naturalHeight({ offsetHeight: 290 }, { clientHeight: 190, scrollHeight: 190 })).toBe(290);
   });
 });

@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { markTourSeen } from "./actions";
 import { TOURS, type TourId } from "./steps";
 import { copy } from "@/copy";
-import { PAD, cardFrame, type Box } from "./place";
+import { PAD, cardFrame, naturalHeight, type Box } from "./place";
 import { BentoManFigure } from "@/components/mascot/figure";
 import { firstVisibleTarget } from "./visible-target";
 
@@ -26,6 +26,7 @@ export function Tour({ id, seen }: { id: TourId; seen: boolean }) {
   const [view, setView] = useState<{ vw: number; vh: number } | null>(null);
   const [, start] = useTransition();
   const card = useRef<HTMLDivElement>(null);
+  const words = useRef<HTMLDivElement>(null);
   const step = steps[i];
   // The overlay is portalled to <body>, which exists only in the browser.
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
@@ -53,7 +54,8 @@ export function Tour({ id, seen }: { id: TourId; seen: boolean }) {
         const vw = document.documentElement.clientWidth, vh = window.innerHeight;
         return v && v.vw === vw && v.vh === vh ? v : { vw, vh };
       });
-      if (card.current) setCardH(card.current.offsetHeight);
+      // Its full height, not what the last window squeezed it to.
+      if (card.current && words.current) setCardH(naturalHeight(card.current, words.current));
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(measure);
@@ -135,20 +137,23 @@ export function Tour({ id, seen }: { id: TourId; seen: boolean }) {
           else if (e.key === "ArrowRight") next();
           else if (e.key === "ArrowLeft") back();
         }}
-        className="pop fixed z-50 overflow-y-auto overscroll-contain rounded-tile bg-surface p-5 shadow-tile outline-none"
+        className="pop fixed z-50 flex flex-col rounded-tile bg-surface shadow-tile outline-none"
         style={style}
       >
-        {i === 0 ? (
-          <BentoManFigure key="hello" figure="head-hello" size={36} className="mb-2" />
-        ) : (
-          <BentoManFigure key="rest" figure="head-rest" size={36} className="mb-2" />
-        )}
-        <p className="mono text-[0.7rem] uppercase tracking-[0.1em] text-ink-3">
-          {copy.tour.stepOf(i + 1, steps.length)}
-        </p>
-        <h2 id="tour-title" className="mt-1 text-[1.15rem] font-bold">{step.title}</h2>
-        <p id="tour-body" className="mt-1.5 text-[0.92rem] leading-relaxed text-ink-2">{step.body}</p>
-        <div className="mt-4 flex items-center gap-2">
+        {/* The words scroll when the window is too short; the buttons stay. */}
+        <div ref={words} className="min-h-0 overflow-y-auto overscroll-contain px-5 pt-5">
+          {i === 0 ? (
+            <BentoManFigure key="hello" figure="head-hello" size={36} className="mb-2" />
+          ) : (
+            <BentoManFigure key="rest" figure="head-rest" size={36} className="mb-2" />
+          )}
+          <p className="mono text-[0.7rem] uppercase tracking-[0.1em] text-ink-3">
+            {copy.tour.stepOf(i + 1, steps.length)}
+          </p>
+          <h2 id="tour-title" className="mt-1 text-[1.15rem] font-bold">{step.title}</h2>
+          <p id="tour-body" className="mt-1.5 text-[0.92rem] leading-relaxed text-ink-2">{step.body}</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2 px-5 pt-4 pb-5">
           <button type="button" onClick={close} className="min-h-10 rounded-full px-3 text-[0.85rem] text-ink-2 hover:bg-sunk hover:text-ink">
             {copy.tour.skip}
           </button>

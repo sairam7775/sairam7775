@@ -34,7 +34,7 @@ describe("doneNotice", () => {
 });
 
 describe("the chat's reply status", () => {
-  const html = renderToStaticMarkup(createElement(Chat, { tripId: "t1", cityNames: {}, initial: [] }));
+  const html = renderToStaticMarkup(createElement(Chat, { tripId: "t1", cityNames: {}, initial: [], provider: null }));
   const transcript = html.indexOf('aria-busy="false"');
   const status = html.match(/<p[^>]*id="bento-man-replied"[^>]*>([^<]*)<\/p>/);
 

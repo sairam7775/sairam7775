@@ -36,3 +36,11 @@ export function cardFrame(box: Box | null, cardH: number, vw: number, vh: number
   // owns `transform` and would undo it.
   return { top: Math.max(EDGE, (vh - cardH) / 2), left: (vw - width) / 2, width, maxHeight };
 }
+
+/** The card's height with nothing cut off: what it is on screen, less the
+ *  part of its words area shown, plus all of it. Measured this way, a card
+ *  squeezed by the window it was in is placed for its full height in a
+ *  window that has grown. */
+export function naturalHeight(card: { offsetHeight: number }, words: { clientHeight: number; scrollHeight: number }) {
+  return card.offsetHeight - words.clientHeight + words.scrollHeight;
+}
