@@ -570,7 +570,8 @@ Explained in `../docs/bento/10-product/day-view.md` and `../docs/bento/20-design
   tested: 450 ms still, cancelled by moving over 10 px or by the page
   scrolling, so a swipe scrolls; page held still only once lifted). A
   pen doesn't hold (it pans without touch events). Both drags save
-  through `reorderDay`. A lift keeps the day's order and the drop saves
+  through `reorderDay`, ordered by the one rule, `moveTo` (a mouse drop:
+  `dropOnto`, the stop takes its target's place; up and down use it too). A lift keeps the day's order and the drop saves
   only if the day is unchanged, by id; a changed day, stops that moved
   on the page (measured every frame), a lost capture or a removed stop
   cancels without saving. Every stop edit (reorder, pin, up, down,

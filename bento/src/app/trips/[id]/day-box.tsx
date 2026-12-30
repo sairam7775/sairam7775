@@ -11,7 +11,7 @@ import { track } from "@/lib/analytics/client";
 import { placeMapUrl } from "@/lib/maps/links";
 import { showsMainSights } from "@/lib/trips/route-card";
 import { arriveMinutesSuffix } from "@/lib/trips/arrive-line";
-import { HOLD_MS, IDLE, edgeScrollSpeed, layoutMoved, lift, nativeScroll, owns, pointerMove, press, release, stillValid, type HoldState } from "./hold-to-drag";
+import { HOLD_MS, IDLE, dropOnto, edgeScrollSpeed, layoutMoved, lift, nativeScroll, owns, pointerMove, press, release, stillValid, type HoldState } from "./hold-to-drag";
 import { AddPlace } from "./add-place";
 import { useSwapWarning } from "./swap-warning";
 
@@ -189,12 +189,11 @@ export function DayBox(p: DayBoxProps) {
 
   function onDrop(e: DragEvent, targetId: string) {
     e.preventDefault();
-    if (!dragging || dragging === targetId) return;
-    const next = order.filter((id) => id !== dragging);
-    next.splice(next.indexOf(targetId), 0, dragging);
+    if (!dragging) return;
+    const next = dropOnto(order, dragging, targetId);
     setDragging(null);
     setOver(null);
-    moveTo(next);
+    if (next) moveTo(next);
   }
 
   /** Moving a stop has no undo: said first, and saved only once understood.

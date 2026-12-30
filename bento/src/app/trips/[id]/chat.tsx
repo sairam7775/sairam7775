@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { onAsk } from "./ask-event";
-import { CutOffError, nextContent, readTurn, withUnfinished, type Unfinished } from "./chat-stream";
+import { CutOffError, doneNotice, nextContent, readTurn, withUnfinished, type Unfinished } from "./chat-stream";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BentoManFigure } from "@/components/mascot/figure";
@@ -13,6 +13,7 @@ import { ProposalCard, type ProposalStatus } from "./proposal-card";
 import { copy } from "@/copy";
 import { reasonOf, track } from "@/lib/analytics/client";
 import { starterKey } from "@/lib/trips/starter-key";
+import { draftHeight } from "./draft-height";
 
 const t = copy.chat;
 
@@ -40,6 +41,9 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider }: {
   const busyRef = useRef(false);
   const [activity, setActivity] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Told to a screen reader once a reply has finished: the transcript is
+  // busy while he answers, so its own words aren't read out as they come.
+  const [notice, setNotice] = useState("");
   // A turn that broke off, kept until it is sent again or turns up finished:
   // the refresh after it would otherwise take the words off the screen.
   const unfinished = useRef<Unfinished<ChatMessage> | null>(null);
@@ -117,13 +121,24 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider }: {
     return () => resized.disconnect();
   }, []);
 
-  // The box grows with what's typed, up to a few lines, then scrolls.
-  useEffect(() => {
+  // The box grows with what's typed, up to a few lines and never past a
+  // quarter of the chat (draft-height.ts), then scrolls. Measured again when
+  // the chat changes size: a phone turned on its side, the sheet opening.
+  const root = useRef<HTMLDivElement>(null);
+  const fitDraft = useCallback(() => {
     const el = field.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
-  }, [input]);
+    el.style.height = `${draftHeight(el.scrollHeight, root.current?.clientHeight ?? 0)}px`;
+  }, []);
+  useEffect(() => fitDraft(), [input, fitDraft]);
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const resized = new ResizeObserver(fitDraft);
+    resized.observe(el);
+    return () => resized.disconnect();
+  }, [fitDraft]);
 
   async function send(e: FormEvent) {
     e.preventDefault();
@@ -131,6 +146,7 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider }: {
     if (!text || busy) return;
     setInput("");
     setError(null);
+    setNotice("");
     setBusy(true);
     pinned.current = true;
     busyRef.current = true;
@@ -173,6 +189,7 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider }: {
           if (ev.phase === "end") tools.push(ev.ok ? ev.name : `${ev.name}:failed`);
         } else if (ev.type === "done") {
           patch({ id: ev.messageId ?? draftId, content: ev.text, proposal: ev.proposal, status: ev.proposal ? "proposed" : null });
+          setNotice(doneNotice(ev) ?? "");
           track("bento_man_replied", {
             ms: Math.round(performance.now() - sentAt),
             tools,
@@ -233,7 +250,7 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider }: {
   const examples = Object.values(t.examples);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div ref={root} className="flex h-full min-h-0 flex-col">
       <div className="flex items-center gap-3 border-b border-rule px-4 py-3 pr-20 lg:pr-4">
         <BentoManFigure figure="head-rest" size={28} />
         <div className="min-w-0">
@@ -311,6 +328,8 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider }: {
           </p>
         )}
       </div>
+
+      <p id="bento-man-replied" role="status" aria-live="polite" aria-atomic="true" className="sr-only">{notice}</p>
 
       <form onSubmit={send} className="border-t border-rule bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="flex items-end gap-2">

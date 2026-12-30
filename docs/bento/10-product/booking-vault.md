@@ -43,6 +43,7 @@ The traveller keeps their bookings in the trip's **vault** (flights, hotels, tra
 - **A booking that no longer matches the plan** (two days swapped, a stop moved): a dated booking that holds a planned stop's ticket by the shared rule, asked on the booking's own date, while that stop is planned only on other dates. One gap per booking and stop, each matched place judged on its own, key `booking-moved:<booking>:<place>:<the stop's date>`, so a dismissal sticks and the gap goes once the stop is back on the booking's date (worked out from the data on every read; no column). Always worth knowing: a visit with no ticket on its new date already has the blocking "needs a ticket" card, and one a new ticket covers isn't blocked, so there is one blocking card per problem. It reads "Kiyomizu-dera ticket is booked for 24 November, but Kiyomizu-dera is now on 26 November." and the booking is marked in the Bookings list and in the day box (on its date and on the stop's new one). The booking itself is never changed or moved; a stay is never counted.
 - A booking can only be planned on a date it covers. A stay sits in every day it covers (check-in, staying, check-out); an overnight flight sits in both days.
 - An unknown time is shown as a date alone, never as midnight.
+- A date field is never narrower than a whole date: where the form is narrow, its time field moves under it.
 
 ## What it doesn't do
 

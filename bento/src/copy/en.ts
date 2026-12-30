@@ -1127,6 +1127,10 @@ export const en = {
     // Said after a reply that claims a change or a proposal on a turn that
     // made none (bento-man/honesty.ts).
     notChanged: "Nothing in the plan has changed yet: I couldn't make that change. Tell me again what you'd like and I'll try a different way.",
+    // Said once to a screen reader when a reply has finished, never while
+    // it streams in.
+    replied: "Bento Man has replied.",
+    repliedWithProposal: "Bento Man has replied, with a proposal for you to accept or reject.",
     // When a turn ends with a proposal and no words of his own.
     suggestion: "Here is what I'd suggest.",
     // When a turn runs out of tool rounds with a proposal and no words of
