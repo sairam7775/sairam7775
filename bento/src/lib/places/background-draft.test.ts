@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { callBoundUsd, DRAFT_MAX_OUTPUT_TOKENS } from "@/lib/bento-man/cost";
 import { askWindowStart, draftPrompt, draftRequest, notToDraft, officialUrls, parseDraft, pickPlaces, requestDraft, requestDraftWithin } from "./background-draft";
 
@@ -109,6 +109,10 @@ describe("requestDraft", () => {
     await expect(requestDraft(async () => Response.json({ candidates: [] }))).resolves.toEqual({ kind: "reply", json: { candidates: [] } });
   });
 });
+
+// The prices below are 2026's: two of Gemini's double with the new year.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-31T12:00:00Z") }); });
+afterEach(() => { vi.useRealTimers(); });
 
 describe("requestDraftWithin (Codex review on #50: every model call is held against the cap)", () => {
   const holdLog = () => {

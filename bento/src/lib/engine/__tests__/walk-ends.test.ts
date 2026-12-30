@@ -14,6 +14,7 @@ import { planDay, straysAt } from "../schedule";
 import { cityTrainMinutes, lastRideAt, lastRideEndBy } from "../travel-day";
 import { metresBetween, travelFromGraph } from "../travel";
 import { leavesFrom, WALK_ENDS } from "../walk-ends";
+import { copy } from "@/copy";
 import type { PlaceInput } from "../types";
 
 // Hub --25-- Top --(the walk)--> Bottom --30-- Hub, and a bus between the two.
@@ -32,6 +33,7 @@ const place = (id: string, station: string, lat: number, more: Partial<PlaceInpu
 const walk = place("the-walk", "top", 35.521, { category: "hike", signature: 1, durationTasteMin: 150, durationTypicalMin: 170, durationFullMin: 190 });
 const topTown = place("top-town", "top", 35.522);
 const bottomTown = place("bottom-town", "bottom", 35.579);
+const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const traveller = { energy: 0.5, crowdTolerance: 0.5, discovery: 0.5, budgetBand: null, excludes: [], mobility: [], pace: "standard" as const, interestTags: [] };
 
 beforeAll(() => {
@@ -77,6 +79,37 @@ describe("a walk that ends somewhere else", () => {
   });
 
   const days = (places: PlaceInput[], more: object = {}) => planDay({ date: "2027-06-10", cityId: "valley", places, travel, locked: [], bookedPlaceIds: [], onlyDay: true, traveller, ...more } as never);
+
+  it("goes in only while someone slow still makes that last ride, and is left alone at a time the traveller chose", () => {
+    const plan = (last: number, lockedStart?: number) => {
+      STOP_LAST_RIDE_MIN.bottom = last;
+      try { return days([topTown, walk], { locked: [{ placeId: "top-town" }, ...(lockedStart == null ? [] : [{ placeId: "the-walk", startMin: lockedStart }])] }); }
+      finally { delete STOP_LAST_RIDE_MIN.bottom; }
+    };
+    const w = plan(24 * 60).items.find((i) => i.placeId === "the-walk")!;
+    expect(w.durationMin).toBe(170);
+    // Up to 190 minutes for the walk, then 6 to the stop.
+    const slow = w.startMin! + 190 + 6;
+    expect(plan(slow).items.map((i) => i.placeId)).toContain("the-walk");
+    expect(plan(slow - 1).items.map((i) => i.placeId)).not.toContain("the-walk");
+    const pinned = plan(slow - 1, w.startMin!);
+    expect(pinned.items.map((i) => i.placeId)).toContain("the-walk");
+    expect(pinned.warnings.join(" ")).not.toContain("last");
+    // Left out, or in the way of one pinned at no time: for the last ride,
+    // not for a day's end or a closing time it doesn't have.
+    const why = (d: ReturnType<typeof days>, id: string) => d.considered.filter((x) => x.placeId === id).map((x) => x.detail);
+    expect(why(plan(slow - 1), "the-walk")).toEqual([copy.plan.leftOut.slowWalkMissesRide(clock(slow - 1))]);
+    // At its planned length it misses too: no slower pace to speak of.
+    const usual = w.endMin! + 6;
+    expect(why(plan(usual), "the-walk")).toEqual([copy.plan.leftOut.slowWalkMissesRide(clock(usual))]);
+    expect(why(plan(usual - 1), "the-walk")).toEqual([copy.plan.leftOut.walkMissesRide(clock(usual - 1))]);
+    STOP_LAST_RIDE_MIN.bottom = slow - 1;
+    try {
+      const d = days([topTown, walk], { locked: [{ placeId: "the-walk" }] });
+      expect(d.items.map((i) => i.placeId)).toEqual(["the-walk"]);
+      expect(why(d, "top-town").join(" ")).not.toContain("closes");
+    } finally { delete STOP_LAST_RIDE_MIN.bottom; }
+  });
 
   it("puts the town at its end after it, on foot, and the one at its start before", () => {
     // The day opens with its main sight: the town, so the walk can follow it.

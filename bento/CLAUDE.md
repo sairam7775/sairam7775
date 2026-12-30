@@ -225,6 +225,8 @@ Explained in `../docs/bento/30-software/engine.md`.
   one-way: never cache one under a sorted pair. The day's shape is measured
   with `wayKm` and `comesBackTo` (`schedule.ts`), which count the walk's own
   length and a return to either end; `route_between` leaves from its end.
+  Bento picks one only while its FULL length makes the last ride
+  (`choiceEnd`); warnings go by the planned length.
 - Scores shown on items are recomputed against the final order, so "your
   third temple today" is the third one shown.
 - An evening-only place (`eveningOnly`, 0033, set from the place's own
@@ -351,7 +353,9 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   `BENTO_MAN_EFFORT`. Streaming always; `finalMessage()` for the result.
 - Gemini uses REST streaming and defaults to `gemini-3.8-flash` (`2.5-flash`
   is closed to new API keys). Its price in `cost.ts` is the paid-tier rate, so
-  the cap is conservative on the free tier; the rate rises on 2027-01-01.
+  the cap is conservative on the free tier; two rates double at
+  2027-01-01 00:00 UTC, by themselves (`PRICES_2027`). A test that states a
+  price gives its date.
   500/503/504 are retried twice before anything has streamed; 429 is not
   (the free tier allows 20 requests a day per model, and a retry spends one).
   Instead, a 429 or lasting overload moves to the next model in
@@ -788,7 +792,12 @@ Explained in `../docs/bento/10-product/booking-vault.md`.
 - Whether a booking holds a place's ticket is `match.ts`, shared by the
   gap detector and the planner (`store.bookings()` → `bookedPlaceIds`) so
   they never disagree: linked `place_id`, or an activity that day whose
-  title contains the place's name. Never "any ticket that day".
+  title contains the place's name. Never "any ticket that day", never a
+  bed or a flight (`canHoldTicket`); a ride only when linked.
+- An update that matches no row is not an error in PostgREST: a booking
+  write asks for the row back (`.select("id")`) before anything says saved.
+  `saveBooking` answers a refusal in place (`useActionState`), never by a
+  redirect, so the form keeps what was typed.
 - A dated booking that holds a planned stop's ticket (asked on its own
   date) while that stop is planned only on other dates is the
   `booking-moved:<booking>:<place>:<date>` gap, worked out on read (no
