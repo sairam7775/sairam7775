@@ -53,7 +53,7 @@ describe("places_public column list", () => {
   });
 
   it("is what the traveller-facing loaders select, never *", () => {
-    for (const f of ["src/lib/engine/load.ts", "src/lib/bento-man/store.supabase.ts", "src/lib/trips/ready-made/catalogue.ts"]) {
+    for (const f of ["src/lib/engine/load.ts", "src/lib/bento-man/store.supabase.ts", "src/lib/places/catalogue.ts"]) {
       const src = readFileSync(join(process.cwd(), f), "utf8");
       expect(src, f).not.toMatch(/from\("places_public"\)\.select\("\*"/);
       expect(src, f).toContain("PLACE_COLUMNS");
