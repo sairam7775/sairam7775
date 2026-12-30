@@ -50,7 +50,7 @@ describe("a stop's hours on a date with its own (0046)", () => {
 });
 
 describe("a day's journey that no start can make", () => {
-  const line = copy.plan.warnings.missedRideAllDay("New Chitose Airport", "Naha Airport", "11:30", "09:00");
+  const line = copy.plan.warnings.missedRideAllDay("Tomari Port north quay", "Tokashiki Port", "16:00");
   it("prints it under the day, on an empty day too", () => {
     expect(sheet([], line)).toContain(esc(line));
     expect(sheet([], line)).toContain(esc(copy.print.nothingPlanned));

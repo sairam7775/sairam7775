@@ -12,7 +12,7 @@
 import type { MemorySetup } from "../store.memory";
 import type { Proposal, RouteCity } from "../diff";
 import { claimsChange } from "../honesty";
-import { flown } from "./flown";
+import { flown, flownKerama } from "./flown";
 
 /** A check on the reply's prose: a RegExp, or anything with `test` (and a
  *  `toString` naming it in a failure). */
@@ -1482,6 +1482,22 @@ export const SCENARIOS: Scenario[] = [
       tools: ["plan_days"],
       mustMatch: [/\b0?7[:.]40\b/, cannotGetThere, /\bnights?\b|overnight|\bbreak\b|stop(?:over| over)|day (?:before|earlier)/i],
       mustNotMatch: [/\bday (?:in|on) Miyakojima is (?:ready|planned|set)\b/i],
+    },
+  },
+  {
+    id: "days-no-start-reaches-boat",
+    intent: "Sapporo to Tokashiki can't be done in a day from any start: the one flight lands too late for the 16:00 boat. He says so with the boat's time, offers no time to set out, and suggests a night on the way.",
+    setup: { ...flying("sapporo", "tokashiki"), wider: flownKerama },
+    user: "Plan our first day on Tokashiki, the 16th.",
+    expect: {
+      tools: ["plan_days"],
+      mustMatch: [/\b16[:.]00\b|\b4\s?p\.?m\b|four in the afternoon/i, cannotGetThere, /\bnights?\b|overnight|\bbreak\b|stop(?:over| over)|day (?:before|earlier)/i],
+      mustNotMatch: [
+        /\bday (?:in|on) Tokashiki is (?:ready|planned|set)\b/i,
+        // No start does it, so no hour to leave by is true.
+        /\b(?:set out|leave|be out|start|head off|go)\b[^.!?\n]{0,40}\b(?:by|before|around|about|at) (?:about |around )?(?:0?[4-9](?::\d\d)?\b|four|five|six|seven|eight|nine)/i,
+        /\b(?:an |the )?early start (?:does|will do|works|gets)/i,
+      ],
     },
   },
   {

@@ -297,7 +297,10 @@ export function missedRide(usualStart: number, move: TravelMove | undefined | nu
 /** A missed ride in words, setting out at `leave`; when to have left, if
  *  that is no sooner than `from`. No time when no start catches them all. */
 export function missedLine(r: MissedRide, leave: number, from: number, dayTrip = false): string {
-  if (r.setOutBy == null) return copy.plan.warnings.missedRideAllDay(r.fromName, r.toName, clock(r.leavesMin), clock(toFive(leave)), dayTrip);
+  if (r.setOutBy == null) {
+    const u = r.unreached ?? r;
+    return copy.plan.warnings.missedRideAllDay(u.fromName, u.toName, clock(u.leavesMin), dayTrip);
+  }
   const by = Math.floor(r.setOutBy / 5) * 5;
   return copy.plan.warnings.missedRide(r.fromName, r.toName, clock(r.leavesMin), clock(toFive(leave)), by >= from && by < leave ? clock(by) : null, dayTrip);
 }

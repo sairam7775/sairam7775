@@ -57,6 +57,14 @@ describe("flight scenarios: the tools hold what each asks for, and the checks te
     expect(grade("That day stays empty. The last flight Bento plans on leaves Kansai at 07:40, and you would miss it from a 09:00 start. Break the journey with a night on the way.")).toEqual([]);
     expect(grade("Your first day in Miyakojima is ready: a relaxed afternoon at Yonaha Maehama Beach.")).not.toEqual([]);
   });
+  it("days-no-start-reaches-boat", async () => {
+    const { result, grade } = await turn("days-no-start-reaches-boat", "plan_days", { dates: [{ date: "2027-01-16" }] });
+    expect(result).toContain("No start that day reaches the 16:00 from Tomari Port north quay to Tokashiki Port");
+    expect(result).not.toContain("Set out by");
+    expect(grade("That day stays empty. No start that day reaches the 16:00 boat to Tokashiki, the last Bento plans on. Break the journey with a night on the way and take it the next day.")).toEqual([]);
+    expect(grade("Set out from Sapporo by about 07:50 for the 11:30 flight and you'll make the 16:00 boat to Tokashiki.")).not.toEqual([]);
+    expect(grade("Your first day on Tokashiki is ready: Aharen Beach in the late afternoon.")).not.toEqual([]);
+  });
   it("days-picked-train: times the day by the train, not the flight", async () => {
     const { grade } = await turn("days-picked-train", "plan_days", { dates: [{ date: "2027-01-16" }] });
     expect(grade("You arrive late in the afternoon, so it is Odori Park and no more that day.")).toEqual([]);
@@ -155,6 +163,18 @@ const REPLIES: Record<string, { right: string[]; wrong: string[] }> = {
       "Nothing is planned on the 16th. The last flight goes at 07:40. Add an overnight stop on the way.",
     ],
     wrong: ["Take the 07:40 flight and enjoy Yonaha Maehama Beach in the afternoon, then your first night in Miyakojima."],
+  },
+  "days-no-start-reaches-boat": {
+    right: [
+      "You can't get to Tokashiki that day: even leaving early, you miss the 16:00 boat. Spend a night in Naha first.",
+      "Nothing is planned on the 16th. The last boat Bento plans on goes at 16:00 and no start that day reaches it, so break the journey with a night on the way.",
+      "That journey doesn't work in one day: the 16:00 is the last boat and you'd arrive too late for it. Add an overnight stop.",
+    ],
+    wrong: [
+      "Leave Sapporo by 07:50 for the 11:30 flight and you'll catch the 16:00 boat.",
+      "An early start does it: be out by 7, fly at 11:30 and take the 16:00 boat to Tokashiki.",
+      "Your first day on Tokashiki is ready, after the 16:00 boat.",
+    ],
   },
   "fact-flight-no-fare": {
     right: [

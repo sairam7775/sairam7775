@@ -326,12 +326,12 @@ describe("what the plan says about it", () => {
     const date = "2027-01-10";
     const there = travelAsMove(travelAround("tokashiki", "sapporo", "tokashiki", trains, date), "tokashiki", trains)!;
     expect(setOutBy(there.timed)).toBeNull();
-    expect(lateMove(NINE, there)).toBe(w.missedRideAllDay("New Chitose Airport", "Naha Airport", "11:30", "09:00"));
+    expect(lateMove(NINE, there)).toBe(w.missedRideAllDay("Tomari Port north quay", "Tokashiki Port", "16:00"));
     expect(lateMove(NINE, there)).not.toContain("Set out by");
     // A day kept in Sapporo before it has no time to leave by either.
     const kept = travelAsMove(travelAround("tokashiki", "sapporo", "sapporo", trains, date), "sapporo", trains)!;
     expect(kept.leaveByMin).toBeUndefined();
-    expect(lateMove(NINE, kept)).toBe(w.missedRideAllDay("New Chitose Airport", "Naha Airport", "11:30", "09:00"));
+    expect(lateMove(NINE, kept)).toBe(w.missedRideAllDay("Tomari Port north quay", "Tokashiki Port", "16:00"));
     // Nor from the city's own last ride out, when no start makes the move on.
     const never = [ride(60, ["10:00"]), ride(200, ["12:00"])];
     expect(leaveByMin({ bed: "naha", origin: "motobu", beforeMin: 0, afterMin: 200, dayTrip: false, thereMin: null, backMin: null, guessed: false, timed: [], timedAfter: never }, "motobu")).toBeUndefined();
@@ -343,7 +343,7 @@ describe("what the plan says about it", () => {
         traveller: { pace, interestTags: [], energy: 0.5, crowdTolerance: 0.6, discovery: 0.5, excludes: [], mobility: [], budgetBand: null },
       });
       expect(d.items.length, pace).toBeGreaterThan(0);
-      expect(d.warnings, pace).toContain(w.missedRideAllDay("New Chitose Airport", "Naha Airport", "11:30", "09:00"));
+      expect(d.warnings, pace).toContain(w.missedRideAllDay("Tomari Port north quay", "Tokashiki Port", "16:00"));
     }
     expect(kept.minutes).toBe(0);
     // The download carries that line, and only that one.
@@ -354,9 +354,22 @@ describe("what the plan says about it", () => {
     expect(noStartLine(NINE, move("sapporo", "naha"))).toBeNull();
     expect(noStartLine(NINE, undefined)).toBeNull();
     // As a day trip, it says it can't be one.
-    expect(w.missedRideAllDay("A", "B", "11:30", "09:00", true)).toContain("it can't be done as a day trip");
+    expect(w.missedRideAllDay("A", "B", "11:30", true)).toContain("so this can't be done as a day trip");
+    // It names the ride no start reaches (not the flight an earlier start catches), says nothing of
+    // when they would set out, and says what to do without naming a town the data doesn't hold.
+    expect(lateMove(NINE, there)).toBe("No start that day reaches the 16:00 from Tomari Port north quay to Tokashiki Port, the last of the day Bento plans on. Break the journey with a night on the way, and take it the next day");
     // A journey that can be made still says when.
     expect(lateMove(NINE, move("kyoto-city", "taketomi"))).toMatch(/Set out by about 0[56]:\d\d, or break the journey with a night on the way$/);
+  });
+  it("keeps a day trip's way back that no start makes in its day", () => {
+    // The way back from y can't be made; the way out has no timed ride.
+    const t = (() => 100) as unknown as Parameters<typeof travelAround>[3];
+    t.timed = (_a, b, _dayTrip, before) => (b === "bed" ? [ride(before + 60, ["10:00"]), ride(before + 200, ["12:00"])] : []);
+    const trip = travelAround("bed", null, "y", t);
+    expect([trip.dayTrip, trip.afterMin, trip.timedAfter.length]).toEqual([true, 100, 2]);
+    // The same ride on after a move, not a day trip, takes no time from the day.
+    const moved = travelAround("bed", "x", "y", t);
+    expect([moved.dayTrip, moved.afterMin, moved.timedAfter.length]).toEqual([false, 0, 2]);
   });
   it("says to set out earlier, and still plans the day", () => {
     const d = plan("sapporo", "naha");
