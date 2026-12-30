@@ -38,6 +38,6 @@ last_reviewed: 2026-12-30
 
 ## Known gaps
 
-- "Refused if the trip changed meanwhile" holds for writes at the same moment only through the functions 0054 adds; the app calls them once its change is live. Until then, and for any code still calling the old functions, a stop added during a route accept or a date change can be saved outside the trip or under the old city, and an older route-only proposal can delete a stop saved since (the race bench asserts these faults of the old functions).
+- "Refused if the trip changed meanwhile" holds for writes at the same moment through the functions 0054 adds, which the app calls. Until 0054 is live, the app falls back to the old functions (it tells by the API's answers), and with them a stop added during a route accept or a date change can be saved outside the trip or under the old city, and an older route-only proposal can delete a stop saved since (the race bench asserts these faults of the old functions).
 - No backup or restore runbook. Supabase's free plan has limited backups; check the plan before relying on it.
 - No uptime or error-rate target, and no alerting beyond Vercel's and Supabase's dashboards.
