@@ -33,11 +33,11 @@ last_reviewed: 2026-12-30
 
 ## Evidence
 
-- Migrations `0015_atomic_trip_edits.sql`, `0016_date_proposals.sql`, `0028_trip_dates_guard.sql`, `0030_renew_trip_share.sql`, `0031_stale_proposals.sql`.
+- Migrations `0015_atomic_trip_edits.sql`, `0016_date_proposals.sql`, `0028_trip_dates_guard.sql`, `0030_renew_trip_share.sql`, `0031_stale_proposals.sql`, `0054_trip_fingerprint.sql`.
 - The analytics-deletion retry: `bento/src/app/api/cron/` (Vercel cron, needs `CRON_SECRET`).
 
 ## Known gaps
 
-- "Refused if the trip changed meanwhile" doesn't yet hold for writes at the same moment: the race bench shows a stop added during a route accept or a date change saved outside the trip or under the old city, and an older route-only proposal deleting a stop saved since. Asserted as known faults until fixed.
+- "Refused if the trip changed meanwhile" holds for writes at the same moment only through the functions 0054 adds; the app calls them once its change is live. Until then, and for any code still calling the old functions, a stop added during a route accept or a date change can be saved outside the trip or under the old city, and an older route-only proposal can delete a stop saved since (the race bench asserts these faults of the old functions).
 - No backup or restore runbook. Supabase's free plan has limited backups; check the plan before relying on it.
 - No uptime or error-rate target, and no alerting beyond Vercel's and Supabase's dashboards.
