@@ -67,7 +67,8 @@ const WINDOW = Array.from({ length: 26 }, (_, i) => addDay("2026-12-11", i));
 // anything is planned (`closedMustSees`: the picker, and suggest_route for a
 // trip with dates; the owner's call, 21 Nov 2026). Over the year-end window
 // these are every refused start, with the must-sees that refuse it: Osaka
-// Castle (28 Dec – 1 Jan) and the Peace Memorial Museum (30–31 Dec).
+// Castle (28 Dec – 1 Jan), Himeji Castle and Koko-en (29–30 Dec) and the
+// Peace Memorial Museum (30–31 Dec).
 // Every other start must plan with every must-see open.
 const REFUSED: Record<string, Record<string, string[]>> = {
   "osaka-day": Object.fromEntries(["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01"].map((d) => [d, ["Osaka Castle"]])),
@@ -81,8 +82,8 @@ const REFUSED: Record<string, Record<string, string[]>> = {
     "2026-12-24": ["Osaka Castle"],
     "2026-12-25": ["Osaka Castle"],
     "2026-12-26": ["Osaka Castle"],
-    "2026-12-27": ["Peace Memorial Museum"],
-    "2026-12-28": ["Peace Memorial Museum"],
+    "2026-12-27": ["Himeji Castle", "Koko-en Garden", "Peace Memorial Museum"],
+    "2026-12-28": ["Himeji Castle", "Koko-en Garden", "Peace Memorial Museum"],
   },
   // Kumamoto Castle (29 Dec) and the Atomic Bomb Museum (29–31 Dec).
   "kyushu-7": {
@@ -103,8 +104,8 @@ const REFUSED: Record<string, Record<string, string[]>> = {
   "all-nine-14": {
     "2026-12-16": ["Osaka Castle"],
     "2026-12-17": ["Osaka Castle"],
-    "2026-12-18": ["Osaka Castle"],
-    "2026-12-19": ["Osaka Castle"],
+    "2026-12-18": ["Himeji Castle", "Koko-en Garden", "Osaka Castle"],
+    "2026-12-19": ["Himeji Castle", "Koko-en Garden", "Osaka Castle"],
     "2026-12-20": ["Osaka Castle"],
     "2026-12-21": ["Peace Memorial Museum"],
     "2026-12-22": ["Peace Memorial Museum"],
