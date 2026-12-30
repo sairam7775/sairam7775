@@ -69,25 +69,23 @@ export const SETTLE_RETRY_WINDOW_MS = 5_000;
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** A hold on the cap for one in-flight call. Settle it once: the first
- *  call's figures are the settlement, and later calls never change them.
- *  It counts as done only once the database has taken it; until then a
- *  later call tries the same figures again (a retry is safe because
- *  settle_spend only touches a hold that is still live). A call that never
- *  reached the model settles with zero tokens and leaves no trace. */
+ *  call's figures are the settlement, sent in ONE round of up to
+ *  `SETTLE_TRIES` tries that ends when the database takes it (a retry is
+ *  safe because settle_spend only touches a hold that is still live).
+ *  Later calls, at the same time or after, wait for that round and send
+ *  nothing: they can't change the figures (the chat route's closing
+ *  `settle(null)` can't wipe a real cost), and a round that failed isn't
+ *  started again, which would push the chat route past its maxDuration.
+ *  A call that never reached the model settles with zero tokens and leaves
+ *  no trace. */
 export class SpendReservation {
-  private done = false;
-  private wanted: Settlement | null | undefined;
-  private running: Promise<void> | null = null;
+  private round: Promise<void> | null = null;
 
   constructor(private readonly id: number, private readonly admin: SupabaseClient) {}
 
   async settle(usage: Settlement | null): Promise<void> {
-    if (this.done) return;
-    if (this.wanted === undefined) this.wanted = usage;
-    this.running ??= this.send(this.wanted).finally(() => {
-      this.running = null;
-    });
-    return this.running;
+    this.round ??= this.send(usage);
+    return this.round;
   }
 
   private async send(usage: Settlement | null): Promise<void> {
@@ -108,10 +106,7 @@ export class SpendReservation {
           p_cached_tokens: usage?.cachedTokens ?? 0,
           p_cost: usage?.costUsd ?? 0,
         });
-        if (!error) {
-          this.done = true;
-          return;
-        }
+        if (!error) return;
         failure = error.message;
       } catch (e) {
         failure = e instanceof Error ? e.message : String(e);

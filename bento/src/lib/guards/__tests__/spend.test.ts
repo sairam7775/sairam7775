@@ -153,7 +153,7 @@ describe("settle when the database fails", () => {
     expect(spy).toHaveBeenCalledWith("settle_spend failed", "connection reset");
   });
 
-  it("is not done until it works: a later call tries again with the first call's figures", async () => {
+  it("after a failed round, a later call sends nothing: no second round, and no wiping the real cost", async () => {
     vi.useFakeTimers();
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { admin, calls } = flaky(3);
@@ -163,14 +163,32 @@ describe("settle when the database fails", () => {
     await first;
     expect(calls).toHaveLength(3);
     // The chat route gives back an unused first hold with null at the end of
-    // every turn. After a failed settlement that must not wipe the real cost.
+    // every turn (route.ts, in its finally). A second round there could take
+    // the route past its maxDuration, and null would wipe the real cost: the
+    // hold stays counting at its estimate instead.
     const later = hold.settle(null);
     await vi.runAllTimersAsync();
-    await later;
-    expect(calls).toHaveLength(4);
-    expect(calls[3]).toMatchObject({ p_model: "gemini-3.8-flash", p_input_tokens: 1000, p_output_tokens: 200, p_cost: 0.0023 });
-    await hold.settle(null);
-    expect(calls).toHaveLength(4);
+    await expect(later).resolves.toBeUndefined();
+    expect(calls).toHaveLength(3);
+  });
+
+  it("pauses 250 ms, then 1 s, between tries", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { admin, calls } = flaky(5);
+    const hold = await reserveSpend("u1", "chat", 0.5, admin);
+    const settled = hold.settle(usage);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(calls).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(249);
+    expect(calls).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(calls).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(calls).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(calls).toHaveLength(3);
+    await settled;
   });
 
   it("two calls at once share one settlement", async () => {

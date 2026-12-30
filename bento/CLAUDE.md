@@ -163,9 +163,10 @@ Explained in `../docs/bento/40-non-functional/` (security, privacy, costs) and `
   cannot spend money. The hold is taken under a database lock, so parallel
   requests see each other; there is a per-user cap and a project-wide cap.
   A hold never settled counts in full until its month ends (0052), and the
-  month starts at midnight UTC explicitly. `settle()` retries and is done
-  only once the database takes it; the first call's figures win, so a later
-  `settle(null)` can't wipe a real cost.
+  month starts at midnight UTC explicitly. `settle()` sends one round of up
+  to three tries per hold with the first call's figures; later calls wait on
+  that round and never start another, so a later `settle(null)` can't wipe
+  a real cost or push the chat route past its maxDuration.
 
 ## Engine (P4)
 
