@@ -431,12 +431,21 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   before the dates move, and returns `'stale_day'` the same way. Keep that
   ordering rule if tools change. Proposals without a base are unchecked (Q13).
   Two writes at once run on a real Postgres in the race bench
-  (`npm run test:races`, `supabase/race-tests/`, data-model.md). It shows
-  three races still open, asserted as known faults until fixed: accepting an
-  older route-only proposal deletes a stop saved since, and a stop added
-  while the dates or the route change lands outside the trip or under the
-  old city. A fix flips its test to expect none; only the flipped tests
-  catch a function that checks before it locks. The bench has its own
+  (`npm run test:races`, `supabase/race-tests/`, data-model.md). `races.test.ts`
+  shows three races in the OLD functions, asserted as known faults while
+  code may still call them: accepting an older route-only proposal deletes
+  a stop saved since, and a stop added while the dates or the route change
+  lands outside the trip or under the old city. 0054's new functions close
+  them (`checked-writes.test.ts`): `itinerary_seen`, read by the API as the
+  computed column `trip_seen`, fingerprints the dates, route and days with
+  stops, and must be read BEFORE the rest of the trip; a proposal stores it
+  (`proposal_seen`) and `accept_proposal` / `accept_proposal_with_dates`
+  judge it by what changed since; `update_trip_dates` (7 arguments,
+  `p_seen`) and `replace_day_items_checked` (7 arguments, `p_route`,
+  `swapRouteOf`'s shape) refuse a plan or route that moved since the
+  request read it. The old functions stay unchanged for code from before;
+  only tests expecting no fault catch a function that checks before it
+  locks. The bench has its own
   package.json and lock file: never add its packages to the app's.
   A date change that would put a
   planned stop on a day it is closed, or a ticketed stop on a day with no
