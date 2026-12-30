@@ -1,0 +1,312 @@
+/**
+ * One traveller's journey through the production build, in a real browser.
+ *
+ *   npm run journey
+ *
+ * Builds the app for production, starts the fake Supabase (fake-supabase.ts,
+ * with fixture.ts), then `next start`, then the installed Google Chrome
+ * through playwright-core (CHROME_PATH picks another). It checks that the
+ * home page draws signed out, that a trip's address sends a signed-out
+ * visitor to the sign-in page, that signing in there lands on the trip's
+ * plan, and that its Bookings page lists the booking; the plan and the
+ * Bookings page are also loaded whole, so their hydration is checked.
+ *
+ * It fails on an error in the browser console (hydration errors included),
+ * a content-policy violation, a request from the browser to anywhere but
+ * the app, a network connection from the build or the server to anywhere
+ * but this computer (offline.mjs), anything but a warning on the server's
+ * error output, and a read naming a column the fixture doesn't have.
+ *
+ * The build and the server get only made-up values, and never read
+ * bento/.env* files (checked before each run), so no real key reaches
+ * them: Bento Man is never called. Runs on every pull request
+ * (.github/workflows/bento-journey.yml). On a failure it saves a screenshot
+ * and the server's log in .journey/ (JOURNEY_SCREENSHOTS=1 keeps one per
+ * step too).
+ */
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { chromium, type Browser, type Page } from "playwright-core";
+import { copy } from "../src/copy";
+import { startFakeSupabase, type FakeSupabase } from "./fake-supabase";
+import { TRAVELLER, TRIP_ID, TRIP_TITLE, journeyData } from "./fixture";
+
+const ROOT = path.resolve(__dirname, "..");
+const OUT = path.join(ROOT, ".journey");
+const NEXT = path.join(ROOT, "node_modules/.bin/next");
+const SUPABASE_PORT = Number(process.env.JOURNEY_SUPABASE_PORT ?? 54329);
+const APP_PORT = Number(process.env.JOURNEY_APP_PORT ?? 3417);
+const APP = `http://127.0.0.1:${APP_PORT}`;
+const STEP_MS = 20_000;
+
+/** Everything the build and the server are given, all of it made up: no
+ *  model, email or analytics key, so nothing can reach those services.
+ *  `__NEXT_PROCESSED_ENV` tells Next.js the environment is already loaded,
+ *  so it skips .env.local and the other .env files (envFilesIgnored checks
+ *  that it still does). */
+function appEnv(): NodeJS.ProcessEnv {
+  return {
+    PATH: process.env.PATH,
+    HOME: process.env.HOME,
+    NODE_ENV: "production",
+    NODE_OPTIONS: `--import ${pathToFileURL(path.join(__dirname, "offline.mjs")).href}`,
+    NEXT_TELEMETRY_DISABLED: "1",
+    __NEXT_PROCESSED_ENV: "true",
+    NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${SUPABASE_PORT}`,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: "journey-anon-key",
+    SUPABASE_SERVICE_ROLE_KEY: "journey-service-role-key",
+    // Made for this run, so the Bookings page works as it does live.
+    BENTO_BOOKING_REF_KEY: randomBytes(32).toString("base64"),
+  };
+}
+
+/** Next.js's own loader, run with appEnv() beside a .env file: it must
+ *  leave the file unread (and read it without the flag, or the check
+ *  proves nothing). */
+function envFilesIgnored() {
+  const dir = mkdtempSync(path.join(tmpdir(), "journey-env-"));
+  try {
+    writeFileSync(path.join(dir, ".env.local"), "JOURNEY_ENV_FILE=read\n");
+    const read = (env: NodeJS.ProcessEnv) => spawnSync(process.execPath, ["-e",
+      `require(${JSON.stringify(require.resolve("@next/env", { paths: [ROOT] }))}).loadEnvConfig(${JSON.stringify(dir)}, false, { info() {}, error() {} });
+       process.stdout.write(process.env.JOURNEY_ENV_FILE ?? "unread")`], { env, encoding: "utf8" }).stdout;
+    const plain = appEnv();
+    delete plain.__NEXT_PROCESSED_ENV;
+    if (read(plain) !== "read") throw new Error("the .env check couldn't read its own file");
+    if (read(appEnv()) !== "unread") throw new Error("Next.js read a .env file despite __NEXT_PROCESSED_ENV: the journey can't keep real keys out");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function build() {
+  const started = Date.now();
+  const run = spawnSync(NEXT, ["build"], { cwd: ROOT, env: appEnv(), encoding: "utf8" });
+  if (run.status !== 0) {
+    process.stdout.write(run.stdout);
+    process.stderr.write(run.stderr);
+    throw new Error(`next build failed (${run.status})`);
+  }
+  const blocked = run.stderr.split("\n").filter((l) => l.startsWith("journey: blocked"));
+  if (blocked.length) throw new Error(`the build tried to reach the network:\n  ${blocked.join("\n  ")}`);
+  console.log(`built in ${Date.now() - started} ms`);
+}
+
+async function waitForApp(server: ChildProcess, ms = 60_000) {
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    if (server.exitCode != null) throw new Error(`next start exited with ${server.exitCode}`);
+    try {
+      const res = await fetch(`${APP}/manifest.webmanifest`);
+      if (res.ok) return;
+    } catch {
+      // Not listening yet.
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`the app didn't answer on ${APP} within ${ms / 1000} s`);
+}
+
+type App = { server: ChildProcess; log: string[]; errors: string[] };
+
+function startApp(): App {
+  const log: string[] = [];
+  const errors: string[] = [];
+  const server = spawn(NEXT, ["start", "-p", String(APP_PORT), "-H", "127.0.0.1"], { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], env: appEnv() });
+  server.stdout?.on("data", (b: Buffer) => log.push(b.toString("utf8")));
+  // Anything the server writes to stderr but a warning ("⚠") is an error a
+  // page may have caught and drawn around, or a blocked connection.
+  server.stderr?.on("data", (b: Buffer) => {
+    const text = b.toString("utf8");
+    log.push(text);
+    for (const line of text.split("\n")) if (line.trim() && !line.trimStart().startsWith("⚠")) errors.push(line.trim());
+  });
+  return { server, log, errors };
+}
+
+type Problems = { console: string[]; offsite: string[]; policy: string[] };
+
+async function step(name: string, page: Page, run: () => Promise<void>) {
+  const started = Date.now();
+  try {
+    await run();
+    if (process.env.JOURNEY_SCREENSHOTS) {
+      mkdirSync(OUT, { recursive: true });
+      await page.screenshot({ path: path.join(OUT, `${name.replace(/[^a-z]+/gi, "-")}.png`), fullPage: true });
+    }
+  } catch (e) {
+    mkdirSync(OUT, { recursive: true });
+    await page.screenshot({ path: path.join(OUT, "failure.png"), fullPage: true }).catch(() => {});
+    throw new Error(`${name}: ${e instanceof Error ? e.message : String(e)} (at ${page.url()})`);
+  }
+  console.log(`ok  ${name} (${Date.now() - started} ms)`);
+}
+
+/** A full page load (not a client-side move), so the page is hydrated. */
+async function load(page: Page, pathname: string) {
+  const res = await page.goto(`${APP}${pathname}`);
+  if (res?.status() !== 200) throw new Error(`status ${res?.status()}`);
+}
+
+async function journey(page: Page) {
+  const plan = `/trips/${TRIP_ID}`;
+  const vault = `${plan}/vault`;
+  const planShows = async () => {
+    await page.getByRole("heading", { level: 1, name: TRIP_TITLE }).waitFor();
+    // The first day's plan, from the saved stops and the seed's places.
+    await page.getByText("Fushimi Inari Taisha", { exact: true }).first().waitFor();
+    await page.getByText("Kiyomizu-dera", { exact: true }).first().waitFor();
+  };
+  const vaultShows = async () => {
+    await page.getByRole("heading", { name: copy.vault.everything }).waitFor();
+    await page.getByText("Guesthouse near Gion", { exact: true }).first().waitFor();
+  };
+
+  await step("the home page draws signed out", page, async () => {
+    await load(page, "/");
+    await page.getByRole("heading", { level: 1, name: copy.home.hero.title }).waitFor();
+    await page.getByRole("link", { name: copy.home.startPlanning }).first().waitFor();
+    await page.getByRole("link", { name: copy.common.signIn }).first().waitFor();
+  });
+
+  await step("a trip's address sends a signed-out visitor to sign in", page, async () => {
+    await page.goto(`${APP}${plan}`);
+    await page.waitForURL((u) => u.pathname === "/sign-in" && u.searchParams.get("next") === plan);
+    await page.getByRole("heading", { name: copy.auth.signIn.title }).waitFor();
+  });
+
+  await step("signing in lands on the trip's plan", page, async () => {
+    await page.getByLabel(copy.auth.email, { exact: true }).fill(TRAVELLER.email);
+    await page.getByLabel(copy.auth.password, { exact: true }).fill(TRAVELLER.password);
+    await page.getByRole("button", { name: copy.auth.signIn.submit }).click();
+    await page.waitForURL((u) => u.pathname === plan);
+    await page.getByRole("heading", { level: 1, name: TRIP_TITLE }).waitFor();
+    // The first visit's tour: a traveller can leave it at once. Skipping
+    // saves that through a server action; wait for it, or the next full
+    // load can start the tour again.
+    await Promise.all([
+      page.waitForResponse((r) => r.request().method() === "POST" && r.request().headers()["next-action"] !== undefined),
+      page.getByRole("button", { name: copy.tour.skip, exact: true }).click(),
+    ]);
+    await planShows();
+  });
+
+  await step("the plan draws on a full load", page, async () => {
+    await load(page, plan);
+    await planShows();
+  });
+
+  await step("the plan's link opens the Bookings page", page, async () => {
+    await page.locator(`a[href="${vault}"]`).first().click();
+    await page.waitForURL((u) => u.pathname === vault);
+    await vaultShows();
+  });
+
+  await step("the Bookings page draws on a full load", page, async () => {
+    await load(page, vault);
+    await vaultShows();
+  });
+}
+
+async function main() {
+  let fake: FakeSupabase | null = null;
+  let app: App | null = null;
+  let browser: Browser | null = null;
+  const problems: Problems = { console: [], offsite: [], policy: [] };
+  const started = Date.now();
+  let failed: unknown = null;
+  const seen = () => [
+    ...problems.console.map((p) => `console: ${p}`),
+    ...problems.policy.map((p) => `content policy: ${p}`),
+    ...problems.offsite.map((p) => `left this computer: ${p}`),
+    ...(app?.errors ?? []).map((p) => `server: ${p}`),
+    ...(fake?.refused ?? []).map((p) => `no such column in the fixture: ${p}`),
+  ];
+  try {
+    envFilesIgnored();
+    build();
+    fake = await startFakeSupabase(journeyData(), SUPABASE_PORT);
+    app = startApp();
+    await waitForApp(app.server);
+    console.log(`app ready in ${Date.now() - started} ms`);
+
+    browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" });
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    context.setDefaultTimeout(STEP_MS);
+    // Everything the pages load comes from the app; anything else is
+    // stopped and reported (a font, a tracker, a model).
+    await context.route("**/*", (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin === APP) return route.continue();
+      problems.offsite.push(url.origin + url.pathname);
+      return route.abort("blockedbyclient");
+    });
+    // Content-policy violations, as the page sees them, and the reports
+    // the browser sends about them, so the end waits for those to land.
+    await context.exposeBinding("__journeyPolicy", (_source, line: string) => problems.policy.push(line));
+    await context.addInitScript(() => {
+      document.addEventListener("securitypolicyviolation", (e) => {
+        (window as unknown as { __journeyPolicy(line: string): void }).__journeyPolicy(`${e.effectiveDirective} blocked ${e.blockedURI} (${location.pathname})`);
+      });
+    });
+    let reports = 0;
+    const isReport = (url: string) => new URL(url).pathname === "/api/csp-report";
+    context.on("request", (r) => { if (isReport(r.url())) reports++; });
+    context.on("requestfinished", (r) => { if (isReport(r.url())) reports--; });
+    context.on("requestfailed", (r) => { if (isReport(r.url())) reports--; });
+
+    const page = await context.newPage();
+    // Hydration errors (React #418, #423, #425…) arrive here too.
+    page.on("console", (m) => {
+      if (m.type() === "error") problems.console.push(`${m.text()} (${page.url()})`);
+    });
+    page.on("pageerror", (e) => problems.console.push(`uncaught: ${e.message} (${page.url()})`));
+
+    await journey(page);
+
+    // Let the last page settle and any content-policy report reach the
+    // server before judging.
+    await page.waitForLoadState("networkidle");
+    const until = Date.now() + 5_000;
+    while (reports > 0 && Date.now() < until) await new Promise((r) => setTimeout(r, 50));
+
+    const left = seen();
+    if (left.length) throw new Error(`problems seen:\n  ${left.join("\n  ")}`);
+  } catch (e) {
+    failed = e;
+  } finally {
+    await browser?.close().catch(() => {});
+    if (app) {
+      app.server.kill("SIGTERM");
+      if (failed || process.env.JOURNEY_SCREENSHOTS) {
+        mkdirSync(OUT, { recursive: true });
+        writeFileSync(path.join(OUT, "server.log"), app.log.join(""));
+      }
+    }
+    if (fake) {
+      // Not a failure: a page asked for something the fixture doesn't hold.
+      if (fake.unanswered.size) console.log(`the fake had no answer for:\n  ${[...fake.unanswered].join("\n  ")}`);
+      if (fake.writes.length) console.log(`writes asked for (none kept):\n  ${fake.writes.join("\n  ")}`);
+      await fake.close();
+    }
+  }
+  if (failed) {
+    console.error(`FAILED after ${Date.now() - started} ms: ${failed instanceof Error ? failed.message : String(failed)}`);
+    const left = seen();
+    if (left.length && !(failed instanceof Error && failed.message.startsWith("problems seen"))) {
+      console.error(`problems seen on the way:\n  ${left.slice(0, 30).join("\n  ")}`);
+    }
+    if (app) console.error(`server log and screenshot in ${path.relative(process.cwd(), OUT) || "."}/`);
+    process.exit(1);
+  }
+  console.log(`journey passed in ${Date.now() - started} ms`);
+}
+
+main().catch((e: unknown) => {
+  console.error(`FAILED: ${e instanceof Error ? e.message : String(e)}`);
+  process.exit(1);
+});

@@ -4,6 +4,7 @@ status: accepted
 code:
   - bento/package.json
   - bento/scripts/
+  - bento/e2e/
 last_reviewed: 2026-12-30
 ---
 
@@ -20,12 +21,32 @@ Run in `bento/`.
 | `npm run lint` | ESLint |
 | `npm test` | Vitest, once |
 | `npm run test:races` | The race bench: installs its own packages (`supabase/race-tests/package.json`, not the app's), then runs two writes to one trip at once on a throwaway real Postgres with every migration ([data model](data-model.md#two-writes-at-once)) |
+| `npm run journey` | One traveller's way through the production build in Chrome, against a fake Supabase (see below) |
 | `npm run mascot` | Rebuild Bento Man's animation files after changing the art |
 | `npm run map` | Rebuild the [network map](network-map.md) after changing a transit or places seed |
 
 **Before calling a change done:** `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` all pass.
 
-**On every pull request,** GitHub runs lint, typecheck, the tests and the race bench on the merged code (`.github/workflows/bento-checks.yml`), and Vercel runs the build.
+**On every pull request,** GitHub runs lint, typecheck, the tests and the race bench on the merged code (`.github/workflows/bento-checks.yml`), and Vercel runs the build. GitHub also builds the app for production and runs the browser journey on it (`.github/workflows/bento-journey.yml`).
+
+## The browser journey
+
+`npm run journey` (`bento/e2e/journey.ts`) builds the app for production, starts a fake Supabase on this computer (`e2e/fake-supabase.ts`: password sign-in, the session check, and reads of rows held in memory, from `e2e/fixture.ts`), then `next start`, then the installed Google Chrome through `playwright-core` (`CHROME_PATH` picks another browser). Its steps: the home page draws signed out; a trip's address sends a signed-out visitor to sign in; signing in through the form lands on that trip's plan, with its saved stops; the plan's link opens the Bookings page, which lists the booking; and the plan and the Bookings page are each loaded whole as well, so their hydration is checked.
+
+It fails on:
+
+- an error in the browser console or an uncaught one, hydration errors (React #418 and its kin) included;
+- a content-policy violation, seen in the page, and it waits for the browser's reports to reach the server before judging;
+- a request from the browser to anywhere but the app;
+- a network connection from the build or the server to anywhere but this computer (`e2e/offline.mjs`, loaded into both), such as the analytics proxy or a model;
+- anything but a warning on the server's error output;
+- a read naming a column, in `select`, an embedded table or a filter, that the fixture's rows for that table don't have (a table the fixture holds no rows for can't be checked).
+
+The build and the server get only made-up values: Supabase's address and keys for the fake, a booking key made for each run, and no model, email or analytics key, so Bento Man is never called. They never read `bento/.env.local` or the other `.env` files, locally too (Next.js is told the environment is already loaded; the journey checks first that Next.js still honours that). The build it leaves in `.next` is the journey's, so build again before using `npm start`.
+
+A failure leaves a screenshot and the server's log in `bento/.journey/` (`JOURNEY_SCREENSHOTS=1` keeps one per step too); in CI they are the run's `journey-failure` artifact. A page that reads a table the fixture doesn't hold gets an empty list, and the journey prints the request: add rows to the fixture when a page needs them to draw.
+
+What a green run doesn't prove: anything the database decides (RLS, constraints, triggers, the functions behind a write: the fake checks no policy and keeps no write); that the fixture's columns and embedded rows match the real schema (it checks only that pages ask for columns the fixture has); pages and actions beyond these steps, the chat included; phones, other browsers and screen readers.
 
 ## Scripts
 
