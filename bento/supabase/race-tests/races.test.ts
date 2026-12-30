@@ -2,8 +2,10 @@
 // migration (harness.ts). Each race is played the way it happens: two
 // connections signed in as the same traveller (two tabs), one write holding
 // the trip lock while the other is already sent and waiting on it
-// (checked in pg_stat_activity), then the first commits. Each runs RUNS times
-// on a fresh trip.
+// (pg_blocking_pids names the first connection), then the first commits.
+// Each runs RUNS times on a fresh trip. Every write is checked for what it
+// did, not only what it returned: the first inside its own transaction
+// before the second is sent, the second after both commit.
 //
 // KNOWN FAULTS. The three races below show a fault in today's database
 // functions, and each test asserts that it STILL shows in every run, so the
@@ -135,29 +137,81 @@ function moveTrip(c: Client, trip: string, route: Route, startDate: string, endD
   ]);
 }
 
-/** `first` runs in a transaction that keeps the trip lock; `second` is sent
- *  on the other connection and must be waiting on that lock before
- *  `first` commits. Returns both results. */
-async function queued<A, B>(t: Tabs, first: (c: Client) => Promise<A>, second: (c: Client) => Promise<B>): Promise<[A, B]> {
+/** `first` runs in a transaction that keeps the trip lock, and `inFirst`
+ *  checks, inside that transaction, that it really wrote what it says.
+ *  `second` is then sent on the other connection and must be waiting on a
+ *  lock held by the first before it commits; a second write that finishes
+ *  or fails without waiting fails the test at once. Returns both results. */
+async function queued<A, B>(
+  t: Tabs,
+  first: (c: Client) => Promise<A>,
+  inFirst: (c: Client, result: A) => Promise<void>,
+  second: (c: Client) => Promise<B>,
+): Promise<[A, B]> {
   await t.a.query("begin");
-  let firstResult: A;
   try {
-    firstResult = await first(t.a);
+    const firstResult = await first(t.a);
+    await inFirst(t.a, firstResult);
+    const waiting = second(t.b);
+    const finishedEarly = waiting.then(() => {
+      throw new Error("the second write finished without waiting for the first");
+    });
+    // Whichever loses the race below, its later rejection is not an error.
+    finishedEarly.catch(() => {});
+    await Promise.race([waitUntilBlocked(admin, t.pidOf.get(t.b)!, t.pidOf.get(t.a)!), finishedEarly]);
+    await t.a.query("commit");
+    return [firstResult, await waiting];
   } catch (e) {
-    await t.a.query("rollback");
+    await t.a.query("rollback").catch(() => {});
     throw e;
   }
-  const waiting = second(t.b);
-  // A rejection is read below, after the commit; don't let it go unhandled.
-  waiting.catch(() => {});
-  await waitUntilBlocked(admin, t.pidOf.get(t.b)!);
-  await t.a.query("commit");
-  return [firstResult, await waiting];
+}
+
+type RouteRow = { city: string; arrive: string; depart: string };
+
+/** The trip's saved route, read on `c` (inside its transaction, if any). */
+async function routeOf(c: Client, trip: string): Promise<RouteRow[]> {
+  const { rows } = await c.query(
+    "select city_id as city, arrive_date::text as arrive, depart_date::text as depart from trip_cities where trip_id = $1 order by sort_order",
+    [trip],
+  );
+  return rows;
+}
+
+/** The route as the app lays it on the trip's dates. */
+function laid(route: Route, start = START, end = END): RouteRow[] {
+  const dated = allocateDates(start, route, end);
+  return route.map((x, i) => ({ city: x.cityId, arrive: dated[i].arriveDate!, depart: dated[i].departDate! }));
+}
+
+/** The city a saved route gives a date (the last city keeps its departure
+ *  day), as apply_proposal's clean-up reads it. */
+function ownerOf(route: RouteRow[], date: string): string | null {
+  const last = route[route.length - 1];
+  return route.find((c) => date >= c.arrive && (date < c.depart || (c === last && date === c.depart)))?.city ?? null;
+}
+
+async function messageStatus(message: string): Promise<string> {
+  return (await admin.query("select diff_status from chat_messages where id = $1", [message])).rows[0].diff_status;
+}
+
+/** What an Accept returned must be what it did: applied means the new route
+ *  is saved and the proposal accepted; stale_day means neither. */
+async function expectAcceptDid(trip: string, message: string, outcome: string, before: Route, after: Route) {
+  if (outcome === "applied") {
+    expect(await routeOf(admin, trip)).toEqual(laid(after));
+    expect(await messageStatus(message)).toBe("accepted");
+  } else if (outcome === "stale_day") {
+    expect(await routeOf(admin, trip)).toEqual(laid(before));
+    expect(await messageStatus(message)).toBe("rejected");
+  } else {
+    throw new Error(`accept returned ${outcome}`);
+  }
 }
 
 /** The saved stops of a trip: date, the day's city, the stop's name. */
-async function savedStops(trip: string) {
-  const { rows } = await admin.query(
+async function savedStops(trip: string, c: Client = admin) {
+  const { rows } = await c.query(
     `select d.date::text as date, d.city_id as city, i.custom_name as name
        from itinerary_days d join itinerary_items i on i.day_id = d.id
       where d.trip_id = $1 order by d.date`,
@@ -185,12 +239,17 @@ describe("two writes to one trip at once (real Postgres, every migration)", () =
     for (let run = 1; run <= RUNS; run++) {
       const trip = await newTrip(t, before);
       const message = await routeProposal(trip, after);
-      const [added, accepted] = await queued(
+      const [, accepted] = await queued(
         t,
         (c) => addStop(c, trip, "2026-11-24", "osaka-city"),
+        async (c, added) => {
+          // The add really wrote the stop, before the Accept is sent.
+          expect(added).toBe("applied");
+          expect(await savedStops(trip, c)).toEqual([{ date: "2026-11-24", city: "osaka-city", name: "Sento visit" }]);
+        },
         (c) => acceptRoute(c, trip, message, after),
       );
-      expect(added).toBe("applied");
+      await expectAcceptDid(trip, message, accepted, before, after);
       const stops = await savedStops(trip);
       // The stop was saved and the traveller was told so: it must still be
       // there, or the accept must have been refused instead.
@@ -209,14 +268,26 @@ describe("two writes to one trip at once (real Postgres, every migration)", () =
     const faults: string[] = [];
     for (let run = 1; run <= RUNS; run++) {
       const trip = await newTrip(t, route);
+      const datesOf = async (c: Client) =>
+        (await c.query("select start_date::text as s, end_date::text as e from trips where id = $1", [trip])).rows[0];
       const [, added] = await queued(
         t,
         (c) => moveTrip(c, trip, route, "2026-11-21", "2026-11-26"),
+        async (c) => {
+          // The move really happened, before the add is sent.
+          expect(await datesOf(c)).toEqual({ s: "2026-11-21", e: "2026-11-26" });
+          expect(await routeOf(c, trip)).toEqual(laid(route, "2026-11-21", "2026-11-26"));
+        },
         (c) => addStop(c, trip, "2026-11-28", "osaka-city"),
       );
-      const { rows } = await admin.query("select start_date::text as s, end_date::text as e from trips where id = $1", [trip]);
-      expect(rows[0]).toEqual({ s: "2026-11-21", e: "2026-11-26" });
-      const outside = (await savedStops(trip)).filter((s) => s.date < rows[0].s || s.date > rows[0].e);
+      const dates = await datesOf(admin);
+      expect(dates).toEqual({ s: "2026-11-21", e: "2026-11-26" });
+      const stops = await savedStops(trip);
+      // What the add returned must be what it did.
+      if (added === "applied") expect(stops.filter((s) => s.date === "2026-11-28")).toHaveLength(1);
+      else if (added === "stale_day") expect(stops).toEqual([]);
+      else throw new Error(`add returned ${added}`);
+      const outside = stops.filter((s) => s.date < dates.s || s.date > dates.e);
       if (outside.length) faults.push(`run ${run}: add returned ${added}, a stop is saved on ${outside[0].date}, after the trip ends`);
     }
     expectKnownFault(faults);
@@ -233,15 +304,29 @@ describe("two writes to one trip at once (real Postgres, every migration)", () =
     for (let run = 1; run <= RUNS; run++) {
       const trip = await newTrip(t, before);
       const message = await routeProposal(trip, after);
-      const [accepted, added] = await queued(
+      const [, added] = await queued(
         t,
         (c) => acceptRoute(c, trip, message, after),
+        async (c, accepted) => {
+          // The Accept really saved the new route, giving 24 Nov to Kyoto,
+          // before the add is sent.
+          expect(accepted).toBe("applied");
+          const saved = await routeOf(c, trip);
+          expect(saved).toEqual(laid(after));
+          expect(ownerOf(saved, "2026-11-24")).toBe("kyoto-city");
+        },
         (c) => addStop(c, trip, "2026-11-24", "osaka-city"),
       );
-      expect(accepted).toBe("applied");
+      await expectAcceptDid(trip, message, "applied", before, after);
+      expect(ownerOf(await routeOf(admin, trip), "2026-11-24")).toBe("kyoto-city");
+      const stops = await savedStops(trip);
+      // What the add returned must be what it did.
+      if (added === "applied") expect(stops.filter((s) => s.date === "2026-11-24")).toHaveLength(1);
+      else if (added === "stale_day") expect(stops).toEqual([]);
+      else throw new Error(`add returned ${added}`);
       // 24 Nov is Kyoto's now. A stop filed under Osaka there was worked out
       // for a route that no longer exists.
-      const misfiled = (await savedStops(trip)).filter((s) => s.date === "2026-11-24" && s.city === "osaka-city");
+      const misfiled = stops.filter((s) => s.date === "2026-11-24" && s.city === "osaka-city");
       if (misfiled.length) faults.push(`run ${run}: add returned ${added}, the stop is filed under Osaka on Kyoto's day`);
     }
     expectKnownFault(faults);
@@ -269,16 +354,22 @@ describe("the save functions the app calls exist after the migrations", () => {
     expect(calls.map((c) => c.name)).toEqual(expect.arrayContaining(["apply_proposal", "apply_proposal_with_dates", "replace_day_items_checked", "update_trip_dates", "swap_day_plans", "replace_day_items"]));
     for (const call of calls) {
       const { rows } = await admin.query(
-        `select coalesce(p.proargnames[1:p.pronargs], '{}') as names, p.pronargs - p.pronargdefaults as required
+        `select p.oid::regprocedure::text as sig, coalesce(p.proargnames[1:p.pronargs], '{}') as names,
+                p.pronargs - p.pronargdefaults as required,
+                has_function_privilege('authenticated', p.oid, 'execute') as runs
            from pg_proc p join pg_namespace n on n.oid = p.pronamespace
           where n.nspname = 'public' and p.proname = $1`,
         [call.name],
       );
       // PostgREST picks the function whose arguments are exactly those sent,
-      // leaving out only arguments with defaults.
-      const match = rows.some((r: { names: string[]; required: number }) =>
+      // leaving out only arguments with defaults; two such functions are an
+      // ambiguous call it refuses. A signed-in traveller must be allowed to
+      // run it.
+      const matches = rows.filter((r: { names: string[]; required: number }) =>
         call.args.every((a) => r.names.includes(a)) && r.names.slice(0, r.required).every((a) => call.args.includes(a)));
-      expect(match, `${call.name}(${call.args.join(", ")})`).toBe(true);
+      const what = `${call.name}(${call.args.join(", ")})`;
+      expect(matches.map((m: { sig: string }) => m.sig), what).toHaveLength(1);
+      expect(matches[0].runs, `${what}: authenticated may not execute it`).toBe(true);
     }
   });
 });

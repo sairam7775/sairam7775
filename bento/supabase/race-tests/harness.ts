@@ -96,14 +96,22 @@ export async function startBench(): Promise<Bench> {
   }
 }
 
-/** Resolves once `pid` is waiting on a lock, so the write it sent is
- *  really queued behind another transaction, not merely not started. */
-export async function waitUntilBlocked(admin: Client, pid: number, timeoutMs = 5000): Promise<void> {
+/** Resolves once `pid` is waiting on a lock held by `holder`, so the write
+ *  it sent is really queued behind that transaction, not merely not started
+ *  or waiting on something else. The caller races this against the write
+ *  itself, so a write that finishes or fails without waiting is reported
+ *  at once (see `queued` in races.test.ts). */
+export async function waitUntilBlocked(admin: Client, pid: number, holder: number, timeoutMs = 5000): Promise<void> {
   const until = Date.now() + timeoutMs;
   for (;;) {
-    const { rows } = await admin.query("select wait_event_type from pg_stat_activity where pid = $1", [pid]);
-    if (rows[0]?.wait_event_type === "Lock") return;
-    if (Date.now() > until) throw new Error(`connection ${pid} never waited on a lock`);
+    const { rows } = await admin.query(
+      "select wait_event_type, $2::int = any (pg_blocking_pids(pid)) as by_holder from pg_stat_activity where pid = $1",
+      [pid, holder],
+    );
+    const row = rows[0] as { wait_event_type: string | null; by_holder: boolean } | undefined;
+    if (!row) throw new Error(`connection ${pid} is gone`);
+    if (row.wait_event_type === "Lock" && row.by_holder) return;
+    if (Date.now() > until) throw new Error(`connection ${pid} never waited on a lock held by ${holder}`);
     await new Promise((r) => setTimeout(r, 5));
   }
 }

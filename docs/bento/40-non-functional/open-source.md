@@ -6,7 +6,7 @@ code:
   - bento/src/lib/oss/notices.ts
   - bento/scripts/export-notices.ts
   - bento/LICENSE
-last_reviewed: 2026-12-26
+last_reviewed: 2026-12-30
 ---
 
 # Open source
@@ -39,4 +39,5 @@ last_reviewed: 2026-12-26
 - Optional packages, such as the image library, are left out of the notices, because which ones are installed depends on the computer. They run on the server and aren't sent to visitors.
 - Four packages Bento installs, and fourteen inside Next.js, name a licence but include no text; nine more inside Next.js name none. The notices say so.
 - `whatwg-fetch`, which Next.js sends to old browsers, has no licence file there, so its text is kept in `bento/src/lib/oss/` and listed by hand. `core-js`, in the same file, is credited only because PostHog uses it too. Look at both again when Next.js or PostHog is updated.
+- The race bench's Postgres (`embedded-postgres`, a dev dependency) installs one `@embedded-postgres/<platform>` package. npm labels them MIT, which is what the licence check reads; the programs inside are PostgreSQL's (the PostgreSQL Licence) and were built by zonky's tools (Apache-2.0). Both ask only for credit. They are test tools Bento never serves, so they aren't in the notices, like every other dev package.
 - No lawyer has reviewed the licence list or `bento/LICENSE`.
