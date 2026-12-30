@@ -90,6 +90,15 @@ interface DraftHold {
   settle(usage: { model: string; inputTokens: number; outputTokens: number; cachedTokens?: number; costUsd: number } | null): Promise<void>;
 }
 
+/** The owner's line for a refused hold, with the project's sum: the error's
+ *  own message is the traveller's. */
+function ownerBudgetLine(e: Error): string {
+  const status = (e as Error & { status?: { spentUsd: number; capUsd: number } }).status;
+  return status
+    ? `Bento's AI budget for this month is used up: $${status.spentUsd.toFixed(2)} of $${status.capUsd.toFixed(2)}, held or spent.`
+    : "Bento's AI budget for this month is used up.";
+}
+
 /** requestDraft held against Bento's spending cap, like every model call:
  *  a hold first (`take`, which throws SpendCapExceeded when the budget is
  *  used up), settled with what the reply cost, or given back when no reply
@@ -99,7 +108,7 @@ export async function requestDraftWithin(take: () => Promise<DraftHold>, send: (
   try {
     hold = await take();
   } catch (e) {
-    if (e instanceof Error && e.name === "SpendCapExceeded") return { kind: "budget", reason: e.message };
+    if (e instanceof Error && e.name === "SpendCapExceeded") return { kind: "budget", reason: ownerBudgetLine(e) };
     throw e;
   }
   const reply = await requestDraft(send);

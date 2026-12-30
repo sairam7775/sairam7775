@@ -14,13 +14,16 @@ const OPERATOR = "Bento Man";
 const CONTACT = "hello@bentoman.app";
 const MIN_AGE = 16;
 const nightCount = (n: number) => `${n} night${n === 1 ? "" : "s"}`;
-/** When a used-up AI budget can come back: a hold still running for another
- *  request counts until it settles (minutes), and the month's total starts
- *  again on the 1st. No single date: the database can't tell the two apart. */
-const BACK_BY = "may be back in a few minutes, and will be by the 1st of next month";
-/** What needs no model, said when Bento Man's budget is used up. Only these:
- *  "Read it" uses the same budget. */
-const STILL_WORKS = "These still work: your trips and bookings, changing a day, Add a place, Re-plan this day, the ready-made trips and the download.";
+/** When an AI budget that can't cover a call comes back: a hold still
+ *  running for another request counts until it settles (minutes), and the
+ *  month's total starts again at midnight UTC on the 1st (0014), which is
+ *  09:00 in Japan. No "next month": at 08:00 on 1 January in Japan that
+ *  would read as February. */
+const BACK_WHEN = "may be back in a few minutes; if not, the budget starts fresh on the 1st of each month, at 09:00 Japan time";
+/** What needs no model, said when Bento Man's budget can't cover a call.
+ *  Only these: "Read it" uses the same budget, and a new trip's route from
+ *  "Plan a Japan trip" needs Bento Man. "Download plan" is the button's name. */
+const STILL_WORKS = "These still work: your trips and bookings, changing a day, Add a place, Re-plan this day, the ready-made trips and Download plan.";
 
 export const en = {
   /** How dates and numbers are written (a BCP 47 tag, for toLocaleDateString). */
@@ -1913,14 +1916,15 @@ export const en = {
     failedWith: (status: number) => `Bento Man hit an error (${status}). Try again.`,
     notYourTrip: "That trip isn't yours, or doesn't exist.",
     failed: "Something went wrong on the way to Bento Man. Try again.",
-    // The month's AI budget is used up, by this traveller or by everyone.
+    // The month's AI budget, this traveller's or everyone's, can't cover the
+    // call: used up, or too little left for a long conversation's next call.
     // Plain lines, not functions, so analytics can name them (`reasonOf`).
-    capUser: `Your Bento Man budget for this month is used up for now, so he can't answer. It ${BACK_BY}. ${STILL_WORKS}`,
-    capGlobal: `Bento Man's shared budget for this month is used up for now, so he can't answer. It ${BACK_BY}. ${STILL_WORKS}`,
+    capUser: `Not enough of your Bento Man budget is left this month for this, so he can't answer. It ${BACK_WHEN}. ${STILL_WORKS}`,
+    capGlobal: `Not enough of Bento Man's shared budget is left this month for this, so he can't answer. It ${BACK_WHEN}. ${STILL_WORKS}`,
     pasteFirst: "Paste the confirmation text first.",
     tooManyPastes: "That's a lot of confirmations at once. Try again in a moment.",
     readerOff: "Reading confirmations isn't available on this site. Fill the form in by hand.",
-    readerCapped: `Bento can't read this just now: this month's AI budget is used up for now. Fill the form in by hand; saving works as usual. Reading ${BACK_BY}.`,
+    readerCapped: `Bento can't read this just now: not enough of this month's AI budget is left. Fill the form in by hand; saving works as usual. Reading ${BACK_WHEN}.`,
     readFailed: "Couldn't read that one. Fill the form in by hand.",
     readError: "Something went wrong reading that. Fill the form in by hand.",
     readTooShort: "There is not enough here to read.",

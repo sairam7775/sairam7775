@@ -34,7 +34,7 @@ describe.each(["user", "global"] as const)("reading a confirmation with the %s b
     expect(res.status).toBe(402);
     const { error } = await res.json();
     expect(error).toBe(copy.server.readerCapped);
-    expect(error).toMatch(/can't read this just now/);
+    expect(error).toMatch(/can't read this just now: not enough of this month's AI budget is left/);
     expect(error).toMatch(/by hand/);
     expect(error).not.toMatch(/Bento Man/);
     expect(parseConfirmation).not.toHaveBeenCalled();
