@@ -53,9 +53,8 @@ async function main() {
     console.error("--limit is a whole number of places, 1 or more.");
     process.exit(1);
   }
-  let holdUsd: number;
   try {
-    holdUsd = callBoundUsd(model, "draft");
+    callBoundUsd(model, "draft");
   } catch {
     console.error(`${model} has no price in src/lib/bento-man/cost.ts, so its spend can't be held. Add it there first.`);
     process.exit(1);
@@ -94,7 +93,7 @@ async function main() {
 
     if (n > 0) await sleep(PAUSE_MS);
     const reply = await requestDraftWithin(
-      () => reserveProjectSpend("draft", holdUsd, db),
+      () => reserveProjectSpend("draft", callBoundUsd(model, "draft"), db),
       () =>
         fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
           method: "POST",

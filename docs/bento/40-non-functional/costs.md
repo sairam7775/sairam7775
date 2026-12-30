@@ -27,7 +27,7 @@ Details agents must keep:
 - Input is priced at the dearer of the input and cache-write rates.
 - A chat turn takes a hold per model call and ends politely when none is left.
 - A call that never reached the model settles with nothing.
-- Keep the price table in `cost.ts` current, or the cap lies. Gemini is priced at the paid rate even on the free tier, so the cap is conservative; Gemini's rate rises on 1 January 2027.
+- Keep the price table in `cost.ts` current, or the cap lies. Gemini is priced at the paid rate even on the free tier, so the cap is conservative. Gemini 3.8 Flash and 3.6 Flash cost twice as much from 1 January 2027: `cost.ts` switches by itself at midnight UTC, so holds and recorded costs double together (a usual chat call's hold goes from $0.12 to $0.24).
 
 ## How it's checked
 
