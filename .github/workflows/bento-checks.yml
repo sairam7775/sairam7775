@@ -46,15 +46,36 @@ jobs:
       - name: Test
         run: npm test -- --shard=${{ matrix.shard }}/3
 
+  # Two writes to one trip at once, on a real Postgres with every migration
+  # (bento/supabase/race-tests). Postgres comes from npm (embedded-postgres),
+  # so nothing else is installed. The bench itself takes a few seconds.
+  races:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: bento
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: bento/package-lock.json
+      - run: npm ci
+      - name: Race bench
+        run: npm run test:races
+
   # Main's ruleset requires a check with exactly this name. always(): when a
   # part fails this must run and fail, not be skipped, which counts as a pass.
   bento:
-    needs: tests
+    needs: [tests, races]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Every part passed
-        run: test "$RESULT" = success
+        run: test "$TESTS" = success && test "$RACES" = success
         env:
-          RESULT: ${{ needs.tests.result }}
+          TESTS: ${{ needs.tests.result }}
+          RACES: ${{ needs.races.result }}

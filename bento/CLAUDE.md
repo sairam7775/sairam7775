@@ -425,7 +425,12 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   (0041) compares each base with `day_base` on its date minus `p_shift`,
   before the dates move, and returns `'stale_day'` the same way. Keep that
   ordering rule if tools change. Proposals without a base are unchecked (Q13).
-  Run on PGlite on one connection; true concurrency not exercised.
+  Two writes at once run on a real Postgres in the race bench
+  (`npm run test:races`, `supabase/race-tests/`, data-model.md). It shows
+  three races still open, asserted as known faults until fixed: accepting an
+  older route-only proposal deletes a stop saved since, and a stop added
+  while the dates or the route change lands outside the trip or under the
+  old city. A fix flips its test to expect none.
   A date change that would put a
   planned stop on a day it is closed, or a ticketed stop on a day with no
   ticket, is refused (`shift.ts`). Accepting a route drops planned days the

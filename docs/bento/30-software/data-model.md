@@ -3,7 +3,8 @@ type: design
 status: accepted
 code:
   - bento/supabase/migrations/
-last_reviewed: 2026-11-25
+  - bento/supabase/race-tests/
+last_reviewed: 2026-12-30
 ---
 
 # Data model rules
@@ -33,5 +34,18 @@ The tables are listed in [architecture](architecture.md); the exact schema is in
 - Seed data (places, trains) comes from TypeScript sources; the SQL is generated, never edited by hand ([place data](place-data.md), [transit](transit.md)). The place seed refreshes drafts only, so a new place fact that verified rows need too is set by id in its migration, with the seeds' values (0032, `closed_yearly`).
 - **A new column on `places` that travellers read goes into `places_public`** by recreating the view with the column appended, followed by the view's `revoke insert, update, delete …` again (0026, 0032). Traveller code reads it by name, not `select("*")`: add the column to `PLACE_COLUMNS` (`bento/src/lib/engine/load.ts`) along with `rowToPlace`; `place-columns.test.ts` keeps the two equal. A named column the database doesn't have fails the whole request, so the column's migration goes live before the code that names it (the list needs 0032, 0033 and 0035). Bento Man's preferences read is the same (`PREF_COLUMNS`, `bento-man/prefs-row.ts`).
 - **Index what a query or a cascade looks up, not every foreign key** (0034). Deleting a day sets `bookings.covers_day_id` to null, so it has an index; the project-wide spend sum reads `api_usage` by `created_at` alone, so that has one too. Foreign keys to reference tables that are only deleted by hand (cities, places, stations) and columns always read through their trip or day stay unindexed.
+
+## Two writes at once
+
+The database functions take the trip row's lock (`for update`), so writes to one trip queue. What they check once they get it is tested on a real Postgres by the race bench, `bento/supabase/race-tests/` (`npm run test:races` in `bento/`, and its own job in CI):
+
+- It starts a throwaway Postgres 17 from npm (`embedded-postgres`, a dev dependency; no install, no Docker), applies a small stand-in for what Supabase provides (the API roles and their default grants, `auth.users`, `auth.uid()`, storage's tables, and PostGIS, kept as text), then every migration in order, unchanged.
+- A test opens two connections as the same traveller (two tabs) through the role and claims PostgREST uses, so RLS applies. One write holds the trip lock while the other is sent and seen waiting on it, then the first commits. Each race runs 20 times on a fresh trip, with requests built as `store.supabase.ts` builds them.
+- Three races are open and asserted as **known faults**, so CI stays green until they are fixed, when each test is flipped to expect none:
+  - accepting a route-only proposal made before a stop was added deletes that stop (the route's day clean-up has no base to compare);
+  - a stop added while the trip's dates move is saved on a date outside the trip;
+  - a stop added while a route is accepted is saved under the city the old route gave that date.
+- The bench also checks that every save function `store.supabase.ts` calls exists, with the argument names it sends, once the repo's migrations have run. A migration must be live before the code that calls a new function; this catches code that names a function no migration makes.
+- It takes about two seconds on a laptop. The stand-in isn't Supabase: PostgREST, Supabase Auth and PostGIS itself are not exercised.
 
 Agent rules: [bento/CLAUDE.md](../../../bento/CLAUDE.md), "Invariants".

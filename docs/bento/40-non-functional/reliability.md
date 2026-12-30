@@ -6,7 +6,8 @@ code:
   - bento/supabase/migrations/0015_atomic_trip_edits.sql
   - bento/src/lib/bento-man/provider.ts
   - bento/src/app/api/cron/
-last_reviewed: 2026-11-14
+  - bento/supabase/race-tests/
+last_reviewed: 2026-12-30
 ---
 
 # Reliability
@@ -26,7 +27,7 @@ last_reviewed: 2026-11-14
 
 - Database functions tested on PGlite before being applied (migrations 0015, 0028, 0029, 0030, 0031; one connection, so two requests truly at once are not exercised).
   - 0030 (`renew_trip_share`): all migrations replayed on one PGlite connection, run as the owner, another account, no account and `anon`, including a forced insert failure and the "until the trip ends" re-check. Two renews were run one after another only: PGlite has one connection, so renews really at the same moment, and a renew meeting a trip deletion, were not exercised.
-- Known gap for 0031: no test runs an Accept and a hand edit on two connections at once. The repo has no multi-connection database harness and PGlite is single-connection, so the shared trip lock is checked only in the migration's text (`bento/src/lib/db/stale-proposals.test.ts`).
+- Two writes at once: the race bench (`npm run test:races`, [data model](../30-software/data-model.md#two-writes-at-once)) runs them on two connections to a real Postgres with every migration, 20 times each, in CI too.
 - Unit tests for the provider's retry and fallback: `bento/src/lib/bento-man/__tests__/provider.gemini.test.ts`.
 - `knowledge/checklists/verification.md` (shared knowledge base) for every change.
 
@@ -37,5 +38,6 @@ last_reviewed: 2026-11-14
 
 ## Known gaps
 
+- "Refused if the trip changed meanwhile" doesn't yet hold for writes at the same moment: the race bench shows a stop added during a route accept or a date change saved outside the trip or under the old city, and an older route-only proposal deleting a stop saved since. Asserted as known faults until fixed.
 - No backup or restore runbook. Supabase's free plan has limited backups; check the plan before relying on it.
 - No uptime or error-rate target, and no alerting beyond Vercel's and Supabase's dashboards.

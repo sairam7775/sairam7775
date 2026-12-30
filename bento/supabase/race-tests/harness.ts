@@ -1,0 +1,109 @@
+// Race bench harness: a throwaway real Postgres (embedded-postgres, the
+// server binaries come as an npm package), every migration applied in
+// order on top of a small stand-in for Supabase, and as many connections
+// as a test asks for. Nothing here talks to the live database.
+import EmbeddedPostgres from "embedded-postgres";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import net from "node:net";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { Client } from "pg";
+
+const HERE = path.dirname(new URL(import.meta.url).pathname);
+export const MIGRATIONS_DIR = path.resolve(HERE, "../migrations");
+
+export type Bench = {
+  /** A new connection as the superuser that ran the migrations. */
+  admin(): Promise<Client>;
+  /** A new connection acting as a signed-in traveller, the way PostgREST
+   *  runs a request: role authenticated, RLS on, auth.uid() = userId. */
+  traveller(userId: string): Promise<Client>;
+  /** The migrations applied, in order. */
+  migrations: string[];
+  stop(): Promise<void>;
+};
+
+function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const s = net.createServer();
+    s.once("error", reject);
+    s.listen(0, "127.0.0.1", () => {
+      const { port } = s.address() as net.AddressInfo;
+      s.close(() => resolve(port));
+    });
+  });
+}
+
+export function migrationFiles(): string[] {
+  return readdirSync(MIGRATIONS_DIR).filter((f) => /^\d{4}_.*\.sql$/.test(f)).sort();
+}
+
+export async function startBench(): Promise<Bench> {
+  const dir = mkdtempSync(path.join(tmpdir(), "bento-race-"));
+  const port = await freePort();
+  const password = "bench";
+  const pg = new EmbeddedPostgres({
+    databaseDir: dir,
+    port,
+    user: "postgres",
+    password,
+    persistent: false,
+    autoRehydrateSymlinks: true,
+    initdbFlags: ["--encoding=UTF8", "--locale=C"],
+    onLog: () => {},
+    onError: () => {},
+  });
+  const clients: Client[] = [];
+  const connect = async () => {
+    const c = new Client({ host: "127.0.0.1", port, user: "postgres", password, database: "postgres" });
+    await c.connect();
+    clients.push(c);
+    return c;
+  };
+  const stop = async () => {
+    await Promise.all(clients.map((c) => c.end().catch(() => {})));
+    await pg.stop().catch(() => {});
+    rmSync(dir, { recursive: true, force: true });
+  };
+
+  try {
+    await pg.initialise();
+    await pg.start();
+    const setup = await connect();
+    await setup.query(readFileSync(path.join(HERE, "supabase-stand-in.sql"), "utf8"));
+    const migrations = migrationFiles();
+    for (const file of migrations) {
+      try {
+        await setup.query(readFileSync(path.join(MIGRATIONS_DIR, file), "utf8"));
+      } catch (e) {
+        throw new Error(`${file} failed on the bench: ${(e as Error).message}`);
+      }
+    }
+    return {
+      migrations,
+      admin: connect,
+      async traveller(userId: string) {
+        const c = await connect();
+        await c.query("set role authenticated");
+        await c.query("select set_config('request.jwt.claim.sub', $1, false), set_config('request.jwt.claim.role', 'authenticated', false)", [userId]);
+        return c;
+      },
+      stop,
+    };
+  } catch (e) {
+    await stop();
+    throw e;
+  }
+}
+
+/** Resolves once `pid` is waiting on a lock, so the write it sent is
+ *  really queued behind another transaction, not merely not started. */
+export async function waitUntilBlocked(admin: Client, pid: number, timeoutMs = 5000): Promise<void> {
+  const until = Date.now() + timeoutMs;
+  for (;;) {
+    const { rows } = await admin.query("select wait_event_type from pg_stat_activity where pid = $1", [pid]);
+    if (rows[0]?.wait_event_type === "Lock") return;
+    if (Date.now() > until) throw new Error(`connection ${pid} never waited on a lock`);
+    await new Promise((r) => setTimeout(r, 5));
+  }
+}
