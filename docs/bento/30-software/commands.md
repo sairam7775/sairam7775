@@ -31,7 +31,7 @@ Run in `bento/`.
 
 ## The browser journey
 
-`npm run journey` (`bento/e2e/journey.ts`) builds the app for production, starts a fake Supabase on this computer (`e2e/fake-supabase.ts`: password sign-in, the session check, and reads of rows held in memory, from `e2e/fixture.ts`), then `next start`, then the installed Google Chrome through `playwright-core` (`CHROME_PATH` picks another browser). Its steps: the home page draws signed out; a trip's address sends a signed-out visitor to sign in; signing in through the form lands on that trip's plan, with its saved stops; the plan's link opens the Bookings page, which lists the booking; and the plan and the Bookings page are each loaded whole as well, so their hydration is checked.
+`npm run journey` (`bento/e2e/journey.ts`) builds the app for production, starts a fake Supabase on this computer (`e2e/fake-supabase.ts`: password sign-in, the session check, and reads of rows held in memory, from `e2e/fixture.ts`), then `next start`, then the installed Google Chrome through `playwright-core` (`CHROME_PATH` picks another browser). Its steps: the home page draws signed out; a trip's address sends a signed-out visitor to sign in; signing in through the form lands on that trip's plan, with its saved stops; Bento Man's chat says he is an AI guide, with its line and privacy link, before any message; the plan's link opens the Bookings page, which lists the booking; the plan and the Bookings page are each loaded whole as well, so their hydration is checked; and the booking form's "Read it" is described by its note.
 
 It fails on:
 

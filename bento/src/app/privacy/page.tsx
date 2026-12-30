@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { copy } from "@/copy";
 import { LegalPage, LegalSection } from "@/components/legal/legal-page";
-import { configuredProvider } from "@/lib/bento-man/provider";
+import { namedProvider } from "@/lib/bento-man/provider";
 import { googleSignInEnabled } from "@/lib/auth-config";
 import { analyticsDeletionConfigured } from "@/lib/account/delete";
 
@@ -23,8 +23,9 @@ const LINKS: Partial<Record<keyof typeof t.sections, { href: string; label: stri
 };
 
 export default function Privacy() {
-  // Name the provider this deployment really sends Bento Man's chat to.
-  const chat = configuredProvider();
+  // Name the provider this deployment really sends Bento Man's chat to, or
+  // none when the setting is one Bento doesn't know (the page still opens).
+  const chat = namedProvider();
   const google = googleSignInEnabled();
   const analyticsDeletion = analyticsDeletionConfigured();
   return (

@@ -28,6 +28,7 @@ import { BentoManCard } from "./bento-man-card";
 import { tokyoToday } from "@/lib/japan-date";
 import { TrackAccepted } from "./track-accepted";
 import { Chat } from "../chat";
+import { namedProvider } from "@/lib/bento-man/provider";
 import { TripChat } from "../trip-chat";
 import { loadChat } from "../load-chat";
 
@@ -267,7 +268,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
         </div>
 
         <TripChat>
-          <Chat tripId={id} cityNames={chat.cityNames} cityTiers={chat.cityTiers} initial={chat.messages} ask={ask} />
+          <Chat tripId={id} cityNames={chat.cityNames} cityTiers={chat.cityTiers} initial={chat.messages} ask={ask} provider={namedProvider()} />
         </TripChat>
       </div>
     </main>
