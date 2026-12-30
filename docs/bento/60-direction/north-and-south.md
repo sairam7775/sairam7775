@@ -66,7 +66,7 @@ After their cities merge: Hokkaido in five to seven days (Hakodate, Sapporo, Ota
 
 The destinations in Bento's catalogue of 99 that have no places yet, roughly in order of how many first-time visitors go there. Each follows the same steps.
 
-1. The Tateyama Kurobe Alpine Route (from Toyama, which is drafted; it waits for the 2027 timetable and a way to close a route in winter), the Kiso Valley
+1. The Tateyama Kurobe Alpine Route (from Toyama, which is drafted; it waits for the 2027 timetable and a way to close a route in winter), and Narai, up the line from the Kiso Valley's post towns (Magome and Tsumago are drafted)
 2. Kawagoe, Kusatsu Onsen, Izu
 3. Matsue and Izumo, Kumano Kodo and Nachi, Amanohashidate
 4. Hirosaki, Aizu-Wakamatsu, Ginzan Onsen, Yamadera, Zao Onsen

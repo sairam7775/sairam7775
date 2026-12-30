@@ -40,6 +40,11 @@ const DOWN_BUSES = ["6:50", "8:20", "9:21", "9:35", "10:28", "11:05", "11:41", "
 /** The dates those buses are published for: the winter timetable (its
  *  notice of October 2026). */
 const WINTER_BUSES: [string, string] = ["2026-12-05", "2027-04-05"];
+/** The Kiso Valley's: JR's trains until its new timetable in March 2027, and
+ *  the buses until the end of their year (seed/kiso-valley.ts). Recheck both
+ *  then. */
+const KISO_TRAINS: [string, string] = ["2026-03-14", "2027-03-12"];
+const KISO_BUSES: [string, string] = ["2026-04-01", "2027-03-31"];
 export const PUBLISHED_FOR: Record<string, [string, string]> = {
   "yudanaka>snow-monkey-park": WINTER_BUSES,
   "yudanaka>shibu-onsen": WINTER_BUSES,
@@ -47,6 +52,16 @@ export const PUBLISHED_FOR: Record<string, [string, string]> = {
   "snow-monkey-park>shibu-onsen": WINTER_BUSES,
   "snow-monkey-park>yudanaka": WINTER_BUSES,
   "shibu-onsen>yudanaka": WINTER_BUSES,
+  "nakatsugawa>nagiso": KISO_TRAINS,
+  "nagiso>nakatsugawa": KISO_TRAINS,
+  "nakatsugawa>magome-bus": KISO_BUSES,
+  "magome-bus>nakatsugawa": KISO_BUSES,
+  "nagiso>tsumago-bus": KISO_BUSES,
+  "tsumago-bus>nagiso": KISO_BUSES,
+  "tsumago-bus>magome-bus": KISO_BUSES,
+  "magome-bus>tsumago-bus": KISO_BUSES,
+  "nagiso>magome-bus": KISO_BUSES,
+  "magome-bus>nagiso": KISO_BUSES,
 };
 /** Assumed: the wait for such a bus on a date with no published times. */
 const UNKNOWN_BUS_WAIT_MIN = 30;
@@ -115,6 +130,20 @@ export const DEPARTURES: Record<string, Departures> = {
   "shin-shimashima>kamikochi-terminal": trains("7:10>8:15", "8:00>9:05", "8:40>9:45", "9:30>10:35", "10:05>11:10", "10:50>11:55", "11:30>12:35", "12:10>13:15", "12:50>13:55", "13:30>14:35", "14:10>15:15", "14:50>15:55", "15:30>16:35"),
   "kamikochi-terminal>shin-shimashima": trains("7:50>8:55", "9:30>10:35", "10:40>11:45", "11:25>12:30", "12:05>13:10", "12:40>13:45", "13:20>14:25", "14:05>15:10", "14:40>15:45", "15:15>16:20", "16:00>17:05", "16:40>17:45", "17:15>18:20", "17:55>19:00"),
   "shin-shimashima>matsumoto": trains("9:22>9:51", "10:53>11:22", "12:07>12:36", "12:48>13:17", "13:27>13:56", "14:06>14:35", "14:45>15:14", "15:25>15:55", "16:04>16:33", "16:43>17:13", "17:22>17:51", "18:00>18:29", "18:41>19:10", "19:25>19:54"),
+  // The Kiso Valley (sources in seed/kiso-valley.ts, read 27 December 2026).
+  // The local trains only: a Shinano between them costs more. The way there
+  // is timed to when each leaves Nagiso.
+  "nakatsugawa>nagiso": trains("7:41>8:11", "8:14>8:34", "10:00>10:19", "12:00>12:19", "13:00>13:19", "14:14>14:34", "15:59>16:18", "16:56>17:16", "17:56>18:16", "18:56>19:16", "20:00>20:19"),
+  "nagiso>nakatsugawa": trains("8:26>8:46", "8:48>9:08", "10:07>10:28", "12:33>12:54", "13:26>13:46", "14:25>14:45", "16:26>16:45", "16:58>17:18", "18:04>18:25", "18:31>18:51", "19:30>19:51", "20:30>20:50"),
+  // Only the buses that run on weekdays and at weekends both.
+  "nakatsugawa>magome-bus": few("9:10", "9:55", "10:45", "11:15", "12:15", "13:15", "14:15", "15:15", "16:15"),
+  "magome-bus>nakatsugawa": few("7:00", "9:45", "10:30", "11:20", "11:50", "12:50", "13:50", "14:50", "15:50", "16:50", "18:15"),
+  "nagiso>tsumago-bus": few("8:40", "10:10", "10:30", "11:15", "12:10", "12:40", "13:30", "13:50", "14:15", "14:40", "16:35", "18:10"),
+  "tsumago-bus>nagiso": few("7:39", "9:44", "9:50", "10:40", "11:21", "11:44", "11:50", "13:00", "13:24", "13:50", "13:51", "15:26", "15:40", "16:10", "16:14", "17:41"),
+  "tsumago-bus>magome-bus": few("10:17", "12:47", "14:22", "16:42"),
+  "magome-bus>tsumago-bus": few("10:55", "13:25", "15:00", "17:15"),
+  "nagiso>magome-bus": few("10:10", "12:40", "14:15", "16:35"),
+  "magome-bus>nagiso": few("10:55", "13:25", "15:00", "17:15"),
 };
 
 /** Rides shut for part of every year, as `closedYearly` writes it. Only a
@@ -151,11 +180,27 @@ export function closedRideOf(route: Route | null, date?: string): ClosedRide | n
 }
 export const closedRideLine = (r: ClosedRide): string => copy.plan.warnings.notRunning(r.mode, r.fromName, r.toName, yearlyRangeWords(r.range));
 
+/** The town of Nagiso's buses from 31 December to 3 January (its notice of
+ *  December 2026; tsumago.jp/2026-2027). Kita Ena's, on its holiday
+ *  timetable then, are the ones above. */
+const KISO_NEW_YEAR: Record<string, Departures> = {
+  "nagiso>tsumago-bus": few("10:10", "12:40", "14:15", "15:45"),
+  "tsumago-bus>nagiso": few("9:44", "11:21", "13:44", "15:26"),
+  "tsumago-bus>magome-bus": few("10:17", "14:22"),
+  "magome-bus>tsumago-bus": few("10:55", "15:00"),
+  "nagiso>magome-bus": few("10:10", "14:15"),
+  "magome-bus>nagiso": few("10:55", "15:00"),
+};
+
 /** A date's own departures, where a notice changes them. */
 export const DEPARTURES_ON: Record<string, Record<string, Departures>> = {
   // Tokashiki's marathon. The fast boat's last back is 16:00 that day, but
   // the slow ferry leaves at 17:00, so the way back keeps its usual times.
   "2027-02-06": { "tomari-north>tokashiki-port": few("9:00", "15:00") },
+  "2026-12-31": KISO_NEW_YEAR,
+  "2027-01-01": KISO_NEW_YEAR,
+  "2027-01-02": KISO_NEW_YEAR,
+  "2027-01-03": KISO_NEW_YEAR,
 };
 
 /** How long before it leaves a traveller must be at the quay. Tokashiki's

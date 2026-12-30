@@ -330,6 +330,16 @@ const TWO_TRAIN_FARES: [string, string, string, string, string, number][] = [
   ["Tokaido–Sanyo Shinkansen · Nozomi", "hiroshima", "nagoya", "JR Chuo Line · Shinano", "nagano", 18_450],
   ["Tokaido–Sanyo Shinkansen · Nozomi", "okayama", "nagoya", "JR Chuo Line · Shinano", "nagano", 16_450],
   ["Tokaido–Sanyo Shinkansen · Nozomi", "hakata", "nagoya", "JR Chuo Line · Shinano", "nagano", 22_190],
+  // Nakatsugawa, for the Kiso Valley: st-4436 from the same stations, read
+  // 27 December 2026 for 20 January 2027. No row for Kyoto (¥7,800),
+  // Shin-Osaka (¥8,570) or Shin-Kobe (¥10,100): two tickets meeting at
+  // Nagoya cost ¥90 less than the one.
+  ["Tokaido Shinkansen · Nozomi", "tokyo", "nagoya", "JR Chuo Line · Shinano", "nakatsugawa", 12_530],
+  ["Tokaido Shinkansen · Nozomi", "shinagawa", "nagoya", "JR Chuo Line · Shinano", "nakatsugawa", 12_530],
+  ["Tokaido–Sanyo Shinkansen · Nozomi", "himeji", "nagoya", "JR Chuo Line · Shinano", "nakatsugawa", 10_650],
+  ["Tokaido–Sanyo Shinkansen · Nozomi", "okayama", "nagoya", "JR Chuo Line · Shinano", "nakatsugawa", 12_850],
+  ["Tokaido–Sanyo Shinkansen · Nozomi", "hiroshima", "nagoya", "JR Chuo Line · Shinano", "nakatsugawa", 15_950],
+  ["Tokaido–Sanyo Shinkansen · Nozomi", "hakata", "nagoya", "JR Chuo Line · Shinano", "nakatsugawa", 19_580],
   ["Tokaido Shinkansen · Nozomi", "tokyo", "nagoya", "Tokaido Shinkansen · Hikari (Nagoya–Maibara)", "maibara", 12_100],
   ["Tokaido Shinkansen · Nozomi", "shinagawa", "nagoya", "Tokaido Shinkansen · Hikari (Nagoya–Maibara)", "maibara", 12_100],
   // Kintetsu's one limited express ticket for two trains, counted by the
