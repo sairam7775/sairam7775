@@ -6,6 +6,7 @@ import { tourSeen } from "@/components/tour/seen";
 import { AppHeader } from "@/components/app-header";
 import { ConfirmButton } from "@/components/form-controls";
 import { deleteTrip } from "./actions";
+import { ErrorNote } from "@/app/(auth)/ui";
 import { copy } from "@/copy";
 import { AnalyticsUser } from "@/components/analytics/analytics";
 import { reviewOpen } from "@/lib/trips/review";
@@ -33,20 +34,24 @@ function formatRange(start: string | null, end: string | null) {
 }
 
 
-export default async function Trips() {
+export default async function Trips({ searchParams }: PageProps<"/trips">) {
+  const { error: failed } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: trips } = await supabase
+  const { data: trips, error } = await supabase
     .from("trips")
     .select("id, title, start_date, end_date, party_size, status")
     .order("created_at", { ascending: false });
+  // Never "no trips yet" to someone whose trips couldn't be read.
+  if (error) throw error;
 
-  // Ended trips with a plan and no answer yet get a "How did it go?" link.
+  // Ended trips with a plan and no answer yet get a "How did it go?" link;
+  // none while the answers can't be read.
   // trip_cities has a row per city of every trip, so it is paged.
-  const [routed, { data: reviewed }] = await Promise.all([
+  const [routed, { data: reviewed, error: reviewedError }] = await Promise.all([
     selectAll((from, to) => supabase.from("trip_cities").select("trip_id", { count: "exact" }).order("id").range(from, to)),
     supabase.from("trip_reviews").select("trip_id"),
   ]);
@@ -72,6 +77,7 @@ export default async function Trips() {
           </p>
         </BentoManSays>
         <h1 className="text-3xl font-bold tracking-tight">{t.title}</h1>
+        <ErrorNote message={typeof failed === "string" ? failed : null} />
       </div>
       <p className="mt-2 text-[0.95rem] text-ink-2">
         {t.signedInAs} <span className="mono break-all text-[0.85rem]">{user?.email}</span>
@@ -92,7 +98,7 @@ export default async function Trips() {
                   {formatRange(trip.start_date, trip.end_date)}
                   {trip.party_size > 1 && ` · ${t.people(trip.party_size)}`}
                 </p>
-                {!hasReview.has(trip.id) && reviewOpen({ endDate: trip.end_date }, hasRoute.has(trip.id), today) && (
+                {!reviewedError && !hasReview.has(trip.id) && reviewOpen({ endDate: trip.end_date }, hasRoute.has(trip.id), today) && (
                   <Link href={`/trips/${trip.id}#review`} className="mt-2 inline-flex min-h-9 items-center rounded-full bg-accent px-3.5 text-[0.84rem] font-medium text-on-accent hover:bg-accent-deep">
                     {t.reviewAsk}
                   </Link>

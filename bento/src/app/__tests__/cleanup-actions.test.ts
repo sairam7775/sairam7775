@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   from: vi.fn(), update: vi.fn(), delete: vi.fn(), eq: vi.fn(),
   revalidatePath: vi.fn(), createClient: vi.fn(), requireAdmin: vi.fn(),
 }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(`redirect:${path}`); } }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.createClient }));

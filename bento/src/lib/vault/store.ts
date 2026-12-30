@@ -91,33 +91,37 @@ export interface GapSource {
   startDate: string | null;
   endDate: string | null;
   cities: GapCity[];
-  days: { date: string; placeIds: (string | null)[] }[];
+  /** Null when the page couldn't read them. */
+  days: { date: string; placeIds: (string | null)[] }[] | null;
   bookings: BookingRow[];
   dismissed: Iterable<string>;
 }
 
 /** The gap report from what the page already holds. Reads only the
  *  planned places' booking needs, from the gate, so a draft cannot raise a
- *  gap; a failed read leaves the ticket checks out, as before. `travel`:
+ *  gap; a failed read leaves the ticket checks out and says so (`incomplete`). `travel`:
  *  each travel day's journeys as the page has them (null when they couldn't
  *  be read), for which moves are by air. */
 export async function gapsFrom(db: SupabaseClient, src: GapSource, today: string, travel?: PromiseLike<ReadonlyMap<string, { flies?: true }[]> | null>): Promise<GapReport> {
-  const placeIds = [...new Set(src.days.flatMap((d) => d.placeIds).filter(Boolean))] as string[];
+  const days = src.days ?? [];
+  let incomplete = src.days == null;
+  const placeIds = [...new Set(days.flatMap((d) => d.placeIds).filter(Boolean))] as string[];
   const reqs = new Map<string, { name: string; req: GapPlace["bookingReq"]; lead: number | null }>();
   if (placeIds.length) {
-    const { data } = await db.from("places_public").select("id, name, booking_req, booking_lead_days").in("id", placeIds);
+    const { data, error } = await db.from("places_public").select("id, name, booking_req, booking_lead_days").in("id", placeIds);
+    if (error) incomplete = true;
     for (const p of data ?? []) reqs.set(p.id, { name: p.name, req: (p.booking_req ?? "none") as GapPlace["bookingReq"], lead: p.booking_lead_days });
   }
 
   const places: GapPlace[] = [];
-  for (const d of src.days) {
+  for (const d of days) {
     for (const id of d.placeIds) {
       const r = id ? reqs.get(id) : null;
       if (r) places.push({ placeId: id!, name: r.name, date: d.date, bookingReq: r.req, bookingLeadDays: r.lead });
     }
   }
 
-  return detectGaps({
+  const report = detectGaps({
     startDate: src.startDate,
     endDate: src.endDate,
     cities: src.cities.map((c) => ({ cityId: c.cityId, name: c.name, nights: c.nights, sortOrder: c.sortOrder, arriveDate: c.arriveDate, departDate: c.departDate })),
@@ -127,6 +131,7 @@ export async function gapsFrom(db: SupabaseClient, src: GapSource, today: string
     dismissed: new Set(src.dismissed),
     flyingDates: new Set([...((await travel) ?? [])].filter(([, legs]) => legs.some((l) => l.flies)).map(([date]) => date)),
   });
+  return { ...report, incomplete };
 }
 
 /** The trip page's source: the trip store's state (dates, route, days) and

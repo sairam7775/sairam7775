@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { clearError } from "@/lib/clear-error";
 import { copy } from "@/copy";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -22,13 +23,14 @@ const Ids = z.object({ tripId: z.string().uuid(), messageId: z.string().uuid() }
 export async function acceptProposal(formData: FormData) {
   const { db, user, tripId, messageId } = await guard(formData);
 
-  const { data: msg } = await db
+  const { data: msg, error: readError } = await db
     .from("chat_messages")
     .select("proposed_diff")
     .eq("id", messageId)
     .eq("trip_id", tripId)
     .eq("diff_status", "proposed")
     .maybeSingle();
+  if (readError) redirect(`/trips/${tripId}?error=${encodeURIComponent(copy.trip.proposals.readFailed)}`);
   if (!msg) redirect(`/trips/${tripId}?error=${encodeURIComponent(copy.trip.proposals.answered)}`);
 
   const proposal = parseProposal(msg.proposed_diff);
@@ -84,6 +86,7 @@ export async function acceptProposal(formData: FormData) {
   const error = warning ? `error=${encodeURIComponent(warning)}` : null;
   if (firstRoute) redirect(`/trips/${tripId}/vault?welcome=1&accepted=${messageId}${error ? `&${error}` : ""}`);
   if (error) redirect(`/trips/${tripId}?${error}`);
+  await clearError(`/trips/${tripId}`);
 }
 
 /** The traveller's answer to "may Bento Man change dates without asking?".
@@ -101,6 +104,7 @@ export async function setDatePermission(formData: FormData) {
     redirect(`/trips/${tripId}?error=${encodeURIComponent(copy.trip.edit.settingFailed)}`);
   }
   revalidatePath(`/trips/${tripId}`);
+  await clearError(`/trips/${tripId}`);
 }
 
 const ShareForm = z.object({
@@ -186,13 +190,18 @@ async function changeShare(formData: FormData, how: "on" | "renew" | "off") {
 
 export async function rejectProposal(formData: FormData) {
   const { db, tripId, messageId } = await guard(formData);
-  await db
+  const { data, error } = await db
     .from("chat_messages")
     .update({ diff_status: "rejected", resolved_at: new Date().toISOString() })
     .eq("id", messageId)
     .eq("trip_id", tripId)
-    .eq("diff_status", "proposed");
+    .eq("diff_status", "proposed")
+    .select("id");
   revalidatePath(`/trips/${tripId}`);
+  // No row: answered already, in another tab or by a newer suggestion.
+  const why = error ? copy.trip.proposals.rejectFailed : data?.length ? null : copy.trip.proposals.answered;
+  if (why) redirect(`/trips/${tripId}?error=${encodeURIComponent(why)}`);
+  await clearError(`/trips/${tripId}`);
 }
 
 /** "How did the plan hold up?" (0019). One answer per trip, changeable;
