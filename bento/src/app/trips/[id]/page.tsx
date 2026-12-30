@@ -10,10 +10,10 @@ import { ConfirmButton, DateRangeInputs, SubmitButton } from "@/components/form-
 import { fieldInput, fieldLabel } from "@/components/form-styles";
 import { SupabaseStore } from "@/lib/bento-man/store.supabase";
 import { nightsBetween } from "@/lib/bento-man/store";
-import { buildTripView, dayCoverage, dayTripRides, startLiftedLine, travelMoveLine, tripMoves, tripTravelDays } from "@/lib/bento-man/trip-view";
+import { buildTripView, dayCoverage, dayTripRides, startLiftedLine, travelMoveLine, tripArrival, tripMoves, tripTravelDays } from "@/lib/bento-man/trip-view";
 import { fillPercent } from "@/lib/engine/day-stats";
 import { showsEstimate, travelDayParts } from "@/lib/trips/travel-days";
-import { bookingRowOf, gapSourceOf, gapsFrom } from "@/lib/vault/store";
+import { bookingRowOf, gapSourceOf, gapsFrom, ticketOfRow } from "@/lib/vault/store";
 import { movedBookingNotes } from "@/lib/vault/gaps";
 import { loadBackgrounds, withBackgrounds } from "@/lib/places/backgrounds";
 import { savedStopWarnings, stopWarningPlaces } from "@/lib/trips/stop-warnings";
@@ -99,7 +99,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   // failure leaves the card off). The travel reads share the store's city and
   // graph reads.
   const travelRead = tripTravelDays(store, state).catch(() => null);
-  const [moves, travel, backgrounds, gaps, warnPlaces, rides, dayTrip] = await Promise.all([
+  const [moves, travel, backgrounds, gaps, warnPlaces, rides, dayTrip, bookedArrival] = await Promise.all([
     tripMoves(store, state).catch(() => null),
     travelRead,
     loadBackgrounds(db, selectedItems.map((i) => i.placeId)),
@@ -107,6 +107,8 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
     stopWarningPlaces(db, state, firstView.selected).catch(() => null),
     tripRides(store, state).catch(() => null),
     dayTripRides(store, state, firstView.selected).catch(() => null),
+    // The first day's booked arrival, for what's off about its stops.
+    firstView.selected === state.trip.startDate ? tripArrival(store, state, (bookingRows ?? []).map(ticketOfRow)).catch(() => null) : null,
   ]);
 
   const { dayList, statsByDate, selected, selectedDay, dayItems, selectedMeta, stats } = buildTripView(state, requested, moves);
@@ -114,7 +116,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   // Worked out from what is already read: the booking rows, the move.
   let stopWarnings: Map<string, string[]> | null = null;
   try {
-    if (warnPlaces) stopWarnings = savedStopWarnings({ state, date: selected, places: warnPlaces, bookings: (bookingRows ?? []).map(bookingRowOf), moveMin: move?.minutes, leaveByMin: move?.leaveByMin });
+    if (warnPlaces) stopWarnings = savedStopWarnings({ state, date: selected, places: warnPlaces, bookings: (bookingRows ?? []).map(bookingRowOf), moveMin: move?.minutes, leaveByMin: move?.leaveByMin, arrival: bookedArrival });
   } catch {
     stopWarnings = null;
   }

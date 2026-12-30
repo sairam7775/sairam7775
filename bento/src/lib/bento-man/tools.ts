@@ -28,7 +28,7 @@ import { CUSTOM_STOP_PREFIX, customStopKey, isCustomStop } from "./custom-stop";
 import { aroundCustomStops, customStopsForPlan } from "./custom-plan";
 import { restoreCustomStops } from "./custom-restore";
 import { bookedPlaceIds, type TicketLike } from "@/lib/vault/match";
-import { arrivalBooking } from "@/lib/vault/arrival-booking";
+import { firstDayArrivals } from "@/lib/vault/arrival-booking";
 import { checkPasses } from "@/lib/engine/passes";
 import { leavesFrom } from "@/lib/engine/walk-ends";
 import { tripRides } from "@/lib/trips/trip-rides";
@@ -740,7 +740,7 @@ const startNote = (line: string) => `${line}. The traveller didn't ask for this 
 
 /** Beside the warning when the first day's booked arrival shaped it, or its
  *  time is missing: the reply says it, as a lifted start's does. */
-const arrivalNote = (line: string) => `${line}. This rests on their booking, so tell them the start time and why, or ask for the time if it is missing.`;
+const arrivalNote = (line: string) => `${line}. This rests on their booking, so tell the traveller what it means for the day; if the time is missing, ask for it.`;
 
 /** A planned day's narration with the arrival's note, when it has one; any
  *  other day's is unchanged. */
@@ -792,11 +792,17 @@ export function movesFor(state: TripState, graph: Graph, facts: Map<string, City
   return travelDayMoves(state.trip.startDate, state.trip.endDate, route, cityTrainMinutes(graph, facts, new Set(state.trip.ridePicks ?? [])));
 }
 
-/** The booked arrival on a date (`arrivalBooking`): the trip's first day
- *  only, from the bookings as plain data, into the first stay's city. */
-export function arrivalsFor(state: TripState, bookings: TicketLike[]) {
-  const first = [...state.cities].sort(byRouteOrder).find((c) => c.nights > 0)?.cityId ?? null;
-  return (date: string) => arrivalBooking(bookings, { startDate: state.trip.startDate, firstCityId: first }, date);
+/** The booked arrival on a date (`firstDayArrivals`): the trip's first day
+ *  only, from the bookings as plain data, into the first stay's city, with
+ *  the train on from another city a flight lands in. */
+export function arrivalsFor(state: TripState, bookings: TicketLike[], graph: Graph, facts: Map<string, CityFacts>) {
+  return firstDayArrivals({
+    startDate: state.trip.startDate,
+    cities: [...state.cities].sort(byRouteOrder),
+    bookings,
+    trainMinutes: cityTrainMinutes(graph, facts, new Set(state.trip.ridePicks ?? [])),
+    cityName: (id) => facts.get(id)?.name ?? id,
+  });
 }
 
 /** One day re-planned around the traveller's pins and the given ops. Used
@@ -909,7 +915,7 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
     move,
     // The first day's booked arrival: a kept start is lifted to it, a named
     // one stands (with a warning).
-    arrival: arrivalsFor(state, bookings)(date),
+    arrival: arrivalsFor(state, bookings, graph, factsMap(cities))(date),
   });
   restoreCustomStops(plan, existing?.items ?? [], { places: pool, locked: [...lockedMap.values()], travel, leaveByMin: move?.leaveByMin });
   const liftedLine = lifted ? copy.plan.warnings.liftedStart(clock(toFive(dayStartMin!)), factsMap(cities).get(move!.fromCityId)?.name ?? move!.fromCityId) : undefined;
@@ -1177,7 +1183,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       // there and back is not a move, and neither is the trip's first day.
       const moveOn = movesFor(state, graph, facts);
       // The first day starts after a booked arrival (flight or ride in).
-      const arrivalOn = arrivalsFor(state, bookings);
+      const arrivalOn = arrivalsFor(state, bookings, graph, facts);
       const arrivalLines = new Map<string, string>();
       const targetDates = new Set(targets.map((t) => t.date));
       // What a day the new route drops had is free again.

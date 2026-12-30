@@ -11,7 +11,23 @@ describe("arrivalBooking", () => {
     expect(arrivalBooking([overnight], trip, "2027-04-01")).toEqual({ kind: "flight", atMin: 16 * 60 });
     // Wherever it lands: nobody sightsees before landing.
     expect(arrivalBooking([{ ...overnight, toCityId: null }], trip, "2027-04-01")).toEqual({ kind: "flight", atMin: 16 * 60 });
-    expect(arrivalBooking([{ ...overnight, toCityId: "kyoto-city" }], trip, "2027-04-01")).toEqual({ kind: "flight", atMin: 16 * 60 });
+  });
+
+  it("adds the train on from the city a flight lands in, when that isn't the first city", () => {
+    const onward = (from: string) => ({ fromName: from === "kyoto-city" ? "Kyoto" : from, toName: "Tokyo", min: 134 });
+    expect(arrivalBooking([{ ...overnight, toCityId: "kyoto-city" }], trip, "2027-04-01", onward)).toEqual({ kind: "flight", atMin: 16 * 60, onward: { fromName: "Kyoto", toName: "Tokyo", min: 134 } });
+    // Landing in the first city, or nowhere named: no train on.
+    expect(arrivalBooking([overnight], trip, "2027-04-01", onward)).toEqual({ kind: "flight", atMin: 16 * 60 });
+    // The latest start wins, the train on counted: 16:00 in Kyoto beats 17:00 in Tokyo.
+    const near = { ...overnight, endsAt: "2027-04-01T17:00:00+00:00" };
+    expect(arrivalBooking([{ ...overnight, toCityId: "kyoto-city" }, near], trip, "2027-04-01", onward)?.onward?.toName).toBe("Tokyo");
+  });
+
+  it("asks for the landing time of a flight given only its departure the day before", () => {
+    const left = b({ startsOn: "2027-03-31", startsAt: "2027-03-31T19:00:00+00:00" });
+    expect(arrivalBooking([left], trip, "2027-04-01")).toEqual({ kind: "flight", atMin: null });
+    // Two days before is not this arrival.
+    expect(arrivalBooking([{ ...left, startsAt: "2027-03-30T19:00:00+00:00" }], trip, "2027-04-01")).toBeUndefined();
   });
 
   it("takes a booked ride into the first city that day", () => {

@@ -18,6 +18,7 @@ import { savedDayProblems } from "@/lib/engine/fit";
 import { PLACE_COLUMNS, rowToPlace } from "@/lib/engine/load";
 import { selectAll } from "@/lib/supabase/select-all";
 import type { PlaceInput } from "@/lib/engine/types";
+import type { ArrivalFloor } from "@/lib/engine/booked-arrival";
 import { bookedPlaceIds, type TicketLike } from "@/lib/vault/match";
 import { travellerFor } from "@/lib/bento-man/tools";
 import { isCustomStop } from "@/lib/bento-man/custom-stop";
@@ -82,6 +83,8 @@ export function savedStopWarnings(input: {
   leaveByMin?: number;
   /** False: no day's end (`savedDayProblems`). */
   dayEnd?: boolean;
+  /** The first day's booked arrival (`arrivalFloor`), for that day only. */
+  arrival?: ArrivalFloor | null;
 }): Map<string, string[]> {
   const day = dayOf(input.state, input.date);
   if (!day) return new Map();
@@ -98,6 +101,7 @@ export function savedStopWarnings(input: {
     moveMin: input.moveMin,
     leaveByMin: input.leaveByMin,
     dayEnd: input.dayEnd,
+    arrival: day.date === input.state.trip.startDate ? input.arrival : null,
   });
   return new Map(items.map((it, k) => [it.placeId, problems[k]] as const).filter(([, p]) => p.length > 0));
 }
@@ -110,10 +114,12 @@ export function tripStopWarnings(input: {
   places: Map<string, Map<string, PlaceInput>>;
   bookings: TicketLike[];
   moves?: Map<string, { minutes: number; leaveByMin?: number }> | null;
+  /** The first day's booked arrival (`tripArrival`). */
+  arrival?: ArrivalFloor | null;
 }): Map<string, Map<string, string[]>> {
   const out = new Map<string, Map<string, string[]>>();
   for (const day of input.state.days) {
-    const w = savedStopWarnings({ state: input.state, date: day.date, places: input.places.get(day.date) ?? new Map(), bookings: input.bookings, moveMin: input.moves?.get(day.date)?.minutes, leaveByMin: input.moves?.get(day.date)?.leaveByMin });
+    const w = savedStopWarnings({ state: input.state, date: day.date, places: input.places.get(day.date) ?? new Map(), bookings: input.bookings, moveMin: input.moves?.get(day.date)?.minutes, leaveByMin: input.moves?.get(day.date)?.leaveByMin, arrival: input.arrival });
     if (w.size) out.set(day.date, w);
   }
   return out;

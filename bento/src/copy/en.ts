@@ -1655,16 +1655,19 @@ export const en = {
       freeTime: (until: string, name: string) => `Free time until ${until}, when ${name} is at its best`,
       liftedStart: (at: string, from: string) => `This day now starts about ${at}, after you could arrive from ${from}. Say a start time to change it`,
       // The trip's booked arrival on its first day (`booked-arrival.ts`).
-      // `allow`: the time Bento allows after it, "2h 30m".
-      bookedArrival: (from: string, lands: string, kind: "flight" | "ride", allow: string) => kind === "flight"
-        ? `Nothing is planned before ${from}: your flight lands at ${lands}, and Bento allows ${allow} to leave the airport and get into the city. Say a start time to change it`
-        : `Nothing is planned before ${from}: your booked ride gets in at ${lands}, and Bento allows ${allow} to reach where you're staying. Say a start time to change it`,
+      // `allow`: the time Bento allows after it, "2h 30m"; `onward`: the
+      // train on from the city it lands in; `there`: a day trip's train there.
+      bookedArrival: (from: string, lands: string, kind: "flight" | "ride", allow: string, onward: { from: string; to: string; time: string } | null = null, there: string | null = null) =>
+        `Nothing is planned before ${from}: ${kind === "flight"
+          ? `your flight lands at ${lands}${onward ? ` in ${onward.from}` : ""}, and Bento allows ${allow} to leave the airport and get into ${onward ? onward.from : "the city"}${onward ? `, then ${onward.time} by train to ${onward.to}` : ""}`
+          : `your booked ride gets in at ${lands}, and Bento allows ${allow} to reach where you're staying`}${there ? `, then ${there} to get to this day's city` : ""}. Say a start time to change it`,
       arrivalTimeUnknown: (start: string, kind: "flight" | "ride") =>
         `Your bookings don't say when your ${kind === "flight" ? "flight lands" : "booked ride gets in"}, so this day is planned from ${start} as if you were already here. Add that time to the booking, or say when to start`,
       beforeBookedArrival: (start: string, there: string, kind: "flight" | "ride") =>
         `This day starts at ${start}, before you could be in the city after your ${kind === "flight" ? "flight" : "booked ride"} (about ${there})`,
-      landsTooLate: (lands: string, kind: "flight" | "ride") =>
-        `Your ${kind === "flight" ? "flight lands" : "booked ride gets in"} at ${lands}, too late to plan anything on this day`,
+      /** Nothing fits after the arrival: the day is for arriving. */
+      arrivalNoTime: (lands: string, kind: "flight" | "ride") =>
+        `Your ${kind === "flight" ? "flight lands" : "booked ride gets in"} at ${lands}, so this day is for arriving: nothing is planned after it. Say a start time to plan something anyway`,
       beforeArrival: (start: string, arrive: string) => `This day starts at ${start}, before you could arrive from your last stay (about ${arrive}, after checking out and the train)`,
       /** A local bus on a hop inside the day, after its last of the day. */
       lastBusGone: (from: string, to: string, at: string) => `The last bus from ${from} to ${to} Bento plans on leaves at ${at}, before you get there: take a taxi`,
@@ -1725,6 +1728,10 @@ export const en = {
     // and good about it there. Each comes from the engine's own facts, with
     // the planner's own lines (leftOut, reasons) wherever one already says it.
     fit: {
+      // A saved first-day stop before the booked arrival and the time Bento
+      // allows after it (`savedDayProblems`).
+      beforeBookedArrival: (lands: string, kind: "flight" | "ride", there: string) =>
+        `this is before your ${kind === "flight" ? "flight lands" : "booked ride gets in"} (${lands}) and you could be in the city, about ${there}`,
       overDay: (over: string, budget: string) => `the day would run ${over} over its ${budget}`,
       moreOver: (more: string, over: string) => `the day is already ${over} over, and this adds ${more}`,
       pushesClosing: (name: string, closes: string) => `${name} would then run past its closing at ${closes}`,

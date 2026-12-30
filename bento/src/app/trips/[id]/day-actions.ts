@@ -10,9 +10,10 @@ import { travelFromGraph } from "@/lib/engine/travel";
 import { fitPlace, fitUnchecked, type FitProblem } from "@/lib/engine/fit";
 import { customStopKey, isCustomStop } from "@/lib/bento-man/custom-stop";
 import type { PlaceInput, TravelFn, TravelMove } from "@/lib/engine/types";
-import { movesFor, plannedDates, replanDay, travellerFor, type ReplanFailure } from "@/lib/bento-man/tools";
+import { arrivalsFor, movesFor, plannedDates, replanDay, travellerFor, type ReplanFailure } from "@/lib/bento-man/tools";
+import { arrivalFloor, type ArrivalFloor } from "@/lib/engine/booked-arrival";
 import { usualDayStart } from "@/lib/engine/schedule";
-import { arrivalMin, lateMove, savedDayStart } from "@/lib/engine/travel-day";
+import { arrivalMin, lateMove, savedDayStart, toFive } from "@/lib/engine/travel-day";
 import { SupabaseStore } from "@/lib/bento-man/store.supabase";
 import { clock, dayBase } from "@/lib/bento-man/diff";
 import { OutcomeUnknownError, StaleDayError, type DayCheck, type DayRow, type ItemRow, type TripState, type TripStore } from "@/lib/bento-man/store";
@@ -186,6 +187,8 @@ interface DayClock {
   /** The day's saved first start, which an edit keeps. */
   kept: number | null;
   dayStart: number;
+  /** The first day's booked arrival with a time (`arrivalFloor`). */
+  arrival: ArrivalFloor | null;
 }
 
 /** What re-timing a day reads: its stops, its city's places, the trains,
@@ -193,8 +196,9 @@ interface DayClock {
  *  edit that adds it time the day the same way. `orNew` gives a route day
  *  with nothing saved yet an empty day, so a first stop can be added. */
 async function dayClock(store: TripStore, date: string, orNew = false): Promise<DayClock | null> {
-  // Without the city list there is no move: an edit never fails on it.
-  const [state, graph, cities] = await Promise.all([store.state(), store.graph(), store.cities().catch(() => null)]);
+  // Without the city list there is no move, and without the bookings no
+  // booked arrival: an edit never fails on them.
+  const [state, graph, cities, bookings] = await Promise.all([store.state(), store.graph(), store.cities().catch(() => null), store.bookings().catch(() => [])]);
   const saved = state.days.find((d) => d.date === date);
   const routeCity = orNew && !saved ? plannedDates(state).get(date) : undefined;
   const day: DayRow | undefined = saved ?? (routeCity ? { date, cityId: routeCity, items: [] } : undefined);
@@ -204,8 +208,13 @@ async function dayClock(store: TripStore, date: string, orNew = false): Promise<
   const starts = day.items.map((i) => i.startMin).filter((m): m is number => m != null);
   // The same rule as a re-plan: a travel day never starts before the move.
   const kept = starts.length ? Math.min(...starts) : null;
-  const dayStart = savedDayStart(kept, usualDayStart(state.prefs.crowdTolerance), move);
-  return { state, day, places, travel: travelFromGraph(graph, { mobility: state.prefs.mobility }), move, kept, dayStart };
+  const facts = cities ? new Map(cities.map((c) => [c.id, c])) : null;
+  const arrival = facts && date === state.trip.startDate ? arrivalFloor(arrivalsFor(state, bookings, graph, facts)(date), move) : null;
+  // A day with nothing saved starts after the booked arrival, as the planner
+  // does; a kept start stays, and the day's lines say it is before it.
+  const saved0 = savedDayStart(kept, usualDayStart(state.prefs.crowdTolerance), move);
+  const dayStart = kept == null && arrival && arrival.floorMin < 24 * 60 ? Math.max(saved0, arrival.floorMin) : saved0;
+  return { state, day, places, travel: travelFromGraph(graph, { mobility: state.prefs.mobility }), move, kept, dayStart, arrival };
 }
 
 /** The day as this read saw it, for the checked write (0038): its stops
@@ -331,8 +340,11 @@ export async function addPlaceToDay(input: { tripId: string; date: string; place
       bookedPlaceIds: bookedPlaceIds(bookings, [place], date),
       usedPlaceIds: state.days.filter((d) => d.date !== date).flatMap((d) => d.items.map((i) => i.placeId)),
     });
-    // A day nobody can arrive on fits nothing, whatever its hours say.
-    const late = noArrival(ctx);
+    // A day nobody can arrive on fits nothing, whatever its hours say, nor
+    // does a stop before the first day's booked arrival.
+    const a = ctx.arrival;
+    const late = noArrival(ctx) ?? (a && fit.startMin < a.floorMin
+      ? { term: "no_arrival", text: copy.plan.fit.beforeBookedArrival(clock(a.atMin), a.kind, clock(toFive(a.floorMin))) } : null);
     if (late) {
       fit.fits = false;
       fit.problems = [late, ...fit.problems];
@@ -439,6 +451,8 @@ export async function addCustomStop(input: { tripId: string; date: string; name:
 /** Why nobody can be in the day's city that day (a flight or a boat that has
  *  gone, an arrival after midnight); null when they can. */
 function noArrival(ctx: DayClock): FitProblem | null {
+  const a = ctx.arrival;
+  if (a && a.floorMin >= 24 * 60) return { term: "no_arrival", text: copy.plan.warnings.arrivalNoTime(clock(a.atMin), a.kind) };
   const usual = usualDayStart(ctx.state.prefs.crowdTolerance);
   if (!ctx.move || arrivalMin(usual, ctx.move) < 24 * 60) return null;
   const text = lateMove(usual, ctx.move);

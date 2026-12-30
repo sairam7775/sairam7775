@@ -368,3 +368,71 @@ describe("after the sheet closes (review F9)", () => {
     expect(warnings.has("kyt-nanzenji")).toBe(false);
   });
 });
+
+describe("the first day after a booked flight", () => {
+  // The flight from abroad lands at 10:00 on the first day, in Osaka.
+  const FIRST = "2026-11-20";
+  const flight = { type: "flight", title: "Flight in", startsOn: "2026-11-19", placeId: null, startsAt: "2026-11-19T20:00:00+00:00", endsAt: `${FIRST}T10:00:00+00:00`, startTimeKnown: true, endTimeKnown: true, cityId: null, toCityId: "osaka-city" };
+  const arriving = () => new MemoryStore({ trip: { startDate: FIRST, endDate: "2026-11-29" }, cities: [{ cityId: "osaka-city", nights: 2 }, { cityId: "kyoto-city", nights: 5 }], bookings: [flight] });
+
+  it("times a place added to the empty first day after the landing and the time to get into the city", async () => {
+    const store = arriving();
+    mocks.store = store;
+    const place = (await store.places("osaka-city")).find((p) => p.verificationStatus === "verified" && !p.closedWeekdays.includes(5) && (p.closesAt ?? "23:59") >= "16:00")!;
+    const r = await addPlaceToDay({ tripId: TRIP, date: FIRST, placeId: place.id, anyway: true });
+    expect(r.status).toBe("added");
+    expect(r.status === "added" && r.startMin).toBeGreaterThanOrEqual(12 * 60 + 30);
+  });
+
+  it("says a place added before the landing on a kept first day doesn't fit", async () => {
+    const store = arriving();
+    mocks.store = store;
+    const ctx: ToolContext = { store, today: "2026-09-15", proposal: null };
+    await runTool("plan_days", { dates: [{ date: FIRST }] }, ctx);
+    await store.applyProposal(ctx.proposal!);
+    const day = (await store.state()).days.find((d) => d.date === FIRST)!;
+    // Kept from before the flight was booked: the day starts at 09:00.
+    await store.saveDay({ ...day, items: day.items.slice(0, 1).map((i) => ({ ...i, startMin: 9 * 60, durationMin: 30 })) });
+    const place = (await store.places("osaka-city")).find((p) => p.verificationStatus === "verified" && p.id !== day.items[0].placeId && !p.closedWeekdays.includes(5) && (p.opensAt ?? "00:00") <= "10:00" && (p.closesAt ?? "23:59") >= "13:00")!;
+    const r = await addPlaceToDay({ tripId: TRIP, date: FIRST, placeId: place.id });
+    expect(r.status).toBe("doesnt-fit");
+    expect(r.status === "doesnt-fit" && r.problems.map((p) => p.text)).toContain(copy.plan.fit.beforeBookedArrival("10:00", "flight", "12:30"));
+  });
+
+  it("gives the page and the download the first day's arrival, the train on from another landing city counted", async () => {
+    const { tripArrival } = await import("@/lib/bento-man/trip-view");
+    const store = arriving();
+    expect(await tripArrival(store, await store.state(), await store.bookings())).toEqual({ kind: "flight", atMin: 10 * 60, floorMin: 12 * 60 + 30 });
+    // Landing in Osaka for a trip that starts in Kyoto: the train on comes after the airport's time.
+    const kyotoFirst = new MemoryStore({ trip: { startDate: FIRST, endDate: "2026-11-29" }, cities: [{ cityId: "kyoto-city", nights: 3 }, { cityId: "osaka-city", nights: 2 }], bookings: [flight] });
+    const far = await tripArrival(kyotoFirst, await kyotoFirst.state(), await kyotoFirst.bookings());
+    expect(far!.floorMin).toBeGreaterThan(12 * 60 + 30);
+    expect(await tripArrival(store, await store.state(), [])).toBeNull();
+  });
+
+  it("fits nothing on a first day the landing leaves no time for", async () => {
+    const store = new MemoryStore({ trip: { startDate: FIRST, endDate: "2026-11-29" }, cities: [{ cityId: "osaka-city", nights: 2 }], bookings: [{ ...flight, endsAt: `${FIRST}T22:30:00+00:00` }] });
+    mocks.store = store;
+    const place = (await store.places("osaka-city")).find((p) => p.verificationStatus === "verified")!;
+    const r = await addPlaceToDay({ tripId: TRIP, date: FIRST, placeId: place.id });
+    expect(r.status).toBe("doesnt-fit");
+    expect(r.status === "doesnt-fit" && r.problems[0].text).toBe(copy.plan.warnings.arrivalNoTime("22:30", "flight"));
+  });
+
+  it("says when a saved first-day stop is before the landing and the time to get into the city", async () => {
+    const store = arriving();
+    const ctx: ToolContext = { store, today: "2026-09-15", proposal: null };
+    await runTool("plan_days", { dates: [{ date: FIRST }] }, ctx);
+    await store.applyProposal(ctx.proposal!);
+    // Saved as if the traveller were there at 09:00.
+    const day = (await store.state()).days.find((d) => d.date === FIRST)!;
+    await store.saveDay({ ...day, items: day.items.map((i, k) => ({ ...i, startMin: k === 0 ? 9 * 60 : i.startMin })) });
+    const fresh = await store.state();
+    const { firstDayArrivals } = await import("@/lib/vault/arrival-booking");
+    const { arrivalFloor } = await import("@/lib/engine/booked-arrival");
+    const arrival = arrivalFloor(firstDayArrivals({ startDate: FIRST, cities: fresh.cities, bookings: await store.bookings(), trainMinutes: () => null, cityName: (id) => id })(FIRST), undefined);
+    const warnings = savedStopWarnings({ state: fresh, date: FIRST, places: new Map((await store.places("osaka-city")).map((p) => [p.id, p])), bookings: await store.bookings(), arrival });
+    const firstStop = fresh.days.find((d) => d.date === FIRST)!.items.find((i) => i.startMin === 9 * 60)!;
+    expect(warnings.get(firstStop.placeId)).toContain(copy.plan.fit.beforeBookedArrival("10:00", "flight", "12:30"));
+  });
+});

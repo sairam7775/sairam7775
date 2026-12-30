@@ -178,6 +178,10 @@ export interface BookedArrival {
   /** When it gets in, minutes after midnight, wall time there; null when
    *  the booking gives no time (`ends_time_known`, 0018). */
   atMin: number | null;
+  /** A flight landing in another of Bento's cities than the first stay's:
+   *  the train on from there (`cityTrainMinutes`), counted after the
+   *  airport's allowance. */
+  onward?: { fromName: string; toName: string; min: number };
 }
 
 export interface DayInput {

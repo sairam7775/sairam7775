@@ -199,9 +199,12 @@ Explained in `../docs/bento/30-software/engine.md`.
   day starts after its booked arrival (`DayInput.arrival`,
   `engine/booked-arrival.ts`, picked by `vault/arrival-booking.ts` from
   kind, dates and cities, never the title): landing plus
-  `AFTER_LANDING_MIN`, or a ride in plus `AFTER_RIDE_IN_MIN`; a named
-  start stands, a kept one is lifted, a missing time is never guessed
-  (the day says so and asks). Only `plan_days` / `replan_day` pass it yet. A stop
+  `AFTER_LANDING_MIN` (and the train on from another landing city), or a
+  ride in plus `AFTER_RIDE_IN_MIN`; only a later start, no other rule. A
+  named start stands, a kept one is lifted, a missing time is never
+  guessed (the day says so and asks), and a day nothing fits after says it
+  is for arriving. The saved day's readers (Add a place, the lines, the
+  swap, the download) take it through `arrivalFloor`. A stop
   goes only on the day's way (`strays`: no 1.5 km detour off the line
   between its neighbours, no going back to an area the day left, not across
   town from an opening pin), and a chosen daytime stop ends by 09:00 + the

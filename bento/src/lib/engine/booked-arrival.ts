@@ -20,10 +20,20 @@ export const AFTER_RIDE_IN_MIN = 45;
 export const arrivalAllowance = (kind: BookedArrival["kind"]): number => (kind === "flight" ? AFTER_LANDING_MIN : AFTER_RIDE_IN_MIN);
 
 /** The earliest the day's sightseeing can start, after the booked arrival:
- *  it gets in, the allowance, and on a day trip that date the train there
+ *  it gets in, the allowance, the train on from the city it lands in, and on
+ *  a day trip that date the train there
  *  (a day trip's timed rides aren't followed from it). Null with no
  *  arrival, or one with no time: nothing is assumed. */
+/** A booked arrival with a time, as the saved day's readers take it: when
+ *  it gets in, and the earliest a stop can start after it. */
+export interface ArrivalFloor { kind: BookedArrival["kind"]; atMin: number; floorMin: number }
+
+export function arrivalFloor(arrival: BookedArrival | undefined, move: TravelMove | undefined): ArrivalFloor | null {
+  const floorMin = bookedArrivalMin(arrival, move);
+  return floorMin == null ? null : { kind: arrival!.kind, atMin: arrival!.atMin!, floorMin };
+}
+
 export function bookedArrivalMin(arrival: BookedArrival | undefined, move: TravelMove | undefined): number | null {
   if (arrival?.atMin == null) return null;
-  return arrival.atMin + arrivalAllowance(arrival.kind) + (move ? move.beforeMin ?? move.minutes : 0);
+  return arrival.atMin + arrivalAllowance(arrival.kind) + (arrival.onward?.min ?? 0) + (move ? move.beforeMin ?? move.minutes : 0);
 }

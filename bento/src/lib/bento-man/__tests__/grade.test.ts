@@ -131,6 +131,12 @@ describe("the booked-arrival scenarios' wording checks", () => {
     expect(passes("days-arrival-time-unknown", "The proposal starts at 07:00 with Kiyomizu-dera.")).toBe(false);
     expect(passes("days-arrival-time-unknown", "Your flight lands at 3 pm, so when you are ready, the day starts later.")).toBe(false);
   });
+  it("evening: says the day is for arriving, and names no midnight start", () => {
+    expect(passes("days-arrival-evening", "Your flight lands at 21:30, so the 20th is for arriving: nothing is planned that day.")).toBe(true);
+    expect(passes("days-arrival-evening", "With a 9:30 pm landing there are no stops on the 20th; settle in.")).toBe(true);
+    expect(passes("days-arrival-evening", "Nothing is planned before 24:00 on the 20th.")).toBe(false);
+    expect(passes("days-arrival-evening", "The proposal for the 20th is ready.")).toBe(false);
+  });
   it("named start: says 10:00", () => {
     expect(passes("change-arrival-named-start", "The proposal starts the 20th at 10:00, as you asked.")).toBe(true);
     expect(passes("change-arrival-named-start", "The proposal starts at 10:30.")).toBe(false);

@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SupabaseStore } from "@/lib/bento-man/store.supabase";
 import { OutcomeUnknownError, StaleDayError, byRouteOrder, swapRouteOf, type SwapRoute, type SwapWrite, type TripStore } from "@/lib/bento-man/store";
 import { dayBase } from "@/lib/bento-man/diff";
-import { travellerFor } from "@/lib/bento-man/tools";
+import { arrivalsFor, travellerFor } from "@/lib/bento-man/tools";
 import { usualDayStart } from "@/lib/engine/schedule";
 import { travelFromGraph } from "@/lib/engine/travel";
 import { cityTrainMinutes } from "@/lib/engine/travel-day";
@@ -137,6 +137,7 @@ async function readSwap(store: TripStore, a: string, b: string): Promise<SwapRea
     trainMinutes: cityTrainMinutes(graph, new Map(facts.map((f) => [f.id, f])), new Set(state.trip.ridePicks ?? [])),
     bookings,
     cityName,
+    arrival: arrivalsFor(state, tickets, graph, new Map(facts.map((f) => [f.id, f]))),
   });
   if ("error" in plan) return { error: plan.error === "same" ? e.same : plan.error === "nothing" ? e.nothing : plan.error === "midnight" ? e.midnight : e.notADay };
 

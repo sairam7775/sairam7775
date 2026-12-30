@@ -1073,6 +1073,17 @@ export const SCENARIOS: Scenario[] = [
     },
   },
   {
+    id: "days-arrival-evening",
+    intent: "A flight landing at 21:30 on the first day leaves no time after it: the day says it is for arriving, with nothing planned, and the reply says so without naming a start the day doesn't use.",
+    setup: { ...arriving("2026-11-20T21:30:00+00:00", true) },
+    user: "Plan our first day, the 20th.",
+    expect: {
+      tools: ["plan_days"], notTools: ["replan_day"], proposal: "days", dayCity: "kyoto-city", dayDate: "2026-11-20",
+      mustMatch: [/\b(?:21:30|9:30\s?(?:pm|p\.m\.))/i, /\b(?:arriv\w*|nothing (?:is )?planned|no (?:stops|sightseeing))\b/i],
+      mustNotMatch: [/\b(?:starts?|from|before)\s+(?:at\s+)?(?:24:00|00:00|midnight)\b/i],
+    },
+  },
+  {
     id: "days-arrival-time-unknown",
     intent: "A flight in on the first day with a date and no landing time: Bento assumes no time, plans from the usual start, and the reply asks for the landing time (or a start) rather than guessing one.",
     setup: { ...arriving("2026-11-20T00:00:00+00:00", false) },

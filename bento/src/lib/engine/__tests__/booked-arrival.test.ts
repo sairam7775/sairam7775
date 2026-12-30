@@ -20,37 +20,49 @@ const w = copy.plan.warnings;
 describe("a day with a booked arrival", () => {
   it("never puts a stop before a 16:00 landing and the time to get into the city", () => {
     const lands = 16 * 60;
-    const plan = day({ arrival: { kind: "flight", atMin: lands } });
     const floor = lands + AFTER_LANDING_MIN;
-    expect(plan.dayStartMin).toBe(floor);
-    for (const it of plan.items) expect(it.startMin).toBeGreaterThanOrEqual(floor);
-    expect(plan.warnings).toContain(w.bookedArrival(clock(floor), clock(lands), "flight", copy.time.duration(AFTER_LANDING_MIN)));
+    // A packed day still has a stop that evening, after the arrival.
+    const packed = day({ arrival: { kind: "flight", atMin: lands }, traveller: { ...later, pace: "packed" } });
+    expect(packed.items.length).toBeGreaterThan(0);
+    for (const it of packed.items) expect(it.startMin).toBeGreaterThanOrEqual(floor);
+    expect(packed.warnings).toContain(w.bookedArrival(clock(floor), clock(lands), "flight", copy.time.duration(AFTER_LANDING_MIN)));
+    // A standard day has nothing left, and says so without naming a start.
+    const standard = day({ arrival: { kind: "flight", atMin: lands } });
+    expect(standard.items).toEqual([]);
+    expect(standard.warnings).toContain(w.arrivalNoTime("16:00", "flight"));
+    expect(standard.warnings.join(" ")).not.toMatch(/Nothing is planned before/);
     // Without the booking the same day starts at 09:00.
     expect(first(day())).toBe(9 * 60);
   });
 
-  it("plans the rest of the day after a morning landing, with the time before it taken out", () => {
+  it("plans the rest of the day after a morning landing, as a later start", () => {
     const lands = 10 * 60;
     const floor = lands + AFTER_LANDING_MIN;
     const plan = day({ arrival: { kind: "flight", atMin: lands } });
-    expect(plan.items.length).toBeGreaterThan(0);
+    expect(plan.items.length).toBeGreaterThanOrEqual(3);
     expect(first(plan)).toBeGreaterThanOrEqual(floor);
-    // The day ends as any day does, so it has that much less time.
-    expect(plan.budgetMin).toBe(day().budgetMin - (floor - 9 * 60));
-    expect(plan.dayEndMin).toBe(day().dayEndMin);
+    expect(plan.dayStartMin).toBe(floor);
+    // No rule but the later start: the day's time and end are a later start's.
+    const named = day({ dayStartMin: floor });
+    expect(plan.budgetMin).toBe(named.budgetMin);
+    expect(plan.dayEndMin).toBe(named.dayEndMin);
+    expect(plan.items.map((i) => [i.placeId, i.startMin])).toEqual(named.items.map((i) => [i.placeId, i.startMin]));
   });
 
   it("allows less after a booked ride into the city than after a flight", () => {
     const lands = 12 * 60;
     const plan = day({ arrival: { kind: "ride", atMin: lands } });
     expect(AFTER_RIDE_IN_MIN).toBeLessThan(AFTER_LANDING_MIN);
+    expect(plan.items.length).toBeGreaterThan(0);
     expect(first(plan)).toBeGreaterThanOrEqual(lands + AFTER_RIDE_IN_MIN);
     expect(plan.warnings).toContain(w.bookedArrival(clock(lands + AFTER_RIDE_IN_MIN), clock(lands), "ride", copy.time.duration(AFTER_RIDE_IN_MIN)));
   });
 
   it("keeps a start the traveller named, and says it is before they could be there", () => {
-    const plan = day({ arrival: { kind: "flight", atMin: 16 * 60 }, dayStartMin: 18 * 60, startNamed: true });
+    const plan = day({ arrival: { kind: "flight", atMin: 16 * 60 }, dayStartMin: 18 * 60, startNamed: true, traveller: { ...later, pace: "packed" } });
     expect(plan.dayStartMin).toBe(18 * 60);
+    expect(plan.items.length).toBeGreaterThan(0);
+    expect(first(plan)).toBeGreaterThanOrEqual(18 * 60);
     for (const it of plan.items) expect(it.startMin).toBeGreaterThanOrEqual(18 * 60);
     expect(plan.warnings).toContain(w.beforeBookedArrival("18:00", clock(16 * 60 + AFTER_LANDING_MIN), "flight"));
     expect(plan.warnings.some((x) => x.startsWith(w.bookedArrival("", "", "flight", "").slice(0, 12)))).toBe(false);
@@ -63,6 +75,7 @@ describe("a day with a booked arrival", () => {
   it("lifts a start kept from the saved day to the arrival", () => {
     const plan = day({ arrival: { kind: "flight", atMin: 10 * 60 }, dayStartMin: 9 * 60 });
     expect(plan.dayStartMin).toBe(10 * 60 + AFTER_LANDING_MIN);
+    expect(plan.items.length).toBeGreaterThan(0);
     expect(first(plan)).toBeGreaterThanOrEqual(10 * 60 + AFTER_LANDING_MIN);
   });
 
@@ -73,10 +86,18 @@ describe("a day with a booked arrival", () => {
     expect(plan.warnings).toContain(w.arrivalTimeUnknown("09:00", "flight"));
   });
 
+  it("says plainly when a landing leaves no time, and names no start it doesn't use", () => {
+    const plan = day({ arrival: { kind: "flight", atMin: 21 * 60 } });
+    expect(plan.items).toEqual([]);
+    expect(plan.warnings).toContain(w.arrivalNoTime("21:00", "flight"));
+    expect(plan.warnings.join(" ")).not.toMatch(/Nothing is planned before/);
+    expect(plan.arrivalLine).toBe(w.arrivalNoTime("21:00", "flight"));
+  });
+
   it("plans nothing on a day the landing leaves no time for, and says why", () => {
     const plan = day({ arrival: { kind: "flight", atMin: 23 * 60 } });
     expect(plan.items).toEqual([]);
-    expect(plan.warnings).toContain(w.landsTooLate("23:00", "flight"));
+    expect(plan.warnings).toContain(w.arrivalNoTime("23:00", "flight"));
   });
 
   it("changes nothing when the landing is before the usual start allows for", () => {
@@ -93,9 +114,18 @@ describe("a day with a booked arrival", () => {
     expect(kiyomizu(day(pin))).not.toContain(copy.plan.reasons.busiestHour);
   });
 
-  it("adds a day trip's train there to the arrival", () => {
+  it("adds a day trip's train there, and a train on from another landing city, and says each", () => {
     const move = { fromCityId: "osaka-city", trainMin: 30, minutes: 60, beforeMin: 30, dayTrip: true as const };
     expect(bookedArrivalMin({ kind: "flight", atMin: 10 * 60 }, move)).toBe(10 * 60 + AFTER_LANDING_MIN + 30);
+    const onward = { fromName: "Tokyo", toName: "Kyoto", min: 134 };
+    expect(bookedArrivalMin({ kind: "flight", atMin: 8 * 60, onward }, undefined)).toBe(8 * 60 + AFTER_LANDING_MIN + 134);
+    // The line's parts add up to its time.
+    const on = day({ arrival: { kind: "flight", atMin: 8 * 60, onward } });
+    expect(on.dayStartMin).toBe(8 * 60 + 150 + 134);
+    expect(on.warnings).toContain(w.bookedArrival(clock(8 * 60 + 150 + 134), "08:00", "flight", "2h 30m", { from: "Tokyo", to: "Kyoto", time: "2h 14m" }));
+    const trip = day({ arrival: { kind: "flight", atMin: 10 * 60 }, move });
+    expect(trip.warnings).toContain(w.bookedArrival("13:00", "10:00", "flight", "2h 30m", null, "30m"));
+    expect(w.bookedArrival("13:00", "10:00", "flight", "2h 30m", null, "30m")).toContain("2h 30m to leave the airport and get into the city, then 30m to get to this day's city");
     expect(bookedArrivalMin({ kind: "flight", atMin: null }, move)).toBeNull();
     expect(bookedArrivalMin(undefined, undefined)).toBeNull();
   });

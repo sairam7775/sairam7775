@@ -10,6 +10,7 @@ import type { TripState } from "@/lib/bento-man/store";
 import { detectGaps, type BookingRow, type GapCity, type GapPlace, type GapReport } from "./gaps";
 import { BookingRefError, decryptRef, maskRef } from "./crypto";
 import { isCustomStop } from "@/lib/bento-man/custom-stop";
+import type { TicketLike } from "./match";
 
 export interface VaultBooking {
   id: string;
@@ -160,6 +161,16 @@ export function gapCityOf(c: { city_id: string; nights: number; sort_order: numb
 /** A bookings row (as the database gives it) as the detector takes it. */
 export function bookingRowOf(b: { id: string; type: BookingKind; title: string; starts_at: string | null; ends_at: string | null; city_id: string | null; to_city_id: string | null; place_id: string | null }): BookingRow {
   return { id: b.id, type: b.type, title: b.title, startsOn: dayOf(b.starts_at), endsOn: dayOf(b.ends_at), cityId: b.city_id, toCityId: b.to_city_id, placeId: b.place_id };
+}
+
+/** A bookings row as the planner's readers take it (`TicketLike`): its
+ *  times and cities, for the first day's booked arrival. Never the
+ *  reference, note or provider. */
+export function ticketOfRow(b: { id: string; type: BookingKind; title: string; starts_at: string | null; ends_at: string | null; starts_time_known: boolean | null; ends_time_known: boolean | null; city_id: string | null; to_city_id: string | null; place_id: string | null; planned_on: string | null }): TicketLike {
+  return {
+    id: b.id, type: b.type, title: b.title, startsOn: dayOf(b.starts_at), placeId: b.place_id, startsAt: b.starts_at, startTimeKnown: b.starts_time_known !== false, plannedOn: b.planned_on,
+    endsAt: b.ends_at, endTimeKnown: b.ends_time_known !== false, cityId: b.city_id, toCityId: b.to_city_id,
+  };
 }
 
 /** A vault booking (already read for the list) as the detector takes it. */

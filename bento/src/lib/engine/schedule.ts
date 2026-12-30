@@ -271,19 +271,22 @@ export function planDay(given: DayInput): DayPlan {
   return held;
 }
 
-/** What a day says of its booked arrival, or null: too late for the day,
- *  the reason nothing is planned before it, a named start before it, or
- *  that the booking has no time (nothing assumed). */
-function arrivalWarning(input: DayInput, booked: number | null, bookedLater: boolean, dayStart: number): string | null {
+/** What a day says of its booked arrival, or null: that the booking has no
+ *  time (nothing assumed), a named start before it, that it leaves no time
+ *  for the day (nothing planned, or nobody arrives before midnight), or
+ *  why nothing is planned before it, every part of that time named. */
+function arrivalWarning(input: DayInput, booked: number | null, bookedLater: boolean, dayStart: number, stops: number): string | null {
   const a = input.arrival;
   if (!a) return null;
   const w = copy.plan.warnings;
   if (a.atMin == null) return w.arrivalTimeUnknown(clock(dayStart), a.kind);
   if (!bookedLater || booked == null) return null;
-  if (booked >= 24 * 60) return w.landsTooLate(clock(a.atMin), a.kind);
-  if (input.startNamed && dayStart < booked) return w.beforeBookedArrival(clock(dayStart), clock(toFive(booked)), a.kind);
-  if (input.startNamed) return null;
-  return w.bookedArrival(clock(booked), clock(a.atMin), a.kind, copy.time.duration(arrivalAllowance(a.kind)));
+  if (input.startNamed) return dayStart < booked ? w.beforeBookedArrival(clock(dayStart), clock(toFive(booked)), a.kind) : null;
+  if (booked >= 24 * 60 || stops === 0) return w.arrivalNoTime(clock(a.atMin), a.kind);
+  const there = input.move ? input.move.beforeMin ?? input.move.minutes : 0;
+  return w.bookedArrival(clock(booked), clock(a.atMin), a.kind, copy.time.duration(arrivalAllowance(a.kind)),
+    a.onward ? { from: a.onward.fromName, to: a.onward.toName, time: copy.time.duration(a.onward.min) } : null,
+    there > 0 ? copy.time.duration(there) : null);
 }
 
 /** What `planOnce` tells `planDay` of a try. */
@@ -336,12 +339,9 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   // A start kept from the saved day is lifted to the booked arrival, as a
   // travel day's is to the move (`travelDayStart`); one they named stands.
   const dayStart = bookedLater && booked < 24 * 60 && input.dayStartMin != null && !input.startNamed && given < booked ? booked : given;
-  // The time before the arrival comes out of the day, as a move's does, so
-  // the day ends as any day does: counted from the usual 09:00, so an early
-  // riser's day isn't the shorter for it. A start named sooner keeps the
-  // time it gives.
-  const lateBy = bookedLater ? Math.max(0, Math.min(booked, Math.max(dayStart, fromMove)) - Math.max(fromMove, USUAL_LATE_START)) : 0;
-  const moveMin = (input.move?.minutes ?? 0) + lateBy;
+  // Nothing else: a later start, as one kept or named is, with the day's
+  // own end (`dayEndFor`), evening places and hours deciding what fits.
+  const moveMin = input.move?.minutes ?? 0;
   const budgetMin = Math.max(0, DAY_BUDGET_MINUTES[t.pace] - moveMin);
   const nobodyArrives = dayStart >= 24 * 60;
   const locked = nobodyArrives ? [] : input.locked ?? [];
@@ -384,10 +384,6 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   if (tooLate) warnings.push(tooLate);
   // A start the traveller named, before the move lets them arrive.
   else if (input.move && dayStart < fromMove) warnings.push((input.move.dayTrip ? copy.plan.warnings.beforeDayTripArrival : copy.plan.warnings.beforeArrival)(clock(dayStart), clock(toFive(fromMove))));
-  // The booked arrival: when it leaves no time, when it set the day's
-  // start, when a named start is before it, or that its time is missing.
-  const arrivalLine = arrivalWarning(input, booked, bookedLater, dayStart);
-  if (arrivalLine) warnings.push(arrivalLine);
   const byId = new Map(places.map((p) => [p.id, p]));
 
   // 2 FILTER
@@ -1430,6 +1426,10 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   if (timed.unpriced) {
     warnings.push(copy.plan.warnings.unpriced(timed.unpriced));
   }
+  // The booked arrival, said once the day is known: whether anything fits
+  // after it decides the words (`arrivalWarning`).
+  const arrivalLine = arrivalWarning(input, booked, bookedLater, dayStart, timed.items.length);
+  if (arrivalLine) warnings.push(arrivalLine);
   const activeMin = usedMin();
   const placesJpy = timed.items.reduce((s, i) => s + i.costJpy, 0);
 
