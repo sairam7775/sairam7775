@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { onAsk } from "./ask-event";
-import { nextContent, type ChatStreamEvent } from "./chat-stream";
+import { CutOffError, nextContent, readTurn, withUnfinished, type Unfinished } from "./chat-stream";
 import { useRouter } from "next/navigation";
 import { BentoManFigure } from "@/components/mascot/figure";
 import { BentoManSays } from "@/components/mascot/says";
@@ -20,6 +20,8 @@ export interface ChatMessage {
   content: string;
   proposal: Proposal | null;
   status: ProposalStatus | null;
+  /** The reply broke off: this is the part that came. */
+  unfinished?: boolean;
 }
 
 const TOOL_LABEL: Record<string, string> = t.tools;
@@ -29,6 +31,14 @@ const TOOL_LABEL: Record<string, string> = t.tools;
 export function Chat({ tripId, cityNames, cityTiers, initial, ask }: { tripId: string; cityNames: Record<string, string>; cityTiers?: Record<string, string>; initial: ChatMessage[]; ask?: string }) {
   const router = useRouter();
   const [messages, setMessages] = useState<ChatMessage[]>(initial);
+  const [input, setInput] = useState(ask ?? "");
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const [activity, setActivity] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  // A turn that broke off, kept until it is sent again or turns up finished:
+  // the refresh after it would otherwise take the words off the screen.
+  const unfinished = useRef<Unfinished<ChatMessage> | null>(null);
   // The server is the truth for a proposal's status. After Accept or
   // Reject the page re-renders with a new `initial`; without this the card
   // keeps its buttons and a second click hits an already-answered
@@ -38,13 +48,16 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask }: { tripId: s
   // message: it never gets its server id, so it was always "in flight".)
   useEffect(() => {
     if (busyRef.current) return;
-    setMessages(initial);
+    const cut = unfinished.current;
+    if (!cut) return setMessages(initial);
+    const now = withUnfinished(initial, cut);
+    setMessages(now.messages);
+    if (!now.finished) return;
+    // The server finished it after all: nothing to send again.
+    unfinished.current = null;
+    setError(null);
+    setInput((current) => (current === cut.user.content ? "" : current));
   }, [initial]);
-  const [input, setInput] = useState(ask ?? "");
-  const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);
-  const [activity, setActivity] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   // Follow new text only while the traveller is at the bottom; someone
@@ -117,11 +130,15 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask }: { tripId: s
     setBusy(true);
     pinned.current = true;
     busyRef.current = true;
+    unfinished.current = null;
+    const known = new Set(messages.filter((m) => !m.unfinished).map((m) => m.id));
     const userId = `u-${Date.now()}`;
     const draftId = `a-${Date.now()}`;
+    const said: ChatMessage = { id: userId, role: "user", content: text, proposal: null, status: null };
+    let content = "";
     setMessages((m) => [
       ...m,
-      { id: userId, role: "user", content: text, proposal: null, status: null },
+      said,
       { id: draftId, role: "assistant", content: "", proposal: null, status: null },
     ]);
     const patch = (p: Partial<ChatMessage>) => setMessages((m) => m.map((x) => (x.id === draftId ? { ...x, ...p } : x)));
@@ -140,56 +157,48 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask }: { tripId: s
         const body = await res.json().catch(() => ({}));
         throw new Error(body.error ?? t.noAnswer(res.status));
       }
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      let content = "";
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        let idx;
-        while ((idx = buffer.indexOf("\n\n")) >= 0) {
-          const line = buffer.slice(0, idx).trim();
-          buffer = buffer.slice(idx + 2);
-          if (!line.startsWith("data: ")) continue;
-          const ev = JSON.parse(line.slice(6)) as ChatStreamEvent;
-          content = nextContent(content, ev);
-          if (ev.type === "text" || ev.type === "replace") {
-            patch({ content });
-          } else if (ev.type === "tool") {
-            setActivity(ev.phase === "start" ? (TOOL_LABEL[ev.name] ?? t.working) : null);
-            if (ev.phase === "end") tools.push(ev.ok ? ev.name : `${ev.name}:failed`);
-          } else if (ev.type === "done") {
-            patch({ id: ev.messageId ?? draftId, content: ev.text, proposal: ev.proposal, status: ev.proposal ? "proposed" : null });
-            track("bento_man_replied", {
-              ms: Math.round(performance.now() - sentAt),
-              tools,
-              proposal: Boolean(ev.proposal),
-              proposal_route: Boolean(ev.proposal?.route),
-              proposal_dates: Boolean(ev.proposal?.dates),
-              proposal_days: ev.proposal?.days.length ?? 0,
-            });
-          } else if (ev.type === "error") {
-            throw new Error(ev.message);
-          }
+      await readTurn(res.body, (ev) => {
+        content = nextContent(content, ev);
+        if (ev.type === "text" || ev.type === "replace") {
+          patch({ content });
+        } else if (ev.type === "tool") {
+          setActivity(ev.phase === "start" ? (TOOL_LABEL[ev.name] ?? t.working) : null);
+          if (ev.phase === "end") tools.push(ev.ok ? ev.name : `${ev.name}:failed`);
+        } else if (ev.type === "done") {
+          patch({ id: ev.messageId ?? draftId, content: ev.text, proposal: ev.proposal, status: ev.proposal ? "proposed" : null });
+          track("bento_man_replied", {
+            ms: Math.round(performance.now() - sentAt),
+            tools,
+            proposal: Boolean(ev.proposal),
+            proposal_route: Boolean(ev.proposal?.route),
+            proposal_dates: Boolean(ev.proposal?.dates),
+            proposal_days: ev.proposal?.days.length ?? 0,
+          });
         }
-      }
+      });
     } catch (err) {
       track("bento_man_failed", {
         ms: Math.round(performance.now() - sentAt),
-        reason: err instanceof TypeError ? "offline" : err instanceof Error ? reasonOf(err.message, copy.server) : "other",
+        reason: err instanceof TypeError ? "offline" : err instanceof CutOffError ? "cut_off" : err instanceof Error ? reasonOf(err.message, copy.server) : "other",
         tools,
       });
       // fetch() rejects with a TypeError when the network itself failed.
       setError(
         err instanceof TypeError
           ? t.offline
+          : err instanceof CutOffError
+            ? t.cutOff
           : err instanceof Error
             ? err.message
             : t.failed,
       );
-      setMessages((m) => m.filter((x) => x.id !== draftId || x.content));
+      if (content) {
+        const reply: ChatMessage = { id: draftId, role: "assistant", content, proposal: null, status: null, unfinished: true };
+        unfinished.current = { user: said, reply, known };
+        patch(reply);
+      } else {
+        setMessages((m) => m.filter((x) => x.id !== draftId));
+      }
       // A refusal before the turn started (throttle, spend cap) never stored
       // the message; give the words back rather than lose them.
       setInput((current) => current || text);
@@ -272,6 +281,7 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask }: { tripId: s
                 ) : (
                   <Working bare label={activity ?? t.thinking} />
                 )}
+                {m.unfinished && <p className="mt-2 text-[0.82rem] text-ink-3">{t.unfinished}</p>}
                 {m.content && activity && busy && m.id.startsWith("a-") && <Working bare label={activity} className="mt-2" />}
               </BentoManSays>
               {/* Under the bubble, lined up with it (24px head + 12px gap). */}

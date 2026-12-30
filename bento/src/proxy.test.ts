@@ -1,11 +1,29 @@
 /** The proxy asks Supabase who the visitor is (getUser, a network call) on
  *  every request it matches, so it must match the app's pages and routes and
  *  skip static files: the mascot animations, the manifest, icons. */
-import { describe, expect, it } from "vitest";
+import { NextRequest } from "next/server";
+import { describe, expect, it, vi } from "vitest";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
-import { config } from "./proxy";
+import { config, proxy } from "./proxy";
+
+vi.mock("@supabase/ssr", () => ({ createServerClient: () => ({ auth: { getUser: async () => ({ data: { user: null } }) } }) }));
 
 const matches = (url: string) => unstable_doesMiddlewareMatch({ config, url });
+
+describe("a signed-out visit to a signed-in page", () => {
+  const to = async (path: string) => {
+    const at = (await proxy(new NextRequest(`https://bento.example${path}`))).headers.get("location");
+    return at && new URL(at);
+  };
+  it("comes back to the same page after sign-in, its question mark and all", async () => {
+    const at = await to("/trips/abc/vault?type=activity&date=2026-11-20");
+    expect(at).toMatchObject({ pathname: "/sign-in" });
+    expect([...(at as URL).searchParams]).toEqual([["next", "/trips/abc/vault?type=activity&date=2026-11-20"]]);
+  });
+  it("leaves public pages alone", async () => {
+    expect(await to("/guides?x=1")).toBeNull();
+  });
+});
 
 describe("proxy matcher", () => {
   it.each([

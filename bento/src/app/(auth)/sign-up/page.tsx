@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ageStatus } from "@/lib/age-gate";
-import { safeNext } from "@/lib/safe-next";
+import { safeNext, withNext } from "@/lib/safe-next";
 import { NAME_MAX } from "@/lib/account/name";
 import { googleSignInEnabled } from "@/lib/auth-config";
 import { copy } from "@/copy";
@@ -94,7 +94,7 @@ export default async function SignUp({ searchParams }: PageProps<"/sign-up">) {
 
       <p className="mt-6 text-[0.92rem] text-ink-2">
         {t.haveAccount}{" "}
-        <Link href={next === "/trips" ? "/sign-in" : `/sign-in?${new URLSearchParams({ next })}`} className="font-medium text-accent-ink underline underline-offset-2">
+        <Link href={withNext("/sign-in", next)} className="font-medium text-accent-ink underline underline-offset-2">
           {copy.common.signIn}
         </Link>
       </p>

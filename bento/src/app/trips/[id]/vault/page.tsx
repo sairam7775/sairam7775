@@ -19,6 +19,7 @@ import { CoverageRibbon, DismissedGaps, GapCard } from "./gap-cards";
 import { LuggageCards } from "./luggage-cards";
 import { loadTravelDays } from "./load-luggage";
 import { deleteBooking } from "./actions";
+import { withNext } from "@/lib/safe-next";
 import { copy } from "@/copy";
 import { AnalyticsUser, TrackOnce } from "@/components/analytics/analytics";
 import { bentoManTip } from "@/lib/vault/bento-man-tip";
@@ -65,7 +66,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
   const sp = await searchParams;
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();
-  if (!user) redirect("/sign-in");
+  if (!user) redirect(withNext("/sign-in", `/trips/${id}/vault`));
 
   const reveal = typeof sp.reveal === "string" ? sp.reveal : undefined;
   const today = tokyoToday();

@@ -57,8 +57,8 @@ const Answers = z.object({
 
 const KNOWN_INTERESTS = new Set<string>(INTEREST_TAGS.map((i) => i.id));
 
-/** The form's answers, checked. Missing dates under "I know my dates" count
- *  as not sure yet; a rough plan needs its month. */
+/** The form's answers, checked. No dates at all under "I know my dates"
+ *  counts as not sure yet, one of the two is asked about; a rough plan needs its month. */
 export function parseGuidedStart(form: FormData): { ok: true; value: GuidedStart } | { ok: false; error: string } {
   const field = (k: string) => {
     const v = form.get(k);
@@ -80,6 +80,7 @@ export function parseGuidedStart(form: FormData): { ok: true; value: GuidedStart
   const interests = form.getAll("interests").filter((v): v is InterestTag => typeof v === "string" && KNOWN_INTERESTS.has(v));
 
   let when: When = a.when;
+  if (when === "dates" && !a.startDate !== !a.endDate) return { ok: false, error: t.errors.oneDate };
   if (when === "dates" && (!a.startDate || !a.endDate)) when = "unsure";
   if (when === "dates" && a.endDate! < a.startDate!) return { ok: false, error: copy.trips.errors.endBeforeStart };
   if (when === "rough" && !a.month) return { ok: false, error: t.errors.month };

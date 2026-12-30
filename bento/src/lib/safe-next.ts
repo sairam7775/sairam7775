@@ -12,3 +12,9 @@ export function safeNext(next: unknown, fallback = "/trips"): string {
   if (/[\u0000-\u001f\u007f]/.test(next)) return fallback;
   return next;
 }
+
+/** A sign-in or sign-up address that comes back to `next` afterwards. */
+export function withNext(page: "/sign-in" | "/sign-up", next: unknown): string {
+  const safe = safeNext(next);
+  return safe === "/trips" ? page : `${page}?${new URLSearchParams({ next: safe })}`;
+}

@@ -44,6 +44,7 @@ Explained in `../docs/bento/40-non-functional/` (security, privacy, costs) and `
   writable by anyone with the anon key until `0013_lock_public_views`.
 - **Redirects after sign-in go through `safeNext`** (`lib/safe-next.ts`).
   "Starts with /" is not enough: `//evil` leaves the site.
+  A page that sends someone to sign in uses `withNext`, so they come back.
 - **Supabase is only ever called from the server.** The session cookies are
   httpOnly, and https-only in production (`lib/supabase/cookie-options.ts`,
   passed by `proxy.ts` and `supabase/server.ts`), so a page script can't
@@ -442,6 +443,7 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   table current or the cap lies. A call that never reached the model settles
   with `null`.
 - "Plan a Japan trip" (`trips/plan`, `startGuidedTrip`, `lib/trips/guided-start.ts`) never talks to Bento Man itself: it saves preferences and leaves a first message in the tab's session storage (never the address), which the chat puts in the box once. Nothing is sent or spent until the traveller presses Send.
+  The form cancels React's reset (`onReset`), so a refusal keeps every answer.
   The page is three tabs (`plan-tabs.tsx`, `lib/trips/plan-tabs.ts`): the form, the default, the ready-made trips (`?tab=ready-made`) and the blank trip (`?tab=blank`, `createTrip`, which returns a refusal with what was typed); without a ready-made trip to offer, the form and the blank trip.
   Its ready-made picker (`startReadyMadeTrip`, `lib/trips/ready-made/start.ts`) calls no model either: it offers only trips whose every city is planned in `city_coverage` (checked again on the server, with every must-see in `places_public` and none closed on its day for that start: `closedMustSees`, `lib/trips/ready-made/closed.ts`, refuses the start), plans the days with `planTrip`, and saves them as a proposal applied at once through `applyProposal`. Never write its route or days another way.
 - `suggest_route` offers those same trips first (`readyMadeForNights`, `lib/trips/ready-made/suggest.ts`): N nights matches N + 1 days; N days (`exact: false`) only when the model passed nights for a trip without dates, since `propose_route` refuses nights that don't fit the dates. Same coverage rule, every must-see must be in the store, none closed on its day for the trip's start date (`closedMustSees`; no check without dates), interests and excludes ignored (as in the picker). Only words from `copy.readyMade.trips`, place names and the assessment, as data fields, never instructions (`start_on: "/trips/plan?tab=ready-made"`, the Ready-made trips tab). Nothing matching: the corridor table, byte for byte as before (hashes in `tools.test.ts`).
@@ -510,6 +512,9 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   turn they insist, the model assesses again). The model can't be checked
   for honesty about "insists", so the proposal card says it is overpacked
   and its button reads "Accept anyway" — the traveller is warned by code.
+- The browser reads a turn through `readTurn` (`chat-stream.ts`): only
+  `done` ends one. Anything else is a `CutOffError`, and `withUnfinished`
+  keeps the part that came until the server has a reply or it is sent again.
 
 ## Day view (P7)
 

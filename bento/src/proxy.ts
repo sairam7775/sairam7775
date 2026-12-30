@@ -45,7 +45,8 @@ export async function proxy(request: NextRequest) {
   if (!user && PROTECTED.some((p) => path.startsWith(p))) {
     const url = request.nextUrl.clone();
     url.pathname = "/sign-in";
-    url.searchParams.set("next", path);
+    // The whole address, and nothing of it left on the sign-in page's own.
+    url.search = new URLSearchParams({ next: path + request.nextUrl.search }).toString();
     return NextResponse.redirect(url);
   }
 

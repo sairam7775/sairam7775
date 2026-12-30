@@ -1,3 +1,4 @@
+import { copy } from "@/copy";
 import { describe, expect, it } from "vitest";
 import { guidedTitle, monthOptions, parseGuidedStart, starterMessage } from "../guided-start";
 
@@ -56,6 +57,12 @@ describe("parseGuidedStart", () => {
     expect(known.ok && known.value).toMatchObject({ when: "dates", startDate: "2026-11-20", endDate: "2026-11-29" });
     const missing = parseGuidedStart(form({ when: "dates", people: "2" }));
     expect(missing.ok && missing.value.when).toBe("unsure");
+  });
+
+  it("never drops the one date that was given", () => {
+    for (const one of [{ startDate: "2026-11-20" }, { endDate: "2026-11-29" }] as Record<string, string>[]) {
+      expect(parseGuidedStart(form({ when: "dates", people: "2", ...one }))).toEqual({ ok: false, error: copy.trips.guided.errors.oneDate });
+    }
   });
 
   it("refuses nights or people out of range", () => {

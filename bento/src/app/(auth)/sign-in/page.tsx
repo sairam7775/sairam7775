@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { googleSignInEnabled } from "@/lib/auth-config";
+import { safeNext, withNext } from "@/lib/safe-next";
 import { copy } from "@/copy";
 import { AnalyticsSignedOut } from "@/components/analytics/analytics";
 import { signInWithPassword, signInWithGoogle } from "../actions";
@@ -12,11 +13,11 @@ export default async function SignIn({ searchParams }: PageProps<"/sign-in">) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (user) redirect("/trips");
-
   const params = await searchParams;
+  const next = safeNext(params.next);
+  if (user) redirect(next);
+
   const error = typeof params.error === "string" ? params.error : null;
-  const next = typeof params.next === "string" ? params.next : "/trips";
   const t = copy.auth.signIn;
 
   return (
@@ -64,7 +65,7 @@ export default async function SignIn({ searchParams }: PageProps<"/sign-in">) {
 
       <p className="mt-6 text-[0.92rem] text-ink-2">
         {t.newHere}{" "}
-        <Link href="/sign-up" className="font-medium text-accent-ink underline underline-offset-2">
+        <Link href={withNext("/sign-up", next)} className="font-medium text-accent-ink underline underline-offset-2">
           {t.createAccount}
         </Link>
       </p>

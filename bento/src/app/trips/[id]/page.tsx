@@ -36,6 +36,7 @@ import { readTrip } from "./load-trip";
 import { DayBox } from "./day-box";
 import { daySeen } from "@/lib/trips/day-seen";
 import type { PlanBooking } from "./bookings-column";
+import { withNext } from "@/lib/safe-next";
 import { copy } from "@/copy";
 import { AnalyticsUser, TrackOnce } from "@/components/analytics/analytics";
 import { datesBetween, reviewFromRow, reviewOpen, snapshotCities, snapshotFromRow } from "@/lib/trips/review";
@@ -70,7 +71,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   const sp = await searchParams;
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();
-  if (!user) redirect("/sign-in");
+  if (!user) redirect(withNext("/sign-in", `/trips/${id}`));
 
   const store = new SupabaseStore(db, id, user.id);
   const requested = typeof sp.day === "string" ? sp.day : null;
