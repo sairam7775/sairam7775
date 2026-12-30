@@ -1223,7 +1223,7 @@ export const en = {
       reading: "Reading…",
       // Beside Read it: what pressing it sends, to whom, and what goes first.
       // Matches privacy.sections.bentoMan and lib/vault/redact.ts (a test checks).
-      readNote: "Read it takes out the booking references, email addresses, phone numbers and long card or ticket numbers Bento recognises, then sends the rest, names included, to Anthropic (Claude) to fill in the form. Claude sees nothing else of your trip. Delete anything else you'd rather not send. Bento saves nothing until you press Save.",
+      readNote: "Read it takes out the booking references, email addresses, phone numbers and long card or ticket numbers Bento recognises, then sends the rest, names included, to Anthropic (Claude) to fill in the form. The reader sees nothing else of your trip. Delete anything else you'd rather not send. Bento saves nothing until you press Save, so check each field first: the reader can misread an email.",
       readFailed: "Couldn't read that.",
       readStopped: "You changed something while that was being read, so nothing was filled in. Press Read it to try again.",
       kind: "What is it",
@@ -2230,8 +2230,11 @@ export const en = {
       },
       bentoMan: {
         heading: "Bento Man and the confirmation reader",
-        // `chat` is the provider this deployment uses for Bento Man (BENTO_MAN_PROVIDER).
-        body: (chat: "gemini" | "anthropic") => (chat === "gemini"
+        // `chat` is the provider this deployment uses for Bento Man (BENTO_MAN_PROVIDER);
+        // null when the setting is one Bento doesn't know, which names none.
+        body: (chat: "gemini" | "anthropic" | null) => (chat === null
+          ? "What you write to Bento Man is sent to an AI model provider to produce the reply, together with your trip's dates, route and plan."
+          : chat === "gemini"
           ? "What you write to Bento Man is sent to an AI model provider to produce the reply, together with your trip's dates, route and plan. Today that provider is Google (Gemini). On the plan Bento currently uses, Google may use this text to improve its products, so don't write anything to Bento Man you wouldn't want stored by Google."
           : "What you write to Bento Man is sent to an AI model provider to produce the reply, together with your trip's dates, route and plan. Today that provider is Anthropic (Claude), which does not use it to train its models.") +
           "\n\nWhen you paste a confirmation email into the booking form, Bento first takes out the booking references, email addresses, phone numbers and long card or ticket numbers it recognises, and fills the reference in for you itself. The rest of the text, including names, goes to Anthropic (Claude) only to fill in the form. Bento saves nothing until you press Save. Booking references are never sent to Bento Man.",
@@ -2259,8 +2262,10 @@ export const en = {
       who: {
         heading: "Who else handles your data",
         // `googleSignIn`: whether "Continue with Google" is switched on (BENTO_GOOGLE_SIGN_IN).
-        body: (chat: "gemini" | "anthropic", googleSignIn: boolean) =>
-          (chat === "gemini"
+        body: (chat: "gemini" | "anthropic" | null, googleSignIn: boolean) =>
+          (chat === null
+            ? "Supabase (database and sign-in), Vercel (hosting), Resend (sending Bento's emails), Cloudflare (forwarding what you write to us), Anthropic (reading pasted confirmations), an AI model provider (Bento Man) and, only with your consent, PostHog (analytics, EU)."
+            : chat === "gemini"
             ? "Supabase (database and sign-in), Vercel (hosting), Resend (sending Bento's emails), Cloudflare (forwarding what you write to us), Google (Bento Man), Anthropic (reading pasted confirmations) and, only with your consent, PostHog (analytics, EU)."
             : "Supabase (database and sign-in), Vercel (hosting), Resend (sending Bento's emails), Cloudflare (forwarding what you write to us), Anthropic (Bento Man and reading pasted confirmations) and, only with your consent, PostHog (analytics, EU).") +
           (googleSignIn ? " If you continue with Google, Google also confirms who you are and shares your email address and name with Bento." : "") +
@@ -2279,9 +2284,11 @@ export const en = {
       },
       where: {
         heading: "Where it's handled",
-        body: (chat: "gemini" | "anthropic") =>
+        body: (chat: "gemini" | "anthropic" | null) =>
           "Your account and trips are stored in Japan (Tokyo), where Bento's servers also run. " +
-          (chat === "gemini"
+          (chat === null
+            ? "Pasted confirmations are read by Anthropic, mainly in the United States."
+            : chat === "gemini"
             ? "Bento Man's replies are made by Google, and pasted confirmations are read by Anthropic, mainly in the United States."
             : "Bento Man's replies and the reading of pasted confirmations are made by Anthropic, mainly in the United States.") +
           " Emails Bento sends you, such as a password reset, go through Resend, which keeps them in the United States." +
@@ -2302,7 +2309,7 @@ export const en = {
       rights: {
         heading: "Your rights",
         // `analyticsDeletion`: whether deleting an account also deletes its analytics in PostHog here.
-        body: (chat: "gemini" | "anthropic", googleSignIn: boolean, analyticsDeletion: boolean) =>
+        body: (chat: "gemini" | "anthropic" | null, googleSignIn: boolean, analyticsDeletion: boolean) =>
           "You can delete a trip from your trips list, or your whole account in Settings, at any time. Deleting your account removes your trips, day plans, bookings, shared links, conversations with Bento Man, trip reviews and preferences straight away. " +
           (analyticsDeletion
             ? "Analytics linked to your account are deleted from PostHog at the same time. If PostHog can't be reached, you're told so when your account is deleted, and Bento tries again once a day for up to ten days, keeping only your account's internal number until it works. If it still can't, they are deleted by hand. "

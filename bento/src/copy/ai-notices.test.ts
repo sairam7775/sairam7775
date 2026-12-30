@@ -12,6 +12,9 @@ const PROVIDERS = ["gemini", "anthropic"] as const;
 const readerParagraph = (chat: (typeof PROVIDERS)[number]) => copy.privacy.sections.bentoMan.body(chat).split("\n\n")[1];
 // The company the privacy page says Bento Man's chat goes to.
 const chatCompany = (chat: (typeof PROVIDERS)[number]) => copy.privacy.sections.bentoMan.body(chat).match(/Today that provider is ([^.,]+\))/)?.[1];
+// Every company named the way these lines name one: "Anthropic (Claude)".
+const named = (line: string) => [...line.matchAll(/\b[A-Z][A-Za-z]+ \([A-Z][A-Za-z]+\)/g)].map((m) => m[0]);
+const MODEL_COMPANIES = /Anthropic|Claude|Google|Gemini|OpenAI|Mistral|Meta|Microsoft|DeepSeek/g;
 const TAKEN_OUT = "booking references, email addresses, phone numbers and long card or ticket numbers";
 
 describe("the note beside Read it", () => {
@@ -22,6 +25,24 @@ describe("the note beside Read it", () => {
     expect(PARSE_MODEL).toMatch(/^claude-/);
     expect(note).toContain("Anthropic (Claude)");
     for (const chat of PROVIDERS) expect(readerParagraph(chat)).toContain("Anthropic (Claude)");
+  });
+
+  it("names that company and no other, on both sides", () => {
+    expect(named(copy.vault.form.readNote)).toEqual(["Anthropic (Claude)"]);
+    expect(new Set(copy.vault.form.readNote.match(MODEL_COMPANIES))).toEqual(new Set(["Anthropic", "Claude"]));
+    for (const chat of PROVIDERS) {
+      expect(named(readerParagraph(chat))).toEqual(["Anthropic (Claude)"]);
+      expect(new Set(readerParagraph(chat).match(MODEL_COMPANIES))).toEqual(new Set(["Anthropic", "Claude"]));
+    }
+  });
+
+  it("says the reader sees nothing else, not Claude: Bento Man may be Claude too, and he sees the trip", () => {
+    expect(note).toContain("The reader sees nothing else of your trip.");
+    expect(note).not.toMatch(/Claude sees/);
+  });
+
+  it("asks for every field to be checked, after what is reliable", () => {
+    expect(note).toMatch(/Bento saves nothing until you press Save, so check each field first: the reader can misread an email\.$/);
   });
 
   it("lists what is taken out first, in the privacy page's words, and each of them really goes", () => {
@@ -56,6 +77,8 @@ describe("the line under Bento Man's message box", () => {
       expect(line).toMatch(/\bAI\b/);
       expect(chatCompany(chat)).toBeTruthy();
       expect(line).toContain(chatCompany(chat));
+      expect(named(line)).toEqual([chatCompany(chat)]);
+      expect(new Set(line.match(MODEL_COMPANIES))).toEqual(new Set(chatCompany(chat)!.match(MODEL_COMPANIES)));
     }
     expect(chatCompany("gemini")).toBe("Google (Gemini)");
   });
@@ -77,5 +100,18 @@ describe("the line under Bento Man's message box", () => {
 
   it("labels him as AI beside his name", () => {
     expect(copy.chat.aiLabel).toBe("AI guide");
+  });
+});
+
+describe("the privacy page with a provider it can't name", () => {
+  it("names no company for Bento Man, and still names the reader's", () => {
+    const [chat, reader] = copy.privacy.sections.bentoMan.body(null).split("\n\n");
+    expect(chat).toMatch(/AI model provider/);
+    expect(chat).not.toMatch(new RegExp(MODEL_COMPANIES.source));
+    expect(named(reader)).toEqual(["Anthropic (Claude)"]);
+    expect(copy.privacy.sections.who.body(null, false)).toMatch(/Anthropic \(reading pasted confirmations\)/);
+    expect(copy.privacy.sections.who.body(null, false)).not.toMatch(/Google \(Bento Man\)|Anthropic \(Bento Man/);
+    expect(copy.privacy.sections.where.body(null)).toMatch(/Pasted confirmations are read by Anthropic/);
+    expect(copy.privacy.sections.where.body(null)).not.toMatch(/Bento Man's replies (are made by|and)/);
   });
 });
