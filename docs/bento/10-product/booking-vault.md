@@ -36,7 +36,10 @@ The traveller keeps their bookings in the trip's **vault** (flights, hotels, tra
 - Consecutive uncovered nights are one gap per city, not one per night; a run crossing cities is split, so each names its city.
 - "Today" is the date in Japan (`tokyoToday`, `bento/src/lib/japan-date.ts`), so a day turns over at midnight there, not at 9am.
 - A gap's key is stable between runs, because dismissals are stored against it.
-- Whether a booking covers a place's ticket uses one shared rule for the gap detector and the planner, so they never disagree: a linked place, or an activity that day whose title contains the place's name. Never "any ticket that day".
+- Whether a booking covers a place's ticket uses one shared rule for the gap detector and the planner, so they never disagree: a linked place, or an activity that day whose title contains the place's name. Never "any ticket that day", and never a bed or a flight, even one saved with a place. A ride counts only when it is linked, for a sightseeing train that is itself a planned stop.
+- A ticket card's "Add a booking" shows a ticked box, "This is the ticket for …". Only while it is ticked is the booking saved as that place's ticket. A pasted confirmation unticks it, since it may be for another place; the traveller can tick it again. So does changing the kind to a ride.
+- **"Saved" means the database said so.** A save, or putting a booking in a day or taking it out, that changed no row says the booking is gone.
+- A cost is read as `12,500` or `12,500.50` (`vault/amount.ts`). Anything else, `12.500` included, is refused with a message, never dropped or guessed.
 - **A booking that no longer matches the plan** (two days swapped, a stop moved): a dated booking that holds a planned stop's ticket by the shared rule, asked on the booking's own date, while that stop is planned only on other dates. One gap per booking and stop, each matched place judged on its own, key `booking-moved:<booking>:<place>:<the stop's date>`, so a dismissal sticks and the gap goes once the stop is back on the booking's date (worked out from the data on every read; no column). Always worth knowing: a visit with no ticket on its new date already has the blocking "needs a ticket" card, and one a new ticket covers isn't blocked, so there is one blocking card per problem. It reads "Kiyomizu-dera ticket is booked for 24 November, but Kiyomizu-dera is now on 26 November." and the booking is marked in the Bookings list and in the day box (on its date and on the stop's new one). The booking itself is never changed or moved; a stay is never counted.
 - A booking can only be planned on a date it covers. A stay sits in every day it covers (check-in, staying, check-out); an overnight flight sits in both days.
 - An unknown time is shown as a date alone, never as midnight.
@@ -50,6 +53,8 @@ The traveller keeps their bookings in the trip's **vault** (flights, hotels, tra
 
 - Without the encryption key configured, the vault still saves everything except the reference, and says so. It never stores a reference in the clear.
 - A pasted confirmation that can't be read leaves the form for the traveller to fill. Nothing is saved until they press Save.
+- A save that is refused or fails says why beside the button, and everything typed stays in the form. If the answer never comes back (offline, signed out, the database too slow), Bento says it couldn't confirm the save and to check in another tab first, because it may have been saved (`send-booking.ts`).
+- Changing the form or the pasted text while a confirmation is being read stops that reading: its answer fills nothing in, and the form says so. Save waits while one is being read.
 
 ## Safety
 
@@ -63,6 +68,7 @@ More in [privacy](../40-non-functional/privacy.md) and [security](../40-non-func
 
 - Gap detection (pure, tested): `bento/src/lib/vault/gaps.ts` (the booking-moved gap and its notes, `movedBookingNotes`: `vault/__tests__/booking-moved.test.ts`); the shared ticket rule: `vault/match.ts`.
 - Encryption: `vault/crypto.ts`; redaction before parsing: `vault/redact.ts`; the reader: `vault/parse.ts`.
+- The form's rules (pure, tested): `bento/src/app/trips/[id]/vault/booking-draft.ts`; its saves: `vault/actions.ts`, tested in `src/app/__tests__/booking-saves.test.ts`.
 - Agent rules: [bento/CLAUDE.md](../../../bento/CLAUDE.md), "The vault (P8)".
 
 Source: spec §11; `bento/README.md` "The vault"; the progress history, "What P8 actually holds".
