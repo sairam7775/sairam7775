@@ -2,8 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const calls: [string, unknown?][] = [];
-// Any method, recorded. Not `then`, or awaiting it would never end.
-const posthog = new Proxy({}, { get: (_, name: string) => name === "then" ? undefined : (arg: unknown) => { calls.push([name, name === "set_config" ? arg : undefined]); } });
+// Any method or setting, recorded. Not `then`, or awaiting it would never end.
+const posthog = new Proxy({}, { get: (_, name: string) => name === "then" ? undefined : (arg: unknown) => { calls.push([name, name === "set_config" ? arg : undefined]); }, set: (_, name: string, value) => { calls.push([name, value]); return true; } });
 vi.mock("posthog-js", () => ({ default: posthog }));
 
 const store = { removeItem: () => {} };
@@ -47,6 +47,31 @@ describe("changing the answer", () => {
     expect(names().lastIndexOf("set_config")).toBeGreaterThan(names().indexOf("stopSessionRecording"));
     expect(names().indexOf("set_config")).toBeLessThan(names().indexOf("reset"));
     expect(reload).toHaveBeenCalled();
+  });
+
+  it("drops what is waiting, however long the reload takes, until the answer is yes again", async () => {
+    // PostHog sends its queue every 3 seconds and retries later still. It
+    // sends nothing at all while `__loaded` is false.
+    const client = await import("./client");
+    await yes(client, 1);
+    client.stop();
+    expect(calls.at(-1)).toEqual(["__loaded", false]);
+    calls.length = 0;
+    await yes(client, 1);
+    expect(calls[0]).toEqual(["__loaded", true]);
+  });
+
+  it("doesn't start on this tab's old yes after another tab said no", async () => {
+    // A shared plan, where nothing runs, then a link into Bento: the page
+    // still holds the answer it was loaded with.
+    const client = await import("./client");
+    hear("stop");
+    client.start();
+    await new Promise((done) => setTimeout(done, 20));
+    expect(calls).toEqual([]);
+    // Someone says yes again here.
+    client.start(true);
+    await vi.waitFor(() => expect(names()).toContain("opt_in_capturing"));
   });
 
   it("turns them on again when the answer is yes again on the same page", async () => {

@@ -28,6 +28,9 @@ let wanted = false;
 // Until the root component has read the answer, events are held (a page's
 // own effects run first). A no, or no answer, drops them unsent.
 let refused = false;
+// Another tab said no: the answer this page was loaded with is out of date,
+// so only a new yes given here starts it.
+let heardNo = false;
 let pendingUser: string | null = null;
 // A signed-out page asked to unlink before PostHog had started.
 let forgetPending = false;
@@ -96,8 +99,11 @@ function init(posthog: PostHog, key: string) {
     });
 }
 
-export function start() {
+/** The answer is yes. `answered`: someone just said so here. */
+export function start(answered = false) {
   if (!KEY || typeof window === "undefined") return;
+  if (answered) heardNo = false;
+  if (heardNo) return;
   wanted = true;
   refused = false;
   if (started) return;
@@ -109,7 +115,10 @@ export function start() {
     if (!wanted || started) return;
     const first = ph === null;
     if (first) init(posthog, key);
-    else posthog.set_config({ disable_persistence: false, advanced_disable_flags: false, request_batching: true });
+    else {
+      posthog.__loaded = true;
+      posthog.set_config({ disable_persistence: false, advanced_disable_flags: false, request_batching: true });
+    }
     ph = posthog;
     posthog.opt_in_capturing();
     if (!first) posthog.startSessionRecording();
@@ -133,6 +142,7 @@ const channel = typeof window !== "undefined" && "BroadcastChannel" in window ? 
 channel?.addEventListener("message", (e) => {
   if (e.data !== "stop") return;
   // Halted even while the SDK is still downloading, or it would start.
+  heardNo = true;
   const wasOn = started;
   halt();
   if (wasOn) window.location.reload();
@@ -148,7 +158,7 @@ export function stop(answered = false) {
   halt();
   if (wasOn || answered) channel?.postMessage("stop");
   // PostHog keeps batched and retrying requests after opting out; a reload
-  // drops them (`halt` stops it sending them on the way out), and with the
+  // drops them (`halt` stops it sending them until then), and with the
   // answer now "no" the SDK never loads again.
   if (wasOn) window.location.reload();
 }
@@ -169,6 +179,9 @@ function halt() {
     // Leaving the page sends whatever is still waiting, opted out or not,
     // unless batching is off. Last: with it off, a capture goes at once.
     ph.set_config({ request_batching: false });
+    // And its own timers would send it before a slow reload is answered.
+    // PostHog sends nothing, waiting or retried, until this is true again.
+    ph.__loaded = false;
     started = false;
   }
   if (typeof window === "undefined") return;

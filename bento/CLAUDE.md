@@ -74,8 +74,10 @@ Explained in `../docs/bento/40-non-functional/` (security, privacy, costs) and `
 - **Analytics only with consent, and never content.** PostHog (EU) starts
   only when the `bento_analytics` cookie is "yes" (banner or Settings);
   "no" clears its storage and stops its requests in every tab (`halt()`:
-  `reset()` asks for flags, and leaving the page sends what is waiting, even
-  when opted out). Everything goes through `lib/analytics/client.ts`:
+  `reset()` asks for flags, and leaving the page or its 3-second timer sends
+  what is waiting, even when opted out; only `__loaded = false` stops it
+  all, so check that after updating posthog-js). The answers are saved only
+  through `<AnswerForm>`. Everything goes through `lib/analytics/client.ts`:
   send names, counts, durations, ids, booleans and copy keys (`reasonOf`),
   never chat text, booking titles or references, emails, names or birth
   dates. Autocapture keeps no element text; replays mask all text and
