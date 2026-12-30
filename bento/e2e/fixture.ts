@@ -89,7 +89,7 @@ export function journeyData(today = tokyoToday()): FakeData {
     tables: {
       trips: [{
         id: TRIP_ID, user_id: TRAVELLER.id, title: TRIP_TITLE, start_date: start, end_date: end,
-        party_size: 2, status: "planning", ride_picks: {}, created_at: `${today}T00:00:00Z`, updated_at: `${today}T00:00:00Z`,
+        party_size: 2, status: "planning", ride_picks: [], created_at: `${today}T00:00:00Z`, updated_at: `${today}T00:00:00Z`,
         // The computed column 0054 adds (trip_seen(trips)), as PostgREST
         // returns it with the row; the live database has it before the app
         // reads it.

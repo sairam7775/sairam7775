@@ -1,7 +1,8 @@
 "use client";
 
 import { useId, useMemo, useRef, useState, useTransition } from "react";
-import { addCustomStop, addPlaceToDay, placesForDay, type AddCustomResult, type AddPlaceResult, type DayPlaceOption } from "./day-actions";
+import { addCustomStop, addPlaceToDay, placesForDay, type AddCustomResult, type AddPlaceResult } from "./day-actions";
+import { answered, opened, type PlaceList } from "./add-place-list";
 import { copy } from "@/copy";
 import { track } from "@/lib/analytics/client";
 import { searchPlaces, simplifyName } from "@/lib/trips/place-search";
@@ -43,8 +44,9 @@ export function AddPlace({ tripId, date, cityName, locked, onOpen, edit }: { tri
   const searchRef = useRef<HTMLInputElement>(null);
   const titleId = useId();
   const hintId = useId();
-  const [places, setPlaces] = useState<DayPlaceOption[] | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [list, setList] = useState<PlaceList>(() => opened(0));
+  const openings = useRef(0);
+  const { places, error: loadError } = list;
   const [query, setQuery] = useState("");
   const [step, setStep] = useState<Step>({ kind: "search" });
   const [loading, load] = useTransition();
@@ -57,12 +59,13 @@ export function AddPlace({ tripId, date, cityName, locked, onOpen, edit }: { tri
     setStep({ kind: "search" });
     setQuery("");
     dialog.current?.showModal();
-    // The list is read each time it opens: the day may have changed.
-    setLoadError(null);
+    // The list is read each time it opens: the day may have changed. Until
+    // this read answers, the last opening's places can't be picked.
+    const opening = ++openings.current;
+    setList(opened(opening));
     load(async () => {
       const r = await placesForDay({ tripId, date });
-      if ("error" in r) setLoadError(r.error);
-      else setPlaces(r.places);
+      setList((now) => answered(now, opening, r));
     });
   }
 
@@ -289,15 +292,20 @@ function Notes({ notes }: { notes: string[] }) {
 }
 
 /** A place Bento doesn't know: said plainly, and a length to give it. */
-function CustomStop({ name, durationMin, pending, onAdd, onBack }: { name: string; durationMin?: number; pending: boolean; onAdd: (name: string, durationMin: number) => void; onBack: () => void }) {
+export function CustomStop({ name, durationMin, pending, onAdd, onBack }: { name: string; durationMin?: number; pending: boolean; onAdd: (name: string, durationMin: number) => void; onBack: () => void }) {
   const [length, setLength] = useState(durationMin ?? DEFAULT_LENGTH);
   const lengthId = useId();
+  const noteId = useId();
+  // The offer that opened this is gone, so focus comes here (autoFocus), not
+  // back to the page; the note says what that length is for.
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-[0.92rem] leading-snug">{ad.custom.cantCheck(name)}</p>
+      <p id={noteId} className="text-[0.92rem] leading-snug">{ad.custom.cantCheck(name)}</p>
       <label htmlFor={lengthId} className="text-[0.82rem] font-medium text-ink-2">{ad.custom.lengthLabel}</label>
       <select
         id={lengthId}
+        autoFocus
+        aria-describedby={noteId}
         value={length}
         onChange={(e) => setLength(Number(e.target.value))}
         className="h-11 rounded-xl border border-rule bg-paper px-3 text-[1rem] text-ink"

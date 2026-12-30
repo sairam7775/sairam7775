@@ -47,8 +47,10 @@ function WhenField({ name, label, value, onChange, minDate, timeHint }: {
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={`${name}-date`}>{label}</Label>
-      <div className="flex gap-2">
-        <DateInput id={`${name}-date`} type="date" min={minDate || undefined} value={date ?? ""} onChange={(e) => onChange(join(e.target.value, time))} className={`${field} min-w-0 flex-1`} />
+      {/* The time drops under the date when the field is too narrow for both,
+          so the date is never cut short (min-w: a full date and its icon). */}
+      <div className="flex flex-wrap gap-2">
+        <DateInput id={`${name}-date`} type="date" min={minDate || undefined} value={date ?? ""} onChange={(e) => onChange(join(e.target.value, time))} className={`${field} min-w-[10rem] flex-1`} />
         <input
           id={`${name}-time`}
           type="time"
