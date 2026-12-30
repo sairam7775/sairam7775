@@ -9,8 +9,7 @@ export const osaka: PlaceSeed[] = [
   // Hours 9:00–18:00, last entry 17:30 (「9:00～18:00（入館は17:30まで）」, changed
   // 1 Apr 2025): osakacastle.net/guide/, read 23 Nov 2026. The planner ends a visit
   // by closing, so a 90-min visit starts by 16:30, well before last entry.
-  // Adults ¥1,200 since 1 April 2025 (osakacastle.net/guide/, read 30 December
-  // 2026): the same band as the ¥600 stored, so `cost` stays.
+  // Adults ¥1,200 since 1 April 2025: osakacastle.net/guide/, read 30 Dec 2026.
   draft({ id: "osk-osaka-castle", city: c, name: "Osaka Castle", nameJa: "大阪城", category: "castle", lat: 34.6873, lon: 135.5262,
     station: "osakajokoen", walk: 15, tags: ["history"], energy: 0.35, crowd: 0.75, discovery: 0.1, signature: 0.8, physical: 0.4,
     taste: 45, typical: 90, full: 150, window: ["before 09:30"], opens: "09:00", closes: "18:00",
