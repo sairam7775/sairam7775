@@ -18,8 +18,9 @@ export const PRICES: Record<string, Price> = {
   "claude-opus-4-8": { input: 5, output: 25, cacheWrite: 6.25, cacheRead: 0.5 },
   "claude-sonnet-5": { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.2 },
   "claude-haiku-4-5": { input: 1, output: 5, cacheWrite: 1.25, cacheRead: 0.1 },
-  // Paid-tier Standard rates as of 2026-10-14 (they rise on 2027-01-01). On the
-  // free tier the real cost is zero, so the cap only errs on the safe side.
+  // Paid-tier Standard rates, checked 2026-12-30. Two of the models cost twice
+  // as much from 2027 (PRICES_2027). On the free tier the real cost is zero, so
+  // the cap only errs on the safe side.
   // Gemini bills cache storage, not cache writes; a write is charged as input.
   // https://ai.google.dev/gemini-api/docs/pricing
   "gemini-3.8-flash": { input: 0.75, output: 3.75, cacheWrite: 0.75, cacheRead: 0.075 },
@@ -30,6 +31,17 @@ export const PRICES: Record<string, Price> = {
   "gemini-2.5-flash-lite": { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 },
   mock: { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 },
 };
+
+/** Prices that take over at the start of 2027 (same page, checked
+ *  2026-12-30). Models not listed keep theirs. */
+const PRICES_2027: Record<string, Price> = {
+  "gemini-3.8-flash": { input: 1.5, output: 7.5, cacheWrite: 1.5, cacheRead: 0.15 },
+  "gemini-3.6-flash": { input: 1.5, output: 7.5, cacheWrite: 1.5, cacheRead: 0.15 },
+};
+
+/** Midnight UTC, which is before the new year in California, where Google
+ *  is: for those hours a call is counted too dear, never too cheap. */
+const FROM_2027 = Date.UTC(2027, 0, 1);
 
 export interface Usage {
   inputTokens: number;
@@ -61,8 +73,10 @@ export function totalUsage(byModel: UsageByModel): Usage {
   return Object.values(byModel).reduce(addUsage, ZERO_USAGE);
 }
 
-export function costUsd(model: string, u: Usage): number {
-  const p = PRICES[model] ?? (model.startsWith("claude-") ? PRICES["claude-opus-5"] : undefined);
+/** What the tokens cost at `at`: now, unless a test says otherwise. A call's
+ *  hold and its settlement each use the price when they are worked out. */
+export function costUsd(model: string, u: Usage, at: Date = new Date()): number {
+  const p = (at.getTime() >= FROM_2027 ? PRICES_2027[model] : undefined) ?? PRICES[model] ?? (model.startsWith("claude-") ? PRICES["claude-opus-5"] : undefined);
   if (!p) throw new Error(`No price configured for model: ${model}`);
   const perM = 1_000_000;
   return (
@@ -110,11 +124,11 @@ const CALL_INPUT_BOUND: Record<CallKind, { input: number; output: number }> = {
  *  (`estimateInputTokens`); the hold never drops below the usual ceiling.
  *  Input is priced at the dearer of the input and cache-write rates, since
  *  a call may write its prompt to the cache. */
-export function callBoundUsd(model: string, kind: CallKind, inputTokens = 0): number {
+export function callBoundUsd(model: string, kind: CallKind, inputTokens = 0, at: Date = new Date()): number {
   const b = CALL_INPUT_BOUND[kind];
   const input = Math.max(b.input, inputTokens);
   const output = { inputTokens: 0, outputTokens: b.output, cacheWriteTokens: 0, cacheReadTokens: 0 };
-  return Math.max(costUsd(model, { ...output, inputTokens: input }), costUsd(model, { ...output, cacheWriteTokens: input }));
+  return Math.max(costUsd(model, { ...output, inputTokens: input }, at), costUsd(model, { ...output, cacheWriteTokens: input }, at));
 }
 
 /** An upper bound on a request's input tokens: its UTF-8 size in bytes.
@@ -148,8 +162,8 @@ export function configuredFallbacks(provider: ProviderName = configuredProvider(
 }
 
 /** A hold must cover whichever model in the chain ends up answering. */
-export function chainBoundUsd(models: string[], kind: CallKind, inputTokens = 0): number {
-  return Math.max(...models.map((m) => callBoundUsd(m, kind, inputTokens)));
+export function chainBoundUsd(models: string[], kind: CallKind, inputTokens = 0, at: Date = new Date()): number {
+  return Math.max(...models.map((m) => callBoundUsd(m, kind, inputTokens, at)));
 }
 
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
