@@ -1,5 +1,6 @@
 import { draft, type PlaceSeed } from "./types";
 import { afterHoliday } from "./holiday-shift";
+import { datesFrom } from "./dates-from";
 
 const c = "tokyo-city";
 
@@ -393,9 +394,13 @@ export const tokyo: PlaceSeed[] = [
     tip: "Japan's natural history in two buildings: the Japan Gallery, then the Global Gallery for the dinosaur skeletons. The Global Gallery's third basement floor is closed for renovation from 8 September 2026. A good rainy-day pair with the Tokyo National Museum.",
     cost: 630, pairs: ["tky-ueno-park", "tky-national-museum"], sources: ["kahaku.go.jp"] }),
 
+  // Closed 28 December to 1 January every year, and the whole museum 22 February
+  // to 19 March 2027 for building work; its collection galleries shut from 12
+  // January, while its special exhibition stays open to 21 February
+  // (nmwa.go.jp/jp/visit/ and its calendar, read 30 December 2026).
   draft({ id: "tky-western-art-museum", city: c, name: "National Museum of Western Art", nameJa: "国立西洋美術館", category: "museum", lat: 35.7154, lon: 139.7758,
     station: "ueno", walk: 1, tags: ["art"], energy: 0.2, crowd: 0.4, discovery: 0.3, signature: 0.4,
-    taste: 45, typical: 90, full: 150, opens: "09:30", closes: "17:30", closedWeekdays: [1], closedDates: afterHoliday([1]),
+    taste: 45, typical: 90, full: 150, opens: "09:30", closes: "17:30", closedWeekdays: [1], closedDates: [...afterHoliday([1]), ...datesFrom("2027-02-22", "2027-03-19")], closedYearly: ["12-28..01-01"],
     crowdNote: "The permanent collection is calm; a big special exhibition brings queues at the forecourt ticket booths.",
     tip: "Rodin bronzes in the forecourt, then the Matsukata Collection of French painting inside Le Corbusier's only building in Japan, a World Heritage site. Open until 20:00 on Fridays and Saturdays. The permanent collection is closed from 12 January to 19 March 2027.",
     cost: 500, pairs: ["tky-ueno-park", "tky-national-museum"], sources: ["nmwa.go.jp"] }),

@@ -174,6 +174,13 @@ export const kyoto: PlaceSeed[] = [
     cost: 0, pairs: ["kyt-pontocho"], sources: ["wikivoyage"] }),
 
   // Closed 26 Dec – 3 Jan for the visit that matters: the castle grounds close 29–31 Dec (休城日 「12月29日～12月31日」), and the Ninomaru and Honmaru palaces pause 26–28 Dec and 1–3 Jan as well (観覧休止日 「12月26日～28日、1月1日～3日」): nijo-jocastle.city.kyoto.lg.jp, read 20 Nov 2026.
+  // Read again 30 December 2026: the Ninomaru Palace is also shut every Tuesday in
+  // January, July, August and December (the day after, when that Tuesday is a
+  // holiday), and the Honmaru Palace on each third Monday and the day after; the
+  // grounds stay open. Not stored: a palace shut while the castle is open has no
+  // field yet. From 1 June 2027 the castle and Ninomaru ticket is ¥2,000 for
+  // visitors from outside Kyoto (nijo-jocastle.city.kyoto.lg.jp/news/ryokin-kaitei/,
+  // notice of 24 December 2026): change `cost` to 2000 on 1 June 2027, a new band.
   draft({ id: "kyt-nijo-castle", city: c, name: "Nijo Castle", nameJa: "二条城", category: "castle", lat: 35.0142, lon: 135.7481,
     station: "nijojo-mae", walk: 3, tags: ["history"], energy: 0.3, crowd: 0.6, discovery: 0.2, signature: 0.7,
     taste: 45, typical: 90, full: 120, opens: "08:45", closes: "17:00",
