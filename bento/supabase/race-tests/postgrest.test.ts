@@ -213,6 +213,46 @@ describe.skipIf(!BIN)("one tab: Bento Man moves the dates, then proposes a route
     await expect(store.applyProposal(proposal, id)).resolves.toBeUndefined();
     expect((await api.admin.query("select city_id from trip_cities where trip_id = $1", [trip])).rows).toEqual([{ city_id: "osaka-city" }]);
   });
+
+  // The same turn, but another tab saves a stop on a Kyoto day in the
+  // moment after Bento Man's date change commits and before anything reads
+  // the trip again. Bento Man never saw that stop: his route must not
+  // delete it.
+  it("a stop another tab saves right after the turn's date change survives the turn's route", async () => {
+    await api.admin.query("insert into user_preferences (user_id, apply_dates_without_asking) values ($1, true) on conflict (user_id) do update set apply_dates_without_asking = true", [USER]);
+    const { rows } = await api.admin.query("insert into trips (user_id, title, start_date, end_date) values ($1, 'Kansai', $2, $3) returning id", [USER, START, END]);
+    const trip = rows[0].id as string;
+    const route = [{ cityId: "kyoto-city", nights: 2 }, { cityId: "osaka-city", nights: 3 }];
+    for (const [i, x] of allocateDates(START, route, END).entries()) {
+      await api.admin.query("insert into trip_cities (trip_id, city_id, nights, sort_order, arrive_date, depart_date) values ($1, $2, $3, $4, $5, $6)", [trip, route[i].cityId, route[i].nights, i, x.arriveDate, x.departDate]);
+    }
+    await api.admin.query("select replace_day_items($1, $2, 'kyoto-city', $3::jsonb)", [trip, START, JSON.stringify([row("Kyoto stop")])]);
+
+    // The API, with the other tab's save slipped in right after the date
+    // change's own call returns.
+    const client = db(api);
+    const racing = {
+      from: (t: string) => client.from(t),
+      rpc: async (name: string, args: Record<string, unknown>) => {
+        const out = await client.rpc(name, args);
+        if (name === "update_trip_dates" && !out.error) {
+          await api.admin.query("select replace_day_items($1, '2026-11-25', 'kyoto-city', $2::jsonb)", [trip, JSON.stringify([row("Other tab")])]);
+        }
+        return out;
+      },
+    } as unknown as SupabaseClient;
+    const store = new SupabaseStore(racing, trip, USER);
+    await store.state();
+    const ctx = { store, today: "2026-09-15", proposal: null };
+    expect(JSON.parse((await runTool("set_trip_dates", { start_date: "2026-11-24", end_date: "2026-11-29" }, ctx)).result)).toMatchObject({ saved: true });
+
+    const city = (cityId: string, nights: number) => ({ cityId, name: cityId, nights, reason: null, budgetBand: null, arriveDate: null, departDate: null, tier: "deep" as const });
+    const proposal = { summary: "Osaka only", days: [], route: { kind: "route" as const, before: [city("kyoto-city", 2), city("osaka-city", 3)], after: [city("osaka-city", 5)], summary: "", verdict: "fine" as const, arithmetic: "", legs: [] } };
+    const { id } = await store.append("assistant", "Osaka only?", proposal);
+    await expect(store.applyProposal(proposal, id)).rejects.toThrow(/The plan has changed since I suggested this/);
+    const names = (await api.admin.query("select i.custom_name as n from itinerary_items i join itinerary_days d on d.id = i.day_id where d.trip_id = $1 order by 1", [trip])).rows.map((r: { n: string }) => r.n);
+    expect(names).toEqual(["Kyoto stop", "Other tab"]);
+  });
 }, 300_000);
 
 describe.skipIf(!BIN)("through PostgREST, on a database WITHOUT 0054 (before it is live)", () => {

@@ -444,8 +444,10 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   falls back: `42703` naming trip_seen reads the trip without it, and
   `PGRST202` from a new function makes the old call, each logged by name
   only. `set_trip_dates`, applied without asking in a turn that has
-  proposed nothing yet, re-stamps (`store.restamp()`) from the read after
-  its write, so the turn's own change doesn't make its proposal stale.
+  proposed nothing yet, re-stamps (`store.restamp()`) with the fingerprint
+  that write returned under its trip lock (never a later read, which could
+  hold another tab's save), so the turn's own change doesn't make its
+  proposal stale.
   `TripState.seen` never
   goes in `TripMeta`, the trip state or a tool result.
   Two writes at once run on a real Postgres in the race bench

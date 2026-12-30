@@ -105,6 +105,9 @@ export class SupabaseStore implements TripStore {
    *  include a change the tools never saw. Undefined until a state read;
    *  null from a database without 0054. */
   private firstSeen: TripSeen | null | undefined = undefined;
+  /** What this request's last date change left the trip as (0054's
+   *  update_trip_dates returns it), for restamp. */
+  private leftSeen: TripSeen | null = null;
 
   constructor(
     private readonly db: SupabaseClient,
@@ -254,7 +257,7 @@ export class SupabaseStore implements TripStore {
       // if they moved meanwhile (0028), and a second change at once can't
       // move the days twice; nor if the stops or route the checks above
       // read changed meanwhile (0054, p_seen).
-      let { error } = await this.db.rpc("update_trip_dates", {
+      let { data: left, error } = await this.db.rpc("update_trip_dates", {
         p_trip: this.tripId,
         p_patch: prepared.patch,
         p_shift: prepared.shift,
@@ -276,6 +279,8 @@ export class SupabaseStore implements TripStore {
           p_reject: prepared.reject,
           p_expect: { start_date: before.trip.startDate, end_date: before.trip.endDate },
         });
+        // Returns nothing: no fingerprint to stamp with.
+        left = null;
         error = old.error;
       }
       if (error) {
@@ -291,6 +296,10 @@ export class SupabaseStore implements TripStore {
         }
         throw error;
       }
+      // The fingerprint the write left, worked out under its trip lock
+      // (0054); for restamp. Only an object counts: the function from
+      // before returns nothing (null, or "" as Postgres prints void).
+      this.leftSeen = left && typeof left === "object" ? (left as TripSeen) : null;
       this.stateCache = null;
       return (await this.state()).trip;
     }
@@ -660,8 +669,12 @@ export class SupabaseStore implements TripStore {
     if (data !== "applied") throw this.unknownOutcome(copy.day.saveUnknown);
   }
 
+  /** Adopts the fingerprint this request's own date change left, under
+   *  its trip lock, never a read taken after it: another tab's save in
+   *  between would then count as seen. Nothing to adopt (no change was
+   *  written, or a database without 0054): the first stamp stays. */
   async restamp(): Promise<void> {
-    this.firstSeen = (await this.state()).seen ?? null;
+    if (this.leftSeen) this.firstSeen = this.leftSeen;
   }
 
   async chooseRide(picks: string[], was: string[]): Promise<void> {

@@ -857,14 +857,33 @@ describe("writes checked against what the request read (0054)", () => {
     expect(inserts.at(-1)).not.toHaveProperty("proposal_seen");
   });
 
-  it("restamp takes the request's latest read, for a turn whose own write moved the trip", async () => {
-    const { store, rows, inserts } = withSeen();
+  it("restamp takes the fingerprint the date change returned under its lock, never a later read", async () => {
+    const { store, rows, rpc, inserts } = withSeen();
     await store.state();
-    (rows.trips as Record<string, unknown>).trip_seen = { ...SEEN, start: "2026-11-21" };
+    const left = { ...SEEN, start: "2026-11-21" };
+    rpc.mockImplementation(async (name: string, args: Record<string, unknown>) => {
+      if (name !== "update_trip_dates") return { data: "applied", error: null };
+      // Committed; then another tab saves before anything reads again.
+      Object.assign(rows.trips as Record<string, unknown>, args.p_patch, { trip_seen: { ...left, days: "other tab's stop" } });
+      return { data: left, error: null } as never;
+    });
     await store.setTripDates({ startDate: "2026-11-21", endDate: "2026-11-24" });
+    expect((await store.state()).seen).toEqual({ ...left, days: "other tab's stop" });
     await store.restamp();
     await store.append("assistant", "How about", { summary: "Plan", days: [] });
-    expect(inserts.at(-1)).toMatchObject({ proposal_seen: { ...SEEN, start: "2026-11-21" } });
+    expect(inserts.at(-1)).toMatchObject({ proposal_seen: left });
+  });
+
+  it("restamp keeps the first stamp when the date change returned nothing (the function from before)", async () => {
+    for (const data of [null, ""]) {
+      const { store, rpc, inserts } = withSeen();
+      await store.state();
+      rpc.mockImplementation(async () => ({ data, error: null }) as never);
+      await store.setTripDates({ startDate: "2026-11-21", endDate: "2026-11-24" });
+      await store.restamp();
+      await store.append("assistant", "How about", { summary: "Plan", days: [] });
+      expect(inserts.at(-1), String(data)).toMatchObject({ proposal_seen: SEEN });
+    }
   });
 
   it("stamps nothing from a database without 0054, so the insert names no column it lacks", async () => {

@@ -518,6 +518,43 @@ describe("nothing still valid is refused", () => {
     expect((await savedStops(trip)).map((s) => s.date)).toEqual(["2026-11-23"]);
   });
 
+  it("the new date change returns the fingerprint it leaves, under its lock: a save queued behind it isn't in it", async () => {
+    const t = await traveller();
+    for (let run = 1; run <= RUNS; run++) {
+      const trip = await newTrip(t, OSAKA);
+      const r = await read(trip);
+      const ch = dateChange(OSAKA, r, "2026-11-21", "2026-11-26");
+      let inLock: unknown;
+      const [left] = await queued(
+        t,
+        trip,
+        async (c) => {
+          const out = (await c.query("select update_trip_dates($1, $2::jsonb, $3, $4::jsonb, '{}'::uuid[], $5::jsonb, $6::jsonb) as s", [
+            trip, JSON.stringify(ch.patch), ch.shift, JSON.stringify(ch.cities), JSON.stringify({ start_date: r.start, end_date: r.end }), JSON.stringify(r.seen),
+          ])).rows[0].s;
+          inLock = (await c.query("select itinerary_seen($1) as s", [trip])).rows[0].s;
+          return out;
+        },
+        // Another tab's add, worked out after the move, waiting on the lock.
+        async (c) => add(c, trip, { ...(await read(trip)), route: { start: "2026-11-21", end: "2026-11-26", cities: [{ city_id: "osaka-city", nights: 5, sort_order: 0, arrive_date: "2026-11-21", depart_date: "2026-11-26" }] } }, "2026-11-24", "osaka-city", "Other tab"),
+      );
+      expect(left).toEqual(inLock);
+      expect((left as { start: string }).start).toBe("2026-11-21");
+      // The other tab's stop came after: the trip now differs from what the change left.
+      expect((await read(trip)).seen).not.toEqual(left);
+    }
+  });
+
+  it("the date change from before (six arguments) still returns nothing", async () => {
+    const t = await traveller();
+    const trip = await newTrip(t, OSAKA);
+    const ch = dateChange(OSAKA, await read(trip), "2026-11-21", "2026-11-26");
+    const out = (await t.a.query("select update_trip_dates($1, $2::jsonb, $3, $4::jsonb, '{}'::uuid[], $5::jsonb)::text as s", [
+      trip, JSON.stringify(ch.patch), ch.shift, JSON.stringify(ch.cities), JSON.stringify({ start_date: START, end_date: END }),
+    ])).rows[0].s;
+    expect(out ?? "").toBe("");
+  });
+
   it("a title or party size change sends no fingerprint and is never refused for the plan", async () => {
     const t = await traveller();
     const trip = await newTrip(t, OSAKA);

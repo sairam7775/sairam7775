@@ -312,7 +312,8 @@ export class MemoryStore implements TripStore {
   /** Nothing else writes to a memory trip while a turn runs, so a
    *  proposal is stamped with the trip as it is when it is stored: the
    *  same stamp SupabaseStore's restamp gives a turn whose own write moved
-   *  the trip. */
+   *  the trip (there, the fingerprint the date change returned under its
+   *  lock, since another tab may write the moment after). */
   async restamp(): Promise<void> {}
 
   async chooseRide(picks: string[], was: string[]): Promise<void> {

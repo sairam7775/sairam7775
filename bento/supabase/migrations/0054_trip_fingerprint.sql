@@ -38,7 +38,13 @@
 --      (p_route), and the date inside the trip.
 --   6. update_trip_dates, a NEW seven-argument version: 0028's checks,
 --      and, when p_seen is given, the route and planned days as the
---      request read them (raises 'the plan changed meanwhile').
+--      request read them (raises 'the plan changed meanwhile'). It returns
+--      the trip's fingerprint as its own writes leave it, worked out under
+--      its trip lock, so a turn that moved the dates itself can stamp its
+--      next proposal with exactly that, never with a read taken after the
+--      lock is gone, which could include another tab's save. (Amended
+--      before 0054 was applied anywhere; the six-argument function from
+--      0028 is unchanged and still returns nothing.)
 --   7. accept_proposal and accept_proposal_with_dates: NEW names, the same
 --      arguments as apply_proposal and apply_proposal_with_dates. They
 --      judge the proposal by what changed since it was made (below), then
@@ -249,6 +255,8 @@ grant execute on function replace_day_items_checked(uuid, date, text, jsonb, jso
 -- p_seen  itinerary_seen as the request read it, before working out the
 --         shift and its checks; null checks only the dates (p_expect), for
 --         a change that moves no date.
+-- Returns itinerary_seen as this call leaves the trip, still under the
+-- trip lock.
 create or replace function update_trip_dates(
   p_trip   uuid,
   p_patch  jsonb,
@@ -258,7 +266,7 @@ create or replace function update_trip_dates(
   p_expect jsonb,
   p_seen   jsonb
 )
-returns void
+returns jsonb
 language plpgsql
 security invoker
 set search_path = public, pg_temp
@@ -284,6 +292,7 @@ begin
     end if;
   end if;
   perform update_trip_dates(p_trip, p_patch, p_shift, p_cities, p_reject, p_expect);
+  return itinerary_seen(p_trip);
 end;
 $$;
 
