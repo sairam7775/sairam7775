@@ -32,6 +32,7 @@ vi.mock("@/lib/transit/load", async () => {
   return { loadGraph: async () => buildGraph([], []) };
 });
 const { SupabaseStore } = await import("@/lib/bento-man/store.supabase");
+const { runTool } = await import("@/lib/bento-man/tools");
 
 const BIN = process.env.POSTGREST_BIN;
 const SECRET = "bench-only-secret-at-least-thirty-two-characters";
@@ -54,8 +55,8 @@ async function startApi(before?: string): Promise<Api> {
   const admin = await bench.admin();
   await admin.query(`
     insert into regions (id, name) values ('kansai', 'Kansai');
-    insert into prefectures (id, region_id, name) values ('osaka', 'kansai', 'Osaka');
-    insert into cities (id, prefecture_id, name) values ('osaka-city', 'osaka', 'Osaka');
+    insert into prefectures (id, region_id, name) values ('osaka', 'kansai', 'Osaka'), ('kyoto', 'kansai', 'Kyoto');
+    insert into cities (id, prefecture_id, name) values ('osaka-city', 'osaka', 'Osaka'), ('kyoto-city', 'kyoto', 'Kyoto');
     insert into auth.users (id) values ('${USER}');
   `);
   const port = await freePort();
@@ -179,6 +180,38 @@ describe.skipIf(!BIN)("through PostgREST, on a database with 0054", () => {
     await expect(store.applyProposal({ summary: "Nothing", days: [] }, id)).resolves.toBeUndefined();
     await expect(store.setTripDates({ startDate: "2026-11-22", endDate: "2026-11-27" })).resolves.toMatchObject({ startDate: "2026-11-22" });
     expect((await api.admin.query("select date::text as d from itinerary_days where trip_id = $1", [trip])).rows.map((r: { d: string }) => r.d)).toEqual(["2026-11-23"]);
+  });
+}, 300_000);
+
+describe.skipIf(!BIN)("one tab: Bento Man moves the dates, then proposes a route, in one turn", () => {
+  let api: Api;
+  beforeAll(async () => { api = await startApi(); }, 120_000);
+  afterAll(async () => { await stopApi(api); });
+
+  // The traveller lets dates change without asking and asks to move the
+  // trip a day and drop Kyoto, which has a planned stop. The turn's own
+  // date change must not make its own route proposal look stale.
+  it("accepts the route it proposed after its own date change", async () => {
+    await api.admin.query("insert into user_preferences (user_id, apply_dates_without_asking) values ($1, true) on conflict (user_id) do update set apply_dates_without_asking = true", [USER]);
+    const { rows } = await api.admin.query("insert into trips (user_id, title, start_date, end_date) values ($1, 'Kansai', $2, $3) returning id", [USER, START, END]);
+    const trip = rows[0].id as string;
+    const route = [{ cityId: "kyoto-city", nights: 2 }, { cityId: "osaka-city", nights: 3 }];
+    for (const [i, x] of allocateDates(START, route, END).entries()) {
+      await api.admin.query("insert into trip_cities (trip_id, city_id, nights, sort_order, arrive_date, depart_date) values ($1, $2, $3, $4, $5, $6)", [trip, route[i].cityId, route[i].nights, i, x.arriveDate, x.departDate]);
+    }
+    await api.admin.query("select replace_day_items($1, $2, 'kyoto-city', $3::jsonb)", [trip, START, JSON.stringify([row("Kyoto stop")])]);
+
+    const store = new SupabaseStore(db(api), trip, USER);
+    await store.state(); // the turn's first read
+    const ctx = { store, today: "2026-09-15", proposal: null };
+    const moved = JSON.parse((await runTool("set_trip_dates", { start_date: "2026-11-24", end_date: "2026-11-29" }, ctx)).result);
+    expect(moved).toMatchObject({ saved: true });
+
+    const city = (cityId: string, nights: number) => ({ cityId, name: cityId, nights, reason: null, budgetBand: null, arriveDate: null, departDate: null, tier: "deep" as const });
+    const proposal = { summary: "Osaka only", days: [], route: { kind: "route" as const, before: [city("kyoto-city", 2), city("osaka-city", 3)], after: [city("osaka-city", 5)], summary: "", verdict: "fine" as const, arithmetic: "", legs: [] } };
+    const { id } = await store.append("assistant", "Osaka only?", proposal);
+    await expect(store.applyProposal(proposal, id)).resolves.toBeUndefined();
+    expect((await api.admin.query("select city_id from trip_cities where trip_id = $1", [trip])).rows).toEqual([{ city_id: "osaka-city" }]);
   });
 }, 300_000);
 

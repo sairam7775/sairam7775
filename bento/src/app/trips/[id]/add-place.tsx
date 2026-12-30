@@ -6,6 +6,7 @@ import { copy } from "@/copy";
 import { track } from "@/lib/analytics/client";
 import { searchPlaces, simplifyName } from "@/lib/trips/place-search";
 import { customStopKey } from "@/lib/bento-man/custom-stop";
+import { backFromCustomAdd, type CustomStopTyped } from "./custom-stop-step";
 
 const ad = copy.day.addPlace;
 const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -20,8 +21,8 @@ type Step =
   | { kind: "search" }
   | { kind: "checking"; name: string }
   | { kind: "result"; result: AddPlaceResult; placeId: string }
-  | { kind: "custom"; name: string }
-  | { kind: "customResult"; result: AddCustomResult };
+  | { kind: "custom"; name: string; durationMin?: number }
+  | { kind: "customResult"; result: AddCustomResult; typed: CustomStopTyped };
 
 /** "Add a place" on a planned day: search Bento's places in the day's city,
  *  pick one, and the server checks it against the day in the engine before
@@ -92,7 +93,7 @@ export function AddPlace({ tripId, date, cityName, locked, onOpen, edit }: { tri
     setStep({ kind: "checking", name });
     edit(async () => {
       const result = await addCustomStop({ tripId, date, name, durationMin });
-      setStep({ kind: "customResult", result });
+      setStep({ kind: "customResult", result, typed: { name, durationMin } });
       track("place_added", { result: result.status === "added" ? "custom" : "error", problems: result.status === "added" ? result.problems.length : 0 });
       requestAnimationFrame(() => resultRef.current?.focus());
     });
@@ -183,7 +184,7 @@ export function AddPlace({ tripId, date, cityName, locked, onOpen, edit }: { tri
             </>
           )}
 
-          {step.kind === "custom" && <CustomStop name={step.name} pending={pending} onAdd={addCustom} onBack={backToSearch} />}
+          {step.kind === "custom" && <CustomStop name={step.name} durationMin={step.durationMin} pending={pending} onAdd={addCustom} onBack={backToSearch} />}
 
           {step.kind === "customResult" && (
             <div ref={resultRef} tabIndex={-1} className="flex flex-col gap-3 outline-none">
@@ -203,7 +204,16 @@ export function AddPlace({ tripId, date, cityName, locked, onOpen, edit }: { tri
               )}
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={close} className="min-h-11 rounded-full bg-lacquer px-5 text-[0.9rem] font-medium text-rice">{ad.done}</button>
-                <button type="button" onClick={backToSearch} className="min-h-11 rounded-full border border-rule bg-surface px-5 text-[0.9rem] text-ink-2">{ad.back}</button>
+                <button
+                  type="button"
+                  // A refused add goes back to the stop, name and length kept.
+                  onClick={() => {
+                    const next = backFromCustomAdd(step.result, step.typed);
+                    if (next.kind === "custom") setStep(next);
+                    else backToSearch();
+                  }}
+                  className="min-h-11 rounded-full border border-rule bg-surface px-5 text-[0.9rem] text-ink-2"
+                >{step.result.status === "error" ? copy.common.tryAgain : ad.back}</button>
               </div>
             </div>
           )}
@@ -279,8 +289,8 @@ function Notes({ notes }: { notes: string[] }) {
 }
 
 /** A place Bento doesn't know: said plainly, and a length to give it. */
-function CustomStop({ name, pending, onAdd, onBack }: { name: string; pending: boolean; onAdd: (name: string, durationMin: number) => void; onBack: () => void }) {
-  const [length, setLength] = useState(DEFAULT_LENGTH);
+function CustomStop({ name, durationMin, pending, onAdd, onBack }: { name: string; durationMin?: number; pending: boolean; onAdd: (name: string, durationMin: number) => void; onBack: () => void }) {
+  const [length, setLength] = useState(durationMin ?? DEFAULT_LENGTH);
   const lengthId = useId();
   return (
     <div className="flex flex-col gap-3">

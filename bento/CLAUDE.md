@@ -442,7 +442,11 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   `copy.plan.dates.planChangedMeanwhile`; `set_trip_dates` gives the model
   its existing "could not change the dates"). Until 0054 is live the store
   falls back: `42703` naming trip_seen reads the trip without it, and
-  `PGRST202` from a new function makes the old call. `TripState.seen` never
+  `PGRST202` from a new function makes the old call, each logged by name
+  only. `set_trip_dates`, applied without asking in a turn that has
+  proposed nothing yet, re-stamps (`store.restamp()`) from the read after
+  its write, so the turn's own change doesn't make its proposal stale.
+  `TripState.seen` never
   goes in `TripMeta`, the trip state or a tool result.
   Two writes at once run on a real Postgres in the race bench
   (`npm run test:races`, `supabase/race-tests/`, data-model.md). `races.test.ts`

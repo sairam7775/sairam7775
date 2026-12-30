@@ -1023,6 +1023,11 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
           if (e instanceof PlanChangedError) return fail("could not change the dates");
           return fail(e instanceof Error ? e.message : "could not change the dates");
         }
+        // The turn moved the trip itself: what it proposes next is worked
+        // out on the trip as it is now, so its proposal is stamped from that
+        // read, not from the turn's first (0054). A proposal made before
+        // this change keeps the first stamp, as it was worked out on it.
+        if (!ctx.proposal) await ctx.store.restamp();
         return { result: j({ saved: true, trip, nights: nightsBetween(trip.startDate, trip.endDate) }) };
       }
 

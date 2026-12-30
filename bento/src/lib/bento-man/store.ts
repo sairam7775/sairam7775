@@ -222,6 +222,11 @@ export interface TripStore {
    *  from (`was`), else `StaleDayError` and nothing written. Moves no saved
    *  time. */
   chooseRide(picks: string[], was: string[]): Promise<void>;
+  /** From now on, stamp proposals with the trip as this request last read
+   *  it, not as it first read it (0054). Only for a turn whose own write
+   *  moved the trip (an applied date change) before it proposed anything:
+   *  what it proposes next is worked out on that read. */
+  restamp(): Promise<void>;
 }
 
 /** The day a checked hand edit was worked out from (0038), and the route

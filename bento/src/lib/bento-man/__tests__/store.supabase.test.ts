@@ -739,6 +739,47 @@ describe("writes checked against what the request read (0054)", () => {
       expect(state.seen).toBeNull();
       expect(state.trip.title).toBe("Before");
     });
+    it("an undefined column that isn't trip_seen is a failure, never a reason to fall back", async () => {
+      const { store, errors, count } = fixture();
+      errors.trips = Object.assign(new Error("column trips.ride_picks does not exist"), { code: "42703" });
+      await expect(store.state()).rejects.toThrow("ride_picks");
+      expect(count("trips")).toBe(1);
+    });
+    it("says in the log, by name only, every time it falls back", async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        const { store, db, errors, rpc } = fixture();
+        const from = db.from as unknown as ReturnType<typeof vi.fn<(t: string) => Promise<unknown>>>;
+        const real = from.getMockImplementation()!;
+        let first = true;
+        from.mockImplementation((t: string) => {
+          if (t !== "trips" || !first) return real(t);
+          first = false;
+          errors.trips = Object.assign(new Error("column trips.trip_seen does not exist"), { code: "42703" });
+          const q = real(t);
+          errors.trips = null;
+          return q;
+        });
+        rpc.mockImplementation(async (name: string, args: Record<string, unknown>) =>
+          name.startsWith("accept_") || "p_route" in args && name === "replace_day_items_checked" || "p_seen" in args ? { error: missing() } : { data: "applied", error: null });
+        await store.state();
+        await store.saveDay(day, { base: [], wasCity: null, route: ROUTE });
+        await store.applyProposal({ summary: "Plan", days: [] }, "message");
+        await store.setTripDates({ startDate: "2026-11-21", endDate: "2026-11-24" });
+        await store.applyProposal({
+          summary: "Dates", days: [],
+          dates: { kind: "dates", before: { startDate: "2026-11-20", endDate: "2026-11-23", partySize: 1, title: "Before" }, after: { startDate: "2026-11-21", endDate: "2026-11-24", partySize: 1, title: "Before" }, summary: "Dates" },
+        } as Proposal, "message");
+        const said = warn.mock.calls.map((c) => String(c[0]));
+        for (const name of ["trips.trip_seen", "replace_day_items_checked(p_route)", "accept_proposal", "update_trip_dates(p_seen)", "accept_proposal_with_dates"]) {
+          expect(said.some((l) => l.includes(`: ${name},`)), name).toBe(true);
+        }
+        // Names only: nothing of the trip, the day or the traveller.
+        for (const line of said) expect(line).toMatch(/^0054 missing on the database: [a-z_.()]+, used the version from before$/);
+      } finally {
+        warn.mockRestore();
+      }
+    });
     it("any other failure of the trip read is thrown, never read again", async () => {
       const { store, errors, count } = fixture();
       errors.trips = Object.assign(new Error("timeout"), { code: "57014" });
@@ -814,6 +855,16 @@ describe("writes checked against what the request read (0054)", () => {
     expect(inserts.at(-1)).toMatchObject({ proposal_seen: SEEN });
     await store.append("user", "Thanks");
     expect(inserts.at(-1)).not.toHaveProperty("proposal_seen");
+  });
+
+  it("restamp takes the request's latest read, for a turn whose own write moved the trip", async () => {
+    const { store, rows, inserts } = withSeen();
+    await store.state();
+    (rows.trips as Record<string, unknown>).trip_seen = { ...SEEN, start: "2026-11-21" };
+    await store.setTripDates({ startDate: "2026-11-21", endDate: "2026-11-24" });
+    await store.restamp();
+    await store.append("assistant", "How about", { summary: "Plan", days: [] });
+    expect(inserts.at(-1)).toMatchObject({ proposal_seen: { ...SEEN, start: "2026-11-21" } });
   });
 
   it("stamps nothing from a database without 0054, so the insert names no column it lacks", async () => {

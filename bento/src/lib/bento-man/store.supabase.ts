@@ -85,6 +85,13 @@ function missingSeen(error: { code?: string; message?: string } | null): boolean
   return error?.code === "42703" && /trip_seen/.test(error.message ?? "");
 }
 
+/** Says, in the server log, that a write or read took the path from
+ *  before 0054 (unchecked for the plan): names only, never a value of the
+ *  traveller's. */
+function fellBack(what: string): void {
+  console.warn(`0054 missing on the database: ${what}, used the version from before`);
+}
+
 const TRIP_COLUMNS = "id, title, start_date, end_date, party_size, status, ride_picks";
 
 export class SupabaseStore implements TripStore {
@@ -201,6 +208,7 @@ export class SupabaseStore implements TripStore {
   private async readTrip() {
     const read = await this.db.from("trips").select(`${TRIP_COLUMNS}, trip_seen`).eq("id", this.tripId).maybeSingle();
     if (!missingSeen(read.error)) return read;
+    fellBack("trips.trip_seen");
     return this.db.from("trips").select(TRIP_COLUMNS).eq("id", this.tripId).maybeSingle();
   }
 
@@ -259,6 +267,7 @@ export class SupabaseStore implements TripStore {
       });
       if (missingFunction(error)) {
         // A database without 0054: the change as it was made before.
+        fellBack("update_trip_dates(p_seen)");
         const old = await this.db.rpc("update_trip_dates", {
           p_trip: this.tripId,
           p_patch: prepared.patch,
@@ -476,6 +485,7 @@ export class SupabaseStore implements TripStore {
     });
     if (missingFunction(error)) {
       // A database without 0054: accepted as it was before.
+      fellBack("accept_proposal");
       const old = await this.db.rpc("apply_proposal", {
         p_trip: this.tripId,
         p_message: messageId,
@@ -557,6 +567,7 @@ export class SupabaseStore implements TripStore {
     });
     if (missingFunction(error)) {
       // A database without 0054: accepted as it was before.
+      fellBack("accept_proposal_with_dates");
       const old = await this.db.rpc("apply_proposal_with_dates", {
         p_trip: this.tripId,
         p_message: messageId,
@@ -611,6 +622,7 @@ export class SupabaseStore implements TripStore {
     });
     if (missingFunction(error)) {
       // A database without 0054: checked as before, the day alone.
+      fellBack("replace_day_items_checked(p_route)");
       const old = await this.db.rpc("replace_day_items_checked", {
         p_trip: this.tripId,
         p_date: day.date,
@@ -646,6 +658,10 @@ export class SupabaseStore implements TripStore {
     this.stateCache = null;
     if (data === "stale_day") throw new StaleDayError(copy.day.swap.errors.changed);
     if (data !== "applied") throw this.unknownOutcome(copy.day.saveUnknown);
+  }
+
+  async restamp(): Promise<void> {
+    this.firstSeen = (await this.state()).seen ?? null;
   }
 
   async chooseRide(picks: string[], was: string[]): Promise<void> {

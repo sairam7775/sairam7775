@@ -223,3 +223,45 @@ describe("set_trip_dates when the plan kept changing while the dates were worked
     expect(r.result).not.toContain(copy.plan.dates.planChangedMeanwhile);
   });
 });
+
+describe("a turn that moves the dates itself, then proposes (0054)", () => {
+  const auto = (): MemoryStore => new MemoryStore({ ...routed, prefs: { autoApplyDates: true } });
+
+  it("re-stamps from the fresh read after its own change, when nothing was proposed yet", async () => {
+    const store = auto();
+    let restamps = 0;
+    store.restamp = async () => { restamps++; };
+    const r = JSON.parse((await runTool("set_trip_dates", { start_date: "2026-11-21", end_date: "2026-11-30" }, ctxFor(store))).result);
+    expect(r).toMatchObject({ saved: true });
+    expect(restamps).toBe(1);
+  });
+
+  it("keeps the first stamp when the turn proposed something before the change, and on a refused change", async () => {
+    const store = auto();
+    let restamps = 0;
+    store.restamp = async () => { restamps++; };
+    const ctx = { ...ctxFor(store), proposal: { summary: "Earlier", days: [] } };
+    await runTool("set_trip_dates", { start_date: "2026-11-21", end_date: "2026-11-30" }, ctx);
+    expect(restamps).toBe(0);
+    const refused = auto();
+    refused.restamp = async () => { restamps++; };
+    refused.setTripDates = async () => { throw new Error("no"); };
+    await runTool("set_trip_dates", { start_date: "2026-11-21", end_date: "2026-11-30" }, ctxFor(refused));
+    expect(restamps).toBe(0);
+  });
+
+  it("in memory: the route it proposes after its own date change is accepted, a Kyoto stop with it", async () => {
+    const store = new MemoryStore({
+      trip: { startDate: "2026-11-23", endDate: "2026-11-28" },
+      cities: [{ cityId: "kyoto-city", nights: 2 }, { cityId: "osaka-city", nights: 3 }],
+      prefs: { autoApplyDates: true },
+      days: [{ date: "2026-11-23", cityId: "kyoto-city", items: [{ placeId: "custom:k", customName: "K", name: "K", sortOrder: 0, startMin: 600, durationMin: 60, locked: false, reason: null, reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null }] }],
+    });
+    await store.state();
+    expect(JSON.parse((await runTool("set_trip_dates", { start_date: "2026-11-24", end_date: "2026-11-29" }, ctxFor(store))).result)).toMatchObject({ saved: true });
+    const city = (cityId: string, nights: number) => ({ cityId, name: cityId, nights, reason: null, budgetBand: null, arriveDate: null, departDate: null, tier: "deep" as const });
+    const p = { summary: "Osaka only", days: [], route: { kind: "route" as const, before: [city("kyoto-city", 2), city("osaka-city", 3)], after: [city("osaka-city", 5)], summary: "", verdict: "fine" as const, arithmetic: "" } };
+    const { id } = await store.append("assistant", "Osaka only?", p);
+    await expect(store.applyProposal(p, id)).resolves.toBeUndefined();
+  });
+});
