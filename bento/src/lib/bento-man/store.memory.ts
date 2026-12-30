@@ -14,7 +14,7 @@ import { himeji } from "@/lib/places/seed/himeji";
 import type { PlaceSeed } from "@/lib/places/seed/types";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import type { CoverageTier } from "@/lib/types";
-import { baseMatches, dayBase, ridePicksMatch, type DayBaseItem, type Proposal } from "./diff";
+import { baseMatches, dayBase, ridePicksMatch, type Proposal } from "./diff";
 import { isCustomStop } from "./custom-stop";
 import { copy } from "@/copy";
 import { allocateDates } from "@/lib/engine/route";
