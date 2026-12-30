@@ -16,6 +16,7 @@ import { SubmitButton } from "@/components/form-controls";
 import { PlanSheet } from "@/components/plan/plan-sheet";
 import { PrintButton } from "@/components/plan/print-button";
 import { tokyoToday } from "@/lib/japan-date";
+import { foundTrip } from "@/lib/trips/found-trip";
 import { copy } from "@/copy";
 import { shareTrip } from "../actions";
 import { ShareExpiryField } from "../share-expiry-field";
@@ -41,9 +42,7 @@ export default async function PrintPlan({ params }: PageProps<"/trips/[id]/print
 
   // Only a trip that isn't there (or isn't theirs) is a 404. Any other
   // failed read throws to the error page, which offers a retry.
-  const { data: exists, error: tripError } = await db.from("trips").select("id").eq("id", id).maybeSingle();
-  if (tripError) throw new Error(t.loadFailed);
-  if (!exists) notFound();
+  if (!foundTrip(await db.from("trips").select("id").eq("id", id).maybeSingle())) notFound();
   const store = new SupabaseStore(db, id, user.id);
   const state: TripState = await store.state();
 
@@ -54,7 +53,7 @@ export default async function PrintPlan({ params }: PageProps<"/trips/[id]/print
   // that includes what's off about each stop, read and worked out as the
   // day box does it for its day (each day's places by id, each travel
   // day's move).
-  const [placeLists, graph, warnPlaces, moves, { data: bookingRows, error: bookingsError }, { data: share }] = await Promise.all([
+  const [placeLists, graph, warnPlaces, moves, { data: bookingRows, error: bookingsError }, { data: share, error: shareError }] = await Promise.all([
     Promise.all(cityIds.map((c) => store.places(c))),
     store.graph(),
     tripStopWarningPlaces(db, state),
@@ -64,6 +63,8 @@ export default async function PrintPlan({ params }: PageProps<"/trips/[id]/print
     db.from("trip_shares").select("token, expires_at, until_trip_end").eq("trip_id", id).maybeSingle(),
   ]);
   if (bookingsError || !bookingRows) throw new Error(t.loadFailed);
+  // Else the sheet would carry the address that opens only for its owner.
+  if (shareError) throw shareError;
   const places = new Map(placeLists.flat().map((p) => [p.id, p]));
   const bookings: DocBooking[] = bookingRows.map((b) => ({
     id: b.id, type: b.type, title: b.title, startsAt: b.starts_at, endsAt: b.ends_at, plannedOn: b.planned_on,

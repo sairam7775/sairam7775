@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Gap, GapSeverity, NightCoverage } from "@/lib/vault/gaps";
 import { dismissGap, restoreGap } from "./actions";
 import { copy } from "@/copy";
@@ -12,6 +13,32 @@ const SEVERITY: Record<GapSeverity, { label: string; tile: string; label_cls: st
 };
 
 const dayNum = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(copy.locale, { day: "numeric", timeZone: "UTC" });
+
+/** What is missing, or that nothing is: said only when everything was
+ *  checked. Otherwise what was found, and that there may be more. */
+export function GapList({ tripId, gaps, incomplete }: { tripId: string; gaps: Gap[]; incomplete: boolean }) {
+  const words = incomplete ? t.notChecked : gaps.length ? null : t.nothingMissing;
+  return (
+    <>
+      {words && (
+        <section role={incomplete ? "status" : undefined} className="tile up mt-3 px-5 py-8 text-center">
+          <p className="disp text-[1.15rem] font-bold">{words.title}</p>
+          <p className="mx-auto mt-2 max-w-[42ch] text-[0.9rem] text-ink-2">{words.body}</p>
+          {incomplete && (
+            <Link href={`/trips/${tripId}/vault`} replace className="mt-4 inline-flex min-h-10 items-center rounded-full border border-rule bg-surface px-5 text-[0.88rem] font-medium">
+              {copy.common.tryAgain}
+            </Link>
+          )}
+        </section>
+      )}
+      {gaps.length > 0 && (
+        <section aria-label={t.gapsLabel} className="mt-3 grid gap-3 sm:grid-cols-2">
+          {gaps.map((g) => <GapCard key={g.key} tripId={tripId} gap={g} />)}
+        </section>
+      )}
+    </>
+  );
+}
 
 /** One bar per night, solid where covered and hatched where not, so the
  *  gap is visible before a word is read (§11). */

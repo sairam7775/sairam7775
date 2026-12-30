@@ -10,11 +10,12 @@ import { selectAll } from "@/lib/supabase/select-all";
 import { isSupabaseTimeout } from "@/lib/supabase/timeout";
 import type { Graph } from "@/lib/transit/graph";
 import type { CoverageTier } from "@/lib/types";
+import { foundTrip } from "@/lib/trips/found-trip";
 import { PREF_COLUMNS, prefsFromRow } from "./prefs-row";
 import { clock, ProposalSchema, ridePicksMatch, type DatesDiff, type DayBaseItem, type Proposal } from "./diff";
 import { shiftConflicts, shiftRefusal } from "./shift";
 import { customStopKey, isCustomStop } from "./custom-stop";
-import { DEFAULT_PREFS, OutcomeUnknownError, StaleDayError, planDateChange, type ChatTurn, type DayCheck, type DayRow, type Prefs, type PrefsPatch, type SwapRoute, type SwapWrite, type TripMeta, type TripPatch, type TripState, type TripStore } from "./store";
+import { DEFAULT_PREFS, OutcomeUnknownError, StaleDayError, TripNotFoundError, planDateChange, type ChatTurn, type DayCheck, type DayRow, type Prefs, type PrefsPatch, type SwapRoute, type SwapWrite, type TripMeta, type TripPatch, type TripState, type TripStore } from "./store";
 import type { TicketLike } from "@/lib/vault/match";
 import { loadBackgrounds, type PlaceBackground } from "@/lib/places/backgrounds";
 import { copy } from "@/copy";
@@ -98,8 +99,8 @@ export class SupabaseStore implements TripStore {
       this.db.from("itinerary_days").select("id, date, city_id, cities(name, coverage_tier), itinerary_items(id, place_id, custom_name, sort_order, start_time, duration_min, locked, reason, reason_terms, arrive_mode, arrive_minutes, arrive_detail)").eq("trip_id", this.tripId).order("date"),
       this.db.from("chat_messages").select("id, proposed_diff").eq("trip_id", this.tripId).eq("diff_status", "proposed").order("created_at", { ascending: false }).limit(1).maybeSingle(),
     ]);
-    if (trip.error) throw trip.error;
-    if (!trip.data) throw new Error("trip not found");
+    const found = foundTrip(trip);
+    if (!found) throw new TripNotFoundError();
     if (prefs.error) throw prefs.error;
     if (cities.error) throw cities.error;
     if (days.error) throw days.error;
@@ -143,7 +144,7 @@ export class SupabaseStore implements TripStore {
     }));
 
     return {
-      trip: { id: trip.data.id, title: trip.data.title, startDate: trip.data.start_date, endDate: trip.data.end_date, partySize: trip.data.party_size, status: trip.data.status, ridePicks: trip.data.ride_picks ?? [] },
+      trip: { id: found.id, title: found.title, startDate: found.start_date, endDate: found.end_date, partySize: found.party_size, status: found.status, ridePicks: found.ride_picks ?? [] },
       prefs: p ? prefsFromRow(p) : { ...DEFAULT_PREFS },
       cities: (cities.data ?? []).map((c) => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any

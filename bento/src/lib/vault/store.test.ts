@@ -6,9 +6,9 @@ import { detectGaps } from "./gaps";
 import { bookingRowOf, bookingRowOfVault, gapCityOf, gapSourceOf, gapsFrom } from "./store";
 
 /** Only the query surface gapsFrom uses; records every table it reads. */
-function fakeDb(places: object[]) {
+function fakeDb(places: object[] | null) {
   const from = vi.fn((table: string) => {
-    const q = Object.assign(Promise.resolve({ data: table === "places_public" ? places : null, error: null }), {
+    const q = Object.assign(Promise.resolve({ data: table === "places_public" ? places : null, error: places ? null : { message: "read failed" } }), {
       select: () => q, eq: () => q, in: () => q, order: () => q,
     });
     return q;
@@ -62,6 +62,18 @@ describe("gapsFrom", () => {
     }));
     expect(report.gaps.map((g) => g.key)).toEqual(["ticket:kyt-katsura:2026-12-02", "bed:2026-12-03:1", "move:kyoto-city:osaka"]);
     expect(report.dismissed.map((g) => g.key)).toEqual(["flight:none"]);
+  });
+
+  it("says it couldn't check everything when the places can't be read, and keeps what it found", async () => {
+    const report = await gapsFrom(fakeDb(null).db, gapSourceOf(state, bookingDb.map(bookingRowOf), []), "2026-11-22");
+    expect(report.incomplete).toBe(true);
+    expect(report.gaps.map((g) => g.key)).toContain("bed:2026-12-03:1");
+    expect((await gapsFrom(fakeDb(placesDb).db, gapSourceOf(state, [], []), "2026-11-22")).incomplete).toBe(false);
+  });
+
+  it("says so too when the page couldn't read the days", async () => {
+    const report = await gapsFrom(fakeDb(placesDb).db, { ...gapSourceOf(state, bookingDb.map(bookingRowOf), []), days: null }, "2026-11-22");
+    expect(report.incomplete).toBe(true);
   });
 
   it("knows a move by air from the trip's own journeys, and does without them when they can't be read", async () => {

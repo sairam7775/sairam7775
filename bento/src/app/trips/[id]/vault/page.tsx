@@ -15,11 +15,12 @@ import { ConfirmButton } from "@/components/form-controls";
 import { BookingForm } from "./booking-form";
 import { Tour } from "@/components/tour/tour";
 import { tourSeen } from "@/components/tour/seen";
-import { CoverageRibbon, DismissedGaps, GapCard } from "./gap-cards";
+import { CoverageRibbon, DismissedGaps, GapList } from "./gap-cards";
 import { LuggageCards } from "./luggage-cards";
 import { loadTravelDays } from "./load-luggage";
 import { deleteBooking } from "./actions";
 import { withNext } from "@/lib/safe-next";
+import { foundTrip } from "@/lib/trips/found-trip";
 import { copy } from "@/copy";
 import { AnalyticsUser, TrackOnce } from "@/components/analytics/analytics";
 import { bentoManTip } from "@/lib/vault/bento-man-tip";
@@ -79,7 +80,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
   // beside the gap check; a failure leaves the cards off (null).
   const travelRead = loadTravelDays(new SupabaseStore(db, id, user.id));
   const settled = <T,>(p: PromiseLike<T>) => Promise.resolve(p).then((value) => ({ value }), (error: unknown) => ({ error }));
-  const [{ data: trip }, bookingsRead, cityRows, dayRows, dismissals, fxRows, chatRead] = await Promise.all([
+  const [tripRead, bookingsRead, cityRows, dayRows, dismissals, fxRows, chatRead] = await Promise.all([
     db.from("trips").select("id, start_date, end_date").eq("id", id).maybeSingle(),
     settled(loadBookings(db, id, reveal)),
     cityRead,
@@ -88,6 +89,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
     db.from("fx_rates").select("currency, jpy_per_unit, fetched_at"),
     settled(loadChat(db, id, cityRead.then((r) => (r.data ?? []).map((c) => { const g = gapCityOf(c); return { id: g.cityId, name: g.name }; })))),
   ]);
+  const trip = foundTrip(tripRead);
   if (!trip) notFound();
   if ("error" in bookingsRead) throw bookingsRead.error;
   if (cityRows.error) throw cityRows.error;
@@ -101,7 +103,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
       startDate: trip.start_date,
       endDate: trip.end_date,
       cities: route,
-      days: (dayRows.data ?? []).map((d) => ({ date: d.date, placeIds: (d.itinerary_items ?? []).map((i) => i.place_id) })),
+      days: dayRows.error ? null : (dayRows.data ?? []).map((d) => ({ date: d.date, placeIds: (d.itinerary_items ?? []).map((i) => i.place_id) })),
       bookings: bookings.map(bookingRowOfVault),
       dismissed,
     }, today, travelRead),
@@ -184,18 +186,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
             <CoverageRibbon nights={report.nights} covered={report.coveredNights} />
           </section>
 
-          {report.gaps.length > 0 ? (
-            <section aria-label={t.gapsLabel} className="mt-3 grid gap-3 sm:grid-cols-2">
-              {report.gaps.map((g) => <GapCard key={g.key} tripId={id} gap={g} />)}
-            </section>
-          ) : (
-            <section className="tile up mt-3 px-5 py-8 text-center">
-              <p className="disp text-[1.15rem] font-bold">{t.nothingMissing.title}</p>
-              <p className="mx-auto mt-2 max-w-[42ch] text-[0.9rem] text-ink-2">
-                {t.nothingMissing.body}
-              </p>
-            </section>
-          )}
+          <GapList tripId={id} gaps={report.gaps} incomplete={report.incomplete} />
 
           <LuggageCards tripId={id} notes={luggage.live} />
 

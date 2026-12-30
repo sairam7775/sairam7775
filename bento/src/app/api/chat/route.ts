@@ -7,6 +7,7 @@ import { readJsonLimited } from "@/lib/guards/read-json";
 import { reserveSpend, SpendCapExceeded } from "@/lib/guards/spend";
 import { firstHoldThen, runBentoMan, TURN_DEADLINE_MS } from "@/lib/bento-man/chat";
 import { chainBoundUsd, configuredEffort, configuredFallbacks, configuredModel } from "@/lib/bento-man/cost";
+import { TripNotFoundError } from "@/lib/bento-man/store";
 import { SupabaseStore } from "@/lib/bento-man/store.supabase";
 import { proposalForClient } from "@/lib/bento-man/diff";
 import { createMockClient, mockModeEnabled } from "@/lib/bento-man/mock";
@@ -156,6 +157,6 @@ function friendly(e: unknown, keyVariable: string): string {
   }
   if (e instanceof Anthropic.RateLimitError) return copy.server.busy;
   if (e instanceof Anthropic.APIError) return copy.server.failedWith(e.status);
-  if (e instanceof Error && e.message === "trip not found") return copy.server.notYourTrip;
+  if (e instanceof TripNotFoundError) return copy.server.notYourTrip;
   return copy.server.failed;
 }

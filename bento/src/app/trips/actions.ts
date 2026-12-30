@@ -11,6 +11,7 @@ import { parseReadyMadeStart, startReadyMade, TRIP_CAP } from "@/lib/trips/ready
 import { SupabaseCatalogue } from "@/lib/trips/ready-made/catalogue";
 import { OutcomeUnknownError, type PrefsPatch } from "@/lib/bento-man/store";
 import { isSupabaseTimeout } from "@/lib/supabase/timeout";
+import { clearError } from "@/lib/clear-error";
 import { copy } from "@/copy";
 
 const e = copy.trips.errors;
@@ -234,6 +235,9 @@ export async function deleteTrip(formData: FormData) {
 
   const supabase = await createClient();
   // No user check needed: RLS will not delete a row this user doesn't own.
-  await supabase.from("trips").delete().eq("id", id);
+  // One that is gone already is what they asked for, so only a failure is said.
+  const { error } = await supabase.from("trips").delete().eq("id", id);
   revalidatePath("/trips");
+  if (error) redirect(`/trips?error=${encodeURIComponent(isSupabaseTimeout(error) ? e.removeUnknown : dbErrorMessage(error, e.remove))}`);
+  await clearError("/trips");
 }
