@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { onAsk } from "./ask-event";
 import { CutOffError, nextContent, readTurn, withUnfinished, type Unfinished } from "./chat-stream";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BentoManFigure } from "@/components/mascot/figure";
 import { BentoManSays } from "@/components/mascot/says";
 import type { Proposal } from "@/lib/bento-man/diff";
+import type { ProviderName } from "@/lib/bento-man/provider";
 import { ProposalCard, type ProposalStatus } from "./proposal-card";
 import { copy } from "@/copy";
 import { reasonOf, track } from "@/lib/analytics/client";
@@ -27,8 +29,10 @@ export interface ChatMessage {
 const TOOL_LABEL: Record<string, string> = t.tools;
 
 /** `ask` arrives from a gap card's "Ask Bento Man": it starts in the box,
- *  ready to send or edit — never sent on the traveller's behalf. */
-export function Chat({ tripId, cityNames, cityTiers, initial, ask }: { tripId: string; cityNames: Record<string, string>; cityTiers?: Record<string, string>; initial: ChatMessage[]; ask?: string }) {
+ *  ready to send or edit — never sent on the traveller's behalf.
+ *  `provider` is the company his words come from, named under the box
+ *  (`namedProvider()`); null names none. */
+export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider }: { tripId: string; cityNames: Record<string, string>; cityTiers?: Record<string, string>; initial: ChatMessage[]; ask?: string; provider: ProviderName | null }) {
   const router = useRouter();
   const [messages, setMessages] = useState<ChatMessage[]>(initial);
   const [input, setInput] = useState(ask ?? "");
@@ -233,7 +237,11 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask }: { tripId: s
       <div className="flex items-center gap-3 border-b border-rule px-4 py-3 pr-20 lg:pr-4">
         <BentoManFigure figure="head-rest" size={28} />
         <div className="min-w-0">
-          <h2 id="bento-man-title" className="text-[1rem] font-bold leading-tight">{t.name}</h2>
+          {/* The label is in the heading, so the phone sheet's name says it too. */}
+          <h2 id="bento-man-title" className="flex flex-wrap items-center gap-x-2 text-[1rem] font-bold leading-tight">
+            {t.name}
+            <span className="rounded-full border border-rule px-2 py-px text-[0.7rem] font-medium text-ink-2">{t.aiLabel}</span>
+          </h2>
           <p className="truncate text-[0.8rem] text-ink-3">{t.tagline}</p>
         </div>
       </div>
@@ -328,7 +336,10 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask }: { tripId: s
           </button>
         </div>
         <p className="mt-1.5 hidden text-[0.75rem] text-ink-3 sm:block">{t.keys}</p>
-        <p className="mt-1 text-[0.72rem] leading-snug text-ink-3">{t.trust}</p>
+        <p className="mt-1 text-[0.72rem] leading-snug text-ink-3">
+          {t.trust(provider)}{" "}
+          <Link href="/privacy#bentoMan" className="text-ink-2 underline underline-offset-2 hover:text-ink">{t.trustLink}</Link>
+        </p>
       </form>
     </div>
   );

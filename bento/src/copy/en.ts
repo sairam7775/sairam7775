@@ -1076,6 +1076,8 @@ export const en = {
 
   chat: {
     name: "Bento Man",
+    // Beside his name wherever the chat shows, so it's said before the first message.
+    aiLabel: "AI guide",
     tagline: "Plans the trip with you. Nothing changes until you accept it.",
     intro: "Tell Bento Man what kind of trip this is. Dates and how many nights are the useful first thing; the rest can come as you go.",
     tryThese: "Try one of these",
@@ -1089,8 +1091,15 @@ export const en = {
     answering: "Bento Man is answering…",
     send: "Send",
     keys: "Enter to send · Shift + Enter for a new line",
-    // Under the message box. What to rely on first, then the honest limit.
-    trust: "Times, trains and opening hours come from Bento's own place and train information, not Bento Man's memory. Bento Man can sometimes word things wrongly: what your plan and proposals show is what counts.",
+    // Under the message box, shown from the first visit. What to rely on
+    // first, then that his words are an AI model's (the company named as
+    // privacy.sections.bentoMan names it), then the honest limit.
+    // `provider` is this deployment's (BENTO_MAN_PROVIDER); null names none.
+    trust: (provider: "gemini" | "anthropic" | null) =>
+      "Times, trains and opening hours come from Bento's own place and train information. " +
+      `Bento Man's words come from an AI model${provider === "gemini" ? ", Google (Gemini)," : provider === "anthropic" ? ", Anthropic (Claude)," : ""} and can sometimes be wrong: what your plan and proposals show is what counts.`,
+    // The link after it, to the privacy page's section about him.
+    trustLink: "How your messages are handled",
     thinking: "Thinking",
     working: "Working",
     // What Bento Man is doing while a reply is on its way.
@@ -1209,10 +1218,12 @@ export const en = {
       title: "Add a booking",
       close: "Close",
       paste: "Paste the confirmation",
-      pastePlaceholder: "Paste the whole email. It fills the form in below; nothing is saved until you press Save.",
+      pastePlaceholder: "Paste the confirmation email here.",
       read: "Read it",
       reading: "Reading…",
-      readNote: "Read in a separate call with no access to your trip. Booking references, email addresses and phone numbers are taken out before it's sent. Check every field before saving.",
+      // Beside Read it: what pressing it sends, to whom, and what goes first.
+      // Matches privacy.sections.bentoMan and lib/vault/redact.ts (a test checks).
+      readNote: "Read it takes out the booking references, email addresses, phone numbers and long card or ticket numbers Bento recognises, then sends the rest, names included, to Anthropic (Claude) to fill in the form. Claude sees nothing else of your trip. Delete anything else you'd rather not send. Bento saves nothing until you press Save.",
       readFailed: "Couldn't read that.",
       readStopped: "You changed something while that was being read, so nothing was filled in. Press Read it to try again.",
       kind: "What is it",
@@ -2195,7 +2206,7 @@ export const en = {
 
   privacy: {
     title: "How Bento uses data",
-    updated: "Last updated 26 December 2026",
+    updated: "Last updated 30 December 2026",
     intro: "Bento is a trip planner. This page says what it keeps about you, who else handles it, and what you can do about it. In short: your plan stays yours, booking references are encrypted, and usage analytics only run if you say yes.",
     // Links shown under a section, by the section's key.
     links: {
@@ -2223,7 +2234,7 @@ export const en = {
         body: (chat: "gemini" | "anthropic") => (chat === "gemini"
           ? "What you write to Bento Man is sent to an AI model provider to produce the reply, together with your trip's dates, route and plan. Today that provider is Google (Gemini). On the plan Bento currently uses, Google may use this text to improve its products, so don't write anything to Bento Man you wouldn't want stored by Google."
           : "What you write to Bento Man is sent to an AI model provider to produce the reply, together with your trip's dates, route and plan. Today that provider is Anthropic (Claude), which does not use it to train its models.") +
-          "\n\nWhen you paste a confirmation email into the booking form, Bento first takes out the booking references, email addresses, phone numbers and long card or ticket numbers it recognises, and fills the reference in for you itself. The rest of the text, including names, goes to Anthropic (Claude) only to fill in the form. Nothing is saved until you press Save. Booking references are never sent to Bento Man.",
+          "\n\nWhen you paste a confirmation email into the booking form, Bento first takes out the booking references, email addresses, phone numbers and long card or ticket numbers it recognises, and fills the reference in for you itself. The rest of the text, including names, goes to Anthropic (Claude) only to fill in the form. Bento saves nothing until you press Save. Booking references are never sent to Bento Man.",
       },
       analytics: {
         heading: "Usage analytics (only if you say yes)",

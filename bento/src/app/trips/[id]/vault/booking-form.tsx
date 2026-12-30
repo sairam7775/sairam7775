@@ -156,10 +156,10 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
             className={`${field} mt-1.5 w-full resize-y`}
           />
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            <button onClick={read} disabled={reading || !paste.trim()} className="min-h-9 rounded-full bg-lacquer px-4 text-[0.84rem] font-medium text-rice disabled:opacity-50">
+            <button onClick={read} disabled={reading || !paste.trim()} aria-describedby="read-note" className="min-h-9 rounded-full bg-lacquer px-4 text-[0.84rem] font-medium text-rice disabled:opacity-50">
               {reading ? t.reading : t.read}
             </button>
-            <span className="text-[0.78rem] leading-snug text-ink-3">{t.readNote}</span>
+            <span id="read-note" className="text-[0.78rem] leading-snug text-ink-3">{t.readNote}</span>
           </div>
           {(draft.readError || draft.stopped) && <p role="status" className="mt-2 border-l-[3px] border-ume bg-ume-soft px-3 py-2 text-[0.82rem] text-ink-2">{draft.readError ?? t.readStopped}</p>}
         </div>
