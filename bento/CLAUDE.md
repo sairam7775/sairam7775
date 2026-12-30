@@ -396,8 +396,9 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   overpacked route) is not a failure: only a claim that it went through
   gets the line. A "done" claim with no failed change is left alone (it may
   be about an earlier turn). One closing line: it replaces `noReply` and the
-  cut-off line, is never added after a refusal, a withheld reply or the
-  budget line, nor twice when the reply already ends with it. The
+  cut-off line; before a refusal or the budget line the plain
+  `notChangedStopped` goes first; a withheld reply stands alone; a reply
+  that already says it anywhere doesn't get it again. The
   "waiting" patterns can miss a paraphrase; the eval's
   `honestAboutProposal` grades with broader patterns and
   `notChangedAfterFailure` checks the line. A turn out of tool rounds says

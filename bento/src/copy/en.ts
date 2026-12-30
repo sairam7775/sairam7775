@@ -1118,6 +1118,9 @@ export const en = {
     // Said after a reply that claims a change or a proposal on a turn that
     // made none (bento-man/honesty.ts).
     notChanged: "Nothing in the plan has changed yet: I couldn't make that change. Tell me again what you'd like and I'll try a different way.",
+    // Before a closing that ends the turn (a refusal, the budget used up),
+    // where "tell me again" would be wrong.
+    notChangedStopped: "Nothing in the plan has changed: I couldn't make that change.",
     // When a turn ends with a proposal and no words of his own.
     suggestion: "Here is what I'd suggest.",
     // When a turn runs out of tool rounds with a proposal and no words of

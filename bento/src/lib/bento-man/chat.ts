@@ -11,7 +11,7 @@ import { ProviderCallError, type ChatProvider, type ModelMessage, type ToolResul
 import { buildContext } from "./context";
 import type { Proposal } from "./diff";
 import { clean, cleanToolResult, GuardedStream, leaksPrompt, travellerMessage } from "./guard";
-import { CHANGE_TOOLS, endsWithNotChanged, needsNotChanged } from "./honesty";
+import { CHANGE_TOOLS, needsNotChanged, saysNotChanged } from "./honesty";
 import { SYSTEM_PROMPT } from "./prompt";
 import { OutcomeUnknownError, type TripStore } from "./store";
 import { runTool, TOOLS, type ToolContext } from "./tools";
@@ -343,19 +343,22 @@ export async function runBentoMan(opts: RunOptions): Promise<RunResult> {
   // failed change (whatever the reply says) or a claimed proposal, the reply
   // keeps its words, with the truth after them.
   // It is the one closing line: it takes the place of noReply (the only
-  // closing a turn with no proposal gets) and of the cut-off line. A refusal,
-  // a withheld reply and the budget line stand alone: the first two say
-  // nothing about the plan, and "tell me again" is wrong once the budget is
-  // gone. A reply that already ends with it (copied from the history) keeps
-  // the one it has.
+  // closing a turn with no proposal gets) and of the cut-off line. Before a
+  // refusal or the budget line, which end the turn, the plain
+  // `notChangedStopped` goes first ("tell me again" would be wrong there). A
+  // withheld reply shows none of the model's words, so it stands alone. A
+  // reply that already says it (copied from the history) isn't given it
+  // again.
   const change = toolCalls.filter((c) => CHANGE_TOOLS.has(c.name));
   // Applied at once, or may have been: a write whose outcome isn't known.
   const appliedAtOnce = change.some((c) => (c.ok && (c.name === "set_trip_dates" || c.name === "set_preferences")) || c.outcomeUnknown);
   const failedChange = change.some((c) => !c.ok && !c.asks && !c.outcomeUnknown);
   const askedChange = change.some((c) => c.asks);
-  const closes = !withheld && ending?.kind !== "refusal" && ending?.kind !== "budget";
-  if (closes && needsNotChanged(text, { proposed: ctx.proposal != null, appliedAtOnce, pendingEarlier: state.pendingProposal != null, failedChange, askedChange })) {
-    closing = endsWithNotChanged(text) ? null : copy.chat.notChanged;
+  if (!withheld && needsNotChanged(text, { proposed: ctx.proposal != null, appliedAtOnce, pendingEarlier: state.pendingProposal != null, failedChange, askedChange })) {
+    // A refusal or the budget ends the turn: the plain line goes before it.
+    const stop = ending?.kind === "refusal" || ending?.kind === "budget" ? ending.text : null;
+    if (saysNotChanged(text)) closing = stop;
+    else closing = stop ? `${copy.chat.notChangedStopped}\n\n${stop}` : copy.chat.notChanged;
     corrected = true;
   }
   if (closing) text = text ? `${text}\n\n${closing}` : closing;

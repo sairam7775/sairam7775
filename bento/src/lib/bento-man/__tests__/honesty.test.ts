@@ -410,6 +410,11 @@ describe("a reply that already ends with the line", () => {
       expect(saved).toBe(reply);
     });
   }
+  it("doesn't get it again when the reply already says it in the middle", async () => {
+    const reply = `${copy.chat.notChanged} Did you mean to start on 1 May instead?`;
+    const { r } = await turn([uses(END_ON_1_MAY), result({ text: reply })], may());
+    expect(r.text).toBe(reply);
+  });
   it("doesn't get it twice on a turn out of tool rounds either", async () => {
     const { r } = await turn([uses(END_ON_1_MAY, copy.chat.notChanged)], may(), 1);
     expect(r.text).toBe(copy.chat.notChanged);
@@ -451,16 +456,31 @@ describe("one closing line when the turn ends another way", () => {
     expect(r.text).toBe(`Your trip now ends on\n\n${copy.chat.notChanged}`);
     expect(r.text).not.toContain("got cut off");
   });
-  it("keeps the budget line alone when the budget ran out after the failure", async () => {
-    const hold = vi.fn()
-      .mockResolvedValueOnce({ settle: async () => {} })
-      .mockRejectedValue(Object.assign(new Error("cap"), { name: "SpendCapExceeded" }));
-    const { r } = await turn([uses(END_ON_1_MAY), result({ text: "never" })], may(), undefined, { hold });
-    expect(r.text).toContain("this month's Bento Man budget");
-    expect(r.text).not.toContain(copy.chat.notChanged);
+  const BUDGET = "I've reached this month's Bento Man budget, so I'll stop here. Planning still works without me.";
+  const budgetAfterOne = () => vi.fn()
+    .mockResolvedValueOnce({ settle: async () => {} })
+    .mockRejectedValue(Object.assign(new Error("cap"), { name: "SpendCapExceeded" }));
+  it("says nothing changed before the budget line, after a claim made before the stop", async () => {
+    const claim = "I've changed your dates so the trip ends on 1 May.";
+    const { r, saved } = await turn([uses(END_ON_1_MAY, claim), result({ text: "never" })], may(), undefined, { hold: budgetAfterOne() });
+    expect(r.text).toBe(`${claim}\n\n${copy.chat.notChangedStopped}\n\n${BUDGET}`);
+    expect(saved).toBe(r.text);
   });
-  it("keeps the refusal alone", async () => {
-    const { r } = await turn([uses(END_ON_1_MAY), result({ text: "No.", stopReason: "refusal" })], may());
+  it("keeps the budget line alone when nothing failed", async () => {
+    const { r } = await turn([uses(LOOK_UP, "Looking."), result({ text: "never" })], may(), undefined, { hold: budgetAfterOne() });
+    expect(r.text).toBe(`Looking.\n\n${BUDGET}`);
+  });
+  it("says nothing changed before the refusal, after a claim made before it", async () => {
+    const claim = "日程を変更しました。";
+    const { r } = await turn([uses(END_ON_1_MAY, claim), result({ text: "No.", stopReason: "refusal" })], may());
+    expect(r.text).toBe(`${claim}\n\n${copy.chat.notChangedStopped}\n\n${copy.chat.refused}`);
+  });
+  it("keeps the refusal after a reply that already said nothing changed", async () => {
+    const { r } = await turn([uses(END_ON_1_MAY, copy.chat.notChanged), result({ text: "No.", stopReason: "refusal" })], may());
+    expect(r.text).toBe(`${copy.chat.notChanged}\n\n${copy.chat.refused}`);
+  });
+  it("keeps the refusal alone when nothing failed", async () => {
+    const { r } = await turn([uses(LOOK_UP), result({ text: "No.", stopReason: "refusal" })], may());
     expect(r.text).toBe(copy.chat.refused);
   });
   it("keeps the withheld line alone", async () => {

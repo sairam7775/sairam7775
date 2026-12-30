@@ -134,8 +134,8 @@ export function needsNotChanged(text: string, turn: TurnFacts): boolean {
   return c.done && turn.askedChange;
 }
 
-/** Whether the reply already ends with the not-changed line (a model can
- *  copy it from the history), whatever space comes before or after it. */
-export function endsWithNotChanged(text: string): boolean {
-  return text.trimEnd().endsWith(copy.chat.notChanged);
+/** Whether the reply already says the not-changed line, anywhere in it (a
+ *  model can copy it from the history). */
+export function saysNotChanged(text: string): boolean {
+  return text.includes(copy.chat.notChanged) || text.includes(copy.chat.notChangedStopped);
 }
