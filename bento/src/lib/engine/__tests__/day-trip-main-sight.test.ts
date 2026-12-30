@@ -209,7 +209,8 @@ describe("a day trip has the city's main sight", () => {
   });
 
   it("leaves a day that isn't a day trip to the planner as before", () => {
-    const stay = planDay({ date, cityId: "himeji", places: inputs("himeji"), travel, traveller: who("relaxed") });
+    // Engyo-ji opens this day; in May 2027 its ropeway is stopped.
+    const stay = planDay({ date: "2027-11-10", cityId: "himeji", places: inputs("himeji"), travel, traveller: who("relaxed") });
     expect(stay.items[0].placeId).not.toBe("hmj-castle");
   });
 });

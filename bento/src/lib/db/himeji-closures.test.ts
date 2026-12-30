@@ -19,6 +19,8 @@ describe("Himeji", () => {
     ["hmj-castle", "2027-12-28", "2027-12-29", "2027-12-30", "2027-12-31"],
     ["hmj-kokoen", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31"],
     ["hmj-kokoen", "2027-12-28", "2027-12-29", "2027-12-30", "2027-12-31"],
+    // Its ropeway is stopped for repairs: no way up but a mountain path.
+    ["hmj-engyoji", "2027-02-04", "2027-02-05", "2027-10-28", "2027-10-29"],
     ["hmj-history-museum", "2026-12-20", "2026-12-21", "2027-01-04", "2027-01-05"],
   ])("%s is left out from the first closed day to the last (%s, %s, %s, %s)", (id, ...days) => {
     expect(days.map((d) => left(id, d))).toEqual([undefined, "closed", "closed", undefined]);
@@ -37,8 +39,8 @@ describe("Himeji", () => {
     expect(open).toEqual(["2028-01-06", "2028-01-07"]);
   });
 
-  it.each(["wheelchair", "step_free", "limited_mobility"])("the keep, all steep stairs and no lift, never goes to someone with %s", (need) => {
-    expect(left("hmj-castle", "2027-04-07", [need])).toBe("not_suitable");
+  it.each(["wheelchair", "step_free", "limited_mobility"])("the keep, the mountain temple and the 198 steps aren't suggested to someone with %s", (need) => {
+    for (const id of ["hmj-castle", "hmj-engyoji", "hmj-otokoyama"]) expect(left(id, "2027-01-20", [need]), id).toBe("not_suitable");
     expect(left("hmj-kokoen", "2027-04-07", [need])).toBeUndefined();
   });
 });
@@ -55,11 +57,11 @@ it("the migration sets the seeds' values on those rows and nothing else", () => 
   expect(code.trim()).toBe("");
 
   expect(yearly).toEqual(["hmj-castle", "hmj-kokoen", "hmj-city-art-museum"].map((id) => [id, p(id).closedYearly]));
-  expect(skip).toEqual([["hmj-castle", p("hmj-castle").skipIf]]);
-  expect(tips).toEqual(["hmj-castle", "hmj-history-museum", "hmj-city-art-museum"].map((id) => [id, p(id).tip]));
+  expect(skip).toEqual(["hmj-castle", "hmj-engyoji", "hmj-otokoyama"].map((id) => [id, p(id).skipIf]));
+  expect(tips).toEqual(["hmj-castle", "hmj-engyoji", "hmj-history-museum", "hmj-city-art-museum"].map((id) => [id, p(id).tip]));
   const earlier = readFileSync(join(process.cwd(), "supabase/migrations/0048_holiday_shifts.sql"), "utf8").split(";").find((x) => x.includes("'hmj-history-museum'"))!.match(/\d{4}-\d\d-\d\d/g)!;
   const days = (from: string, to: string) => Array.from({ length: (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1 }, (_, i) => new Date(Date.parse(from) + i * 86_400_000).toISOString().slice(0, 10));
-  expect(spans.map(([id]) => id)).toEqual(["hmj-history-museum", "hmj-city-art-museum"]);
+  expect(spans.map(([id]) => id)).toEqual(["hmj-engyoji", "hmj-history-museum", "hmj-city-art-museum"]);
   for (const [id, from, to] of spans) {
     expect([...new Set([...(id === "hmj-history-museum" ? earlier : []), ...days(from, to)])].sort(), id).toEqual([...p(id).closedDates!].sort());
   }

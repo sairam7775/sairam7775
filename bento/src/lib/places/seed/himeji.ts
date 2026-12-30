@@ -25,12 +25,17 @@ export const himeji: PlaceSeed[] = [
     tip: "Nine walled gardens next to the castle on the site of the old samurai residences, built in 1992 and better than that sounds. The combined ticket with the castle saves a little. Tea house on the pond.",
     cost: 310, seasons: ["koyo"], pairs: ["hmj-castle"], sources: ["himeji-machishin.jp/ryokka/kokoen"] }),
 
+  // The temple stays open, but its ropeway is stopped for major repairs from
+  // 5 February to 28 October 2027 and the paths up take 30 to 60 minutes
+  // (shosha.or.jp and mt-shosha.info, read 30 December 2026): left out then,
+  // since a day can't be timed around that climb. Entry is ¥800 now, the
+  // same band.
   draft({ id: "hmj-engyoji", city: c, name: "Engyo-ji", nameJa: "圓教寺", category: "temple", lat: 34.8650, lon: 134.6470,
     station: "shosha-ropeway", walk: 5, tags: ["shrines", "nature", "history"], energy: 0.5, crowd: 0.2, discovery: 0.7, signature: 0.7, physical: 0.5,
-    taste: 60, typical: 120, full: 180, opens: "08:30", closes: "17:00", hoursVary: true,
+    taste: 60, typical: 120, full: 180, opens: "08:30", closes: "17:00", hoursVary: true, closedDates: datesFrom("2027-02-05", "2027-10-28"),
     crowdNote: "A few pilgrims and walkers. The Last Samurai was filmed here and it is still empty.",
-    tip: "A mountaintop temple complex reached by bus and ropeway, then a twenty-minute uphill walk through forest. Wooden halls on stilts, nobody about. Half a day from Himeji station; the castle is the morning, this is the afternoon.",
-    cost: 500, skipIf: ["limited_mobility"], seasons: ["koyo"], sources: ["shosha.or.jp"] }),
+    tip: "A mountaintop temple complex reached by bus and ropeway, then a twenty-minute uphill walk through forest. When the ropeway is stopped for repairs, the only way up is a mountain path of 30 to 60 minutes, so check before you go. Wooden halls on stilts, nobody about. Half a day from Himeji station; the castle is the morning, this is the afternoon.",
+    cost: 500, skipIf: ["limited_mobility", "wheelchair", "step_free"], seasons: ["koyo"], sources: ["shosha.or.jp"] }),
 
   // Shut throughout for building work, planned to the end of December 2027,
   // and every year from 25 December to 5 January (city.himeji.lg.jp/art,
@@ -51,7 +56,7 @@ export const himeji: PlaceSeed[] = [
     station: "himeji", walk: 20, tags: ["history"], energy: 0.1, crowd: 0.2, discovery: 0.5, signature: 0.3,
     taste: 30, typical: 60, full: 90, opens: "10:00", closes: "17:00", closedWeekdays: [1], closedDates: [...datesFrom("2026-12-21", "2027-01-04"), ...afterHoliday([1])],
     crowdNote: "Quiet.",
-    tip: "Closed Mondays. Kenzo Tange's building, with castle models and a room where you can try on armour. The permanent exhibition upstairs can shut for weeks in winter, so check its site then. Only if you have time after the castle and Koko-en; the reflection of the keep in its glass wall is free.",
+    tip: "Closed Mondays. Kenzo Tange's building, with castle models and hands-on displays. The permanent exhibition upstairs can shut for weeks in winter, so check its site then. Only if you have time after the castle and Koko-en; the reflection of the keep in its glass wall is free.",
     cost: 200, sources: ["hyogo-c.ed.jp/~rekihaku-bo"] }),
 
   draft({ id: "hmj-otemae-dori", city: c, name: "Otemae-dori", nameJa: "大手前通り", category: "street", lat: 34.8330, lon: 134.6910,
@@ -80,5 +85,5 @@ export const himeji: PlaceSeed[] = [
     taste: 20, typical: 40, full: 60,
     crowdNote: "A local's viewpoint. A handful of photographers at most.",
     tip: "198 stone steps up a hill north-west of the castle to a small park on top of the city's old reservoir, with the whole keep and its three smaller towers in one view. On the way up is the little Senhime Tenmangu, said to enshrine the god Princess Senhime worshipped. The bus stop is Ichinohashi Bungakukan-mae / Otokoyama Senhime Tenmangu, 5 minutes' walk; the Museum of Literature is at the same stop.",
-    cost: 0, skipIf: ["limited_mobility"], pairs: ["hmj-literature-museum"], sources: ["himeji-kanko.jp/feature/50/", "himeji-kanko.jp/spot/120/", "openstreetmap.org/node/2844163558"] }),
+    cost: 0, skipIf: ["limited_mobility", "wheelchair", "step_free"], pairs: ["hmj-literature-museum"], sources: ["himeji-kanko.jp/feature/50/", "himeji-kanko.jp/spot/120/", "openstreetmap.org/node/2844163558"] }),
 ];
