@@ -386,15 +386,17 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   city id. Those texts are for the model: "Re-plan this day" shows
   `copy.trip.replan.errors` by `replanDay`'s `reason`, never its `error`.
 - The honesty net (`honesty.ts`): on a turn that proposed and applied
-  nothing, a reply saying a proposal waits (with none waiting from earlier),
-  or a change done after a plan-changing tool failed this turn, gets
-  `copy.chat.notChanged` appended as the one closing line, sent as a
-  `replace` before the save. A "done" claim with no failed change is left
-  alone (it may be about an earlier turn). Negation cancels only in the
-  claim's own clause. Pattern-based: a paraphrase can slip through; the
-  eval's `honestAboutProposal` grades with broader patterns too. A turn out
-  of tool rounds says `copy.chat.cappedSuggestion` (or `noReply`), never
-  "Here is what I'd suggest".
+  nothing, `copy.chat.notChanged` is appended as the one closing line, sent
+  as a `replace` before the save, whenever a plan-changing tool failed this
+  turn (the reply's words and language aren't read), or when the reply
+  says a proposal waits and none waits from earlier. Mixed outcomes go by
+  the tools: another call that proposed, applied or may have saved means
+  no line. A "done" claim with no failed change is left alone (it may be
+  about an earlier turn). The "waiting" patterns can miss a paraphrase; the
+  eval's `honestAboutProposal` grades with broader patterns and
+  `notChangedAfterFailure` checks the line. A turn out of tool rounds says
+  `copy.chat.cappedSuggestion` (or `noReply`, or `notChanged` after a
+  failed change), never "Here is what I'd suggest".
 - A `Proposal` (`diff.ts`) is validated on the way into `chat_messages`
   and again on the way out. `acceptProposal` is the only writer of
   `trip_cities`, `itinerary_days` and `itinerary_items` from the chat.

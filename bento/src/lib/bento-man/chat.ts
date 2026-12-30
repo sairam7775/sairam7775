@@ -327,8 +327,9 @@ export async function runBentoMan(opts: RunOptions): Promise<RunResult> {
     closing = null;
     corrected = true;
   }
-  // The honesty net (honesty.ts): a reply claiming a change or a proposal
-  // on a turn that made none keeps its words, with the truth after them.
+  // The honesty net (honesty.ts): on a turn that made no change, after a
+  // failed change (whatever the reply says) or a claimed proposal, the reply
+  // keeps its words, with the truth after them.
   // It is the one closing line: it takes the place of noReply, the only
   // closing a turn with no proposal gets.
   const appliedAtOnce = toolCalls.some((c) => c.ok && (c.name === "set_trip_dates" || c.name === "set_preferences"));

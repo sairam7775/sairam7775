@@ -1,5 +1,5 @@
-/** The honesty net: a reply that says a change was made or a proposal is
- *  waiting, on a turn that changed and proposed nothing.
+/** The honesty net: the traveller is told the truth after a reply on a
+ *  turn that changed and proposed nothing.
  *
  *  Live (eval-outline-r1, 3 of 6 runs), after replan_day refused a place
  *  from another city, Bento Man told the traveller "I have added a day trip
@@ -7,12 +7,14 @@
  *  The model's words can't be fixed in code, but the traveller can be told
  *  the truth after them: chat.ts appends `copy.chat.notChanged`.
  *
- *  Pattern-based, so it is a net, not a guarantee: a paraphrase ("the 28th
- *  is now a Miyajima day") slips through. It reads sentence by sentence and
- *  ignores questions. A negation, offer or condition cancels a claim only
- *  in the claim's own clause, before it ("I don't think I've added it",
- *  "I couldn't add it", "Shall I add it?"), or as its object ("I've changed
- *  nothing"); "I've added it, so you don't need to worry" is still a claim. */
+ *  After a failed plan change it goes by what the tools did, never the
+ *  words, so a paraphrase ("the 28th is now a Miyajima day") or another
+ *  language gets the line too. Without a failed change, only the "waiting"
+ *  patterns below are read: sentence by sentence, questions ignored. A
+ *  negation, offer or condition cancels a claim only in the claim's own
+ *  clause, before it ("I don't think I've added it", "I couldn't add it",
+ *  "Shall I add it?"), or as its object ("I've changed nothing"); "I've
+ *  added it, so you don't need to worry" is still a claim. */
 
 /** The verbs of a change claimed as done, shared by "I have" and a bare "I".
  *  "I planned to …" and "I changed my mind" are not claims. */
@@ -84,7 +86,7 @@ export function claimsChange(text: string): "done" | "waiting" | null {
 }
 
 /** The tools that change the plan or the trip (or propose to). One of them
- *  failing this turn is the evidence a "done" claim is false. */
+ *  failing on a turn that changed nothing gets the not-changed line. */
 export const CHANGE_TOOLS: ReadonlySet<string> = new Set(["propose_route", "plan_days", "replan_day", "set_trip_dates", "set_preferences"]);
 
 export interface TurnFacts {
@@ -100,10 +102,16 @@ export interface TurnFacts {
 
 /** Whether the reply needs `copy.chat.notChanged` after it, on a turn that
  *  neither proposed nor applied anything:
- *  - a proposal said to be waiting when none waits from an earlier turn
- *    either: there is nothing for the traveller to find;
- *  - a change said to be done after a change failed this turn: the live
- *    false claims all came after a refused call.
+ *  - a plan-changing tool failed this turn: always, whatever the reply says
+ *    and in whatever language. Its words are not read; nothing changed, and
+ *    a false claim can be worded any way (live, every false claim came
+ *    after a refused call).
+ *  - otherwise, a proposal said to be waiting when none waits from an
+ *    earlier turn either: there is nothing for the traveller to find.
+ *  A turn that proposed or applied something (another call went through)
+ *  never gets it, even beside a failed change: "nothing has changed" would
+ *  be false. Every successful plan-changing call proposes or applies, so
+ *  that is the same as "no plan-changing call succeeded".
  *  A "done" claim with no failed change this turn is left alone, whatever
  *  is pending: "I have proposed 3 nights in Kyoto" about the card still
  *  waiting, or "I've updated your preferences" about an earlier turn, are
@@ -111,7 +119,6 @@ export interface TurnFacts {
  *  tried to make (that case went untested live; the eval grades it). */
 export function needsNotChanged(text: string, turn: TurnFacts): boolean {
   if (turn.proposed || turn.appliedAtOnce) return false;
-  const c = claims(text);
-  if (c.waiting && !turn.pendingEarlier) return true;
-  return c.done && turn.failedChange;
+  if (turn.failedChange) return true;
+  return claims(text).waiting && !turn.pendingEarlier;
 }

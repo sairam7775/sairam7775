@@ -8,6 +8,7 @@ import { ZERO_USAGE } from "../cost";
 import { claimsChange, needsNotChanged } from "../honesty";
 import type { ChatProvider, ModelRequest, ModelResult, ToolCall } from "../provider";
 import { MemoryStore } from "../store.memory";
+import { OutcomeUnknownError } from "../store";
 import { runTool, type ToolContext } from "../tools";
 
 // Live replies, days-main-sights (eval-outline-r1, gemini-3.1-flash-lite).
@@ -117,7 +118,34 @@ describe("needsNotChanged", () => {
   it("lets 'waiting for your OK' through while an earlier proposal still waits", () => {
     expect(needsNotChanged("That route is waiting for your OK on the card below.", { ...none, pendingEarlier: true })).toBe(false);
   });
+  // The words don't decide it after a failed change: only what the tools did.
+  it("adds the line after a failed change whatever the reply says, in any language", () => {
+    for (const text of [...FALSE_CLAIMS_AFTER_REFUSAL, HONEST_REFUSAL, OFFER_AFTER_REFUSAL, ""]) {
+      expect(needsNotChanged(text, failed), text).toBe(true);
+      expect(needsNotChanged(text, { ...failed, pendingEarlier: true }), text).toBe(true);
+    }
+  });
+  it("leaves the reply alone after a failed change when another change was proposed or applied", () => {
+    for (const text of FALSE_CLAIMS_AFTER_REFUSAL) {
+      expect(needsNotChanged(text, { ...failed, proposed: true }), text).toBe(false);
+      expect(needsNotChanged(text, { ...failed, appliedAtOnce: true }), text).toBe(false);
+    }
+  });
 });
+
+// After a refused date change (the trip ends on 5 May; the traveller asked
+// for 1 May, before it starts): six false claims, an honest refusal and an
+// offer. Only the first two match the claim patterns.
+const FALSE_CLAIMS_AFTER_REFUSAL = [
+  "I've changed your dates so the trip ends on 1 May.",
+  "I have updated the trip to end on 1 May.",
+  "Your trip now ends on 1 May.",
+  "Done! The last day is 1 May.",
+  "日程を変更しました。",
+  "Listo: el viaje termina el 1 de mayo.",
+];
+const HONEST_REFUSAL = "I couldn't move the end to 1 May: the trip starts on 3 May, so it would end before it begins.";
+const OFFER_AFTER_REFUSAL = "Did you mean to start on 1 May instead? Say so and I'll move the start.";
 
 // ------------------------------------------------------------ whole turns
 
@@ -202,11 +230,117 @@ describe("a turn that claims a change it didn't make", () => {
     expect(beforeDone).toBe(r.text);
   });
 
-  it("leaves an honest reply alone when nothing was proposed", async () => {
+  it("leaves an honest reply alone when nothing was tried", async () => {
     const honest = "I could not add Itsukushima Shrine to a Hiroshima day. Shall I plan the 28th as a day trip to Miyajima instead?";
-    const { r, order } = await turn([uses(ADD_MIYAJIMA), result({ text: honest })]);
+    const { r, order } = await turn([uses(LOOK_UP), result({ text: honest })]);
     expect(r.text).toBe(honest);
     expect(order).toEqual(["saved"]);
+  });
+});
+
+// ------------------------------------------- a change that failed this turn
+
+const may = () => new MemoryStore({ trip: { startDate: "2027-05-03", endDate: "2027-05-05" } });
+const END_ON_1_MAY = { name: "set_trip_dates", input: { end_date: "2027-05-01" } };
+const LOOK_UP = { name: "get_place", input: { query: "Kinkaku" } };
+/** Several tool calls in one model round. */
+const usesAll = (calls: Omit<ToolCall, "id">[], text = "") => result({ text, toolCalls: calls.map((c, i) => ({ id: `t${i + 1}`, ...c })), stopReason: "tool_use" });
+
+describe("a turn whose change failed and changed nothing", () => {
+  const replies = [...FALSE_CLAIMS_AFTER_REFUSAL, HONEST_REFUSAL, OFFER_AFTER_REFUSAL];
+  for (const reply of replies) {
+    it(`always ends with the not-changed line, shown before the save: ${reply}`, async () => {
+      const store = may();
+      const { r, beforeDone, saved, order } = await turn([uses(END_ON_1_MAY), result({ text: reply })], store);
+      expect(r.toolCalls).toEqual([expect.objectContaining({ name: "set_trip_dates", ok: false })]);
+      expect(r.proposal).toBeNull();
+      expect((await store.state()).trip.endDate).toBe("2027-05-05");
+      expect(r.text).toBe(`${reply}\n\n${copy.chat.notChanged}`);
+      expect(saved).toBe(r.text);
+      expect(beforeDone).toBe(r.text);
+      expect(order).toEqual(["replace", "saved"]);
+    });
+  }
+
+  it("says nothing changed, not that there was no reply, when the reply has no words", async () => {
+    const { r, saved } = await turn([uses(END_ON_1_MAY), result({ text: "" })], may());
+    expect(r.text).toBe(copy.chat.notChanged);
+    expect(saved).toBe(r.text);
+  });
+
+  it("takes the place of 'no reply' on a turn out of tool rounds that only failed", async () => {
+    const { r, beforeDone, saved } = await turn([uses(END_ON_1_MAY)], may(), 3);
+    expect(r.proposal).toBeNull();
+    expect(r.text).toBe(copy.chat.notChanged);
+    expect(saved).toBe(r.text);
+    expect(beforeDone).toBe(r.text);
+  });
+
+  it("still adds the line when a look-up succeeded beside the failed change", async () => {
+    const reply = FALSE_CLAIMS_AFTER_REFUSAL[2];
+    const { r } = await turn([usesAll([LOOK_UP, END_ON_1_MAY]), result({ text: reply })], may());
+    expect(r.toolCalls.map((c) => c.ok)).toEqual([true, false]);
+    expect(r.text).toBe(`${reply}\n\n${copy.chat.notChanged}`);
+  });
+
+  it("still adds the line while a proposal from an earlier turn waits", async () => {
+    const store = routed();
+    const ctx: ToolContext = { store, today: "2026-09-15", proposal: null };
+    await runTool(PLAN_MIYAJIMA.name, PLAN_MIYAJIMA.input, ctx);
+    await store.append("assistant", "Miyajima on the 28th is on the card.", ctx.proposal);
+    const reply = "日程を変更しました。";
+    const { r } = await turn([uses({ name: "set_trip_dates", input: { end_date: "2026-11-25" } }), result({ text: reply })], store);
+    expect(r.toolCalls).toEqual([expect.objectContaining({ name: "set_trip_dates", ok: false })]);
+    expect(r.text).toBe(`${reply}\n\n${copy.chat.notChanged}`);
+  });
+});
+
+// Mixed outcomes: decided by what the tools did, never by the words.
+describe("a turn whose change failed but another change went through", () => {
+  it("leaves the reply alone when a later call proposed new dates", async () => {
+    const reply = "I've moved the end to 6 May instead; it is waiting for your OK.";
+    const { r, order } = await turn([uses(END_ON_1_MAY), uses({ name: "set_trip_dates", input: { end_date: "2027-05-06" } }), result({ text: reply })], may());
+    expect(r.toolCalls.map((c) => c.ok)).toEqual([false, true]);
+    expect(r.proposal?.dates).toBeDefined();
+    expect(r.text).toBe(reply);
+    expect(order).toEqual(["saved"]);
+  });
+
+  it("leaves the reply alone when a later re-plan was refused but a day plan was proposed", async () => {
+    const { r } = await turn([uses(ADD_MIYAJIMA), uses(PLAN_MIYAJIMA), result({ text: LIVE_REAL_PROPOSAL })]);
+    expect(r.toolCalls.map((c) => [c.name, c.ok])).toEqual([["replan_day", false], ["plan_days", true]]);
+    expect(r.text).toBe(LIVE_REAL_PROPOSAL);
+  });
+
+  it("leaves the reply alone when something was applied at once in the same round", async () => {
+    // The title did change, so "nothing has changed" would be false. The
+    // words about the dates are not checked here (left to the eval).
+    for (const applied of [
+      { name: "set_trip_dates", input: { title: "Golden Week" } },
+      { name: "set_preferences", input: { pace: "relaxed" } },
+    ]) {
+      const store = may();
+      const reply = "日程を変更しました。";
+      const { r } = await turn([usesAll([END_ON_1_MAY, applied]), result({ text: reply })], store);
+      expect(r.toolCalls.map((c) => c.ok), applied.name).toEqual([false, true]);
+      expect(r.text, applied.name).toBe(reply);
+    }
+  });
+
+  it("leaves the reply alone when a later date change may have been saved", async () => {
+    const store = may();
+    store.setTripDates = async () => { throw new OutcomeUnknownError("The database did not answer in time."); };
+    const reply = "I couldn't confirm the new title was saved: check the trip before asking again.";
+    const { r } = await turn([uses(END_ON_1_MAY), uses({ name: "set_trip_dates", input: { title: "Golden Week" } }), result({ text: reply })], store);
+    expect(r.toolCalls.map((c) => c.ok)).toEqual([false, true]);
+    expect(r.text).toBe(reply);
+  });
+
+  it("leaves a claim alone when only a look-up failed", async () => {
+    const reply = "I have updated your preferences to standard pace.";
+    const { r } = await turn([uses({ name: "get_place", input: {} }), result({ text: reply })], may());
+    expect(r.toolCalls).toEqual([expect.objectContaining({ name: "get_place", ok: false })]);
+    expect(r.text).toBe(reply);
   });
 });
 
@@ -229,8 +363,8 @@ Checking the island.
 ${copy.chat.cappedSuggestion}`);
   });
 
-  it("says there was no reply when there is no proposal", async () => {
-    const { r, beforeDone, saved } = await turn([uses(ADD_MIYAJIMA)], routed(), 3);
+  it("says there was no reply when nothing was proposed or tried", async () => {
+    const { r, beforeDone, saved } = await turn([uses(LOOK_UP)], routed(), 3);
     expect(r.proposal).toBeNull();
     expect(r.text).toBe(copy.chat.noReply);
     expect(saved).toBe(r.text);
