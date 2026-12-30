@@ -1,7 +1,9 @@
-/** What starting a ready-made trip reads before there is a trip: city
- *  coverage from `city_coverage` (the traveller-safe view), places from
- *  `places_public`, and the train graph. The same reads as SupabaseStore's
- *  `cities()` and `places()`, without a trip id; change them together. */
+/** The one reader of Bento's cities and places: city coverage from
+ *  `city_coverage` (the traveller-safe view), places from `places_public`,
+ *  and the train graph. Bento Man's trip store reads through it, and so
+ *  does starting a ready-made trip, before there is a trip
+ *  (`places/__tests__/catalogue.test.ts` runs the same tests on both).
+ *  One per request: the cities are read once and shared. */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PLACE_COLUMNS, rowToPlace } from "@/lib/engine/load";
 import { hubFor, type CityFacts } from "@/lib/engine/route";
@@ -10,12 +12,11 @@ import { loadGraph } from "@/lib/transit/load";
 import type { Graph } from "@/lib/transit/graph";
 import { selectAll } from "@/lib/supabase/select-all";
 import type { CoverageTier } from "@/lib/types";
-import type { ReadyMadeStartDeps } from "./start";
+import type { TripStore } from "@/lib/bento-man/store";
 
-type Catalogue = ReadyMadeStartDeps["catalogue"];
-
-export class SupabaseCatalogue implements Catalogue {
+export class SupabaseCatalogue implements Pick<TripStore, "cities" | "places" | "graph"> {
   private citiesCache: Promise<CityFacts[]> | null = null;
+  private tierCache: Map<string, CoverageTier> | null = null;
 
   constructor(private readonly db: SupabaseClient) {}
 
@@ -31,12 +32,15 @@ export class SupabaseCatalogue implements Catalogue {
   }
 
   private async loadCities(): Promise<CityFacts[]> {
+    // Every city, past the API's row limit: whole-Japan coverage outgrows
+    // one page. The graph (for each city's hub) is read alongside.
     const [data, graph] = await Promise.all([
       selectAll((from, to) =>
         this.db.from("city_coverage").select("city_id, name, coverage_tier, transit_note, verified_places", { count: "exact" }).order("city_id").range(from, to),
       ),
       this.graph(),
     ]);
+    this.tierCache = new Map(data.map((c) => [c.city_id, c.coverage_tier as CoverageTier]));
     return data.map((c) => ({
       id: c.city_id,
       name: c.name,
@@ -47,12 +51,18 @@ export class SupabaseCatalogue implements Catalogue {
     }));
   }
 
+  /** The city's coverage tier, "stub" for a city `city_coverage` doesn't list. */
+  async tierOf(cityId: string): Promise<CoverageTier> {
+    if (!this.tierCache) await this.cities();
+    return this.tierCache!.get(cityId) ?? "stub";
+  }
+
   async places(cityId: string): Promise<PlaceInput[]> {
-    const [cities, data] = await Promise.all([
-      this.cities(),
+    const [tier, data] = await Promise.all([
+      this.tierOf(cityId),
+      // Paged so the API's row limit can't silently drop places.
       selectAll((from, to) => this.db.from("places_public").select(PLACE_COLUMNS, { count: "exact" }).eq("city_id", cityId).order("id").range(from, to)),
     ]);
-    const tier = cities.find((c) => c.id === cityId)?.tier ?? "stub";
     return data.map((r) => rowToPlace(r, tier));
   }
 }

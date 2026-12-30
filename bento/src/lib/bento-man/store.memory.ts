@@ -14,11 +14,11 @@ import { himeji } from "@/lib/places/seed/himeji";
 import type { PlaceSeed } from "@/lib/places/seed/types";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import type { CoverageTier } from "@/lib/types";
-import { baseMatches, ridePicksMatch, type DayBaseItem, type Proposal } from "./diff";
+import { baseMatches, dayBase, ridePicksMatch, type Proposal } from "./diff";
 import { isCustomStop } from "./custom-stop";
 import { copy } from "@/copy";
 import { allocateDates } from "@/lib/engine/route";
-import { DEFAULT_PREFS, nightsBetween, planDateChange, shiftDate, StaleDayError, type ChatTurn, type SwapRoute, type SwapWrite, type DayCheck, type DayRow, type Prefs, type PrefsPatch, type TripCityRow, type TripMeta, type TripPatch, type TripState, type TripStore, swapRouteOf } from "./store";
+import { byRouteOrder, DEFAULT_PREFS, nightsBetween, planDateChange, shiftDate, StaleDayError, type TripSeen, type ChatTurn, type SwapRoute, type SwapWrite, type DayCheck, type DayRow, type Prefs, type PrefsPatch, type TripCityRow, type TripMeta, type TripPatch, type TripState, type TripStore, swapRouteOf } from "./store";
 import type { TicketLike } from "@/lib/vault/match";
 import type { PlaceBackground } from "@/lib/places/backgrounds";
 import { shiftConflicts, shiftRefusal, staleDayDates } from "./shift";
@@ -77,7 +77,8 @@ export class MemoryStore implements TripStore {
   tripCities: TripCityRow[] = [];
   days: DayRow[] = [];
   ticketRows: TicketLike[] = [];
-  messages: (ChatTurn & { id: string; proposal: Proposal | null; status: "proposed" | "accepted" | "rejected" | null })[] = [];
+  /** `seen`: the trip when the proposal was stored, as proposal_seen (0054). */
+  messages: (ChatTurn & { id: string; proposal: Proposal | null; status: "proposed" | "accepted" | "rejected" | null; seen?: TripSeen })[] = [];
   readonly tiers: Record<string, CoverageTier>;
   /** Place ids asked about with no checked background, in order. */
   asks: string[] = [];
@@ -107,7 +108,8 @@ export class MemoryStore implements TripStore {
     if (setup.cities) this.setRoute(setup.cities.map((c) => ({ cityId: c.cityId, nights: c.nights, reason: c.reason ?? null, budgetBand: c.budgetBand ?? null })));
     this.days = setup.days ? setup.days.map((d) => ({ ...d, items: d.items.map((i) => ({ ...i })) })) : [];
     this.ticketRows = setup.bookings ? setup.bookings.map((b) => ({ ...b })) : [];
-    for (const h of setup.history ?? []) this.messages.push({ role: h.role, content: h.content, id: `m${++this.seq}`, proposal: h.proposal ?? null, status: h.status ?? null });
+    // A proposal in the set-up history was made on the trip as set up.
+    for (const h of setup.history ?? []) this.messages.push({ role: h.role, content: h.content, id: `m${++this.seq}`, proposal: h.proposal ?? null, status: h.status ?? null, ...(h.proposal ? { seen: this.seenNow() } : {}) });
   }
 
   private cityName(id: string) {
@@ -135,7 +137,34 @@ export class MemoryStore implements TripStore {
     }));
   }
 
+  /** As itinerary_seen (0054): the dates, the route (city, nights, order,
+   *  budget) and every day with a stop (its date, city and base). */
+  private seenNow(): TripSeen {
+    return {
+      start: this.trip.startDate,
+      end: this.trip.endDate,
+      route: JSON.stringify([...this.tripCities].sort(byRouteOrder).map((c) => [c.cityId, c.nights, c.sortOrder, c.budgetBand ?? null])),
+      days: JSON.stringify(this.days.filter((d) => d.items.length).sort((a, b) => a.date.localeCompare(b.date)).map((d) => [d.date, d.cityId, dayBase(d.items)])),
+    };
+  }
+
+  /** As route_orphans (0054): the days with stops `after`, laid on
+   *  start..end, would remove once every day moved by `shift`. */
+  private routeOrphans(after: { cityId: string; nights: number }[], start: string | null, end: string | null, shift: number): string[] {
+    const dated = allocateDates(start, after, end).map((x, i) => ({ cityId: after[i].cityId, arriveDate: x.arriveDate, departDate: x.departDate }));
+    return staleDayDates(this.days.filter((d) => d.items.length).map((d) => ({ date: shiftDate(d.date, shift), cityId: d.cityId })), dated);
+  }
+
+  /** As SupabaseStore's first read of a request (0054): the trip as the
+   *  turn first read it, set by the first state() after an append (a turn
+   *  starts with the traveller's message) and used to stamp the proposal it
+   *  stores; undefined when nothing has read the trip since. */
+  private turnSeen: TripSeen | undefined;
+  /** What the turn's own date change left, adopted by restamp. */
+  private leftSeen: TripSeen | null = null;
+
   async state(): Promise<TripState> {
+    if (this.turnSeen === undefined) this.turnSeen = this.seenNow();
     const pending = [...this.messages].reverse().find((m) => m.status === "proposed");
     return {
       trip: { ...this.trip },
@@ -144,6 +173,7 @@ export class MemoryStore implements TripStore {
       // Each day's own city, as SupabaseStore reads it with the day.
       days: this.days.map((d) => ({ ...d, city: d.cityId ? this.dayCity(d.cityId) : null, items: d.items.map((i) => ({ ...i })) })).sort((a, b) => a.date.localeCompare(b.date)),
       pendingProposal: pending ? { id: pending.id, summary: pending.proposal!.summary } : null,
+      seen: this.seenNow(),
     };
   }
 
@@ -184,8 +214,11 @@ export class MemoryStore implements TripStore {
   /** `keep` is a proposal being accepted, never closed here. */
   async setTripDates(p: TripPatch, route?: { nights: number }[], keep?: string): Promise<TripMeta> {
     const change = await this.checkDates(p, route);
+    const before = this.seenNow();
     if (p.partySize !== undefined) this.trip.partySize = p.partySize;
     if (p.title !== undefined) this.trip.title = p.title;
+    // A change that moves no date never re-stamps.
+    this.leftSeen = null;
     if (!change.changed) return { ...this.trip };
     this.trip.startDate = change.startDate;
     this.trip.endDate = change.endDate;
@@ -201,6 +234,9 @@ export class MemoryStore implements TripStore {
       const misfit = routeNights !== undefined && tripNights != null && routeNights > tripNights;
       if (m.proposal.days.length > 0 || misfit) m.status = "rejected";
     }
+    // As SupabaseStore: what this write left counts for restamp only if
+    // nothing else changed the trip since the turn first read it.
+    if (this.turnSeen !== undefined && JSON.stringify(before) === JSON.stringify(this.turnSeen)) this.leftSeen = this.seenNow();
     return { ...this.trip };
   }
 
@@ -259,16 +295,21 @@ export class MemoryStore implements TripStore {
   }
 
   async append(role: "user" | "assistant", content: string, proposal?: Proposal | null, id = `m${++this.seq}`): Promise<{ id: string }> {
-    this.messages.push({ id, role, content, proposal: proposal ?? null, status: proposal ? "proposed" : null });
+    this.messages.push({ id, role, content, proposal: proposal ?? null, status: proposal ? "proposed" : null, ...(proposal ? { seen: this.turnSeen ?? this.seenNow() } : {}) });
+    this.turnSeen = undefined;
+    this.leftSeen = null;
     return { id };
   }
 
   async saveDay(day: DayRow, expect?: DayCheck): Promise<void> {
     const items = day.items.map((i, idx) => ({ ...i, sortOrder: idx }));
     const existing = this.days.find((x) => x.date === day.date);
-    // As replace_day_items_checked (0038): only onto the day the edit read,
-    // its stops and its saved city.
-    if (expect && (!baseMatches(expect.base, existing?.items ?? []) || (existing?.cityId ?? null) !== expect.wasCity)) throw new StaleDayError(copy.day.addPlace.errors.dayChanged);
+    // As replace_day_items_checked (0038, 0054): only onto the day the edit
+    // read, its stops and its saved city, on the route and dates it read,
+    // and inside the trip.
+    if (expect && (!baseMatches(expect.base, existing?.items ?? []) || (existing?.cityId ?? null) !== expect.wasCity
+      || JSON.stringify(swapRouteOf(await this.state())) !== JSON.stringify(expect.route)
+      || (this.trip.startDate && day.date < this.trip.startDate) || (this.trip.endDate && day.date > this.trip.endDate))) throw new StaleDayError(copy.day.addPlace.errors.dayChanged);
     if (existing) {
       existing.cityId = day.cityId;
       existing.items = items;
@@ -283,6 +324,13 @@ export class MemoryStore implements TripStore {
       if (!baseMatches(w.base, existing?.items ?? []) || (existing?.cityId ?? null) !== w.wasCity) throw new StaleDayError(copy.day.swap.errors.changed);
     }
     for (const w of days) await this.saveDay(w.day);
+  }
+
+  /** As SupabaseStore's: the turn's stamp becomes what its own date
+   *  change left, only when that change moved a date and nothing else had
+   *  changed the trip since the turn first read it. */
+  async restamp(): Promise<void> {
+    if (this.leftSeen) this.turnSeen = this.leftSeen;
   }
 
   async chooseRide(picks: string[], was: string[]): Promise<void> {
@@ -321,7 +369,27 @@ export class MemoryStore implements TripStore {
     // refuses to come after plan_days in a turn), so each base is the day
     // saved now on its date before the shift (0041).
     const shift = p.dates && this.trip.startDate && p.dates.after.startDate ? nightsBetween(this.trip.startDate, p.dates.after.startDate)! : 0;
-    if (!ridePicksMatch(p, this.trip.ridePicks) || p.days.some((d) => d.base !== undefined &&
+    // As accept_proposal / accept_proposal_with_dates (0054): judged by what
+    // changed since it was made. Another route: refused. A date proposal:
+    // refused after any change. Otherwise each day needs a base and the
+    // route may remove no day with stops; so too for one stored with no
+    // record of the trip, which must also start from the route there is now.
+    const now = this.seenNow();
+    // A proposal applied without being stored (a test, an eval) was made
+    // on the trip as it is now; a stored one without a record is older.
+    const was = message ? message.seen ?? null : now;
+    const noBase = p.days.some((d) => d.base === undefined);
+    const orphans = () => p.route
+      ? this.routeOrphans(p.route.after, p.dates ? p.dates.after.startDate : this.trip.startDate, p.dates ? p.dates.after.endDate : this.trip.endDate, shift).length > 0
+      : false;
+    const sameRoute = (route: { cityId: string; nights: number }[]) =>
+      JSON.stringify(route.map((c) => [c.cityId, c.nights])) === JSON.stringify([...this.tripCities].sort(byRouteOrder).map((c) => [c.cityId, c.nights]));
+    const stale = !was
+      ? noBase || (p.route != null && !sameRoute(p.route.before)) || orphans()
+      : p.dates
+        ? JSON.stringify(was) !== JSON.stringify(now)
+        : was.route !== now.route || (JSON.stringify(was) !== JSON.stringify(now) && (noBase || orphans()));
+    if (stale || !ridePicksMatch(p, this.trip.ridePicks) || p.days.some((d) => d.base !== undefined &&
       !baseMatches(d.base, this.days.find((x) => x.date === shiftDate(d.date, -shift))?.items ?? []))) {
       if (message) message.status = "rejected";
       throw new Error(copy.trip.proposals.staleDay);

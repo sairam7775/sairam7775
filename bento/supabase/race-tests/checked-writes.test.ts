@@ -8,6 +8,8 @@
 // out from a read made before it is sent (the route as swapRouteOf shapes
 // it, the trip as itinerary_seen sees it), and a proposal stores what the
 // turn that made it read (chat_messages.proposal_seen).
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import type { Client } from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { allocateDates } from "@/lib/engine/route";
@@ -516,6 +518,43 @@ describe("nothing still valid is refused", () => {
     expect((await savedStops(trip)).map((s) => s.date)).toEqual(["2026-11-23"]);
   });
 
+  it("the new date change returns the fingerprint it leaves, under its lock: a save queued behind it isn't in it", async () => {
+    const t = await traveller();
+    for (let run = 1; run <= RUNS; run++) {
+      const trip = await newTrip(t, OSAKA);
+      const r = await read(trip);
+      const ch = dateChange(OSAKA, r, "2026-11-21", "2026-11-26");
+      let inLock: unknown;
+      const [left] = await queued(
+        t,
+        trip,
+        async (c) => {
+          const out = (await c.query("select update_trip_dates($1, $2::jsonb, $3, $4::jsonb, '{}'::uuid[], $5::jsonb, $6::jsonb) as s", [
+            trip, JSON.stringify(ch.patch), ch.shift, JSON.stringify(ch.cities), JSON.stringify({ start_date: r.start, end_date: r.end }), JSON.stringify(r.seen),
+          ])).rows[0].s;
+          inLock = (await c.query("select itinerary_seen($1) as s", [trip])).rows[0].s;
+          return out;
+        },
+        // Another tab's add, worked out after the move, waiting on the lock.
+        async (c) => add(c, trip, { ...(await read(trip)), route: { start: "2026-11-21", end: "2026-11-26", cities: [{ city_id: "osaka-city", nights: 5, sort_order: 0, arrive_date: "2026-11-21", depart_date: "2026-11-26" }] } }, "2026-11-24", "osaka-city", "Other tab"),
+      );
+      expect(left).toEqual(inLock);
+      expect((left as { start: string }).start).toBe("2026-11-21");
+      // The other tab's stop came after: the trip now differs from what the change left.
+      expect((await read(trip)).seen).not.toEqual(left);
+    }
+  });
+
+  it("the date change from before (six arguments) still returns nothing", async () => {
+    const t = await traveller();
+    const trip = await newTrip(t, OSAKA);
+    const ch = dateChange(OSAKA, await read(trip), "2026-11-21", "2026-11-26");
+    const out = (await t.a.query("select update_trip_dates($1, $2::jsonb, $3, $4::jsonb, '{}'::uuid[], $5::jsonb)::text as s", [
+      trip, JSON.stringify(ch.patch), ch.shift, JSON.stringify(ch.cities), JSON.stringify({ start_date: START, end_date: END }),
+    ])).rows[0].s;
+    expect(out ?? "").toBe("");
+  });
+
   it("a title or party size change sends no fingerprint and is never refused for the plan", async () => {
     const t = await traveller();
     const trip = await newTrip(t, OSAKA);
@@ -820,7 +859,7 @@ describe("what the fingerprint costs", () => {
   // The page view's state read selects trip_seen with the trip row.
   const PAGE_READ = "select t.id, t.title, t.start_date, t.end_date, t.party_size, t.status, t.ride_picks, trip_seen(t) from trips t where t.id = $1";
 
-  it("on a trip at the row caps (400 days, 60 stops each) stays under 750 ms, on the page view and on each write", async () => {
+  it("on a trip at the row caps (400 days, 60 stops each) stays under 750 ms a fingerprint, on the page view and on each write", async () => {
     const t = await traveller();
     const trip = await newTrip(t, OSAKA);
     await admin.query(
@@ -843,7 +882,12 @@ describe("what the fingerprint costs", () => {
     const accept = await timed(t.a, "select accept_proposal($1, $2, null, '[]'::jsonb, null, null)", [trip, message], 1);
     await t.a.query("rollback");
     console.log(`fingerprint at the caps: page read ${page.toFixed(1)} ms, date change ${move.toFixed(1)} ms, accept ${accept.toFixed(1)} ms`);
-    for (const ms of [page, move, accept]) expect(ms).toBeLessThan(750);
+    // One fingerprint for the page read and the Accept; two for the date
+    // change, which checks the one it was sent and returns the one it
+    // leaves (0054). A CI runner takes about three times a laptop's.
+    expect(page).toBeLessThan(750);
+    expect(accept).toBeLessThan(750);
+    expect(move).toBeLessThan(2 * 750);
   }, 120_000);
 
   it("on a realistic trip (15 days, 10 stops each) the page view reads it in a few ms", async () => {
@@ -859,5 +903,24 @@ describe("what the fingerprint costs", () => {
     const without = await timed(t.a, "select t.id, t.title, t.start_date, t.end_date, t.party_size, t.status, t.ride_picks from trips t where t.id = $1", [trip], 9);
     console.log(`fingerprint on a realistic trip: page read ${withSeen.toFixed(2)} ms (without it ${without.toFixed(2)} ms)`);
     expect(withSeen).toBeLessThan(50);
+  });
+});
+
+// Release order (0054): the store names trip_seen in its trip read and
+// proposal_seen in its insert; a database without them fails every page
+// (it falls back, but only for a database without 0054 at all). The bench
+// checks both exist once the repo's migrations have run.
+describe("what the store names exists after the migrations", () => {
+  it("trip_seen is a computed column of trips, and chat_messages has proposal_seen", async () => {
+    const src = readFileSync(path.resolve(__dirname, "../../src/lib/bento-man/store.supabase.ts"), "utf8");
+    expect(src).toMatch(/\$\{TRIP_COLUMNS\}, trip_seen`/);
+    expect(src).toMatch(/proposal_seen: this\.firstSeen/);
+    const computed = await admin.query(
+      `select has_function_privilege('authenticated', p.oid, 'execute') as runs from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public' and p.proname = 'trip_seen' and p.pronargs = 1 and p.proargtypes[0] = 'public.trips'::regtype`,
+    );
+    expect(computed.rows).toEqual([{ runs: true }]);
+    const column = await admin.query("select 1 from information_schema.columns where table_schema = 'public' and table_name = 'chat_messages' and column_name = 'proposal_seen'");
+    expect(column.rows).toHaveLength(1);
   });
 });

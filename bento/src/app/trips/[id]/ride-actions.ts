@@ -7,7 +7,7 @@ import { copy } from "@/copy";
 import { createClient } from "@/lib/supabase/server";
 import { SupabaseStore } from "@/lib/bento-man/store.supabase";
 import { dayBase } from "@/lib/bento-man/diff";
-import { OutcomeUnknownError, StaleDayError, type TripStore } from "@/lib/bento-man/store";
+import { OutcomeUnknownError, StaleDayError, swapRouteOf, type TripStore } from "@/lib/bento-man/store";
 import { tripTravelDays } from "@/lib/bento-man/trip-view";
 import { ridePick, type WayName } from "@/lib/engine/cheaper";
 import { daySeen } from "@/lib/trips/day-seen";
@@ -89,7 +89,7 @@ async function retime(store: TripStore, date: string, seen: string, start: numbe
     const day = state.days.find((d) => d.date === date);
     const plan = await rideRetime(store, state, date);
     if (!day || !plan || plan.pastMidnight || daySeen(day) !== seen || plan.startMin !== start) return { error: copy.day.editChanged };
-    if (plan.changes) await store.saveDay({ ...day, items: plan.rows }, { base: dayBase(day.items), wasCity: day.cityId });
+    if (plan.changes) await store.saveDay({ ...day, items: plan.rows }, { base: dayBase(day.items), wasCity: day.cityId, route: swapRouteOf(state) });
     return { note: "ride-retimed" };
   } catch (err) {
     return { error: failed(err, copy.day.editChanged) };

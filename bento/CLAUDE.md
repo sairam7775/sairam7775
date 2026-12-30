@@ -444,7 +444,29 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   refuses to follow `plan_days` in a turn), so `apply_proposal_with_dates`
   (0041) compares each base with `day_base` on its date minus `p_shift`,
   before the dates move, and returns `'stale_day'` the same way. Keep that
-  ordering rule if tools change. Proposals without a base are unchecked (Q13).
+  ordering rule if tools change. The store calls `accept_proposal` /
+  `accept_proposal_with_dates` (0054), which first judge a proposal by what
+  changed since it was made (`proposal_seen`, stamped by `append` with the
+  FIRST `trip_seen` the request read) and then call those two. A stored
+  proposal without a base is no longer accepted unchecked.
+  `loadState` reads the trip row with `trip_seen` before the rest of the
+  trip; `setTripDates` works from a fresh read (never the turn's cached
+  state), sends `p_seen` only when a date moves (null, never left out),
+  tries once more if the plan moved meanwhile, then throws
+  `PlanChangedError` (the Edit trip form's
+  `copy.plan.dates.planChangedMeanwhile`; `set_trip_dates` gives the model
+  its existing "could not change the dates"). Until 0054 is live the store
+  falls back: `42703` naming trip_seen reads the trip without it, and
+  `PGRST202` from a new function makes the old call, each logged by name
+  only. `set_trip_dates`, applied without asking in a turn that has
+  proposed nothing yet, re-stamps (`store.restamp()`) with the fingerprint
+  that write returned under its trip lock (never a later read, which could
+  hold another tab's save), and only when the read that write was checked
+  against equals the turn's first read; a rename never re-stamps.
+  `MemoryStore` keeps the same rule (the turn's first `state()` after an
+  append).
+  `TripState.seen` never
+  goes in `TripMeta`, the trip state or a tool result.
   Two writes at once run on a real Postgres in the race bench
   (`npm run test:races`, `supabase/race-tests/`, data-model.md). `races.test.ts`
   shows three races in the OLD functions, asserted as known faults while
@@ -602,11 +624,14 @@ Explained in `../docs/bento/10-product/day-view.md` and `../docs/bento/20-design
   items must handle `place_id` null; `dayBase` and `day_base` give one
   `placeId: null` and its `customName`.
 - An add is written only onto the day it was checked against
-  (`saveDay(day, { base: dayBase(read), wasCity })` →
-  `replace_day_items_checked`, six arguments, 0038: the stops and the saved
-  city under the trip lock; `StaleDayError` otherwise). 0036's
-  five-argument function stays for code from before; 0038 has no default
-  on `p_was_city` so the two never clash. A stop edit (reorder, up, down,
+  (`saveDay(day, { base: dayBase(read), wasCity, route: swapRouteOf(read) })`
+  → `replace_day_items_checked`, seven arguments, 0054: the stops, the
+  saved city, and the trip's route and dates as the same read gave them,
+  the date inside them, under the trip lock; `StaleDayError` otherwise).
+  `p_route` is always sent, null at worst: a key left out reaches the
+  six-argument function (0038), unchecked for the route. The five- and
+  six-argument ones stay for code from before; no default on the new
+  argument, so they never clash. The ride re-time passes the same check. A stop edit (reorder, up, down,
   pin, remove) too, and only onto the day the page showed: the box sends
   `daySeen` (`lib/trips/day-seen.ts`, a sha256 of the day's city and
   `dayBase`, made by the page; never the base), the action refuses a read

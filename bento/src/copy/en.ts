@@ -1824,6 +1824,8 @@ export const en = {
       routeLonger: (route: number, trip: number) => `the route is ${route} nights and the trip is now ${trip}`,
       changedWhileOpen: "the trip dates changed while this was open. Ask again.",
       changedMeanwhile: "the trip dates changed in the meantime. Check them and try again.",
+      /** A date change refused twice because the plan itself (its stops or route) kept changing while it was worked out (0054). The Edit trip form shows it; Bento Man is never sent it. */
+      planChangedMeanwhile: "your plan changed in the meantime, so the dates weren't moved. Check it and try again.",
       /** A date change whose save couldn't be confirmed (the database didn't answer in time). */
       outcomeUnknown: "We couldn't confirm whether the change was saved. Check the trip's dates before changing them again.",
     },
@@ -2458,7 +2460,7 @@ export const en = {
     },
     credits: {
       heading: "Fonts and images",
-      body: "Text is set in Zen Maru Gothic (© The Zen Maru Gothic Authors), Zen Kaku Gothic New (© The Zen Project Authors) and DM Mono (© The DM Mono Project Authors). The Bento wordmark is drawn from Bricolage Grotesque (© The Bricolage Grotesque Project Authors). All four are used under the SIL Open Font License 1.1. The fonts are served by Bento itself, so no font service sees your visit.\n\nThe logo, icons, Bento Man and the seasonal illustrations were made for Bento. Bento uses no stock photos or other people's images.",
+      body: "Text is set in Zen Maru Gothic (© The Zen Maru Gothic Authors), Zen Kaku Gothic New (© The Zen Project Authors) and DM Mono (© The DM Mono Project Authors). The Bento wordmark is drawn from Bricolage Grotesque (© The Bricolage Grotesque Project Authors). All four are used under the SIL Open Font License 1.1. The fonts are served by Bento itself, so no font service sees your visit.\n\nThe logo, Bento Man and the seasonal illustrations were made for Bento, and Bento uses no stock photos.",
       licence: "Read the SIL Open Font License",
     },
     code: {

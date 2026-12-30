@@ -15,7 +15,7 @@ import { usualDayStart } from "@/lib/engine/schedule";
 import { arrivalMin, lateMove, savedDayStart } from "@/lib/engine/travel-day";
 import { SupabaseStore } from "@/lib/bento-man/store.supabase";
 import { clock, dayBase } from "@/lib/bento-man/diff";
-import { OutcomeUnknownError, StaleDayError, type DayCheck, type DayRow, type ItemRow, type TripState, type TripStore } from "@/lib/bento-man/store";
+import { OutcomeUnknownError, StaleDayError, swapRouteOf, type DayCheck, type DayRow, type ItemRow, type TripState, type TripStore } from "@/lib/bento-man/store";
 import { bookedPlaceIds } from "@/lib/vault/match";
 import { daySeen } from "@/lib/trips/day-seen";
 import { moveTo } from "./hold-to-drag";
@@ -208,10 +208,11 @@ async function dayClock(store: TripStore, date: string, orNew = false): Promise<
 }
 
 /** The day as this read saw it, for the checked write (0038): its stops
- *  and its saved city (none for a route day with nothing saved yet). */
+ *  and its saved city (none for a route day with nothing saved yet), and
+ *  the route and dates the same read gave it (0054). */
 function readCheck(ctx: DayClock): DayCheck {
   const saved = ctx.state.days.find((d) => d.date === ctx.day.date);
-  return { base: dayBase(ctx.day.items), wasCity: saved?.cityId ?? null };
+  return { base: dayBase(ctx.day.items), wasCity: saved?.cityId ?? null, route: swapRouteOf(ctx.state) };
 }
 
 /** A day's stops as the re-timer takes them: a pin keeps its time. */

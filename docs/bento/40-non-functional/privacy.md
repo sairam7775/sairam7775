@@ -43,7 +43,7 @@ Bento is run from Japan and stores its data in Japan (Tokyo); Japan's Act on the
 - P5: `bento/src/lib/vault/__tests__/redact.test.ts`, `crypto.test.ts`.
 - AI notices: `bento/src/copy/ai-notices.test.ts` keeps the note beside "Read it" and the line under Bento Man's box saying what the privacy page says (the companies, what is taken out first, names still sent, "Bento saves nothing until you press Save"; each names its company and no other), `src/app/privacy/page.test.ts` checks the page still opens, naming no company for Bento Man, when `BENTO_MAN_PROVIDER` is a value Bento doesn't know, and `src/app/trips/[id]/ai-notices.test.ts` checks both show before anything is sent.
 - P6: `bento/src/lib/account/name.test.ts`.
-- P10: `bento/src/copy/data-credits.test.ts` compares the credits with the sources the seeds name.
+- P10: `bento/src/copy/data-credits.test.ts` compares the credits with the sources the seeds name, and keeps what /about says of Bento's pictures to the art made for it (the logo, Bento Man, the seasonal illustrations) and no stock photos, never a wider claim.
 - P1: the privacy page's "where" section, updated for Tokyo in PR #65 (12 November 2026).
 
 ## Known gaps
