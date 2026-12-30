@@ -859,7 +859,7 @@ describe("what the fingerprint costs", () => {
   // The page view's state read selects trip_seen with the trip row.
   const PAGE_READ = "select t.id, t.title, t.start_date, t.end_date, t.party_size, t.status, t.ride_picks, trip_seen(t) from trips t where t.id = $1";
 
-  it("on a trip at the row caps (400 days, 60 stops each) stays under 750 ms, on the page view and on each write", async () => {
+  it("on a trip at the row caps (400 days, 60 stops each) stays under 750 ms a fingerprint, on the page view and on each write", async () => {
     const t = await traveller();
     const trip = await newTrip(t, OSAKA);
     await admin.query(
@@ -882,7 +882,12 @@ describe("what the fingerprint costs", () => {
     const accept = await timed(t.a, "select accept_proposal($1, $2, null, '[]'::jsonb, null, null)", [trip, message], 1);
     await t.a.query("rollback");
     console.log(`fingerprint at the caps: page read ${page.toFixed(1)} ms, date change ${move.toFixed(1)} ms, accept ${accept.toFixed(1)} ms`);
-    for (const ms of [page, move, accept]) expect(ms).toBeLessThan(750);
+    // One fingerprint for the page read and the Accept; two for the date
+    // change, which checks the one it was sent and returns the one it
+    // leaves (0054). A CI runner takes about three times a laptop's.
+    expect(page).toBeLessThan(750);
+    expect(accept).toBeLessThan(750);
+    expect(move).toBeLessThan(2 * 750);
   }, 120_000);
 
   it("on a realistic trip (15 days, 10 stops each) the page view reads it in a few ms", async () => {
