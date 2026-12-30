@@ -64,7 +64,8 @@ describe("chat API done event", () => {
     const said = async (e: unknown) => {
       vi.mocked(runBentoMan).mockRejectedValueOnce(e);
       const request = new Request("http://localhost/api/chat", { method: "POST", body: JSON.stringify({ tripId: "b8ca68c7-0e71-41b6-9e4c-3c244dc2e135", message: "plan" }) }) as NextRequest;
-      return JSON.parse((await (await POST(request)).text()).trim().replace(/^data: /, ""));
+      // After the turn's ids, the one thing said.
+      return JSON.parse((await (await POST(request)).text()).trim().split("\n\n").at(-1)!.replace(/^data: /, ""));
     };
     expect(await said(new TripNotFoundError())).toEqual({ type: "error", message: copy.server.notYourTrip });
     expect(await said(new Error("database down"))).toEqual({ type: "error", message: copy.server.failed });
