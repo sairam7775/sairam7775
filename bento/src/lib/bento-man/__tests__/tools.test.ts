@@ -710,15 +710,18 @@ describe("days", () => {
     const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
     const starts = (day: { stops: { time: string }[] }) => day.stops.map((s) => mins(s.time));
 
-    it("never plans a stop before a 16:00 landing and the time to reach the city, and says why", async () => {
+    it("never plans a stop before a 16:00 landing: the evening is for arriving, as one reached by train that late", async () => {
       const day = await firstDay(withFlight("16:00"));
-      // Osaka's evening places still fit after it, by the planner's own rules.
-      expect(day.stops.length).toBeGreaterThan(0);
-      for (const s of starts(day)) expect(s).toBeGreaterThanOrEqual(16 * 60 + 150);
-      expect(starts(day)).not.toContain(9 * 60);
-      expect(day.start_note).toContain("your flight lands at 16:00");
-      expect(day.warnings.join(" ")).toContain("your flight lands at 16:00");
+      // The time before it comes out of the day, as a move's does: none left.
+      expect(day.stops).toEqual([]);
+      expect(day.start_note).toContain(copy.plan.warnings.arrivalNoTime("16:00", "flight"));
+      expect(day.warnings.join(" ")).not.toMatch(/Nothing is planned before/);
       expect(voiceLint(day.start_note)).toEqual([]);
+      // A landing that leaves time names the start and the reason.
+      const noon = await firstDay(withFlight("11:00"));
+      expect(noon.stops.length).toBeGreaterThan(0);
+      for (const s of starts(noon)) expect(s).toBeGreaterThanOrEqual(11 * 60 + 150);
+      expect(noon.start_note).toContain("Nothing is planned before 13:30: your flight lands at 11:00");
       // The same day without the booking starts at the usual hour.
       const plain = await firstDay(new MemoryStore({ trip: nov, prefs: owner, cities: [{ cityId: "osaka-city", nights: 2 }, { cityId: "kyoto-city", nights: 5 }] }));
       expect(Math.min(...starts(plain))).toBeLessThan(10 * 60);
@@ -734,8 +737,8 @@ describe("days", () => {
 
     it("keeps an 18:00 start the traveller chose after a 16:00 landing", async () => {
       const day = parse(await runTool("replan_day", { date: "2026-11-20", ops: [{ op: "start_at", time: "18:00" }] }, ctxFor(withFlight("16:00")))).day;
-      expect(day.stops.length).toBeGreaterThan(0);
-      expect(Math.min(...starts(day))).toBe(18 * 60);
+      // Their start stands (not lifted to 18:30); what fits after it is the planner's.
+      for (const s of starts(day)) expect(s).toBeGreaterThanOrEqual(18 * 60);
       expect(day.warnings).toContain(copy.plan.warnings.beforeBookedArrival("18:00", "18:30", "flight"));
       expect(day.start_note).toBeUndefined();
     });

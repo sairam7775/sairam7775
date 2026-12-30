@@ -35,18 +35,23 @@ describe("a day with a booked arrival", () => {
     expect(first(day())).toBe(9 * 60);
   });
 
-  it("plans the rest of the day after a morning landing, as a later start", () => {
-    const lands = 10 * 60;
-    const floor = lands + AFTER_LANDING_MIN;
-    const plan = day({ arrival: { kind: "flight", atMin: lands } });
+  it("gives a 16:00 landing no more time than the same day reached by a ride arriving at 18:30", () => {
+    const floor = 16 * 60 + AFTER_LANDING_MIN;
+    for (const pace of ["relaxed", "standard", "packed"] as const) {
+      const traveller = { ...later, pace };
+      const flown = day({ arrival: { kind: "flight", atMin: 16 * 60 }, traveller });
+      const byTrain = day({ traveller, move: { fromCityId: "osaka-city", trainMin: floor - 9 * 60 - 60, minutes: floor - 9 * 60 } });
+      expect(flown.budgetMin).toBe(byTrain.budgetMin);
+      expect(flown.activeMin).toBeLessThanOrEqual(byTrain.activeMin);
+      expect(flown.dayEndMin).toBe(byTrain.dayEndMin);
+    }
+  });
+
+  it("still plans a real afternoon after a 09:00 landing", () => {
+    const plan = day({ arrival: { kind: "flight", atMin: 9 * 60 } });
     expect(plan.items.length).toBeGreaterThanOrEqual(3);
-    expect(first(plan)).toBeGreaterThanOrEqual(floor);
-    expect(plan.dayStartMin).toBe(floor);
-    // No rule but the later start: the day's time and end are a later start's.
-    const named = day({ dayStartMin: floor });
-    expect(plan.budgetMin).toBe(named.budgetMin);
-    expect(plan.dayEndMin).toBe(named.dayEndMin);
-    expect(plan.items.map((i) => [i.placeId, i.startMin])).toEqual(named.items.map((i) => [i.placeId, i.startMin]));
+    expect(first(plan)).toBeGreaterThanOrEqual(9 * 60 + AFTER_LANDING_MIN);
+    expect(plan.budgetMin).toBe(day().budgetMin - AFTER_LANDING_MIN);
   });
 
   it("allows less after a booked ride into the city than after a flight", () => {

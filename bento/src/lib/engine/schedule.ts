@@ -339,9 +339,12 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   // A start kept from the saved day is lifted to the booked arrival, as a
   // travel day's is to the move (`travelDayStart`); one they named stands.
   const dayStart = bookedLater && booked < 24 * 60 && input.dayStartMin != null && !input.startNamed && given < booked ? booked : given;
-  // Nothing else: a later start, as one kept or named is, with the day's
-  // own end (`dayEndFor`), evening places and hours deciding what fits.
-  const moveMin = input.move?.minutes ?? 0;
+  // The one travel rule for a date: the time before the arrival, its
+  // allowance included, comes out of the day as a move's ride does, counted
+  // from when the day would otherwise start. A start named sooner keeps
+  // the time it gives.
+  const lateBy = bookedLater ? Math.max(0, Math.min(booked, Math.max(dayStart, fromMove)) - fromMove) : 0;
+  const moveMin = (input.move?.minutes ?? 0) + lateBy;
   const budgetMin = Math.max(0, DAY_BUDGET_MINUTES[t.pace] - moveMin);
   const nobodyArrives = dayStart >= 24 * 60;
   const locked = nobodyArrives ? [] : input.locked ?? [];

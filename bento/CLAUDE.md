@@ -200,7 +200,7 @@ Explained in `../docs/bento/30-software/engine.md`.
   `engine/booked-arrival.ts`, picked by `vault/arrival-booking.ts` from
   kind, dates and cities, never the title): landing plus
   `AFTER_LANDING_MIN` (and the train on from another landing city), or a
-  ride in plus `AFTER_RIDE_IN_MIN`; only a later start, no other rule. A
+  ride in plus `AFTER_RIDE_IN_MIN`, and that time comes out of the day as a move's ride does. A
   named start stands, a kept one is lifted, a missing time is never
   guessed (the day says so and asks), and a day nothing fits after says it
   is for arriving. The saved day's readers (Add a place, the lines, the
