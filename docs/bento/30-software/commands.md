@@ -5,7 +5,7 @@ code:
   - bento/package.json
   - bento/scripts/
   - bento/e2e/
-last_reviewed: 2026-12-30
+last_reviewed: 2026-12-31
 ---
 
 # Commands
@@ -27,7 +27,7 @@ Run in `bento/`.
 
 **Before calling a change done:** `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` all pass.
 
-**On every pull request,** GitHub runs lint, typecheck, the tests and the race bench on the merged code (`.github/workflows/bento-checks.yml`), and Vercel runs the build. GitHub also builds the app for production and runs the browser journey on it (`.github/workflows/bento-journey.yml`).
+**On every pull request,** GitHub runs lint, typecheck, the tests, the race bench and the browser journey (on a production build) on the merged code (`.github/workflows/bento-checks.yml`), and Vercel runs the build. Main accepts a change only when the `bento` check passes, and that check waits for every one of those parts, the journey included.
 
 ## The browser journey
 

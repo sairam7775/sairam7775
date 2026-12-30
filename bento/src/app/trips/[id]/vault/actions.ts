@@ -13,6 +13,7 @@ import { parseAmount } from "@/lib/vault/amount";
 import { canHoldTicket } from "@/lib/vault/match";
 import type { BookingKind } from "@/lib/types";
 import { arrivalKey, isArrivalStep } from "@/lib/trips/arrival";
+import { clearError } from "@/lib/clear-error";
 import { copy } from "@/copy";
 
 /** The vault's writes. Nothing here is fetched from an airline or a hotel:
@@ -171,6 +172,7 @@ export async function tickArrival(formData: FormData) {
     : await db.from("gap_dismissals").delete().eq("trip_id", tripId).eq("gap_key", key);
   if (error) redirect(`/trips/${tripId}?error=${encodeURIComponent(dbErrorMessage(error, e.doingList))}`);
   revalidatePath(`/trips/${tripId}`);
+  await clearError(`/trips/${tripId}`);
 }
 
 const fieldsOf = (formData: FormData) => Object.fromEntries([...formData.entries()].map(([k, v]) => [k, typeof v === "string" ? v : undefined]));
