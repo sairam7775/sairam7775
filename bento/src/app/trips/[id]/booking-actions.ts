@@ -54,8 +54,10 @@ export async function planBooking(input: { tripId: string; bookingId: string; da
   }
   if (!days.includes(date)) return { error: t.notATripDay(fmt(date)) };
 
-  const res = await db.from("bookings").update({ planned_on: date }).eq("id", bookingId).eq("trip_id", tripId);
+  const res = await db.from("bookings").update({ planned_on: date }).eq("id", bookingId).eq("trip_id", tripId).select("id");
   if (res.error) return { error: dbErrorMessage(res.error, t.doingAdd) };
+  // Deleted since it was read: an update of no rows is not an error.
+  if (!res.data?.length) return { error: t.gone };
   revalidatePath(`/trips/${tripId}`);
   return {};
 }
@@ -66,8 +68,9 @@ export async function unplanBooking(input: { tripId: string; bookingId: string }
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();
   if (!user) return { error: t.signedOut };
-  const res = await db.from("bookings").update({ planned_on: null }).eq("id", parsed.data.bookingId).eq("trip_id", parsed.data.tripId);
+  const res = await db.from("bookings").update({ planned_on: null }).eq("id", parsed.data.bookingId).eq("trip_id", parsed.data.tripId).select("id");
   if (res.error) return { error: dbErrorMessage(res.error, t.doingRemove) };
+  if (!res.data?.length) return { error: t.gone };
   revalidatePath(`/trips/${parsed.data.tripId}`);
   return {};
 }
