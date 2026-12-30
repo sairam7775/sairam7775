@@ -9,6 +9,11 @@ import type { AddressInfo } from "node:net";
  *  checks a policy, so it says nothing about RLS; it holds no secret and
  *  only listens on this computer.
  *
+ *  A read naming a column (in `select` or a filter) that the table's rows
+ *  don't have is refused, as PostgREST refuses an unknown column, and
+ *  recorded, so the journey fails on it. Embedded tables are rows nested in
+ *  the fixture, checked the same way. A table with no rows can't be checked.
+ *
  *  Writes are answered and recorded but change nothing. A table it holds
  *  no rows for answers an empty list, and is recorded too, so the journey
  *  can print what a page asked for that the fixture doesn't have. */
@@ -25,6 +30,8 @@ export type FakeSupabase = {
   unanswered: Set<string>;
   /** Writes it was asked for, as "METHOD path". */
   writes: string[];
+  /** Reads refused for naming a column the fixture's rows don't have. */
+  refused: string[];
   close(): Promise<void>;
 };
 
@@ -144,10 +151,54 @@ function orderRows(rows: Row[], order: string | null): Row[] {
   });
 }
 
-function handleRead(data: FakeData, table: string, url: URL, req: IncomingMessage, res: ServerResponse, unanswered: Set<string>) {
+/** The top-level items of a PostgREST select, an embed's parentheses kept whole. */
+function selectItems(select: string): string[] {
+  const items: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i <= select.length; i++) {
+    const ch = select[i];
+    if (ch === "(") depth++;
+    else if (ch === ")") depth--;
+    else if ((ch === "," && depth === 0) || i === select.length) {
+      const item = select.slice(start, i).trim();
+      if (item) items.push(item);
+      start = i + 1;
+    }
+  }
+  return items;
+}
+
+/** The columns a select names that `rows` don't have, as table.column.
+ *  An embed (`cities(name)`, `cities!inner(name)`) must be a key holding
+ *  nested rows, whose own columns are checked in turn. */
+export function missingColumns(select: string, rows: Row[], where: string): string[] {
+  if (!rows.length) return [];
+  return selectItems(select).flatMap((item) => {
+    if (item === "*") return [];
+    const m = item.match(/^(?:[a-z_][a-z_0-9]*:)?([a-z_][a-z_0-9]*)(?:![a-z_]+)?(?:\(([\s\S]*)\))?(?:::[a-z]+)?$/);
+    if (!m) return [`${where}: "${item}"`];
+    const [, name, nested] = m;
+    if (!rows.every((r) => name in r)) return [`${where}.${name}`];
+    if (nested === undefined) return [];
+    const inner = rows.flatMap((r) => (r[name] == null ? [] : Array.isArray(r[name]) ? (r[name] as Row[]) : [r[name] as Row]));
+    return missingColumns(nested, inner, `${where}.${name}`);
+  });
+}
+
+function handleRead(data: FakeData, table: string, url: URL, req: IncomingMessage, res: ServerResponse, unanswered: Set<string>, refused: string[]) {
   const held = data.tables[table];
   if (!held) unanswered.add(`GET /rest/v1/${table}`);
   let rows = held ?? [];
+  const missing = [
+    ...missingColumns(url.searchParams.get("select") ?? "*", rows, table),
+    ...[...url.searchParams.keys()].filter((k) => !RESERVED.has(k) && !k.includes(".") && rows.length && !rows.every((r) => k in r)).map((k) => `${table}.${k}`),
+  ];
+  if (missing.length) {
+    refused.push(...missing);
+    send(res, 400, { code: "42703", details: null, hint: null, message: `column ${missing[0]} does not exist` });
+    return;
+  }
   for (const [key, value] of url.searchParams) {
     if (RESERVED.has(key)) continue;
     const test = key.includes(".") ? null : filterOf(value);
@@ -191,6 +242,7 @@ const RPCS: Record<string, () => unknown> = {
 export async function startFakeSupabase(data: FakeData, port = 0): Promise<FakeSupabase> {
   const unanswered = new Set<string>();
   const writes: string[] = [];
+  const refused: string[] = [];
 
   const server = createServer(async (req, res) => {
     try {
@@ -233,7 +285,7 @@ export async function startFakeSupabase(data: FakeData, port = 0): Promise<FakeS
       }
 
       const table = path.match(/^\/rest\/v1\/([a-z_]+)$/);
-      if (table && (method === "GET" || method === "HEAD")) return handleRead(data, table[1], url, req, res, unanswered);
+      if (table && (method === "GET" || method === "HEAD")) return handleRead(data, table[1], url, req, res, unanswered, refused);
       if (table) {
         await readBody(req);
         writes.push(`${method} ${path}`);
@@ -257,6 +309,7 @@ export async function startFakeSupabase(data: FakeData, port = 0): Promise<FakeS
     url: `http://127.0.0.1:${bound}`,
     unanswered,
     writes,
+    refused,
     close: () => new Promise<void>((resolve) => {
       server.closeAllConnections();
       server.close(() => resolve());

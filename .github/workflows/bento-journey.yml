@@ -3,7 +3,8 @@ name: Bento journey
 # A production build, and one traveller's way through it in the runner's
 # Chrome: the home page signed out, sign-in, a trip's plan and its Bookings
 # page, with nothing in the browser console. Supabase is a fake on this
-# runner (bento/e2e/), so it needs no secrets and reaches no live service.
+# runner (bento/e2e/), so it needs no secrets; the build and the server can't
+# connect beyond the runner.
 on:
   pull_request:
   push:
@@ -23,12 +24,6 @@ jobs:
     defaults:
       run:
         working-directory: bento
-    env:
-      # The fake's address, built into the app; the journey refuses any other.
-      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54329
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: journey-anon-key
-      # Nothing leaves the runner, Next.js's usage report included.
-      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,9 +32,9 @@ jobs:
           cache: npm
           cache-dependency-path: bento/package-lock.json
       - run: npm ci
-      - name: Build
-        run: npm run build
-      - name: Journey
+      # Builds the app itself, with made-up values only and no network
+      # beyond the runner (bento/e2e/journey.ts).
+      - name: Build and journey
         run: npm run journey
       - name: Keep the screenshot and server log
         if: failure()

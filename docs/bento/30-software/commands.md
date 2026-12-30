@@ -31,16 +31,22 @@ Run in `bento/`.
 
 ## The browser journey
 
-`bento/e2e/journey.ts` starts a fake Supabase on this computer (`e2e/fake-supabase.ts`: password sign-in, the session check, and reads of rows held in memory, from `e2e/fixture.ts`), then `next start`, then the installed Google Chrome through `playwright-core` (`CHROME_PATH` picks another browser). It checks four things: the home page draws signed out; a trip's address sends a signed-out visitor to sign in; signing in through the form lands on that trip's plan, with its saved stops; and the trip's Bookings page lists its booking. It fails on any error in the browser console, any request that leaves this computer, and anything but a warning on the server's error output.
+`npm run journey` (`bento/e2e/journey.ts`) builds the app for production, starts a fake Supabase on this computer (`e2e/fake-supabase.ts`: password sign-in, the session check, and reads of rows held in memory, from `e2e/fixture.ts`), then `next start`, then the installed Google Chrome through `playwright-core` (`CHROME_PATH` picks another browser). Its steps: the home page draws signed out; a trip's address sends a signed-out visitor to sign in; signing in through the form lands on that trip's plan, with its saved stops; the plan's link opens the Bookings page, which lists the booking; and the plan and the Bookings page are each loaded whole as well, so their hydration is checked.
 
-It needs no keys and reaches no live service: the app is given made-up Supabase keys and no model key, so Bento Man is never called. The Supabase address is built into the app, so build for the fake first:
+It fails on:
 
-```
-NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54329 NEXT_PUBLIC_SUPABASE_ANON_KEY=journey-anon-key npm run build
-NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54329 npm run journey
-```
+- an error in the browser console or an uncaught one, hydration errors (React #418 and its kin) included;
+- a content-policy violation, seen in the page, and it waits for the browser's reports to reach the server before judging;
+- a request from the browser to anywhere but the app;
+- a network connection from the build or the server to anywhere but this computer (`e2e/offline.mjs`, loaded into both), such as the analytics proxy or a model;
+- anything but a warning on the server's error output;
+- a read naming a column, in `select`, an embedded table or a filter, that the fixture's rows for that table don't have (a table the fixture holds no rows for can't be checked).
 
-It refuses any other address, and a build made for one. A failure leaves a screenshot and the server's log in `bento/.journey/` (`JOURNEY_SCREENSHOTS=1` keeps one per step too); in CI they are the run's `journey-failure` artifact. The fake checks no policy, so this says nothing about RLS. A page that reads a table the fixture doesn't hold gets an empty list, and the journey prints the request: add rows to the fixture when a page needs them to draw.
+The build and the server get only made-up values: Supabase's address and keys for the fake, a booking key made for each run, and no model, email or analytics key, so Bento Man is never called. They never read `bento/.env.local` or the other `.env` files, locally too (Next.js is told the environment is already loaded; the journey checks first that Next.js still honours that). The build it leaves in `.next` is the journey's, so build again before using `npm start`.
+
+A failure leaves a screenshot and the server's log in `bento/.journey/` (`JOURNEY_SCREENSHOTS=1` keeps one per step too); in CI they are the run's `journey-failure` artifact. A page that reads a table the fixture doesn't hold gets an empty list, and the journey prints the request: add rows to the fixture when a page needs them to draw.
+
+What a green run doesn't prove: anything the database decides (RLS, constraints, triggers, the functions behind a write: the fake checks no policy and keeps no write); that the fixture's columns and embedded rows match the real schema (it checks only that pages ask for columns the fixture has); pages and actions beyond these steps, the chat included; phones, other browsers and screen readers.
 
 ## Scripts
 
