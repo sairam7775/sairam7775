@@ -86,6 +86,7 @@ export async function acceptProposal(formData: FormData) {
   const error = warning ? `error=${encodeURIComponent(warning)}` : null;
   if (firstRoute) redirect(`/trips/${tripId}/vault?welcome=1&accepted=${messageId}${error ? `&${error}` : ""}`);
   if (error) redirect(`/trips/${tripId}?${error}`);
+  await clearError(`/trips/${tripId}`);
 }
 
 /** The traveller's answer to "may Bento Man change dates without asking?".
@@ -103,6 +104,7 @@ export async function setDatePermission(formData: FormData) {
     redirect(`/trips/${tripId}?error=${encodeURIComponent(copy.trip.edit.settingFailed)}`);
   }
   revalidatePath(`/trips/${tripId}`);
+  await clearError(`/trips/${tripId}`);
 }
 
 const ShareForm = z.object({

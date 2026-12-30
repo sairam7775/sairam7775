@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({ revalidatePath: vi.fn(), applyProposal: vi.fn(
 vi.mock("next/headers", () => ({ headers: async () => new Headers(mocks.from ? { referer: mocks.from } : {}) }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(`redirect:${decodeURIComponent(path)}`); } }));
-vi.mock("@/lib/bento-man/store.supabase", () => ({ SupabaseStore: class { applyProposal = mocks.applyProposal; } }));
+vi.mock("@/lib/bento-man/store.supabase", () => ({ SupabaseStore: class { applyProposal = mocks.applyProposal; setAutoApplyDates = async () => {}; } }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) },
@@ -20,7 +20,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-import { acceptProposal, rejectProposal } from "../trips/[id]/actions";
+import { acceptProposal, rejectProposal, setDatePermission } from "../trips/[id]/actions";
 import { deleteTrip } from "../trips/actions";
 
 const TRIP = "11111111-1111-4111-8111-111111111111";
@@ -70,6 +70,18 @@ describe("answering a proposal", () => {
     await expect(rejectProposal(form())).rejects.toThrow(p.rejectFailed);
     mocks.answers.update = { data: [] };
     await expect(rejectProposal(form())).rejects.toThrow(p.answered);
+  });
+  it("accept, and the date permission: take away the last failure's words once they work", async () => {
+    mocks.from = `https://bento.example/trips/${TRIP}?day=2027-04-02&error=No`;
+    const clean = new RegExp(`^redirect:/trips/${TRIP}\\?day=2027-04-02$`);
+    mocks.answers.read = { data: { proposed_diff: { summary: "s", days: [] } } };
+    await expect(acceptProposal(form())).rejects.toThrow(clean);
+    expect(mocks.applyProposal).toHaveBeenCalledOnce();
+    const allow = form();
+    allow.set("allow", "on");
+    await expect(setDatePermission(allow)).rejects.toThrow(clean);
+    mocks.from = "";
+    await expect(acceptProposal(form())).resolves.toBeUndefined();
   });
   it("reject: takes away the last failure's words once it works, and stays on the day", async () => {
     mocks.answers.update = { data: [{ id: "m" }] };

@@ -64,11 +64,11 @@ export const en = {
     error: {
       kicker: "Something went wrong",
       title: "That didn’t load.",
-      body: "It’s on our side, not yours, and nothing in your plan was changed. Try again — if it keeps happening, come back in a few minutes.",
+      body: "It’s on our side, not yours. Try again — if it keeps happening, come back in a few minutes. If you had just saved something, look whether it’s there before you do it again.",
     },
     globalError: {
       title: "Bento didn’t load.",
-      body: "Something went wrong on our side. Nothing in your plan was changed. Try again in a moment.",
+      body: "Something went wrong on our side. Try again in a moment. If you had just saved something, look whether it’s there before you do it again.",
     },
   },
 

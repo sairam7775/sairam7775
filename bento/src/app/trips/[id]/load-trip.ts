@@ -9,8 +9,8 @@ type Db = Awaited<ReturnType<typeof createClient>>;
  *  read has them. Null when there is no such trip, whatever the other reads
  *  did, so the page is a 404. A failed read is thrown, to the page that offers
  *  a retry: a plan shown without its bookings would say every bed is missing,
- *  and one without its link that it isn't shared. Only hidden cards may be
- *  missed (they show again). */
+ *  and one without its link that it isn't shared. Two may be missed: hidden
+ *  cards (they show again) and the review (`reviewUnread`: don't ask). */
 export async function readTrip(db: Db, store: Pick<TripStore, "state">, tripId: string) {
   const stateRead = store.state().then((state) => ({ state }), (error: unknown) => ({ error }));
   const chatRead = loadChat(db, tripId, stateRead.then((r) => ("state" in r ? r.state : null)).then((s) => (s?.cities ?? []).map((c) => ({ id: c.cityId, name: c.name }))))
@@ -35,8 +35,8 @@ export async function readTrip(db: Db, store: Pick<TripStore, "state">, tripId: 
     throw trip.error;
   }
   const state: TripState = trip.state;
-  const failed = bookingsError ?? reviewError ?? shareError;
+  const failed = bookingsError ?? shareError;
   if (failed) throw failed;
   if ("error" in chat) throw chat.error;
-  return { state, chat: chat.value, bookingRows, reviewRow, share, dismissals };
+  return { state, chat: chat.value, bookingRows, reviewRow, reviewUnread: reviewError != null, share, dismissals };
 }

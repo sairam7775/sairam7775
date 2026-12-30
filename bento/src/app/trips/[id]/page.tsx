@@ -81,7 +81,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   // trip that isn't there is a 404, whatever the other reads did.
   const read = await readTrip(db, store, id);
   if (!read) notFound();
-  const { state, chat, bookingRows, reviewRow, share, dismissals } = read;
+  const { state, chat, bookingRows, reviewRow, reviewUnread, share, dismissals } = read;
   const { messages, cityNames, cityTiers } = chat;
 
   // The selected day doesn't depend on the moves (only its measure does),
@@ -156,9 +156,10 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   // An answer already given stays on the page, and changeable, whatever the
   // trip does after: it is about the plan saved with it.
   const review = reviewFromRow(reviewRow);
+  // One that can't be read may be there already: not asked for again.
   // UTC, like the database's own check on when an answer is accepted (0019).
   const utcToday = new Date().toISOString().slice(0, 10);
-  const reviewing = Boolean(review) || reviewOpen(state.trip, state.cities.length > 0, utcToday);
+  const reviewing = Boolean(review) || (!reviewUnread && reviewOpen(state.trip, state.cities.length > 0, utcToday));
   // An answered trip's hard days are chosen from the plan saved with the
   // first answer, even if the trip has moved since; a new answer, from today's.
   const reviewedPlan = review ? snapshotFromRow(reviewRow?.plan) : null;

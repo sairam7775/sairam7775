@@ -48,13 +48,13 @@ export default async function Trips({ searchParams }: PageProps<"/trips">) {
   // Never "no trips yet" to someone whose trips couldn't be read.
   if (error) throw error;
 
-  // Ended trips with a plan and no answer yet get a "How did it go?" link.
+  // Ended trips with a plan and no answer yet get a "How did it go?" link;
+  // none while the answers can't be read.
   // trip_cities has a row per city of every trip, so it is paged.
   const [routed, { data: reviewed, error: reviewedError }] = await Promise.all([
     selectAll((from, to) => supabase.from("trip_cities").select("trip_id", { count: "exact" }).order("id").range(from, to)),
     supabase.from("trip_reviews").select("trip_id"),
   ]);
-  if (reviewedError) throw reviewedError;
   const hasRoute = new Set(routed.map((r) => r.trip_id));
   const hasReview = new Set((reviewed ?? []).map((r) => r.trip_id));
   const today = new Date().toISOString().slice(0, 10);
@@ -98,7 +98,7 @@ export default async function Trips({ searchParams }: PageProps<"/trips">) {
                   {formatRange(trip.start_date, trip.end_date)}
                   {trip.party_size > 1 && ` · ${t.people(trip.party_size)}`}
                 </p>
-                {!hasReview.has(trip.id) && reviewOpen({ endDate: trip.end_date }, hasRoute.has(trip.id), today) && (
+                {!reviewedError && !hasReview.has(trip.id) && reviewOpen({ endDate: trip.end_date }, hasRoute.has(trip.id), today) && (
                   <Link href={`/trips/${trip.id}#review`} className="mt-2 inline-flex min-h-9 items-center rounded-full bg-accent px-3.5 text-[0.84rem] font-medium text-on-accent hover:bg-accent-deep">
                     {t.reviewAsk}
                   </Link>

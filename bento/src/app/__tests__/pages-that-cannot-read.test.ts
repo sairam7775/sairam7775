@@ -38,6 +38,7 @@ import GlobalError from "../global-error";
 import { ErrorNote } from "../(auth)/ui";
 import Trips from "../trips/page";
 import TripPage from "../trips/[id]/page";
+import { TripReviewCard } from "../trips/[id]/trip-review";
 import PrintPlan from "../trips/[id]/print/page";
 import VaultPage from "../trips/[id]/vault/page";
 import { GapList } from "../trips/[id]/vault/gap-cards";
@@ -61,9 +62,17 @@ const find = (tree: ReactNode, type: unknown) => [...all(tree)].find((e) => e.ty
 beforeEach(() => set({}));
 
 describe("the trips list", () => {
-  it.each(["trips", "trip_reviews"])("fails, rather than showing less, when %s can't be read", async (table) => {
-    set({ trips: { data: [] }, [table]: down });
+  it("fails, rather than looking empty, when it can't be read", async () => {
+    set({ trips: down });
     await expect(Trips(props())).rejects.toMatchObject({ message: "database down" });
+  });
+  it("asks how an ended trip went, unless it can't tell whether that was answered", async () => {
+    const ended = { trips: { data: [{ ...(trip.data as object), start_date: "2026-04-01", end_date: "2026-04-03" }] }, trip_cities: { data: [{ trip_id: ID }], count: 1 } };
+    const asks = async () => [...all(await Trips(props()))].some((e) => e.props.href === `/trips/${ID}#review`);
+    set(ended);
+    expect(await asks()).toBe(true);
+    set({ ...ended, trip_reviews: down });
+    expect(await asks()).toBe(false);
   });
   it("shows what went wrong with the last delete", async () => {
     expect(find(await Trips(props({ error: "Not deleted" })), ErrorNote)?.props.message).toBe("Not deleted");
@@ -96,9 +105,16 @@ describe("the plan", () => {
     const words = [...all(await TripPage(props()))].flatMap((e) => [e.props.children].flat()).filter((c) => typeof c === "string");
     expect(words).toContain(bookingsBarLine({ ...report, coveredNights: 0, totalNights: 2 } as never));
   });
-  it.each(["trip_shares", "trip_reviews"])("fails, rather than showing less, when %s can't be read", async (table) => {
-    set({ trips: trip, trip_cities: { data: route }, [table]: down });
+  it("fails, rather than looking unshared, when its link can't be read", async () => {
+    set({ trips: trip, trip_cities: { data: route }, trip_shares: down });
     await expect(TripPage(props())).rejects.toMatchObject({ message: "database down" });
+  });
+  it("asks how it went, unless it can't tell whether that was answered", async () => {
+    const ended = { trips: { data: { ...(trip.data as object), start_date: "2026-04-01", end_date: "2026-04-03" } }, trip_cities: { data: route } };
+    set(ended);
+    expect(find(await TripPage(props()), TripReviewCard)).toBeDefined();
+    set({ ...ended, trip_reviews: down });
+    expect(find(await TripPage(props()), TripReviewCard)).toBeUndefined();
   });
 });
 
@@ -121,5 +137,9 @@ describe("Try again", () => {
     (find(tree, "button")!.props.onClick as () => void)();
     expect(retry).toHaveBeenCalledOnce();
     expect(find(tree, "button")!.props.children).toBe(copy.common.tryAgain);
+  });
+  // It also follows a save that worked, when the page after it can't be read.
+  it("never says nothing was changed", () => {
+    for (const { body } of [copy.status.error, copy.status.globalError]) expect(body).not.toMatch(/nothing|not changed|wasn.t changed/i);
   });
 });

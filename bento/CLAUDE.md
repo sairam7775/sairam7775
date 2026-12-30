@@ -785,7 +785,8 @@ Explained in `../docs/bento/10-product/booking-vault.md`.
   first. A trip page tells a missing trip (404) from a failed read (thrown, to
   the retry page) with `foundTrip` / `TripNotFoundError`. The error pages use
   `retry`, never `reset`, which reads nothing again. An action that stays on
-  its page calls `clearError` after a success.
+  its page calls `clearError` after a success. The error page may follow a
+  save that worked: it never says nothing was changed.
 - Severities: `blocking` (the trip does not work), `closing` (a window is
   running out), `worth_knowing` (probably fine). A missing bed is
   blocking; an unbooked corridor train is not. A required ticket with none

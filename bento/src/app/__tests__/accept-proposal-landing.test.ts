@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   getUser: vi.fn(), revalidatePath: vi.fn(), applyProposal: vi.fn(), parseProposal: vi.fn(), setAutoApplyDates: vi.fn(),
   citiesBefore: 0,
 }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(`redirect:${path}`); } }));
 vi.mock("@/lib/bento-man/diff", () => ({ parseProposal: mocks.parseProposal }));
