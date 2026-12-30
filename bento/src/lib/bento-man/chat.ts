@@ -57,9 +57,11 @@ export interface RunOptions {
 }
 
 /** The last moment of a turn's model calls, from the request's start. The
- *  route's maxDuration is 120 s; the rest is for what follows the last call
- *  (its settle and the reply's save, each a write bounded at 15 s by the
- *  Supabase fetch timeout), with 15 s to spare. */
+ *  route's maxDuration is 120 s; the rest is for what follows the last call:
+ *  its settle (at most about 20 s: retries start only in its first 5 s, and
+ *  each try is a write bounded at 15 s by the Supabase fetch timeout;
+ *  `SETTLE_RETRY_WINDOW_MS` in guards/spend.ts) and the reply's save (one
+ *  such write), with 10 s to spare. */
 export const TURN_DEADLINE_MS = 75_000;
 /** A call given less than this would mostly be paid for and cut off. */
 export const MIN_CALL_MS = 10_000;

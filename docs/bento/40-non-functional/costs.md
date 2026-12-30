@@ -6,6 +6,8 @@ code:
   - bento/src/lib/guards/spend.ts
   - bento/src/lib/bento-man/cost.ts
   - bento/supabase/migrations/0014_spend_reservations.sql
+  - bento/supabase/migrations/0052_spend_holds.sql
+  - bento/src/lib/admin-overview.ts
   - bento/src/lib/bento-man/evals/spend.ts
 last_reviewed: 2026-12-30
 ---
@@ -28,18 +30,22 @@ Details agents must keep:
 - Input is priced at the dearer of the input and cache-write rates.
 - A chat turn takes a hold per model call and ends politely when none is left.
 - A call that never reached the model settles with nothing.
-- What a refusal says (`copy.server`): the chat says not enough of the traveller's (or the shared) budget is left this month for this, that it may be back in a few minutes and otherwise starts fresh on the 1st of each month at 09:00 Japan time (0014 counts from midnight UTC), and lists what still works. It shows no sums of money, no single date and no "next month": at 08:00 on 1 January in Japan, "next month" would read as February. One line covers three cases: a month truly spent, another request's hold that settles within minutes (0014 sums live holds with settled spend), and too little left for a long conversation's next call. The database can't tell them apart. The chat says this even when the turn's first call needed a bigger hold than the one the route took and that hold was refused inside the turn, never a generic failure. "Read it" says it can't read just now and to fill the form in by hand (`readerCapped`). The three are plain lines, so analytics name them (`reasonOf`), never send them. `scripts/draft-backgrounds.ts` prints its own line with the project's sum (`background-draft.ts`), not the traveller's. A turn stopped between tool rounds keeps its own closing line in `chat.ts`: it is saved and read back to Bento Man, so it changes only with the eval.
+- A hold that is never settled (the process died, or every try to settle failed) keeps counting at its full estimate until its month ends (0052; before, it stopped counting after 10 minutes, so a crashed call's real cost could leave the caps). The call may have reached the model and cost up to its hold, so this is the safe direction. Settings → Admin shows how many there are this month (holds over 10 minutes old, `unsettled_spend_holds`) and what they hold.
+- `settle()` (`spend.ts`) is done only once the database takes it. A try that fails is retried, up to three tries, starting only in the first 5 s, so the chat turn's deadline still holds. The first call's figures are the settlement: a later call (the chat route gives back its unused first hold with nothing at the end of every turn) retries those figures, never others, so it can't wipe a real cost. A retry is safe because `settle_spend` only touches a hold still marked `reserved`: a settlement the database already applied makes a repeat match no row.
+- The month starts at midnight UTC whatever the database's timezone setting (`date_trunc('month', now(), 'UTC')`, 0052). A call is filed in the month its hold was taken, so one held at 23:59 UTC on the last day and settled after midnight counts in the old month.
+- What a refusal says (`copy.server`): the chat says not enough of the traveller's (or the shared) budget is left this month for this, that it may be back in a few minutes and otherwise starts fresh on the 1st of each month at 09:00 Japan time (the month starts at midnight UTC, 0052), and lists what still works. It shows no sums of money, no single date and no "next month": at 08:00 on 1 January in Japan, "next month" would read as February. One line covers three cases: a month truly spent, another request's hold that settles within minutes (0014 sums live holds with settled spend), and too little left for a long conversation's next call. The database can't tell them apart. The chat says this even when the turn's first call needed a bigger hold than the one the route took and that hold was refused inside the turn, never a generic failure. "Read it" says it can't read just now and to fill the form in by hand (`readerCapped`). The three are plain lines, so analytics name them (`reasonOf`), never send them. `scripts/draft-backgrounds.ts` prints its own line with the project's sum (`background-draft.ts`), not the traveller's. A turn stopped between tool rounds keeps its own closing line in `chat.ts`: it is saved and read back to Bento Man, so it changes only with the eval.
 - Keep the price table in `cost.ts` current, or the cap lies. Gemini is priced at the paid rate even on the free tier, so the cap is conservative. Gemini 3.8 Flash and 3.6 Flash cost twice as much from 1 January 2027: `cost.ts` switches by itself at midnight UTC, so holds and recorded costs double together (a usual chat call's hold goes from $0.12 to $0.24).
 
 ## How it's checked
 
 - `bento/src/lib/guards/__tests__/spend.test.ts`.
 - With each cap used up: `bento/src/app/api/chat/__tests__/route-budget.test.ts`, `bento/src/app/api/parse-booking/__tests__/route-budget.test.ts`, and `bento/src/app/trips/budget-used-up.test.ts` (no surface above reaches the spend guard or a model, and opening a saved trip, Plan a Japan trip (making the trip), a blank and a ready-made trip, the day's edits, Add a place and Re-plan this day run with every hold refused).
-- Settings → Admin shows this month's AI spend (the cap's own sum) and the live model.
+- Settings → Admin shows this month's AI spend (the cap's own sum), the holds never settled and the live model: `bento/src/lib/admin-overview.test.ts`.
+- 0052's text: `bento/src/lib/db/spend-holds.test.ts`. Its behaviour (an 11-minute-old hold still counts, a settlement sent three times is recorded once, the month's turn, three database timezones, who may call the functions) was run on a throwaway PGlite database built from the earlier migrations' own statements, with and without 0052; that run is not in CI.
 
 ## Evidence
 
-- Migration `0014_spend_reservations.sql` (holds under a lock); `spend.ts`; `cost.ts`.
+- Migration `0014_spend_reservations.sql` (holds under a lock); `0052_spend_holds.sql` (holds count until settled or the month ends; the month in UTC); `spend.ts`; `cost.ts`.
 
 ## Running costs (estimates from the original spec, not maintained)
 
@@ -56,3 +62,4 @@ Actual costs, plans and billing are kept privately.
 ## Known gaps
 
 - Performance and cost per trip haven't been measured against real use.
+- Abandoned holds can lock people out until the month ends. With a usual chat hold of $0.24 (Gemini 3.8 Flash from 2027), about 83 never-settled holds fill one traveller's $20 and about 208 fill the $50 for everyone. If that ever happens, the admin page shows it; a long but finite life for a hold (for example 3 days) is the one commented line in 0052's `spend_since_month_start`, applied as a new migration.

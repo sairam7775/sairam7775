@@ -162,6 +162,10 @@ Explained in `../docs/bento/40-non-functional/` (security, privacy, costs) and `
   politely when none is left. It throws rather than returning a flag so a forgotten check
   cannot spend money. The hold is taken under a database lock, so parallel
   requests see each other; there is a per-user cap and a project-wide cap.
+  A hold never settled counts in full until its month ends (0052), and the
+  month starts at midnight UTC explicitly. `settle()` retries and is done
+  only once the database takes it; the first call's figures win, so a later
+  `settle(null)` can't wipe a real cost.
 
 ## Engine (P4)
 
@@ -693,7 +697,8 @@ Explained in `../docs/bento/10-product/accounts-and-admins.md`.
 - Settings → Admin (`settings/admin`) is for admins only (`isAdmin` in
   `lib/admin.ts`; anyone else is sent back to the list): links to the
   curation tools, this month's AI spend
-  (`spend_since_month_start`, the cap's own sum) and the live model, and the
+  (`spend_since_month_start`, the cap's own sum, and the holds never
+  settled, `unsettled_spend_holds`) and the live model, and the
   admin list (`lib/admin-overview.ts`). `addAdmin` / `removeAdmin`
   (`settings/admin-actions.ts`) call `requireAdmin()` themselves and write
   `app_admins` only through two locked database functions (0021):

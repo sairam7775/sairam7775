@@ -27,7 +27,7 @@ Travellers sign up with email and password or with Google, must be 16 or over, a
    - Privacy & data (analytics consent, the newsletter, Delete account on its own page);
    - "Show the tour again";
    - Admin, for admins only.
-4. **Admins** reach curation tools, this month's AI spend and the live model, and the admin list. Admin pages need a second factor this session (an authenticator app, set up once).
+4. **Admins** reach curation tools, this month's AI spend (with how many AI calls never recorded their cost, and what they still hold) and the live model, and the admin list. Admin pages need a second factor this session (an authenticator app, set up once).
 
 ## Acceptance criteria
 
