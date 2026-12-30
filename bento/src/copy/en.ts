@@ -1232,6 +1232,7 @@ export const en = {
       badCost: "Bento can't read that cost. Write it like 12,500 or 12,500.50, without a currency sign.",
       gone: "That booking isn't in this trip any more, so nothing was saved.",
       savedWithoutReference: "Saved, but not the reference: references can’t be stored right now, and a reference is never stored unencrypted.",
+      saveUnknown: "Bento couldn't confirm whether that was saved. What you typed is still here. Check your bookings in another tab first (sign in there if it asks), then save again if it's missing.",
       doingSave: "save the booking",
       doingDelete: "delete the booking",
       doingList: "update the list",

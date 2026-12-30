@@ -18,7 +18,7 @@ const BOOKING = "0d0cbb0e-6a3c-4f0e-9d0b-0a3a0f7b7a11";
 const e = copy.vault.errors;
 
 interface Answer { data?: unknown; error?: { message: string; code?: string } | null }
-let writes: { op: "insert" | "update"; row: Record<string, unknown> }[];
+let writes: { op: "insert" | "update"; row: Record<string, unknown>; where: Record<string, unknown> }[];
 
 /** A database whose bookings table answers a read and a write as told. */
 function database(answers: { read?: Answer; write?: Answer; user?: null; trip?: Answer }) {
@@ -29,13 +29,28 @@ function database(answers: { read?: Answer; write?: Answer; user?: null; trip?: 
     for (const k of ["eq", "select", "maybeSingle"]) q[k] = () => q;
     return q;
   };
+  // As PostgREST answers a write: rows only when they are asked for.
+  const written = (op: "insert" | "update", row: Record<string, unknown>) => {
+    const write = { op, row, where: {} as Record<string, unknown> };
+    writes.push(write);
+    let asked = false;
+    const q: Record<string, unknown> = {
+      eq: (column: string, value: unknown) => { write.where[column] = value; return q; },
+      select: () => { asked = true; return q; },
+      then: (ok: (v: unknown) => unknown) => {
+        const answer = { data: [{ id: BOOKING }], error: null, ...answers.write };
+        return Promise.resolve(asked ? answer : { ...answer, data: null }).then(ok);
+      },
+    };
+    return q;
+  };
   mocks.createClient.mockResolvedValue({
     auth: { getUser: async () => ({ data: { user: answers.user === null ? null : { id: "u1" } } }) },
     from: (table: string) => table === "trips" ? { select: () => chain(answers.trip ?? { data: { id: TRIP } }) } : {
       delete: () => chain(answers.write ?? {}),
       select: () => chain(answers.read ?? { data: { planned_on: null } }),
-      insert: (row: Record<string, unknown>) => { writes.push({ op: "insert", row }); return chain(answers.write ?? { data: [{ id: BOOKING }] }); },
-      update: (row: Record<string, unknown>) => { writes.push({ op: "update", row }); return chain(answers.write ?? { data: [{ id: BOOKING }] }); },
+      insert: (row: Record<string, unknown>) => written("insert", row),
+      update: (row: Record<string, unknown>) => written("update", row),
     },
   });
 }
@@ -75,6 +90,17 @@ describe("saveBooking", () => {
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 
+  it("changes only that booking, in that trip", async () => {
+    database({});
+    await expect(saveBooking(null, form({ id: BOOKING }))).rejects.toThrow("saved=1");
+    expect(writes).toMatchObject([{ op: "update", where: { id: BOOKING, trip_id: TRIP } }]);
+  });
+
+  it("claims neither when the database didn't answer in time: it may have saved", async () => {
+    database({ write: { data: null, error: { message: "AbortError: Supabase request timed out after 15000 ms" } } });
+    expect(await saveBooking(null, form())).toEqual({ error: e.saveUnknown });
+  });
+
   it("says a booking deleted elsewhere is gone, never that it was saved", async () => {
     database({ write: { data: [] } });
     expect(await saveBooking(null, form({ id: BOOKING }))).toEqual({ error: e.gone });
@@ -94,15 +120,18 @@ describe("saveBooking", () => {
     expect(writes).toEqual([]);
   });
 
-  it("never links a bed or a ride to an attraction", async () => {
-    for (const type of ["accommodation", "flight", "transport"]) {
+  it("never links a bed or a flight to an attraction", async () => {
+    for (const type of ["accommodation", "flight"]) {
       database({});
       await expect(saveBooking(null, form({ type, placeId: "tky-skytree" }))).rejects.toThrow("saved=1");
       expect(writes[0].row.place_id).toBeNull();
     }
-    database({});
-    await expect(saveBooking(null, form({ placeId: "tky-skytree" }))).rejects.toThrow("saved=1");
-    expect(writes[0].row.place_id).toBe("tky-skytree");
+    // A sightseeing train is a ride and the ticket.
+    for (const type of ["activity", "transport"]) {
+      database({});
+      await expect(saveBooking(null, form({ type, placeId: "tky-skytree" }))).rejects.toThrow("saved=1");
+      expect(writes[0].row.place_id).toBe("tky-skytree");
+    }
   });
 });
 
@@ -124,6 +153,7 @@ describe("putting a booking in a day, and taking it out", () => {
     database({ read });
     expect(await planBooking({ tripId: TRIP, bookingId: BOOKING, date: "2027-05-12" })).toEqual({});
     expect(await unplanBooking({ tripId: TRIP, bookingId: BOOKING })).toEqual({});
+    for (const w of writes) expect(w.where).toEqual({ id: BOOKING, trip_id: TRIP });
   });
   it("says so when it was deleted meanwhile", async () => {
     database({ read, write: { data: [] } });

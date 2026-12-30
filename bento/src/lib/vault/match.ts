@@ -27,9 +27,10 @@ export interface TicketLike {
   plannedOn?: string | null;
 }
 
-/** A bed or a ride is never an attraction's ticket, even one saved with its
- *  place: the form once kept the place when the kind was changed. */
-export const canHoldTicket = (type: string): boolean => type !== "accommodation" && type !== "flight" && type !== "transport";
+/** A bed or a flight is never an attraction's ticket, even one saved with its
+ *  place: the form once kept the place when the kind was changed. A ride is
+ *  one only when linked: a sightseeing train is a planned place too. */
+export const canHoldTicket = (type: string): boolean => type !== "accommodation" && type !== "flight";
 
 /** Lower case, accents and punctuation gone, single spaces. */
 function simplify(s: string): string {

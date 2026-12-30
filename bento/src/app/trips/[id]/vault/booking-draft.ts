@@ -66,7 +66,8 @@ export function nextDraft(d: BookingDraft, a: DraftAction): BookingDraft {
   const edited = { ...d, reading: null, stopped: d.stopped || d.reading !== null };
   switch (a.do) {
     case "set": return { ...edited, values: { ...d.values, [a.field]: a.value } };
-    case "type": return { ...edited, type: a.type };
+    // A ride is rarely the place's ticket, but a sightseeing train is: they tick it.
+    case "type": return { ...edited, type: a.type, linked: d.linked && a.type !== "transport" };
     case "city": return { ...edited, [a.which]: a.id };
     case "link": return { ...edited, linked: a.on };
     case "paste": return { ...edited, paste: a.text };
@@ -87,5 +88,5 @@ export function nextDraft(d: BookingDraft, a: DraftAction): BookingDraft {
   }
 }
 
-/** The place to save the booking against, or null: never for a bed or a ride. */
+/** The place to save the booking against, or null: never for a bed or a flight. */
 export const placeIdToSave = (d: BookingDraft): string | null => (d.linked && canHoldTicket(d.type) ? d.placeId : null);

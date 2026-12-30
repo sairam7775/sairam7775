@@ -49,9 +49,15 @@ describe("a pasted confirmation being read", () => {
 });
 
 describe("the place a booking is a ticket for", () => {
-  it("is saved with a ticket, and never with a bed or a ride", () => {
+  it("is unticked when the kind becomes a ride, and can be ticked for a sightseeing train", () => {
+    const ride = run({ do: "type", type: "transport" });
+    expect(placeIdToSave(ride)).toBeNull();
+    expect(placeIdToSave(nextDraft(ride, { do: "link", on: true }))).toBe("tky-skytree");
+  });
+
+  it("is saved with a ticket, and never with a bed or a flight", () => {
     expect(placeIdToSave(start)).toBe("tky-skytree");
-    for (const type of ["accommodation", "flight", "transport"] as const) expect(placeIdToSave(run({ do: "type", type }))).toBeNull();
+    for (const type of ["accommodation", "flight"] as const) expect(placeIdToSave(run({ do: "type", type }))).toBeNull();
     expect(placeIdToSave(run({ do: "type", type: "accommodation" }, { do: "type", type: "activity" }))).toBe("tky-skytree");
     expect(placeIdToSave(run(paste, { do: "read-start", id: 1 }, { do: "read-done", id: 1, values: read({ type: "accommodation" }) }))).toBeNull();
   });

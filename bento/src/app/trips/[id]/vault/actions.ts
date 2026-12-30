@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { dbErrorMessage } from "@/lib/friendly-errors";
+import { isSupabaseTimeout } from "@/lib/supabase/timeout";
 import { canEncrypt, encryptRef } from "@/lib/vault/crypto";
 import { endsBeforeStarts, hasTime, isWallTime, stamp } from "@/lib/vault/wall-time";
 import { canPlanOn } from "@/lib/vault/plan-day";
@@ -114,7 +115,7 @@ export async function saveBooking(_prev: SaveBookingState, formData: FormData): 
   const res = data.id
     ? await db.from("bookings").update(unplan ? { ...row, planned_on: null } : row).eq("id", data.id).eq("trip_id", tripId).select("id")
     : await db.from("bookings").insert(row).select("id");
-  if (res.error) return { error: dbErrorMessage(res.error, e.doingSave) };
+  if (res.error) return { error: isSupabaseTimeout(res.error) ? e.saveUnknown : dbErrorMessage(res.error, e.doingSave) };
   // Deleted since it was read: an update of no rows is not an error.
   if (!res.data?.length) return { error: e.gone };
 

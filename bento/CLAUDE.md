@@ -785,7 +785,7 @@ Explained in `../docs/bento/10-product/booking-vault.md`.
   gap detector and the planner (`store.bookings()` → `bookedPlaceIds`) so
   they never disagree: linked `place_id`, or an activity that day whose
   title contains the place's name. Never "any ticket that day", never a
-  bed or a ride (`canHoldTicket`).
+  bed or a flight (`canHoldTicket`); a ride only when linked.
 - An update that matches no row is not an error in PostgREST: a booking
   write asks for the row back (`.select("id")`) before anything says saved.
   `saveBooking` answers a refusal in place (`useActionState`), never by a

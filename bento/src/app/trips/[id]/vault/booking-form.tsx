@@ -6,6 +6,7 @@ import { ErrorNote } from "@/app/(auth)/ui";
 import { canHoldTicket } from "@/lib/vault/match";
 import { saveBooking, type SaveBookingState } from "./actions";
 import { nextDraft, placeIdToSave, startDraft, type BookingValues } from "./booking-draft";
+import { sendBooking } from "./send-booking";
 import { DateInput } from "@/components/form-controls";
 import { fieldInput, fieldLabel } from "@/components/form-styles";
 import { copy } from "@/copy";
@@ -87,7 +88,7 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
   const reading = draft.reading !== null;
   const reads = useRef(0);
   const [open, setOpen] = useState(Boolean(defaultType));
-  const [state, save, saving] = useActionState<SaveBookingState, FormData>(saveBooking, null);
+  const [state, save, saving] = useActionState<SaveBookingState, FormData>((prev, form) => sendBooking(saveBooking, prev, form), null);
   const set = (field: keyof BookingValues, value: string) => change({ do: "set", field, value });
 
   async function read(e: FormEvent) {
@@ -266,7 +267,8 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
           </div>
 
           {state?.error && !saving && <div className="-mb-6"><ErrorNote message={state.error} /></div>}
-          <button type="submit" disabled={saving || reading} className="mt-1 min-h-10 self-start rounded-full bg-accent px-5 text-[0.88rem] font-medium text-on-accent hover:bg-accent-deep disabled:opacity-50">
+          {/* Not `disabled` while saving: that drops the keyboard's place on the page. */}
+          <button type="submit" disabled={reading} aria-disabled={saving} className="mt-1 min-h-10 self-start rounded-full bg-accent px-5 text-[0.88rem] font-medium text-on-accent hover:bg-accent-deep disabled:opacity-50 aria-disabled:opacity-50">
             {saving ? t.saving : t.save}
           </button>
         </form>
