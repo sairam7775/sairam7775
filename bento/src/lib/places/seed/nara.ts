@@ -26,11 +26,12 @@ export const nara: PlaceSeed[] = [
     tip: "Three thousand lanterns — stone ones lining the forest path, bronze ones hanging in the shrine. The dark room where they are all lit is the thing to pay for. The walk in from the park is part of it.",
     cost: 500, pairs: ["nra-nara-park"], sources: ["kasugataisha.or.jp"] }),
 
+  // The pagoda is inside a full cover, repairs to March 2034: pref.nara.lg.jp/n037/62140.html, read 30 Dec 2026.
   draft({ id: "nra-kofukuji", city: c, name: "Kofuku-ji", nameJa: "興福寺", category: "temple", lat: 34.6830, lon: 135.8320,
     station: "kintetsu-nara", walk: 5, tags: ["shrines", "history", "art"], energy: 0.2, crowd: 0.5, discovery: 0.3, signature: 0.7,
     taste: 20, typical: 45, full: 75, opens: "09:00", closes: "17:00",
     crowdNote: "Grounds are open and roomy. The treasure hall has a short queue on weekends.",
-    tip: "The five-storey pagoda is wrapped for restoration until about 2031, so don't come for the view of it. Pay for the National Treasure Hall (¥900): the Ashura statue inside is the most famous sculpture in Japan for a reason. The grounds are free.",
+    tip: "The five-storey pagoda is wrapped for restoration until March 2034, so don't come for the view of it. Pay for the National Treasure Hall (¥900): the Ashura statue inside is the most famous sculpture in Japan for a reason. The grounds are free.",
     cost: 700, pairs: ["nra-nara-park", "nra-sarusawa-pond"], sources: ["kohfukuji.com"] }),
 
   draft({ id: "nra-isuien", city: c, name: "Isuien Garden", nameJa: "依水園", category: "garden", lat: 34.6880, lon: 135.8375,

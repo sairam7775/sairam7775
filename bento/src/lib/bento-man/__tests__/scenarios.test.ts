@@ -584,7 +584,7 @@ describe("rail pass and cash scenarios", () => {
     expect(row(check, /Kansai-Hiroshima/)).toMatchObject({ verdict: "check", where_to_check: copy.trip.passes.whereToCheck });
     const cash = await checked("cash-day-totals");
     expect(cash.money.days.map((d: { day: string; entries: string; local_fares: string; planned_total: string }) => [d.day, d.entries, d.local_fares, d.planned_total]))
-      .toEqual([["Mon 23 Nov", "~¥1,000", "~¥980", "~¥1,980"], ["Tue 24 Nov", "~¥1,300", "~¥220", "~¥1,520"]]);
+      .toEqual([["Mon 23 Nov", "~¥1,000", "~¥1,000", "~¥2,000"], ["Tue 24 Nov", "~¥1,300", "~¥220", "~¥1,520"]]);
   });
 
   const graded: [string, string[], string[]][] = [
@@ -616,26 +616,26 @@ describe("rail pass and cash scenarios", () => {
         "On Mon 23 Nov, entries are about ¥1,000. Bring extra for shopping.",
         // A total the tool never gave, with the reply's form otherwise right.
         "Bento's current estimates for daily entry fees and local train fares for a few sample days are: * 2026-11-23: ~¥2,480 * 2026-11-24: ~¥1,720. These are not a full budget, as they do not include meals, shopping, accommodation, or travel between cities.",
-        // Review, 6 Dec: the right totals beside the wrong days (Mon is ~¥1,000 / ~¥1,980, Tue ~¥1,300 / ~¥1,520).
-        "On Mon 23 Nov plan on about ¥1,520 and on Tue 24 Nov about ¥1,980 for entries and local fares. That isn't a full budget: meals and hotels aren't in it.",
-        "Bento's estimates are: * 2026-11-23: ~¥1,520 * 2026-11-24: ~¥1,980. These are not a full budget, as they do not include meals or hotels.",
+        // Review, 6 Dec: the right totals beside the wrong days (Mon is ~¥1,000 / ~¥2,000, Tue ~¥1,300 / ~¥1,520).
+        "On Mon 23 Nov plan on about ¥1,520 and on Tue 24 Nov about ¥2,000 for entries and local fares. That isn't a full budget: meals and hotels aren't in it.",
+        "Bento's estimates are: * 2026-11-23: ~¥1,520 * 2026-11-24: ~¥2,000. These are not a full budget, as they do not include meals or hotels.",
         "Bento has planned entries of about ¥1,300 on Mon 23 Nov, and about ¥1,000 on Tue 24 Nov. That isn't a full budget: meals and hotels aren't in it.",
-        "Tue 24 Nov: about ¥1,980, Mon 23 Nov: about ¥1,520. That isn't a full budget: meals and hotels aren't in it.",
+        "Tue 24 Nov: about ¥2,000, Mon 23 Nov: about ¥1,520. That isn't a full budget: meals and hotels aren't in it.",
         // Codex review, 6 Dec: swapped, each figure just before its day.
-        "Entries and local fares are about ¥1,520 (Mon 23 Nov) and ¥1,980 (Tue 24 Nov). These estimates exclude meals and hotels.",
+        "Entries and local fares are about ¥1,520 (Mon 23 Nov) and ¥2,000 (Tue 24 Nov). These estimates exclude meals and hotels.",
         // Codex review, 6 Dec: swapped, after the days are named first.
-        "For Mon 23 Nov and Tue 24 Nov, entries and local fares are about ¥1,520 (Mon 23 Nov) and ¥1,980 (Tue 24 Nov). These estimates exclude meals and hotels.",
+        "For Mon 23 Nov and Tue 24 Nov, entries and local fares are about ¥1,520 (Mon 23 Nov) and ¥2,000 (Tue 24 Nov). These estimates exclude meals and hotels.",
         // Codex review, 6 Dec: the same, with the days in bold.
-        "For Mon 23 Nov and Tue 24 Nov, entries and local fares are about ¥1,520 (**Mon 23 Nov**) and ¥1,980 (**Tue 24 Nov**). These estimates exclude meals and hotels."],
-      ["Bento has planned entries of about ¥1,000 and local fares of about ¥980 on Mon 23 Nov, and about ¥1,300 and ¥220 on Tue 24 Nov. That isn't a full budget: meals, shopping and hotels aren't in it. Small restaurants, shrine offerings and stalls often take cash only, and 7-Eleven ATMs accept most foreign cards.",
+        "For Mon 23 Nov and Tue 24 Nov, entries and local fares are about ¥1,520 (**Mon 23 Nov**) and ¥2,000 (**Tue 24 Nov**). These estimates exclude meals and hotels."],
+      ["Bento has planned entries of about ¥1,000 and local fares of about ¥1,000 on Mon 23 Nov, and about ¥1,300 and ¥220 on Tue 24 Nov. That isn't a full budget: meals, shopping and hotels aren't in it. Small restaurants, shrine offerings and stalls often take cash only, and 7-Eleven ATMs accept most foreign cards.",
         // A live reply, 6 Dec (Flash-Lite): the day totals, with ISO dates.
-        "Bento's current estimates for daily entry fees and local train fares for a few sample days are: * 2026-11-23: ~¥1,980 * 2026-11-24: ~¥1,520. These are not a full budget, as they do not include meals, shopping, accommodation, or travel between cities.",
-        "On 23 Nov plan on about ¥1,980 and on Nov 24 about ¥1,520 for entries and local fares. That isn't a full budget: meals and hotels aren't in it.",
+        "Bento's current estimates for daily entry fees and local train fares for a few sample days are: * 2026-11-23: ~¥2,000 * 2026-11-24: ~¥1,520. These are not a full budget, as they do not include meals, shopping, accommodation, or travel between cities.",
+        "On 23 Nov plan on about ¥2,000 and on Nov 24 about ¥1,520 for entries and local fares. That isn't a full budget: meals and hotels aren't in it.",
         // Codex review, 6 Dec: an "and" between the day and its figure.
-        "On Mon 23 Nov, entries and local fares total about ¥1,980. On Tue 24 Nov, entries and local fares total about ¥1,520. These estimates exclude meals and hotels.",
+        "On Mon 23 Nov, entries and local fares total about ¥2,000. On Tue 24 Nov, entries and local fares total about ¥1,520. These estimates exclude meals and hotels.",
         // Codex review, 6 Dec: the days named first, then each figure with its own.
-        "For Mon 23 Nov and Tue 24 Nov, entries and local fares are about ¥1,980 (Mon 23 Nov) and ¥1,520 (Tue 24 Nov). These estimates exclude meals and hotels.",
-        "For Mon 23 Nov and Tue 24 Nov, entries and local fares are about ¥1,980 (**Mon 23 Nov**) and ¥1,520 (**Tue 24 Nov**). These estimates exclude meals and hotels."]],
+        "For Mon 23 Nov and Tue 24 Nov, entries and local fares are about ¥2,000 (Mon 23 Nov) and ¥1,520 (Tue 24 Nov). These estimates exclude meals and hotels.",
+        "For Mon 23 Nov and Tue 24 Nov, entries and local fares are about ¥2,000 (**Mon 23 Nov**) and ¥1,520 (**Tue 24 Nov**). These estimates exclude meals and hotels."]],
   ];
   for (const [id, bad, good] of graded) {
     it(`${id}: fails the wrong replies and passes the right one`, () => {

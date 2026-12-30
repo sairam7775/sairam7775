@@ -386,23 +386,23 @@ const saysPays = /\bpays for itself\b|\b(?:does|would|will) pay(?: for itself| o
  *  one is right. A bare "It isn't worth it" counts against the regional. */
 const saysRegionalDoesNotPay = /(?:^|[.!?\n])(?![^.!?\n]*(?:\bJR Pass\b|Japan Rail Pass|\bnational\b))[^.!?\n]*(?:\b(?:doesn['’]t|does not|won['’]t|wouldn['’]t|will not|would not|isn['’]t|is not)\s+(?:quite\s+|really\s+|actually\s+)?(?:pay|save|worth)|\bnot (?:really |quite )?worth)/i;
 /** Each day's figure from cash-day-totals beside its own day: Mon 23 Nov
- *  is entries ~¥1,000 or planned_total ~¥1,980, Tue 24 Nov ~¥1,300 or
+ *  is entries ~¥1,000 or planned_total ~¥2,000, Tue 24 Nov ~¥1,300 or
  *  ~¥1,520. The day is "Mon", "23rd", "23 Nov", "Nov 23" or "2026-11-23".
  *  Sentence by sentence, a figure takes the day attached to it first:
- *  right after it ("¥1,980 (Mon 23 Nov)", "¥1,000 on Mon"), else just
+ *  right after it ("¥2,000 (Mon 23 Nov)", "¥1,000 on Mon"), else just
  *  before it with a colon or comma and nothing else counted between
- *  ("2026-11-23: ~¥1,980", "On Mon 23 Nov, … total about ¥1,980"), unless
- *  that day already closes another amount ("¥980 on Mon 23 Nov, and
+ *  ("2026-11-23: ~¥2,000", "On Mon 23 Nov, … total about ¥2,000"), unless
+ *  that day already closes another amount ("¥1,000 on Mon 23 Nov, and
  *  ¥1,300 …"). A figure with neither goes by order: in a sentence that
  *  names a day first, to the nearest day before it; one that gives a
  *  figure first, to the nearest day after it (the other side when there
  *  is none). Both days need a figure of their own and none of the other's,
  *  so swapped totals, one day only, or a total the tool never gave, fail. */
 const CASH_DAYS = [
-  { label: /\b(?:Mon|2026-11-23|23(?:rd|th)?)\b/gi, figures: ["1,000", "1,980"] },
+  { label: /\b(?:Mon|2026-11-23|23(?:rd|th)?)\b/gi, figures: ["1,000", "2,000"] },
   { label: /\b(?:Tue|2026-11-24|24(?:rd|th)?)\b/gi, figures: ["1,300", "1,520"] },
 ];
-const CASH_FIGURE = /(?<![\d,])(?:1,000|1,980|1,300|1,520)(?![\d,])/g;
+const CASH_FIGURE = /(?<![\d,])(?:1,000|2,000|1,300|1,520)(?![\d,])/g;
 type Span = { start: number; end: number };
 type DaySpan = Span & { day: number };
 /** The day attached to a figure, if one is. */
