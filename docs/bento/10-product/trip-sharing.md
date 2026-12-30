@@ -41,9 +41,9 @@ A traveller can give the people they're travelling with a **link to their trip p
    - while the link works, it prints the companions' link;
    - otherwise it prints the trip page's address, which opens only for the traveller;
    - when the trip has never been shared, the screen above the sheet offers to share it; this part isn't printed;
-   - under each stop it prints what's off about it as saved, in the day box's words (closed that day, a ticket not held, past closing or after dark, before its evening, past the day's end, a stop it can't share a day with), worked out for every day the way the day box does it for one.
+   - under each stop it prints what's off about it as saved, in the day box's words (closed that day, a part of it shut that day, a ticket not held, past closing or after dark, before its evening, past the day's end, a stop it can't share a day with), worked out for every day the way the day box does it for one.
 
-   The companions' sheet prints the lines that rest on the place itself: closed that day, closing (or dark, for a hike) during the visit, before its evening, a place it can't share a day with, a ticket not held, a city Bento no longer covers, or a record Bento hasn't checked. They are worked out on the server from the place facts `shared_trip()` returns (0039). It leaves out lines that rest on the traveller's own limits (what they avoid, what they can't manage), because anyone with the link could read them, and the day's end. Both sheets say a stop the traveller typed in isn't checked.
+   The companions' sheet prints the lines that rest on the place itself: closed that day, a part of it shut that day (0055), closing (or dark, for a hike) during the visit, before its evening, a place it can't share a day with, a ticket not held, a city Bento no longer covers, or a record Bento hasn't checked. They are worked out on the server from the place facts `shared_trip()` returns (0039). It leaves out lines that rest on the traveller's own limits (what they avoid, what they can't manage), because anyone with the link could read them, and the day's end. Both sheets say a stop the traveller typed in isn't checked.
 
    Companions can print or save the shared plan as a PDF too.
 

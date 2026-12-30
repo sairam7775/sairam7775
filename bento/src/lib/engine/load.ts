@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { selectAll } from "@/lib/supabase/select-all";
 import { readPoint } from "@/lib/transit/point";
-import type { PlaceInput } from "./types";
+import type { PartClosure, PlaceInput } from "./types";
 import type { CoverageTier } from "@/lib/types";
 
 /** Every place the engine may consider in a city, through the verification
@@ -40,6 +40,25 @@ export function readDatedHours(v: unknown): { date: string; opens: string; close
     h != null && typeof h === "object" && /^\d{4}-\d{2}-\d{2}$/.test(String(h.date)) &&
     CLOCK.test(String(h.opens)) && CLOCK.test(String(h.closes)) && String(h.closes) > String(h.opens))
     .map((h) => ({ date: h.date, opens: h.opens, closes: h.closes }));
+}
+
+/** part_closures as stored (0055 checks it): entries without a part's name
+ *  or with dates that aren't YYYY-MM-DD are dropped. Not in PLACE_COLUMNS
+ *  or rowToPlace: only the traveller's warnings read it (stop-warnings.ts,
+ *  shared-plan.ts), so Bento Man's places never carry it. */
+export function readPartClosures(v: unknown): PartClosure[] {
+  if (!Array.isArray(v)) return [];
+  return v.filter((c): c is PartClosure =>
+    c != null && typeof c === "object" && typeof c.part === "string" && c.part.trim() !== "" &&
+    Array.isArray(c.dates) && c.dates.length > 0 && c.dates.every((d: unknown) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)))
+    .map((c) => ({ part: c.part, dates: [...c.dates] }));
+}
+
+/** The place with its part closures put on, when it has any: a place
+ *  without keeps the shape it had before 0055. */
+export function withPartClosures(p: PlaceInput, stored: unknown): PlaceInput {
+  const partClosures = readPartClosures(stored);
+  return partClosures.length ? { ...p, partClosures } : p;
 }
 
 /** A places_public row as the engine reads it. Shared with Bento Man's

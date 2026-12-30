@@ -54,6 +54,8 @@ function placeRow(seed: (typeof kyoto)[number]): Row {
     closed_dates: p.closedDates, conflicts_with: p.conflictsWith, pairs_with: p.pairsWith,
     verification_status: "verified", seasons: p.seasons, hours_vary: p.hoursVary, closed_yearly: p.closedYearly,
     evening_only: p.eveningOnly, many_closed_weekdays: p.manyClosedWeekdays, dated_hours: p.datedHours,
+    // Read only by the stop warnings (0055), from the seed as a database with it holds it.
+    part_closures: seed.partClosures ?? [],
   };
 }
 

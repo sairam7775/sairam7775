@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { hardFilter } from "@/lib/engine/filter";
 import { allPlaces } from "./index";
-import { afterHoliday, HOLIDAYS_2027 } from "./holiday-shift";
+import { afterHoliday, andDayAfter, exceptHolidays, holidaysToNextDay, HOLIDAYS_2027, nthWeekdayIn2027, weekdaysIn2027 } from "./holiday-shift";
 import { seedToPlaceInput } from "./to-input";
 
 describe("a closing day that falls on a public holiday", () => {
@@ -77,5 +77,20 @@ describe("a closing day that falls on a public holiday", () => {
       if (own.has(x.id)) expect(dates.filter((d) => d > "2027-01-04").length, x.id).toBeGreaterThan(0);
       else expect(dates, x.id).toEqual(expect.arrayContaining(afterHoliday(x.closedWeekdays!)));
     }
+  });
+});
+
+// Rules on a place's own page turned into 2027's dates (part closures).
+describe("weekday rules for 2027", () => {
+  it("finds every given weekday in the given months, and the nth of each month", () => {
+    expect(weekdaysIn2027(2, [1])).toEqual(["2027-01-05", "2027-01-12", "2027-01-19", "2027-01-26"]);
+    expect(nthWeekdayIn2027(3, 1).slice(0, 3)).toEqual(["2027-01-18", "2027-02-15", "2027-03-15"]);
+    expect(nthWeekdayIn2027(3, 1)).toHaveLength(12);
+  });
+
+  it("moves a holiday to the day after, or drops it, as the page says", () => {
+    // Monday 11 January is Coming of Age Day.
+    expect(holidaysToNextDay(["2027-01-04", "2027-01-11"])).toEqual(["2027-01-04", "2027-01-12"]);
+    expect(exceptHolidays(andDayAfter(["2027-01-11", "2027-07-19"]))).toEqual(["2027-01-12", "2027-07-20"]);
   });
 });

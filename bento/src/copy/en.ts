@@ -1740,6 +1740,10 @@ export const en = {
       beforeEvening: (from: string) => `planned before its evening, which starts at ${from}`,
       // `dated`: these are the date's own hours (a short New Year day), not the usual ones.
       beforeOpening: (opens: string, dated: boolean) => dated ? `opens later this day, at ${opens}, after this visit starts` : `opens at ${opens}, after this visit starts`,
+      // Named parts of an open place shut on the stop's date (part closures,
+      // savedDayProblems): "open, but its Ninomaru Palace is shut that day".
+      partsShut: (parts: string[]) =>
+        `open, but its ${parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0]} ${parts.length > 1 ? "are" : "is"} shut that day`,
     },
     // Routes between cities.
     route: {

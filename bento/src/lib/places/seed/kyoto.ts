@@ -1,7 +1,10 @@
 import { draft, type PlaceSeed } from "./types";
-import { afterHoliday } from "./holiday-shift";
+import { afterHoliday, andDayAfter, exceptHolidays, holidaysToNextDay, nthWeekdayIn2027, weekdaysIn2027 } from "./holiday-shift";
+import { datesFrom } from "./dates-from";
 
 const c = "kyoto-city";
+/** Both Nijo palaces' New Year pause in 2027, 1–3 Jan and 26–28 Dec (guide/annai/). */
+const NIJO_NEW_YEAR = [...datesFrom("2027-01-01", "2027-01-03"), ...datesFrom("2027-12-26", "2027-12-28")];
 
 /** Kyoto — 42 drafts. Seed values throughout; verify hours and prices. */
 export const kyoto: PlaceSeed[] = [
@@ -174,11 +177,15 @@ export const kyoto: PlaceSeed[] = [
     cost: 0, pairs: ["kyt-pontocho"], sources: ["wikivoyage"] }),
 
   // Closed 26 Dec – 3 Jan for the visit that matters: the castle grounds close 29–31 Dec (休城日 「12月29日～12月31日」), and the Ninomaru and Honmaru palaces pause 26–28 Dec and 1–3 Jan as well (観覧休止日 「12月26日～28日、1月1日～3日」): nijo-jocastle.city.kyoto.lg.jp, read 20 Nov 2026.
-  // Read again 30 December 2026: the Ninomaru Palace is also shut every Tuesday in
-  // January, July, August and December (the day after, when that Tuesday is a
-  // holiday), and the Honmaru Palace on each third Monday and the day after; the
-  // grounds stay open. Not stored: a palace shut while the castle is open has no
-  // field yet. From 1 June 2027 the castle and Ninomaru ticket is ¥2,000 for
+  // Read again 30 December 2026 (guide/annai/, 休城日、二の丸御殿及び本丸御殿観覧休止日):
+  // the Ninomaru Palace is also shut every Tuesday in January, July, August and
+  // December (the day after instead, when that Tuesday is a holiday), and the
+  // Honmaru Palace on each third Monday and the day after (open when either is
+  // a holiday); the grounds stay open. Those are `partClosures`, turned into
+  // 2027's dates with 2027's holidays, and both palaces' 26–28 Dec and 1–3 Jan
+  // too (inside `closedYearly` for now, which wins). Look again when 2028's
+  // holidays are added to holiday-shift.ts (February 2027), and add 2028's
+  // dates then. From 1 June 2027 the castle and Ninomaru ticket is ¥2,000 for
   // visitors from outside Kyoto (nijo-jocastle.city.kyoto.lg.jp/news/ryokin-kaitei/,
   // notice of 24 December 2026): change `cost` to 2000 on 1 June 2027, a new band.
   draft({ id: "kyt-nijo-castle", city: c, name: "Nijo Castle", nameJa: "二条城", category: "castle", lat: 35.0142, lon: 135.7481,
@@ -186,7 +193,12 @@ export const kyoto: PlaceSeed[] = [
     taste: 45, typical: 90, full: 120, opens: "08:45", closes: "17:00",
     crowdNote: "The Ninomaru palace is a one-way corridor and moves at the group in front. Mornings are noticeably better.",
     tip: "The nightingale floors squeak on purpose. Ninomaru is the point; the gardens are pleasant and the outer grounds can be skipped if time is short. The Honmaru Palace needs a separate ¥1,000 timed ticket, released 30 days ahead.",
-    cost: 1300, seasons: ["sakura"], closedYearly: ["12-26..01-03"], sources: ["nijo-jocastle.city.kyoto.lg.jp"] }),
+    cost: 1300, seasons: ["sakura"], closedYearly: ["12-26..01-03"],
+    partClosures: [
+      { part: "Ninomaru Palace", dates: [...new Set([...NIJO_NEW_YEAR, ...holidaysToNextDay(weekdaysIn2027(2, [1, 7, 8, 12]))])].sort() },
+      { part: "Honmaru Palace", dates: [...new Set([...NIJO_NEW_YEAR, ...exceptHolidays(andDayAfter(nthWeekdayIn2027(3, 1)))])].sort() },
+    ],
+    sources: ["nijo-jocastle.city.kyoto.lg.jp"] }),
 
   // Closed 28 Dec – 4 Jan (休止日 「年末年始（１２月２８日から１月４日）」): kyoto-gosho.kunaicho.go.jp/visit, read 20 Nov 2026.
   draft({ id: "kyt-imperial-palace", city: c, name: "Kyoto Imperial Palace", nameJa: "京都御所", category: "palace", lat: 35.0254, lon: 135.7621,

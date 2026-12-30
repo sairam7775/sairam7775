@@ -10,6 +10,7 @@
  *  and the praise is `scorePlace`'s clauses and the scheduler's timing
  *  clauses. If it doesn't fit, the traveller may still add it, and the day
  *  shows its usual warnings. Pure: no network, no model. */
+import { closedYearlyOn, partsShutOn } from "./closures";
 import { hoursOn } from "./hours";
 import { copy } from "@/copy";
 import { hardFilter, parseClock, parseWindow } from "./filter";
@@ -392,7 +393,9 @@ function overDayProblem(before: RetimedDay, after: RetimedDay): FitProblem | nul
 }
 
 /** What is off about a day as it is saved, stop by stop, by the same rules
- *  and in the same words: closed that day, a ticket needed and not held,
+ *  and in the same words: closed that day (or, open, a named part of it
+ *  shut that day: `partClosures`, set only by the warnings' readers), a
+ *  ticket needed and not held,
  *  an exclude or a hard mobility need, a stop it can't share a day with,
  *  a visit past closing (a hike past its daylight), an evening place before
  *  its evening, a visit that misses the last ride out, a daytime stop ending after the day's end (`dayEndFor`,
@@ -436,6 +439,11 @@ export function savedDayProblems(input: {
     }
     const rejected = hardFilter(p, input.traveller, { date: input.date, weekday: WEEKDAY_OF(input.date), bookedPlaceIds: booked, usedPlaceIds: new Set() });
     if (rejected) out.push(rejected.detail);
+    // Part of it shut that day (0055), said only while the place itself is
+    // open: a full closure is the one line, whatever else is off.
+    const closed = p.closedWeekdays.includes(WEEKDAY_OF(input.date)) || p.closedDates.includes(input.date) || closedYearlyOn(p, input.date) != null;
+    const shut = closed ? [] : partsShutOn(p, input.date);
+    if (shut.length) out.push(copy.plan.fit.partsShut(shut));
     input.items.forEach((other, j) => {
       const q = j === i ? undefined : placeOf(other);
       if (q && (p.conflictsWith.includes(q.id) || q.conflictsWith.includes(p.id))) out.push(copy.plan.leftOut.clash(q.name));
