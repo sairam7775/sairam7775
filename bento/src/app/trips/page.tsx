@@ -50,10 +50,11 @@ export default async function Trips({ searchParams }: PageProps<"/trips">) {
 
   // Ended trips with a plan and no answer yet get a "How did it go?" link.
   // trip_cities has a row per city of every trip, so it is paged.
-  const [routed, { data: reviewed }] = await Promise.all([
+  const [routed, { data: reviewed, error: reviewedError }] = await Promise.all([
     selectAll((from, to) => supabase.from("trip_cities").select("trip_id", { count: "exact" }).order("id").range(from, to)),
     supabase.from("trip_reviews").select("trip_id"),
   ]);
+  if (reviewedError) throw reviewedError;
   const hasRoute = new Set(routed.map((r) => r.trip_id));
   const hasReview = new Set((reviewed ?? []).map((r) => r.trip_id));
   const today = new Date().toISOString().slice(0, 10);

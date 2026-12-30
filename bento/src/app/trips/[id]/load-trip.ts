@@ -7,14 +7,15 @@ type Db = Awaited<ReturnType<typeof createClient>>;
 /** The trip page's first round of reads, all at once: everything here needs
  *  only the trip's id. The chat takes the route's city names when the trip
  *  read has them. Null when there is no such trip, whatever the other reads
- *  did, so the page is a 404. A failed read of the trip, its bookings or the
- *  chat is thrown, to the page that offers a retry: a plan shown without its
- *  bookings would say every bed is missing. */
+ *  did, so the page is a 404. A failed read is thrown, to the page that offers
+ *  a retry: a plan shown without its bookings would say every bed is missing,
+ *  and one without its link that it isn't shared. Only hidden cards may be
+ *  missed (they show again). */
 export async function readTrip(db: Db, store: Pick<TripStore, "state">, tripId: string) {
   const stateRead = store.state().then((state) => ({ state }), (error: unknown) => ({ error }));
   const chatRead = loadChat(db, tripId, stateRead.then((r) => ("state" in r ? r.state : null)).then((s) => (s?.cities ?? []).map((c) => ({ id: c.cityId, name: c.name }))))
     .then((value) => ({ value }), (error: unknown) => ({ error }));
-  const [trip, chat, { data: bookingRows, error: bookingsError }, { data: reviewRow }, { data: share }, { data: dismissals }] = await Promise.all([
+  const [trip, chat, { data: bookingRows, error: bookingsError }, { data: reviewRow, error: reviewError }, { data: share, error: shareError }, { data: dismissals }] = await Promise.all([
     stateRead,
     chatRead,
     // For the Bookings column and the gap check, in the order the vault
@@ -34,7 +35,8 @@ export async function readTrip(db: Db, store: Pick<TripStore, "state">, tripId: 
     throw trip.error;
   }
   const state: TripState = trip.state;
-  if (bookingsError) throw bookingsError;
+  const failed = bookingsError ?? reviewError ?? shareError;
+  if (failed) throw failed;
   if ("error" in chat) throw chat.error;
   return { state, chat: chat.value, bookingRows, reviewRow, share, dismissals };
 }

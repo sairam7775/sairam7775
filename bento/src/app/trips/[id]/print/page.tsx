@@ -53,7 +53,7 @@ export default async function PrintPlan({ params }: PageProps<"/trips/[id]/print
   // that includes what's off about each stop, read and worked out as the
   // day box does it for its day (each day's places by id, each travel
   // day's move).
-  const [placeLists, graph, warnPlaces, moves, { data: bookingRows, error: bookingsError }, { data: share }] = await Promise.all([
+  const [placeLists, graph, warnPlaces, moves, { data: bookingRows, error: bookingsError }, { data: share, error: shareError }] = await Promise.all([
     Promise.all(cityIds.map((c) => store.places(c))),
     store.graph(),
     tripStopWarningPlaces(db, state),
@@ -63,6 +63,8 @@ export default async function PrintPlan({ params }: PageProps<"/trips/[id]/print
     db.from("trip_shares").select("token, expires_at, until_trip_end").eq("trip_id", id).maybeSingle(),
   ]);
   if (bookingsError || !bookingRows) throw new Error(t.loadFailed);
+  // Else the sheet would carry the address that opens only for its owner.
+  if (shareError) throw shareError;
   const places = new Map(placeLists.flat().map((p) => [p.id, p]));
   const bookings: DocBooking[] = bookingRows.map((b) => ({
     id: b.id, type: b.type, title: b.title, startsAt: b.starts_at, endsAt: b.ends_at, plannedOn: b.planned_on,

@@ -2,7 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/copy";
 
-const mocks = vi.hoisted(() => ({ revalidatePath: vi.fn(), applyProposal: vi.fn(), answers: {} as Record<string, { data?: unknown; error?: { message: string; name?: string } | null }> }));
+const mocks = vi.hoisted(() => ({ revalidatePath: vi.fn(), applyProposal: vi.fn(), from: "", answers: {} as Record<string, { data?: unknown; error?: { message: string; name?: string } | null }> }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers(mocks.from ? { referer: mocks.from } : {}) }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(`redirect:${decodeURIComponent(path)}`); } }));
 vi.mock("@/lib/bento-man/store.supabase", () => ({ SupabaseStore: class { applyProposal = mocks.applyProposal; } }));
@@ -31,7 +32,7 @@ const form = () => {
 const p = copy.trip.proposals;
 const failed = { data: null, error: { message: "no" } };
 
-beforeEach(() => { vi.clearAllMocks(); mocks.answers = {}; });
+beforeEach(() => { vi.clearAllMocks(); mocks.answers = {}; mocks.from = ""; });
 
 describe("deleting a trip", () => {
   it("shows the list again when it worked, or the trip was gone already", async () => {
@@ -41,6 +42,12 @@ describe("deleting a trip", () => {
   it("says so when it failed", async () => {
     mocks.answers.delete = failed;
     await expect(deleteTrip(form())).rejects.toThrow(`redirect:/trips?error=${copy.db.failed(copy.trips.errors.remove)}`);
+  });
+  it("takes away the last failure's words once it works", async () => {
+    mocks.from = "https://bento.example/trips?error=No";
+    await expect(deleteTrip(form())).rejects.toThrow(/^redirect:\/trips$/);
+    mocks.from = "https://bento.example/trips";
+    await expect(deleteTrip(form())).resolves.toBeUndefined();
   });
   it("doesn't claim either way when the answer never came", async () => {
     mocks.answers.delete = { error: { message: "AbortError: Supabase request timed out after 15000 ms" } };
@@ -63,5 +70,17 @@ describe("answering a proposal", () => {
     await expect(rejectProposal(form())).rejects.toThrow(p.rejectFailed);
     mocks.answers.update = { data: [] };
     await expect(rejectProposal(form())).rejects.toThrow(p.answered);
+  });
+  it("reject: takes away the last failure's words once it works, and stays on the day", async () => {
+    mocks.answers.update = { data: [{ id: "m" }] };
+    mocks.from = `https://bento.example/trips/${TRIP}?day=2027-04-02&error=No`;
+    await expect(rejectProposal(form())).rejects.toThrow(new RegExp(`^redirect:/trips/${TRIP}\\?day=2027-04-02$`));
+    // The same chat is on the bookings page.
+    mocks.from = `https://bento.example/trips/${TRIP}/vault?error=No`;
+    await expect(rejectProposal(form())).rejects.toThrow(new RegExp(`^redirect:/trips/${TRIP}/vault$`));
+    for (const other of ["https://bento.example/trips/other?error=No", "not an address"]) {
+      mocks.from = other;
+      await expect(rejectProposal(form())).resolves.toBeUndefined();
+    }
   });
 });

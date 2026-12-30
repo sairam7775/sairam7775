@@ -12,12 +12,14 @@ type RouteCity = { id: string; name: string };
  *  pass them while it is still reading them, so the chat's own reads don't
  *  wait for the trip's. */
 export async function loadChat(db: Db, tripId: string, routeCities: RouteCity[] | PromiseLike<RouteCity[]>) {
-  const { data: rows } = await db
+  // Thrown: an empty conversation would hide a suggestion still waiting.
+  const { data: rows, error } = await db
     .from("chat_messages")
     .select("id, role, content, proposed_diff, diff_status, created_at")
     .eq("trip_id", tripId)
     .order("created_at", { ascending: false })
     .limit(60);
+  if (error) throw error;
   const messages: ChatMessage[] = (rows ?? []).reverse().map((m) => {
     const proposal = m.proposed_diff ? parseProposal(m.proposed_diff) : null;
     return {

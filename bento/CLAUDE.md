@@ -783,7 +783,9 @@ Explained in `../docs/bento/10-product/booking-vault.md`.
 - A failed read is never an all-clear: `gapsFrom` sets `incomplete`, and every
   reader that says "nothing is missing" or "every night has a bed" checks it
   first. A trip page tells a missing trip (404) from a failed read (thrown, to
-  the retry page) with `foundTrip` / `TripNotFoundError`.
+  the retry page) with `foundTrip` / `TripNotFoundError`. The error pages use
+  `retry`, never `reset`, which reads nothing again. An action that stays on
+  its page calls `clearError` after a success.
 - Severities: `blocking` (the trip does not work), `closing` (a window is
   running out), `worth_knowing` (probably fine). A missing bed is
   blocking; an unbooked corridor train is not. A required ticket with none

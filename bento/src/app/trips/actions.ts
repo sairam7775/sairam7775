@@ -11,6 +11,7 @@ import { parseReadyMadeStart, startReadyMade, TRIP_CAP } from "@/lib/trips/ready
 import { SupabaseCatalogue } from "@/lib/trips/ready-made/catalogue";
 import { OutcomeUnknownError, type PrefsPatch } from "@/lib/bento-man/store";
 import { isSupabaseTimeout } from "@/lib/supabase/timeout";
+import { clearError } from "@/lib/clear-error";
 import { copy } from "@/copy";
 
 const e = copy.trips.errors;
@@ -238,4 +239,5 @@ export async function deleteTrip(formData: FormData) {
   const { error } = await supabase.from("trips").delete().eq("id", id);
   revalidatePath("/trips");
   if (error) redirect(`/trips?error=${encodeURIComponent(isSupabaseTimeout(error) ? e.removeUnknown : dbErrorMessage(error, e.remove))}`);
+  await clearError("/trips");
 }

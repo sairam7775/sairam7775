@@ -53,7 +53,7 @@ The traveller keeps their bookings in the trip's **vault** (flights, hotels, tra
 
 - Without the encryption key configured, the vault still saves everything except the reference, and says so. It never stores a reference in the clear.
 - **If the plan's days or places can't be read,** the ticket checks can't run. The page keeps what it did find and says "Bento couldn't check everything." with **Try again**. Neither the page, Bento Man's card nor the plan's bookings line says that nothing is missing (`GapReport.incomplete`, `bookingsBarLine`).
-- **If the trip or its bookings can't be read,** the page is "That didn't load." with a retry, never "not found": only a trip that isn't there, or isn't theirs, is a 404 (`foundTrip`, `lib/trips/found-trip.ts`).
+- **If the trip, its bookings or the chat can't be read,** the page is "That didn't load." with a retry, never "not found": only a trip that isn't there, or isn't theirs, is a 404 (`foundTrip`, `lib/trips/found-trip.ts`).
 - A pasted confirmation that can't be read leaves the form for the traveller to fill. Nothing is saved until they press Save.
 - A save that is refused or fails says why beside the button, and everything typed stays in the form. If the answer never comes back (offline, signed out, the database too slow), Bento says it couldn't confirm the save and to check in another tab first, because it may have been saved (`send-booking.ts`).
 - Changing the form or the pasted text while a confirmation is being read stops that reading: its answer fills nothing in, and the form says so. Save waits while one is being read.

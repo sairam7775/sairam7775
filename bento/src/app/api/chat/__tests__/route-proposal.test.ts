@@ -21,6 +21,8 @@ vi.mock("@/lib/bento-man/chat", () => ({
 }));
 import { POST } from "../route";
 import { runBentoMan } from "@/lib/bento-man/chat";
+import { TripNotFoundError } from "@/lib/bento-man/store";
+import { copy } from "@/copy";
 
 afterEach(() => { vi.unstubAllEnvs(); });
 
@@ -43,5 +45,17 @@ describe("chat API done event", () => {
     const { deadline } = vi.mocked(runBentoMan).mock.calls.at(-1)![0];
     expect(deadline).toBeGreaterThanOrEqual(before + 75_000);
     expect(deadline).toBeLessThanOrEqual(Date.now() + 75_000);
+  });
+
+  it("calls a trip not theirs only when it isn't there, never for a failed read", async () => {
+    vi.stubEnv("BENTO_MAN_MOCK", "1");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const said = async (e: unknown) => {
+      vi.mocked(runBentoMan).mockRejectedValueOnce(e);
+      const request = new Request("http://localhost/api/chat", { method: "POST", body: JSON.stringify({ tripId: "b8ca68c7-0e71-41b6-9e4c-3c244dc2e135", message: "plan" }) }) as NextRequest;
+      return JSON.parse((await (await POST(request)).text()).trim().replace(/^data: /, ""));
+    };
+    expect(await said(new TripNotFoundError())).toEqual({ type: "error", message: copy.server.notYourTrip });
+    expect(await said(new Error("database down"))).toEqual({ type: "error", message: copy.server.failed });
   });
 });

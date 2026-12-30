@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { clearError } from "@/lib/clear-error";
 import { copy } from "@/copy";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -198,6 +199,7 @@ export async function rejectProposal(formData: FormData) {
   // No row: answered already, in another tab or by a newer suggestion.
   const why = error ? copy.trip.proposals.rejectFailed : data?.length ? null : copy.trip.proposals.answered;
   if (why) redirect(`/trips/${tripId}?error=${encodeURIComponent(why)}`);
+  await clearError(`/trips/${tripId}`);
 }
 
 /** "How did the plan hold up?" (0019). One answer per trip, changeable;
