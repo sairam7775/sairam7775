@@ -12,7 +12,7 @@ import type { Graph } from "@/lib/transit/graph";
 import type { CoverageTier } from "@/lib/types";
 import { foundTrip } from "@/lib/trips/found-trip";
 import { PREF_COLUMNS, prefsFromRow } from "./prefs-row";
-import { clock, ProposalSchema, ridePicksMatch, type DatesDiff, type DayBaseItem, type Proposal } from "./diff";
+import { clock, ProposalSchema, ridePicksMatch, type DatesDiff, type Proposal } from "./diff";
 import { shiftConflicts, shiftRefusal } from "./shift";
 import { customStopKey, isCustomStop } from "./custom-stop";
 import { DEFAULT_PREFS, OutcomeUnknownError, StaleDayError, TripNotFoundError, planDateChange, type ChatTurn, type DayCheck, type DayRow, type Prefs, type PrefsPatch, type SwapRoute, type SwapWrite, type TripMeta, type TripPatch, type TripState, type TripStore } from "./store";
