@@ -1597,6 +1597,7 @@ export const en = {
       closesBefore: (closes: string, arrive: string, visit: number) => `closes at ${closes}; you'd arrive at ${arrive} and need ${visit} min`,
       makesPinLate: (pinned: string) => `left out to leave time to reach ${pinned} before it closes`,
       makesWalkLate: (walk: string) => `left out to leave time for ${walk}`,
+      walkMissesRide: (at: string) => `it would end too late for the last ride out, at ${at}`,
       slowWalkMissesRide: (at: string) => `at a slower pace it could end too late for the last ride out, at ${at}`,
       eveningOnly: (from: string) => `best after ${from}, and this day ends before then`,
       opensLater: (opens: string, wait: number) => `opens at ${opens}, and the day would wait ${wait} min for it`,

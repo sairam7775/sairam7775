@@ -1064,7 +1064,7 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
         // An untimed pin too: it stays, but a stop of ours that makes it
         // late goes (`pinDrop`).
         violations.push({ placeId: p.id, name: p.name, stage: "validate", term: "day_end", detail: WALK_ENDS.has(p.id) && endMin > lastRide(p) - slowerBy(p, d.durationMin)
-          ? copy.plan.leftOut.slowWalkMissesRide(clock(lastRideAt(input.move?.leaveByMin, p, date))) : copy.plan.leftOut.pastDayEnd(clock(choiceEnd(p, d.durationMin))) });
+          ? copy.plan.leftOut[endMin > lastRide(p) ? "walkMissesRide" : "slowWalkMissesRide"](clock(lastRideAt(input.move?.leaveByMin, p, date))) : copy.plan.leftOut.pastDayEnd(clock(choiceEnd(p, d.durationMin))) });
       } else if (!d.locked && evening == null && endMin > dayEndMin) {
         // A chosen daytime stop ends by the day's end; an evening place, or
         // one with an evening window it is in, may run later.

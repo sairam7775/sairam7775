@@ -99,6 +99,10 @@ describe("a walk that ends somewhere else", () => {
     // not for a day's end or a closing time it doesn't have.
     const why = (d: ReturnType<typeof days>, id: string) => d.considered.filter((x) => x.placeId === id).map((x) => x.detail);
     expect(why(plan(slow - 1), "the-walk")).toEqual([copy.plan.leftOut.slowWalkMissesRide(clock(slow - 1))]);
+    // At its planned length it misses too: no slower pace to speak of.
+    const usual = w.endMin! + 6;
+    expect(why(plan(usual), "the-walk")).toEqual([copy.plan.leftOut.slowWalkMissesRide(clock(usual))]);
+    expect(why(plan(usual - 1), "the-walk")).toEqual([copy.plan.leftOut.walkMissesRide(clock(usual - 1))]);
     STOP_LAST_RIDE_MIN.bottom = slow - 1;
     try {
       const d = days([topTown, walk], { locked: [{ placeId: "the-walk" }] });
