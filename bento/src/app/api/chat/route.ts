@@ -99,9 +99,11 @@ export async function POST(req: NextRequest) {
         }
       };
 
+      const ids = { messageId: crypto.randomUUID(), replyId: crypto.randomUUID() };
+      send({ type: "start", ...ids });
       try {
         const result = await runBentoMan({
-          store, provider, today, message, spend, deadline,
+          ids, store, provider, today, message, spend, deadline,
           events: {
             onText: (delta) => send({ type: "text", delta }),
             onTool: (name, phase, ok) => send({ type: "tool", name, phase, ok }),

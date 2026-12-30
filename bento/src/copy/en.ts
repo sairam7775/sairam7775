@@ -419,6 +419,7 @@ export const en = {
       },
       errors: {
         month: "Pick a month, or choose another answer for when.",
+        oneDate: "Add both dates, or choose “Not sure yet” if you only know one.",
         nights: "Nights should be between 1 and 30.",
         failed: "That didn't start. Try again in a moment.",
       },
@@ -1094,6 +1095,9 @@ export const en = {
     noAnswer: (status: number) => `Bento Man didn't answer (${status}).`,
     offline: "Couldn't reach Bento Man. Check your connection and try again.",
     failed: "Something went wrong.",
+    // The reply broke off before its end; under the part that came, and why.
+    unfinished: "This reply was cut off.",
+    cutOff: "Bento Man’s reply was cut off. Your message is back in the box, so you can send it again.",
     // Said in Bento Man's place when the model refuses, or when its reply
     // repeated his instructions (bento-man/guard.ts).
     refused: "That one isn't mine to answer. Ask me about Japan or the trip and I'm all yours.",

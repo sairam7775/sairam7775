@@ -258,8 +258,7 @@ export class MemoryStore implements TripStore {
     return this.messages.slice(-limit).map((m) => ({ role: m.role, content: m.content }));
   }
 
-  async append(role: "user" | "assistant", content: string, proposal?: Proposal | null): Promise<{ id: string }> {
-    const id = `m${++this.seq}`;
+  async append(role: "user" | "assistant", content: string, proposal?: Proposal | null, id = `m${++this.seq}`): Promise<{ id: string }> {
     this.messages.push({ id, role, content, proposal: proposal ?? null, status: proposal ? "proposed" : null });
     return { id };
   }

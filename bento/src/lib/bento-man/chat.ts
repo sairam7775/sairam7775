@@ -37,6 +37,10 @@ export interface RunOptions {
   historyLimit?: number;
   /** Skip persisting the turn (the eval runner keeps its own record). */
   persist?: boolean;
+  /** The ids to save the turn's two messages under. The route picks them
+   *  and tells the page first, so a page that lost the connection knows
+   *  this turn's reply when it sees it. */
+  ids?: { messageId: string; replyId: string };
   /** Asked for before EVERY model call, with that request's estimated input
    *  tokens. It holds budget for that call and throws when none is left;
    *  the returned hold is settled with what the call really cost. The eval
@@ -122,7 +126,7 @@ export async function runBentoMan(opts: RunOptions): Promise<RunResult> {
   const persist = opts.persist ?? true;
 
   const [history, state, cities] = await Promise.all([store.history(opts.historyLimit ?? 30), store.state(), store.cities()]);
-  if (persist) await store.append("user", message);
+  if (persist) await store.append("user", message, null, opts.ids?.messageId);
 
   const context = buildContext(state, cities, today);
   // Earlier turns of either role are stored rows the traveller can write
@@ -344,7 +348,7 @@ export async function runBentoMan(opts: RunOptions): Promise<RunResult> {
     // The model has been paid by now: if saving the reply fails, the usage
     // must still ride on the error (E2).
     try {
-      assistantMessageId = (await store.append("assistant", text, ctx.proposal)).id;
+      assistantMessageId = (await store.append("assistant", text, ctx.proposal, opts.ids?.replyId)).id;
     } catch (e) {
       throw fail(e);
     }

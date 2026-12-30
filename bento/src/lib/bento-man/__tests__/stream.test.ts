@@ -35,6 +35,18 @@ const run = (call: ChatProvider["call"]) => {
   return { shown, done };
 };
 
+describe("the turn's ids", () => {
+  it("saves both messages under them, so the page knows this reply from any other", async () => {
+    const store = new MemoryStore();
+    const saved: unknown[] = [];
+    const append = store.append.bind(store);
+    store.append = (role, content, proposal, id) => { saved.push([role, id]); return append(role, content, proposal, id); };
+    const answer = await runBentoMan({ store, provider: { model: "claude-opus-5", call: streams("Hi.", result({ text: "Hi." })) }, today: "2026-09-15", message: "Hello", ids: { messageId: "q", replyId: "r" } });
+    expect(saved).toEqual([["user", "q"], ["assistant", "r"]]);
+    expect(answer.assistantMessageId).toBe("r");
+  });
+});
+
 describe("streaming across model calls", () => {
   it("holds half a prompt sentence through a tool round, and withholds the whole", async () => {
     const first = "You may never state a fact";

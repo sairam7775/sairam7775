@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ErrorNote } from "@/app/(auth)/ui";
 import { DateRangeInputs, SubmitButton } from "@/components/form-controls";
@@ -23,8 +23,8 @@ export function GuidedForm({ months }: { months: { value: string; label: string 
   const [state, action] = useActionState<GuidedStartState, FormData>(startGuidedTrip, null);
   const [when, setWhen] = useState<"dates" | "rough" | "unsure">("rough");
   const defaultMonth = months[1]?.value ?? months[0]?.value ?? "";
-  // The month picker goes back to its default when it leaves the page or the
-  // form is reset; what is said about the month goes with it.
+  // The month picker goes back to its default when it leaves the page; what
+  // is said about the month goes with it.
   const [month, setMonth] = useState(defaultMonth);
   const router = useRouter();
 
@@ -39,9 +39,17 @@ export function GuidedForm({ months }: { months: { value: string; label: string 
     router.push(`/trips/${state.tripId}#bento-man`);
   }, [state, router]);
 
+  // Refused: to the reason, which is at the top and the button at the end.
+  const why = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (state && !state.ok) why.current?.focus();
+  }, [state]);
+
+  // React empties a form after its action. `onReset` refuses that: an answer
+  // sent back must leave the others as they were.
   return (
-    <form action={action} onReset={() => setMonth(defaultMonth)} className="mt-6 flex flex-col gap-7">
-      {state && !state.ok && <ErrorNote message={state.error} />}
+    <form action={action} onReset={(e) => e.preventDefault()} className="mt-6 flex flex-col gap-7">
+      {state && !state.ok && <div ref={why} tabIndex={-1} className="-mb-6 scroll-mt-24 outline-none"><ErrorNote message={state.error} /></div>}
 
       <fieldset className="flex flex-col gap-3">
         <legend className="text-[1.05rem] font-bold">{t.when.legend}</legend>

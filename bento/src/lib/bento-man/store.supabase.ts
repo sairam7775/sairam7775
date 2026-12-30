@@ -362,11 +362,11 @@ export class SupabaseStore implements TripStore {
     return (data ?? []).reverse().map((m) => ({ role: m.role, content: m.content }));
   }
 
-  async append(role: "user" | "assistant", content: string, proposal?: Proposal | null): Promise<{ id: string }> {
+  async append(role: "user" | "assistant", content: string, proposal?: Proposal | null, id?: string): Promise<{ id: string }> {
     if (proposal) ProposalSchema.parse(proposal);
     const { data, error } = await this.db
       .from("chat_messages")
-      .insert({ trip_id: this.tripId, role, content, proposed_diff: proposal ?? null, diff_status: proposal ? "proposed" : null })
+      .insert({ ...(id && { id }), trip_id: this.tripId, role, content, proposed_diff: proposal ?? null, diff_status: proposal ? "proposed" : null })
       .select("id")
       .single();
     if (error) throw error;

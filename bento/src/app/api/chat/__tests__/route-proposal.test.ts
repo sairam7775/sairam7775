@@ -37,6 +37,17 @@ describe("chat API done event", () => {
     expect(done.proposal.days[0]).not.toHaveProperty("base");
   });
 
+  it("says first which ids the turn's messages are saved under", async () => {
+    vi.stubEnv("BENTO_MAN_MOCK", "1");
+    const request = new Request("http://localhost/api/chat", { method: "POST", body: JSON.stringify({ tripId: "b8ca68c7-0e71-41b6-9e4c-3c244dc2e135", message: "plan" }) }) as NextRequest;
+    const [first] = (await (await POST(request)).text()).split("\n\n").filter(Boolean).map((l) => JSON.parse(l.replace(/^data: /, "")));
+    const { ids } = vi.mocked(runBentoMan).mock.calls.at(-1)![0];
+    expect(first).toEqual({ type: "start", ...ids });
+    expect(ids!.messageId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(ids!.replyId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(ids!.replyId).not.toBe(ids!.messageId);
+  });
+
   it("gives the turn a deadline counted from the request's start", async () => {
     vi.stubEnv("BENTO_MAN_MOCK", "1");
     const before = Date.now();
@@ -53,7 +64,8 @@ describe("chat API done event", () => {
     const said = async (e: unknown) => {
       vi.mocked(runBentoMan).mockRejectedValueOnce(e);
       const request = new Request("http://localhost/api/chat", { method: "POST", body: JSON.stringify({ tripId: "b8ca68c7-0e71-41b6-9e4c-3c244dc2e135", message: "plan" }) }) as NextRequest;
-      return JSON.parse((await (await POST(request)).text()).trim().replace(/^data: /, ""));
+      // After the turn's ids, the one thing said.
+      return JSON.parse((await (await POST(request)).text()).trim().split("\n\n").at(-1)!.replace(/^data: /, ""));
     };
     expect(await said(new TripNotFoundError())).toEqual({ type: "error", message: copy.server.notYourTrip });
     expect(await said(new Error("database down"))).toEqual({ type: "error", message: copy.server.failed });

@@ -38,6 +38,8 @@ Bento Man is the guide a traveller talks to on each trip page. He asks what kind
 
 ## Failure behaviour
 
+- A reply that stops before its end (the network, or the server) is never shown as finished: the part that came stays, marked "This reply was cut off.", and the message goes back in the box to send again. If the server finished it after all, the whole reply takes its place at the next refresh, and the message leaves the box. The page knows that reply by its id, which the server sends before anything else, so another message of his ("Re-plan this day") is never taken for it.
+- "Plan a Japan trip" keeps every answer when something is wrong or can't be saved, and moves to the reason. One of the two dates alone is asked about, never dropped.
 - When the AI budget or rate limit is reached, the turn ends politely, and nothing is charged twice.
 - If the model is busy or over its free quota, Bento moves to the next model in its fallback list ([Bento Man (software)](../30-software/bento-man.md)).
 

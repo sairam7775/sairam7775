@@ -22,7 +22,7 @@ last_reviewed: 2026-11-13
 | S3 | Every password, reset and two-factor attempt passes `authGate` (rate limits per visitor address, per email, and per account) **before** Supabase is asked; when the limiter can't answer, the attempt is refused |
 | S4 | An email link never signs straight in: `/auth/confirm` shows the account and needs **Continue**, bound to that account |
 | S5 | A content security policy is **enforced** in production; violations are reported |
-| S6 | Redirects after sign-in go through `safeNext` ("starts with /" isn't enough: `//evil` leaves the site) |
+| S6 | Redirects after sign-in go through `safeNext` ("starts with /" isn't enough: `//evil` leaves the site, and so does `/.//evil` once its dots are worked out) |
 | S7 | Every new view revokes insert, update and delete from `anon` and `authenticated`; every `SECURITY DEFINER` function sets a safe `search_path` |
 | S8 | The database bounds direct writes: row caps per parent, 90 nights a city, a year a trip, and 1 MB a statement and 10 MB a day per account |
 | S9 | Stored booking references are encrypted at rest (AES-256-GCM), never logged, never put in a model prompt. Pasted confirmations are redacted before the model reads them, as a best effort for labelled references ([booking vault](../10-product/booking-vault.md)) |
