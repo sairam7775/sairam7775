@@ -679,6 +679,8 @@ describe("days", () => {
     // and when a chosen stop more than 3.5 km off the line between its
     // neighbours was dropped and refilled (Fushimi Inari between Toji and
     // the Kamo river leaves that day).
+    // and (30 Dec 2026) when Osaka Castle's price and Keihan's fares were put
+    // right: yen only, no stop or time moved.
     // Refresh only for a change that is meant to alter a well-covered plan.
     // 2 Dec 2026 changed words only (`removed` is `would_drop`, and replan_day's
     // note): put back here, so the hashes still prove the plans didn't move.
@@ -692,10 +694,10 @@ describe("days", () => {
     const ctx = ctxFor(store);
     const plan = (await runTool("plan_days", {}, ctx)).result;
     expect(plan).not.toMatch(/coverage/);
-    expect(sha(asBefore(plan))).toBe("95041d5572785456109cfacf834f496d41fc9e37c9f7c5a8582271aa00caf2c7");
+    expect(sha(asBefore(plan))).toBe("937e8f102a02eb9d4fc2da1ef7ff38d521be75652445ec85884d1fc2ad17df79");
     await store.applyProposal(ctx.proposal!);
     const replan = (await runTool("replan_day", { date: "2026-11-23", ops: [{ op: "start_at", time: "10:00" }] }, ctxFor(store))).result;
-    expect(sha(asBefore(replan))).toBe("1c5c5dd1396e120e0f2fd6752d415a8bc76f9271ba211b6fd99be2168b858ba3");
+    expect(sha(asBefore(replan))).toBe("7907797565c9ff0e48a35e1eb1465c7af0ab99b398b32b5e82adc0bef0c2ff45");
   });
 
   it("the main-sights line passes the voice lint", () => {
@@ -815,7 +817,7 @@ describe("facts", () => {
   it("get_place gives a price band and never promises seasonal hours", async () => {
     const r = parse(await runTool("get_place", { query: "ginkaku" }, ctxFor(new MemoryStore())));
     expect(r.matches[0]).toMatchObject({ id: "kyt-ginkakuji", cost: "¥500–1,500" });
-    expect(r.matches[0].hours).toMatch(/^at least 09:00–16:50; hours change with the season/);
+    expect(r.matches[0].hours).toMatch(/^at least 09:00–16:30; hours change with the season/);
   });
 
   it("get_place states a closure that comes every year next to the hours, and only for places that have one", async () => {
@@ -961,6 +963,7 @@ describe("facts", () => {
   it("route_between gives the same journey as before for ids and place names", async () => {
     // Kyoto → Hiroshima refreshed (17 Dec 2026) for the Nozomi's note alone,
     // and (18 Dec 2026) for its fare, ¥10,770, and what a reserved seat adds.
+    // Kiyomizu → Fushimi Inari refreshed (30 Dec 2026) for Keihan's fare, ¥180.
     const sha = (s: string) => createHash("sha256").update(s).digest("hex");
     const before: [string, string, string][] = [
       ["kyoto", "kyt-fushimi-inari", "62b2500f445f29e27085d87b1aefd0b4eab596109b2a297215c3f6c737db9e07"],
@@ -971,7 +974,7 @@ describe("facts", () => {
       ["kyoto-city", "Arashiyama", "900a082b33ee5fad9cca946b293380346792dcb660163916b934616d1532cae5"],
       ["kyoto", "nara", "bca4326119a9ef91a308577eb84a60126b23cb7c070e6254fa3e51f425865d19"],
       ["osaka-city", "nara-city", "3445a9cf67b0af770e18b7535ac57d335341ce3232bc9498499e32eea05c1593"],
-      ["Kiyomizu", "Fushimi Inari", "b2725bdea4fd8a9a41203a74bc01ade365de02b0595613fcd048e96160ee947a"],
+      ["Kiyomizu", "Fushimi Inari", "aca899d46944f33570ad5ba2d58d145d08cb7bce66dc6d46272f96474d06bc70"],
     ];
     for (const [from, to, hash] of before) expect(sha((await rb(from, to)).result), `${from} → ${to}`).toBe(hash);
   });

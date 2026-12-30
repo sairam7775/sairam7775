@@ -49,12 +49,18 @@ export const hiroshima: PlaceSeed[] = [
     tip: "The open-air roof looks straight down on the Dome and across to Miyajima on a clear day. Expensive for what it is; the paper-crane wall you fold and drop into is the memorable part. Skip if money is tight.",
     cost: 2200, pairs: ["hir-atomic-dome"], sources: ["orizurutower.jp"] }),
 
+  // The keep, and the museum in it, have been closed since 22 March 2026
+  // (city.hiroshima.lg.jp, history/1026883/1026891/1044406.html): what is
+  // left is the grounds and the rebuilt second bailey, free, whose hours
+  // these are, 9:00–16:30 (17:30 April to September), shut 29–31 December
+  // (hiroshimacastle.jp and its /information/). All read 30 December 2026.
+  // A new museum beside the moat is due from 1 June 2027: look again then.
   draft({ id: "hir-castle", city: c, name: "Hiroshima Castle", nameJa: "広島城", category: "castle", lat: 34.4027, lon: 132.4593,
     station: "kamiyacho-nishi", walk: 12, tags: ["history"], energy: 0.3, crowd: 0.4, discovery: 0.3, signature: 0.5,
     taste: 30, typical: 60, full: 90, opens: "09:00", closes: "16:30", hoursVary: true,
     crowdNote: "Comfortable. Locals walk the moat path; visitors are few.",
-    tip: "A 1958 reconstruction — the original was destroyed by the bomb — with a modest museum and a good view from the top. The grounds and moat are free and the better part. Twenty minutes from the Peace Park on foot.",
-    cost: 0, pairs: ["hir-gokoku-shrine"], seasons: ["sakura"], sources: ["rijo-castle.jp"] }),
+    tip: "The keep, a 1958 reconstruction of the one the bomb destroyed, is closed: no museum and no view from the top, only its outside. Come for the moat and the grounds, which are free, and the rebuilt wooden gate and turrets of the second bailey, free to go inside. Twenty minutes from the Peace Park on foot.",
+    cost: 0, pairs: ["hir-gokoku-shrine"], seasons: ["sakura"], sources: ["hiroshimacastle.jp"] }),
 
   draft({ id: "hir-gokoku-shrine", city: c, name: "Hiroshima Gokoku Shrine", nameJa: "広島護国神社", category: "shrine", lat: 34.4010, lon: 132.4590,
     station: "kamiyacho-nishi", walk: 12, tags: ["shrines"], energy: 0.1, crowd: 0.3, discovery: 0.5, signature: 0.3,

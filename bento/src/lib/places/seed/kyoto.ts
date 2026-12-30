@@ -99,12 +99,15 @@ export const kyoto: PlaceSeed[] = [
     tip: "Walk it north from Nanzen-ji to Ginkaku-ji so you finish at a temple, not a bus stop. Two kilometres, flat, canal-side.",
     cost: 0, seasons: ["sakura", "koyo"], pairs: ["kyt-nanzenji", "kyt-ginkakuji"], sources: ["wikivoyage"] }),
 
+  // Adults ¥1,000 since 1 April 2026 (the temple's own notice). Hours 8:30–17:00
+  // March to November, 9:00–16:30 December to February: shokoku-ji.jp/ginkakuji/,
+  // read 30 Dec 2026. The shortest of the year is stored.
   draft({ id: "kyt-ginkakuji", city: c, name: "Ginkaku-ji", nameJa: "銀閣寺", category: "temple", lat: 35.0270, lon: 135.7982,
     station: "ginkakuji-michi", walk: 8, tags: ["shrines", "nature"], energy: 0.35, crowd: 0.6, discovery: 0.3, signature: 0.7,
-    taste: 30, typical: 60, full: 80, opens: "09:00", closes: "16:50", hoursVary: true,
+    taste: 30, typical: 60, full: 80, opens: "09:00", closes: "16:30", hoursVary: true,
     crowdNote: "A one-way path, so it moves. Mid-afternoon it slows to a shuffle at the sand garden.",
     tip: "Not silver, never was. The moss garden and the hill path above it are the reason it is better than Kinkaku-ji, whatever the postcards say.",
-    cost: 500, seasons: ["koyo"], pairs: ["kyt-philosophers-path", "kyt-honen-in"], sources: ["shokoku-ji.jp"] }),
+    cost: 1000, seasons: ["koyo"], pairs: ["kyt-philosophers-path", "kyt-honen-in"], sources: ["shokoku-ji.jp"] }),
 
   draft({ id: "kyt-honen-in", city: c, name: "Honen-in", nameJa: "法然院", category: "temple", lat: 35.0235, lon: 135.7970,
     station: "ginkakuji-michi", walk: 10, tags: ["shrines", "nature"], energy: 0.25, crowd: 0.1, discovery: 0.85, signature: 0.4,
