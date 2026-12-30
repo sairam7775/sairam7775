@@ -92,6 +92,13 @@ function fellBack(what: string): void {
   console.warn(`0054 missing on the database: ${what}, used the version from before`);
 }
 
+/** Two fingerprints are the same trip (0054's itinerary_seen: two dates
+ *  and two hashes). Null or missing is never the same as anything. */
+function sameSeen(a: TripSeen | null | undefined, b: TripSeen | null | undefined): boolean {
+  if (!a || !b) return false;
+  return (["start", "end", "route", "days"] as const).every((k) => (a[k] ?? null) === (b[k] ?? null));
+}
+
 const TRIP_COLUMNS = "id, title, start_date, end_date, party_size, status, ride_picks";
 
 export class SupabaseStore implements TripStore {
@@ -297,9 +304,13 @@ export class SupabaseStore implements TripStore {
         throw error;
       }
       // The fingerprint the write left, worked out under its trip lock
-      // (0054); for restamp. Only an object counts: the function from
-      // before returns nothing (null, or "" as Postgres prints void).
-      this.leftSeen = left && typeof left === "object" ? (left as TripSeen) : null;
+      // (0054), for restamp: only when the write moved a date and was
+      // checked against a read equal to this request's FIRST one, so
+      // nothing but this write changed the trip since the turn began.
+      // Otherwise something else changed it too (another tab), and the
+      // turn never saw that: the first stamp stays. Only an object counts:
+      // the function from before returns nothing (null, or "" as void).
+      this.leftSeen = moves && left && typeof left === "object" && sameSeen(before.seen, this.firstSeen) ? (left as TripSeen) : null;
       this.stateCache = null;
       return (await this.state()).trip;
     }

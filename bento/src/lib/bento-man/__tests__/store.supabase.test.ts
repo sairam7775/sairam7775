@@ -874,6 +874,33 @@ describe("writes checked against what the request read (0054)", () => {
     expect(inserts.at(-1)).toMatchObject({ proposal_seen: left });
   });
 
+  it("restamp keeps the first stamp when the trip changed elsewhere after the first read, or when no date moved", async () => {
+    const left = { ...SEEN, start: "2026-11-21" };
+    // Another tab's stop before the write: the write is checked against a
+    // fresh read that isn't the first, so its fingerprint isn't adopted.
+    {
+      const { store, rows, rpc, inserts } = withSeen();
+      await store.state();
+      (rows.trips as Record<string, unknown>).trip_seen = { ...SEEN, days: "other tab's stop" };
+      rpc.mockImplementation(async () => ({ data: left, error: null }) as never);
+      await store.setTripDates({ startDate: "2026-11-21", endDate: "2026-11-24" });
+      expect(rpc.mock.calls.at(-1)![1].p_seen).toEqual({ ...SEEN, days: "other tab's stop" });
+      await store.restamp();
+      await store.append("assistant", "How about", { summary: "Plan", days: [] });
+      expect(inserts.at(-1)).toMatchObject({ proposal_seen: SEEN });
+    }
+    // A rename moves no date: never re-stamps, whatever it returns.
+    {
+      const { store, rpc, inserts } = withSeen();
+      await store.state();
+      rpc.mockImplementation(async () => ({ data: left, error: null }) as never);
+      await store.setTripDates({ title: "Renamed" });
+      await store.restamp();
+      await store.append("assistant", "How about", { summary: "Plan", days: [] });
+      expect(inserts.at(-1)).toMatchObject({ proposal_seen: SEEN });
+    }
+  });
+
   it("restamp keeps the first stamp when the date change returned nothing (the function from before)", async () => {
     for (const data of [null, ""]) {
       const { store, rpc, inserts } = withSeen();

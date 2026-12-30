@@ -253,6 +253,39 @@ describe.skipIf(!BIN)("one tab: Bento Man moves the dates, then proposes a route
     const names = (await api.admin.query("select i.custom_name as n from itinerary_items i join itinerary_days d on d.id = i.day_id where d.trip_id = $1 order by 1", [trip])).rows.map((r: { n: string }) => r.n);
     expect(names).toEqual(["Kyoto stop", "Other tab"]);
   });
+
+  // Wider: another tab adds a Kyoto stop AFTER the turn's first read and
+  // BEFORE Bento Man's own write (a date move, or only a rename). What that
+  // write leaves includes the stop, which the turn never saw: its stamp must
+  // stay the first read, so the route dropping Kyoto is refused.
+  for (const [what, input] of [
+    ["a date move", { start_date: "2026-11-24", end_date: "2026-11-29" }],
+    ["only a rename", { title: "Kansai, renamed" }],
+  ] as const) {
+    it(`a stop another tab saved before the turn's own write (${what}) survives the turn's route`, async () => {
+      await api.admin.query("insert into user_preferences (user_id, apply_dates_without_asking) values ($1, true) on conflict (user_id) do update set apply_dates_without_asking = true", [USER]);
+      const { rows } = await api.admin.query("insert into trips (user_id, title, start_date, end_date) values ($1, 'Kansai', $2, $3) returning id", [USER, START, END]);
+      const trip = rows[0].id as string;
+      const route = [{ cityId: "kyoto-city", nights: 2 }, { cityId: "osaka-city", nights: 3 }];
+      for (const [i, x] of allocateDates(START, route, END).entries()) {
+        await api.admin.query("insert into trip_cities (trip_id, city_id, nights, sort_order, arrive_date, depart_date) values ($1, $2, $3, $4, $5, $6)", [trip, route[i].cityId, route[i].nights, i, x.arriveDate, x.departDate]);
+      }
+      await api.admin.query("select replace_day_items($1, $2, 'kyoto-city', $3::jsonb)", [trip, START, JSON.stringify([row("Kyoto stop")])]);
+
+      const store = new SupabaseStore(db(api), trip, USER);
+      await store.state(); // the turn's first read
+      await api.admin.query("select replace_day_items($1, '2026-11-24', 'kyoto-city', $2::jsonb)", [trip, JSON.stringify([row("Other tab")])]);
+      const ctx = { store, today: "2026-09-15", proposal: null };
+      expect(JSON.parse((await runTool("set_trip_dates", input, ctx)).result)).toMatchObject({ saved: true });
+
+      const city = (cityId: string, nights: number) => ({ cityId, name: cityId, nights, reason: null, budgetBand: null, arriveDate: null, departDate: null, tier: "deep" as const });
+      const proposal = { summary: "Osaka only", days: [], route: { kind: "route" as const, before: [city("kyoto-city", 2), city("osaka-city", 3)], after: [city("osaka-city", 5)], summary: "", verdict: "fine" as const, arithmetic: "", legs: [] } };
+      const { id } = await store.append("assistant", "Osaka only?", proposal);
+      await expect(store.applyProposal(proposal, id)).rejects.toThrow(/The plan has changed since I suggested this/);
+      const names = (await api.admin.query("select i.custom_name as n from itinerary_items i join itinerary_days d on d.id = i.day_id where d.trip_id = $1 order by 1", [trip])).rows.map((r: { n: string }) => r.n);
+      expect(names).toEqual(["Kyoto stop", "Other tab"]);
+    });
+  }
 }, 300_000);
 
 describe.skipIf(!BIN)("through PostgREST, on a database WITHOUT 0054 (before it is live)", () => {

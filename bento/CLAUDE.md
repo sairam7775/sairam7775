@@ -446,8 +446,10 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   only. `set_trip_dates`, applied without asking in a turn that has
   proposed nothing yet, re-stamps (`store.restamp()`) with the fingerprint
   that write returned under its trip lock (never a later read, which could
-  hold another tab's save), so the turn's own change doesn't make its
-  proposal stale.
+  hold another tab's save), and only when the read that write was checked
+  against equals the turn's first read; a rename never re-stamps.
+  `MemoryStore` keeps the same rule (the turn's first `state()` after an
+  append).
   `TripState.seen` never
   goes in `TripMeta`, the trip state or a tool result.
   Two writes at once run on a real Postgres in the race bench
