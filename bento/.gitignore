@@ -45,3 +45,6 @@ next-env.d.ts
 
 # Vitest reports (--reporter=json)
 /.vitest/
+
+# Browser journey failures (npm run journey)
+/.journey/
