@@ -122,7 +122,7 @@ describe("the Kiso Valley's places", () => {
   it("starts the walk only while its longest time still makes Tsumago's last bus; a late day trip sees both towns by bus", () => {
     const full = input(WALK).durationFullMin! + WALK_ENDS.get(WALK)!.walkMin;
     let walks = 0;
-    for (const date of ["2027-01-20", "2027-03-31", "2027-01-02"]) for (const bed of ["nagoya", "tokyo-city", "kyoto", "matsumoto", "kiso-valley"]) for (const pace of PACES) {
+    for (const date of ["2027-01-20", "2027-03-31", "2027-01-02"]) for (const bed of ["nagoya", "tokyo-city", "kyoto-city", "matsumoto", "kiso-valley"]) for (const pace of PACES) {
       const w = day(date, bed, pace).items.find((i) => i.placeId === WALK);
       if (!w) continue;
       walks++;

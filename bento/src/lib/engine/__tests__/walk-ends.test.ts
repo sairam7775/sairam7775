@@ -14,6 +14,7 @@ import { planDay, straysAt } from "../schedule";
 import { cityTrainMinutes, lastRideAt, lastRideEndBy } from "../travel-day";
 import { metresBetween, travelFromGraph } from "../travel";
 import { leavesFrom, WALK_ENDS } from "../walk-ends";
+import { copy } from "@/copy";
 import type { PlaceInput } from "../types";
 
 // Hub --25-- Top --(the walk)--> Bottom --30-- Hub, and a bus between the two.
@@ -32,6 +33,7 @@ const place = (id: string, station: string, lat: number, more: Partial<PlaceInpu
 const walk = place("the-walk", "top", 35.521, { category: "hike", signature: 1, durationTasteMin: 150, durationTypicalMin: 170, durationFullMin: 190 });
 const topTown = place("top-town", "top", 35.522);
 const bottomTown = place("bottom-town", "bottom", 35.579);
+const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const traveller = { energy: 0.5, crowdTolerance: 0.5, discovery: 0.5, budgetBand: null, excludes: [], mobility: [], pace: "standard" as const, interestTags: [] };
 
 beforeAll(() => {
@@ -93,6 +95,16 @@ describe("a walk that ends somewhere else", () => {
     const pinned = plan(slow - 1, w.startMin!);
     expect(pinned.items.map((i) => i.placeId)).toContain("the-walk");
     expect(pinned.warnings.join(" ")).not.toContain("last");
+    // Left out, or in the way of one pinned at no time: for the last ride,
+    // not for a day's end or a closing time it doesn't have.
+    const why = (d: ReturnType<typeof days>, id: string) => d.considered.filter((x) => x.placeId === id).map((x) => x.detail);
+    expect(why(plan(slow - 1), "the-walk")).toEqual([copy.plan.leftOut.slowWalkMissesRide(clock(slow - 1))]);
+    STOP_LAST_RIDE_MIN.bottom = slow - 1;
+    try {
+      const d = days([topTown, walk], { locked: [{ placeId: "the-walk" }] });
+      expect(d.items.map((i) => i.placeId)).toEqual(["the-walk"]);
+      expect(why(d, "top-town").join(" ")).not.toContain("closes");
+    } finally { delete STOP_LAST_RIDE_MIN.bottom; }
   });
 
   it("puts the town at its end after it, on foot, and the one at its start before", () => {

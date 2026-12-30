@@ -332,8 +332,10 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   const lastRide = (p: PlaceInput): number => lastRideEndBy(input.move?.leaveByMin, p, date);
   // A one-way walk leaves room for someone who takes its full length: they
   // can't turn back, and the bus at its end may be the last.
+  const slowerBy = (p: PlaceInput, durationMin: number) => (WALK_ENDS.has(p.id) ? Math.max(0, (p.durationFullMin ?? 0) - durationMin) : 0);
+  const makesLate = (id: string, name: string) => (WALK_ENDS.has(id) ? copy.plan.leftOut.makesWalkLate(name) : copy.plan.leftOut.makesPinLate(name));
   const choiceEnd = (p: PlaceInput, durationMin: number): number => {
-    const slower = WALK_ENDS.has(p.id) ? Math.max(0, (p.durationFullMin ?? 0) - durationMin) : 0;
+    const slower = slowerBy(p, durationMin);
     const by = SIGHTS_END_MIN[cityId];
     if (by == null) return lastRide(p) - slower;
     // Back at the hub, the bus there included; never less than the walk.
@@ -694,7 +696,7 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
           // Why it fits nowhere: its own hours, else the stop it would push
           // past closing.
           let own: Rejected | null = null;
-          let pushed: string | null = null;
+          let pushed: Rejected | null = null;
           let waited: number | null = null;
           let strayed = false;
           for (const at of spots) {
@@ -729,7 +731,7 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
             }
             if (late) madeLate ??= late;
             own ??= bad.find((v) => v.placeId === o.p.id) ?? null;
-            pushed ??= bad.find((v) => v.placeId !== o.p.id)?.name ?? null;
+            pushed ??= bad.find((v) => v.placeId !== o.p.id) ?? null;
             if (!late && !bad.length) {
               waited = Math.min(waited ?? Infinity, wait);
               // The best-ranked place that fits with a wait is the one kept,
@@ -747,8 +749,8 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
           const skip = (detail: string): Rejected => ({ placeId: o.p.id, name: o.p.name, stage: "grow", term: "hours", detail });
           if (own) clockSkips.push(skip(own.detail));
           else if (waited != null) tooEarly.push(skip(copy.plan.leftOut.opensLater(clock(parseClock(o.p.opensAt)!), waited)));
-          else if (madeLate) clockSkips.push(skip(copy.plan.leftOut.makesPinLate(seq.find((d) => d.place.id === madeLate)?.place.name ?? madeLate)));
-          else if (pushed) clockSkips.push(skip(copy.plan.leftOut.makesPinLate(pushed)));
+          else if (madeLate) clockSkips.push(skip(makesLate(madeLate, seq.find((d) => d.place.id === madeLate)?.place.name ?? madeLate)));
+          else if (pushed) clockSkips.push(skip(makesLate(pushed.placeId, pushed.name)));
           // Out of the way only for now: the day may come its way as it fills.
           else if (strayed) tooEarly.push({ placeId: o.p.id, name: o.p.name, stage: "grow", term: "travel", detail: copy.plan.leftOut.outOfWay });
         }
@@ -1061,7 +1063,8 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
       } else if (d.lockedStart == null && endMin > choiceEnd(p, d.durationMin)) {
         // An untimed pin too: it stays, but a stop of ours that makes it
         // late goes (`pinDrop`).
-        violations.push({ placeId: p.id, name: p.name, stage: "validate", term: "day_end", detail: copy.plan.leftOut.pastDayEnd(clock(choiceEnd(p, d.durationMin))) });
+        violations.push({ placeId: p.id, name: p.name, stage: "validate", term: "day_end", detail: WALK_ENDS.has(p.id) && endMin > lastRide(p) - slowerBy(p, d.durationMin)
+          ? copy.plan.leftOut.slowWalkMissesRide(clock(lastRideAt(input.move?.leaveByMin, p, date))) : copy.plan.leftOut.pastDayEnd(clock(choiceEnd(p, d.durationMin))) });
       } else if (!d.locked && evening == null && endMin > dayEndMin) {
         // A chosen daytime stop ends by the day's end; an evening place, or
         // one with an evening window it is in, may run later.
@@ -1158,7 +1161,7 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
       const start = time(true).items.find((i) => i.placeId === pin.place.id)?.startMin ?? item.startMin;
       seq = saved;
       if (start < item.startMin) {
-        return [{ placeId: before.place.id, name: before.place.name, stage: "validate", term: "hours", detail: copy.plan.leftOut.makesPinLate(pin.place.name) }];
+        return [{ placeId: before.place.id, name: before.place.name, stage: "validate", term: "hours", detail: makesLate(pin.place.id, pin.place.name) }];
       }
     }
     return [];
