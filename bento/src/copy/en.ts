@@ -14,6 +14,8 @@ const OPERATOR = "Bento Man";
 const CONTACT = "hello@bentoman.app";
 const MIN_AGE = 16;
 const nightCount = (n: number) => `${n} night${n === 1 ? "" : "s"}`;
+/** What needs no model, said when Bento Man's budget is used up. */
+const STILL_WORKS = "Everything else still works: your trips and bookings, changing a day, Add a place, Re-plan this day, the ready-made trips and the download.";
 
 export const en = {
   /** How dates and numbers are written (a BCP 47 tag, for toLocaleDateString). */
@@ -1906,11 +1908,14 @@ export const en = {
     failedWith: (status: number) => `Bento Man hit an error (${status}). Try again.`,
     notYourTrip: "That trip isn't yours, or doesn't exist.",
     failed: "Something went wrong on the way to Bento Man. Try again.",
-    capUser: (spent: string, cap: string) => `Monthly spend cap reached: $${spent} of $${cap}. Planning still works — only Bento Man is paused.`,
-    capGlobal: "Bento Man is resting for the rest of the month — the shared budget is used up. Planning still works.",
+    // The month's AI budget is used up, by this traveller or by everyone;
+    // `backOn` is the first of next month, when both start again.
+    capUser: (backOn: string) => `Your Bento Man budget for this month is used up, so he can't answer until ${backOn}. ${STILL_WORKS}`,
+    capGlobal: (backOn: string) => `Bento Man's shared budget for this month is used up, so he can't answer until ${backOn}. ${STILL_WORKS}`,
     pasteFirst: "Paste the confirmation text first.",
     tooManyPastes: "That's a lot of confirmations at once. Try again in a moment.",
     readerOff: "Reading confirmations isn't available on this site. Fill the form in by hand.",
+    readerCapped: (backOn: string) => `Bento can't read this just now: this month's AI budget is used up. Fill the form in by hand; saving works as usual. Reading is back on ${backOn}.`,
     readFailed: "Couldn't read that one. Fill the form in by hand.",
     readError: "Something went wrong reading that. Fill the form in by hand.",
     readTooShort: "There is not enough here to read.",

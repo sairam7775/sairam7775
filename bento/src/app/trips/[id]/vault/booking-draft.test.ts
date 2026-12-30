@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { copy } from "@/copy";
 import { type DraftAction, type ReadValues, nextDraft, placeIdToSave, startDraft } from "./booking-draft";
 
 const start = startDraft({ type: "activity", from: "", to: "", title: "Tokyo Skytree", startsAt: "2027-05-12T15:00", placeId: "tky-skytree" });
@@ -45,6 +46,14 @@ describe("a pasted confirmation being read", () => {
   it("keeps the pasted text when the reading fails", () => {
     expect(run(paste, { do: "read-start", id: 1 }, { do: "read-failed", id: 1, message: "Couldn't read that." }))
       .toMatchObject({ paste: "confirmation A", reading: null, readError: "Couldn't read that." });
+  });
+
+  it("leaves the form to fill in and save by hand when the AI budget is used up", () => {
+    const said = copy.server.readerCapped("1 February");
+    const d = run(paste, { do: "set", field: "provider", value: "Granvia" }, { do: "read-start", id: 1 }, { do: "read-failed", id: 1, message: said });
+    // Not reading, so Save and every field work; what was typed stays.
+    expect(d).toMatchObject({ reading: null, readError: said, paste: "confirmation A", values: { title: "Tokyo Skytree", provider: "Granvia" } });
+    expect(nextDraft(d, { do: "set", field: "reference", value: "ABC123" }).values.reference).toBe("ABC123");
   });
 });
 

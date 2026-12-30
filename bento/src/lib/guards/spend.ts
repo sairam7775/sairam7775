@@ -40,13 +40,18 @@ export interface SpendStatus {
   capUsd: number;
 }
 
+/** The day both caps start again: the first of next month, as the database
+ *  counts months (`date_trunc('month', now())` in 0014, on a UTC database).
+ *  In Japan that is 09:00 that day, so the date is never early. */
+export function budgetBackOn(now: Date = new Date()): string {
+  const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+  return next.toLocaleDateString(copy.locale, { day: "numeric", month: "long", timeZone: "UTC" });
+}
+
 export class SpendCapExceeded extends Error {
   constructor(readonly scope: "user" | "global", readonly status: SpendStatus) {
-    super(
-      scope === "user"
-        ? copy.server.capUser(status.spentUsd.toFixed(2), status.capUsd.toFixed(2))
-        : copy.server.capGlobal,
-    );
+    // No sums of money: the traveller pays nothing for Bento Man.
+    super(scope === "user" ? copy.server.capUser(budgetBackOn()) : copy.server.capGlobal(budgetBackOn()));
     this.name = "SpendCapExceeded";
   }
 }

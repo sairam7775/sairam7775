@@ -135,6 +135,9 @@ export async function POST(req: NextRequest) {
 }
 
 function friendly(e: unknown, keyVariable: string): string {
+  // A long conversation needs a bigger hold for its first call than the one
+  // taken above, and that one can be refused inside the turn: say why.
+  if (e instanceof SpendCapExceeded) return e.message;
   if (e instanceof ProviderCallError) {
     if (e.timedOut) return copy.server.tooSlow;
     if (e.status === 401 || e.status === 403) {
