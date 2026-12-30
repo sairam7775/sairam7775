@@ -30,6 +30,7 @@ export function AppHeader({ back, children }: { back?: { href: string; label: st
             link keeps its room; without one there's room for the word. */}
         <Link href="/guides" className="inline-flex min-h-10 min-w-10 items-center justify-center whitespace-nowrap rounded-full text-[0.85rem] text-ink-2 hover:bg-sunk hover:text-ink sm:px-3">
           {back && (
+            // Feather's book-open, its top a unit lower (MIT; credited in third-party-notices.txt).
             <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5 sm:hidden" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z" />
               <path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" />
@@ -37,7 +38,8 @@ export function AppHeader({ back, children }: { back?: { href: string; label: st
           )}
           <span className={back ? "sr-only sm:not-sr-only" : "px-3 sm:px-0"}>{copy.common.guides}</span>
         </Link>
-        {/* A gear on phones, so the back link keeps room for its label. */}
+        {/* A gear on phones, so the back link keeps room for its label.
+            Feather's settings, its arcs joined (MIT; credited in third-party-notices.txt). */}
         <Link href="/settings" className="inline-flex min-h-10 min-w-10 items-center justify-center whitespace-nowrap rounded-full text-[0.85rem] text-ink-2 hover:bg-sunk hover:text-ink sm:px-3">
           <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5 sm:hidden" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="12" cy="12" r="3" />

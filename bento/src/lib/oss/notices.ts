@@ -70,6 +70,11 @@ const packagesIn = (dir: string) =>
  *  3.6.20's. core-js, in the same file, is already listed under its own name. */
 const OLD_BROWSERS = { name: "whatwg-fetch (inside Next.js, for old browsers)", file: "src/lib/oss/whatwg-fetch.LICENSE.txt" };
 
+/** Two icons in the page header (components/app-header.tsx), drawn from
+ *  Feather's book-open and settings and adapted, not installed. The text is
+ *  the licence in Feather's repository (github.com/feathericons/feather). */
+const DRAWN_FROM = { name: "feather-icons: the book-open and settings icons, adapted in the page header", licence: "MIT", file: "src/lib/oss/feather.LICENSE.txt" };
+
 /** The notices file: every package in what Bento serves, with its licence
  *  text, or a line saying it includes none; packages with word-for-word the
  *  same text share it. Optional
@@ -99,6 +104,7 @@ export function buildNotices(root: string, lock: Lock): string {
       : { name: `${name} (inside Next.js)`, licence: "", text: "Next.js includes this without naming a licence for it. Next.js itself is under the MIT licence." });
   }
   items.push({ name: OLD_BROWSERS.name, licence: "", text: tidy(readFileSync(path.join(root, OLD_BROWSERS.file), "utf8")) });
+  items.push({ name: DRAWN_FROM.name, licence: DRAWN_FROM.licence, text: tidy(readFileSync(path.join(root, DRAWN_FROM.file), "utf8")) });
 
   const groups = new Map<string, string[]>();
   const order = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
