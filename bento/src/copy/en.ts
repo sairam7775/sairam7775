@@ -264,10 +264,13 @@ export const en = {
     },
     coverage: {
       eyebrow: "Where it knows best today",
-      title: "The Kansai–Sanyo corridor",
-      body: "The trains between these cities, with their times and fares, and the cities most first trips are built on, where place-by-place detail is being added now. The rest of Japan is on the map too — and each city tells you how much Bento really knows about it.",
+      title: "Nine cities, from Tokyo to Miyajima",
+      body: "Tokyo, Kyoto, Osaka, Nara and Hiroshima place by place, the main sights of the other four, and the trains between them, with their times and fares. The rest of Japan is on the map too — and each city tells you how much Bento really knows about it.",
       // Each city: its name, then its name in Japanese.
       cities: {
+        tokyo: { name: "Tokyo", ja: "東京" },
+        yokohama: { name: "Yokohama", ja: "横浜" },
+        kamakura: { name: "Kamakura", ja: "鎌倉" },
         kyoto: { name: "Kyoto", ja: "京都" },
         osaka: { name: "Osaka", ja: "大阪" },
         nara: { name: "Nara", ja: "奈良" },
