@@ -39,13 +39,13 @@ The tables are listed in [architecture](architecture.md); the exact schema is in
 
 The database functions take the trip row's lock (`for update`), so writes to one trip queue. What they check once they get it is tested on a real Postgres by the race bench, `bento/supabase/race-tests/` (`npm run test:races` in `bento/`, and its own job in CI):
 
-- It starts a throwaway Postgres 17 from npm (`embedded-postgres`, a dev dependency; no install, no Docker), applies a small stand-in for what Supabase provides (the API roles and their default grants, `auth.users`, `auth.uid()`, storage's tables, and PostGIS, kept as text), then every migration in order, unchanged.
-- A test opens two connections as the same traveller (two tabs) through the role and claims PostgREST uses, so RLS applies. One write holds the trip lock while the other is sent and seen waiting on it, then the first commits. Each race runs 20 times on a fresh trip, with requests built as `store.supabase.ts` builds them.
+- It has its own `package.json` and lock file in that folder, installed by `npm run test:races` (and the CI job) and never with the app, so the app's install, build and notices don't change. It starts a throwaway Postgres 17 from npm (`embedded-postgres`; no system install, no Docker), applies a small stand-in for what Supabase provides (the API roles and their default grants, `auth.users`, `auth.uid()`, storage's tables, and PostGIS, kept as text), then every migration in order, unchanged.
+- A test opens two connections as the same traveller (two tabs) through the role and claims PostgREST uses, so RLS applies. One write holds the trip's row for update while the other is sent and seen waiting on a lock that connection holds (`pg_blocking_pids`, `pgrowlocks`), then the first commits. That shows the two really queue on the trip row; it doesn't show the second write took its own lock before checking anything (without its `for update`, an add still waits, later, at its foreign key check). The fixed tests, expecting no fault, are what catch that. Each race runs 20 times on a fresh trip, with requests built as `store.supabase.ts` builds them.
 - Three races are open and asserted as **known faults**, so CI stays green until they are fixed, when each test is flipped to expect none:
   - accepting a route-only proposal made before a stop was added deletes that stop (the route's day clean-up has no base to compare);
   - a stop added while the trip's dates move is saved on a date outside the trip;
   - a stop added while a route is accepted is saved under the city the old route gave that date.
 - The bench also checks that every save function `store.supabase.ts` calls exists, with the argument names it sends, once the repo's migrations have run. A migration must be live before the code that calls a new function; this catches code that names a function no migration makes.
-- It takes about two seconds on a laptop. The stand-in isn't Supabase: PostgREST, Supabase Auth and PostGIS itself are not exercised.
+- It takes about five seconds on a laptop, the install included. The stand-in isn't Supabase: PostgREST, Supabase Auth and PostGIS itself are not exercised.
 
 Agent rules: [bento/CLAUDE.md](../../../bento/CLAUDE.md), "Invariants".

@@ -430,7 +430,9 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   three races still open, asserted as known faults until fixed: accepting an
   older route-only proposal deletes a stop saved since, and a stop added
   while the dates or the route change lands outside the trip or under the
-  old city. A fix flips its test to expect none.
+  old city. A fix flips its test to expect none; only the flipped tests
+  catch a function that checks before it locks. The bench has its own
+  package.json and lock file: never add its packages to the app's.
   A date change that would put a
   planned stop on a day it is closed, or a ticketed stop on a day with no
   ticket, is refused (`shift.ts`). Accepting a route drops planned days the

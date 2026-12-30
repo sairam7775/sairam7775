@@ -96,12 +96,19 @@ export async function startBench(): Promise<Bench> {
   }
 }
 
-/** Resolves once `pid` is waiting on a lock held by `holder`, so the write
- *  it sent is really queued behind that transaction, not merely not started
- *  or waiting on something else. The caller races this against the write
- *  itself, so a write that finishes or fails without waiting is reported
- *  at once (see `queued` in races.test.ts). */
-export async function waitUntilBlocked(admin: Client, pid: number, holder: number, timeoutMs = 5000): Promise<void> {
+/** Resolves once `pid` is waiting on a lock held by `holder`, and `holder`
+ *  holds the trip's row in a mode that excludes the other tab's trip lock
+ *  (FOR UPDATE, or an update of the row): the write `pid` sent is queued
+ *  behind the trip lock, not merely not started or waiting on something
+ *  else. The caller races this against the write itself, so a write that
+ *  finishes or fails without waiting is reported at once (`queued` in
+ *  races.test.ts).
+ *
+ *  It doesn't prove which statement made `pid` wait: a write whose own
+ *  FOR UPDATE was removed still waits on that row when its insert's foreign
+ *  key check reaches it, later. What catches a missing lock is the race
+ *  tests once they are flipped to expect no fault. */
+export async function waitUntilQueuedOnTrip(admin: Client, trip: string, pid: number, holder: number, timeoutMs = 5000): Promise<void> {
   const until = Date.now() + timeoutMs;
   for (;;) {
     const { rows } = await admin.query(
@@ -110,8 +117,17 @@ export async function waitUntilBlocked(admin: Client, pid: number, holder: numbe
     );
     const row = rows[0] as { wait_event_type: string | null; by_holder: boolean } | undefined;
     if (!row) throw new Error(`connection ${pid} is gone`);
-    if (row.wait_event_type === "Lock" && row.by_holder) return;
+    if (row.wait_event_type === "Lock" && row.by_holder) break;
     if (Date.now() > until) throw new Error(`connection ${pid} never waited on a lock held by ${holder}`);
     await new Promise((r) => setTimeout(r, 5));
+  }
+  const { rows } = await admin.query(
+    `select r.modes from extensions.pgrowlocks('public.trips') r
+      where r.locked_row = (select ctid from public.trips where id = $1) and $2::int = any (r.pids)`,
+    [trip, holder],
+  );
+  const modes: string[] = rows.flatMap((r: { modes: string[] }) => r.modes);
+  if (!modes.some((m) => ["For Update", "Update", "No Key Update"].includes(m))) {
+    throw new Error(`connection ${holder} doesn't hold the trip row for update (holds: ${modes.join(", ") || "nothing"})`);
   }
 }

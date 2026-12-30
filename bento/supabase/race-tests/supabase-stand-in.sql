@@ -82,6 +82,11 @@ as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '
 create schema extensions;
 grant usage on schema extensions to anon, authenticated, service_role;
 
+-- Bench only: pgrowlocks shows which transaction holds a row and how, so
+-- the bench can check that a queued write waits on the trip row held by
+-- the other tab.
+create extension pgrowlocks with schema extensions;
+
 -- btree_gist gives the GiST support functions for the stand-in's index.
 create extension btree_gist with schema extensions;
 

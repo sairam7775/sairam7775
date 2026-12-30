@@ -1,8 +1,9 @@
 // Two writes to one trip at the same moment, on a real Postgres with every
 // migration (harness.ts). Each race is played the way it happens: two
 // connections signed in as the same traveller (two tabs), one write holding
-// the trip lock while the other is already sent and waiting on it
-// (pg_blocking_pids names the first connection), then the first commits.
+// the trip's row for update while the other is already sent and waiting on
+// a lock that connection holds (pg_blocking_pids, pgrowlocks), then the
+// first commits.
 // Each runs RUNS times on a fresh trip. Every write is checked for what it
 // did, not only what it returned: the first inside its own transaction
 // before the second is sent, the second after both commit.
@@ -13,6 +14,13 @@
 // `expectKnownFault(faults)` with `expect(faults).toEqual([])`. A harness
 // problem (a migration that won't apply, a write that never queued) fails
 // the test either way, so it can't pass for the wrong reason.
+//
+// For the fix: the queue check proves the second write waits on the first
+// tab, which holds the trip row; it can't prove the second write took its
+// own trip lock first. With FOR UPDATE taken out of the add functions, all
+// five tests here still pass, because the add then waits later, at its
+// foreign key check. It is the flipped tests, expecting no fault, that
+// catch a function that checks before it locks.
 //
 // Requests are built the way the app builds them (store.supabase.ts):
 // "Add a place" calls replace_day_items_checked with the day's base and
@@ -25,7 +33,7 @@ import type { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { allocateDates } from "@/lib/engine/route";
 import { planDateChange } from "@/lib/bento-man/store";
-import { startBench, waitUntilBlocked, type Bench } from "./harness";
+import { startBench, waitUntilQueuedOnTrip, type Bench } from "./harness";
 
 const RUNS = 20;
 const START = "2026-11-23";
@@ -144,6 +152,7 @@ function moveTrip(c: Client, trip: string, route: Route, startDate: string, endD
  *  or fails without waiting fails the test at once. Returns both results. */
 async function queued<A, B>(
   t: Tabs,
+  trip: string,
   first: (c: Client) => Promise<A>,
   inFirst: (c: Client, result: A) => Promise<void>,
   second: (c: Client) => Promise<B>,
@@ -158,7 +167,7 @@ async function queued<A, B>(
     });
     // Whichever loses the race below, its later rejection is not an error.
     finishedEarly.catch(() => {});
-    await Promise.race([waitUntilBlocked(admin, t.pidOf.get(t.b)!, t.pidOf.get(t.a)!), finishedEarly]);
+    await Promise.race([waitUntilQueuedOnTrip(admin, trip, t.pidOf.get(t.b)!, t.pidOf.get(t.a)!), finishedEarly]);
     await t.a.query("commit");
     return [firstResult, await waiting];
   } catch (e) {
@@ -241,6 +250,7 @@ describe("two writes to one trip at once (real Postgres, every migration)", () =
       const message = await routeProposal(trip, after);
       const [, accepted] = await queued(
         t,
+        trip,
         (c) => addStop(c, trip, "2026-11-24", "osaka-city"),
         async (c, added) => {
           // The add really wrote the stop, before the Accept is sent.
@@ -272,6 +282,7 @@ describe("two writes to one trip at once (real Postgres, every migration)", () =
         (await c.query("select start_date::text as s, end_date::text as e from trips where id = $1", [trip])).rows[0];
       const [, added] = await queued(
         t,
+        trip,
         (c) => moveTrip(c, trip, route, "2026-11-21", "2026-11-26"),
         async (c) => {
           // The move really happened, before the add is sent.
@@ -306,6 +317,7 @@ describe("two writes to one trip at once (real Postgres, every migration)", () =
       const message = await routeProposal(trip, after);
       const [, added] = await queued(
         t,
+        trip,
         (c) => acceptRoute(c, trip, message, after),
         async (c, accepted) => {
           // The Accept really saved the new route, giving 24 Nov to Kyoto,

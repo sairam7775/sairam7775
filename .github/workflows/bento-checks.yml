@@ -47,8 +47,11 @@ jobs:
         run: npm test -- --shard=${{ matrix.shard }}/3
 
   # Two writes to one trip at once, on a real Postgres with every migration
-  # (bento/supabase/race-tests). Postgres comes from npm (embedded-postgres),
-  # so nothing else is installed. The bench itself takes a few seconds.
+  # (bento/supabase/race-tests). The bench has its own package.json and lock
+  # file, installed only here and by `npm run test:races`, never with the
+  # app: Postgres comes from npm (embedded-postgres). The app's install
+  # gives it vitest and the app code it imports. A failed run fails the
+  # required "bento" check below, on purpose.
   races:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -61,10 +64,14 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: bento/package-lock.json
+          cache-dependency-path: |
+            bento/package-lock.json
+            bento/supabase/race-tests/package-lock.json
       - run: npm ci
       - name: Race bench
         run: npm run test:races
+      - name: Typecheck the bench
+        run: npx tsc -p supabase/race-tests/tsconfig.json --noEmit
 
   # Main's ruleset requires a check with exactly this name. always(): when a
   # part fails this must run and fail, not be skipped, which counts as a pass.

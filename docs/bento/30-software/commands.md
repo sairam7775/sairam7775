@@ -19,7 +19,7 @@ Run in `bento/`.
 | `npm run typecheck` | Route type generation, then `tsc --noEmit`. Bare `tsc` fails on a clean checkout |
 | `npm run lint` | ESLint |
 | `npm test` | Vitest, once |
-| `npm run test:races` | The race bench: two writes to one trip at once, on a throwaway real Postgres with every migration ([data model](data-model.md#two-writes-at-once)) |
+| `npm run test:races` | The race bench: installs its own packages (`supabase/race-tests/package.json`, not the app's), then runs two writes to one trip at once on a throwaway real Postgres with every migration ([data model](data-model.md#two-writes-at-once)) |
 | `npm run mascot` | Rebuild Bento Man's animation files after changing the art |
 | `npm run map` | Rebuild the [network map](network-map.md) after changing a transit or places seed |
 
