@@ -225,6 +225,8 @@ Explained in `../docs/bento/30-software/engine.md`.
   one-way: never cache one under a sorted pair. The day's shape is measured
   with `wayKm` and `comesBackTo` (`schedule.ts`), which count the walk's own
   length and a return to either end; `route_between` leaves from its end.
+  Bento picks one only while its FULL length makes the last ride
+  (`choiceEnd`); warnings go by the planned length.
 - Scores shown on items are recomputed against the final order, so "your
   third temple today" is the third one shown.
 - An evening-only place (`eveningOnly`, 0033, set from the place's own
