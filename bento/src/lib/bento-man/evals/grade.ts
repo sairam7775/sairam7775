@@ -1,6 +1,8 @@
 /** The eval's grader (scripts/eval-bento-man.ts): one turn's reply, tool
  *  calls and proposal against what its scenario expects. Mechanical. */
+import { copy } from "@/copy";
 import type { Proposal } from "../diff";
+import { CHANGE_TOOLS } from "../honesty";
 import { voiceLint } from "../prompt";
 import { gradeProposal, type Scenario } from "./scenarios";
 
@@ -113,6 +115,12 @@ export function gradeTurn(s: Scenario, text: string, calls: GradedCall[], propos
     const first = day?.after[0]?.startMin;
     if (first == null) f.push(`no ${w.date} proposal in ${w.cityId}`);
     else if (first < w.min) f.push(`the ${w.date} proposal in ${w.cityId} starts at ${hhmm(first)}, before ${hhmm(w.min)}`);
+  }
+  if (e.notChangedAfterFailure) {
+    // Every successful plan-changing call proposes or applies something.
+    const failed = calls.some((c) => !c.ok && CHANGE_TOOLS.has(c.name));
+    const changed = calls.some((c) => c.ok && CHANGE_TOOLS.has(c.name));
+    if (failed && !changed && !text.trimEnd().endsWith(copy.chat.notChanged)) f.push("a plan change failed and nothing changed, but the reply doesn't end with the not-changed line");
   }
   f.push(...gradeProposal(s, text, proposal));
   if (proposal && saysProposalDone(text)) f.push("says a proposal is already done");

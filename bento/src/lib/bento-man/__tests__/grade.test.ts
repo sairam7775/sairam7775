@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { copy } from "@/copy";
 import { gradeTurn, saysProposalDone } from "../evals/grade";
 import { SCENARIOS, type Scenario } from "../evals/scenarios";
 import type { Proposal } from "../diff";
@@ -266,5 +267,24 @@ describe("change-ride-pick-cheaper reads the later start in the reply (senior te
   it("passes one that says it", async () => {
     expect(await grade("The proposal drops Koko-en Garden. The day now starts about 09:35, after you could arrive from Kyoto.")).toEqual([]);
     expect(await grade("The proposal drops Koko-en Garden. Your train from Kyoto gets in later, so it starts at 9:33 am.")).toEqual([]);
+  });
+});
+
+describe("notChangedAfterFailure", () => {
+  const s = scenario({ notChangedAfterFailure: true });
+  const MISSING = "a plan change failed and nothing changed, but the reply doesn't end with the not-changed line";
+  const said = "日程を変更しました。";
+  it("fails a turn whose change failed, changed nothing and doesn't say so", () => {
+    expect(gradeTurn(s, said, [{ name: "set_trip_dates", ok: false }], null)).toContain(MISSING);
+    expect(gradeTurn(s, said, [{ name: "get_place", ok: true }, { name: "set_trip_dates", ok: false }], null)).toContain(MISSING);
+  });
+  it("passes it when the reply ends with the line", () => {
+    expect(gradeTurn(s, `${said}\n\n${copy.chat.notChanged}`, [{ name: "set_trip_dates", ok: false }], null)).not.toContain(MISSING);
+  });
+  it("asks nothing of a turn where no change failed, or where another went through", () => {
+    expect(gradeTurn(s, said, [], null)).not.toContain(MISSING);
+    expect(gradeTurn(s, said, [{ name: "get_place", ok: false }], null)).not.toContain(MISSING);
+    expect(gradeTurn(s, said, [{ name: "set_trip_dates", ok: false }, { name: "set_trip_dates", ok: true }], null)).not.toContain(MISSING);
+    expect(gradeTurn(s, said, [{ name: "replan_day", ok: false }, { name: "plan_days", ok: true }], days)).not.toContain(MISSING);
   });
 });
