@@ -365,6 +365,22 @@ describe("planSwap: onto a travel day whose flight goes once a day", () => {
   };
   const missed = copy.plan.warnings.missedRide("Kansai Airport", "Miyako Airport", "07:40", "09:00", "05:10");
   it("says when it has gone", () => expect(onto(460).after).toContain(missed));
+  it("says so for an empty day too, when no start catches the boat after the flight", () => {
+    const t: TrainMinutes = () => 200;
+    t.timed = (_a, _b, _dayTrip, before) => [
+      { fromName: "Kansai Airport", toName: "Miyako Airport", readyMin: before + 90, leaves: [690], everyRide: true },
+      { fromName: "Quay", toName: "Island", readyMin: before + 400, leaves: [960], everyRide: true },
+    ];
+    // The empty 26th's side lands on the 25th, the travel day.
+    const sides = plan(input([
+      { date: "2026-11-25", cityId: "kyoto-city", items: [stop("kyt-sanjusangendo", { startMin: 540 })] },
+      { date: "2026-11-26", cityId: "kyoto-city", items: [] },
+    ], { a: "2026-11-25", b: "2026-11-26", trainMinutes: t })).sides;
+    const line = copy.plan.warnings.missedRideAllDay("Quay", "Island", "16:00", "09:00");
+    expect([sides[1].to, sides[1].items]).toEqual(["2026-11-25", []]);
+    expect(sides[1].after).toContain(line);
+    expect(sides[0].after).not.toContain(line);
+  });
   it("keeps the plan's own start when the arrival would push a stop past midnight, and says so", () => {
     const t: TrainMinutes = () => 13 * 60;
     const side = plan(input([

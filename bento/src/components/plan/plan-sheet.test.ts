@@ -15,8 +15,8 @@ const stop = (name: string, more: Partial<Extract<DocEntry, { kind: "stop" }>> =
   kind: "stop", time: "10:00", end: "11:00", name, durationMin: 60, getThere: null, getThereMin: null, station: null, stationWalkMin: null,
   hours: null, crowdNote: null, tip: null, why: null, unchecked: false, clashesWith: [], problems: [], ...more,
 });
-const sheet = (entries: DocEntry[]) => {
-  const doc: PlanDocument = { route: [{ city: "Kyoto", nights: 1 }], days: [{ date: "2026-11-23", number: 1, city: "Kyoto", mainSights: false, entries }], bookings: [] };
+const sheet = (entries: DocEntry[], journey?: string) => {
+  const doc: PlanDocument = { route: [{ city: "Kyoto", nights: 1 }], days: [{ date: "2026-11-23", number: 1, city: "Kyoto", mainSights: false, entries, ...(journey ? { journey } : {}) }], bookings: [] };
   return renderToStaticMarkup(createElement(PlanSheet, { trip, doc, today: "2026-11-20", link: { label: "Plan:", url: "https://example.test/x" } }));
 };
 const raised = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
@@ -46,5 +46,15 @@ describe("a stop's hours on a date with its own (0046)", () => {
     expect(html).toContain(esc(copy.print.hoursThatDay("09:00", "15:50")));
     expect(html).toContain(esc(copy.print.hours("06:00", "18:00")));
     expect(copy.print.hoursThatDay("09:00", "15:50")).toMatch(/this day/);
+  });
+});
+
+describe("a day's journey that no start can make", () => {
+  const line = copy.plan.warnings.missedRideAllDay("New Chitose Airport", "Naha Airport", "11:30", "09:00");
+  it("prints it under the day, on an empty day too", () => {
+    expect(sheet([], line)).toContain(esc(line));
+    expect(sheet([], line)).toContain(esc(copy.print.nothingPlanned));
+    expect(sheet([stop("Kiyomizu-dera")], line)).toContain(esc(line));
+    expect(sheet([stop("Kiyomizu-dera")])).not.toContain("No start that day");
   });
 });

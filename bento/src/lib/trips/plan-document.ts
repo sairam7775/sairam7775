@@ -63,6 +63,9 @@ export interface DocDay {
    *  prints `copy.mainSightsDay` under it, as the day box does. Read from
    *  the day list's coverage, the day's own city's. */
   mainSights: boolean;
+  /** The day's journey can't be made from any start (`noStartLine`):
+   *  printed under the day, planned or not. Absent otherwise. */
+  journey?: string;
   entries: DocEntry[];
 }
 
@@ -83,6 +86,9 @@ export function planDocument(
   /** What's off about each stop, by date then stop key
    *  (`tripStopWarnings`; `sharedStopWarnings` on the shared sheet). */
   warnings?: Map<string, Map<string, string[]>>,
+  /** A line by date for a journey no start makes (`noStartLine`); the
+   *  download only, since the shared sheet can't work out journeys. */
+  journeys?: Map<string, string>,
 ): PlanDocument {
   const planned = new Map(state.days.map((d) => [d.date, d]));
 
@@ -143,7 +149,8 @@ export function planDocument(
       merged.push(s.entry);
     }
     while (k < timed.length) merged.push(timed[k++].entry);
-    return { date, number: i + 1, city: meta.cityName, mainSights: showsMainSights(meta.tier, stops.length), entries: merged };
+    const journey = journeys?.get(date);
+    return { date, number: i + 1, city: meta.cityName, mainSights: showsMainSights(meta.tier, stops.length), ...(journey ? { journey } : {}), entries: merged };
   });
 
   const listed = bookings

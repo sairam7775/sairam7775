@@ -16,6 +16,8 @@ import { SubmitButton } from "@/components/form-controls";
 import { PlanSheet } from "@/components/plan/plan-sheet";
 import { PrintButton } from "@/components/plan/print-button";
 import { tokyoToday } from "@/lib/japan-date";
+import { usualDayStart } from "@/lib/engine/schedule";
+import { noStartLine } from "@/lib/engine/travel-day";
 import { foundTrip } from "@/lib/trips/found-trip";
 import { copy } from "@/copy";
 import { shareTrip } from "../actions";
@@ -71,7 +73,13 @@ export default async function PrintPlan({ params }: PageProps<"/trips/[id]/print
     startTimeKnown: b.starts_time_known !== false, endTimeKnown: b.ends_time_known !== false,
   }));
   const warnings = tripStopWarnings({ state, places: warnPlaces, bookings: bookingRows.map(bookingRowOf), moves });
-  const doc = planDocument(state, dayList, bookings, places, graph.stations, warnings);
+  // A day whose journey no start makes says so, planned or not.
+  const usual = usualDayStart(state.prefs.crowdTolerance);
+  const journeys = new Map([...moves].flatMap(([date, move]) => {
+    const line = noStartLine(usual, move);
+    return line ? [[date, line] as const] : [];
+  }));
+  const doc = planDocument(state, dayList, bookings, places, graph.stations, warnings, journeys);
   const today = tokyoToday();
   // Shared: the companions' link, so the copy they're sent opens for them.
   // Not shared, expired (or unknown): the trip page, which opens only for its owner.

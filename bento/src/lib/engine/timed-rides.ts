@@ -389,8 +389,9 @@ export function ridesTaken(setOut: number, rides: TimedRide[]): (number | null)[
 }
 
 /** The latest a journey can set out and still make every one of its timed
- *  rides; undefined when it has none, null when no start makes them all
- *  (one of them never gets there in time for the next, however early). */
+ *  rides; undefined when it has none, null when no start that day makes
+ *  them all (one never gets there in time for the next, however early, or
+ *  it would mean setting out before midnight). */
 export function setOutBy(rides: TimedRide[] | undefined): number | null | undefined {
   if (!rides?.length) return undefined;
   // Backwards: what the later rides need of the earlier ones.
@@ -401,5 +402,5 @@ export function setOutBy(rides: TimedRide[] | undefined): number | null | undefi
     if (!ends.length && r.everyRide) return null;
     by = Math.min(by, (ends.length ? ends[ends.length - 1] : r.leaves[0]) - r.readyMin);
   }
-  return by;
+  return by < 0 ? null : by;
 }

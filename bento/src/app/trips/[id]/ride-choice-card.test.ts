@@ -212,6 +212,8 @@ describe("onwardNote", () => {
     // A boat after the flight that no start catches: no time to leave by.
     const never = { ...move, minutes: 325, timedAfter: [ride({ leaves: [1185] }), ride({ fromName: "Quay", toName: "Island", readyMin: 400, leaves: [1200] })] };
     expect(note({ fasterBy: null, move: never })).toBe(w.missedRideAllDay("Kansai Airport", "Miyako Airport", "19:45", "18:00"));
+    // Such a move takes no time from the day, and the card still says it.
+    expect(note({ fasterBy: null, move: { ...never, minutes: 0 } })).toBe(w.missedRideAllDay("Kansai Airport", "Miyako Airport", "19:45", "18:00"));
     expect(note({ fasterBy: null, move: on({ leaves: [1290] }) })).toBeNull();
     expect(note({ fasterBy: null, move: on({ leaves: [1410] }) })).toBe(t.onwardAfterMidnight("Ueno Park", "18:00", false));
     expect(note({ fasterBy: null, items: [], move: on({ leaves: [690] }) })).toBe(w.setOutEarly("08:30", "Kansai Airport", "Miyako Airport", "11:30", w.earlyForLast, false));

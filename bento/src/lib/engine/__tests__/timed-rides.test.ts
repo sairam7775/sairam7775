@@ -8,7 +8,7 @@ import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { planDay } from "../schedule";
 import { travelFromGraph } from "../travel";
 import { DEPARTURES, followRides, ridesTaken, setOutBy, timedRidesOf, type TimedRide } from "../timed-rides";
-import { arrivalMin, cityTrainMinutes, dayShare, earlyMove, earlySetOut, lateMove, longWait, missedRide, MOVE_ALLOWANCE_MIN, travelAround, travelAsMove, savedDayStart, travelDayStart } from "../travel-day";
+import { arrivalMin, cityTrainMinutes, dayShare, earlyMove, earlySetOut, lateMove, leaveByMin, longWait, missedRide, MOVE_ALLOWANCE_MIN, noStartLine, travelAround, travelAsMove, savedDayStart, travelDayStart } from "../travel-day";
 
 const g = buildGraph(stations, edges);
 const trains = cityTrainMinutes(g);
@@ -57,6 +57,10 @@ describe("rides that can't be taken at any hour", () => {
     expect(setOutBy([{ ...ride(90, ["11:00"]), boardMin: 30 }, ride(160, ["12:30"])])).toBeNull();
     // A frequent ride is taken before its last, so that one still works.
     expect(setOutBy([ride(60, ["20:35"], false), ride(100, ["10:00"])])).toBe(hm("8:20"));
+    // Nine hours to be ready for an 8:00: setting out the evening before is no start that day.
+    expect(setOutBy([ride(540, ["8:00"])])).toBeNull();
+    expect(followRides(NINE, [ride(540, ["8:00"])]).missed).toMatchObject({ setOutBy: null });
+    expect(setOutBy([ride(480, ["8:00"])])).toBe(0);
   });
 
   it("get in when their own train does, where some are slower", () => {
@@ -328,6 +332,27 @@ describe("what the plan says about it", () => {
     const kept = travelAsMove(travelAround("tokashiki", "sapporo", "sapporo", trains, date), "sapporo", trains)!;
     expect(kept.leaveByMin).toBeUndefined();
     expect(lateMove(NINE, kept)).toBe(w.missedRideAllDay("New Chitose Airport", "Naha Airport", "11:30", "09:00"));
+    // Nor from the city's own last ride out, when no start makes the move on.
+    const never = [ride(60, ["10:00"]), ride(200, ["12:00"])];
+    expect(leaveByMin({ bed: "naha", origin: "motobu", beforeMin: 0, afterMin: 200, dayTrip: false, thereMin: null, backMin: null, guessed: false, timed: [], timedAfter: never }, "motobu")).toBeUndefined();
+    expect(leaveByMin({ bed: "naha", origin: "motobu", beforeMin: 0, afterMin: 200, dayTrip: false, thereMin: null, backMin: null, guessed: false, timed: [], timedAfter: [] }, "motobu")).toBe(hm("17:15"));
+    // That move takes no time from the day, at any pace: it is planned, and still told.
+    for (const pace of ["relaxed", "standard", "packed"] as const) {
+      const d = planDay({
+        date, cityId: "sapporo", places: allPlaces.filter((p) => p.city === "sapporo").map((p) => seedToPlaceInput(p, { tier: "deep", status: "verified" })), travel: travelFromGraph(g), move: kept,
+        traveller: { pace, interestTags: [], energy: 0.5, crowdTolerance: 0.6, discovery: 0.5, excludes: [], mobility: [], budgetBand: null },
+      });
+      expect(d.items.length, pace).toBeGreaterThan(0);
+      expect(d.warnings, pace).toContain(w.missedRideAllDay("New Chitose Airport", "Naha Airport", "11:30", "09:00"));
+    }
+    expect(kept.minutes).toBe(0);
+    // The download carries that line, and only that one.
+    expect(noStartLine(NINE, there)).toBe(lateMove(NINE, there));
+    expect(noStartLine(NINE, kept)).toBe(lateMove(NINE, kept));
+    expect(noStartLine(NINE, move("kyoto-city", "taketomi"))).toBeNull();
+    expect(noStartLine(NINE, move("osaka-city", "miyakojima"))).toBeNull();
+    expect(noStartLine(NINE, move("sapporo", "naha"))).toBeNull();
+    expect(noStartLine(NINE, undefined)).toBeNull();
     // As a day trip, it says it can't be one.
     expect(w.missedRideAllDay("A", "B", "11:30", "09:00", true)).toContain("it can't be done as a day trip");
     // A journey that can be made still says when.
