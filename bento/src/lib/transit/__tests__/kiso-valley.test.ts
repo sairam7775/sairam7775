@@ -119,6 +119,19 @@ describe("the Kiso Valley's places", () => {
     }
   });
 
+  it("starts the walk only while its longest time still makes Tsumago's last bus; a late day trip sees both towns by bus", () => {
+    const full = input(WALK).durationFullMin! + WALK_ENDS.get(WALK)!.walkMin;
+    let walks = 0;
+    for (const date of ["2027-01-20", "2027-03-31", "2027-01-02"]) for (const bed of ["nagoya", "tokyo-city", "kyoto", "matsumoto", "kiso-valley"]) for (const pace of PACES) {
+      const w = day(date, bed, pace).items.find((i) => i.placeId === WALK);
+      if (!w) continue;
+      walks++;
+      expect(w.startMin! + full, `${date} ${bed} ${pace}`).toBeLessThanOrEqual(STOP_LAST_RIDE_ON[date]?.["tsumago-bus"] ?? STOP_LAST_RIDE_MIN["tsumago-bus"]);
+    }
+    expect(walks).toBeGreaterThan(10);
+    expect(ids(day("2027-03-31", "tokyo-city", "packed"))).toEqual(["ksv-magome", "ksv-tsumago"]);
+  });
+
   it("leaves the walk from Tsumago: nothing after it goes back to Magome, and no bus runs from there", () => {
     for (const date of ["2027-01-20", "2027-02-18", "2027-03-10"]) for (const bed of ["nagoya", "kiso-valley"]) for (const pace of PACES) {
       const d = day(date, bed, pace);

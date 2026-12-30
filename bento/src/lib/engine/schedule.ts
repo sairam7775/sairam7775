@@ -8,7 +8,7 @@ import { BEFORE_HUB, CITY_HUBS, SIGHTS_END_MIN } from "./route";
 import { followHop, reachBy } from "./timed-rides";
 import { arrivalMin, cannotGo, lastRideAt, lastRideEndBy, earlyMove, lateMove, longWait, backWarning, toFive, visitEndBy } from "./travel-day";
 import { metresAlong, metresBetween, metresOf } from "./travel";
-import { leavesFrom } from "./walk-ends";
+import { leavesFrom, WALK_ENDS } from "./walk-ends";
 import { daylightEndMin } from "./daylight";
 import { hoursOn } from "./hours";
 
@@ -330,12 +330,15 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   // its own stop's,
   // and when one the planner chooses must, in a city whose evening is early.
   const lastRide = (p: PlaceInput): number => lastRideEndBy(input.move?.leaveByMin, p, date);
-  const choiceEnd = (p: PlaceInput): number => {
+  // A one-way walk leaves room for someone who takes its full length: they
+  // can't turn back, and the bus at its end may be the last.
+  const choiceEnd = (p: PlaceInput, durationMin: number): number => {
+    const slower = WALK_ENDS.has(p.id) ? Math.max(0, (p.durationFullMin ?? 0) - durationMin) : 0;
     const by = SIGHTS_END_MIN[cityId];
-    if (by == null) return lastRide(p);
+    if (by == null) return lastRide(p) - slower;
     // Back at the hub, the bus there included; never less than the walk.
     const home = Math.min(visitEndBy(by, leavesFrom(p).stationWalkMin), by - (travel(p, hubPlace(p, CITY_HUBS[cityId]))?.minutes ?? 0));
-    return Math.min(lastRide(p), home);
+    return Math.min(lastRide(p), home) - slower;
   };
 
   const considered: Rejected[] = [];
@@ -1055,10 +1058,10 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
       if (endMin > closes) {
         violations.push({ placeId: p.id, name: p.name, stage: "validate", term: "hours",
           detail: daylight.has(p.id) ? copy.plan.leftOut.afterDark(clock(closes)) : copy.plan.leftOut.closesBefore(clock(closes), clock(startMin), d.durationMin) });
-      } else if (d.lockedStart == null && endMin > choiceEnd(p)) {
+      } else if (d.lockedStart == null && endMin > choiceEnd(p, d.durationMin)) {
         // An untimed pin too: it stays, but a stop of ours that makes it
         // late goes (`pinDrop`).
-        violations.push({ placeId: p.id, name: p.name, stage: "validate", term: "day_end", detail: copy.plan.leftOut.pastDayEnd(clock(choiceEnd(p))) });
+        violations.push({ placeId: p.id, name: p.name, stage: "validate", term: "day_end", detail: copy.plan.leftOut.pastDayEnd(clock(choiceEnd(p, d.durationMin))) });
       } else if (!d.locked && evening == null && endMin > dayEndMin) {
         // A chosen daytime stop ends by the day's end; an evening place, or
         // one with an evening window it is in, may run later.

@@ -78,6 +78,23 @@ describe("a walk that ends somewhere else", () => {
 
   const days = (places: PlaceInput[], more: object = {}) => planDay({ date: "2027-06-10", cityId: "valley", places, travel, locked: [], bookedPlaceIds: [], onlyDay: true, traveller, ...more } as never);
 
+  it("goes in only while someone slow still makes that last ride, and is left alone at a time the traveller chose", () => {
+    const plan = (last: number, lockedStart?: number) => {
+      STOP_LAST_RIDE_MIN.bottom = last;
+      try { return days([topTown, walk], { locked: [{ placeId: "top-town" }, ...(lockedStart == null ? [] : [{ placeId: "the-walk", startMin: lockedStart }])] }); }
+      finally { delete STOP_LAST_RIDE_MIN.bottom; }
+    };
+    const w = plan(24 * 60).items.find((i) => i.placeId === "the-walk")!;
+    expect(w.durationMin).toBe(170);
+    // Up to 190 minutes for the walk, then 6 to the stop.
+    const slow = w.startMin! + 190 + 6;
+    expect(plan(slow).items.map((i) => i.placeId)).toContain("the-walk");
+    expect(plan(slow - 1).items.map((i) => i.placeId)).not.toContain("the-walk");
+    const pinned = plan(slow - 1, w.startMin!);
+    expect(pinned.items.map((i) => i.placeId)).toContain("the-walk");
+    expect(pinned.warnings.join(" ")).not.toContain("last");
+  });
+
   it("puts the town at its end after it, on foot, and the one at its start before", () => {
     // The day opens with its main sight: the town, so the walk can follow it.
     const d = days([{ ...walk, signature: 0.9 }, { ...topTown, signature: 1 }, bottomTown]);
