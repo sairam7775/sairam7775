@@ -151,7 +151,7 @@ These are the workspace standards (`knowledge/AI-DEVELOPMENT.md`). In short:
 | Setouchi and Shikoku | Okayama, Kurashiki, Naoshima, Takamatsu, Matsuyama, Onomichi | Ferries matter here. Started: Okayama, Kurashiki, Naoshima, Takamatsu, Matsuyama and Onomichi drafted |
 | Tohoku | Sendai, Matsushima, Hiraizumi, Aomori, Kakunodate | Rail only (the Tohoku Shinkansen), so no flight decision needed. All five drafted: Sendai, Matsushima, Hiraizumi, Aomori and Kakunodate |
 | Okinawa | Naha, the main-island sights, one outer island | No rail beyond the Naha monorail |
-| Central Japan | Matsumoto, Nagano, Yudanaka, Toyama, the Kiso Valley, Nagoya, Ise, Kinosaki, Hikone, Inuyama | Rail only, from Tokyo, Nagoya or Kyoto. Started: Matsumoto, Kinosaki, Hikone, Inuyama, Nagano, Nagoya, Ise, Yudanaka and Toyama drafted |
+| Central Japan | Matsumoto, Nagano, Yudanaka, Toyama, the Kiso Valley, Nagoya, Ise, Kinosaki, Hikone, Inuyama | Rail only, from Tokyo, Nagoya or Kyoto. Started: Matsumoto, Kinosaki, Hikone, Inuyama, Nagano, Nagoya, Ise, Yudanaka, Toyama and the Kiso Valley drafted |
 
 - **A design question to settle first:** the transit graph has trains, a ferry and no flights. A trip that includes Hokkaido or Okinawa needs a flight leg between cities. Proposed in [flights between cities](../70-decisions/2026-12-flights.md), with the order of work in [the north and south plan](north-and-south.md). Car travel (common in Hokkaido and Okinawa) is a second question: say plainly where Bento assumes public transport.
 - **Order:** Kyushu first (rail only, and Fukuoka and Dazaifu were already planned), then Setouchi, then Hokkaido, Tohoku and Okinawa.

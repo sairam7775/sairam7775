@@ -52,6 +52,7 @@ import { nagoya } from "./nagoya";
 import { ise } from "./ise";
 import { nagano } from "./nagano";
 import { kamikochi } from "./kamikochi";
+import { kisoValley } from "./kiso-valley";
 import { toyama } from "./toyama";
 import { yudanaka } from "./yudanaka";
 import { beppuYufuin } from "./beppu-yufuin";
@@ -125,6 +126,7 @@ export const placeSeeds: { file: string; places: PlaceSeed[] }[] = [
   { file: "ise.ts", places: ise },
   { file: "nagano.ts", places: nagano },
   { file: "kamikochi.ts", places: kamikochi },
+  { file: "kiso-valley.ts", places: kisoValley },
   { file: "toyama.ts", places: toyama },
   { file: "yudanaka.ts", places: yudanaka },
   { file: "beppu-yufuin.ts", places: beppuYufuin },

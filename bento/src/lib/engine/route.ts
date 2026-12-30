@@ -226,6 +226,8 @@ export const CITY_HUBS: Record<string, string> = {
   yudanaka: "yudanaka",
   // The bus terminal, where every visit starts; the bridge is 6 minutes on.
   kamikochi: "kamikochi-terminal",
+  // Trains from Nagoya every half hour, and the bus to Magome from outside.
+  "kiso-valley": "nakatsugawa",
   // The JR stations; Beppu's hells are a bus ride up to Kannawa.
   beppu: "beppu",
   yufuin: "yufuin",
@@ -300,11 +302,21 @@ export const STOP_LAST_RIDE_MIN: Record<string, number> = {
   // The Kerama Islands' last buses, for someone sleeping there (winter
   // timetables, read 26 December 2026).
   "furuzamami-bus": 16 * 60 + 45,
+  // The Kiso Valley: the last bus to Nagiso, which meets the 18:04 back to
+  // Nakatsugawa; and Magome's last to Nakatsugawa that runs every day.
+  "tsumago-bus": 17 * 60 + 41,
+  "magome-bus": 18 * 60 + 15,
   "aharen-bus": 16 * 60,
 };
 
 /** A date's own last ride from such a stop, where a notice changes it. */
-export const STOP_LAST_RIDE_ON: Record<string, Record<string, number>> = {};
+export const STOP_LAST_RIDE_ON: Record<string, Record<string, number>> = {
+  // The town of Nagiso's New Year notice.
+  "2026-12-31": { "tsumago-bus": 15 * 60 + 26 },
+  "2027-01-01": { "tsumago-bus": 15 * 60 + 26 },
+  "2027-01-02": { "tsumago-bus": 15 * 60 + 26 },
+  "2027-01-03": { "tsumago-bus": 15 * 60 + 26 },
+};
 
 /** When a day's sights end, back at the hub, in a city whose evening starts
  *  early. A stop the traveller chose may run later. */

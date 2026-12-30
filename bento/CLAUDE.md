@@ -218,7 +218,7 @@ Explained in `../docs/bento/30-software/engine.md`.
   `readPoint`). `ready-made-order.test.ts` keeps days from crossing town
   and back.
 - A walk that ends in another town (`WALK_ENDS`, `engine/walk-ends.ts`, by
-  place id; none in the seeds yet) is reached at its start and left from its
+  place id; Magome to Tsumago is one) is reached at its start and left from its
   end. Code about what comes after a visit (the next hop, the last ride,
   the way home) reads the place through `leavesFrom`; `travelFromGraph`
   and `metresBetween` do it for their first place, so distances are
@@ -976,6 +976,10 @@ Explained in `../docs/bento/30-software/transit.md`.
   them, and don't add a second way up without its own entry. The times are
   the 2026 season's: recheck in March. The two pond walks are places with the
   walk in their length, not stops with travel between them.
+- `seed/kiso-valley.ts` has its hub at Nakatsugawa, not Nagiso. The walk
+  from Magome is left from Tsumago (`WALK_ENDS`). JR's times end on 12 March
+  2027 and the buses' on the 31st: recheck both then. Keep each town's museum
+  in its tip: as places they took the day from the other town.
 - `seed/hakodate.ts` holds the first real flight (Haneda – Hakodate, a
   typical fare) beside the Hayabusa, whose Tokyo, Sendai and Shin-Aomori
   rides are each one exact through edge, so the Japan Rail Pass (which now
