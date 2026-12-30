@@ -11,6 +11,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:races": "npm ci --prefix supabase/race-tests --no-audit --no-fund && vitest run --config supabase/race-tests/vitest.config.mts",
     "mascot": "tsx scripts/build-mascot.ts",
     "fonts": "tsx scripts/build-fonts.ts",
     "map": "tsx scripts/build-network-map.ts",

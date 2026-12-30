@@ -4,7 +4,7 @@ status: accepted
 code:
   - bento/package.json
   - bento/scripts/
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-30
 ---
 
 # Commands
@@ -19,12 +19,13 @@ Run in `bento/`.
 | `npm run typecheck` | Route type generation, then `tsc --noEmit`. Bare `tsc` fails on a clean checkout |
 | `npm run lint` | ESLint |
 | `npm test` | Vitest, once |
+| `npm run test:races` | The race bench: installs its own packages (`supabase/race-tests/package.json`, not the app's), then runs two writes to one trip at once on a throwaway real Postgres with every migration ([data model](data-model.md#two-writes-at-once)) |
 | `npm run mascot` | Rebuild Bento Man's animation files after changing the art |
 | `npm run map` | Rebuild the [network map](network-map.md) after changing a transit or places seed |
 
 **Before calling a change done:** `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` all pass.
 
-**On every pull request,** GitHub runs lint, typecheck and the tests on the merged code (`.github/workflows/bento-checks.yml`), and Vercel runs the build.
+**On every pull request,** GitHub runs lint, typecheck, the tests and the race bench on the merged code (`.github/workflows/bento-checks.yml`), and Vercel runs the build.
 
 ## Scripts
 
