@@ -28,7 +28,8 @@
  * The build and the server get only made-up values, and never read
  * bento/.env* files (checked before each run), so no real key reaches
  * them: Bento Man is never called. Runs on every pull request
- * (.github/workflows/bento-journey.yml). On a failure it saves a screenshot
+ * (the journey job in .github/workflows/bento-checks.yml, which the required
+ * "bento" check waits for). On a failure it saves a screenshot
  * and the server's log in .journey/ (JOURNEY_SCREENSHOTS=1 keeps one per
  * step too).
  */
