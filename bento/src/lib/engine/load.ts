@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { selectAll } from "@/lib/supabase/select-all";
 import { readPoint } from "@/lib/transit/point";
+import { isCalendarDate } from "@/lib/calendar-date";
 import type { PartClosure, PlaceInput } from "./types";
 import type { CoverageTier } from "@/lib/types";
 
@@ -32,13 +33,16 @@ export const PLACE_COLUMNS =
 
 const CLOCK = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
-/** dated_hours as stored (0046 checks it): entries that aren't a date
- *  with two HH:MM times, closing after opening, are dropped. */
+/** dated_hours as stored (0046 checks it): entries that aren't a real
+ *  calendar date with two HH:MM times, closing after opening, are dropped.
+ *  Each must be text already: a list or object that only reads as one once
+ *  turned into text is dropped too. */
 export function readDatedHours(v: unknown): { date: string; opens: string; closes: string }[] {
   if (!Array.isArray(v)) return [];
   return v.filter((h): h is { date: string; opens: string; closes: string } =>
-    h != null && typeof h === "object" && /^\d{4}-\d{2}-\d{2}$/.test(String(h.date)) &&
-    CLOCK.test(String(h.opens)) && CLOCK.test(String(h.closes)) && String(h.closes) > String(h.opens))
+    h != null && typeof h === "object" &&
+    typeof h.date === "string" && typeof h.opens === "string" && typeof h.closes === "string" &&
+    isCalendarDate(h.date) && CLOCK.test(h.opens) && CLOCK.test(h.closes) && h.closes > h.opens)
     .map((h) => ({ date: h.date, opens: h.opens, closes: h.closes }));
 }
 
