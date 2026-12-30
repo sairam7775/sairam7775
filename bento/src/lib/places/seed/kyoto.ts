@@ -281,12 +281,14 @@ export const kyoto: PlaceSeed[] = [
   // Hours are the regular trains: first from Torokko Saga 9:02, last back
   // there 17:04 (2026 timetable, revised 14 March 2026:
   // sagano-kanko.co.jp/cms/wp-content/uploads/2026/03/2026年列車運転時刻表日-4.pdf);
-  // extra evening trains run on some days only, hence hoursVary. The 2027
-  // runs start on 1 March with new cars (sagano-kanko.co.jp, top page). Both
-  // read 31 December 2026: recheck the 2027 timetable once it is published.
+  // extra evening trains run on some days only, hence hoursVary. The 2026
+  // runs ended on 29 December and restart on 1 March 2027 with new cars
+  // (sagano-kanko.co.jp, top page). Both read 31 December 2026: recheck the
+  // 2027 timetable once it is published. 0056 sets all this by id.
   draft({ id: "kyt-sagano-train", city: c, name: "Sagano Romantic Train", nameJa: "嵯峨野トロッコ列車", category: "nature", lat: 35.0180, lon: 135.6790,
     station: "saga-arashiyama", walk: 5, tags: ["nature"], energy: 0.1, crowd: 0.7, discovery: 0.3, signature: 0.5,
     taste: 30, typical: 60, full: 120, booking: "recommended", lead: 30, opens: "09:02", closes: "17:04", hoursVary: true, closedWeekdays: [3],
+    closedDates: datesFrom("2026-12-30", "2027-02-28"),
     crowdNote: "Sells out weeks ahead in November. Off-season you can walk up and buy a ticket.",
     tip: "Twenty-five minutes along the gorge in an open carriage. Sit on the right heading out. Closed Wednesdays and all winter — check before you plan around it.",
     cost: 880, conflicts: ["kyt-fushimi-inari"], seasons: ["koyo", "sakura"], sources: ["sagano-kanko.co.jp"] }),
