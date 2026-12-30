@@ -117,7 +117,8 @@ export async function POST(req: NextRequest) {
         send({ type: "error", message: friendly(e, keyVariable) });
       } finally {
         // Each model call settled its own hold. If no call ever started,
-        // the first hold is still ours to give back.
+        // the first hold is still ours to give back. If one used it, this
+        // waits on that settlement and sends nothing (spend.ts).
         await first?.settle(null);
         open = false;
         try {

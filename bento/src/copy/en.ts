@@ -1995,6 +1995,13 @@ export const en = {
         spent: (spent: string, cap: string) => `AI spend so far: $${spent} of the $${cap} monthly limit for everyone.`,
         unavailable: (cap: string) => `This month's AI spend couldn't be read just now. The monthly limit for everyone is $${cap}; reload to try again.`,
         perUser: (cap: string) => `Each traveller can spend up to $${cap} a month.`,
+        // Each AI call sets aside the most it can cost before it runs and
+        // swaps that for the real cost after. One never swapped counts in full.
+        unsettled: (count: number, held: string) =>
+          count === 0
+            ? "Every AI call this month has recorded what it cost."
+            : `${count} AI ${count === 1 ? "call" : "calls"} this month never recorded what ${count === 1 ? "it" : "they"} cost, so the $${held} set aside for ${count === 1 ? "it" : "them"} counts in full until the month ends.`,
+        unsettledUnavailable: "AI calls that never recorded their cost couldn't be read just now.",
         model: (provider: string, model: string) => `Bento Man runs on ${provider}, model ${model}.`,
         fallbacks: (models: string) => `If it's busy or out of quota: ${models}.`,
         changeNote: "These are set in Vercel's environment variables; a change there needs a new deploy.",
