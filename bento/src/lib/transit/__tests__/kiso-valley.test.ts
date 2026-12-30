@@ -71,7 +71,12 @@ describe("kiso-valley.ts", () => {
       expect(edges.some((e) => e.from === from && e.to === to), k).toBe(true);
       const d = DEPARTURES[k] as { times: number[]; inAt?: number[] };
       expect([...d.times].sort((a, b) => a - b), k).toEqual(d.times);
-      if (d.inAt) expect(d.inAt, k).toHaveLength(d.times.length);
+      if (!d.inAt) continue;
+      expect(d.inAt, k).toHaveLength(d.times.length);
+      d.inAt.forEach((at, i) => {
+        expect(at, `${k} ${i}`).toBeGreaterThan(d.times[i]);
+        expect(at, `${k} ${i}`).toBeLessThanOrEqual(d.times[i + 1] ?? Infinity);
+      });
     }
   });
 
