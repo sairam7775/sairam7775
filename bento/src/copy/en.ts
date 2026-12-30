@@ -1805,6 +1805,8 @@ export const en = {
       routeLonger: (route: number, trip: number) => `the route is ${route} nights and the trip is now ${trip}`,
       changedWhileOpen: "the trip dates changed while this was open. Ask again.",
       changedMeanwhile: "the trip dates changed in the meantime. Check them and try again.",
+      /** A date change refused twice because the plan itself (its stops or route) kept changing while it was worked out (0054). The Edit trip form shows it; Bento Man is never sent it. */
+      planChangedMeanwhile: "your plan changed in the meantime, so the dates weren't moved. Check it and try again.",
       /** A date change whose save couldn't be confirmed (the database didn't answer in time). */
       outcomeUnknown: "We couldn't confirm whether the change was saved. Check the trip's dates before changing them again.",
     },

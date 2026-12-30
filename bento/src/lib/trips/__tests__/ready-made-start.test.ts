@@ -187,11 +187,11 @@ describe("startReadyMade", () => {
     expect(created[0].messages[0]).toMatchObject({ role: "assistant", status: "accepted", content: copy.readyMade.picker.started(copy.readyMade.trips[trip.id].title) });
   });
 
-  it("sends apply_proposal the route and every day, pins kept, each with an empty base", async () => {
+  it("sends accept_proposal the route and every day, pins kept, each with an empty base", async () => {
     const { d, rpc } = deps({ outcome: "applied" });
     const trip = tripById("osaka-kyoto-nara-5");
     expect(await startReadyMade(d, { tripId: trip.id, startDate: "2027-05-10", people: 1 })).toEqual({ ok: true, tripId: "trip-1" });
-    expect(rpc.map(([name]) => name)).toEqual(["apply_proposal"]);
+    expect(rpc.map(([name]) => name)).toEqual(["accept_proposal"]);
     const args = rpc[0][1] as { p_route: { city_id: string; nights: number }[]; p_days: { date: string; city_id: string; base: unknown[]; items: { place_id: string; locked: boolean }[] }[]; p_expect_start: string };
     expect(args.p_expect_start).toBe("2027-05-10");
     expect(args.p_route.map((c) => [c.city_id, c.nights])).toEqual(trip.route.map((c) => [c.cityId, c.nights]));
@@ -205,7 +205,7 @@ describe("startReadyMade", () => {
   it.each([
     ["stale_day", "the day changed under it"],
     ["something else", "an outcome the store can't read"],
-  ])("throws the trip away and says it didn't start when apply_proposal returns %s (%s)", async (outcome) => {
+  ])("throws the trip away and says it didn't start when accept_proposal returns %s (%s)", async (outcome) => {
     const { d, discarded } = deps({ outcome });
     expect(await startReadyMade(d, { tripId: "osaka-day", startDate: "2027-05-10", people: 1 })).toEqual({ ok: false, error: e.failed });
     expect(discarded).toEqual(["trip-1"]);

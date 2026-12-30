@@ -10,7 +10,7 @@ import { copy } from "@/copy";
 import { runBentoMan } from "../chat";
 import { ZERO_USAGE } from "../cost";
 import type { ModelResult } from "../provider";
-import { OutcomeUnknownError } from "../store";
+import { OutcomeUnknownError, PlanChangedError } from "../store";
 
 const nov = { title: "Kansai", startDate: "2026-11-20", endDate: "2026-11-29", partySize: 2 };
 const routed: MemorySetup = {
@@ -207,5 +207,19 @@ describe("set_trip_dates when the save can't be confirmed", () => {
     const r = await runBentoMan({ store: unconfirmed(), provider: { model: "claude-opus-5", call }, today: "2026-09-15", message: "We go 20 to 29 November." });
     expect(r.text).toBe(said);
     expect(r.text).not.toContain(copy.chat.notChanged);
+  });
+});
+
+describe("set_trip_dates when the plan kept changing while the dates were worked out (0054)", () => {
+  it("tells the model the words it always gets for a failed change, never the Edit trip form's line", async () => {
+    const store = new MemoryStore({ cities: [] });
+    store.setTripDates = async () => { throw new PlanChangedError(); };
+    const r = await runTool("set_trip_dates", { start_date: "2026-11-20", end_date: "2026-11-29" }, ctxFor(store));
+    // The same result a failure that isn't an Error has always given.
+    const plain = new MemoryStore({ cities: [] });
+    plain.setTripDates = async () => { throw "not an Error"; };
+    const before = await runTool("set_trip_dates", { start_date: "2026-11-20", end_date: "2026-11-29" }, ctxFor(plain));
+    expect(r).toEqual(before);
+    expect(r.result).not.toContain(copy.plan.dates.planChangedMeanwhile);
   });
 });

@@ -20,10 +20,13 @@ export type Bench = {
   traveller(userId: string): Promise<Client>;
   /** The migrations applied, in order. */
   migrations: string[];
+  /** A connection string for the superuser, for a server put in front of
+   *  the bench (postgrest.test.ts). Local only, a throwaway password. */
+  uri: string;
   stop(): Promise<void>;
 };
 
-function freePort(): Promise<number> {
+export function freePort(): Promise<number> {
   return new Promise((resolve, reject) => {
     const s = net.createServer();
     s.once("error", reject);
@@ -38,7 +41,9 @@ export function migrationFiles(): string[] {
   return readdirSync(MIGRATIONS_DIR).filter((f) => /^\d{4}_.*\.sql$/.test(f)).sort();
 }
 
-export async function startBench(): Promise<Bench> {
+/** `before`: apply only the migrations whose file name sorts before it, to
+ *  stand for a database that hasn't had that migration yet. */
+export async function startBench(opts: { before?: string } = {}): Promise<Bench> {
   const dir = mkdtempSync(path.join(tmpdir(), "bento-race-"));
   const port = await freePort();
   const password = "bench";
@@ -71,7 +76,7 @@ export async function startBench(): Promise<Bench> {
     await pg.start();
     const setup = await connect();
     await setup.query(readFileSync(path.join(HERE, "supabase-stand-in.sql"), "utf8"));
-    const migrations = migrationFiles();
+    const migrations = migrationFiles().filter((f) => !opts.before || f < opts.before);
     for (const file of migrations) {
       try {
         await setup.query(readFileSync(path.join(MIGRATIONS_DIR, file), "utf8"));
@@ -81,6 +86,7 @@ export async function startBench(): Promise<Bench> {
     }
     return {
       migrations,
+      uri: `postgres://postgres:${password}@127.0.0.1:${port}/postgres`,
       admin: connect,
       async traveller(userId: string) {
         const c = await connect();

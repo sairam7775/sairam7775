@@ -15,7 +15,7 @@ import { PREF_COLUMNS, prefsFromRow } from "./prefs-row";
 import { clock, ProposalSchema, ridePicksMatch, type DatesDiff, type DayBaseItem, type Proposal } from "./diff";
 import { shiftConflicts, shiftRefusal } from "./shift";
 import { customStopKey, isCustomStop } from "./custom-stop";
-import { DEFAULT_PREFS, OutcomeUnknownError, StaleDayError, TripNotFoundError, planDateChange, type ChatTurn, type DayCheck, type DayRow, type Prefs, type PrefsPatch, type SwapRoute, type SwapWrite, type TripMeta, type TripPatch, type TripState, type TripStore } from "./store";
+import { DEFAULT_PREFS, OutcomeUnknownError, PlanChangedError, StaleDayError, TripNotFoundError, planDateChange, type ChatTurn, type DayCheck, type DayRow, type Prefs, type PrefsPatch, type SwapRoute, type SwapWrite, type TripMeta, type TripPatch, type TripState, type TripSeen, type TripStore } from "./store";
 import type { TicketLike } from "@/lib/vault/match";
 import { loadBackgrounds, type PlaceBackground } from "@/lib/places/backgrounds";
 import { copy } from "@/copy";
@@ -71,12 +71,33 @@ function routeMisfit(trip: { startDate: string | null; endDate: string | null },
     : null;
 }
 
+/** PostgREST's answer when the database has no function with the argument
+ *  names sent (PGRST202): nothing ran. Until 0054 is live the new checked
+ *  functions are missing, so each write then makes the call from before,
+ *  which is safe because the first one did nothing. */
+function missingFunction(error: { code?: string } | null): boolean {
+  return error?.code === "PGRST202";
+}
+
+/** The answer to selecting trip_seen from a database without 0054: an
+ *  undefined column (42703) naming it. Anything else is a real failure. */
+function missingSeen(error: { code?: string; message?: string } | null): boolean {
+  return error?.code === "42703" && /trip_seen/.test(error.message ?? "");
+}
+
+const TRIP_COLUMNS = "id, title, start_date, end_date, party_size, status, ride_picks";
+
 export class SupabaseStore implements TripStore {
   // Each request owns its store. Share in-flight reads too; trip writes
   // discard state so a later tool sees the accepted change.
   private stateCache: Promise<TripState> | null = null;
   private citiesCache: Promise<CityFacts[]> | null = null;
   private tierCache: Map<string, CoverageTier> | null = null;
+  /** The fingerprint of the FIRST state this request read (0054), which
+   *  a proposal it stores is stamped with: never a later read, which could
+   *  include a change the tools never saw. Undefined until a state read;
+   *  null from a database without 0054. */
+  private firstSeen: TripSeen | null | undefined = undefined;
 
   constructor(
     private readonly db: SupabaseClient,
@@ -92,8 +113,12 @@ export class SupabaseStore implements TripStore {
   }
 
   private async loadState(): Promise<TripState> {
-    const [trip, prefs, cities, days, pending] = await Promise.all([
-      this.db.from("trips").select("id, title, start_date, end_date, party_size, status, ride_picks").eq("id", this.tripId).maybeSingle(),
+    // The trip and its fingerprint FIRST, the plan after (0054): a proposal
+    // stamped with it, or a date change sent with it, is then judged against
+    // a plan no newer than the one worked from. Read alongside, a newer
+    // fingerprint could pass an older plan off as current.
+    const trip = await this.readTrip();
+    const [prefs, cities, days, pending] = await Promise.all([
       this.db.from("user_preferences").select(PREF_COLUMNS).eq("user_id", this.userId).maybeSingle(),
       this.db.from("trip_cities").select("city_id, nights, sort_order, budget_band, reason, arrive_date, depart_date, cities(name, coverage_tier)").eq("trip_id", this.tripId).order("sort_order"),
       this.db.from("itinerary_days").select("id, date, city_id, cities(name, coverage_tier), itinerary_items(id, place_id, custom_name, sort_order, start_time, duration_min, locked, reason, reason_terms, arrive_mode, arrive_minutes, arrive_detail)").eq("trip_id", this.tripId).order("date"),
@@ -112,6 +137,9 @@ export class SupabaseStore implements TripStore {
       const { data } = await this.db.from("places_public").select("id, name, name_ja").in("id", placeIds);
       for (const p of data ?? []) names.set(p.id, { name: p.name, nameJa: p.name_ja ?? null });
     }
+
+    const seen = (found as { trip_seen?: TripSeen | null }).trip_seen ?? null;
+    if (this.firstSeen === undefined) this.firstSeen = seen;
 
     const p = prefs.data;
     const dayRows: DayRow[] = (days.data ?? []).map((d) => ({
@@ -163,7 +191,17 @@ export class SupabaseStore implements TripStore {
       }),
       days: dayRows,
       pendingProposal: pending.data?.proposed_diff ? { id: pending.data.id, summary: String((pending.data.proposed_diff as { summary?: string }).summary ?? "proposal") } : null,
+      seen,
     };
+  }
+
+  /** The trip row with its fingerprint (trip_seen, 0054). A database
+   *  without 0054 has no such column: the row is read again without it,
+   *  and every write then goes to the functions from before. */
+  private async readTrip() {
+    const read = await this.db.from("trips").select(`${TRIP_COLUMNS}, trip_seen`).eq("id", this.tripId).maybeSingle();
+    if (!missingSeen(read.error)) return read;
+    return this.db.from("trips").select(TRIP_COLUMNS).eq("id", this.tripId).maybeSingle();
   }
 
   async savePreferences(p: PrefsPatch): Promise<Prefs> {
@@ -190,30 +228,63 @@ export class SupabaseStore implements TripStore {
   }
 
   async setTripDates(p: TripPatch): Promise<TripMeta> {
-    const before = await this.state();
-    const prepared = await this.prepareDates(before, p);
-    if (!prepared) return before.trip;
+    for (let attempt = 1; ; attempt++) {
+      // Worked out from the trip as it is now, never from a read made
+      // earlier in the request (a Bento Man turn reads at its start): a stop
+      // added since would otherwise refuse a change that is still fine,
+      // and every retry the same way.
+      this.stateCache = null;
+      const before = await this.state();
+      const prepared = await this.prepareDates(before, p);
+      if (!prepared) return before.trip;
+      // Only a change that moves a date is checked against the plan.
+      const moves = "start_date" in prepared.patch || "end_date" in prepared.patch;
 
-    // One transaction: the dates, the days' shift, the closed proposals and
-    // the re-laid route all land together or not at all. The shift was
-    // worked out from the dates read here, so the database refuses it if
-    // they moved meanwhile (0028), and a second change at once can't move
-    // the days twice.
-    const { error } = await this.db.rpc("update_trip_dates", {
-      p_trip: this.tripId,
-      p_patch: prepared.patch,
-      p_shift: prepared.shift,
-      p_cities: prepared.cities,
-      p_reject: prepared.reject,
-      p_expect: { start_date: before.trip.startDate, end_date: before.trip.endDate },
-    });
-    if (error) {
-      // It may have committed after the client stopped waiting.
-      if (isSupabaseTimeout(error)) throw this.unknownOutcome(copy.plan.dates.outcomeUnknown);
-      throw /trip dates changed meanwhile/.test(error.message) ? new Error(copy.plan.dates.changedMeanwhile) : error;
+      // One transaction: the dates, the days' shift, the closed proposals
+      // and the re-laid route all land together or not at all. The shift
+      // was worked out from the dates read here, so the database refuses it
+      // if they moved meanwhile (0028), and a second change at once can't
+      // move the days twice; nor if the stops or route the checks above
+      // read changed meanwhile (0054, p_seen).
+      let { error } = await this.db.rpc("update_trip_dates", {
+        p_trip: this.tripId,
+        p_patch: prepared.patch,
+        p_shift: prepared.shift,
+        p_cities: prepared.cities,
+        p_reject: prepared.reject,
+        p_expect: { start_date: before.trip.startDate, end_date: before.trip.endDate },
+        // Always sent, null when not checked: a key left out would match
+        // the six-argument function from before.
+        p_seen: moves ? before.seen ?? null : null,
+      });
+      if (missingFunction(error)) {
+        // A database without 0054: the change as it was made before.
+        const old = await this.db.rpc("update_trip_dates", {
+          p_trip: this.tripId,
+          p_patch: prepared.patch,
+          p_shift: prepared.shift,
+          p_cities: prepared.cities,
+          p_reject: prepared.reject,
+          p_expect: { start_date: before.trip.startDate, end_date: before.trip.endDate },
+        });
+        error = old.error;
+      }
+      if (error) {
+        // It may have committed after the client stopped waiting.
+        if (isSupabaseTimeout(error)) throw this.unknownOutcome(copy.plan.dates.outcomeUnknown);
+        if (/trip dates changed meanwhile/.test(error.message)) throw new Error(copy.plan.dates.changedMeanwhile);
+        // Something changed between this read and the write: once more from
+        // a fresh read, whose own checks say why if it no longer fits.
+        if (/plan changed meanwhile/.test(error.message)) {
+          if (attempt < 2) continue;
+          this.stateCache = null;
+          throw new PlanChangedError();
+        }
+        throw error;
+      }
+      this.stateCache = null;
+      return (await this.state()).trip;
     }
-    this.stateCache = null;
-    return (await this.state()).trip;
   }
 
   async previewTripDates(p: TripPatch, route?: { nights: number }[]): Promise<TripMeta> {
@@ -366,7 +437,9 @@ export class SupabaseStore implements TripStore {
     if (proposal) ProposalSchema.parse(proposal);
     const { data, error } = await this.db
       .from("chat_messages")
-      .insert({ ...(id && { id }), trip_id: this.tripId, role, content, proposed_diff: proposal ?? null, diff_status: proposal ? "proposed" : null })
+      // A proposal carries what the request first read of the trip (0054),
+      // so accepting it later can tell what changed since.
+      .insert({ ...(id && { id }), trip_id: this.tripId, role, content, proposed_diff: proposal ?? null, diff_status: proposal ? "proposed" : null, ...(proposal && this.firstSeen ? { proposal_seen: this.firstSeen } : {}) })
       .select("id")
       .single();
     if (error) throw error;
@@ -387,17 +460,33 @@ export class SupabaseStore implements TripStore {
       if (p.route) meta = { startDate: trip.start_date as string | null, endDate: trip.end_date as string | null };
     }
 
-    // One transaction: claiming the proposal, the route (and the days it
-    // orphans), every day, and closing the older proposals. A failure
-    // anywhere leaves the trip, and the proposal, exactly as they were.
-    const { data: outcome, error } = await this.db.rpc("apply_proposal", {
+    // One transaction: judging the proposal by what changed since it was
+    // made (0054), claiming it, the route (and the days it orphans), every
+    // day, and closing the older proposals. A failure anywhere leaves the
+    // trip, and the proposal, exactly as they were.
+    const route = routeRows(p, meta);
+    const days = dayRows(p);
+    let { data: outcome, error } = await this.db.rpc("accept_proposal", {
       p_trip: this.tripId,
       p_message: messageId,
-      p_route: routeRows(p, meta),
-      p_days: dayRows(p),
+      p_route: route,
+      p_days: days,
       p_expect_start: meta.startDate,
       p_expect_end: meta.endDate,
     });
+    if (missingFunction(error)) {
+      // A database without 0054: accepted as it was before.
+      const old = await this.db.rpc("apply_proposal", {
+        p_trip: this.tripId,
+        p_message: messageId,
+        p_route: route,
+        p_days: days,
+        p_expect_start: meta.startDate,
+        p_expect_end: meta.endDate,
+      });
+      outcome = old.data;
+      error = old.error;
+    }
     // Timed out: it may have committed after the client stopped waiting.
     if (error) throw isSupabaseTimeout(error) ? this.unknownOutcome(copy.trip.proposals.outcomeUnknown) : error;
     this.stateCache = null;
@@ -450,7 +539,11 @@ export class SupabaseStore implements TripStore {
       },
       { route: p.route?.after, keep: messageId },
     );
-    const { data: outcome, error } = await this.db.rpc("apply_proposal_with_dates", {
+    // Refused, as stale, if anything in the plan changed since it was
+    // proposed (0054): a date proposal moves every day.
+    const route = routeRows(p, d.after);
+    const days = dayRows(p);
+    let { data: outcome, error } = await this.db.rpc("accept_proposal_with_dates", {
       p_trip: this.tripId,
       p_message: messageId,
       p_expect_start: before.trip.startDate,
@@ -459,9 +552,26 @@ export class SupabaseStore implements TripStore {
       p_shift: prepared?.shift ?? 0,
       p_cities: prepared?.cities ?? null,
       p_reject: prepared?.reject ?? [],
-      p_route: routeRows(p, d.after),
-      p_days: dayRows(p),
+      p_route: route,
+      p_days: days,
     });
+    if (missingFunction(error)) {
+      // A database without 0054: accepted as it was before.
+      const old = await this.db.rpc("apply_proposal_with_dates", {
+        p_trip: this.tripId,
+        p_message: messageId,
+        p_expect_start: before.trip.startDate,
+        p_expect_end: before.trip.endDate,
+        p_patch: prepared?.patch ?? {},
+        p_shift: prepared?.shift ?? 0,
+        p_cities: prepared?.cities ?? null,
+        p_reject: prepared?.reject ?? [],
+        p_route: route,
+        p_days: days,
+      });
+      outcome = old.data;
+      error = old.error;
+    }
     if (error) throw isSupabaseTimeout(error) ? this.unknownOutcome(copy.trip.proposals.outcomeUnknown) : error;
     this.stateCache = null;
     // Read as applyProposal reads apply_proposal: no value is the void
@@ -484,15 +594,34 @@ export class SupabaseStore implements TripStore {
       return;
     }
     // Only if the day is still what the edit was worked out from: its
-    // stops and its saved city (0038; "" for none, as swap_day_plans takes it).
-    const { data, error } = await this.db.rpc("replace_day_items_checked", {
+    // stops and its saved city (0038; "" for none, as swap_day_plans takes
+    // it), and the route and dates the same read gave it, the date inside
+    // them (0054).
+    const items = day.items.map((it, i) => dayItemRow(it, i));
+    let { data, error } = await this.db.rpc("replace_day_items_checked", {
       p_trip: this.tripId,
       p_date: day.date,
       p_city: day.cityId,
-      p_items: day.items.map((it, i) => dayItemRow(it, i)),
+      p_items: items,
       p_base: expect.base,
       p_was_city: expect.wasCity ?? "",
+      // Always sent, null at worst (which refuses): a key left out would
+      // match the six-argument function from before, unchecked.
+      p_route: expect.route ?? null,
     });
+    if (missingFunction(error)) {
+      // A database without 0054: checked as before, the day alone.
+      const old = await this.db.rpc("replace_day_items_checked", {
+        p_trip: this.tripId,
+        p_date: day.date,
+        p_city: day.cityId,
+        p_items: items,
+        p_base: expect.base,
+        p_was_city: expect.wasCity ?? "",
+      });
+      data = old.data;
+      error = old.error;
+    }
     if (error) throw isSupabaseTimeout(error) ? this.unknownOutcome(copy.day.saveUnknown) : error;
     this.stateCache = null;
     if (data === "stale_day") throw new StaleDayError(copy.day.addPlace.errors.dayChanged);

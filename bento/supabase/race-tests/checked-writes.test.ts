@@ -8,6 +8,8 @@
 // out from a read made before it is sent (the route as swapRouteOf shapes
 // it, the trip as itinerary_seen sees it), and a proposal stores what the
 // turn that made it read (chat_messages.proposal_seen).
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import type { Client } from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { allocateDates } from "@/lib/engine/route";
@@ -859,5 +861,24 @@ describe("what the fingerprint costs", () => {
     const without = await timed(t.a, "select t.id, t.title, t.start_date, t.end_date, t.party_size, t.status, t.ride_picks from trips t where t.id = $1", [trip], 9);
     console.log(`fingerprint on a realistic trip: page read ${withSeen.toFixed(2)} ms (without it ${without.toFixed(2)} ms)`);
     expect(withSeen).toBeLessThan(50);
+  });
+});
+
+// Release order (0054): the store names trip_seen in its trip read and
+// proposal_seen in its insert; a database without them fails every page
+// (it falls back, but only for a database without 0054 at all). The bench
+// checks both exist once the repo's migrations have run.
+describe("what the store names exists after the migrations", () => {
+  it("trip_seen is a computed column of trips, and chat_messages has proposal_seen", async () => {
+    const src = readFileSync(path.resolve(__dirname, "../../src/lib/bento-man/store.supabase.ts"), "utf8");
+    expect(src).toMatch(/\$\{TRIP_COLUMNS\}, trip_seen`/);
+    expect(src).toMatch(/proposal_seen: this\.firstSeen/);
+    const computed = await admin.query(
+      `select has_function_privilege('authenticated', p.oid, 'execute') as runs from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public' and p.proname = 'trip_seen' and p.pronargs = 1 and p.proargtypes[0] = 'public.trips'::regtype`,
+    );
+    expect(computed.rows).toEqual([{ runs: true }]);
+    const column = await admin.query("select 1 from information_schema.columns where table_schema = 'public' and table_name = 'chat_messages' and column_name = 'proposal_seen'");
+    expect(column.rows).toHaveLength(1);
   });
 });
