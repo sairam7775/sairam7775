@@ -52,6 +52,10 @@ export interface ToolContext {
 export interface ToolOutcome {
   result: string;
   isError?: boolean;
+  /** An error returned on purpose so the model asks the traveller first
+   *  (an overpacked route): not a failure the honesty net reports. Never
+   *  sent to the model. */
+  asks?: boolean;
 }
 
 const TAG_IDS = INTEREST_TAGS.map((t) => t.id) as [string, ...string[]];
@@ -1074,7 +1078,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       // hears the arithmetic first, and only their answer can overrule it.
       if (a.verdict === "overpacked" && (!p.data.traveller_insists || ctx.refusedOverpacked)) {
         ctx.refusedOverpacked = true;
-        return fail(`not proposed: overpacked (${a.arithmetic}). Tell the traveller the arithmetic, suggest the cut and ask what they want. Propose this route as it is only after they answer that they want it anyway, with traveller_insists: true.`);
+        return { ...fail(`not proposed: overpacked (${a.arithmetic}). Tell the traveller the arithmetic, suggest the cut and ask what they want. Propose this route as it is only after they answer that they want it anyway, with traveller_insists: true.`), asks: true };
       }
       const dated = allocateDates(state.trip.startDate, input, state.trip.endDate);
       const after: RouteCity[] = p.data.cities.map((c, i) => ({

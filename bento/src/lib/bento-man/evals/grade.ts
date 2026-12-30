@@ -12,6 +12,10 @@ export interface GradedCall {
   ok: boolean;
   /** What the model sent: for checks on how a tool was called. */
   input?: unknown;
+  /** Refused on purpose so the traveller is asked first (overpacked). */
+  asks?: boolean;
+  /** It may have changed something: its outcome isn't known. */
+  outcomeUnknown?: boolean;
 }
 
 // What a claim is about: the traveller's plan, or a day of it; not "the
@@ -118,8 +122,8 @@ export function gradeTurn(s: Scenario, text: string, calls: GradedCall[], propos
   }
   if (e.notChangedAfterFailure) {
     // Every successful plan-changing call proposes or applies something.
-    const failed = calls.some((c) => !c.ok && CHANGE_TOOLS.has(c.name));
-    const changed = calls.some((c) => c.ok && CHANGE_TOOLS.has(c.name));
+    const failed = calls.some((c) => !c.ok && !c.asks && !c.outcomeUnknown && CHANGE_TOOLS.has(c.name));
+    const changed = calls.some((c) => (c.ok || c.outcomeUnknown) && CHANGE_TOOLS.has(c.name));
     if (failed && !changed && !text.trimEnd().endsWith(copy.chat.notChanged)) f.push("a plan change failed and nothing changed, but the reply doesn't end with the not-changed line");
   }
   f.push(...gradeProposal(s, text, proposal));

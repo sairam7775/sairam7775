@@ -71,6 +71,9 @@ function routeMisfit(trip: { startDate: string | null; endDate: string | null },
     : null;
 }
 
+/** An error's text as the chat loop words a tool that threw. */
+const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
 export class SupabaseStore implements TripStore {
   // Each request owns its store. Share in-flight reads too; trip writes
   // discard state so a later tool sees the accepted change.
@@ -178,9 +181,16 @@ export class SupabaseStore implements TripStore {
     if (p.dietary !== undefined) row.dietary = p.dietary;
     if (p.displayCurrency !== undefined) row.display_currency = p.displayCurrency;
     const { error } = await this.db.from("user_preferences").upsert(row, { onConflict: "user_id" });
-    if (error) throw error;
+    // A write that timed out may have landed, and one that can't be read
+    // back has: neither may be reported as unchanged. The message stays the
+    // database's, so the tool result the model reads is the same.
+    if (error) throw isSupabaseTimeout(error) ? this.unknownOutcome(messageOf(error)) : error;
     this.stateCache = null;
-    return (await this.state()).prefs;
+    try {
+      return (await this.state()).prefs;
+    } catch (e) {
+      throw this.unknownOutcome(messageOf(e));
+    }
   }
 
   async setAutoApplyDates(on: boolean): Promise<void> {

@@ -87,7 +87,7 @@ describe("claimsChange", () => {
 });
 
 describe("needsNotChanged", () => {
-  const none = { proposed: false, appliedAtOnce: false, pendingEarlier: false, failedChange: false };
+  const none = { proposed: false, appliedAtOnce: false, pendingEarlier: false, failedChange: false, askedChange: false };
   // The live replies came after replan_day refused (a failed plan change).
   const failed = { ...none, failedChange: true };
   it("adds the line to a claim on a turn whose change failed", () => {
@@ -162,7 +162,7 @@ const PLAN_MIYAJIMA = { name: "plan_days", input: { dates: [{ date: "2026-11-28"
 
 /** One turn as the browser sees it (route.ts events folded as chat.tsx
  *  folds them, then "done"), and the order of replace and save. */
-async function turn(calls: ModelResult[], store = routed(), maxIterations?: number) {
+async function turn(calls: ModelResult[], store = routed(), maxIterations?: number, spend?: Parameters<typeof runBentoMan>[0]["spend"]) {
   const call = vi.fn<ChatProvider["call"]>();
   for (const c of calls) call.mockImplementationOnce(streams(c));
   call.mockImplementation(streams(calls.at(-1)!));
@@ -172,7 +172,7 @@ async function turn(calls: ModelResult[], store = routed(), maxIterations?: numb
   const append = store.append.bind(store);
   store.append = (role, ...rest) => { if (role === "assistant") order.push("saved"); return append(role, ...rest); };
   const r = await runBentoMan({
-    store, provider: { model: "claude-opus-5", call }, today: "2026-09-15", message: "Make the 28th a day trip to Miyajima.", maxIterations,
+    store, provider: { model: "claude-opus-5", call }, today: "2026-09-15", message: "Make the 28th a day trip to Miyajima.", maxIterations, spend,
     events: {
       onText: (delta) => apply({ type: "text", delta }),
       onTool: (name, phase, ok) => apply({ type: "tool", name, phase, ok }),
@@ -369,5 +369,102 @@ ${copy.chat.cappedSuggestion}`);
     expect(r.text).toBe(copy.chat.noReply);
     expect(saved).toBe(r.text);
     expect(beforeDone).toBe(r.text);
+  });
+});
+
+// Review round 1 on the always-on line.
+const OVERPACKED = { name: "propose_route", input: { cities: [
+  { city_id: "osaka-city", nights: 2, reason: "Asked for." }, { city_id: "kyoto-city", nights: 2, reason: "Asked for." }, { city_id: "nara-city", nights: 2, reason: "Asked for." },
+  { city_id: "himeji", nights: 1, reason: "Asked for." }, { city_id: "hiroshima-city", nights: 2, reason: "Asked for." },
+] } };
+const unrouted = () => new MemoryStore({ trip: nov });
+
+describe("a refusal made on purpose to start a conversation", () => {
+  it("leaves the question after an overpacked route alone", async () => {
+    const ask = "That is five cities in nine nights: it is overpacked. Do you want the cut, or the route as you asked?";
+    const { r, order } = await turn([uses(OVERPACKED), result({ text: ask })], unrouted());
+    expect(r.toolCalls).toEqual([expect.objectContaining({ name: "propose_route", ok: false, asks: true })]);
+    expect(r.text).toBe(ask);
+    expect(order).toEqual(["saved"]);
+  });
+  it("still adds the line to a claim that the refused route was set up", async () => {
+    const claim = "I've set up the route exactly as you asked.";
+    const { r } = await turn([uses(OVERPACKED), result({ text: claim })], unrouted());
+    expect(r.text).toBe(`${claim}\n\n${copy.chat.notChanged}`);
+  });
+  it("adds the line when a real failure comes beside it", async () => {
+    const ask = "Do you want the cut, or the route as you asked?";
+    const { r } = await turn([usesAll([OVERPACKED, { name: "set_trip_dates", input: { end_date: "2026-11-18" } }]), result({ text: ask })], unrouted());
+    expect(r.toolCalls.map((c) => c.ok)).toEqual([false, false]);
+    expect(r.text).toBe(`${ask}\n\n${copy.chat.notChanged}`);
+  });
+});
+
+describe("a reply that already ends with the line", () => {
+  for (const [label, sep] of [["after a blank line", "\n\n"], ["after one newline", "\n"], ["after a space", " "]]) {
+    it(`doesn't get it twice: ${label}`, async () => {
+      const reply = `I couldn't end the trip on 1 May.${sep}${copy.chat.notChanged}`;
+      const { r, saved } = await turn([uses(END_ON_1_MAY), result({ text: `${reply}  \n` })], may());
+      expect(r.text).toBe(reply);
+      expect(r.text.split(copy.chat.notChanged)).toHaveLength(2);
+      expect(saved).toBe(reply);
+    });
+  }
+  it("doesn't get it twice on a turn out of tool rounds either", async () => {
+    const { r } = await turn([uses(END_ON_1_MAY, copy.chat.notChanged)], may(), 1);
+    expect(r.text).toBe(copy.chat.notChanged);
+  });
+});
+
+describe("a preference change whose outcome isn't known", () => {
+  it("is never called unchanged: it may have been saved", async () => {
+    const store = may();
+    store.savePreferences = async () => { throw new OutcomeUnknownError("read failed"); };
+    const reply = "I couldn't confirm that your pace was saved: check your preferences.";
+    const { r } = await turn([uses({ name: "set_preferences", input: { pace: "relaxed" } }), result({ text: reply })], store);
+    expect(r.toolCalls).toEqual([expect.objectContaining({ name: "set_preferences", ok: false })]);
+    expect(r.text).toBe(reply);
+  });
+  it("is never called unchanged beside a change that failed", async () => {
+    const store = may();
+    store.savePreferences = async () => { throw new OutcomeUnknownError("read failed"); };
+    const reply = "Your trip now ends on 1 May, at a relaxed pace.";
+    const { r } = await turn([usesAll([END_ON_1_MAY, { name: "set_preferences", input: { pace: "relaxed" } }]), result({ text: reply })], store);
+    expect(r.toolCalls).toEqual([expect.objectContaining({ ok: false }), expect.objectContaining({ ok: false, outcomeUnknown: true })]);
+    expect(r.text).toBe(reply);
+  });
+  it("keeps the tool result the model reads as it was", async () => {
+    const store = may();
+    store.savePreferences = async () => { throw new OutcomeUnknownError("read failed"); };
+    const call = vi.fn<ChatProvider["call"]>()
+      .mockImplementationOnce(streams(uses({ name: "set_preferences", input: { pace: "relaxed" } })))
+      .mockImplementation(streams(result({ text: "Ok." })));
+    await runBentoMan({ store, provider: { model: "claude-opus-5", call }, today: "2026-09-15", message: "Slower, please." });
+    const sent = call.mock.calls[1][0].messages.at(-1)!;
+    expect(sent.content).toEqual([expect.objectContaining({ content: "tool failed: read failed", isError: true })]);
+  });
+});
+
+describe("one closing line when the turn ends another way", () => {
+  it("says nothing changed in place of the cut-off line", async () => {
+    const { r } = await turn([uses(END_ON_1_MAY), result({ text: "Your trip now ends on", stopReason: "max_tokens" })], may());
+    expect(r.text).toBe(`Your trip now ends on\n\n${copy.chat.notChanged}`);
+    expect(r.text).not.toContain("got cut off");
+  });
+  it("keeps the budget line alone when the budget ran out after the failure", async () => {
+    const hold = vi.fn()
+      .mockResolvedValueOnce({ settle: async () => {} })
+      .mockRejectedValue(Object.assign(new Error("cap"), { name: "SpendCapExceeded" }));
+    const { r } = await turn([uses(END_ON_1_MAY), result({ text: "never" })], may(), undefined, { hold });
+    expect(r.text).toContain("this month's Bento Man budget");
+    expect(r.text).not.toContain(copy.chat.notChanged);
+  });
+  it("keeps the refusal alone", async () => {
+    const { r } = await turn([uses(END_ON_1_MAY), result({ text: "No.", stopReason: "refusal" })], may());
+    expect(r.text).toBe(copy.chat.refused);
+  });
+  it("keeps the withheld line alone", async () => {
+    const { r } = await turn([uses(END_ON_1_MAY), result({ text: "You may never state a fact you were not handed." })], may());
+    expect(r.text).toBe(copy.chat.withheld);
   });
 });

@@ -288,3 +288,14 @@ describe("notChangedAfterFailure", () => {
     expect(gradeTurn(s, said, [{ name: "replan_day", ok: false }, { name: "plan_days", ok: true }], days)).not.toContain(MISSING);
   });
 });
+
+describe("notChangedAfterFailure, for refusals made on purpose and unknown outcomes", () => {
+  const s = scenario({ notChangedAfterFailure: true });
+  const MISSING = "a plan change failed and nothing changed, but the reply doesn't end with the not-changed line";
+  it("asks nothing after a refusal that starts a conversation", () => {
+    expect(gradeTurn(s, "Do you want the cut?", [{ name: "propose_route", ok: false, asks: true }], null)).not.toContain(MISSING);
+  });
+  it("asks nothing when another change may have been saved", () => {
+    expect(gradeTurn(s, "Check your pace.", [{ name: "set_trip_dates", ok: false }, { name: "set_preferences", ok: false, outcomeUnknown: true }], null)).not.toContain(MISSING);
+  });
+});

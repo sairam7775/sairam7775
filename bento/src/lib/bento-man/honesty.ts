@@ -16,6 +16,8 @@
  *  "Shall I add it?"), or as its object ("I've changed nothing"); "I've
  *  added it, so you don't need to worry" is still a claim. */
 
+import { copy } from "@/copy";
+
 /** The verbs of a change claimed as done, shared by "I have" and a bare "I".
  *  "I planned to …" and "I changed my mind" are not claims. */
 const VERBS = String.raw`added|updated|placed|prepared|proposed|planned(?!\s+(?:to|on)\b)|created|built|scheduled|changed(?!\s+my\s+mind\b)|moved|replaced|swapped|re-?planned|drafted|generated|put together|put up|set up`;
@@ -92,12 +94,17 @@ export const CHANGE_TOOLS: ReadonlySet<string> = new Set(["propose_route", "plan
 export interface TurnFacts {
   /** This turn's proposal (`ctx.proposal`). */
   proposed: boolean;
-  /** A tool applied something at once this turn (dates, preferences). */
+  /** A tool applied something at once this turn (dates, preferences), or
+   *  may have: a write whose outcome isn't known. */
   appliedAtOnce: boolean;
   /** A proposal from an earlier turn still waits for an answer. */
   pendingEarlier: boolean;
-  /** A tool in CHANGE_TOOLS returned an error this turn. */
+  /** A tool in CHANGE_TOOLS returned an error this turn (not one refused
+   *  on purpose, nor one whose outcome isn't known). */
   failedChange: boolean;
+  /** A tool in CHANGE_TOOLS refused on purpose so the traveller is asked
+   *  first (an overpacked route). */
+  askedChange: boolean;
 }
 
 /** Whether the reply needs `copy.chat.notChanged` after it, on a turn that
@@ -120,5 +127,15 @@ export interface TurnFacts {
 export function needsNotChanged(text: string, turn: TurnFacts): boolean {
   if (turn.proposed || turn.appliedAtOnce) return false;
   if (turn.failedChange) return true;
-  return claims(text).waiting && !turn.pendingEarlier;
+  const c = claims(text);
+  if (c.waiting && !turn.pendingEarlier) return true;
+  // A refusal that opens a conversation ("Do you want the cut?") is not a
+  // failure to report; only a claim that the refused change was made is.
+  return c.done && turn.askedChange;
+}
+
+/** Whether the reply already ends with the not-changed line (a model can
+ *  copy it from the history), whatever space comes before or after it. */
+export function endsWithNotChanged(text: string): boolean {
+  return text.trimEnd().endsWith(copy.chat.notChanged);
 }

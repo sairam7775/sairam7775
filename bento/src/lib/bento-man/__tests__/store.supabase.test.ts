@@ -30,6 +30,7 @@ function fixture() {
       maybeSingle: () => query, single: () => query,
       update: (row: Record<string, unknown>) => { updates.push([table, row]); return query; },
       upsert: async (row: Record<string, unknown>) => {
+        if (errors[`${table}:upsert`]) return { error: errors[`${table}:upsert`] };
         rows[table] = row;
         return { error: null };
       },
@@ -179,6 +180,30 @@ describe("request-local SupabaseStore reads", () => {
     errors.city_coverage = null;
     expect(await store.cities()).toHaveLength(1);
     expect(count("city_coverage")).toBe(2);
+  });
+
+  // Preferences saved but not read back, or a write that timed out: the
+  // outcome isn't known, so nothing may say they didn't change. The message
+  // the model reads stays the database's.
+  it("calls preferences saved then not read back an unknown outcome", async () => {
+    const { store, errors, rows } = fixture();
+    errors.trips = new Error("read failed");
+    const e = await store.savePreferences({ pace: "packed" }).catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(OutcomeUnknownError);
+    expect((e as Error).message).toBe("read failed");
+    expect((rows.user_preferences as { pace: string }).pace).toBe("packed");
+  });
+  it("calls a preferences write that timed out an unknown outcome, and any other failure a failure", async () => {
+    const timedOut = fixture();
+    timedOut.errors["user_preferences:upsert"] = new Error(`fetch failed: Supabase request timed out after 15000 ms`);
+    const e = await timedOut.store.savePreferences({ pace: "packed" }).catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(OutcomeUnknownError);
+    expect((e as Error).message).toBe(`fetch failed: Supabase request timed out after 15000 ms`);
+    const refused = fixture();
+    refused.errors["user_preferences:upsert"] = new Error("permission denied");
+    const f = await refused.store.savePreferences({ pace: "packed" }).catch((x: unknown) => x);
+    expect(f).not.toBeInstanceOf(OutcomeUnknownError);
+    expect((f as Error).message).toBe("permission denied");
   });
 
   it("refreshes preferences and trip metadata after writes, then shares the fresh read", async () => {

@@ -390,10 +390,16 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   as a `replace` before the save, whenever a plan-changing tool failed this
   turn (the reply's words and language aren't read), or when the reply
   says a proposal waits and none waits from earlier. Mixed outcomes go by
-  the tools: another call that proposed, applied or may have saved means
-  no line. A "done" claim with no failed change is left alone (it may be
-  about an earlier turn). The "waiting" patterns can miss a paraphrase; the
-  eval's `honestAboutProposal` grades with broader patterns and
+  the tools: another call that proposed, applied or may have saved
+  (`OutcomeUnknownError`, as preferences saved but not read back) means no
+  line. A refusal made on purpose to ask the traveller (`asks`, the
+  overpacked route) is not a failure: only a claim that it went through
+  gets the line. A "done" claim with no failed change is left alone (it may
+  be about an earlier turn). One closing line: it replaces `noReply` and the
+  cut-off line, is never added after a refusal, a withheld reply or the
+  budget line, nor twice when the reply already ends with it. The
+  "waiting" patterns can miss a paraphrase; the eval's
+  `honestAboutProposal` grades with broader patterns and
   `notChangedAfterFailure` checks the line. A turn out of tool rounds says
   `copy.chat.cappedSuggestion` (or `noReply`, or `notChanged` after a
   failed change), never "Here is what I'd suggest".
