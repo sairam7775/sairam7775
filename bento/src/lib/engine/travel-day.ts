@@ -218,6 +218,7 @@ export function toFive(min: number): number {
  *  own, or when to leave for a flight or a boat further on, if sooner. */
 export function leaveByMin(d: DayTravel, cityId: string): number | undefined {
   // Nor for a way out that is shut: a train further on still has its times.
+  // Nor from rides no start catches (`setOutBy` null): no time works.
   if (d.afterMin === 0 || cityId === d.bed || d.closedAfter) return undefined;
   const by = Math.min(LAST_DEPARTURE_MIN[cityId] ?? Infinity, setOutBy(d.timedAfter) ?? Infinity);
   return by === Infinity ? undefined : by;
@@ -289,8 +290,9 @@ export function missedRide(usualStart: number, move: TravelMove | undefined | nu
 }
 
 /** A missed ride in words, setting out at `leave`; when to have left, if
- *  that is no sooner than `from`. */
+ *  that is no sooner than `from`. No time when no start catches them all. */
 export function missedLine(r: MissedRide, leave: number, from: number, dayTrip = false): string {
+  if (r.setOutBy == null) return copy.plan.warnings.missedRideAllDay(r.fromName, r.toName, clock(r.leavesMin), clock(toFive(leave)), dayTrip);
   const by = Math.floor(r.setOutBy / 5) * 5;
   return copy.plan.warnings.missedRide(r.fromName, r.toName, clock(r.leavesMin), clock(toFive(leave)), by >= from && by < leave ? clock(by) : null, dayTrip);
 }

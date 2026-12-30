@@ -1659,6 +1659,10 @@ export const en = {
         `The ${leaves} from ${from} to ${to} is the last of the day Bento plans on, and setting out around ${setOut} you would miss it. ${dayTrip
           ? by ? `Set out by about ${by}, or give it a night of its own` : "It can't be done as a day trip"
           : `${by ? `Set out by about ${by}, or break` : "Break"} the journey with a night on the way`}`,
+      /** The same when no start that day, however early, catches every
+       *  flight, boat or few-a-day train on the way: no time is offered. */
+      missedRideAllDay: (from: string, to: string, leaves: string, setOut: string, dayTrip = false) =>
+        `The ${leaves} from ${from} to ${to} is the last of the day Bento plans on, and setting out around ${setOut} you would miss it. No start that day catches every ride on the way, so ${dayTrip ? "it can't be done as a day trip" : "break the journey with a night on the way"}`,
       /** `why`: one of the three below. `timed`: the day starts from it. */
       setOutEarly: (by: string, from: string, to: string, leaves: string, why: string, timed: boolean) =>
         `Set out by about ${by} for the ${leaves} from ${from} to ${to}${why}${timed ? ". This day is timed from it" : ""}`,

@@ -150,6 +150,11 @@ describe("rideNotes, with a flight or a boat that can't be taken at any hour", (
   it("says it has gone, though there is nothing to choose", () => {
     expect(notes([ride()])).toEqual([w.missedRide("Kansai Airport", "Miyako Airport", "07:40", "09:00", null)]);
   });
+  it("offers no time to set out when no start catches the boat after the flight", () => {
+    // The flight lands too late for the boat's 30 minutes of boarding.
+    const boat = ride({ fromName: "Tomari Port", toName: "Tokashiki Port", readyMin: 500, boardMin: 30, leaves: [540, 960] });
+    expect(notes([ride({ leaves: [690] }), boat], 600)).toEqual([w.missedRideAllDay("Kansai Airport", "Miyako Airport", "11:30", "09:00")]);
+  });
   it("says to set out early for one that can be caught so", () => {
     expect(notes([ride({ leaves: [690] })])).toEqual([w.setOutEarly("08:30", "Kansai Airport", "Miyako Airport", "11:30", w.earlyForLast, true)]);
   });
@@ -204,6 +209,9 @@ describe("onwardNote", () => {
     const on = (o: Partial<TimedRide>) => ({ ...move, minutes: 325, timedAfter: [ride(o)] });
     // The last stop ends at 18:00; ready to board at 21:00.
     expect(note({ fasterBy: null, move: on({ leaves: [1185] }) })).toBe(w.missedRide("Kansai Airport", "Miyako Airport", "19:45", "18:00", "16:45"));
+    // A boat after the flight that no start catches: no time to leave by.
+    const never = { ...move, minutes: 325, timedAfter: [ride({ leaves: [1185] }), ride({ fromName: "Quay", toName: "Island", readyMin: 400, leaves: [1200] })] };
+    expect(note({ fasterBy: null, move: never })).toBe(w.missedRideAllDay("Kansai Airport", "Miyako Airport", "19:45", "18:00"));
     expect(note({ fasterBy: null, move: on({ leaves: [1290] }) })).toBeNull();
     expect(note({ fasterBy: null, move: on({ leaves: [1410] }) })).toBe(t.onwardAfterMidnight("Ueno Park", "18:00", false));
     expect(note({ fasterBy: null, items: [], move: on({ leaves: [690] }) })).toBe(w.setOutEarly("08:30", "Kansai Airport", "Miyako Airport", "11:30", w.earlyForLast, false));

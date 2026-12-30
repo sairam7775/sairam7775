@@ -48,6 +48,17 @@ describe("rides that can't be taken at any hour", () => {
     expect(setOutBy([ride(60, ["8:00", "11:00"]), ride(180, ["12:30"], false)])).toBe(hm("7:00"));
   });
 
+  it("know when no start catches every ride, however early", () => {
+    // The only first ride gets in too late for the second: no time to offer.
+    const never = [ride(60, ["10:00"]), ride(200, ["12:00"])];
+    expect(setOutBy(never)).toBeNull();
+    expect(followRides(NINE, never).missed).toMatchObject({ leavesMin: hm("12:00"), setOutBy: null });
+    // Nor the 11:00 boat, once boarding is counted, for a 12:30 after it.
+    expect(setOutBy([{ ...ride(90, ["11:00"]), boardMin: 30 }, ride(160, ["12:30"])])).toBeNull();
+    // A frequent ride is taken before its last, so that one still works.
+    expect(setOutBy([ride(60, ["20:35"], false), ride(100, ["10:00"])])).toBe(hm("8:20"));
+  });
+
   it("get in when their own train does, where some are slower", () => {
     // The 10:00 takes as long as the route says; the 11:00, 24 minutes more.
     const train: TimedRide = { ...ride(60, ["10:00", "11:00"]), slowerMin: [0, 24] };
@@ -304,6 +315,23 @@ describe("what the plan says about it", () => {
     expect(line).toContain("or give it a night of its own");
     expect(w.missedRide("A", "B", "07:40", "09:00", null, true)).toContain("It can't be done as a day trip");
     expect(line).not.toContain("night on the way");
+  });
+  it("offers no time to set out when none would catch every ride", () => {
+    // Sapporo's only flight to Naha lands too late for Tokashiki's last boat,
+    // however early they set out.
+    const date = "2027-01-10";
+    const there = travelAsMove(travelAround("tokashiki", "sapporo", "tokashiki", trains, date), "tokashiki", trains)!;
+    expect(setOutBy(there.timed)).toBeNull();
+    expect(lateMove(NINE, there)).toBe(w.missedRideAllDay("New Chitose Airport", "Naha Airport", "11:30", "09:00"));
+    expect(lateMove(NINE, there)).not.toContain("Set out by");
+    // A day kept in Sapporo before it has no time to leave by either.
+    const kept = travelAsMove(travelAround("tokashiki", "sapporo", "sapporo", trains, date), "sapporo", trains)!;
+    expect(kept.leaveByMin).toBeUndefined();
+    expect(lateMove(NINE, kept)).toBe(w.missedRideAllDay("New Chitose Airport", "Naha Airport", "11:30", "09:00"));
+    // As a day trip, it says it can't be one.
+    expect(w.missedRideAllDay("A", "B", "11:30", "09:00", true)).toContain("it can't be done as a day trip");
+    // A journey that can be made still says when.
+    expect(lateMove(NINE, move("kyoto-city", "taketomi"))).toMatch(/Set out by about 0[56]:\d\d, or break the journey with a night on the way$/);
   });
   it("says to set out earlier, and still plans the day", () => {
     const d = plan("sapporo", "naha");
