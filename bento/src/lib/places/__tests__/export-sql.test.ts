@@ -65,6 +65,25 @@ describe("placesSeedSql", () => {
     expect(bad([{ date: "2027-01-01", opens: "10:00", closes: "16:00" }], { closedDates: ["2027-01-01"] })).toThrow(/closed/);
   });
 
+  it("writes part_closures, parts shut while the place is open, as jsonb", () => {
+    const parts = [{ part: "Ninomaru Palace", dates: ["2027-01-05", "2027-01-12"] }];
+    const sql = placesSeedSql([castle, { ...castle, id: "osk-test-part", partClosures: parts }]);
+    expect(sql).toMatch(/insert into places \([^)]*\bmany_closed_weekdays, part_closures, conflicts_with\b/);
+    expect(sql).toMatch(/\('osk-osaka-castle', [^\n]*array\[\]::int\[\], '\[\]'::jsonb, array\[/);
+    expect(sql).toContain(`'${JSON.stringify(parts)}'::jsonb`);
+    expect(sql).toContain("part_closures = excluded.part_closures");
+  });
+
+  it("refuses a part closure without a name, without dates, with a date that isn't real, or a date twice", () => {
+    const bad = (partClosures: { part: string; dates: string[] }[]) => () => placesSeedSql([{ ...castle, partClosures }]);
+    expect(bad([{ part: " ", dates: ["2027-01-05"] }])).toThrow(/osk-osaka-castle part_closures/);
+    expect(bad([{ part: "Keep", dates: [] }])).toThrow(/part_closures/);
+    expect(bad([{ part: "Keep", dates: ["2027-02-30"] }])).toThrow(/part_closures/);
+    expect(bad([{ part: "Keep", dates: ["01-05"] }])).toThrow(/part_closures/);
+    expect(bad([{ part: "Keep", dates: ["2027-01-05", "2027-01-05"] }])).toThrow(/twice/);
+    expect(bad([{ part: "Keep", dates: ["2027-01-05"] }, { part: "Keep", dates: ["2027-01-06"] }])).toThrow(/twice/);
+  });
+
   it("still refuses duplicate ids and dangling links", () => {
     expect(() => placesSeedSql([castle, castle])).toThrow(/duplicate place id/);
     expect(() => placesSeedSql([{ ...castle, pairs: ["nope"] }])).toThrow(/pairs_with unknown nope/);

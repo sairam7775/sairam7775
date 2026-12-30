@@ -8,8 +8,10 @@
  * through playwright-core (CHROME_PATH picks another). It checks that the
  * home page draws signed out, that a trip's address sends a signed-out
  * visitor to the sign-in page, that signing in there lands on the trip's
- * plan, and that its Bookings page lists the booking; the plan and the
- * Bookings page are also loaded whole, so their hydration is checked.
+ * plan, that Bento Man is labelled as AI before the first message, that
+ * its Bookings page lists the booking and that "Read it" says what it
+ * sends; the plan and the Bookings page are also loaded whole, so their
+ * hydration is checked.
  *
  * It fails on an error in the browser console (hydration errors included),
  * a content-policy violation, a request from the browser to anywhere but
@@ -200,6 +202,14 @@ async function journey(page: Page) {
     await planShows();
   });
 
+  await step("Bento Man is labelled as AI before the first message", page, async () => {
+    const chat = page.locator("#bento-man");
+    await chat.locator("#bento-man-title").getByText(copy.chat.aiLabel, { exact: true }).waitFor();
+    // No BENTO_MAN_PROVIDER here, so the default, Anthropic, is named.
+    await chat.getByText(copy.chat.trust("anthropic")).waitFor();
+    await chat.getByRole("link", { name: copy.chat.trustLink }).waitFor();
+  });
+
   await step("the plan's link opens the Bookings page", page, async () => {
     await page.locator(`a[href="${vault}"]`).first().click();
     await page.waitForURL((u) => u.pathname === vault);
@@ -209,6 +219,18 @@ async function journey(page: Page) {
   await step("the Bookings page draws on a full load", page, async () => {
     await load(page, vault);
     await vaultShows();
+  });
+
+  await step("Read it says what it sends before it is pressed", page, async () => {
+    // The Bookings page's own first-visit tour covers the page: leave it.
+    await Promise.all([
+      page.waitForResponse((r) => r.request().method() === "POST" && r.request().headers()["next-action"] !== undefined),
+      page.getByRole("button", { name: copy.tour.skip, exact: true }).click(),
+    ]);
+    await page.getByRole("button", { name: copy.vault.form.open }).first().click();
+    const read = page.getByRole("button", { name: copy.vault.form.read, exact: true });
+    const note = await read.getAttribute("aria-describedby");
+    if (!note || (await page.locator(`#${note}`).innerText()) !== copy.vault.form.readNote) throw new Error("Read it isn't described by its note");
   });
 }
 

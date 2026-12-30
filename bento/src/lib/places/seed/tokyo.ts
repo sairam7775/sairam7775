@@ -397,13 +397,18 @@ export const tokyo: PlaceSeed[] = [
   // Closed 28 December to 1 January every year, and the whole museum 22 February
   // to 19 March 2027 for building work; its collection galleries shut from 12
   // January, while its special exhibition stays open to 21 February
-  // (nmwa.go.jp/jp/visit/ and its calendar, read 30 December 2026).
+  // (nmwa.go.jp/jp/visit/ and its calendar, read 30 December 2026). The
+  // collection's own closure is a part closure, 12 January to 19 March 2027
+  // as published (常設展は長期休室, 2027年1月12日～3月19日（予定）, visit page,
+  // read again 30 December 2026); the full closure wins from 22 February. The
+  // dates are marked provisional (予定): look again in early January 2027.
   draft({ id: "tky-western-art-museum", city: c, name: "National Museum of Western Art", nameJa: "国立西洋美術館", category: "museum", lat: 35.7154, lon: 139.7758,
     station: "ueno", walk: 1, tags: ["art"], energy: 0.2, crowd: 0.4, discovery: 0.3, signature: 0.4,
     taste: 45, typical: 90, full: 150, opens: "09:30", closes: "17:30", closedWeekdays: [1], closedDates: [...afterHoliday([1]), ...datesFrom("2027-02-22", "2027-03-19")], closedYearly: ["12-28..01-01"],
     crowdNote: "The permanent collection is calm; a big special exhibition brings queues at the forecourt ticket booths.",
     tip: "Rodin bronzes in the forecourt, then the Matsukata Collection of French painting inside Le Corbusier's only building in Japan, a World Heritage site. Open until 20:00 on Fridays and Saturdays. The permanent collection is closed from 12 January to 19 March 2027.",
-    cost: 500, pairs: ["tky-ueno-park", "tky-national-museum"], sources: ["nmwa.go.jp"] }),
+    cost: 500, partClosures: [{ part: "permanent collection", dates: datesFrom("2027-01-12", "2027-03-19") }],
+    pairs: ["tky-ueno-park", "tky-national-museum"], sources: ["nmwa.go.jp"] }),
 
   draft({ id: "tky-national-art-center", city: c, name: "The National Art Center, Tokyo", nameJa: "国立新美術館", category: "museum", lat: 35.6650, lon: 139.7265,
     station: "nogizaka", walk: 1, tags: ["art"], energy: 0.2, crowd: 0.4, discovery: 0.3, signature: 0.3,

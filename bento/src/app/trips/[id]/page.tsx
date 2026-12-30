@@ -32,6 +32,7 @@ import { TripChat } from "./trip-chat";
 import { UseSeason } from "@/components/seasonal/background";
 import { seasonOf } from "@/components/seasonal/season";
 import { Chat } from "./chat";
+import { namedProvider } from "@/lib/bento-man/provider";
 import { readTrip } from "./load-trip";
 import { DayBox } from "./day-box";
 import { daySeen } from "@/lib/trips/day-seen";
@@ -484,7 +485,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
         </section>
 
         <TripChat>
-          <Chat tripId={id} cityNames={cityNames} cityTiers={cityTiers} initial={messages} ask={ask} />
+          <Chat tripId={id} cityNames={cityNames} cityTiers={cityTiers} initial={messages} ask={ask} provider={namedProvider()} />
         </TripChat>
       </div>
     </main>

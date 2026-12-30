@@ -324,6 +324,21 @@ Explained in `../docs/bento/50-operations/curation.md` and `../docs/bento/30-sof
   closing day that moves after a public holiday uses `afterHoliday()`
   (`places/seed/holiday-shift.ts`, 2027 only): a tip that says so without
   those dates fails a test unless the place is listed there with its own. Loaded places need the dates set by id too.
+- A named part shut while the place is open (Nijo Castle's palaces, a
+  museum's collection during its exhibition) is `partClosures: [{ part,
+  dates }]` (`places.part_closures`, 0055): real dates from the place's own
+  page, a rule written out with the 2027 helpers in `holiday-shift.ts` only
+  as far as the page gives it, set by id in a migration for loaded rows
+  (`db/part-closures.test.ts`). Never a closing day and never Bento Man's:
+  it is not in `PLACE_COLUMNS` (`place-columns.test.ts`), the planner and
+  "left out" never read it, and only `savedDayProblems` says "open, but its
+  … is shut that day" (`partsShutOn`), for the day box, the download and
+  the shared sheet, never when the place itself is closed. Its reader
+  (`stop-warnings.ts`) reads again without the column on a database from
+  before 0055 (42703 naming part_closures only; a warning once per
+  process). Nijo's dates stop at 2027 (no 2028 holidays yet): a test fails
+  from 1 November 2027 until they're extended. The journey's fixture
+  carries the column (`e2e/fixture.ts`).
 - `/admin/review` is the sign-off queue. `verifyPlace` redirects to the
   `back` field so the next draft loads without a round trip to the list;
   `back` must start with `/admin/`.
@@ -626,7 +641,9 @@ Explained in `../docs/bento/10-product/day-view.md` and `../docs/bento/20-design
   never stored. The download prints the same lines for every day
   (`tripStopWarnings`, the box's rule per day with its move); the shared
   sheet says only what rests on the place itself
-  (`sharedStopWarnings`, 0039), never the traveller's own limits.
+  (`sharedStopWarnings`, 0039; a part shut that day too, 0055), never the
+  traveller's own limits. The swap sheet reads Bento Man's places, so it
+  doesn't name shut parts.
 - Two days' plans swap ("Swap with another day", or a held day tab
   dropped on another: `hold-to-swap.ts`, the day box's hold rules on a
   horizontal strip). The route never changes: each date keeps its bed and
