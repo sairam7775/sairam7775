@@ -27,6 +27,8 @@ jobs:
       # The fake's address, built into the app; the journey refuses any other.
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54329
       NEXT_PUBLIC_SUPABASE_ANON_KEY: journey-anon-key
+      # Nothing leaves the runner, Next.js's usage report included.
+      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
