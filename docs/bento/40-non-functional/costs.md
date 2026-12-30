@@ -28,13 +28,13 @@ Details agents must keep:
 - Input is priced at the dearer of the input and cache-write rates.
 - A chat turn takes a hold per model call and ends politely when none is left.
 - A call that never reached the model settles with nothing.
-- What a refusal says (`copy.server`): the chat says whose budget is used up, that he can't answer until the first of next month (`budgetBackOn`: the database counts months in UTC, so in Japan it is back at 09:00 that day) and what still works, with no sums of money. That holds when the turn's first call needed a bigger hold than the one the route took and was refused inside the turn too, never a generic failure. "Read it" says it can't read just now and to fill the form in by hand (`readerCapped`). A turn stopped between tool rounds keeps its own closing line in `chat.ts`: it is saved and read back to Bento Man, so it changes only with the eval.
+- What a refusal says (`copy.server`): the chat says whose budget is used up for now, that it may be back in a few minutes and will be by the 1st of next month, and lists what still works, with no sums of money and no single date. A refusal can come from another request's hold that settles within minutes (0014 sums live holds with settled spend), so no exact return time is ever given. The chat says this even when the turn's first call needed a bigger hold than the one the route took and that hold was refused inside the turn, never a generic failure. "Read it" says it can't read just now and to fill the form in by hand (`readerCapped`). The three are plain lines, so analytics name them (`reasonOf`), never send them. A turn stopped between tool rounds keeps its own closing line in `chat.ts`: it is saved and read back to Bento Man, so it changes only with the eval.
 - Keep the price table in `cost.ts` current, or the cap lies. Gemini is priced at the paid rate even on the free tier, so the cap is conservative. Gemini 3.8 Flash and 3.6 Flash cost twice as much from 1 January 2027: `cost.ts` switches by itself at midnight UTC, so holds and recorded costs double together (a usual chat call's hold goes from $0.12 to $0.24).
 
 ## How it's checked
 
 - `bento/src/lib/guards/__tests__/spend.test.ts`.
-- With each cap used up: `bento/src/app/api/chat/__tests__/route-budget.test.ts`, `bento/src/app/api/parse-booking/__tests__/route-budget.test.ts`, and `bento/src/app/trips/budget-used-up.test.ts` (no surface above reaches the spend guard or a model, and the day's edits, Add a place and Re-plan this day run with every hold refused).
+- With each cap used up: `bento/src/app/api/chat/__tests__/route-budget.test.ts`, `bento/src/app/api/parse-booking/__tests__/route-budget.test.ts`, and `bento/src/app/trips/budget-used-up.test.ts` (no surface above reaches the spend guard or a model, and opening a saved trip, Plan a Japan trip, a blank and a ready-made trip, the day's edits, Add a place and Re-plan this day run with every hold refused).
 - Settings → Admin shows this month's AI spend (the cap's own sum) and the live model.
 
 ## Evidence

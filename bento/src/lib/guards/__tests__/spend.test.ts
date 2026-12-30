@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { budgetBackOn, globalMonthlyCapUsd, monthlyCapUsd, reserveProjectSpend, reserveSpend, SpendCapExceeded } from "../spend";
+import { globalMonthlyCapUsd, monthlyCapUsd, reserveProjectSpend, reserveSpend, SpendCapExceeded } from "../spend";
+import { reasonOf } from "@/lib/analytics/client";
+import { copy } from "@/copy";
 
 /** A stand-in for the service-role client that answers the two RPCs. */
 function fakeAdmin(row: Record<string, unknown> | null, settleError: { message: string } | null = null) {
@@ -113,28 +115,32 @@ describe("reserveProjectSpend", () => {
 });
 
 describe("what a used-up budget says", () => {
-  afterEach(() => vi.useRealTimers());
+  const MONTHS = /January|February|March|April|May|June|July|August|September|October|November|December/;
 
   it.each([
-    ["user", { reservation_id: null, refused: "user", user_spent: "20.1", global_spent: "25" }],
-    ["global", { reservation_id: null, refused: "global", user_spent: "0.5", global_spent: "50" }],
-  ] as const)("the %s cap: used up, back on the 1st, and what still works, in plain words", async (scope, row) => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2027-01-15T03:00:00Z"));
+    ["user", "capUser", { reservation_id: null, refused: "user", user_spent: "20.1", global_spent: "25" }],
+    ["global", "capGlobal", { reservation_id: null, refused: "global", user_spent: "0.5", global_spent: "50" }],
+  ] as const)("the %s cap: used up for now, when it can come back, and what still works, in plain words", async (scope, line, row) => {
     const err = await reserveSpend("u1", "chat", 0.5, fakeAdmin(row).admin).catch((e) => e);
     expect(err.scope).toBe(scope);
-    expect(err.message).toMatch(/budget for this month is used up/);
-    expect(err.message).toContain("until 1 February");
+    expect(err.message).toMatch(/budget for this month is used up for now/);
+    // A hold still running elsewhere counts until it settles, so it may come
+    // back in minutes; the month's total starts again on the 1st at the latest.
+    expect(err.message).toContain("may be back in a few minutes, and will be by the 1st of next month");
+    // No single date, so none can be a month late at the turn of a month.
+    expect(err.message).not.toMatch(MONTHS);
+    // Only what needs no model: "Read it" can be refused by the same budget.
+    expect(err.message).toContain("These still work:");
+    expect(err.message).not.toMatch(/Everything else/);
     expect(err.message).toContain("Add a place");
-    expect(err.message).toContain("Re-plan this day");
     // No sums of money: the traveller pays nothing for Bento Man.
     expect(err.message).not.toMatch(/\$|cap/);
+    // Analytics name the line, never send the sentence.
+    expect(reasonOf(err.message, copy.server)).toBe(line);
   });
 
-  it("comes back on the first of the next month, as the database counts months (UTC)", () => {
-    expect(budgetBackOn(new Date("2026-12-31T23:30:00Z"))).toBe("1 January");
-    // 05:00 on 1 February in Tokyo is still January in UTC: back later that day.
-    expect(budgetBackOn(new Date("2027-01-31T20:00:00Z"))).toBe("1 February");
-    expect(budgetBackOn(new Date("2027-02-01T00:00:00Z"))).toBe("1 March");
+  it("the booking reader's line is named for analytics too, and names no month", () => {
+    expect(reasonOf(copy.server.readerCapped, copy.server)).toBe("readerCapped");
+    expect(copy.server.readerCapped).not.toMatch(MONTHS);
   });
 });

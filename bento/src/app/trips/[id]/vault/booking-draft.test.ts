@@ -49,7 +49,7 @@ describe("a pasted confirmation being read", () => {
   });
 
   it("leaves the form to fill in and save by hand when the AI budget is used up", () => {
-    const said = copy.server.readerCapped("1 February");
+    const said = copy.server.readerCapped;
     const d = run(paste, { do: "set", field: "provider", value: "Granvia" }, { do: "read-start", id: 1 }, { do: "read-failed", id: 1, message: said });
     // Not reading, so Save and every field work; what was typed stays.
     expect(d).toMatchObject({ reading: null, readError: said, paste: "confirmation A", values: { title: "Tokyo Skytree", provider: "Granvia" } });

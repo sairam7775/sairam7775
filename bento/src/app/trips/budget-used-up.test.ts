@@ -4,9 +4,10 @@
  *
  *  1. No surface below reaches the spend guard, a model client or the chat
  *     loop, however deep its imports go: neither cap can refuse it.
- *  2. The day's edits, "Add a place" and "Re-plan this day" run for real
- *     with the spend guard refusing every hold, a model client that throws
- *     and no network, and still save. */
+ *  2. Opening a saved trip, starting one (Plan a Japan trip, a ready-made
+ *     trip, a blank trip), the day's edits, "Add a place" and "Re-plan this
+ *     day" run for real with the spend guard refusing every hold, a model
+ *     client that throws and no network, and still work. */
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -21,12 +22,12 @@ const SRC = path.resolve(__dirname, "..", "..");
  *  model only through /api/chat and /api/parse-booking, which aren't
  *  imported here: those two are tested in their own budget tests. */
 const SURFACES: [string, string[]][] = [
-  ["saved trips", ["app/trips/page.tsx", "app/trips/[id]/page.tsx", "app/trips/[id]/load-trip.ts", "app/trips/[id]/load-chat.ts"]],
+  ["saved trips (also run below)", ["app/trips/page.tsx", "app/trips/[id]/page.tsx", "app/trips/[id]/load-trip.ts", "app/trips/[id]/load-chat.ts"]],
   ["bookings, and the booking form without Read it", ["app/trips/[id]/vault/page.tsx", "app/trips/[id]/vault/actions.ts", "app/trips/[id]/booking-actions.ts", "app/trips/[id]/vault/booking-form.tsx", "app/trips/[id]/vault/load-luggage.ts"]],
   ["the day view and its edits", ["app/trips/[id]/day-actions.ts", "app/trips/[id]/day-box.tsx", "app/trips/[id]/swap-actions.ts", "app/trips/[id]/ride-actions.ts", "app/trips/[id]/swap-warning-actions.ts", "app/trips/[id]/actions.ts"]],
   ["Add a place", ["app/trips/[id]/add-place.tsx"]],
   ["Re-plan this day", ["app/trips/[id]/day-actions.ts"]],
-  ["Plan a Japan trip, the ready-made trips and the blank trip", ["app/trips/plan/page.tsx", "app/trips/actions.ts", "lib/trips/guided-start.ts", "lib/trips/ready-made/start.ts"]],
+  ["Plan a Japan trip, the ready-made trips and the blank trip (also run below)", ["app/trips/plan/page.tsx", "app/trips/actions.ts", "lib/trips/guided-start.ts", "lib/trips/ready-made/start.ts"]],
   ["the download", ["app/trips/[id]/print/page.tsx"]],
   ["the shared sheet", ["app/shared/[token]/page.tsx"]],
 ];
@@ -102,8 +103,23 @@ const mocks = vi.hoisted(() => ({ store: null as unknown, refused: "user" as "us
 
 vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Error(`redirect:${to}`); } }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+/** A database that answers every read with nothing and every insert with
+ *  the new row, as PostgREST would. */
+function fakeDb() {
+  const answer = { data: null, error: null };
+  const chain = (table: string): unknown => new Proxy({}, {
+    get: (_t, key) => {
+      if (key === "then") return (ok: (v: unknown) => unknown) => ok({ data: table === "chat_messages" ? [] : null, error: null });
+      if (key === "single" || key === "maybeSingle") return async () => (table === "trips" ? { data: { id: NEW_TRIP }, error: null } : answer);
+      return () => chain(table);
+    },
+  });
+  return { from: (table: string) => chain(table) };
+}
+const NEW_TRIP = "22222222-2222-4222-8222-222222222222";
+
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) } }),
+  createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) }, ...fakeDb() }),
 }));
 vi.mock("@/lib/bento-man/store.supabase", () => ({
   SupabaseStore: function SupabaseStore() { return mocks.store; },
@@ -121,6 +137,9 @@ vi.mock("@anthropic-ai/sdk", () => ({ default: class { constructor() { throw new
 
 import { addCustomStop, addPlaceToDay, moveItem, placesForDay, removeItem, replanDayAction, togglePin } from "./[id]/day-actions";
 import { reserveSpend, SpendCapExceeded } from "@/lib/guards/spend";
+import { createTrip, startGuidedTrip } from "./actions";
+import { readTrip } from "./[id]/load-trip";
+import { startReadyMade } from "@/lib/trips/ready-made/start";
 
 const TRIP = "11111111-1111-4111-8111-111111111111";
 const DAY = "2026-11-24";
@@ -159,6 +178,36 @@ describe.each(["user", "global"] as const)("with the %s budget used up", (scope)
     expect(err).toBeInstanceOf(SpendCapExceeded);
     expect((err as SpendCapExceeded).scope).toBe(scope);
     mocks.holds = 0;
+  });
+
+  it("a saved trip still opens, with its days and its chat", async () => {
+    const store = mocks.store as MemoryStore;
+    const read = await readTrip(fakeDb() as never, store, TRIP);
+    expect(read?.state.days.map((d) => d.date)).toContain(DAY);
+  });
+
+  it("Plan a Japan trip, and a blank trip, still make the trip", async () => {
+    const guided = new FormData();
+    for (const [k, v] of Object.entries({ when: "unsure", people: "2" })) guided.set(k, v);
+    expect(await startGuidedTrip(null, guided)).toMatchObject({ ok: true, tripId: NEW_TRIP });
+    const blank = new FormData();
+    blank.set("title", "Kyoto in May");
+    blank.set("partySize", "2");
+    expect(await createTrip(null, blank).then(() => "", (e: Error) => e.message)).toBe(`redirect:/trips/${NEW_TRIP}`);
+  });
+
+  it("a ready-made trip still starts, planned and saved", async () => {
+    const tiers = { "kyoto-city": "deep", "nara-city": "deep" } as const;
+    const catalogue = new MemoryStore({ tiers });
+    let made: MemoryStore | null = null;
+    const r = await startReadyMade({
+      tripCount: async () => 0,
+      catalogue,
+      create: async (meta) => { made = new MemoryStore({ tiers, trip: { ...meta, id: NEW_TRIP } }); return { id: NEW_TRIP, store: made }; },
+      discard: async () => {},
+    }, { tripId: "kyoto-nara-3", startDate: "2027-05-10", people: 2 }, new Date("2027-04-01T00:00:00Z"));
+    expect(r).toEqual({ ok: true, tripId: NEW_TRIP });
+    expect((await made!.state()).days.length).toBeGreaterThan(0);
   });
 
   it("the day's edits still save: pin, move and remove", async () => {

@@ -20,7 +20,6 @@ vi.mock("@/lib/vault/parse", async (original) => ({
 }));
 import { POST } from "../route";
 import { parseConfirmation } from "@/lib/vault/parse";
-import { budgetBackOn } from "@/lib/guards/spend";
 import { copy } from "@/copy";
 
 const read = () => POST(new Request("http://localhost/api/parse-booking", { method: "POST", body: JSON.stringify({ text: "Hotel Granvia Kyoto, check-in 21 Nov 2026" }) }) as NextRequest);
@@ -34,7 +33,7 @@ describe.each(["user", "global"] as const)("reading a confirmation with the %s b
     const res = await read();
     expect(res.status).toBe(402);
     const { error } = await res.json();
-    expect(error).toBe(copy.server.readerCapped(budgetBackOn()));
+    expect(error).toBe(copy.server.readerCapped);
     expect(error).toMatch(/can't read this just now/);
     expect(error).toMatch(/by hand/);
     expect(error).not.toMatch(/Bento Man/);

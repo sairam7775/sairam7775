@@ -1,5 +1,5 @@
 /** The chat with this month's AI budget used up, per traveller or for
- *  everyone: it says so in plain words, says when it comes back and what
+ *  everyone: it says so in plain words, says when it can come back and what
  *  still works, and never answers with a generic failure. The real spend
  *  guard runs, over a database stand-in that refuses the hold. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -25,12 +25,11 @@ vi.mock("@/lib/bento-man/chat", async (original) => ({
 }));
 import { POST } from "../route";
 import { runBentoMan } from "@/lib/bento-man/chat";
-import { budgetBackOn } from "@/lib/guards/spend";
 import { copy } from "@/copy";
 
 const ask = () => POST(new Request("http://localhost/api/chat", { method: "POST", body: JSON.stringify({ tripId: "b8ca68c7-0e71-41b6-9e4c-3c244dc2e135", message: "plan" }) }) as NextRequest);
 const events = async (res: Response) => (await res.text()).split("\n\n").filter(Boolean).map((l) => JSON.parse(l.replace(/^data: /, "")));
-const said = { user: () => copy.server.capUser(budgetBackOn()), global: () => copy.server.capGlobal(budgetBackOn()) };
+const said = { user: () => copy.server.capUser, global: () => copy.server.capGlobal };
 
 beforeEach(() => { vi.stubEnv("BENTO_MAN_MOCK", "1"); db.refuse = []; });
 afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
