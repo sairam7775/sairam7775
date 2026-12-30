@@ -18,6 +18,7 @@ import { clock, dayBase } from "@/lib/bento-man/diff";
 import { OutcomeUnknownError, StaleDayError, type DayCheck, type DayRow, type ItemRow, type TripState, type TripStore } from "@/lib/bento-man/store";
 import { bookedPlaceIds } from "@/lib/vault/match";
 import { daySeen } from "@/lib/trips/day-seen";
+import { moveTo } from "./hold-to-drag";
 
 /** The traveller's own edits to a day. They apply at once — drag, pin,
  *  remove are decisions, not suggestions — and the engine re-times the
@@ -50,9 +51,7 @@ export async function moveItem(formData: FormData) {
     const i = items.findIndex((x) => x.placeId === placeId);
     const j = i + dir;
     if (i < 0 || j < 0 || j >= items.length) return items;
-    const next = [...items];
-    [next[i], next[j]] = [next[j], next[i]];
-    return next;
+    return moveTo(items, i, j);
   });
   done(tripId, date, edited);
 }

@@ -123,6 +123,19 @@ export function targetIndex(mids: number[], from: number, pageY: number): number
   return to;
 }
 
+/** A mouse drop of one stop on another: the dragged stop takes that
+ *  stop's place, as a held stop does, so first-to-last and next-door
+ *  moves work both ways. Null when there is nothing to save: a drop on
+ *  itself, or an id the day doesn't have. */
+export function dropOnto(order: string[], dragged: string, target: string): string[] | null {
+  const from = order.indexOf(dragged);
+  const to = order.indexOf(target);
+  if (from < 0 || to < 0 || from === to) return null;
+  return moveTo(order, from, to);
+}
+
+/** The one ordering rule for every way a stop moves: a hold, a mouse drop
+ *  (`dropOnto`) and the ↑ ↓ buttons (`moveItem`). */
 export function moveTo<T>(order: T[], from: number, to: number): T[] {
   if (from === to || from < 0 || from >= order.length) return order;
   const next = order.filter((_, i) => i !== from);

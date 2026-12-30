@@ -5,11 +5,10 @@ import { createPortal } from "react-dom";
 import { markTourSeen } from "./actions";
 import { TOURS, type TourId } from "./steps";
 import { copy } from "@/copy";
-import { PAD, placeCard, type Box } from "./place";
+import { PAD, cardFrame, type Box } from "./place";
 import { BentoManFigure } from "@/components/mascot/figure";
 import { firstVisibleTarget } from "./visible-target";
 
-const CARD_W = 360;
 const noSubscribe = () => () => {};
 
 /** A spotlight tour. It starts by itself the first time a page is opened
@@ -22,6 +21,9 @@ export function Tour({ id, seen }: { id: TourId; seen: boolean }) {
   const [i, setI] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
   const [cardH, setCardH] = useState(190);
+  // The viewport, measured with the target: a phone turned on its side
+  // re-renders the card for its new size even when nothing is pointed at.
+  const [view, setView] = useState<{ vw: number; vh: number } | null>(null);
   const [, start] = useTransition();
   const card = useRef<HTMLDivElement>(null);
   const step = steps[i];
@@ -46,6 +48,11 @@ export function Tour({ id, seen }: { id: TourId; seen: boolean }) {
       const el = findTarget();
       const r = el?.getBoundingClientRect();
       setBox(r && r.width > 0 && r.height > 0 ? { top: r.top, left: r.left, width: r.width, height: r.height } : null);
+      setView((v) => {
+        // clientWidth, not innerWidth: a desktop scrollbar isn't room for the card.
+        const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+        return v && v.vw === vw && v.vh === vh ? v : { vw, vh };
+      });
       if (card.current) setCardH(card.current.offsetHeight);
     };
     const schedule = () => {
@@ -90,18 +97,9 @@ export function Tour({ id, seen }: { id: TourId; seen: boolean }) {
 
   if (!open || !mounted) return null;
 
-  // clientWidth, not innerWidth: a desktop scrollbar isn't room for the card.
-  const vw = document.documentElement.clientWidth;
-  const vh = window.innerHeight;
-  const width = Math.min(CARD_W, vw - 24);
-  let style: CSSProperties;
-  if (box) {
-    style = { ...placeCard(box, cardH, width, vw, vh), width };
-  } else {
-    // Centred with coordinates, not a translate: the card's pop animation
-    // owns `transform` and would undo it.
-    style = { top: Math.max(12, (vh - cardH) / 2), left: (vw - width) / 2, width };
-  }
+  const vw = view?.vw ?? document.documentElement.clientWidth;
+  const vh = view?.vh ?? window.innerHeight;
+  const style: CSSProperties = cardFrame(box, cardH, vw, vh);
 
   // Portalled: the page tiles animate in with a transform, and a
   // transformed ancestor makes `position: fixed` relative to it —
@@ -137,7 +135,7 @@ export function Tour({ id, seen }: { id: TourId; seen: boolean }) {
           else if (e.key === "ArrowRight") next();
           else if (e.key === "ArrowLeft") back();
         }}
-        className="pop fixed z-50 rounded-tile bg-surface p-5 shadow-tile outline-none"
+        className="pop fixed z-50 overflow-y-auto overscroll-contain rounded-tile bg-surface p-5 shadow-tile outline-none"
         style={style}
       >
         {i === 0 ? (

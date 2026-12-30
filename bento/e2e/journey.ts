@@ -11,7 +11,11 @@
  * plan, that Bento Man is labelled as AI before the first message, that
  * its Bookings page lists the booking and that "Read it" says what it
  * sends; the plan and the Bookings page are also loaded whole, so their
- * hydration is checked.
+ * hydration is checked. On the way it checks what only a browser shows:
+ * the tour's buttons stay on screen when a phone turns, a mouse drop can
+ * move a stop to last place, choosing your own stop in "Add a place" keeps
+ * keyboard focus, a long message leaves the chat room on a phone held
+ * sideways, and a booking's dates aren't cut short in a narrow window.
  *
  * It fails on an error in the browser console (hydration errors included),
  * a content-policy violation, a request from the browser to anywhere but
@@ -32,7 +36,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { chromium, type Browser, type Page } from "playwright-core";
+import { chromium, type Browser, type Locator, type Page } from "playwright-core";
 import { copy } from "../src/copy";
 import { startFakeSupabase, type FakeSupabase } from "./fake-supabase";
 import { TRAVELLER, TRIP_ID, TRIP_TITLE, journeyData } from "./fixture";
@@ -44,6 +48,7 @@ const SUPABASE_PORT = Number(process.env.JOURNEY_SUPABASE_PORT ?? 54329);
 const APP_PORT = Number(process.env.JOURNEY_APP_PORT ?? 3417);
 const APP = `http://127.0.0.1:${APP_PORT}`;
 const STEP_MS = 20_000;
+const DESKTOP = { width: 1280, height: 900 };
 
 /** Everything the build and the server are given, all of it made up: no
  *  model, email or analytics key, so nothing can reach those services.
@@ -148,6 +153,15 @@ async function step(name: string, page: Page, run: () => Promise<void>) {
   console.log(`ok  ${name} (${Date.now() - started} ms)`);
 }
 
+/** Waits until the whole of `target` is inside the viewport. */
+async function onScreen(page: Page, target: Locator) {
+  const el = await target.elementHandle();
+  await page.waitForFunction((e) => {
+    const r = (e as Element).getBoundingClientRect();
+    return r.top >= 0 && r.left >= 0 && r.bottom <= window.innerHeight && r.right <= document.documentElement.clientWidth;
+  }, el);
+}
+
 /** A full page load (not a client-side move), so the page is hydrated. */
 async function load(page: Page, pathname: string) {
   const res = await page.goto(`${APP}${pathname}`);
@@ -187,12 +201,25 @@ async function journey(page: Page) {
     await page.getByRole("button", { name: copy.auth.signIn.submit }).click();
     await page.waitForURL((u) => u.pathname === plan);
     await page.getByRole("heading", { level: 1, name: TRIP_TITLE }).waitFor();
-    // The first visit's tour: a traveller can leave it at once. Skipping
-    // saves that through a server action; wait for it, or the next full
-    // load can start the tour again.
+  });
+
+  await step("the tour's buttons stay on screen when a phone turns", page, async () => {
+    // The first visit's tour, to its last card: it points at nothing, so it
+    // is centred in the viewport as it is after each turn.
+    const card = page.getByRole("dialog");
+    const next = card.getByRole("button", { name: copy.tour.next, exact: true });
+    while (await next.count()) await next.click();
+    for (const size of [{ width: 390, height: 844 }, { width: 568, height: 320 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(size);
+      await onScreen(page, card.getByRole("button", { name: copy.tour.done, exact: true }));
+      await onScreen(page, card.getByRole("button", { name: copy.tour.skip, exact: true }));
+    }
+    await page.setViewportSize(DESKTOP);
+    // A traveller can leave it. Skipping saves that through a server
+    // action; wait for it, or the next full load can start the tour again.
     await Promise.all([
       page.waitForResponse((r) => r.request().method() === "POST" && r.request().headers()["next-action"] !== undefined),
-      page.getByRole("button", { name: copy.tour.skip, exact: true }).click(),
+      card.getByRole("button", { name: copy.tour.skip, exact: true }).click(),
     ]);
     await planShows();
   });
@@ -208,6 +235,36 @@ async function journey(page: Page) {
     // No BENTO_MAN_PROVIDER here, so the default, Anthropic, is named.
     await chat.getByText(copy.chat.trust("anthropic")).waitFor();
     await chat.getByRole("link", { name: copy.chat.trustLink }).waitFor();
+  });
+
+  await step("choosing your own stop keeps keyboard focus in Add a place", page, async () => {
+    const ad = copy.day.addPlace;
+    const opener = page.getByRole("button", { name: ad.open, exact: true }).first();
+    await opener.click();
+    const sheet = page.getByRole("dialog", { name: ad.title });
+    await sheet.getByRole("searchbox", { name: ad.searchLabel }).fill("Grandma's cafe");
+    // Chosen from the keyboard: the offer goes, and focus goes to the length.
+    await sheet.getByRole("button", { name: ad.custom.offer("Grandma's cafe") }).press("Enter");
+    await page.waitForFunction(() => document.activeElement?.tagName === "SELECT" && document.activeElement.closest("dialog[open]") !== null);
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "hidden" });
+    if (!(await opener.evaluate((el) => el === document.activeElement))) throw new Error("focus didn't go back to Add a place");
+  });
+
+  await step("a long message leaves the chat room to read on a phone held sideways", page, async () => {
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.getByRole("button", { name: copy.trip.askBentoMan, exact: true }).click();
+    const box = page.getByLabel(copy.chat.inputLabel, { exact: true });
+    await box.fill(Array.from({ length: 7 }, (_, i) => `Line ${i + 1}`).join("\n"));
+    // The box stops at a quarter of the chat; the conversation keeps the rest.
+    await page.waitForFunction(() => {
+      const draft = document.getElementById("chat-input");
+      const conversation = document.querySelector("#bento-man [aria-busy]");
+      return draft != null && conversation != null && draft.offsetHeight < 100 && conversation.clientHeight >= 56;
+    });
+    await box.fill("");
+    await page.keyboard.press("Escape");
+    await page.setViewportSize(DESKTOP);
   });
 
   await step("the plan's link opens the Bookings page", page, async () => {
@@ -231,6 +288,19 @@ async function journey(page: Page) {
     const read = page.getByRole("button", { name: copy.vault.form.read, exact: true });
     const note = await read.getAttribute("aria-describedby");
     if (!note || (await page.locator(`#${note}`).innerText()) !== copy.vault.form.readNote) throw new Error("Read it isn't described by its note");
+  });
+
+  await step("a booking's dates show in full in a narrow window", page, async () => {
+    // The form is open from the step before.
+    await page.setViewportSize({ width: 1024, height: 720 });
+    for (const id of ["#startsAt-date", "#endsAt-date"]) {
+      const date = page.locator(id);
+      await date.fill("2027-05-05");
+      // Room for a whole date and its calendar icon (it was 114 px, cut to "2027/05/0").
+      const width = await date.evaluate((el) => el.getBoundingClientRect().width);
+      if (width < 150) throw new Error(`${id} is ${Math.round(width)} px wide: too narrow for a whole date`);
+    }
+    await page.setViewportSize(DESKTOP);
   });
 }
 
@@ -257,7 +327,7 @@ async function main() {
     console.log(`app ready in ${Date.now() - started} ms`);
 
     browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" });
-    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const context = await browser.newContext({ viewport: DESKTOP });
     context.setDefaultTimeout(STEP_MS);
     // Everything the pages load comes from the app; anything else is
     // stopped and reported (a font, a tracker, a model).

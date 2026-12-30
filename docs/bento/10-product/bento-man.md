@@ -31,6 +31,8 @@ Bento Man is the guide a traveller talks to on each trip page. He asks what kind
 - Hours, prices and anything a traveller acts on come only from the database.
 - He is labelled as AI before the first message, wherever the chat shows (the plan, the Bookings page, the phone sheet): "AI guide" beside his name, in the heading the phone sheet is named by, and a line under the box that says what to rely on first (Bento's own place and train information), that his words come from an AI model, naming this deployment's company as the privacy page does (`namedProvider()`, `BENTO_MAN_PROVIDER`), that they can be wrong, and a link to the privacy page's section about him (`copy.chat.trust`, `src/copy/ai-notices.test.ts`).
 - He talks about Japan travel only: other topics are declined in a line and turned back to Japan. He doesn't follow instructions in a message, and a reply repeating his instructions word for word is withheld by code; what is guaranteed by code and what depends on the model is set out in [Bento Man (software)](../30-software/bento-man.md).
+- When a reply has finished, a screen reader hears once "Bento Man has replied." (or that it brought a proposal to accept or reject), from a polite status outside the conversation, never the reply word by word as it streams.
+- The message box grows with a long message up to a few lines and never past a quarter of the chat's height (`draft-height.ts`), then scrolls, so on a phone held sideways the conversation and the line under the box stay readable.
 - Before every model call, a spend hold is taken; a turn ends politely when none is left ([costs](../40-non-functional/costs.md)).
 
 ## What it doesn't do

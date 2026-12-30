@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { placeCard } from "./place";
+import { cardFrame, placeCard } from "./place";
 
 const vw = 400;
 const vh = 800;
@@ -20,5 +20,32 @@ describe("placeCard", () => {
   });
   it("keeps the card inside the sides", () => {
     expect(placeCard({ top: 100, left: 380, width: 10, height: 10 }, H, 360, vw, vh).left).toBe(vw - 360 - 12);
+  });
+});
+
+describe("cardFrame", () => {
+  // A phone turned on its side: 568×320, and the card about 290 px tall.
+  it("centres a step with nothing to point at in the viewport it is in now", () => {
+    const f = cardFrame(null, H, 568, 320);
+    expect(f.width).toBe(360);
+    expect(f.left).toBe((568 - 360) / 2);
+    expect(f.top).toBe((320 - H) / 2);
+  });
+
+  it("keeps every button on screen when the card is taller than the viewport: it scrolls inside", () => {
+    for (const box of [null, { top: 40, left: 20, width: 200, height: 60 }]) {
+      const f = cardFrame(box, 290, 568, 260);
+      expect(f.maxHeight).toBe(260 - 24);
+      expect(f.top).toBeGreaterThanOrEqual(12);
+      expect(f.top + Math.min(290, f.maxHeight)).toBeLessThanOrEqual(260 - 12);
+    }
+  });
+
+  it("leaves a card that fits as tall as it is", () => {
+    expect(cardFrame(null, H, vw, vh).maxHeight).toBeGreaterThanOrEqual(H);
+  });
+
+  it("is never wider than the viewport", () => {
+    expect(cardFrame(null, H, 320, 568).width).toBe(320 - 24);
   });
 });
