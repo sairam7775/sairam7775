@@ -5,7 +5,7 @@ implementation: shipped
 code:
   - bento/src/lib/trips/arrival.ts
   - bento/src/app/trips/[id]/arrival-card.tsx
-last_reviewed: 2026-12-12
+last_reviewed: 2026-12-31
 ---
 
 # Arrival checklist
@@ -31,7 +31,7 @@ Each has "Show me how", which opens its [tips page](tips-pages.md). "Hide this l
 
 - It shows on any trip with dates, until the day after the trip starts, by the date in Japan.
 - It starts closed, so the day plan stays near the top, and stays open while the traveller ticks.
-- A tick is saved with the trip. Ticking again takes it back.
+- A tick is saved with the trip. Ticking again takes it back. A tick that saves takes away an earlier failure's message, as the trip page's other actions do.
 - It never counts as a missing booking: "Nothing is missing", the count of blocking gaps and Bento Man's tip don't change.
 - Each step links to its own tips page, and the list names no year.
 
