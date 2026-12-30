@@ -42,11 +42,9 @@ export interface SpendStatus {
 
 export class SpendCapExceeded extends Error {
   constructor(readonly scope: "user" | "global", readonly status: SpendStatus) {
-    super(
-      scope === "user"
-        ? copy.server.capUser(status.spentUsd.toFixed(2), status.capUsd.toFixed(2))
-        : copy.server.capGlobal,
-    );
+    // No sums of money: the traveller pays nothing for Bento Man. No date
+    // either: a refusal may be another request's hold, gone in minutes.
+    super(scope === "user" ? copy.server.capUser : copy.server.capGlobal);
     this.name = "SpendCapExceeded";
   }
 }

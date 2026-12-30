@@ -48,7 +48,8 @@ export async function POST(req: NextRequest) {
   try {
     reservation = await reserveSpend(user.id, "parse", callBoundUsd(PARSE_MODEL, "parse"));
   } catch (e) {
-    if (e instanceof SpendCapExceeded) return NextResponse.json({ error: e.message }, { status: 402 });
+    // The reader's own words: the form stays to fill in by hand.
+    if (e instanceof SpendCapExceeded) return NextResponse.json({ error: copy.server.readerCapped }, { status: 402 });
     throw e;
   }
 
