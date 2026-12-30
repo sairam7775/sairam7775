@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { copy } from "@/copy";
 import { LegalPage, LegalSection } from "@/components/legal/legal-page";
 import { ChoiceButton } from "@/components/form-controls";
-import { setAnalytics } from "@/app/settings/actions";
+import { AnswerForm } from "@/components/analytics/answer-form";
 import { ANALYTICS_COOKIE, parseConsent } from "@/lib/analytics/consent";
 
 const t = copy.cookies;
@@ -33,7 +33,7 @@ export default async function Cookies() {
         {configured && (
           <>
             <p className="mt-3 text-[0.95rem] font-medium text-ink">{consent === null ? t.choice.none : t.choice[consent]}</p>
-            <form action={setAnalytics} className="mt-3">
+            <AnswerForm className="mt-3">
               <div role="group" aria-labelledby="choice-heading" className="flex flex-wrap gap-2">
                 {([["yes", copy.consent.accept], ["no", copy.consent.decline]] as const).map(([value, label]) => (
                   <ChoiceButton
@@ -47,7 +47,7 @@ export default async function Cookies() {
                   </ChoiceButton>
                 ))}
               </div>
-            </form>
+            </AnswerForm>
           </>
         )}
       </LegalSection>

@@ -73,8 +73,9 @@ Explained in `../docs/bento/40-non-functional/` (security, privacy, costs) and `
   The privacy page and the terms state the age too; a test keeps them equal.
 - **Analytics only with consent, and never content.** PostHog (EU) starts
   only when the `bento_analytics` cookie is "yes" (banner or Settings);
-  "no" clears its storage and turns its flag requests off first (`reset()`
-  asks for flags even when opted out). Everything goes through `lib/analytics/client.ts`:
+  "no" clears its storage and stops its requests in every tab (`halt()`:
+  `reset()` asks for flags, and leaving the page sends what is waiting, even
+  when opted out). Everything goes through `lib/analytics/client.ts`:
   send names, counts, durations, ids, booleans and copy keys (`reasonOf`),
   never chat text, booking titles or references, emails, names or birth
   dates. Autocapture keeps no element text; replays mask all text and

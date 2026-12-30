@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { useReportWebVitals } from "next/web-vitals";
-import { setAnalytics } from "@/app/settings/actions";
+import { AnswerForm } from "./answer-form";
 import { ChoiceButton } from "@/components/form-controls";
 import { analyticsConfigured, forgetUser, identify, start, stop, track } from "@/lib/analytics/client";
 import type { Consent } from "@/lib/analytics/consent";
@@ -48,13 +48,13 @@ export function Analytics({ consent }: { consent: Consent | null }) {
         <Link href="/cookies" className="text-accent-ink underline underline-offset-2">{t.more}</Link>
       </p>
       {/* The two answers look alike: saying no must be as easy as saying yes. */}
-      <form action={setAnalytics} className="mt-3 flex flex-wrap gap-2">
+      <AnswerForm className="mt-3 flex flex-wrap gap-2">
         {([["yes", t.accept], ["no", t.decline]] as const).map(([value, label]) => (
           <ChoiceButton key={value} name="analytics" value={value} pressed={false} className={choice}>
             {label}
           </ChoiceButton>
         ))}
-      </form>
+      </AnswerForm>
     </div>
   );
 }

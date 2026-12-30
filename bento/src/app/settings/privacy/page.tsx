@@ -5,7 +5,7 @@ import { LegalNav } from "@/components/legal/legal-page";
 import { wantsNewsletter } from "@/lib/account/newsletter";
 import { ANALYTICS_COOKIE, parseConsent } from "@/lib/analytics/consent";
 import { copy } from "@/copy";
-import { setAnalytics } from "../actions";
+import { AnswerForm } from "@/components/analytics/answer-form";
 import { SETTINGS } from "../paths";
 import { LinkRow, RowList, SettingsPage, signedIn } from "../ui";
 import { NewsletterForm } from "./newsletter-form";
@@ -30,7 +30,7 @@ export default async function PrivacyAndData() {
               {t.analytics.body}{" "}
               <Link href="/privacy" className="text-accent-ink underline underline-offset-2">{t.analytics.more}</Link>
             </p>
-            <form action={setAnalytics} className="mt-4">
+            <AnswerForm className="mt-4">
               <div role="group" aria-labelledby="analytics-heading" className="inline-flex rounded-full border border-rule p-1">
                 {([["yes", t.analytics.on], ["no", t.analytics.off]] as const).map(([value, label]) => {
                   const pressed = (value === "yes") === analytics;
@@ -47,7 +47,7 @@ export default async function PrivacyAndData() {
                   );
                 })}
               </div>
-            </form>
+            </AnswerForm>
           </section>
         )}
 

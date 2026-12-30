@@ -109,7 +109,7 @@ export function start() {
     if (!wanted || started) return;
     const first = ph === null;
     if (first) init(posthog, key);
-    else posthog.set_config({ disable_persistence: false, advanced_disable_flags: false });
+    else posthog.set_config({ disable_persistence: false, advanced_disable_flags: false, request_batching: true });
     ph = posthog;
     posthog.opt_in_capturing();
     if (!first) posthog.startSessionRecording();
@@ -131,24 +131,26 @@ export function start() {
 // an httpOnly cookie other tabs can't watch, so this tab tells them.
 const channel = typeof window !== "undefined" && "BroadcastChannel" in window ? new BroadcastChannel("bento-analytics") : null;
 channel?.addEventListener("message", (e) => {
-  if (e.data === "stop" && started) {
-    halt();
-    window.location.reload();
-  }
+  if (e.data !== "stop") return;
+  // Halted even while the SDK is still downloading, or it would start.
+  const wasOn = started;
+  halt();
+  if (wasOn) window.location.reload();
 });
 
 /** The answer is "no" (or changed to it): stop sending, remove what
  *  PostHog left in this browser, and (if it was running) reload so nothing
  *  queued goes out. A "no" leaves nothing of ours behind but the answer
- *  itself. Safe to call when it never started. */
-export function stop() {
+ *  itself. Safe to call when it never started. `answered`: someone just said
+ *  no here, so other tabs are told even if PostHog never ran in this one. */
+export function stop(answered = false) {
   const wasOn = started;
   halt();
-  if (!wasOn) return;
-  channel?.postMessage("stop");
+  if (wasOn || answered) channel?.postMessage("stop");
   // PostHog keeps batched and retrying requests after opting out; a reload
-  // drops them, and with the answer now "no" the SDK never loads again.
-  window.location.reload();
+  // drops them (`halt` stops it sending them on the way out), and with the
+  // answer now "no" the SDK never loads again.
+  if (wasOn) window.location.reload();
 }
 
 function halt() {
@@ -164,6 +166,9 @@ function halt() {
     ph.reset();
     ph.opt_out_capturing();
     ph.stopSessionRecording();
+    // Leaving the page sends whatever is still waiting, opted out or not,
+    // unless batching is off. Last: with it off, a capture goes at once.
+    ph.set_config({ request_batching: false });
     started = false;
   }
   if (typeof window === "undefined") return;
