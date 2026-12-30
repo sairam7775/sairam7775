@@ -1,9 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { callBoundUsd, chainBoundUsd, configuredFallbacks, configuredModel, costUsd, estimateInputTokens, ZERO_USAGE } from "../cost";
+import { callBoundUsd, chainBoundUsd, configuredFallbacks, configuredModel, costOfAll, costUsd, estimateInputTokens, ZERO_USAGE } from "../cost";
 import { configuredProvider, providerKeyVariable } from "../provider";
 import { GeminiProvider } from "../provider.gemini";
 
 afterEach(() => vi.unstubAllEnvs());
+
+/** Google's paid prices for two of the models double at the start of 2027. */
+const BEFORE = new Date("2026-12-31T23:59:59.999Z");
+const AFTER = new Date("2027-01-01T00:00:00Z");
 
 describe("provider configuration and pricing", () => {
   it("defaults to Anthropic and its existing model", () => {
@@ -31,8 +35,35 @@ describe("provider configuration and pricing", () => {
   });
 
   it("prices the default Gemini model at paid-tier rates so the cap holds on paid billing", () => {
-    expect(costUsd("gemini-3.8-flash", { inputTokens: 1_000_000, outputTokens: 1_000_000, cacheWriteTokens: 0, cacheReadTokens: 1_000_000 })).toBeCloseTo(0.75 + 3.75 + 0.075);
+    expect(costUsd("gemini-3.8-flash", { inputTokens: 1_000_000, outputTokens: 1_000_000, cacheWriteTokens: 0, cacheReadTokens: 1_000_000 }, BEFORE)).toBeCloseTo(0.75 + 3.75 + 0.075);
     expect(callBoundUsd("gemini-3.8-flash", "chat")).toBeGreaterThan(0);
+  });
+
+  it.each(["gemini-3.8-flash", "gemini-3.6-flash"])("doubles %s, cost and hold, from 1 January 2027", (model) => {
+    const cost = (at: Date) => costUsd(model, { inputTokens: 1_000_000, outputTokens: 1_000_000, cacheWriteTokens: 1_000_000, cacheReadTokens: 1_000_000 }, at);
+    expect(cost(BEFORE)).toBeCloseTo(0.75 + 3.75 + 0.75 + 0.075);
+    expect(cost(AFTER)).toBeCloseTo(1.5 + 7.5 + 1.5 + 0.15);
+    expect(callBoundUsd(model, "chat", 0, BEFORE)).toBeCloseTo(0.12);
+    expect(callBoundUsd(model, "chat", 0, AFTER)).toBeCloseTo(0.24);
+    expect(chainBoundUsd([model, "gemini-3.1-flash-lite"], "chat", 0, AFTER)).toBeCloseTo(0.24);
+  });
+
+  it("keeps the other models' prices across the new year", () => {
+    const usage = { inputTokens: 1_000_000, outputTokens: 1_000_000, cacheWriteTokens: 0, cacheReadTokens: 1_000_000 };
+    for (const model of ["gemini-3.1-flash-lite", "claude-opus-5", "claude-haiku-4-5"]) expect(costUsd(model, usage, AFTER)).toBe(costUsd(model, usage, BEFORE));
+  });
+
+  it("prices by the clock when no date is given, so a call that ends in the new year is charged at the new price", () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(BEFORE);
+      expect(callBoundUsd("gemini-3.8-flash", "chat")).toBeCloseTo(0.12);
+      vi.setSystemTime(AFTER);
+      expect(costOfAll({ "gemini-3.8-flash": { ...ZERO_USAGE, outputTokens: 1_000_000 } })).toBeCloseTo(7.5);
+      expect(callBoundUsd("gemini-3.8-flash", "chat")).toBeCloseTo(0.24);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("lists Gemini fallbacks, honours an override and \"none\", and sizes holds to the dearest model", () => {
@@ -60,7 +91,7 @@ describe("spend hold size", () => {
   });
 
   it("grows with a request bigger than the usual ceiling, and never shrinks below it", () => {
-    expect(callBoundUsd("gemini-3.8-flash", "chat", 100_000)).toBeCloseTo((100_000 * 0.75 + 24_000 * 3.75) / 1_000_000);
+    expect(callBoundUsd("gemini-3.8-flash", "chat", 100_000, BEFORE)).toBeCloseTo((100_000 * 0.75 + 24_000 * 3.75) / 1_000_000);
     expect(callBoundUsd("gemini-3.8-flash", "chat", 1_000)).toBe(callBoundUsd("gemini-3.8-flash", "chat"));
     expect(chainBoundUsd(["gemini-3.1-flash-lite", "gemini-3.8-flash"], "chat", 100_000)).toBe(callBoundUsd("gemini-3.8-flash", "chat", 100_000));
   });

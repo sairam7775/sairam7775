@@ -5,9 +5,12 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { dbErrorMessage } from "@/lib/friendly-errors";
+import { isSupabaseTimeout } from "@/lib/supabase/timeout";
 import { canEncrypt, encryptRef } from "@/lib/vault/crypto";
 import { endsBeforeStarts, hasTime, isWallTime, stamp } from "@/lib/vault/wall-time";
 import { canPlanOn } from "@/lib/vault/plan-day";
+import { parseAmount } from "@/lib/vault/amount";
+import { canHoldTicket } from "@/lib/vault/match";
 import type { BookingKind } from "@/lib/types";
 import { arrivalKey, isArrivalStep } from "@/lib/trips/arrival";
 import { copy } from "@/copy";
@@ -42,12 +45,24 @@ const BookingForm = z.object({
   notes: z.string().trim().max(600, e.tooLong).optional(),
 });
 
-export async function saveBooking(formData: FormData) {
-  const { db, tripId, data } = await guard(formData, BookingForm);
+/** Why a booking wasn't saved. Answered in place rather than by a redirect,
+ *  so what was typed stays in the form. */
+export type SaveBookingState = { error: string } | null;
 
-  if (endsBeforeStarts(data.startsAt, data.endsAt)) {
-    back(tripId, e.endsBeforeStarts);
-  }
+export async function saveBooking(_prev: SaveBookingState, formData: FormData): Promise<SaveBookingState> {
+  const db = await createClient();
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) return { error: copy.bookings.signedOut };
+  const parsed = BookingForm.safeParse(fieldsOf(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { tripId, ...data } = parsed.data;
+  if (endsBeforeStarts(data.startsAt, data.endsAt)) return { error: e.endsBeforeStarts };
+  const cost = parseAmount(data.costAmount ?? "");
+  if (!cost.ok) return { error: e.badCost };
+
+  const trip = await db.from("trips").select("id").eq("id", tripId).maybeSingle();
+  if (trip.error) return { error: dbErrorMessage(trip.error, e.doingSave) };
+  if (!trip.data) redirect("/trips");
 
   // A missing key must not lose the booking: everything else is saved and
   // the traveller is told the reference could not be held.
@@ -62,7 +77,7 @@ export async function saveBooking(formData: FormData) {
     }
   }
 
-  const amount = data.costAmount ? Number(data.costAmount) : null;
+  const amount = cost.value;
   const row = {
     trip_id: tripId,
     type: data.type as BookingKind,
@@ -76,12 +91,12 @@ export async function saveBooking(formData: FormData) {
     ends_time_known: !data.endsAt || hasTime(data.endsAt),
     city_id: data.cityId || null,
     to_city_id: data.toCityId || null,
-    place_id: data.placeId || null,
-    cost_amount: Number.isFinite(amount) ? amount : null,
+    place_id: (canHoldTicket(data.type) && data.placeId) || null,
+    cost_amount: amount,
     cost_currency: data.costCurrency ? data.costCurrency.toUpperCase() : null,
     // Costs are stored in JPY; a non-JPY amount keeps its own currency and
     // is converted on read against fx_rates (`vaultTotal`).
-    cost_jpy: data.costCurrency?.toUpperCase() === "JPY" && Number.isFinite(amount) ? Math.round(amount!) : null,
+    cost_jpy: data.costCurrency?.toUpperCase() === "JPY" && amount != null ? Math.round(amount) : null,
     notes: data.notes || null,
     ...(referenceEncrypted ? { reference_encrypted: referenceEncrypted } : {}),
   };
@@ -91,14 +106,18 @@ export async function saveBooking(formData: FormData) {
   // failing the save.
   let unplan = false;
   if (data.id) {
-    const { data: was } = await db.from("bookings").select("planned_on").eq("id", data.id).eq("trip_id", tripId).maybeSingle();
-    unplan = Boolean(was?.planned_on) && !canPlanOn({ startsAt: row.starts_at, endsAt: row.ends_at }, was!.planned_on!);
+    const { data: was, error } = await db.from("bookings").select("planned_on").eq("id", data.id).eq("trip_id", tripId).maybeSingle();
+    if (error) return { error: dbErrorMessage(error, e.doingSave) };
+    if (!was) return { error: e.gone };
+    unplan = Boolean(was.planned_on) && !canPlanOn({ startsAt: row.starts_at, endsAt: row.ends_at }, was.planned_on);
   }
 
   const res = data.id
-    ? await db.from("bookings").update(unplan ? { ...row, planned_on: null } : row).eq("id", data.id).eq("trip_id", tripId)
-    : await db.from("bookings").insert(row);
-  if (res.error) back(tripId, dbErrorMessage(res.error, e.doingSave));
+    ? await db.from("bookings").update(unplan ? { ...row, planned_on: null } : row).eq("id", data.id).eq("trip_id", tripId).select("id")
+    : await db.from("bookings").insert(row).select("id");
+  if (res.error) return { error: isSupabaseTimeout(res.error) ? e.saveUnknown : dbErrorMessage(res.error, e.doingSave) };
+  // Deleted since it was read: an update of no rows is not an error.
+  if (!res.data?.length) return { error: e.gone };
 
   revalidatePath(`/trips/${tripId}/vault`);
   revalidatePath(`/trips/${tripId}`);
@@ -133,7 +152,8 @@ export async function dismissGap(formData: FormData) {
 
 export async function restoreGap(formData: FormData) {
   const { db, tripId, data } = await guard(formData, z.object({ tripId: z.string().uuid(), gapKey: z.string().min(1).max(200) }));
-  await db.from("gap_dismissals").delete().eq("trip_id", tripId).eq("gap_key", data.gapKey);
+  const { error } = await db.from("gap_dismissals").delete().eq("trip_id", tripId).eq("gap_key", data.gapKey);
+  if (error) back(tripId, dbErrorMessage(error, e.doingList));
   revalidatePath(`/trips/${tripId}/vault`);
   revalidatePath(`/trips/${tripId}`);
   redirect(`/trips/${tripId}/vault`);
@@ -153,12 +173,14 @@ export async function tickArrival(formData: FormData) {
   revalidatePath(`/trips/${tripId}`);
 }
 
+const fieldsOf = (formData: FormData) => Object.fromEntries([...formData.entries()].map(([k, v]) => [k, typeof v === "string" ? v : undefined]));
+
 async function guard<T extends z.ZodType<{ tripId: string }>>(formData: FormData, schema: T): Promise<{ db: Awaited<ReturnType<typeof createClient>>; tripId: string; data: z.infer<T> }> {
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();
   if (!user) redirect("/sign-in");
 
-  const raw = Object.fromEntries([...formData.entries()].map(([k, v]) => [k, typeof v === "string" ? v : undefined]));
+  const raw = fieldsOf(formData);
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
     const tripId = typeof raw.tripId === "string" ? raw.tripId : "";
