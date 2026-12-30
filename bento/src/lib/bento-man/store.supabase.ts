@@ -4,15 +4,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PlaceInput } from "@/lib/engine/types";
 import { PLACE_COLUMNS, rowToPlace } from "@/lib/engine/load";
-import { allocateDates, hubFor, type CityFacts } from "@/lib/engine/route";
-import { loadGraph } from "@/lib/transit/load";
-import { selectAll } from "@/lib/supabase/select-all";
+import { allocateDates, type CityFacts } from "@/lib/engine/route";
+import { SupabaseCatalogue } from "@/lib/places/catalogue";
 import { isSupabaseTimeout } from "@/lib/supabase/timeout";
 import type { Graph } from "@/lib/transit/graph";
 import type { CoverageTier } from "@/lib/types";
 import { foundTrip } from "@/lib/trips/found-trip";
 import { PREF_COLUMNS, prefsFromRow } from "./prefs-row";
-import { clock, ProposalSchema, ridePicksMatch, type DatesDiff, type DayBaseItem, type Proposal } from "./diff";
+import { clock, ProposalSchema, ridePicksMatch, type DatesDiff, type Proposal } from "./diff";
 import { shiftConflicts, shiftRefusal } from "./shift";
 import { customStopKey, isCustomStop } from "./custom-stop";
 import { DEFAULT_PREFS, OutcomeUnknownError, StaleDayError, TripNotFoundError, planDateChange, type ChatTurn, type DayCheck, type DayRow, type Prefs, type PrefsPatch, type SwapRoute, type SwapWrite, type TripMeta, type TripPatch, type TripState, type TripStore } from "./store";
@@ -75,14 +74,16 @@ export class SupabaseStore implements TripStore {
   // Each request owns its store. Share in-flight reads too; trip writes
   // discard state so a later tool sees the accepted change.
   private stateCache: Promise<TripState> | null = null;
-  private citiesCache: Promise<CityFacts[]> | null = null;
-  private tierCache: Map<string, CoverageTier> | null = null;
+  // Cities, places and the graph: the shared reader, one per store.
+  private readonly catalogue: SupabaseCatalogue;
 
   constructor(
     private readonly db: SupabaseClient,
     readonly tripId: string,
     readonly userId: string,
-  ) {}
+  ) {
+    this.catalogue = new SupabaseCatalogue(db);
+  }
 
   state(): Promise<TripState> {
     return this.stateCache ??= this.loadState().catch((error) => {
@@ -285,39 +286,15 @@ export class SupabaseStore implements TripStore {
   }
 
   cities(): Promise<CityFacts[]> {
-    return this.citiesCache ??= this.loadCities().catch((error) => {
-      this.citiesCache = null;
-      throw error;
-    });
+    return this.catalogue.cities();
   }
 
-  private async loadCities(): Promise<CityFacts[]> {
-    // Every city, past the API's row limit: whole-Japan coverage outgrows
-    // one page. The graph (for each city's hub) is read alongside.
-    const [data, graph] = await Promise.all([
-      selectAll((from, to) =>
-        this.db.from("city_coverage").select("city_id, name, coverage_tier, transit_note, verified_places", { count: "exact" }).order("city_id").range(from, to),
-      ),
-      this.graph(),
-    ]);
-    this.tierCache = new Map(data.map((c) => [c.city_id, c.coverage_tier as CoverageTier]));
-    return data.map((c) => {
-      const hubStation = hubFor(c.city_id, graph);
-      return { id: c.city_id, name: c.name, tier: c.coverage_tier as CoverageTier, verifiedPlaces: Number(c.verified_places ?? 0), transitNote: c.transit_note ?? null, hubStation };
-    });
+  private tierOf(cityId: string): Promise<CoverageTier> {
+    return this.catalogue.tierOf(cityId);
   }
 
-  private async tierOf(cityId: string): Promise<CoverageTier> {
-    if (!this.tierCache) await this.cities();
-    return this.tierCache!.get(cityId) ?? "stub";
-  }
-
-  async places(cityId: string): Promise<PlaceInput[]> {
-    const [tier, data] = await Promise.all([
-      this.tierOf(cityId),
-      selectAll((from, to) => this.db.from("places_public").select(PLACE_COLUMNS, { count: "exact" }).eq("city_id", cityId).order("id").range(from, to)),
-    ]);
-    return data.map((r) => rowToPlace(r, tier));
+  places(cityId: string): Promise<PlaceInput[]> {
+    return this.catalogue.places(cityId);
   }
 
   async searchPlaces(query: string, cityId?: string | null): Promise<PlaceInput[]> {
@@ -353,7 +330,7 @@ export class SupabaseStore implements TripStore {
   }
 
   graph(): Promise<Graph> {
-    return loadGraph();
+    return this.catalogue.graph();
   }
 
   async history(limit: number): Promise<ChatTurn[]> {

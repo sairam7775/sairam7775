@@ -8,7 +8,7 @@ import { dbErrorMessage } from "@/lib/friendly-errors";
 import { SupabaseStore } from "@/lib/bento-man/store.supabase";
 import { guidedTitle, parseGuidedStart, starterMessage } from "@/lib/trips/guided-start";
 import { parseReadyMadeStart, startReadyMade, TRIP_CAP } from "@/lib/trips/ready-made/start";
-import { SupabaseCatalogue } from "@/lib/trips/ready-made/catalogue";
+import { SupabaseCatalogue } from "@/lib/places/catalogue";
 import { OutcomeUnknownError, type PrefsPatch } from "@/lib/bento-man/store";
 import { isSupabaseTimeout } from "@/lib/supabase/timeout";
 import { clearError } from "@/lib/clear-error";

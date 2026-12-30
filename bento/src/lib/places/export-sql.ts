@@ -6,6 +6,7 @@
  *  reach verified rows too goes in a migration, as 0032 does for
  *  closed_yearly.) closed_dates and dated_hours, one-off dates, are written the same way,
  *  and part_closures (0055). */
+import { isCalendarDate } from "@/lib/calendar-date";
 import { isYearlyRange } from "@/lib/engine/closures";
 import type { PlaceSeed } from "./seed/types";
 
@@ -44,13 +45,6 @@ export function checkSeeds(all: readonly PlaceSeed[]): void {
 /** "HH:MM" on a 24-hour clock, 00:00 to 23:59 (parseClock is laxer). */
 export function isClock(s: string): boolean {
   return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(s);
-}
-
-/** A real calendar date written YYYY-MM-DD (2027-02-30 is refused). */
-function isCalendarDate(s: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
-  const d = new Date(`${s}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }
 
 const q = (v: unknown) => (v == null ? "null" : typeof v === "number" ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
