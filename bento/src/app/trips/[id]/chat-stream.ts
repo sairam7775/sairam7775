@@ -2,6 +2,8 @@ import type { Proposal } from "@/lib/bento-man/diff";
 
 /** What /api/chat streams for one turn (route.ts). */
 export type ChatStreamEvent =
+  /** First: the ids this turn's two messages are saved under. */
+  | { type: "start"; messageId: string; replyId: string }
   | { type: "text"; delta: string }
   | { type: "tool"; name: string; phase: "start" | "end"; ok: boolean }
   /** Replaces everything streamed so far. Sent when a model call is refused,
@@ -30,14 +32,17 @@ export class CutOffError extends Error {
 
 /** Reads one turn to its end, handing on each event. Returns only after
  *  "done": a stream that just stops is a `CutOffError`, never a finished
- *  reply. Bento's own "error" event is thrown with its words. */
+ *  reply (after "done", how the connection ends doesn't matter). Bento's own "error" event is thrown with its words. */
 export async function readTurn(body: ReadableStream<Uint8Array>, onEvent: (ev: ChatStreamEvent) => void): Promise<void> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
   let finished = false;
   for (;;) {
-    const { value, done } = await reader.read().catch(() => { throw new CutOffError(); });
+    const { value, done } = await reader.read().catch(() => {
+      if (finished) return { value: undefined, done: true };
+      throw new CutOffError();
+    });
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
     let idx;
@@ -65,19 +70,21 @@ interface Said {
   content: string;
 }
 
-/** A turn that broke off: what was asked, the part of the reply that came,
- *  and the ids of the messages from before it. */
+/** A turn that broke off: what was asked and the part of the reply that
+ *  came ("" when none did), under the ids the server saves them with. */
 export interface Unfinished<M extends Said> {
   user: M;
   reply: M;
-  known: ReadonlySet<string>;
 }
 
-/** The server's messages, with a turn that broke off kept at the end. Once
- *  the server has a reply to it, that is shown instead (`finished`). */
-export function withUnfinished<M extends Said>(saved: M[], cut: Unfinished<M>): { messages: M[]; finished: boolean } {
-  if (saved.some((m) => m.role === "assistant" && !cut.known.has(m.id))) return { messages: saved, finished: true };
-  const last = saved.at(-1);
-  const kept = last?.role === "user" && !cut.known.has(last.id) && last.content === cut.user.content;
-  return { messages: [...saved, ...(kept ? [] : [cut.user]), cut.reply], finished: false };
+/** The server's messages, with a turn that broke off kept in its place.
+ *  Once the server has the reply itself, that is shown instead
+ *  (`finished`). Told by its id: "Re-plan this day" and an earlier reply
+ *  that finished late are messages of Bento Man's too. */
+export function withUnfinished<M extends Said>(saved: M[], { user, reply }: Unfinished<M>): { messages: M[]; finished: boolean } {
+  if (saved.some((m) => m.id === reply.id)) return { messages: saved, finished: true };
+  if (!reply.content) return { messages: saved, finished: false };
+  const asked = saved.findIndex((m) => m.id === user.id);
+  if (asked < 0) return { messages: [...saved, user, reply], finished: false };
+  return { messages: [...saved.slice(0, asked + 1), reply, ...saved.slice(asked + 1)], finished: false };
 }

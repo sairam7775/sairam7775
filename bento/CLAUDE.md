@@ -43,7 +43,8 @@ Explained in `../docs/bento/40-non-functional/` (security, privacy, costs) and `
   definer view bypasses the base table's RLS — `places_public` was
   writable by anyone with the anon key until `0013_lock_public_views`.
 - **Redirects after sign-in go through `safeNext`** (`lib/safe-next.ts`).
-  "Starts with /" is not enough: `//evil` leaves the site.
+  "Starts with /" is not enough: `//evil` leaves the site, and `/.//evil`
+  does once its dots are worked out; use what it returns.
   A page that sends someone to sign in uses `withNext`, so they come back.
 - **Supabase is only ever called from the server.** The session cookies are
   httpOnly, and https-only in production (`lib/supabase/cookie-options.ts`,

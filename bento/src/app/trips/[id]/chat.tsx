@@ -131,11 +131,12 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask }: { tripId: s
     pinned.current = true;
     busyRef.current = true;
     unfinished.current = null;
-    const known = new Set(messages.filter((m) => !m.unfinished).map((m) => m.id));
     const userId = `u-${Date.now()}`;
     const draftId = `a-${Date.now()}`;
     const said: ChatMessage = { id: userId, role: "user", content: text, proposal: null, status: null };
     let content = "";
+    // Replaced by the server's own as soon as the turn starts.
+    let ids = { messageId: userId, replyId: draftId };
     setMessages((m) => [
       ...m,
       said,
@@ -159,7 +160,9 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask }: { tripId: s
       }
       await readTurn(res.body, (ev) => {
         content = nextContent(content, ev);
-        if (ev.type === "text" || ev.type === "replace") {
+        if (ev.type === "start") {
+          ids = { messageId: ev.messageId, replyId: ev.replyId };
+        } else if (ev.type === "text" || ev.type === "replace") {
           patch({ content });
         } else if (ev.type === "tool") {
           setActivity(ev.phase === "start" ? (TOOL_LABEL[ev.name] ?? t.working) : null);
@@ -192,13 +195,14 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask }: { tripId: s
             ? err.message
             : t.failed,
       );
-      if (content) {
-        const reply: ChatMessage = { id: draftId, role: "assistant", content, proposal: null, status: null, unfinished: true };
-        unfinished.current = { user: said, reply, known };
-        patch(reply);
-      } else {
-        setMessages((m) => m.filter((x) => x.id !== draftId));
-      }
+      // Kept even when nothing had come: the server may still finish it, and
+      // then there is nothing to send again.
+      const cut: Unfinished<ChatMessage> = {
+        user: { ...said, id: ids.messageId },
+        reply: { id: ids.replyId, role: "assistant", content, proposal: null, status: null, unfinished: true },
+      };
+      unfinished.current = cut;
+      setMessages((m) => m.flatMap((x) => (x.id === userId ? [cut.user] : x.id !== draftId ? [x] : content ? [cut.reply] : [])));
       // A refusal before the turn started (throttle, spend cap) never stored
       // the message; give the words back rather than lose them.
       setInput((current) => current || text);

@@ -22,6 +22,7 @@ function fixture() {
   const errors: Record<string, Error | null> = {};
   const selectCalls: [string, string][] = [];
   const updates: [string, Record<string, unknown>][] = [];
+  const inserts: Record<string, unknown>[] = [];
   const from = vi.fn((table: string) => {
     const query = Object.assign(Promise.resolve({ data: structuredClone(rows[table]), error: errors[table] ?? null }), {
       select: (columns: string) => { selectCalls.push([table, columns]); return query; },
@@ -33,6 +34,7 @@ function fixture() {
         return { error: null };
       },
       insert: (row: Record<string, unknown>) => {
+        inserts.push(row);
         if (row.proposed_diff) rows.chat_messages = { id: "message", proposed_diff: row.proposed_diff };
         return { select: () => ({ single: async () => ({ data: { id: "message" }, error: null }) }) };
       },
@@ -53,7 +55,7 @@ function fixture() {
   const db = { from, rpc } as unknown as SupabaseClient;
   const store = new SupabaseStore(db, "trip", "user");
   const count = (table: string) => from.mock.calls.filter(([t]) => t === table).length;
-  return { store, db, rows, errors, count, selectCalls, updates, rpc, rpcErrors };
+  return { store, db, rows, errors, count, selectCalls, updates, inserts, rpc, rpcErrors };
 }
 
 describe("request-local SupabaseStore reads", () => {
@@ -188,6 +190,14 @@ describe("request-local SupabaseStore reads", () => {
     expect((await store.setTripDates({ title: "After" })).title).toBe("After");
     expect((await store.state()).trip.title).toBe("After");
     expect(count("trips")).toBe(3);
+  });
+
+  it("saves a message under the id it is given, else leaves that to the database", async () => {
+    const { store, inserts } = fixture();
+    await store.append("user", "Hello", null, "11111111-1111-4111-8111-111111111111");
+    await store.append("user", "Hello");
+    expect(inserts[0].id).toBe("11111111-1111-4111-8111-111111111111");
+    expect(inserts[1]).not.toHaveProperty("id");
   });
 
   it("refreshes saved days and pending proposals but shares state after plain messages", async () => {

@@ -39,6 +39,10 @@ describe("readTurn", () => {
     expect((await read(stream)).end).toBeInstanceOf(CutOffError);
   });
 
+  it("is finished once its end has come, whatever the connection does next", async () => {
+    expect((await read(body([text("Kyoto "), done], new TypeError("network error")))).end).toBe("finished");
+  });
+
   it("passes on Bento's own error, in its own words", async () => {
     const { end } = await read(body([text("Kyoto "), line({ type: "error", message: "Too busy." })]));
     expect(end).not.toBeInstanceOf(CutOffError);
@@ -49,17 +53,31 @@ describe("readTurn", () => {
 describe("withUnfinished", () => {
   const msg = (id: string, role: "user" | "assistant", content: string) => ({ id, role, content });
   const old = [msg("1", "user", "Hello"), msg("2", "assistant", "Hi")];
-  const cut = { user: msg("u-9", "user", "Where first?"), reply: msg("a-9", "assistant", "Kyoto "), known: new Set(["1", "2"]) };
+  const asked = msg("9", "user", "Where first?");
+  const cut = { user: asked, reply: msg("10", "assistant", "Kyoto ") };
+  const replan = msg("11", "assistant", "Here is Friday again.");
 
   it("keeps the message and the part that arrived when the server has neither", () => {
-    expect(withUnfinished(old, cut)).toEqual({ messages: [...old, cut.user, cut.reply], finished: false });
+    expect(withUnfinished(old, cut)).toEqual({ messages: [...old, asked, cut.reply], finished: false });
   });
   it("doesn't show the message twice when the server kept it", () => {
-    const saved = [...old, msg("3", "user", "Where first?")];
-    expect(withUnfinished(saved, cut)).toEqual({ messages: [...saved, cut.reply], finished: false });
+    expect(withUnfinished([...old, asked], cut)).toEqual({ messages: [...old, asked, cut.reply], finished: false });
+  });
+  it("shows the message again when it only reads like an earlier one", () => {
+    const same = [...old, msg("3", "user", "Where first?")];
+    expect(withUnfinished(same, cut).messages).toEqual([...same, asked, cut.reply]);
   });
   it("shows the whole reply once the server has it", () => {
-    const saved = [...old, msg("3", "user", "Where first?"), msg("4", "assistant", "Kyoto suits you.")];
+    const saved = [...old, asked, msg("10", "assistant", "Kyoto suits you."), replan];
     expect(withUnfinished(saved, cut)).toEqual({ messages: saved, finished: true });
+  });
+  it("doesn't take another message of Bento Man's for the reply", () => {
+    // "Re-plan this day", or an earlier reply that finished late.
+    expect(withUnfinished([...old, asked, replan], cut)).toEqual({ messages: [...old, asked, cut.reply, replan], finished: false });
+  });
+  it("shows no empty reply when nothing had arrived, and still knows the reply when it comes", () => {
+    const silent = { user: asked, reply: msg("10", "assistant", "") };
+    expect(withUnfinished([...old, asked], silent)).toEqual({ messages: [...old, asked], finished: false });
+    expect(withUnfinished([...old, asked, msg("10", "assistant", "Kyoto.")], silent).finished).toBe(true);
   });
 });

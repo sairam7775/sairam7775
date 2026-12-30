@@ -8,8 +8,10 @@ describe("safeNext", () => {
     expect(safeNext("/admin")).toBe("/admin");
   });
   it("refuses anything that leaves the site", () => {
-    for (const bad of ["https://evil.example", "//evil.example", "/\\evil.example", "evil.example", "javascript:alert(1)", "/\t/evil.example", ""]) {
-      expect(safeNext(bad)).toBe("/trips");
+    for (const bad of ["https://evil.example", "//evil.example", "/\\evil.example", "evil.example", "javascript:alert(1)", "/\t/evil.example", "",
+      // Harmless until the dots are worked out, as the router and browsers do.
+      "/.//evil.example", "/a/..//evil.example", "/trips/..//evil.example/x", "/%2e//evil.example", "/trips/%2E%2e//evil.example", "/.\\/evil.example", "/./\\evil.example"]) {
+      expect(safeNext(bad), bad).toBe("/trips");
     }
   });
   it("carries the page through sign-in and sign-up, and only a page of ours", () => {

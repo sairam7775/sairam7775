@@ -167,7 +167,7 @@ export interface TripStore {
    *  held (lib/vault/match.ts). Never the reference. */
   bookings(): Promise<TicketLike[]>;
   history(limit: number): Promise<ChatTurn[]>;
-  append(role: "user" | "assistant", content: string, proposal?: Proposal | null): Promise<{ id: string }>;
+  append(role: "user" | "assistant", content: string, proposal?: Proposal | null, id?: string): Promise<{ id: string }>;
   /** Writes the accepted proposal into the itinerary. */
   /** Apply an accepted proposal. With `messageId` (the stored proposal), the
    *  claim on it, the route, every day and the closing of older proposals are
