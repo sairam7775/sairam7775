@@ -42,3 +42,13 @@ describe("where Bento's travel information comes from", () => {
     expect(body).toMatch(/What you write to Bento Man/);
   });
 });
+
+describe("what /about says of Bento's pictures", () => {
+  // Only what Bento can show: the art it had made. Not that no picture or
+  // icon anywhere is someone else's, which nobody has checked line by line.
+  it("names the art made for Bento and claims nothing wider", () => {
+    const body = copy.about.credits.body;
+    expect(body).toMatch(/The logo, Bento Man and the seasonal illustrations were made for Bento\b/);
+    expect(body).not.toMatch(/other people's|anyone else's|no one else's/i);
+  });
+});
