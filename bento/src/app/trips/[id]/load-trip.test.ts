@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { TripState } from "@/lib/bento-man/store";
-import { DEFAULT_PREFS } from "@/lib/bento-man/store";
+import { DEFAULT_PREFS, TripNotFoundError } from "@/lib/bento-man/store";
 
 const chat = vi.hoisted(() => ({ loadChat: vi.fn() }));
 vi.mock("./load-chat", () => chat);
@@ -16,11 +16,11 @@ const state: TripState = {
 };
 
 /** Every other read answers like PostgREST: a value, never a throw. */
-function fakeDb() {
+function fakeDb(failing?: string) {
   const tables: string[] = [];
   const from = (table: string) => {
     tables.push(table);
-    const q = Object.assign(Promise.resolve({ data: table === "bookings" ? [{ id: "b1" }] : null, error: null }), {
+    const q = Object.assign(Promise.resolve({ data: table === "bookings" ? [{ id: "b1" }] : null, error: table === failing ? { message: "read failed" } : null }), {
       select: () => q, eq: () => q, order: () => q, maybeSingle: () => q,
     });
     return q;
@@ -29,10 +29,22 @@ function fakeDb() {
 }
 
 describe("readTrip", () => {
-  it("answers null for a trip it can't read, even when the chat failed too, so the page is a 404", async () => {
+  it("answers null for a trip that isn't there, even when the chat failed too, so the page is a 404", async () => {
     chat.loadChat.mockRejectedValueOnce(new Error("chat failed"));
     const { db } = fakeDb();
-    await expect(readTrip(db, { state: () => Promise.reject(new Error("trip not found")) }, "trip")).resolves.toBeNull();
+    await expect(readTrip(db, { state: () => Promise.reject(new TripNotFoundError()) }, "trip")).resolves.toBeNull();
+  });
+
+  it("throws a failed trip read, so a slow moment never reads as a trip that's gone", async () => {
+    chat.loadChat.mockResolvedValueOnce({ messages: [], cityNames: {}, cityTiers: {} });
+    const { db } = fakeDb();
+    await expect(readTrip(db, { state: () => Promise.reject(new Error("timed out")) }, "trip")).rejects.toThrow("timed out");
+  });
+
+  it("throws a failed bookings read, so the plan never says every bed is missing", async () => {
+    chat.loadChat.mockResolvedValueOnce({ messages: [], cityNames: {}, cityTiers: {} });
+    const { db } = fakeDb("bookings");
+    await expect(readTrip(db, { state: async () => state }, "trip")).rejects.toMatchObject({ message: "read failed" });
   });
 
   it("throws the chat's failure once the trip was read", async () => {

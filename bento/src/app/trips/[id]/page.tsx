@@ -36,6 +36,7 @@ import { readTrip } from "./load-trip";
 import { DayBox } from "./day-box";
 import { daySeen } from "@/lib/trips/day-seen";
 import type { PlanBooking } from "./bookings-column";
+import { bookingsBarLine } from "@/lib/vault/bookings-bar";
 import { copy } from "@/copy";
 import { AnalyticsUser, TrackOnce } from "@/components/analytics/analytics";
 import { datesBetween, reviewFromRow, reviewOpen, snapshotCities, snapshotFromRow } from "@/lib/trips/review";
@@ -77,7 +78,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   const today = tokyoToday();
 
   // Everything that needs only the trip's id is read at once (`readTrip`); a
-  // trip that can't be read is a 404, whatever the other reads did.
+  // trip that isn't there is a 404, whatever the other reads did.
   const read = await readTrip(db, store, id);
   if (!read) notFound();
   const { state, chat, bookingRows, reviewRow, share, dismissals } = read;
@@ -226,7 +227,6 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
       )}
     </div>
   );
-  const worst = gaps?.gaps[0] ?? null;
   const busy = busyNotes({ start: state.trip.startDate, end: state.trip.endDate, today, dismissed: new Set((dismissals ?? []).map((d) => d.gap_key)) });
   const arrival = arrivalList({ start: state.trip.startDate, end: state.trip.endDate, today, firstCity: state.cities.find((c) => c.nights > 0)?.name ?? null, dismissed: new Set((dismissals ?? []).map((d) => d.gap_key)) });
   // A gap card's "Ask Bento Man" sends the gap's key, never text: the
@@ -340,7 +340,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
                 {gaps.blocking ? t.bookingsBar.blocking(gaps.blocking) : t.bookingsBar.label}
               </span>
               <span className="order-last min-w-0 basis-full text-[0.9rem] leading-snug sm:order-none sm:basis-auto sm:flex-1">
-                {worst ? worst.title : gaps.totalNights > 0 ? t.bookingsBar.allBeds(gaps.coveredNights, gaps.totalNights) : t.bookingsBar.noDates}
+                {bookingsBarLine(gaps)}
               </span>
               {gaps.totalNights > 0 && (
                 <span aria-hidden className="flex shrink-0 gap-[3px]">

@@ -6,6 +6,7 @@ import { tourSeen } from "@/components/tour/seen";
 import { AppHeader } from "@/components/app-header";
 import { ConfirmButton } from "@/components/form-controls";
 import { deleteTrip } from "./actions";
+import { ErrorNote } from "@/app/(auth)/ui";
 import { copy } from "@/copy";
 import { AnalyticsUser } from "@/components/analytics/analytics";
 import { reviewOpen } from "@/lib/trips/review";
@@ -33,16 +34,19 @@ function formatRange(start: string | null, end: string | null) {
 }
 
 
-export default async function Trips() {
+export default async function Trips({ searchParams }: PageProps<"/trips">) {
+  const { error: failed } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: trips } = await supabase
+  const { data: trips, error } = await supabase
     .from("trips")
     .select("id, title, start_date, end_date, party_size, status")
     .order("created_at", { ascending: false });
+  // Never "no trips yet" to someone whose trips couldn't be read.
+  if (error) throw error;
 
   // Ended trips with a plan and no answer yet get a "How did it go?" link.
   // trip_cities has a row per city of every trip, so it is paged.
@@ -72,6 +76,7 @@ export default async function Trips() {
           </p>
         </BentoManSays>
         <h1 className="text-3xl font-bold tracking-tight">{t.title}</h1>
+        <ErrorNote message={typeof failed === "string" ? failed : null} />
       </div>
       <p className="mt-2 text-[0.95rem] text-ink-2">
         {t.signedInAs} <span className="mono break-all text-[0.85rem]">{user?.email}</span>

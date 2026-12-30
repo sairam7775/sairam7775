@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { copy } from "@/copy";
 import { buildGraph } from "@/lib/transit/graph";
 import { SupabaseStore } from "../store.supabase";
-import { OutcomeUnknownError, StaleDayError } from "../store";
+import { OutcomeUnknownError, StaleDayError, TripNotFoundError } from "../store";
 import { buildTripView, dayCoverage } from "../trip-view";
 import { planDocument } from "@/lib/trips/plan-document";
 import { baseMatches, computeDayDiff, dayBase, type Proposal } from "../diff";
@@ -204,6 +204,25 @@ describe("request-local SupabaseStore reads", () => {
     await store.applyProposal(proposal, "message");
     expect((await store.state()).pendingProposal).toBeNull();
     expect(count("trips")).toBe(4);
+  });
+});
+
+describe("a trip that isn't there, and one that couldn't be read", () => {
+  it("tells them apart", async () => {
+    const gone = fixture();
+    gone.rows.trips = null;
+    await expect(new SupabaseStore(gone.db, "trip", "user").state()).rejects.toBeInstanceOf(TripNotFoundError);
+
+    // An address whose id isn't one: the database refuses to compare it.
+    const typo = fixture();
+    typo.errors.trips = Object.assign(new Error("invalid input syntax for type uuid"), { code: "22P02" });
+    typo.rows.trips = null;
+    await expect(new SupabaseStore(typo.db, "nope", "user").state()).rejects.toBeInstanceOf(TripNotFoundError);
+
+    const slow = fixture();
+    slow.errors.trips = new Error("timed out");
+    slow.rows.trips = null;
+    await expect(new SupabaseStore(slow.db, "trip", "user").state()).rejects.toThrow("timed out");
   });
 });
 

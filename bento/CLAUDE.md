@@ -776,6 +776,10 @@ Explained in `../docs/bento/10-product/booking-vault.md`.
   yet*. `booking_req = 'none'` is never a gap. Consecutive uncovered
   nights are one gap per city, not one per night (a run crossing cities
   splits, so each names its own city).
+- A failed read is never an all-clear: `gapsFrom` sets `incomplete`, and every
+  reader that says "nothing is missing" or "every night has a bed" checks it
+  first. A trip page tells a missing trip (404) from a failed read (thrown, to
+  the retry page) with `foundTrip` / `TripNotFoundError`.
 - Severities: `blocking` (the trip does not work), `closing` (a window is
   running out), `worth_knowing` (probably fine). A missing bed is
   blocking; an unbooked corridor train is not. A required ticket with none

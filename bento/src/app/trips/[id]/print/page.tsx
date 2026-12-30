@@ -16,6 +16,7 @@ import { SubmitButton } from "@/components/form-controls";
 import { PlanSheet } from "@/components/plan/plan-sheet";
 import { PrintButton } from "@/components/plan/print-button";
 import { tokyoToday } from "@/lib/japan-date";
+import { foundTrip } from "@/lib/trips/found-trip";
 import { copy } from "@/copy";
 import { shareTrip } from "../actions";
 import { ShareExpiryField } from "../share-expiry-field";
@@ -41,9 +42,7 @@ export default async function PrintPlan({ params }: PageProps<"/trips/[id]/print
 
   // Only a trip that isn't there (or isn't theirs) is a 404. Any other
   // failed read throws to the error page, which offers a retry.
-  const { data: exists, error: tripError } = await db.from("trips").select("id").eq("id", id).maybeSingle();
-  if (tripError) throw new Error(t.loadFailed);
-  if (!exists) notFound();
+  if (!foundTrip(await db.from("trips").select("id").eq("id", id).maybeSingle())) notFound();
   const store = new SupabaseStore(db, id, user.id);
   const state: TripState = await store.state();
 

@@ -234,6 +234,8 @@ export async function deleteTrip(formData: FormData) {
 
   const supabase = await createClient();
   // No user check needed: RLS will not delete a row this user doesn't own.
-  await supabase.from("trips").delete().eq("id", id);
+  // One that is gone already is what they asked for, so only a failure is said.
+  const { error } = await supabase.from("trips").delete().eq("id", id);
   revalidatePath("/trips");
+  if (error) redirect(`/trips?error=${encodeURIComponent(isSupabaseTimeout(error) ? e.removeUnknown : dbErrorMessage(error, e.remove))}`);
 }

@@ -115,6 +115,9 @@ export interface GapReport {
   blocking: number;
   coveredNights: number;
   totalNights: number;
+  /** Something couldn't be read, so there may be more gaps than these: never
+   *  say "nothing is missing" while it is true. */
+  incomplete: boolean;
 }
 
 export const addDays = (iso: string, n: number) => {
@@ -377,6 +380,7 @@ export function detectGaps(input: GapInput): GapReport {
     blocking: live.filter((g) => g.severity === "blocking").length,
     coveredNights: nights.filter((n) => n.covered).length,
     totalNights: nights.length,
+    incomplete: false,
   };
 }
 

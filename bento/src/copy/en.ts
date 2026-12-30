@@ -431,6 +431,8 @@ export const en = {
       endBeforeStart: "The end date is before the start date.",
       saveFailed: "Couldn't save the trip.",
       create: "create the trip",
+      remove: "delete the trip",
+      removeUnknown: "Check the list below: Bento couldn't confirm whether that trip was deleted.",
     },
     /** On an ended trip nobody has reviewed yet. */
     reviewAsk: "How did it go?",
@@ -533,6 +535,7 @@ export const en = {
       blocking: (n: number) => `${n} blocking`,
       label: "Bookings",
       allBeds: (covered: number, total: number) => `Every night has a bed. ${covered} of ${total} covered.`,
+      notChecked: "Bento couldn't check everything just now. Open Bookings to try again.",
       noDates: "Flights, hotels and tickets — keep them here, and see what’s still missing once the trip has dates.",
       open: "Bookings →",
     },
@@ -652,6 +655,8 @@ export const en = {
       staleDay: "The plan has changed since I suggested this, so I've set my suggestion aside. Ask me again and I'll plan from how it looks now.",
       outcomeUnknown: "Check the plan below: I couldn't confirm whether that went through. If it didn't, ask me again.",
       answered: "That proposal has already been answered.",
+      readFailed: "That proposal couldn't be read just now. Nothing has changed; try again in a moment.",
+      rejectFailed: "That answer couldn't be saved, so the proposal may still be waiting. Try again in a moment.",
       unreadable: "That proposal can't be read any more. Ask Bento Man again.",
       notApplied: (why: string) => `That didn't apply: ${why}`,
       notAppliedUnknown: "it couldn't be saved",
@@ -1118,6 +1123,7 @@ export const en = {
       offer: "Want some ideas?",
       allSet: "Every night has a bed and every move has a way. Ask me anything about the trip.",
       // Nothing open, but only because the traveller set gaps aside: never "all covered".
+      notChecked: "I couldn't check everything on your plan just now, so there may be something missing. Try again in a moment.",
       setAside: "Nothing left on the list. The things you set aside are further down if you want another look.",
       noDates: "Once the trip has dates, I can work out which nights still need a bed.",
       asksLabel: "Ask Bento Man about",
@@ -1128,6 +1134,10 @@ export const en = {
     luggage: {
       label: "Luggage",
       showMe: "Show me how",
+    },
+    notChecked: {
+      title: "Bento couldn't check everything.",
+      body: "Part of your plan couldn't be read just now, so there may be a ticket still to book that isn't listed here.",
     },
     nothingMissing: {
       title: "Nothing is missing.",

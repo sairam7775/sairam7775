@@ -50,6 +50,11 @@ describe("bentoManTip", () => {
     expect(tip.tip).toBe(t.setAside);
   });
 
+  it("never says all is covered when something couldn't be checked", () => {
+    expect(bentoManTip({ gaps: [], dismissed: [], coveredNights: 2, totalNights: 2, incomplete: true }, { welcome: false }).tip).toBe(t.notChecked);
+    expect(bentoManTip({ gaps: [], dismissed: [], coveredNights: 2, totalNights: 2 }, { welcome: false }).tip).toBe(t.allSet);
+  });
+
   it("asks for dates when there are no nights yet", () => {
     expect(bentoManTip({ gaps: [], dismissed: [], coveredNights: 0, totalNights: 0 }, { welcome: false }).tip).toBe(t.noDates);
   });

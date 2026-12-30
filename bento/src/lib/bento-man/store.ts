@@ -23,6 +23,15 @@ export class OutcomeUnknownError extends Error {
   }
 }
 
+/** There is no such trip, or it isn't theirs. Any other failure of the read
+ *  is thrown as it came: the trip may well be there. */
+export class TripNotFoundError extends Error {
+  constructor() {
+    super("trip not found");
+    this.name = "TripNotFoundError";
+  }
+}
+
 /** A day changed between the read an edit was worked out from and its
  *  write: nothing was written. The message is the traveller's. */
 export class StaleDayError extends Error {

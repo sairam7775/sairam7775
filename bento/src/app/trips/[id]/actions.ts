@@ -22,13 +22,14 @@ const Ids = z.object({ tripId: z.string().uuid(), messageId: z.string().uuid() }
 export async function acceptProposal(formData: FormData) {
   const { db, user, tripId, messageId } = await guard(formData);
 
-  const { data: msg } = await db
+  const { data: msg, error: readError } = await db
     .from("chat_messages")
     .select("proposed_diff")
     .eq("id", messageId)
     .eq("trip_id", tripId)
     .eq("diff_status", "proposed")
     .maybeSingle();
+  if (readError) redirect(`/trips/${tripId}?error=${encodeURIComponent(copy.trip.proposals.readFailed)}`);
   if (!msg) redirect(`/trips/${tripId}?error=${encodeURIComponent(copy.trip.proposals.answered)}`);
 
   const proposal = parseProposal(msg.proposed_diff);
@@ -186,13 +187,17 @@ async function changeShare(formData: FormData, how: "on" | "renew" | "off") {
 
 export async function rejectProposal(formData: FormData) {
   const { db, tripId, messageId } = await guard(formData);
-  await db
+  const { data, error } = await db
     .from("chat_messages")
     .update({ diff_status: "rejected", resolved_at: new Date().toISOString() })
     .eq("id", messageId)
     .eq("trip_id", tripId)
-    .eq("diff_status", "proposed");
+    .eq("diff_status", "proposed")
+    .select("id");
   revalidatePath(`/trips/${tripId}`);
+  // No row: answered already, in another tab or by a newer suggestion.
+  const why = error ? copy.trip.proposals.rejectFailed : data?.length ? null : copy.trip.proposals.answered;
+  if (why) redirect(`/trips/${tripId}?error=${encodeURIComponent(why)}`);
 }
 
 /** "How did the plan hold up?" (0019). One answer per trip, changeable;
