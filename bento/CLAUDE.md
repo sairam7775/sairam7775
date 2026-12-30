@@ -784,7 +784,12 @@ Explained in `../docs/bento/10-product/booking-vault.md`.
 - Whether a booking holds a place's ticket is `match.ts`, shared by the
   gap detector and the planner (`store.bookings()` → `bookedPlaceIds`) so
   they never disagree: linked `place_id`, or an activity that day whose
-  title contains the place's name. Never "any ticket that day".
+  title contains the place's name. Never "any ticket that day", never a
+  bed or a ride (`canHoldTicket`).
+- An update that matches no row is not an error in PostgREST: a booking
+  write asks for the row back (`.select("id")`) before anything says saved.
+  `saveBooking` answers a refusal in place (`useActionState`), never by a
+  redirect, so the form keeps what was typed.
 - A dated booking that holds a planned stop's ticket (asked on its own
   date) while that stop is planned only on other dates is the
   `booking-moved:<booking>:<place>:<date>` gap, worked out on read (no

@@ -1,8 +1,11 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { startTransition, useActionState, useReducer, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { BookingKind } from "@/lib/types";
-import { saveBooking } from "./actions";
+import { ErrorNote } from "@/app/(auth)/ui";
+import { canHoldTicket } from "@/lib/vault/match";
+import { saveBooking, type SaveBookingState } from "./actions";
+import { nextDraft, placeIdToSave, startDraft, type BookingValues } from "./booking-draft";
 import { DateInput } from "@/components/form-controls";
 import { fieldInput, fieldLabel } from "@/components/form-styles";
 import { copy } from "@/copy";
@@ -62,38 +65,36 @@ function WhenField({ name, label, value, onChange, minDate, timeHint }: {
 }
 
 /** Add a booking by typing it, or paste the confirmation and let it fill
- *  the form in. The paste never saves anything: every field is reviewed. */
+ *  the form in. The paste never saves anything: every field is reviewed.
+ *  What the form holds, and what a slow reading may change: booking-draft.ts. */
 /** `defaultPlaceId` / `defaultTitle` come from a ticket gap's "Add a booking":
- *  the booking is saved linked to that place, so the gap detector and the
+ *  the booking is saved linked to that place while its box is ticked, so the gap detector and the
  *  planner both see the ticket as held (lib/vault/match.ts). `heading` is
  *  the section's title, with "Add a booking" beside it and the form below. */
 export function BookingForm({ heading, tripId, cities, defaultType, defaultDate, defaultPlaceId, defaultTitle, defaultFromCityId, defaultToCityId }: { heading: ReactNode; tripId: string; cities: CityOption[]; defaultType?: string; defaultDate?: string; defaultPlaceId?: string; defaultTitle?: string; defaultFromCityId?: string; defaultToCityId?: string }) {
   // A move's "Add a booking" names its cities; the address is only trusted
   // for ones on this trip.
   const known = (cityId?: string) => (cities.some((c) => c.id === cityId) ? cityId! : "");
-  const [from, setFrom] = useState(known(defaultFromCityId));
-  const [to, setTo] = useState(known(defaultToCityId));
-  const [type, setType] = useState<BookingKind>((KINDS.find((k) => k.id === defaultType)?.id ?? "accommodation") as BookingKind);
+  const [draft, change] = useReducer(nextDraft, null, () => startDraft({
+    type: KINDS.find((k) => k.id === defaultType)?.id ?? "accommodation",
+    from: known(defaultFromCityId), to: known(defaultToCityId),
+    title: defaultTitle ?? "", startsAt: defaultDate ? `${defaultDate}T15:00` : "",
+    // Without its name the box can't be shown, so there is nothing to link.
+    placeId: (defaultTitle && defaultPlaceId) || null,
+  }));
+  const { type, from, to, values, paste, fromPaste, noTime } = draft;
+  const placeId = placeIdToSave(draft);
+  const reading = draft.reading !== null;
+  const reads = useRef(0);
   const [open, setOpen] = useState(Boolean(defaultType));
-  const [paste, setPaste] = useState("");
-  const [reading, setReading] = useState(false);
-  const [readError, setReadError] = useState<string | null>(null);
-  // Set when a pasted confirmation gave a date but no time, to say so.
-  const [noTimeFromPaste, setNoTimeFromPaste] = useState({ startsAt: false, endsAt: false });
-  // Whether the form was filled from a pasted confirmation, for analytics.
-  const [fromPaste, setFromPaste] = useState(false);
-  const [values, setValues] = useState({
-    title: defaultTitle ?? "", provider: "", reference: "",
-    startsAt: defaultDate ? `${defaultDate}T15:00` : "", endsAt: "",
-    costAmount: "", costCurrency: "", notes: "",
-  });
-  const set = (k: keyof typeof values, v: string) => setValues((s) => ({ ...s, [k]: v }));
+  const [state, save, saving] = useActionState<SaveBookingState, FormData>(saveBooking, null);
+  const set = (field: keyof BookingValues, value: string) => change({ do: "set", field, value });
 
   async function read(e: FormEvent) {
     e.preventDefault();
     if (!paste.trim() || reading) return;
-    setReading(true);
-    setReadError(null);
+    const id = ++reads.current;
+    change({ do: "read-start", id });
     try {
       const res = await fetch("/api/parse-booking", {
         method: "POST",
@@ -102,28 +103,22 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
       });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? t.readFailed);
-      setType(body.values.type);
-      // The ticket may be for another ride than the card's.
-      setFrom("");
-      setTo("");
-      setNoTimeFromPaste({
-        startsAt: Boolean(body.values.startsAt) && !body.values.startsAt.includes("T"),
-        endsAt: Boolean(body.values.endsAt) && !body.values.endsAt.includes("T"),
-      });
-      setValues({
-        title: body.values.title, provider: body.values.provider, reference: body.values.reference,
-        startsAt: body.values.startsAt, endsAt: body.values.endsAt,
-        costAmount: body.values.costAmount, costCurrency: body.values.costCurrency, notes: body.values.notes,
-      });
-      setPaste("");
-      setFromPaste(true);
+      change({ do: "read-done", id, values: body.values });
       track("confirmation_read", { ok: true, type: body.values.type, has_time: Boolean(body.values.startsAt?.includes("T")) });
     } catch (err) {
-      setReadError(err instanceof Error ? err.message : t.readFailed);
+      change({ do: "read-failed", id, message: err instanceof Error ? err.message : t.readFailed });
       track("confirmation_read", { ok: false, reason: err instanceof Error ? reasonOf(err.message, copy.server) : "other" });
-    } finally {
-      setReading(false);
     }
+  }
+
+  // Sent by hand, not left to the form's action: React empties the selects
+  // after an action, and a refused save must keep what was chosen.
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (saving || reading) return;
+    const form = new FormData(e.currentTarget);
+    track("booking_save_submitted", { type, from_paste: fromPaste });
+    startTransition(() => save(form));
   }
 
   const header = (
@@ -146,7 +141,7 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
       <div className="tile up mt-4 w-full p-5">
         <div className="flex items-center justify-between gap-3">
           <h3 className="disp text-[1.15rem] font-bold">{t.title}</h3>
-          <button onClick={() => setOpen(false)} className="-mr-2 min-h-9 rounded-full px-3 text-[0.84rem] text-ink-2 hover:bg-sunk">{t.close}</button>
+          <button onClick={() => { change({ do: "stop-reading" }); setOpen(false); }} className="-mr-2 min-h-9 rounded-full px-3 text-[0.84rem] text-ink-2 hover:bg-sunk">{t.close}</button>
         </div>
 
         <div className="mt-4 rounded-xl bg-sunk p-3.5">
@@ -155,7 +150,7 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
             id="paste"
             rows={3}
             value={paste}
-            onChange={(e) => setPaste(e.target.value)}
+            onChange={(e) => change({ do: "paste", text: e.target.value })}
             placeholder={t.pastePlaceholder}
             className={`${field} mt-1.5 w-full resize-y`}
           />
@@ -165,13 +160,13 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
             </button>
             <span className="text-[0.78rem] leading-snug text-ink-3">{t.readNote}</span>
           </div>
-          {readError && <p className="mt-2 border-l-[3px] border-ume bg-ume-soft px-3 py-2 text-[0.82rem] text-ink-2">{readError}</p>}
+          {(draft.readError || draft.stopped) && <p role="status" className="mt-2 border-l-[3px] border-ume bg-ume-soft px-3 py-2 text-[0.82rem] text-ink-2">{draft.readError ?? t.readStopped}</p>}
         </div>
 
-        <form action={saveBooking} onSubmit={() => track("booking_save_submitted", { type, from_paste: fromPaste })} className="mt-5 flex flex-col gap-4">
+        <form onSubmit={submit} className="mt-5 flex flex-col gap-4">
           <input type="hidden" name="tripId" value={tripId} />
           {fromPaste && <input type="hidden" name="fromPaste" value="1" />}
-          {defaultPlaceId && <input type="hidden" name="placeId" value={defaultPlaceId} />}
+          {placeId && <input type="hidden" name="placeId" value={placeId} />}
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="type">{t.kind}</Label>
@@ -180,7 +175,7 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
                 <button
                   key={k.id}
                   type="button"
-                  onClick={() => setType(k.id)}
+                  onClick={() => change({ do: "type", type: k.id })}
                   title={k.hint}
                   aria-pressed={type === k.id}
                   className={`min-h-9 rounded-full px-3.5 text-[0.84rem] font-medium ${type === k.id ? "bg-lacquer text-rice" : "border border-rule bg-paper text-ink-2"}`}
@@ -191,6 +186,13 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
             </div>
             <input type="hidden" id="type" name="type" value={type} />
           </div>
+
+          {draft.placeId && defaultTitle && canHoldTicket(type) && (
+            <label className="flex min-h-9 items-start gap-2.5 text-[0.88rem] text-ink-2">
+              <input type="checkbox" checked={draft.linked} onChange={(e) => change({ do: "link", on: e.target.checked })} className="mt-0.5 size-5 shrink-0 accent-accent" />
+              {t.ticketFor(defaultTitle)}
+            </label>
+          )}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
@@ -209,7 +211,7 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
               label={type === "accommodation" ? t.checkIn : t.starts}
               value={values.startsAt}
               onChange={(v) => set("startsAt", v)}
-              timeHint={noTimeFromPaste.startsAt ? t.noTimeFromPaste : undefined}
+              timeHint={noTime.startsAt ? t.noTimeFromPaste : undefined}
             />
             <WhenField
               name="endsAt"
@@ -217,7 +219,7 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
               value={values.endsAt}
               onChange={(v) => set("endsAt", v)}
               minDate={values.startsAt.slice(0, 10)}
-              timeHint={noTimeFromPaste.endsAt ? t.noTimeFromPaste : undefined}
+              timeHint={noTime.endsAt ? t.noTimeFromPaste : undefined}
             />
           </div>
 
@@ -225,7 +227,7 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="cityId">{needsRoute ? t.from : t.where}</Label>
-                <select id="cityId" name="cityId" value={from} onChange={(e) => setFrom(e.target.value)} className={field}>
+                <select id="cityId" name="cityId" value={from} onChange={(e) => change({ do: "city", which: "from", id: e.target.value })} className={field}>
                   <option value="">{t.noCity}</option>
                   {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
@@ -233,7 +235,7 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
               {needsRoute && (
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="toCityId">{t.to}</Label>
-                  <select id="toCityId" name="toCityId" value={to} onChange={(e) => setTo(e.target.value)} className={field}>
+                  <select id="toCityId" name="toCityId" value={to} onChange={(e) => change({ do: "city", which: "to", id: e.target.value })} className={field}>
                     <option value="">{copy.time.none}</option>
                     {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
@@ -263,8 +265,9 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
             <input id="notes" name="notes" value={values.notes} onChange={(e) => set("notes", e.target.value)} placeholder={t.notesPlaceholder} className={field} />
           </div>
 
-          <button type="submit" className="mt-1 min-h-10 self-start rounded-full bg-accent px-5 text-[0.88rem] font-medium text-on-accent hover:bg-accent-deep">
-            {t.save}
+          {state?.error && !saving && <div className="-mb-6"><ErrorNote message={state.error} /></div>}
+          <button type="submit" disabled={saving || reading} className="mt-1 min-h-10 self-start rounded-full bg-accent px-5 text-[0.88rem] font-medium text-on-accent hover:bg-accent-deep disabled:opacity-50">
+            {saving ? t.saving : t.save}
           </button>
         </form>
       </div>

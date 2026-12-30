@@ -13,6 +13,9 @@ describe("bookingHoldsPlace", () => {
     expect(bookingHoldsPlace(ticket("anything", "2026-11-22", "ghibli"), ghibli, "2026-11-21")).toBe(false);
     expect(bookingHoldsPlace(ticket("Ghibli Museum", "2026-11-21", "other"), ghibli, "2026-11-21")).toBe(false);
   });
+  it("a linked bed or ride holds no ticket", () => {
+    for (const type of ["accommodation", "flight", "transport"]) expect(bookingHoldsPlace(ticket("Ghibli Museum", "2026-11-21", "ghibli", type), ghibli, "2026-11-21")).toBe(false);
+  });
   it("an unlinked activity holds a place whose name its title contains", () => {
     expect(bookingHoldsPlace(ticket("Ghibli Museum ticket, 10:00"), ghibli, "2026-11-21")).toBe(true);
     expect(bookingHoldsPlace(ticket("GHIBLI MUSEUM"), ghibli, "2026-11-21")).toBe(true);

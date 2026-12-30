@@ -27,6 +27,10 @@ export interface TicketLike {
   plannedOn?: string | null;
 }
 
+/** A bed or a ride is never an attraction's ticket, even one saved with its
+ *  place: the form once kept the place when the kind was changed. */
+export const canHoldTicket = (type: string): boolean => type !== "accommodation" && type !== "flight" && type !== "transport";
+
 /** Lower case, accents and punctuation gone, single spaces. */
 function simplify(s: string): string {
   return s
@@ -44,6 +48,7 @@ function coreName(name: string): string {
 }
 
 export function bookingHoldsPlace(b: TicketLike, place: { id: string; name: string }, date: string): boolean {
+  if (!canHoldTicket(b.type)) return false;
   if (b.placeId) return b.placeId === place.id && (b.startsOn == null || b.startsOn === date);
   if (b.type !== "activity" || b.startsOn !== date) return false;
   const core = coreName(place.name);
