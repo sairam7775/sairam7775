@@ -267,3 +267,29 @@ describe("a place's hours on one-off dates, shared (0046)", () => {
     expect(sharedPlanFromJson(json)!.places.get("kyt-kiyomizu")?.datedHours).toEqual([]);
   });
 });
+
+// A part of the place shut that day (0055) rests on the place itself, so
+// the companions' sheet says it too, from what shared_trip sends.
+describe("a part of a place shut that day, shared (0055)", () => {
+  const facts = {
+    category: "museum", coords: null, booking_req: "none", booking_lead_days: null, closed_weekdays: [], closed_dates: [], closed_yearly: [], many_closed_weekdays: [],
+    conflicts_with: [], evening_only: false, best_window: [], verification_status: "verified", duration_taste_min: 45, duration_typical_min: 60, duration_full_min: 90,
+  };
+  const shared = (over: object) => ({
+    ...json, days: [{ id: "d1", date: "2026-11-21", city_id: "kyoto-city", items: [json.days[0].items[1]] }],
+    places: [{ ...json.places[0], ...facts, ...over }],
+  });
+
+  it("reads part_closures from shared_trip and says so under the stop on that date", () => {
+    const plan = sharedPlanFromJson(shared({ part_closures: [{ part: "main hall", dates: ["2026-11-21"] }] }))!;
+    expect(sharedStopWarnings(plan).get("2026-11-21")?.get("kyt-kiyomizu")).toEqual([copy.plan.fit.partsShut(["main hall"])]);
+    const other = sharedPlanFromJson(shared({ part_closures: [{ part: "main hall", dates: ["2026-11-22"] }] }))!;
+    expect(sharedStopWarnings(other).size).toBe(0);
+  });
+
+  it("reads a function from before 0055, with no part_closures, as none", () => {
+    const plan = sharedPlanFromJson(shared({}))!;
+    expect(plan.checkable.get("kyt-kiyomizu")).not.toHaveProperty("partClosures");
+    expect(sharedStopWarnings(plan).size).toBe(0);
+  });
+});

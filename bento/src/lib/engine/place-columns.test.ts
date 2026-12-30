@@ -46,8 +46,10 @@ describe("places_public column list", () => {
       return as ? as[1] : s.replace(/^p\./, "").replace(/\s*end$/, "");
     });
     for (const c of columns(PLACE_COLUMNS)) expect(viewColumns).toContain(c);
-    // What the list leaves out: provenance the planner never reads.
-    expect(viewColumns.filter((c) => !columns(PLACE_COLUMNS).includes(c)).sort()).toEqual(["last_verified", "sources"]);
+    // What the list leaves out: provenance the planner never reads, and part
+    // closures (0055), which only the traveller's warnings read
+    // (stop-warnings.ts), so Bento Man's places never carry them.
+    expect(viewColumns.filter((c) => !columns(PLACE_COLUMNS).includes(c)).sort()).toEqual(["last_verified", "part_closures", "sources"]);
   });
 
   it("is what the traveller-facing loaders select, never *", () => {

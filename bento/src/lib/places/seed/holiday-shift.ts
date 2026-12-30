@@ -28,3 +28,35 @@ export function afterHoliday(closedWeekdays: number[]): string[] {
   }
   return [...out].sort();
 }
+
+/** Every given weekday (0 = Sunday) of 2027 in the given months (1 =
+ *  January), for a rule such as "every Tuesday in January". */
+export function weekdaysIn2027(weekday: number, months: number[]): string[] {
+  const out: string[] = [];
+  for (let d = "2027-01-01"; d.startsWith("2027"); d = dayAfter(d)) {
+    if (weekdayOf(d) === weekday && months.includes(Number(d.slice(5, 7)))) out.push(d);
+  }
+  return out;
+}
+
+/** The nth given weekday of each month of 2027 (the third Monday: 3, 1). */
+export function nthWeekdayIn2027(n: number, weekday: number): string[] {
+  return Array.from({ length: 12 }, (_, m) => weekdaysIn2027(weekday, [m + 1])[n - 1]);
+}
+
+/** Each date and the day after it. */
+export function andDayAfter(dates: string[]): string[] {
+  return [...new Set(dates.flatMap((d) => [d, dayAfter(d)]))].sort();
+}
+
+/** The dates that aren't 2027 public holidays: a place open on a holiday
+ *  that falls on its closing day, and not shut the next day instead. */
+export function exceptHolidays(dates: string[]): string[] {
+  return dates.filter((d) => !HOLIDAYS.has(d));
+}
+
+/** The dates, a holiday among them moved to the day after it: a place open
+ *  on the holiday and shut the next day (翌日) instead. */
+export function holidaysToNextDay(dates: string[]): string[] {
+  return [...new Set(dates.map((d) => (HOLIDAYS.has(d) ? dayAfter(d) : d)))].sort();
+}
