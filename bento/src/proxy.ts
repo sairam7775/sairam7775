@@ -2,11 +2,14 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { authCookieOptions } from "@/lib/supabase/cookie-options";
 import { supabaseFetch } from "@/lib/supabase/timeout";
+import { ADULT_COOKIE, ADULT_GATE_PATH, adultCookieOptions, adultStatus, askedAt } from "@/lib/account/adult";
 
 const PROTECTED = ["/trips", "/settings", "/admin"];
 
-/** Refreshes the auth session on every request and keeps unauthenticated
- *  visitors out of the signed-in areas. */
+/** Refreshes the auth session on every request, keeps unauthenticated
+ *  visitors out of the signed-in areas, and asks a signed-in account with
+ *  no "I'm 18 or older" on record before any signed-in page
+ *  (lib/account/adult.ts). */
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -48,6 +51,26 @@ export async function proxy(request: NextRequest) {
     // The whole address, and nothing of it left on the sign-in page's own.
     url.search = new URLSearchParams({ next: path + request.nextUrl.search }).toString();
     return NextResponse.redirect(url);
+  }
+
+  // Bento is for adults. Every signed-in page (deep links, and the server
+  // actions posted to them) waits for the one-time question, except Delete
+  // account. Once the database says yes, this browser remembers it for
+  // this account, so later pages skip the read; the AI routes still read
+  // the database themselves every time.
+  if (user && askedAt(path) && request.cookies.get(ADULT_COOKIE)?.value !== user.id) {
+    const status = await adultStatus(supabase, user.id);
+    if (status === "unconfirmed") {
+      const url = request.nextUrl.clone();
+      url.pathname = ADULT_GATE_PATH;
+      url.search = new URLSearchParams({ next: path + request.nextUrl.search }).toString();
+      const redirect = NextResponse.redirect(url);
+      // getUser() may have refreshed the session: losing those cookies
+      // would sign the traveller out on the next request.
+      for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+      return redirect;
+    }
+    if (status === "confirmed") response.cookies.set(ADULT_COOKIE, user.id, adultCookieOptions());
   }
 
   return response;

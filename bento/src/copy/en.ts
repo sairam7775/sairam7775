@@ -12,7 +12,8 @@
  *  Change it here once registered, and the pages follow. */
 const OPERATOR = "Bento Man";
 const CONTACT = "hello@bentoman.app";
-const MIN_AGE = 16;
+/** Bento is for adults (lib/account/adult.ts ADULT_AGE; a test keeps them equal). */
+const MIN_AGE = 18;
 const nightCount = (n: number) => `${n} night${n === 1 ? "" : "s"}`;
 /** When an AI budget that can't cover a call comes back: a hold still
  *  running for another request counts until it settles (minutes), and the
@@ -119,11 +120,11 @@ export const en = {
         route: { title: "Get a route that adds up", body: "Cities and nights with the train time shown. An over-packed plan is flagged, with the arithmetic." },
         days: { title: "Each day as a box", body: "Stops sized to the time they take. Nothing changes until you accept it." },
       },
-      blocked: "Sorry, we can’t create an account for you.",
-      birthdate: "Date of birth",
-      birthdateHint: "We use this once, to check you can sign up, and don’t keep it.",
-      continue: "Continue",
-      checking: "Checking…",
+      // Required and empty to start with: an account needs the tick.
+      adult: {
+        label: `I'm ${MIN_AGE} or older`,
+        hint: "Bento is for adults, because the service Bento Man runs on asks for that. We keep only the time you said so, never a date of birth.",
+      },
       sent: "Check your email for a confirmation link, then come back and sign in.",
       submit: "Create account",
       pending: "Creating your account…",
@@ -190,6 +191,27 @@ export const en = {
       },
     },
 
+    // /auth/age: asked once, before anything else, of an account with no
+    // answer on record (Google sign-ups, and accounts from before it was asked).
+    adult: {
+      title: "One question before you start",
+      subtitle: `Bento is for adults. Bento Man, its AI guide, runs on a service that asks for everyone using it to be ${MIN_AGE} or older.`,
+      body: "Answer once and we won't ask again. We keep only the time you answered, never a date of birth.",
+      confirm: `I'm ${MIN_AGE} or older`,
+      confirming: "Saving…",
+      under: `I'm under ${MIN_AGE}`,
+      leaving: "Signing out…",
+      saveFailed: "We couldn't save your answer just now. Try again in a moment.",
+      // On the home page after "I'm under 18": signed out, nothing deleted.
+      signedOut: `Thanks for telling us. Bento is only for people aged ${MIN_AGE} and over, so we've signed you out. Your account hasn't been deleted.`,
+      deleteHow: `To delete it and everything in it, use the link below and sign in once more, or write to ${CONTACT}.`,
+      deleteLink: "Delete my account",
+      points: {
+        trips: { title: "Your trips are waiting", body: "Everything you've planned and booked stays exactly as it was." },
+        once: { title: "Asked once", body: "Not again on this account, on any device." },
+      },
+    },
+
     // Messages shown back on the form after a server check.
     errors: {
       badEmail: "That doesn't look like an email address.",
@@ -198,10 +220,8 @@ export const en = {
       mismatch: "The two passwords don't match.",
       wrongPassword: "That email and password don't match.",
       wrongCurrent: "Your current password isn't right.",
-      noBirthdate: "Enter your date of birth.",
+      adultFirst: `To create an account, tick “I'm ${MIN_AGE} or older”.`,
       googleOff: "Google sign-in isn't available yet. Use your email and password.",
-      googleBlocked: "Sorry, you can't use Bento.",
-      googleAgeFirst: "Before continuing with Google, confirm your date of birth — it's asked once, and not kept.",
       googleDown: "Google sign-in is unavailable right now.",
       resetSendFailed: "We couldn't send the reset email just now. Try again in a few minutes.",
       resetExpired: "Your reset link expired. Ask for a new one.",
@@ -1928,6 +1948,9 @@ export const en = {
   // Messages from the servers behind the chat and the confirmation reader.
   server: {
     signInFirst: "Sign in first.",
+    // An account with no "I'm 18 or older" on record (lib/account/adult.ts):
+    // reloading the page asks it, once.
+    adultsOnly: `Bento's AI features are for adults. Reload the page and you'll be asked, once, whether you're ${MIN_AGE} or older.`,
     bodyTooLarge: "That's too much text to send at once.",
     chatEmpty: "Say something, up to 2000 characters.",
     slowDown: "Slow down a little — try again in a moment.",
@@ -2216,7 +2239,7 @@ export const en = {
 
   privacy: {
     title: "How Bento uses data",
-    updated: "Last updated 30 December 2026",
+    updated: "Last updated 31 December 2026",
     intro: "Bento is a trip planner. This page says what it keeps about you, who else handles it, and what you can do about it. In short: your plan stays yours, booking references are encrypted, and usage analytics only run if you say yes.",
     // Links shown under a section, by the section's key.
     links: {
@@ -2232,7 +2255,7 @@ export const en = {
       },
       account: {
         heading: "Your account",
-        body: "Your email address and password (stored hashed by our sign-in provider), to sign you in.\n\nYour name, if you give one, only to greet you. It isn't sent to Bento Man or analytics, and you can change or remove it in Settings.\n\nYour date of birth is asked once at sign-up to check you are old enough, and is not kept. Only whether you passed is remembered, in a cookie.",
+        body: `Your email address and password (stored hashed by our sign-in provider), to sign you in.\n\nYour name, if you give one, only to greet you. It isn't sent to Bento Man or analytics, and you can change or remove it in Settings.\n\nWhen you confirm you're ${MIN_AGE} or older, the time you did so is kept with your account, so you're asked only once. Bento never asks for your date of birth.`,
       },
       plan: {
         heading: "Your trips",
@@ -2314,7 +2337,7 @@ export const en = {
       },
       children: {
         heading: "Children",
-        body: `Bento is for people aged ${MIN_AGE} and over. Sign-up asks for your date of birth and won't go on if it is under ${MIN_AGE}; by creating an account you confirm the date you gave is yours. Bento doesn't check it further and doesn't knowingly keep data about children under ${MIN_AGE}. If you think a child has an account, write to us and we'll delete it.`,
+        body: `Bento is for people aged ${MIN_AGE} and over, because the service Bento Man runs on requires it. Creating an account asks you to confirm you're ${MIN_AGE} or older, and an account made another way is asked once when it signs in. Bento keeps only the time you confirmed and doesn't check it further. It doesn't knowingly keep data about anyone under ${MIN_AGE}: if you think someone under ${MIN_AGE} has an account, write to us and we'll delete it.`,
       },
       rights: {
         heading: "Your rights",
@@ -2331,7 +2354,7 @@ export const en = {
 
   terms: {
     title: "Terms of use",
-    updated: "Last updated 26 December 2026",
+    updated: "Last updated 31 December 2026",
     intro: "The agreement between you and Bento when you use it. It's written to be read: if anything here is unclear, write to us and we'll explain.",
     sections: {
       service: {
@@ -2344,7 +2367,7 @@ export const en = {
       },
       account: {
         heading: "Your account",
-        body: `You need to be ${MIN_AGE} or older to create an account, and by creating one you confirm that you are. If you're under 18, check that a parent or guardian is happy for you to use Bento.\n\nAn account is for one person. Keep your password to yourself: you're responsible for what's done with your account. If you think someone else has used it, change your password and write to us.`,
+        body: `You need to be ${MIN_AGE} or older to use Bento, because the service Bento Man runs on requires it. You confirm that you are when you create an account, or the first time you sign in to an account made another way.\n\nAn account is for one person. Keep your password to yourself: you're responsible for what's done with your account. If you think someone else has used it, change your password and write to us.`,
       },
       yours: {
         heading: "Your plans stay yours",
@@ -2379,7 +2402,7 @@ export const en = {
 
   cookies: {
     title: "Cookies",
-    updated: "Last updated 26 December 2026",
+    updated: "Last updated 31 December 2026",
     intro: "Cookies are small files a site keeps in your browser. Bento uses a few, to keep you signed in and to remember your choices. They stay on this device and are never used for advertising.",
     purpose: "What it's for",
     lasts: "How long",
@@ -2392,8 +2415,7 @@ export const en = {
         emailLink: { name: "sb-…-code-verifier", purpose: "Finishes signing you in from a link we email you, in the browser that asked for it.", lasts: "Until you use the link" },
         pendingSignIn: { name: "bento_pending_signin", purpose: "Holds a sign-in from a link we email you, encrypted, until you confirm the account is yours.", lasts: "10 minutes" },
         reset: { name: "bento_pw_reset", purpose: "Lets you choose a new password after opening a reset link.", lasts: "15 minutes" },
-        ageOk: { name: "bento_age_ok", purpose: "Remembers that you passed the age check at sign-up, so it's asked once. Your date of birth is never kept.", lasts: "1 year" },
-        ageBlocked: { name: "bento_age_blocked", purpose: "Remembers that the age check didn't pass, so it can't simply be retried with another date.", lasts: "Until the birthday that makes you old enough" },
+        adult: { name: "bento_adult", purpose: `Remembers on this browser that your account has confirmed you're ${MIN_AGE} or older, so it isn't looked up on every page.`, lasts: "1 year" },
         analytics: { name: "bento_analytics", purpose: "Your answer about usage analytics, yes or no.", lasts: "1 year, then Bento asks again" },
         theme: { name: "bento_theme", purpose: "The theme you chose in Settings.", lasts: "1 year" },
         season: { name: "bento_season", purpose: "The background you chose in Settings.", lasts: "1 year" },

@@ -1,14 +1,12 @@
 import Link from "next/link";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { ageStatus } from "@/lib/age-gate";
 import { safeNext, withNext } from "@/lib/safe-next";
 import { NAME_MAX } from "@/lib/account/name";
 import { googleSignInEnabled } from "@/lib/auth-config";
 import { copy } from "@/copy";
 import { AnalyticsSignedOut } from "@/components/analytics/analytics";
-import { confirmAge, signUpWithPassword, signInWithGoogle } from "../actions";
+import { signUpWithPassword, signInWithGoogle } from "../actions";
 import { AgreeNote, AsidePoint, AuthShell, Divider, ErrorNote, Field, GoogleButton, Notice, Submit } from "../ui";
 
 export default async function SignUp({ searchParams }: PageProps<"/sign-up">) {
@@ -22,8 +20,6 @@ export default async function SignUp({ searchParams }: PageProps<"/sign-up">) {
 
   const error = typeof params.error === "string" ? params.error : null;
   const sent = params.sent === "1";
-  const age = ageStatus(await cookies());
-  const today = new Date().toISOString().slice(0, 10);
   const t = copy.auth.signUp;
 
   return (
@@ -47,50 +43,46 @@ export default async function SignUp({ searchParams }: PageProps<"/sign-up">) {
       <AnalyticsSignedOut />
       <ErrorNote message={error} />
 
-      {age === "blocked" && <Notice>{t.blocked}</Notice>}
+      {sent && <Notice>{t.sent}</Notice>}
 
-      {age === "unknown" && (
-        <form action={confirmAge} className="flex flex-col gap-4">
-          <input type="hidden" name="next" value={next} />
-          <Field id="birthdate" name="birthdate" type="date" label={t.birthdate} autoComplete="bday" max={today} hint={t.birthdateHint} />
-          <Submit label={t.continue} pending={t.checking} />
-        </form>
-      )}
-
-      {age === "ok" && (
+      {googleSignInEnabled() && (
         <>
-          {sent && <Notice>{t.sent}</Notice>}
-
-          {googleSignInEnabled() && (
-            <>
-              <form action={signInWithGoogle}>
-                <input type="hidden" name="next" value={next} />
-                <GoogleButton label={copy.auth.google} />
-              </form>
-
-              <Divider label={copy.auth.orEmail} />
-            </>
-          )}
-
-          <form action={signUpWithPassword} className="flex flex-col gap-4">
-            <Field id="name" name="name" type="text" label={t.name} autoComplete="given-name" hint={t.nameHint} optional maxLength={NAME_MAX} />
-            <Field id="email" name="email" type="email" label={copy.auth.email} autoComplete="email" placeholder={copy.auth.emailPlaceholder} />
-            <Field id="password" name="password" type="password" label={copy.auth.password} autoComplete="new-password" hint={copy.auth.passwordHint} />
-            {/* Starts empty: a yes has to be given, never assumed. */}
-            <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[0.95rem] leading-relaxed">
-              <input type="checkbox" name="newsletter" value="yes" className="mt-1 size-5 shrink-0 accent-accent" aria-describedby="newsletter-hint" />
-              <span>
-                <span className="font-medium">{t.newsletter.label}</span>
-                <span id="newsletter-hint" className="block text-[0.88rem] text-ink-2">{t.newsletter.hint}</span>
-              </span>
-            </label>
-            <Submit label={t.submit} pending={t.pending} />
+          <form action={signInWithGoogle}>
+            <input type="hidden" name="next" value={next} />
+            <GoogleButton label={copy.auth.google} />
           </form>
 
-          {/* Under both ways in, so it covers Continue with Google too. */}
-          <AgreeNote start={t.agree.start} />
+          <Divider label={copy.auth.orEmail} />
         </>
       )}
+
+      <form action={signUpWithPassword} className="flex flex-col gap-4">
+        <Field id="name" name="name" type="text" label={t.name} autoComplete="given-name" hint={t.nameHint} optional maxLength={NAME_MAX} />
+        <Field id="email" name="email" type="email" label={copy.auth.email} autoComplete="email" placeholder={copy.auth.emailPlaceholder} />
+        <Field id="password" name="password" type="password" label={copy.auth.password} autoComplete="new-password" hint={copy.auth.passwordHint} />
+        {/* Bento is for adults (lib/account/adult.ts). Required and empty
+            to start with; the action checks it again. Google sign-ups
+            are asked on /auth/age instead, once. */}
+        <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[0.95rem] leading-relaxed">
+          <input type="checkbox" name="adult" value="yes" required className="mt-1 size-5 shrink-0 accent-accent" aria-describedby="adult-hint" />
+          <span>
+            <span className="font-medium">{t.adult.label}</span>
+            <span id="adult-hint" className="block text-[0.88rem] text-ink-2">{t.adult.hint}</span>
+          </span>
+        </label>
+        {/* Starts empty: a yes has to be given, never assumed. */}
+        <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[0.95rem] leading-relaxed">
+          <input type="checkbox" name="newsletter" value="yes" className="mt-1 size-5 shrink-0 accent-accent" aria-describedby="newsletter-hint" />
+          <span>
+            <span className="font-medium">{t.newsletter.label}</span>
+            <span id="newsletter-hint" className="block text-[0.88rem] text-ink-2">{t.newsletter.hint}</span>
+          </span>
+        </label>
+        <Submit label={t.submit} pending={t.pending} />
+      </form>
+
+      {/* Under both ways in, so it covers Continue with Google too. */}
+      <AgreeNote start={t.agree.start} />
 
       <p className="mt-6 text-[0.92rem] text-ink-2">
         {t.haveAccount}{" "}

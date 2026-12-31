@@ -7,8 +7,10 @@
  * with fixture.ts), then `next start`, then the installed Google Chrome
  * through playwright-core (CHROME_PATH picks another). It checks that the
  * home page draws signed out, that a trip's address sends a signed-out
- * visitor to the sign-in page, that signing in there lands on the trip's
- * plan, that Bento Man is labelled as AI before the first message, that
+ * visitor to the sign-in page, that sign-up asks "I'm 18 or older" (empty,
+ * required) and no date of birth, that signing in there meets the one-time
+ * age question (a deep link too), answered by keyboard, then lands on the
+ * trip's plan, that Bento Man is labelled as AI before the first message, that
  * its Bookings page lists the booking and that "Read it" says what it
  * sends; the plan and the Bookings page are also loaded whole, so their
  * hydration is checked. On the way it checks what only a browser shows:
@@ -192,16 +194,48 @@ async function journey(page: Page) {
     await page.getByRole("link", { name: copy.common.signIn }).first().waitFor();
   });
 
+  await step("sign-up asks for 18 or older, empty and required, and no date of birth", page, async () => {
+    await load(page, "/sign-up");
+    const box = page.getByRole("checkbox", { name: copy.auth.signUp.adult.label });
+    await box.waitFor();
+    if (await box.isChecked()) throw new Error("the age box starts ticked");
+    if (!(await box.evaluate((el) => (el as HTMLInputElement).validity.valueMissing))) throw new Error("the age box isn't required");
+    const hint = await box.getAttribute("aria-describedby");
+    if (!hint || !(await page.locator(`#${hint}`).textContent())?.includes(copy.auth.signUp.adult.hint)) throw new Error("the age box's hint isn't read with it");
+    if (await page.locator('input[type="date"]').count()) throw new Error("sign-up still asks for a date");
+  });
+
   await step("a trip's address sends a signed-out visitor to sign in", page, async () => {
     await page.goto(`${APP}${plan}`);
     await page.waitForURL((u) => u.pathname === "/sign-in" && u.searchParams.get("next") === plan);
     await page.getByRole("heading", { name: copy.auth.signIn.title }).waitFor();
   });
 
-  await step("signing in lands on the trip's plan", page, async () => {
+  await step("signing in asks the age question once, by keyboard, then lands on the trip's plan", page, async () => {
     await page.getByLabel(copy.auth.email, { exact: true }).fill(TRAVELLER.email);
     await page.getByLabel(copy.auth.password, { exact: true }).fill(TRAVELLER.password);
     await page.getByRole("button", { name: copy.auth.signIn.submit }).click();
+    // The fixture's traveller hasn't answered yet (0057): asked before the plan.
+    await page.waitForURL((u) => u.pathname === "/auth/age" && u.searchParams.get("next") === plan);
+    await page.getByRole("heading", { level: 1, name: copy.auth.adult.title }).waitFor();
+    // A deep link waits for it too.
+    await page.goto(`${APP}${vault}`);
+    await page.waitForURL((u) => u.pathname === "/auth/age" && u.searchParams.get("next") === vault);
+    await page.goto(`${APP}/auth/age?next=${encodeURIComponent(plan)}`);
+    await page.getByRole("heading", { level: 1, name: copy.auth.adult.title }).waitFor();
+    // The first button Tab reaches is the yes (the no comes after it), read
+    // with the reason; Enter answers.
+    let focused: { text: string; why: string | null } | null = null;
+    for (let i = 0; i < 12 && !focused; i++) {
+      await page.keyboard.press("Tab");
+      focused = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null;
+        return el?.tagName === "BUTTON" ? { text: el.textContent ?? "", why: el.getAttribute("aria-describedby") } : null;
+      });
+    }
+    if (focused?.text !== copy.auth.adult.confirm) throw new Error(`the first button by keyboard is ${JSON.stringify(focused?.text)}`);
+    if (focused.why !== "adult-why") throw new Error("the yes isn't read with the reason");
+    await page.keyboard.press("Enter");
     await page.waitForURL((u) => u.pathname === plan);
     await page.getByRole("heading", { level: 1, name: TRIP_TITLE }).waitFor();
   });

@@ -118,6 +118,8 @@ function fakeDb() {
 }
 const NEW_TRIP = "22222222-2222-4222-8222-222222222222";
 
+// A confirmed adult (the refusal itself: api/__tests__/adults-only.test.ts).
+vi.mock("@/lib/account/adult", async (original) => ({ ...(await original<object>()), adultStatus: async () => "confirmed" }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) }, ...fakeDb() }),
 }));

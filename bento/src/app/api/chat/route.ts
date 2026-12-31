@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit } from "@/lib/guards/rate-limit";
+import { adultStatus, mayUseAi } from "@/lib/account/adult";
 import { readJsonLimited } from "@/lib/guards/read-json";
 import { reserveSpend, SpendCapExceeded } from "@/lib/guards/spend";
 import { firstHoldThen, runBentoMan, TURN_DEADLINE_MS } from "@/lib/bento-man/chat";
@@ -19,7 +20,7 @@ import { copy } from "@/copy";
 
 /** POST /api/chat — one turn with Bento Man, streamed as server-sent events.
  *
- *  Order of the guards matters: auth, then the per-user throttle, then the
+ *  Order of the guards matters: auth, then the age confirmation, then the per-user throttle, then the
  *  spend cap, and only then a model call. Usage is recorded after the turn
  *  whatever happened to it, so a failed turn still counts what it cost. */
 const Body = z.object({
@@ -38,6 +39,10 @@ export async function POST(req: NextRequest) {
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();
   if (!user) return NextResponse.json({ error: copy.server.signInFirst }, { status: 401 });
+
+  // Bento is for adults: no AI call for an account that hasn't said it is
+  // 18 or older (lib/account/adult.ts), checked before anything is spent.
+  if (!mayUseAi(await adultStatus(db, user.id))) return NextResponse.json({ error: copy.server.adultsOnly }, { status: 403 });
 
   const limit = await rateLimit(db, "chat");
   if (!limit.allowed) {

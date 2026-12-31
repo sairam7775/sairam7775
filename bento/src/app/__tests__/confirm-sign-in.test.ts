@@ -11,6 +11,8 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: mocks.cookieGet, set: mocks.cookieSet, delete: mocks.cookieDelete }),
   headers: async () => new Headers(),
 }));
+// An account that has answered the age question (unanswered: adult-actions.test.ts).
+vi.mock("@/lib/account/adult", async (original) => ({ ...(await original<object>()), landingFor: async (_db: unknown, _id: string, next: string) => next }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { refreshSession: mocks.refreshSession } }) }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/account/delete", () => ({ deleteAccountData: vi.fn(), postHogDeleter: vi.fn() }));

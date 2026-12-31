@@ -110,6 +110,8 @@ export function journeyData(today = tokyoToday()): FakeData {
         user_id: TRAVELLER.id, pace: "standard", interest_tags: ["history", "shrines"], energy: 0.5, crowd_tolerance: 0.5,
         discovery: 0.5, excludes: [], mobility: [], dietary: [], display_currency: "JPY", onboarded: true,
         apply_dates_without_asking: false,
+        // Not yet answered (0057), so signing in meets the age question once.
+        adult_confirmed_at: null,
       }],
       cities: [{ id: CITY, prefecture_id: "kyoto", name: "Kyoto", name_ja: "京都", coverage_tier: "deep" }],
       city_coverage: [{ city_id: CITY, name: "Kyoto", name_ja: "京都", coverage_tier: "deep", transit_note: null, verified_places: kyoto.length }],

@@ -2,11 +2,32 @@
  *  every request it matches, so it must match the app's pages and routes and
  *  skip static files: the mascot animations, the manifest, icons. */
 import { NextRequest } from "next/server";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { config, proxy } from "./proxy";
 
-vi.mock("@supabase/ssr", () => ({ createServerClient: () => ({ auth: { getUser: async () => ({ data: { user: null } }) } }) }));
+const visit = vi.hoisted(() => ({
+  user: null as { id: string } | null,
+  answer: { data: null as unknown, error: null as unknown },
+  reads: 0,
+  /** Cookies the session refresh sets during getUser(). */
+  refreshed: [] as { name: string; value: string }[],
+}));
+vi.mock("@supabase/ssr", () => ({
+  createServerClient: (_url: string, _key: string, opts: { cookies: { setAll(c: { name: string; value: string; options: object }[]): void } }) => ({
+    auth: {
+      getUser: async () => {
+        if (visit.refreshed.length) opts.cookies.setAll(visit.refreshed.map((c) => ({ ...c, options: {} })));
+        return { data: { user: visit.user } };
+      },
+    },
+    from: () => {
+      visit.reads++;
+      const q = { select: () => q, eq: () => q, maybeSingle: async () => visit.answer };
+      return q;
+    },
+  }),
+}));
 
 const matches = (url: string) => unstable_doesMiddlewareMatch({ config, url });
 
@@ -22,6 +43,73 @@ describe("a signed-out visit to a signed-in page", () => {
   });
   it("leaves public pages alone", async () => {
     expect(await to("/guides?x=1")).toBeNull();
+  });
+});
+
+describe("a signed-in visit before the age question is answered", () => {
+  const ME = "00000000-0000-4000-8000-0000000000aa";
+  const go = async (path: string, cookie?: string) => {
+    const req = new NextRequest(`https://bento.example${path}`, cookie ? { headers: { cookie } } : undefined);
+    return proxy(req);
+  };
+  const at = (res: Response) => {
+    const loc = res.headers.get("location");
+    return loc ? new URL(loc) : null;
+  };
+  beforeEach(() => {
+    visit.user = { id: ME };
+    visit.reads = 0;
+    visit.refreshed = [];
+    visit.answer = { data: { adult_confirmed_at: null }, error: null };
+  });
+
+  it("is sent to the question from any signed-in page, deep links included, and comes back after", async () => {
+    for (const path of ["/trips", "/trips/abc/vault?type=activity", "/trips/plan?tab=blank", "/settings/personal", "/admin/review"]) {
+      const to = at(await go(path));
+      expect(to, path).toMatchObject({ pathname: "/auth/age" });
+      expect([...(to as URL).searchParams], path).toEqual([["next", path]]);
+    }
+  });
+
+  it("keeps a session the check refreshed, on the way to the question", async () => {
+    visit.refreshed = [{ name: "sb-x-auth-token", value: "fresh" }];
+    const res = await go("/trips");
+    expect(at(res)).toMatchObject({ pathname: "/auth/age" });
+    expect(res.headers.get("set-cookie")).toContain("sb-x-auth-token=fresh");
+  });
+
+  it("can still reach Delete account, and every public page", async () => {
+    for (const path of ["/settings/delete", "/", "/guides", "/shared/abc", "/privacy", "/auth/age", "/api/chat"]) {
+      expect(at(await go(path)), path).toBeNull();
+    }
+    expect(visit.reads).toBe(0);
+  });
+
+  it("passes once confirmed, and remembers it for this account on this browser", async () => {
+    visit.answer = { data: { adult_confirmed_at: "2026-12-31T00:00:00Z" }, error: null };
+    const res = await go("/trips");
+    expect(at(res)).toBeNull();
+    expect(res.headers.get("set-cookie")).toMatch(new RegExp(`bento_adult=${ME}.*HttpOnly`, "i"));
+    // The next page doesn't ask the database again.
+    visit.reads = 0;
+    expect(at(await go("/trips", `bento_adult=${ME}`))).toBeNull();
+    expect(visit.reads).toBe(0);
+  });
+
+  it("doesn't take another account's remembered answer", async () => {
+    expect(at(await go("/trips", "bento_adult=00000000-0000-4000-8000-0000000000bb"))).toMatchObject({ pathname: "/auth/age" });
+    expect(visit.reads).toBe(1);
+  });
+
+  it("isn't stopped while the database can't ask yet, or when the read fails (the AI routes check for themselves)", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    visit.answer = { data: null, error: { code: "42703", message: "column user_preferences.adult_confirmed_at does not exist" } };
+    const notReady = await go("/trips");
+    expect(at(notReady)).toBeNull();
+    expect(notReady.headers.get("set-cookie") ?? "").not.toContain("bento_adult");
+    visit.answer = { data: null, error: { code: "57014", message: "timeout" } };
+    expect(at(await go("/trips"))).toBeNull();
+    log.mockRestore();
   });
 });
 

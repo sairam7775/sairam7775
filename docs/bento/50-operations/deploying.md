@@ -4,7 +4,7 @@ status: accepted
 code:
   - bento/vercel.json
   - bento/next.config.ts
-last_reviewed: 2026-12-12
+last_reviewed: 2026-12-31
 ---
 
 # Deploying
@@ -60,6 +60,35 @@ To move to another address, a sign-in must start and finish on the same one, so 
   An email link then stops at "Is this your account?" before signing in, so no template change is needed for that.
 
   Send resets from Bento's own form, not from Supabase's dashboard (Users → Send password recovery): those carry no page to return to, so the link in Bento's template doesn't work.
+
+## Applying 0057 (the age confirmation)
+
+`bento/supabase/migrations/0057_adult_confirmation.sql` adds `user_preferences.adult_confirmed_at`, its guard trigger, `confirm_adult()` and the new `handle_new_user` ([data model](../30-software/data-model.md)). Apply it **right after the pull request merges**. Either order is safe: until it lands, the new code asks nobody and refuses nobody, and logs `apply migration 0057` on every signed-in page view; the old code never touches the column.
+
+1. **Before:** in the Supabase SQL editor, run the probe. It should say `false` and a null count:
+
+   ```sql
+   select
+     exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'user_preferences'
+               and column_name = 'adult_confirmed_at') as has_column,
+     (select count(*) from pg_proc where proname = 'confirm_adult') as has_function;
+   ```
+
+2. Paste the migration's whole file into the SQL editor and run it once (it is safe to run again).
+3. **After:** the same probe says `true` and `1`. Then check the guard and the grants:
+
+   ```sql
+   select tgname from pg_trigger where tgname = 'user_preferences_adult_guard';  -- one row
+   select has_table_privilege('authenticated', 'public.user_preferences', 'delete') as can_delete,  -- false
+          has_function_privilege('anon', 'public.confirm_adult()', 'execute') as anon_can_confirm;  -- false
+   select count(*) filter (where adult_confirmed_at is null) as not_yet_asked, count(*) as accounts
+     from public.user_preferences;  -- every existing account starts not yet asked
+   ```
+
+4. Sign in fresh with an existing account: "One question before you start" comes first, and after "I'm 18 or older" the trips page opens. Signing in again doesn't ask.
+
+There is no undo short of dropping the trigger, function and column; the app copes with either.
 
 ## How to check it worked
 
