@@ -146,8 +146,10 @@ describe("request-local SupabaseStore reads", () => {
   it("shares concurrent and sequential state/city reads and keeps stores isolated", async () => {
     const { store, db, count } = fixture();
     const [first, second] = await Promise.all([store.state(), store.state()]);
-    expect(first).toBe(second);
-    expect(await store.state()).toBe(first);
+    // One read, but each caller its own copy (trial-state.test.ts).
+    expect(first).toEqual(second);
+    expect(first).not.toBe(second);
+    expect(await store.state()).toEqual(first);
     const [cities, sameCities] = await Promise.all([store.cities(), store.cities()]);
     expect(cities).toBe(sameCities);
     expect(await store.cities()).toBe(cities);

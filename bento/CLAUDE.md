@@ -746,6 +746,11 @@ Explained in `../docs/bento/10-product/day-view.md` and `../docs/bento/20-design
   trip page's `<UseSeason>`, then today's date in the browser. The five
   scenes that aren't seasons (`SCENE_THEMES`: tsuyu, fuji, night, matsuri,
   shrine) come only from the first two; Automatic never shows one.
+- A bottom sheet with a text field (the chat on a phone, Add a place) takes
+  `useSheetAboveKeyboard(open)` (`components/above-keyboard.ts`) as its
+  inline `bottom` (a `<dialog>`: `margin-bottom`) and `max-height`: phones
+  shrink only the visual viewport for the keyboard, so a fixed sheet sits
+  under it. A new one does the same; the journey plays the keyboard.
 - No `backdrop-filter` or `filter` on anything that animates or sits over
   animation — it re-rasterises every frame. Blur only static layers.
 - `DESIGN.md` is the design system in prose and tokens: read it before UI
@@ -1204,7 +1209,10 @@ Explained in `../docs/bento/10-product/walkthrough.md`.
   `data-tour="<name>"` on the page, or is a centred card if that element
   isn't there. If you rename or remove one of those anchors, update the step.
 - Seen state is a cookie (`bento_tour`, read on the server so nothing flashes
-  in); the tour only points and never changes data. Copy follows the voice
+  in); the tour only points and never changes data. A page puts in
+  `<PageTour id="…" />` (`page-tour.tsx`), never `<Tour>`: it holds the tour
+  while the analytics question is open (`consentAwaited`), since its dim
+  layer would cover the banner's answers. Copy follows the voice
   rule below.
 
 ## Bento Man's figure

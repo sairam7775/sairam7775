@@ -456,18 +456,20 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
 
   // ---- state
   let seq: Draft[] = [];
-  const categoryCounts = () => {
+  // Every reader of the day takes the sequence it judges, the day as it
+  // stands by default: a trial order is passed in, never swapped into `seq`.
+  const categoryCounts = (s: Draft[] = seq) => {
     const m = new Map<string, number>();
-    for (const d of seq) m.set(d.place.category, (m.get(d.place.category) ?? 0) + 1);
+    for (const d of s) m.set(d.place.category, (m.get(d.place.category) ?? 0) + 1);
     return m;
   };
-  const usedMin = () =>
-    seq.reduce((s, d) => s + d.durationMin, 0) +
-    seq.reduce((s, d, i) => s + (i ? tmin(seq[i - 1].place, d.place) : 0), 0) +
-    hubRide(seq[0]?.place, "in") + hubRide(seq.at(-1)?.place, "out");
-  const remaining = () => budgetMin - usedMin();
+  const usedMin = (s: Draft[] = seq) =>
+    s.reduce((n, d) => n + d.durationMin, 0) +
+    s.reduce((n, d, i) => n + (i ? tmin(s[i - 1].place, d.place) : 0), 0) +
+    hubRide(s[0]?.place, "in") + hubRide(s.at(-1)?.place, "out");
+  const remaining = (s: Draft[] = seq) => budgetMin - usedMin(s);
   const earlyStart = dayStart <= 8 * 60;
-  const ctx = (): ScoreContext => ({ categoryCounts: categoryCounts(), remainingMin: remaining(), date, earlyStart });
+  const ctx = (s: Draft[] = seq): ScoreContext => ({ categoryCounts: categoryCounts(s), remainingMin: remaining(s), date, earlyStart });
 
   const draftOf = (p: PlaceInput, locked = false, lockedStart: number | null = null): Draft => ({
     place: p,
@@ -507,13 +509,13 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   const placed = () => new Set(seq.map((d) => d.place.id));
   const rejectedIds = () => new Set(considered.map((r) => r.placeId));
 
-  const conflictWith = (p: PlaceInput): PlaceInput | undefined =>
-    seq.map((d) => d.place).find((q) => p.conflictsWith.includes(q.id) || q.conflictsWith.includes(p.id));
+  const conflictWith = (p: PlaceInput, s: Draft[] = seq): PlaceInput | undefined =>
+    s.map((d) => d.place).find((q) => p.conflictsWith.includes(q.id) || q.conflictsWith.includes(p.id));
 
   /** Pins a timing reaches after closing, or after the time they're pinned for. */
-  const latePinsOf = (tm: ReturnType<typeof time>) => new Set([
-    ...tm.violations.filter((v) => seq.some((d) => d.locked && d.place.id === v.placeId)).map((v) => v.placeId),
-    ...tm.items.filter((i) => seq.some((d) => d.place.id === i.placeId && d.lockedStart != null && i.startMin > d.lockedStart)).map((i) => i.placeId),
+  const latePinsOf = (tm: ReturnType<typeof time>, s: Draft[] = seq) => new Set([
+    ...tm.violations.filter((v) => s.some((d) => d.locked && d.place.id === v.placeId)).map((v) => v.placeId),
+    ...tm.items.filter((i) => s.some((d) => d.place.id === i.placeId && d.lockedStart != null && i.startMin > d.lockedStart)).map((i) => i.placeId),
   ]);
 
   // ---- the day's shape, in straight lines between places' positions. A
@@ -659,10 +661,7 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
           const next = seq[at]?.place;
           const dTravel = tmin(prev, o.p) + tmin(o.p, next) - tmin(prev, next);
           if (best && dTravel >= best.dTravel) continue;
-          const saved = seq;
-          seq = [...seq.slice(0, at), draftOf(o.p), ...seq.slice(at)];
-          const arrive = time(true).arrivals.get(o.p.id) ?? 0;
-          seq = saved;
+          const arrive = time(true, [...seq.slice(0, at), draftOf(o.p), ...seq.slice(at)]).arrivals.get(o.p.id) ?? 0;
           if (arrive >= from - EVENING_WAIT_MAX) best = { ...o, at, dTravel, marginal: o.score.total - w.travelPerHalfHour * (dTravel / 30) };
         }
         if (!best) eveningSkips.set(o.p.id, { placeId: o.p.id, name: o.p.name, stage: "grow", term: "best_window", detail: copy.plan.leftOut.eveningOnly(clock(eveningFrom(o.p)!)) });
@@ -716,10 +715,7 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
             // it, each passed. A neighbour it leaves off the way is
             // validation's to drop and refill.
             if (offWayOf([...seq.slice(0, at), draftOf(o.p), ...seq.slice(at)]).some((d) => d.place.id === o.p.id && !offWayNow.has(d.place.id))) { strayed = true; continue; }
-            const saved = seq;
-            seq = [...seq.slice(0, at), draftOf(o.p), ...seq.slice(at)];
-            const trial = time(true);
-            seq = saved;
+            const trial = time(true, [...seq.slice(0, at), draftOf(o.p), ...seq.slice(at)]);
             const late = [...latePinsOf(trial)].find((id) => !lateBefore.has(id));
             const bad = misfit(trial).filter((v) => !misfitBefore.has(v.placeId));
             // Waiting isn't in the budget, so a late opener would stretch
@@ -806,16 +802,13 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   // then Ekie, which opens at 11:00).
   // The day as it stands is timed once per order it is compared with.
   let wasTimed: { s: Draft[]; tm: ReturnType<typeof time>; used: number } | null = null;
-  const breaksDay = (was: Draft[]): boolean => {
-    const now = seq;
-    const used = usedMin();
-    const tNow = time(true);
-    const after = new Set([...tNow.violations.map((v) => v.placeId), ...latePinsOf(tNow)]);
-    seq = was;
-    if (wasTimed?.s !== was) wasTimed = { s: was, tm: time(true), used: usedMin() };
+  const breaksDay = (was: Draft[], now: Draft[]): boolean => {
+    const used = usedMin(now);
+    const tNow = time(true, now);
+    const after = new Set([...tNow.violations.map((v) => v.placeId), ...latePinsOf(tNow, now)]);
+    if (wasTimed?.s !== was) wasTimed = { s: was, tm: time(true, was), used: usedMin(was) };
     const { tm: tWas, used: usedWas } = wasTimed;
-    const before = new Set([...tWas.violations.map((v) => v.placeId), ...latePinsOf(tWas)]);
-    seq = now;
+    const before = new Set([...tWas.violations.map((v) => v.placeId), ...latePinsOf(tWas, was)]);
     if (used > budgetMin && used > usedWas) return true;
     if ([...after].some((id) => !before.has(id))) return true;
     // Counted across pins too: a reordering never makes a return a pin excuses.
@@ -839,15 +832,15 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   const order = () => {
     // Growing splices into `seq` in place: never compare with a stale timing.
     wasTimed = null;
-    const total = () => {
+    const total = (s: Draft[]) => {
       let travelMin = 0;
       let clockAt = dayStart;
       let miss = 0;
       let late = 0;
-      seq.forEach((d, i) => {
-        const hop = i ? tmin(seq[i - 1].place, d.place) : 0;
-        travelMin += hop + (i ? 0 : hubRide(d.place, "in")) + (i === seq.length - 1 ? hubRide(d.place, "out") : 0);
-        clockAt = i ? reached(seq[i - 1].place, d.place, clockAt) : firstReach(d.place);
+      s.forEach((d, i) => {
+        const hop = i ? tmin(s[i - 1].place, d.place) : 0;
+        travelMin += hop + (i ? 0 : hubRide(d.place, "in")) + (i === s.length - 1 ? hubRide(d.place, "out") : 0);
+        clockAt = i ? reached(s[i - 1].place, d.place, clockAt) : firstReach(d.place);
         const opens = parseClock(d.place.opensAt) ?? 0;
         if (clockAt < opens) clockAt = opens;
         // An evening stop waits for its evening, so the stops after it are
@@ -888,12 +881,9 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
     };
     const tryOrder = (next: Draft[]): boolean => {
       if (dayAfterEvening(next) > dayAfterEvening(seq)) return false;
-      const before = total();
-      const saved = seq;
+      if (!(total(next) < total(seq)) || breaksDay(seq, next)) return false;
       seq = next;
-      if (total() < before && !breaksDay(saved)) return true;
-      seq = saved;
-      return false;
+      return true;
     };
     let improved = true;
     let guard = 0;
@@ -967,7 +957,7 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   // Its warnings are returned, not pushed: it also runs on trial days that
   // are thrown away, and only the day returned may warn. A trial (`lite`)
   // needs only the clock: it skips the scores and reasons.
-  const time = (lite = false): { items: PlannedItem[]; meals: Meal[]; violations: Rejected[]; warnings: string[]; endMin: number; fares: number; fareKind: "exact" | "estimate"; unpriced: number; arrivals: Map<string, number>; waits: Map<string, number> } => {
+  const time = (lite = false, s: Draft[] = seq): { items: PlannedItem[]; meals: Meal[]; violations: Rejected[]; warnings: string[]; endMin: number; fares: number; fareKind: "exact" | "estimate"; unpriced: number; arrivals: Map<string, number>; waits: Map<string, number> } => {
     const items: PlannedItem[] = [];
     /** How long the day waits for each stop to open. */
     const waits = new Map<string, number>();
@@ -982,7 +972,7 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
     let unpriced = 0;
     let lunchDone = false;
 
-    seq.forEach((d, i) => {
+    s.forEach((d, i) => {
       const p = d.place;
       let arriveBy: TravelLeg | null = null;
       if (i === 0) {
@@ -995,9 +985,9 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
         }
       }
       if (i > 0) {
-        arriveBy = legBetween(seq[i - 1].place, p);
+        arriveBy = legBetween(s[i - 1].place, p);
         if (fallbackLegs.has(arriveBy))
-          for (const msg of fallbackWarnings(seq[i - 1].place, p)) if (!warnings.includes(msg)) warnings.push(msg);
+          for (const msg of fallbackWarnings(s[i - 1].place, p)) if (!warnings.includes(msg)) warnings.push(msg);
         const hop = followHop(tNow, arriveBy, date);
         warnings.push(...hop.gone);
         tNow = hop.reachMin;
@@ -1045,8 +1035,8 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
         const before = new Map<string, number>();
         let usedBefore = 0;
         for (let k = 0; k < i; k++) {
-          before.set(seq[k].place.category, (before.get(seq[k].place.category) ?? 0) + 1);
-          usedBefore += seq[k].durationMin + (k ? tmin(seq[k - 1].place, seq[k].place) : 0);
+          before.set(s[k].place.category, (before.get(s[k].place.category) ?? 0) + 1);
+          usedBefore += s[k].durationMin + (k ? tmin(s[k - 1].place, s[k].place) : 0);
         }
         d.score = scorePlace(p, t, { categoryCounts: before, remainingMin: budgetMin - usedBefore, date, earlyStart }, w);
       }
@@ -1156,10 +1146,7 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
       const before = seq.slice(prevPin + 1, at).filter((d) => !d.locked).pop();
       if (!before) continue;
       // Try it: keep the drop only if the pin really starts earlier.
-      const saved = seq;
-      seq = seq.filter((d) => d !== before);
-      const start = time(true).items.find((i) => i.placeId === pin.place.id)?.startMin ?? item.startMin;
-      seq = saved;
+      const start = time(true, seq.filter((d) => d !== before)).items.find((i) => i.placeId === pin.place.id)?.startMin ?? item.startMin;
       if (start < item.startMin) {
         return [{ placeId: before.place.id, name: before.place.name, stage: "validate", term: "hours", detail: makesLate(pin.place.id, pin.place.name) }];
       }
@@ -1185,10 +1172,8 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
     for (const { i, k } of now) {
       const off = seq[k];
       if (off.locked || off.anchored) continue;
-      const saved = seq;
-      seq = seq.filter((d) => d !== off);
-      const fewer = returnsOf(seq, time(true)).length < now.length;
-      seq = saved;
+      const without = seq.filter((d) => d !== off);
+      const fewer = returnsOf(without, time(true, without)).length < now.length;
       if (fewer) return [{ placeId: off.place.id, name: off.place.name, stage: "validate", term: "travel", detail: copy.plan.leftOut.comesBack(seq[i].place.name) }];
     }
     return [];
@@ -1259,14 +1244,13 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
     const tries: { seq: Draft[]; lost: number; score: number }[] = [];
     for (const q of pool) {
       if (q.id === sight.place.id || eveningStart(q, draftOf(q).durationMin) != null) continue;
-      seq = [sight];
-      if (conflictWith(q)) continue;
-      seq = [draftOf(q), sight];
-      const trial = time(true);
+      if (conflictWith(q, [sight])) continue;
+      const pair = [draftOf(q), sight];
+      const trial = time(true, pair);
       const waits = [q.id, sight.place.id].map((id) => trial.waits.get(id) ?? 0);
-      if (usedMin() > budgetMin || trial.violations.length || waits[1] > MAIN_SIGHT_WAIT_MAX) continue;
+      if (usedMin(pair) > budgetMin || trial.violations.length || waits[1] > MAIN_SIGHT_WAIT_MAX) continue;
       const late = Math.max(0, trial.items.find((i) => i.placeId === sight.place.id)!.startMin - (parseClock(sight.place.opensAt) ?? 0));
-      tries.push({ seq, lost: waits[0] + waits[1] + usedMin() - seq[0].durationMin - sight.durationMin + late, score: scorePlace(q, t, ctx(), w).total });
+      tries.push({ seq: pair, lost: waits[0] + waits[1] + usedMin(pair) - pair[0].durationMin - sight.durationMin + late, score: scorePlace(q, t, ctx(pair), w).total });
     }
     return tries.sort((a, b) => a.lost - b.lost || b.score - a.score)[0]?.seq ?? [];
   };
@@ -1290,16 +1274,18 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
       if (eveningStart(p, durationMin) != null) continue;
       const fits: { seq: Draft[]; used: number }[] = [];
       for (let at = 0; at <= pinned.length; at++) {
-        seq = [...pinned.slice(0, at), { ...usual, durationMin, anchored: true }, ...pinned.slice(at)];
-        const trial = time(true);
+        const tried = [...pinned.slice(0, at), { ...usual, durationMin, anchored: true }, ...pinned.slice(at)];
+        const trial = time(true, tried);
         const wait = trial.waits.get(p.id) ?? 0;
-        const ok = usedMin() <= budgetMin && !trial.violations.some((v) => v.placeId === p.id) && ![...latePinsOf(trial)].some((id) => !hadLate.has(id)) &&
+        const ok = usedMin(tried) <= budgetMin && !trial.violations.some((v) => v.placeId === p.id) && ![...latePinsOf(trial, tried)].some((id) => !hadLate.has(id)) &&
           !trial.items.some((i) => hadLate.has(i.placeId) && i.startMin > pinAt.get(i.placeId)!);
-        if (ok && wait <= MAIN_SIGHT_WAIT_MAX) fits.push({ seq, used: usedMin() });
+        if (ok && wait <= MAIN_SIGHT_WAIT_MAX) fits.push({ seq: tried, used: usedMin(tried) });
         else if (ok && mayStartLater && wait <= (stay ? ONLY_DAY_LATER_MAX : MAIN_SIGHT_LATER_MAX)) return planDay({ ...input, dayStartMin: parseClock(p.opensAt)! });
-        else if (ok && stay && input.dayStartMin != null && !pinned.length && (seq = beforeSight(seq[at])).length) fits.push({ seq, used: usedMin() });
+        else if (ok && stay && input.dayStartMin != null && !pinned.length) {
+          const first = beforeSight(tried[at]);
+          if (first.length) fits.push({ seq: first, used: usedMin(first) });
+        }
       }
-      seq = pinned;
       if (fits.length) {
         seq = fits.sort((a, b) => a.used - b.used)[0].seq;
         lateMainSight = hadLate.size > 0 ? p.id : undefined;
