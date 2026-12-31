@@ -30,7 +30,7 @@ import { restoreCustomStops } from "./custom-restore";
 import { bookedPlaceIds } from "@/lib/vault/match";
 import { checkPasses } from "@/lib/engine/passes";
 import { leavesFrom } from "@/lib/engine/walk-ends";
-import { cityAndKind, matchAll } from "@/lib/places/name-search";
+import { cityAndKind, matchAll, soleLeader } from "@/lib/places/name-search";
 import { tripRides } from "@/lib/trips/trip-rides";
 import { moneyFigures, passesView } from "@/lib/trips/passes-view";
 import { datesBetween } from "@/lib/trips/review";
@@ -1296,16 +1296,21 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         const [index, cityNames] = await Promise.all([store.placeNames(), store.cityNames()]);
         const matched = matchAll(index, key, { cities: cityNames }).sort((x, y) => y.m.score - x.m.score || (x.p.id < y.p.id ? -1 : 1));
         // The one place whose name starts with the words typed is meant
-        // ("nara park", "Kanazawa Castle"), over a city with a kind.
-        const leaders = matched.filter((x) => x.m.leading);
-        const exact = matched.some((x) => x.m.exact) ? matched.filter((x) => x.m.exact) : leaders.length === 1 ? leaders : [];
+        // ("nara park", "Kanazawa Castle"), over a city with a kind, unless
+        // another place's name holds every word too ("hiroshima museum":
+        // the Museum of Art or the Peace Memorial Museum), which is asked
+        // about with it.
+        const leader = soleLeader(matched);
+        const lead = matched.find((x) => x.m.leading);
+        const sharing = !leader && lead && matched.filter((x) => x.m.leading).length === 1 ? [lead, ...matched.filter((x) => x !== lead && x.m.holdsAll)] : [];
+        const exact = matched.some((x) => x.m.exact) ? matched.filter((x) => x.m.exact) : leader ? [leader] : [];
         const preferred = matched.some((x) => x.m.inName) ? matched.filter((x) => x.m.inName) : matched;
         const pickable = !exact.length && !cityAndKind(key, cityNames) ? preferred.filter((x) => x.m.whole) : [];
         const lone = pickable.length === 1 ? pickable[0] : undefined;
         const rivals = lone ? preferred.filter((x) => x !== lone && x.p.category === lone.p.category && x.m.namesWhole) : [];
         const chosen = exact.length === 1 ? exact[0].p : lone && !rivals.length ? lone.p : undefined;
         const one = chosen && (await store.searchPlaces(chosen.id, null)).find((h) => h.id === chosen.id);
-        const listed = chosen ? [] : (exact.length > 1 ? exact : lone ? [lone, ...rivals] : pickable.length > 1 ? pickable : preferred).map((x) => x.p);
+        const listed = chosen ? [] : (exact.length > 1 ? exact : sharing.length ? sharing : lone ? [lone, ...rivals] : pickable.length > 1 ? pickable : preferred).map((x) => x.p);
         const several = listed.length
           ? { ask: `"${key}" could be ${listed.slice(0, 5).map((h) => `${h.id} (${h.name})`).join(" or ")}${listed.length > 5 ? `, or ${listed.length - 5} more` : ""}, so no journey was looked up. Ask the traveller which one, then call route_between with its id.` }
           : null;

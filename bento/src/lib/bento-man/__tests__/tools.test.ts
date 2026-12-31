@@ -1063,13 +1063,26 @@ describe("facts", () => {
       // The traveller typed the leading words of exactly one place's own name.
       for (const [name, place, id] of [
         ["nara park", "Nara Park & the deer", "nra-nara-park"], ["Kanazawa Castle", "Kanazawa Castle Park", "kzw-castle"],
-        ["Osaka Aquarium", "Osaka Aquarium Kaiyukan", "osk-kaiyukan"], ["Osaka museum", "Osaka Museum of History", "osk-museum-of-history"],
+        ["Osaka Aquarium", "Osaka Aquarium Kaiyukan", "osk-kaiyukan"],
       ]) {
         expect(parse(await to(full, name)).to, name).toBe(place);
         expect(parse(await runTool("get_place", { query: name }, ctxFor(full))).matches[0].id, name).toBe(id);
       }
       // "Kyoto Castle" starts no place's name ("Nijo Castle" doesn't count).
       for (const name of ["Kyoto Castle", "Hiroshima Shrine", "Osaka Shrine"]) await asks(full, name);
+    });
+
+    it("asks when another place's name holds every word typed too, listing it with the one the words start", async () => {
+      for (const [store, name, ids] of [
+        [six, "national museum", ["osk-national-museum-art", "nra-national-museum", "kyt-national-museum"]],
+        [full, "hokusai museum", ["yud-hokusai-museum", "tky-hokusai-museum"]],
+        // The Peace Memorial Museum's record has no "Hiroshima" in its name;
+        // two other museums' names hold both words.
+        [full, "hiroshima museum", ["hir-museum-of-art", "hir-mocha", "hir-prefectural-art"]],
+        [six, "hiroshima museum", ["hir-museum-of-art", "hir-mocha", "hir-prefectural-art"]],
+        [full, "osaka museum", ["osk-museum-of-history", "osk-national-museum-art"]],
+        [six, "osaka museum", ["osk-museum-of-history", "osk-national-museum-art"]],
+      ] as const) expect(await asks(store, name), name).toEqual(expect.arrayContaining([...ids]));
     });
 
     it("never picks one place when another of its kind holds every word typed, nor says it can't place a name get_place finds", async () => {
@@ -1105,9 +1118,15 @@ describe("facts", () => {
           const typed = nameWords(q).join("");
           return own.some((_w, k) => own.slice(0, k + 1).join("") === typed);
         };
+        // ...unless another place's name holds every word typed, as whole words.
+        const holdsAll = (o: (typeof seeds)[number]) => nameWords(q).every((w) => {
+          const own = nameWords(o.name);
+          for (let i = 0; i < own.length; i++) for (let j = i; j < own.length; j++) if (own.slice(i, j + 1).join("") === w) return true;
+          return false;
+        });
         for (const p of picked) {
           if (simplifyName(q) === simplifyName(p.name)) continue;
-          if (leads(p) && seeds.filter(leads).length === 1) continue;
+          if (leads(p) && seeds.filter(leads).length === 1 && !seeds.some((o) => o.id !== p.id && holdsAll(o))) continue;
           const rivals = seeds.filter((o) => o.id !== p.id && o.category === p.category && words.every((w) => holds(w, o)));
           if (rivals.length) wrong.push(`${q} → ${p.id}, but ${rivals.map((o) => o.id).join(", ")} holds it too`);
         }
