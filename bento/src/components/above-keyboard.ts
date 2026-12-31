@@ -55,8 +55,10 @@ export type ViewportWindow = Pick<Window, "innerHeight" | "visualViewport" | "ad
 export function keyboardStore(win: ViewportWindow) {
   let last: SheetFrame | null = null;
   // env() can only be read through an element: a fixed, invisible one
-  // padded by the inset, there while a sheet is open.
+  // padded by the inset, there while any sheet is open. Sheets open
+  // together share it; the last to close removes it.
   let probe: HTMLElement | null = null;
+  let open = 0;
   let resting = 0;
 
   const safeBottom = () => (probe ? parseFloat(win.getComputedStyle(probe).paddingBottom) || 0 : 0);
@@ -72,12 +74,14 @@ export function keyboardStore(win: ViewportWindow) {
   };
 
   const subscribe = (onChange: () => void) => {
-    const doc = win.document;
-    probe = doc.createElement("div");
-    probe.setAttribute("aria-hidden", "true");
-    probe.style.cssText = "position:fixed;left:0;bottom:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-bottom:env(safe-area-inset-bottom,0px)";
-    doc.body.appendChild(probe);
-    resting = safeBottom();
+    if (open++ === 0) {
+      const doc = win.document;
+      probe = doc.createElement("div");
+      probe.setAttribute("aria-hidden", "true");
+      probe.style.cssText = "position:fixed;left:0;bottom:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-bottom:env(safe-area-inset-bottom,0px)";
+      doc.body.appendChild(probe);
+      resting = safeBottom();
+    }
     const vv = win.visualViewport;
     vv?.addEventListener("resize", onChange);
     vv?.addEventListener("scroll", onChange);
@@ -86,8 +90,10 @@ export function keyboardStore(win: ViewportWindow) {
       vv?.removeEventListener("resize", onChange);
       vv?.removeEventListener("scroll", onChange);
       win.removeEventListener("resize", onChange);
-      probe?.remove();
-      probe = null;
+      if (--open === 0) {
+        probe?.remove();
+        probe = null;
+      }
     };
   };
 
