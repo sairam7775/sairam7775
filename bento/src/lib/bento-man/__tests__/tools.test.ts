@@ -1011,6 +1011,23 @@ describe("facts", () => {
     expect(r.isError, r.result).toBe(true);
     expect(r.result).toMatch(/lt-hall-a .* or .*lt-hall-b/);
   });
+  it("route_between, over every seed place, prefers a name holding every word typed to one that needs a kind", async () => {
+    const places: Record<string, (typeof placeSeeds)[number]["places"]> = {};
+    for (const p of placeSeeds.flatMap((s) => s.places)) (places[p.city] ??= []).push(p);
+    const store = new MemoryStore({ wider: { cities: [], graph: buildGraph(allStations, allEdges), places } });
+    const to = async (name: string) => runTool("route_between", { from: "osaka", to: name }, ctxFor(store));
+    // Sanko Inari Shrine fits "Inari Taisha" only through its kind.
+    for (const name of ["Inari-taisha", "Inari Taisha"]) {
+      expect(parse(await to(name)).to, name).toBe("Fushimi Inari Taisha");
+      expect(parse(await runTool("get_place", { query: name }, ctxFor(store))).matches[0].id, name).toBe("kyt-fushimi-inari");
+    }
+    for (const [name, place] of [["Fushimi Inari Shrine", "Fushimi Inari Taisha"], ["Kasuga Shrine", "Kasuga Taisha"], ["Heian Jingu", "Heian Shrine"], ["Itsukushima Jinja", "Itsukushima Shrine"]]) expect(parse(await to(name)).to, name).toBe(place);
+    for (const name of ["Taisha", "Kyoto Castle", "Osaka Temple", "Miyajima Shrine"]) {
+      const r = await to(name);
+      expect(r.isError, name).toBe(true);
+      expect(r.result, name).toMatch(/could be .*, so no journey was looked up/);
+    }
+  });
   it("route_between reads a city's name or id as its hub, not a place inside it", async () => {
     expect((await rb("Kyoto", "Fushimi Inari")).result).toBe((await rb("kyoto-city", "Fushimi Inari")).result);
     expect(parse(await rb("Osaka", "Kyoto"))).toMatchObject({ from: "Osaka", to: "Kyoto" });

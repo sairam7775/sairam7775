@@ -115,6 +115,9 @@ const WHOLE = 1;
 const NAME_START = 0.6;
 const WORD_START = 0.3;
 const JA_INSIDE = -1;
+/** Taken off a match that needed a place's kind for one of the words: more
+ *  than any signature, so a name holding every word always comes first. */
+const KIND_ASSIST = 1;
 
 export interface NamedPlace {
   id: string;
@@ -214,7 +217,10 @@ function wordsMatch(p: NamedPlace, words: string[]): NameMatch | null {
   // from the other places of its kind: naming one needs another word.
   const kindOnly = words.every((w) => KIND_WORDS[w] !== undefined);
   const whole = !kindOnly && wordFit(spelt.join(""), own) === WHOLE;
-  return { score: weakest + signature, exact: false, whole, shortInside, kindOnly, inName: spelt.length === words.length };
+  // A name holding every word typed beats one that needs its kind for a
+  // word ("Inari Taisha" is Fushimi Inari Taisha before Sanko Inari Shrine).
+  const inName = spelt.length === words.length;
+  return { score: weakest + signature - (kindOnly || inName ? 0 : KIND_ASSIST), exact: false, whole, shortInside, kindOnly, inName };
 }
 
 /** The city a query names at its start or end, and the words left: the

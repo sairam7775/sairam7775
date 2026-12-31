@@ -56,6 +56,8 @@ const town: PlaceSeed[] = [
   fixture("tt-tower", "Testville Tower", "テスト町タワー", "viewpoint", 0.5),
   fixture("tt-gov", "Metro Government Building", "東京都庁", "viewpoint", 0.6),
   fixture("hilltop-castle", "Old Keep Garden", "古城庭", "garden", 0.1),
+  fixture("tt-lantern-gate", "Lantern Taisha Gate", "灯籠大社門", "shrine", 0.3),
+  fixture("tt-lantern-shrine", "Lantern Shrine", "灯籠神社", "shrine", 0.9),
   fixture("tt-zuizaka", "Zuizaka Lane", "瑞坂", "street", 0.4),
   fixture("tt-daimonji", "Daimonji Hill", "大文字山", "nature", 0.1),
   fixture("tt-east-daimonji", "East Daimonji", "東大文字山", "nature", 0.95),
@@ -179,6 +181,11 @@ describe.each(stores({ [TOWN]: town }))("finding a place by name in %s", (_name,
 
   it("reads a hyphen as joining the name too, beside a city as well", async () => {
     for (const q of ["Zui-zaka", "Zui-zaka Lane", "Zui-zaka Testville", "Testville, Zui-zaka"]) expect((await ids(store, q, null))[0], q).toBe("tt-zuizaka");
+  });
+
+  it("puts a name holding every word typed before one that needs a kind for a word", async () => {
+    expect(await ids(store, "Lantern Taisha")).toEqual(["tt-lantern-gate", "tt-lantern-shrine"]);
+    expect(await ids(store, "Lantern Shrine")).toEqual(["tt-lantern-shrine", "tt-lantern-gate"]);
   });
 
   it("answers an id with that place alone", async () => {

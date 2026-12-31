@@ -1292,7 +1292,11 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         // is worse than none.
         const [index, cityNames] = await Promise.all([store.placeNames(), store.cityNames()]);
         const matched = matchAll(index, key, { cities: cityNames }).sort((x, y) => y.m.score - x.m.score || (x.p.id < y.p.id ? -1 : 1));
-        const fits = matched.filter((x) => x.m.whole);
+        // Names holding every word typed come before those that need a kind
+        // for one ("Inari Taisha": Fushimi Inari Taisha, not Sanko Inari Shrine).
+        const wholeFits = matched.filter((x) => x.m.whole);
+        const literal = wholeFits.filter((x) => x.m.inName);
+        const fits = literal.length ? literal : wholeFits;
         const exact = fits.filter((x) => x.m.exact).map((x) => x.p);
         const hits = fits.map((x) => x.p);
         const chosen = exact.length === 1 ? exact[0] : exact.length === 0 && hits.length === 1 ? hits[0] : undefined;
