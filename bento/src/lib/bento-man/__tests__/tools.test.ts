@@ -785,6 +785,69 @@ describe("days", () => {
     expect(r.skipped.join(" ")).toMatch(/2026-11-22: Okochi Sanso Villa has a booking at 08:00.*This day stays as it is saved\./);
   });
 
+  // Days planned for rain whose ticket the day can't reach, each with one
+  // more place saved: plan_days skips them, and their places stay theirs
+  // wherever in the call they fall.
+  describe("plan_days with days it skips for a ticket", () => {
+    const item = (placeId: string, name: string, sortOrder: number, startMin: number) =>
+      ({ placeId, name, sortOrder, startMin, durationMin: 60, locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null });
+    // The 22nd is the travel day (arriving about 08:30); on any other day
+    // Tenryu-ji, open from 08:30, can't be kept at 07:00.
+    const clashDay = {
+      "2026-11-22": { ticket: item("kyt-okochi-sanso", "Okochi Sanso Villa", 0, 8 * 60) },
+      "2026-11-23": { ticket: item("kyt-tenryuji", "Tenryu-ji", 0, 7 * 60) },
+      "2026-11-24": { ticket: item("kyt-tenryuji", "Tenryu-ji", 0, 7 * 60) },
+      "2026-11-25": { ticket: item("kyt-tenryuji", "Tenryu-ji", 0, 7 * 60) },
+    } as const;
+    const cities = [{ cityId: "osaka-city", nights: 2 }, { cityId: "kyoto-city", nights: 5 }, { cityId: "hiroshima-city", nights: 2 }];
+    /** For each skipped day, a place saved on it that the same call, with
+     *  nothing saved, puts on a day it plans: one a planned day would take. */
+    async function wanted(skip: (keyof typeof clashDay)[], dates: string[]) {
+      const plain = ctxFor(new MemoryStore({ trip: nov, prefs: owner, cities }));
+      await runTool("plan_days", { dates: dates.map((date) => ({ date })) }, plain);
+      const onPlanned = plain.proposal!.days.filter((d) => !(skip as string[]).includes(d.date)).flatMap((d) => d.after)
+        .filter((i) => !skip.some((x) => clashDay[x].ticket.placeId === i.placeId));
+      return new Map(skip.map((date, n) => [date, item(onPlanned[n].placeId, onPlanned[n].name, 1, 11 * 60)]));
+    }
+    async function planWith(skip: (keyof typeof clashDay)[], dates: string[]) {
+      const saved = await wanted(skip, dates);
+      const store = new MemoryStore({
+        trip: nov, prefs: owner, cities,
+        days: skip.map((date) => ({ date, cityId: "kyoto-city", underCover: true, items: [clashDay[date].ticket, saved.get(date)!] })),
+        bookings: skip.map((date) => ({ type: "activity", title: clashDay[date].ticket.name, startsOn: date, placeId: clashDay[date].ticket.placeId })),
+      });
+      const c = ctxFor(store);
+      const r = parse(await runTool("plan_days", { dates: dates.map((date) => ({ date })) }, c));
+      return { c, r, saved };
+    }
+    it.each([
+      ["the first day", ["2026-11-22"], ["2026-11-22", "2026-11-23", "2026-11-24"]],
+      ["the last day", ["2026-11-24"], ["2026-11-22", "2026-11-23", "2026-11-24"]],
+      ["a middle day", ["2026-11-23"], ["2026-11-22", "2026-11-23", "2026-11-24"]],
+      ["two days", ["2026-11-22", "2026-11-25"], ["2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25"]],
+    ] as const)("skipping %s, no planned day takes a skipped day's places", async (_, skip, dates) => {
+      const { c, r, saved } = await planWith([...skip], [...dates]);
+      expect(c.proposal!.days.map((d) => d.date)).toEqual(dates.filter((d) => !(skip as readonly string[]).includes(d)));
+      const taken = c.proposal!.days.flatMap((d) => d.after.map((i) => i.placeId));
+      for (const date of skip) {
+        expect(taken, `${date} ticket`).not.toContain(clashDay[date].ticket.placeId);
+        expect(taken, `${date} saved ${saved.get(date)!.placeId}`).not.toContain(saved.get(date)!.placeId);
+        expect(r.skipped.join(" ")).toContain(`${date}: ${clashDay[date].ticket.name} has a booking at`);
+      }
+    });
+
+    it("keeps a saved day outside the call's dates off the planned days too (it was already)", async () => {
+      // The 24th saved with Nishiki Market, not planned this call.
+      const store = new MemoryStore({
+        trip: nov, prefs: owner, cities: [{ cityId: "osaka-city", nights: 2 }, { cityId: "kyoto-city", nights: 5 }, { cityId: "hiroshima-city", nights: 2 }],
+        days: [{ date: "2026-11-24", cityId: "kyoto-city", items: [item("kyt-nishiki-market", "Nishiki Market", 0, 11 * 60)] }],
+      });
+      const c = ctxFor(store);
+      await runTool("plan_days", { dates: [{ date: "2026-11-23" }, { date: "2026-11-25" }] }, c);
+      expect(c.proposal!.days.flatMap((d) => d.after.map((i) => i.placeId))).not.toContain("kyt-nishiki-market");
+    });
+  });
+
   it("a ticketed stop saved with no time has nothing to clash with: it stays in the day, pinned, on a day planned for rain", async () => {
     for (const tool of ["replan_day", "plan_days"] as const) {
       const c = ctxFor(bookedRainDay("2026-11-23", null));

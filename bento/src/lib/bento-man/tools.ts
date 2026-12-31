@@ -1324,11 +1324,16 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         const stayWith = (done: DayDiff[]) => stayIn(state, cityId, [...(ctx.proposal?.days ?? []), ...targets, ...done], ctx.proposal?.route != null, ctx.today);
         // Each run of the stay brings its own clashes, so those reported
         // are the returned plan's (planStay may rerun and return the first).
-        const plan = (lastChance?: string): { days: DayDiff[]; clashes: Map<string, string> } => {
+        // One run over the stay's days. `kept`: days already found to clash,
+        // left as saved from the start, their places used before any day is
+        // planned (a later day's clash found in one run, so the run is redone).
+        const once = (lastChance: string | undefined, kept: Map<string, string>): { days: DayDiff[]; clashes: Map<string, string> } => {
           const usedHere = new Set(used);
+          for (const date of kept.keys()) for (const it of savedOn(date)) if (!isCustomStop(it.placeId)) usedHere.add(it.placeId);
           const days: DayDiff[] = [];
-          const clashed = new Map<string, string>();
+          const clashed = new Map(kept);
           for (const [ti, t] of mine.entries()) {
+            if (kept.has(t.date)) continue;
             const existing = savedOn(t.date);
             // Pins, and the traveller's own free-text stops at their saved times.
             const customs = customStopsForPlan(existing, cityId, tier);
@@ -1385,6 +1390,17 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
             days.push(diff);
           }
           return { days, clashes: clashed };
+        };
+        // Days found to clash keep their places from the first day on: rerun
+        // until no new day clashes (at most once per day of the stay).
+        const plan = (lastChance?: string) => {
+          const kept = new Map<string, string>();
+          for (;;) {
+            const run = once(lastChance, kept);
+            const fresh = [...run.clashes].filter(([date]) => !kept.has(date));
+            if (!fresh.length) return run;
+            for (const [date, line] of fresh) kept.set(date, line);
+          }
         };
         const stay = stayWith([]);
         const elsewhere = new Set([...used, ...stay.seenOn.map((x) => x.placeId)]);
