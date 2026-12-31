@@ -29,6 +29,7 @@ last_reviewed: 2026-11-13
 | S10 | Admin pages and actions need an admin **and** a second factor this session (`requireAdmin()`) |
 | S11 | The scheduled job's bearer check is timing-safe; the server doesn't advertise its software |
 | S12 | Chat input can't reach anyone else's data: Bento Man's tools reach only the signed-in traveller's own trip. In code, everything the model reads from outside Bento's own code (messages, stored rows, tool results) is cleaned of hidden characters and of Bento's framing names, and a reply repeating eight or more consecutive words of his instructions is withheld, with at most one word of that run streamed first, across tool rounds too. Words are compared after case, NFKC and invisible and default-ignorable characters are set aside; look-alike letters, hyphens or spaces inside words and filler words between them are known gaps. Prompt passages that are advice for the traveller, the emergency numbers first, are listed in code and never withheld. A refused call's streamed text is replaced on screen before the reply is saved. Keeping to scope and refusing paraphrase or translation of his instructions are model behaviour, checked by the live eval only ([Bento Man (software)](../30-software/bento-man.md)) |
+| S13 | Who is signed in is only ever `getUser()`'s answer, which sends the token to Supabase: never `getSession()` or `getClaims()`, which read the cookie. Since supabase-js 2.121, `getSession()` returns a stored session whose token hasn't expired even when its refresh failed; Bento doesn't read it. Bento offers no passkey sign-in: the library now enables passkeys with no switch to turn them off, so whether Supabase accepts one is the project's own Auth setting |
 
 ## How it's checked
 
@@ -44,6 +45,7 @@ last_reviewed: 2026-11-13
 
 - S3: `bento/src/lib/guards/__tests__/auth-limit.test.ts`. Live check, 13 November 2026: a fresh sign-in and a 2FA code each recorded a limiter bucket on Tokyo.
 - S2: `bento/src/lib/supabase/cookie-options.test.ts`.
+- S13: `bento/src/lib/supabase/refresh-failure.test.ts`, on the real client over a fake Supabase: a valid session, an expired one whose refresh fails, an unexpired one whose refresh fails (Supabase's answer for the token decides) and none; no source file calls `getSession()`, `getClaims()` or any passkey or WebAuthn API.
 - S4: `bento/src/lib/pending-sign-in.test.ts`, `bento/src/app/__tests__/confirm-sign-in.test.ts`.
 - S5: `bento/src/lib/security/csp.test.ts`; `client-imports.test.ts` keeps zod out of the browser bundle (its `Function("")` probe broke the policy). Live check: the enforced header is served (13 November 2026).
 - S6: `bento/src/lib/safe-next.test.ts`.
