@@ -192,7 +192,7 @@ describe("a walk that ends somewhere else", () => {
 
   it("has Bento Man give the way on from its end, and the way there to its start", async () => {
     const store = {
-      graph: async () => g, cities: async () => [], place: async () => null,
+      graph: async () => g, cities: async () => [], cityNames: async () => [], place: async () => null,
       searchPlaces: async (q: string) => [walk, topTown, bottomTown].filter((p) => p.id === q),
     };
     const ask = async (from: string, to: string) => JSON.parse((await runTool("route_between", { from, to }, { store, today: "2027-01-05" } as never)).result);

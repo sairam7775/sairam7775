@@ -52,6 +52,6 @@ describe("findByName", () => {
     const list = Array.from({ length: 12 }, (_, i) => ({ id: `p${i}`, name: `Place ${i}`, signature: 0.5 }));
     expect(findByName(list, "   ")).toEqual([]);
     expect(findByName(list, "place").map((x) => x.id)).toEqual(["p0", "p1", "p10", "p11", "p2", "p3", "p4", "p5"]);
-    expect(findByName(list, "place", 3)).toHaveLength(3);
+    expect(findByName(list, "place", [], 3)).toHaveLength(3);
   });
 });

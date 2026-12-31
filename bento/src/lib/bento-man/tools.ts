@@ -30,7 +30,7 @@ import { restoreCustomStops } from "./custom-restore";
 import { bookedPlaceIds } from "@/lib/vault/match";
 import { checkPasses } from "@/lib/engine/passes";
 import { leavesFrom } from "@/lib/engine/walk-ends";
-import { nameMatch } from "@/lib/places/name-search";
+import { matchAll } from "@/lib/places/name-search";
 import { tripRides } from "@/lib/trips/trip-rides";
 import { moneyFigures, passesView } from "@/lib/trips/passes-view";
 import { datesBetween } from "@/lib/trips/review";
@@ -1267,7 +1267,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       // The one exact place (by the shared rules: its id, or its English or
       // Japanese name however written) or the only match; never a guess
       // among several.
-      const exact = matches.filter((m) => nameMatch(m, p.data.query)?.exact);
+      const exact = matchAll(matches, p.data.query, { cities: await store.cityNames() }).filter((x) => x.m.exact).map((x) => x.p);
       const place = exact.length === 1 ? exact[0] : matches.length === 1 ? matches[0] : undefined;
       if (!place) return { result: j({ matches: matches.slice(0, 5).map((m) => ({ id: m.id, name: m.name, city_id: m.cityId })), note: "several places match — ask the traveller which one, or call again with its id" }) };
       const background = await store.background(place.id);
@@ -1303,10 +1303,8 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         // the words apart ("Namba Shrine" is not Namba Yasaka Shrine) or a
         // kind ("castle"). Several that fit are the traveller's to settle,
         // as with stations; a wrong journey is worse than none.
-        const fits = (await store.searchPlaces(key, null)).flatMap((h) => {
-          const m = nameMatch(h, key);
-          return m?.whole ? [{ h, exact: m.exact }] : [];
-        });
+        const [found, cityNames] = await Promise.all([store.searchPlaces(key, null), store.cityNames()]);
+        const fits = matchAll(found, key, { cities: cityNames }).flatMap(({ p: h, m }) => (m.whole ? [{ h, exact: m.exact }] : []));
         const exact = fits.filter((f) => f.exact).map((f) => f.h);
         const hits = fits.map((f) => f.h);
         const one = exact.length === 1 ? exact[0] : exact.length === 0 && hits.length === 1 ? hits[0] : undefined;

@@ -8,6 +8,8 @@
  *
  *  The last block is generated from the seed data: every place is found
  *  first by its exact English name and by its Japanese name, in both. */
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildGraph } from "@/lib/transit/graph";
@@ -51,6 +53,10 @@ const town: PlaceSeed[] = [
   fixture("tt-philosophers", "Philosopher's Path", "哲学の道", "street", 0.6),
   fixture("tt-castle-museum", "Castle and Town Museum", "城と町の博物館", "museum", 0.3),
   fixture("tt-castle", "Hilltop Castle", "丘の城", "castle", 0.95),
+  fixture("tt-tower", "Testville Tower", "テスト町タワー", "viewpoint", 0.5),
+  fixture("tt-gov", "Metro Government Building", "東京都庁", "viewpoint", 0.6),
+  fixture("tt-daimonji", "Daimonji Hill", "大文字山", "nature", 0.1),
+  fixture("tt-east-daimonji", "East Daimonji", "東大文字山", "nature", 0.95),
   ...Array.from({ length: 10 }, (_, i) => fixture(`tt-shrine-${i}`, `Town Shrine ${i}`, `町の神社${i}`, "shrine", i === 3 ? 0.9 : 0.4)),
 ];
 
@@ -61,10 +67,22 @@ function corridor(extra: Record<string, PlaceSeed[]>): Record<string, PlaceSeed[
 
 const rowOf = (s: PlaceSeed) => ({ id: s.id, city_id: s.city, name: s.name, name_ja: s.nameJa, category: s.category, signature: s.signature });
 
+/** Cities both stores know, with their Japanese names (a query may name
+ *  one beside the place). The corridor's come with the memory store. */
+const CITIES = [
+  { id: "kyoto-city", name: "Kyoto", nameJa: "京都" }, { id: "osaka-city", name: "Osaka", nameJa: "大阪" },
+  { id: "nara-city", name: "Nara", nameJa: "奈良" }, { id: "hiroshima-city", name: "Hiroshima", nameJa: "広島" },
+  { id: "miyajima", name: "Miyajima", nameJa: "宮島" }, { id: "himeji", name: "Himeji", nameJa: "姫路" },
+  { id: TOWN, name: "Testville", nameJa: "テスト町" }, { id: "tokyo-city", name: "Tokyo", nameJa: "東京" },
+];
+
 function stores(extra: Record<string, PlaceSeed[]>): [string, TripStore][] {
-  const memory = new MemoryStore({ wider: { cities: [], graph: buildGraph([], []), places: extra } });
+  const known = new Set(["kyoto-city", "osaka-city", "nara-city", "hiroshima-city", "miyajima", "himeji", "tokyo-city"]);
+  const wider = CITIES.filter((c) => !known.has(c.id)).map((c) => ({ ...c, tier: "deep" as const }));
+  const memory = new MemoryStore({ wider: { cities: wider, graph: buildGraph([], []), places: extra } });
   const rows = Object.values(corridor(extra)).flat().map(rowOf);
-  const supabase = new SupabaseStore(postgrestFake({ places_public: rows, city_coverage: [] }), "trip", "user");
+  const coverage = CITIES.map((c) => ({ city_id: c.id, name: c.name, name_ja: c.nameJa, coverage_tier: "deep", transit_note: null, verified_places: "1" }));
+  const supabase = new SupabaseStore(postgrestFake({ places_public: rows, city_coverage: coverage }), "trip", "user");
   return [["the in-memory store", memory], ["the Supabase store", supabase]];
 }
 
@@ -130,6 +148,26 @@ describe.each(stores({ [TOWN]: town }))("finding a place by name in %s", (_name,
     expect(await ids(store, "寺")).toEqual(["tt-golden", "tt-sensoji"]);
     expect(await ids(store, "Golden temple")).toEqual(["tt-golden"]);
     expect(await ids(store, "Senso temple")).toEqual(["tt-sensoji"]);
+  });
+
+  it("reads a city's name beside the place as a hint, never against the caller's city", async () => {
+    for (const q of ["Todai-ji Nara", "Nara Todai-ji", "東大寺 奈良", "Tōdai-ji, Nara"]) expect((await ids(store, q, null))[0], q).toBe("nra-todaiji");
+    expect((await ids(store, "Kiyomizu-dera Kyoto", null))[0]).toBe("kyt-kiyomizu");
+    expect(await ids(store, "Todai-ji Nara", "kyoto-city")).toEqual([]);
+    expect(await ids(store, "Castle Testville", null)).toEqual(["tt-castle", "tt-castle-museum"]);
+    expect(await ids(store, "テスト町 城", null)).toEqual(["tt-castle", "tt-castle-museum"]);
+    expect(await ids(store, "Todai-ji Nara", "nara-city")).toEqual(["nra-todaiji", "nra-todaiji-museum"]);
+    // A name holding a city's name stays itself.
+    expect((await ids(store, "Testville Tower"))[0]).toBe("tt-tower");
+    expect((await ids(store, "Testville Tower", null))[0]).toBe("tt-tower");
+  });
+
+  it("puts a Japanese name starting with the query far above one with it inside, and drops a short inside match then", async () => {
+    expect(await ids(store, "京都", null)).not.toContain("tt-gov");
+    expect(await ids(store, "都庁")).toEqual(["tt-gov"]);
+    // Longer than two characters, an inside match stays, below every start.
+    expect(await ids(store, "大文字")).toEqual(["tt-daimonji", "tt-east-daimonji"]);
+    expect(await ids(store, "東京")).toEqual(["tt-gov", "tt-tokyo-tower", "tt-marys"]);
   });
 
   it("finds nothing for an empty query", async () => {
@@ -201,6 +239,9 @@ describe("what a visitor types, against every seed place", () => {
     ["Arashiyama", "kyt-arashiyama-bamboo"], ["bamboo", "kyt-arashiyama-bamboo"], ["deer park", "nra-nara-park"],
     ["Dotonbori", "osk-dotonbori"], ["nishiki", "kyt-nishiki-market"], ["Tokyo Tower", "tky-tokyo-tower"],
     ["skytree", "tky-skytree"], ["itsukushima", "miy-itsukushima"], ["Kamo River", "kyt-kamogawa"], ["Gion", "kyt-gion"],
+    ["Todai-ji Nara", "nra-todaiji"], ["Nara Todai-ji", "nra-todaiji"], ["東大寺 奈良", "nra-todaiji"], ["Kiyomizu-dera Kyoto", "kyt-kiyomizu"],
+    ["Kyoto Tower", "kyt-kyoto-tower"], ["Tokyo Skytree", "tky-skytree"], ["Nara Park", "nra-nara-park"], ["Osaka Castle", "osk-osaka-castle"],
+    ["京都タワー", "kyt-kyoto-tower"],
   ];
   const kinds: [string, string][] = [["castle", "castle"], ["城", "castle"], ["temple", "temple"], ["寺", "temple"], ["ji", "temple"], ["shrine", "shrine"], ["神社", "shrine"], ["神", "shrine"]];
 
@@ -221,6 +262,7 @@ describe("what a visitor types, against every seed place", () => {
       expect(await ids(store, "bear", null)).not.toContain("kob-earthquake-museum");
       expect(await ids(store, "bar", null)).not.toContain("kob-arima");
       for (const prefix of ["kyt", "tky", "nra"]) expect(await ids(store, prefix, null), prefix).toEqual([]);
+      expect(await ids(store, "京都", null)).not.toContain("tky-tocho");
     });
   });
 });
@@ -266,6 +308,16 @@ describe("the Supabase store's list of names", () => {
     expect((await store.searchPlaces("gion", TOWN)).map((p) => p.id)[0]).toBe("tt-gion");
     await store.searchPlaces("kamo", null);
     expect(state.reads).toBe(2);
+  });
+});
+
+describe("the memory store's city names", () => {
+  it("are the Japanese names seed_destinations.sql gives each city", async () => {
+    const sql = readFileSync(path.resolve(__dirname, "../../../../supabase/seed_destinations.sql"), "utf8");
+    const fromSql = new Map([...sql.matchAll(/\(\s*'([a-z0-9-]+)',\s*'[a-z0-9-]+',\s*'[^']+',\s*'([^']+)'/g)].map((m) => [m[1], m[2]]));
+    const names = await new MemoryStore().cityNames();
+    expect(names.length).toBeGreaterThan(10);
+    for (const c of names) expect(c.nameJa, c.id).toBe(fromSql.get(c.id));
   });
 });
 

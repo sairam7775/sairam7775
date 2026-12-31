@@ -849,7 +849,7 @@ describe("facts", () => {
   });
   it("place_background takes the one place a name means exactly, however it is written", async () => {
     // Todai-ji and the Todai-ji Museum both match; only one is the name.
-    for (const query of ["Todai-ji", "Tōdai-ji", "Todaiji", "東大寺", "TODAI JI"]) {
+    for (const query of ["Todai-ji", "Tōdai-ji", "Todaiji", "東大寺", "TODAI JI", "Todai-ji Nara", "東大寺 奈良"]) {
       const store = new MemoryStore();
       const r = parse(await runTool("place_background", { query }, ctxFor(store)));
       expect(r, query).toMatchObject({ id: "nra-todaiji", background: null });
@@ -976,6 +976,10 @@ describe("facts", () => {
     // One place holds the words whole: that place.
     expect(parse(await rb("kyoto", "Kiyomizudera")).to).toBe("Kiyomizu-dera");
     expect(parse(await rb("kyoto", "Tōdai-ji")).to).toBe("Todai-ji");
+    // The name's own words and a kind it doesn't spell out: get_place finds
+    // only this place, so the journey is looked up.
+    expect(parse(await rb("kyoto", "Kiyomizu Temple")).to).toBe("Kiyomizu-dera");
+    expect(parse(await rb("osaka", "Todai-ji Nara")).to).toBe("Todai-ji");
   });
   it("route_between reads a city's name or id as its hub, not a place inside it", async () => {
     expect((await rb("Kyoto", "Fushimi Inari")).result).toBe((await rb("kyoto-city", "Fushimi Inari")).result);

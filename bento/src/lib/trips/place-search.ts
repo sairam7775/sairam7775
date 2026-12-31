@@ -3,7 +3,7 @@
  *  per key. The match and its ranking are the trip stores' own rules
  *  (`places/name-search.ts`): "kiyomizu" finds Kiyomizu-dera, "todaiji"
  *  Tōdai-ji, "清水" Kiyomizu-dera too. */
-import { nameMatch, queryWords, simplifyName, type NamedPlace } from "@/lib/places/name-search";
+import { matchAll, queryWords, simplifyName, type NamedPlace } from "@/lib/places/name-search";
 
 export { simplifyName };
 
@@ -13,10 +13,8 @@ export { simplifyName };
  *  is: it is a list to browse before it is a search. */
 export function searchPlaces<T extends NamedPlace & { onDay?: boolean }>(places: T[], query: string): T[] {
   if (!queryWords(query).length) return [...places].sort((a, b) => Number(!!a.onDay) - Number(!!b.onDay));
-  const ranked: { p: T; score: number; i: number }[] = [];
-  places.forEach((p, i) => {
-    const m = nameMatch(p, query, { ids: false });
-    if (m) ranked.push({ p, score: m.score, i });
-  });
-  return ranked.sort((a, b) => Number(!!a.p.onDay) - Number(!!b.p.onDay) || b.score - a.score || a.i - b.i).map((x) => x.p);
+  const order = new Map(places.map((p, i) => [p, i]));
+  return matchAll(places, query, { ids: false })
+    .sort((a, b) => Number(!!a.p.onDay) - Number(!!b.p.onDay) || b.m.score - a.m.score || order.get(a.p)! - order.get(b.p)!)
+    .map((x) => x.p);
 }

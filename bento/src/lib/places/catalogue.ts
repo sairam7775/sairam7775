@@ -12,11 +12,13 @@ import { loadGraph } from "@/lib/transit/load";
 import type { Graph } from "@/lib/transit/graph";
 import { selectAll } from "@/lib/supabase/select-all";
 import type { CoverageTier } from "@/lib/types";
+import type { CityName } from "@/lib/places/name-search";
 import type { TripStore } from "@/lib/bento-man/store";
 
 export class SupabaseCatalogue implements Pick<TripStore, "cities" | "places" | "graph"> {
   private citiesCache: Promise<CityFacts[]> | null = null;
   private tierCache: Map<string, CoverageTier> | null = null;
+  private jaNames: Map<string, string | null> | null = null;
 
   constructor(private readonly db: SupabaseClient) {}
 
@@ -36,11 +38,12 @@ export class SupabaseCatalogue implements Pick<TripStore, "cities" | "places" | 
     // one page. The graph (for each city's hub) is read alongside.
     const [data, graph] = await Promise.all([
       selectAll((from, to) =>
-        this.db.from("city_coverage").select("city_id, name, coverage_tier, transit_note, verified_places", { count: "exact" }).order("city_id").range(from, to),
+        this.db.from("city_coverage").select("city_id, name, name_ja, coverage_tier, transit_note, verified_places", { count: "exact" }).order("city_id").range(from, to),
       ),
       this.graph(),
     ]);
     this.tierCache = new Map(data.map((c) => [c.city_id, c.coverage_tier as CoverageTier]));
+    this.jaNames = new Map(data.map((c) => [c.city_id, c.name_ja ?? null]));
     return data.map((c) => ({
       id: c.city_id,
       name: c.name,
@@ -49,6 +52,13 @@ export class SupabaseCatalogue implements Pick<TripStore, "cities" | "places" | 
       transitNote: c.transit_note ?? null,
       hubStation: hubFor(c.city_id, graph),
     }));
+  }
+
+  /** Every city's English and Japanese name, for a query that names the
+   *  city beside a place (`places/name-search.ts`). */
+  async cityNames(): Promise<CityName[]> {
+    const cities = await this.cities();
+    return cities.map((c) => ({ id: c.id, name: c.name, nameJa: this.jaNames?.get(c.id) ?? null }));
   }
 
   /** The city's coverage tier, "stub" for a city `city_coverage` doesn't list. */

@@ -17,6 +17,14 @@
  *    place of that category, so "Kiyomizu Temple" is Kiyomizu-dera.
  *  - Ids are matched only whole, by the trip stores, never as text: "kyt"
  *    is no Kyoto place. "Add a place" doesn't match ids at all.
+ *  - A city's name (English or Japanese) at the start or end of the query is
+ *    a hint: the rest is matched as the name, in that city ("Todai-ji
+ *    Nara", "東大寺 奈良"). The whole query is matched too, so a name holding
+ *    a city's name ("Kyoto Tower", "Nara Park") is still itself. A caller's
+ *    own city filter wins over the hint.
+ *  - A Japanese match at the start of the name ranks far above one inside
+ *    it, and an inside match of two characters or fewer is dropped when any
+ *    place starts with the query ("京都" is not in 東京都庁).
  *  - Every word of the query must match. Best first: the id, the whole name,
  *    then by how well the words match (a whole word or a kind beats a name's
  *    start, which beats another word's start) with the place's signature
@@ -67,13 +75,16 @@ const KIND_WORDS: Record<string, string> = Object.fromEntries(
 );
 
 /** How well a word matches: a whole word (or run of words) or a kind, the
- *  start of the name, the start of another word, inside a Japanese name. */
+ *  start of the name, the start of another word, inside a Japanese name
+ *  (below every other match, whatever the signature). */
 const WHOLE = 1;
 const NAME_START = 0.6;
 const WORD_START = 0.3;
+const JA_INSIDE = -1;
 
 export interface NamedPlace {
   id: string;
+  cityId?: string;
   name: string;
   nameJa?: string | null;
   category?: string;
@@ -86,10 +97,21 @@ export interface NameMatch {
   score: number;
   /** The id or the whole name (English or Japanese), simplified. */
   exact: boolean;
-  /** Exact, or the query is a run of whole words of the English name:
+  /** Exact, or the query's words in the name are a run of its whole words,
+   *  with any kind word the name doesn't spell out matching its category:
    *  enough to name this place, not only to list it ("Inari" is Fushimi
-   *  Inari Taisha; "Namba Shrine" is not Namba Yasaka Shrine). */
+   *  Inari Taisha, "Kiyomizu Temple" Kiyomizu-dera; "Namba Shrine" is not
+   *  Namba Yasaka Shrine, and a kind alone names nothing). */
   whole: boolean;
+  /** Matched only by two characters or fewer inside its Japanese name. */
+  shortInside: boolean;
+}
+
+/** A city a query may name beside the place. */
+export interface CityName {
+  id: string;
+  name: string;
+  nameJa?: string | null;
 }
 
 /** How well one query word matches the English name's words. */
@@ -114,43 +136,85 @@ function wordFit(word: string, words: string[]): number {
  *  anywhere in it. */
 function jaFit(word: string, ja: string): number {
   if (!ja) return 0;
-  return ja === word ? WHOLE : ja.startsWith(word) ? NAME_START : ja.includes(word) ? WORD_START : 0;
+  return ja === word ? WHOLE : ja.startsWith(word) ? NAME_START : ja.includes(word) ? JA_INSIDE : 0;
 }
 
 /** How a place matches the query, or `null`. `ids: false` never matches an
  *  id ("Add a place": travellers don't type ids). */
 export function nameMatch(p: NamedPlace, query: string, opts: { ids?: boolean } = {}): NameMatch | null {
   const q = query.trim().toLowerCase();
-  if (opts.ids !== false && q && q === p.id.toLowerCase()) return { score: 100, exact: true, whole: true };
-  const words = queryWords(query);
+  if (opts.ids !== false && q && q === p.id.toLowerCase()) return { score: 100, exact: true, whole: true, shortInside: false };
+  return wordsMatch(p, queryWords(query));
+}
+
+function wordsMatch(p: NamedPlace, words: string[]): NameMatch | null {
   if (!words.length) return null;
   const own = nameWords(p.name);
   const ja = p.nameJa ? simplifyName(p.nameJa) : "";
   const signature = p.signature ?? 0;
   const joined = words.join("");
-  if (joined === own.join("") || joined === ja) return { score: 10 + signature, exact: true, whole: true };
+  if (joined === own.join("") || joined === ja) return { score: 10 + signature, exact: true, whole: true, shortInside: false };
   let weakest = WHOLE;
+  let shortInside = false;
+  const spelt: string[] = [];
   for (const w of words) {
-    const fit = Math.max(wordFit(w, own), jaFit(w, ja), p.category && KIND_WORDS[w] === p.category ? WHOLE : 0);
+    const byWord = wordFit(w, own);
+    const byJa = jaFit(w, ja);
+    // 0 is no match; an inside match is below zero, so only a real match beats it.
+    const text = byWord > 0 || byJa > 0 ? Math.max(byWord, byJa) : byJa;
+    const kind = p.category && KIND_WORDS[w] === p.category ? WHOLE : 0;
+    const fit = kind === WHOLE ? WHOLE : text;
     if (fit === 0) return null;
+    if (text !== 0) spelt.push(w);
+    if (fit === JA_INSIDE && [...w].length <= 2) shortInside = true;
     weakest = Math.min(weakest, fit);
   }
-  return { score: weakest + signature, exact: false, whole: wordFit(joined, own) === WHOLE };
+  const whole = spelt.length > 0 && wordFit(spelt.join(""), own) === WHOLE;
+  return { score: weakest + signature, exact: false, whole, shortInside };
+}
+
+/** The city a query names at its start or end, and the words left: the
+ *  longest name that leaves at least one word. */
+function cityHint(words: string[], cities: CityName[]): { cityId: string; rest: string[] } | null {
+  let best: { cityId: string; rest: string[]; size: number } | null = null;
+  for (const c of cities) {
+    for (const key of [simplifyName(c.name), c.nameJa ? simplifyName(c.nameJa) : ""]) {
+      if (!key) continue;
+      for (let n = 1; n < words.length; n++) {
+        if (words.slice(0, n).join("") === key && (!best || n > best.size)) best = { cityId: c.id, rest: words.slice(n), size: n };
+        if (words.slice(-n).join("") === key && (!best || n > best.size)) best = { cityId: c.id, rest: words.slice(0, -n), size: n };
+      }
+    }
+  }
+  return best && { cityId: best.cityId, rest: best.rest };
+}
+
+/** Every place that matches, with how: by the whole query, or by the rest
+ *  of it in the city the query names (the better of the two). A short
+ *  inside match goes when another place matched better. */
+export function matchAll<T extends NamedPlace>(places: T[], query: string, opts: { ids?: boolean; cities?: CityName[] } = {}): { p: T; m: NameMatch }[] {
+  const hint = cityHint(queryWords(query), opts.cities ?? []);
+  const out: { p: T; m: NameMatch }[] = [];
+  for (const p of places) {
+    let m = nameMatch(p, query, opts);
+    if (hint && p.cityId === hint.cityId) {
+      const inCity = wordsMatch(p, hint.rest);
+      if (inCity && (!m || inCity.score > m.score)) m = inCity;
+    }
+    if (m) out.push({ p, m });
+  }
+  return out.some((x) => !x.m.shortInside) ? out.filter((x) => !x.m.shortInside) : out;
 }
 
 /** At most this many places answer a store's search. */
 export const SEARCH_LIMIT = 8;
 
 /** A store's search: the matching places best first (see `nameMatch`),
- *  then by id, so the order never depends on how the list arrived. */
-export function findByName<T extends NamedPlace>(places: T[], query: string, limit = SEARCH_LIMIT): T[] {
-  const ranked: { p: T; score: number }[] = [];
-  for (const p of places) {
-    const m = nameMatch(p, query);
-    if (m) ranked.push({ p, score: m.score });
-  }
-  return ranked
-    .sort((a, b) => b.score - a.score || (a.p.id < b.p.id ? -1 : a.p.id > b.p.id ? 1 : 0))
+ *  then by id, so the order never depends on how the list arrived.
+ *  `cities`: the ones a query may name beside the place. */
+export function findByName<T extends NamedPlace>(places: T[], query: string, cities: CityName[] = [], limit = SEARCH_LIMIT): T[] {
+  return matchAll(places, query, { cities })
+    .sort((a, b) => b.m.score - a.m.score || (a.p.id < b.p.id ? -1 : a.p.id > b.p.id ? 1 : 0))
     .slice(0, limit)
     .map((x) => x.p);
 }

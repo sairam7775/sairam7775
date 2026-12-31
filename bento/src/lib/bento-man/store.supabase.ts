@@ -6,7 +6,7 @@ import type { PlaceInput } from "@/lib/engine/types";
 import { PLACE_COLUMNS, rowToPlace } from "@/lib/engine/load";
 import { allocateDates, type CityFacts } from "@/lib/engine/route";
 import { SupabaseCatalogue } from "@/lib/places/catalogue";
-import { findByName } from "@/lib/places/name-search";
+import { findByName, type CityName } from "@/lib/places/name-search";
 import { selectAll } from "@/lib/supabase/select-all";
 import { isSupabaseTimeout } from "@/lib/supabase/timeout";
 import type { Graph } from "@/lib/transit/graph";
@@ -403,8 +403,8 @@ export class SupabaseStore implements TripStore {
    *  every place's names are read once per request and matched here, never
    *  in SQL, then the best few are read whole, in that order. */
   async searchPlaces(query: string, cityId?: string | null): Promise<PlaceInput[]> {
-    const names = (await this.placeNames()).filter((p) => !cityId || p.cityId === cityId);
-    const best = findByName(names, query);
+    const [all, cities] = await Promise.all([this.placeNames(), this.cityNames()]);
+    const best = findByName(all.filter((p) => !cityId || p.cityId === cityId), query, cities);
     if (!best.length) return [];
     const { data, error } = await this.db.from("places_public").select(PLACE_COLUMNS).in("id", best.map((p) => p.id));
     if (error) throw error;
@@ -429,6 +429,10 @@ export class SupabaseStore implements TripStore {
       this.namesCache = null;
       throw error;
     });
+  }
+
+  cityNames(): Promise<CityName[]> {
+    return this.catalogue.cityNames();
   }
 
   async background(placeId: string): Promise<PlaceBackground | null> {
