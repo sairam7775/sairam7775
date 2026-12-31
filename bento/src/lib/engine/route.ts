@@ -228,6 +228,9 @@ export const CITY_HUBS: Record<string, string> = {
   kamikochi: "kamikochi-terminal",
   // Trains from Nagoya every half hour, and the bus to Magome from outside.
   "kiso-valley": "nakatsugawa",
+  // The post town's own station: only local trains stop, one to two and a
+  // half hours apart.
+  narai: "narai",
   // The JR stations; Beppu's hells are a bus ride up to Kannawa.
   beppu: "beppu",
   yufuin: "yufuin",

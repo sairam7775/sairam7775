@@ -48,6 +48,7 @@ import * as ise from "./ise";
 import * as nagano from "./nagano";
 import * as kamikochi from "./kamikochi";
 import * as kisoValley from "./kiso-valley";
+import * as narai from "./narai";
 import * as toyama from "./toyama";
 import * as yudanaka from "./yudanaka";
 import * as beppuYufuin from "./beppu-yufuin";
@@ -104,6 +105,7 @@ export const networks: TransitNetwork[] = [
   { file: "nagano.ts", label: "Nagano", stations: nagano.stations, edges: nagano.edges },
   { file: "kamikochi.ts", label: "Kamikochi", stations: kamikochi.stations, edges: kamikochi.edges },
   { file: "kiso-valley.ts", label: "Kiso Valley", stations: kisoValley.stations, edges: kisoValley.edges },
+  { file: "narai.ts", label: "Narai", stations: narai.stations, edges: narai.edges },
   { file: "toyama.ts", label: "Toyama", stations: toyama.stations, edges: toyama.edges },
   { file: "yudanaka.ts", label: "Yudanaka", stations: yudanaka.stations, edges: yudanaka.edges },
   { file: "beppu-yufuin.ts", label: "Beppu and Yufuin", stations: beppuYufuin.stations, edges: beppuYufuin.edges },

@@ -62,6 +62,15 @@ export const PUBLISHED_FOR: Record<string, [string, string]> = {
   "magome-bus>tsumago-bus": KISO_BUSES,
   "nagiso>magome-bus": KISO_BUSES,
   "magome-bus>nagiso": KISO_BUSES,
+  // Narai's local trains: the same JR timetable (seed/narai.ts).
+  "matsumoto>narai": KISO_TRAINS,
+  "narai>matsumoto": KISO_TRAINS,
+  "nakatsugawa>narai": KISO_TRAINS,
+  "narai>nakatsugawa": KISO_TRAINS,
+  "narai>yabuhara": KISO_TRAINS,
+  "yabuhara>narai": KISO_TRAINS,
+  "narai>kiso-hirasawa": KISO_TRAINS,
+  "kiso-hirasawa>narai": KISO_TRAINS,
 };
 /** Assumed: the wait for such a bus on a date with no published times. */
 const UNKNOWN_BUS_WAIT_MIN = 30;
@@ -144,6 +153,21 @@ export const DEPARTURES: Record<string, Departures> = {
   "magome-bus>tsumago-bus": few("10:55", "13:25", "15:00", "17:15"),
   "nagiso>magome-bus": few("10:10", "12:40", "14:15", "16:35"),
   "magome-bus>nagiso": few("10:55", "13:25", "15:00", "17:15"),
+  // Narai's local trains (JR East's line timetables, January 2027 edition,
+  // read 31 December 2026; sources in seed/narai.ts), the same every day.
+  // Only trains that run all the way, with no change: those ending at
+  // Shiojiri, Kiso-Fukushima or Agematsu are left out. JR's page gives
+  // departures only at these small stations, so a train is timed to when it
+  // leaves Narai, Yabuhara or Kiso-Hirasawa. On 26, 27 and 29 to 31 December
+  // the 13:26 reaches Matsumoto at 14:20, not 14:14.
+  "narai>matsumoto": trains("6:29>7:19", "7:28>8:15", "8:06>8:54", "9:17>10:48", "11:26>12:23", "13:26>14:14", "15:52>16:48", "16:57>17:47", "18:26>19:11", "19:36>20:24", "22:51>23:34"),
+  "matsumoto>narai": trains("6:32>7:14", "7:42>8:44", "10:20>11:21", "12:13>13:11", "13:26>14:14", "14:28>15:36", "15:33>16:46", "16:17>17:30", "18:25>19:13", "19:19>20:08", "21:30>22:14"),
+  "nakatsugawa>narai": trains("6:03>7:28", "6:43>8:06", "7:41>9:17", "10:00>11:26", "12:00>13:26", "14:14>15:52", "16:56>18:26", "17:56>19:36", "20:00>21:30", "21:30>22:51"),
+  "narai>nakatsugawa": trains("7:14>8:46", "8:44>10:28", "11:21>12:54", "13:11>14:45", "15:36>17:18", "16:46>18:25", "17:30>18:51", "19:13>20:50", "22:14>23:35"),
+  "narai>yabuhara": trains("7:14>7:20", "8:44>8:50", "11:21>11:27", "13:11>13:23", "14:14>14:27", "15:36>15:42", "16:46>16:52", "17:30>17:36", "19:13>19:19", "20:08>20:14", "22:14>22:20", "23:10>23:16"),
+  "yabuhara>narai": trains("6:23>6:29", "7:21>7:28", "8:00>8:06", "9:11>9:17", "11:19>11:26", "13:19>13:26", "15:46>15:52", "16:50>16:57", "18:20>18:26", "19:29>19:36", "21:23>21:30", "22:45>22:51"),
+  "narai>kiso-hirasawa": trains("6:29>6:33", "7:28>7:32", "8:06>8:10", "9:17>9:21", "11:26>11:30", "13:26>13:30", "15:52>15:56", "16:57>17:01", "18:26>18:30", "19:36>19:40", "21:30>21:34", "22:51>22:55"),
+  "kiso-hirasawa>narai": trains("7:11>7:14", "8:38>8:44", "11:10>11:21", "13:02>13:11", "14:06>14:14", "15:32>15:36", "16:42>16:46", "17:27>17:30", "19:10>19:13", "20:05>20:08", "22:11>22:14", "23:07>23:10"),
 };
 
 /** Rides shut for part of every year, as `closedYearly` writes it. Only a
