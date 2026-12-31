@@ -32,7 +32,7 @@ Node 24, npm, and a Supabase project (supabase.com).
 
    Re-applying the whole places seed refreshes drafts only: each of its statements ends with `where places.verification_status = 'draft'`, so a verified record is never overwritten. A statement copied without that line would overwrite it.
 
-   Load the seed files whole only into a project of your own. Onto the live project, follow [deploying](deploying.md): first a list, checked by eye, of exactly which rows will be added or changed, with anything not in the release left out; then only those rows; never a whole seed file without the owner's OK.
+   Load the seed files whole only into a project of your own. Onto the live project, follow [deploying](deploying.md): first a list, checked by eye, of exactly which rows will be added or changed, with anything not in the release left out; then only those rows, in one transaction; never a whole seed file without the owner's OK. A row is the whole bracketed tuple, which can run over more than one line (some cities in `seed_destinations.sql` do). That file's statement ends `on conflict (id) do nothing`, so loading a changed city row this way silently changes nothing: an existing city row changes only by an explicit `update`, with the owner's OK.
 3. **Environment:** `cp .env.example .env.local`, then fill in:
    - `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, from Project Settings → API keys;
    - `SUPABASE_SERVICE_ROLE_KEY`, which is **server only**: it bypasses every RLS policy;

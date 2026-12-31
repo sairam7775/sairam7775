@@ -135,7 +135,12 @@ The live graph and places are read from Supabase, so a merged change to the seed
    ```
 
 2. **List what will change.** Before loading anything, have a list of exactly which rows will be added or changed on live, checked by eye, with anything that isn't part of this release left out. The seed files also hold networks, flights and fare changes for cities that are in the repo but not yet approved for live, so a whole file would load those too. The owner has a comparison tool for making the list; it is the owner's own and isn't in this repository.
-3. **Load only the listed rows,** in the order above. From each seed file copy three things: the statement's `insert into … values` line, the listed rows (the last one without its trailing comma), and everything from `on conflict` through the statement's closing `;`. In `seed_places_draft.sql` that last part runs over two lines and ends with `where places.verification_status = 'draft';`. Keep that line: without it the statement overwrites verified places on live and sets them back to draft. Then run `0060` whole; it touches only the rows it names. Never load a whole seed file onto live without the owner's OK.
+3. **Load only the listed rows,** in one transaction. A seed file can hold several statements: `seed_transit.sql` has one for `stations`, then one for `station_edges`, and `seed_places_draft.sql` has one per city. For each statement the listed rows belong to, in file order (stations before edges, and the files in the order above), copy:
+   - that statement's `insert into … values` line;
+   - its listed rows, each the whole bracketed tuple (a row can run over more than one line), the last one without its trailing comma;
+   - its own closing part, from `on conflict` through its `;`. In `seed_places_draft.sql` that part runs over two lines and ends with `where places.verification_status = 'draft';`. Keep that line: without it the statement overwrites verified places on live and sets them back to draft.
+
+   Put `begin;` before the first statement and `commit;` after the last, and run it all as one script. If anything fails, nothing is kept: in the SQL editor, run `rollback;` before anything else and check with the probe that nothing changed. With psql, `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 --single-transaction -f change.sql` does the same without the `begin;` and `commit;` lines. Then run `0060` whole; it touches only the rows it names. Never load a whole seed file onto live without the owner's OK.
 4. **After:** the probe says `11`, `43.0315`, `06:00:00-17:00:00`, `required`, `293` (2027's 365 days less its 72 home games). Then check the route from the database, the streetcar, the walk and the ropeway adding up to 59 minutes:
 
    ```sql
@@ -147,7 +152,7 @@ The live graph and places are read from Supabase, so a merged change to the seed
 
 5. On the site, ask Bento Man for the way from Susukino to Mount Moiwa (or open a Sapporo day with the viewpoint): the walk from Ropeway-iriguchi reads 11 minutes, and the ropeway's line names the shuttle's hours.
 
-**Undo:** not needed for safety (these are facts, read by old and new code alike); to go back, load the same rows (never the whole files) from the commit before this change, copied the same way as in step 3 (the `insert into … values` line, the rows, and everything from `on conflict` through the closing `;`, the places' `where places.verification_status = 'draft'` line included), and set the five rows back by hand.
+**Undo:** not needed for safety (these are facts, read by old and new code alike); to go back, load the same rows (never the whole files) from the commit before this change, copied and run the same way as in step 3 (for each statement, its `insert into … values` line, the rows, and its own closing part through its `;`, the places' `where places.verification_status = 'draft'` line included, all in one transaction), and set the five rows back by hand.
 
 ## Turning on the stricter script policy
 
@@ -155,7 +160,7 @@ Unset, the live site sends today's policy only. Move one step at a time, Preview
 
 1. **Report-only.** Set `BENTO_CSP_STRICT=report-only` and redeploy. Check: `curl -sI https://bentoman.app/ | grep -i content-security` shows today's `Content-Security-Policy` (with `'unsafe-inline'`) and a `Content-Security-Policy-Report-Only` whose `script-src` has a `'nonce-…'`; a second request shows a different nonce. Nothing is blocked that wasn't before.
 2. **Watch for a week of real use.** Vercel → Logs, filter `CSP violation`, and look at the lines with `policy: "strict"`. Expect few or none. Read `blockedKind` like this:
-   - `inline` (no origin) on `script-src-elem`, repeating: an inline script without the nonce, which the stricter policy would break. Find it (sign in, open the page, look in the browser console) and fix it before going on. One exception: a real server error that reached the whole-app error page (`/_global-error`, prerendered, so its scripts have no nonce) gives a short burst of `strict script-src-elem` lines from Bento's own origin. Those come with the error in the logs: fix the error. The page still shows and its Try again works without scripts.
+   - `inline` (no origin) on `script-src-elem`, repeating: an inline script without the nonce, which the stricter policy would break. Find it (sign in, open the page, look in the browser console) and fix it before going on. One exception: a real server error that reached the whole-app error page (`/_global-error`, prerendered, so its scripts have no nonce) gives a short burst of `strict script-src-elem` lines from Bento's own origin. Those come with the error in the logs: fix the error. Without scripts a root-layout failure shows an empty page: a known limit.
    - `url` with Bento's own origin: one of its script files loaded without the nonce. Fix it the same way.
    - `url` with another origin, or `other` (a browser extension's address, or a value no browser sends): usually extensions, so look only if one repeats a lot.
    - `eval`, `wasm-eval`, `data`, `blob`, `self`: something on the page used that. Find which page before going on.

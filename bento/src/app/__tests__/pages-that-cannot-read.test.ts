@@ -6,7 +6,7 @@ import { bookingsBarLine } from "@/lib/vault/bookings-bar";
 
 type Answer = { data?: unknown; error?: { message: string } | null; count?: number };
 const at = vi.hoisted(() => ({ answers: {} as Record<string, unknown> }));
-vi.mock("react", async (real) => ({ ...(await real<typeof import("react")>()), useEffect: () => {}, useSyncExternalStore: (_s: unknown, browser: () => unknown) => browser() }));
+vi.mock("react", async (real) => ({ ...(await real<typeof import("react")>()), useEffect: () => {} }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined, getAll: () => [] }), headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => { throw new Error(`redirect:${to}`); },
