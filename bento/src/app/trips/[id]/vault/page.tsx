@@ -13,8 +13,7 @@ import { vaultTotal, type VaultTotal } from "@/lib/vault/money";
 import { ErrorNote, Notice } from "@/app/(auth)/ui";
 import { ConfirmButton } from "@/components/form-controls";
 import { BookingForm } from "./booking-form";
-import { Tour } from "@/components/tour/tour";
-import { tourSeen } from "@/components/tour/seen";
+import { PageTour } from "@/components/tour/page-tour";
 import { CoverageRibbon, DismissedGaps, GapList } from "./gap-cards";
 import { LuggageCards } from "./luggage-cards";
 import { loadTravelDays } from "./load-luggage";
@@ -150,7 +149,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
   return (
     // Room at the bottom on a phone for the floating Ask Bento Man button.
     <main className="mx-auto w-full max-w-[1680px] px-4 pt-6 pb-24 sm:px-6 lg:px-10 lg:pb-6">
-      <Tour id="vault" seen={await tourSeen("vault")} />
+      <PageTour id="vault" />
       <AnalyticsUser id={user.id} />
       <AppHeader back={{ href: `/trips/${id}`, label: t.back }}>
         {report.blocking > 0 && (

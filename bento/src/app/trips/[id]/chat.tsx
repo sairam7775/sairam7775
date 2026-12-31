@@ -288,7 +288,7 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider }: {
                     track("bento_man_example_used", { example: Object.entries(t.examples).find(([, v]) => v === x)?.[0] ?? "other" });
                     field.current?.focus();
                   }}
-                  className="min-h-9 rounded-full border border-rule bg-surface px-3 py-1.5 text-left text-[0.85rem] text-ink hover:border-ink/30"
+                  className="tap relative min-h-9 rounded-full border border-rule bg-surface px-3 py-1.5 text-left text-[0.85rem] text-ink hover:border-ink/30"
                 >
                   {x}
                 </button>

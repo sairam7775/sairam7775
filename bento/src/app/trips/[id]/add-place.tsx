@@ -5,6 +5,7 @@ import { addCustomStop, addPlaceToDay, placesForDay, type AddCustomResult, type 
 import { answered, opened, type PlaceList } from "./add-place-list";
 import { copy } from "@/copy";
 import { track } from "@/lib/analytics/client";
+import { useSheetAboveKeyboard } from "@/components/above-keyboard";
 import { searchPlaces, simplifyName } from "@/lib/trips/place-search";
 import { customStopKey } from "@/lib/bento-man/custom-stop";
 import { backFromCustomAdd, type CustomStopTyped } from "./custom-stop-step";
@@ -50,6 +51,10 @@ export function AddPlace({ tripId, date, cityName, locked, onOpen, edit }: { tri
   const [query, setQuery] = useState("");
   const [step, setStep] = useState<Step>({ kind: "search" });
   const [loading, load] = useTransition();
+  // On a phone the sheet rises with the on-screen keyboard, so the search
+  // stays in sight while typing.
+  const [shown, setShown] = useState(false);
+  const lifted = useSheetAboveKeyboard(shown);
   const pending = loading || locked;
 
   const matches = useMemo(() => searchPlaces(places ?? [], query).slice(0, SHOWN), [places, query]);
@@ -59,6 +64,7 @@ export function AddPlace({ tripId, date, cityName, locked, onOpen, edit }: { tri
     setStep({ kind: "search" });
     setQuery("");
     dialog.current?.showModal();
+    setShown(true);
     // The list is read each time it opens: the day may have changed. Until
     // this read answers, the last opening's places can't be picked.
     const opening = ++openings.current;
@@ -124,7 +130,9 @@ export function AddPlace({ tripId, date, cityName, locked, onOpen, edit }: { tri
         ref={dialog}
         aria-labelledby={titleId}
         aria-describedby={hintId}
+        onClose={() => setShown(false)}
         onClick={(e) => { if (e.target === dialog.current) close(); }}
+        style={lifted ? { marginBottom: lifted.bottom, maxHeight: lifted.maxHeight } : undefined}
         className="m-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-paper p-0 text-ink shadow-tile backdrop:bg-ink/40 sm:m-auto sm:max-w-lg sm:rounded-3xl"
       >
         <div className="flex flex-col gap-3 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5">

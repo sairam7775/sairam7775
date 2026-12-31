@@ -529,6 +529,33 @@ h1, h2, h3, h4 {
   .bento-squish { animation: bento-pulse 1.6s ease-in-out infinite; }
 }
 
+/* A hit area of at least 44x44 px (WCAG 2.5.5) for a control that looks
+   smaller, centred on it; the look and the layout don't change. Put on a
+   positioned element (`relative tap`, or one already `absolute`).
+   tap.test.ts lists where the main paths use it. */
+.tap::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
+/* Safari on iPhone zooms the page when a field under 16px gets focus. On a
+   touch screen every text field, text area and select is 16px, wherever it
+   is styled. Outside @layer on purpose: an unlayered rule beats every
+   Tailwind utility, so a `text-[0.95rem]` can't undercut it. Desktop keeps
+   the design's smaller size. field-size.test.ts checks this rule. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"], [type="submit"], [type="button"], [type="reset"], [type="image"]),
+  textarea,
+  select {
+    font-size: max(1rem, 16px);
+  }
+}
+
 /* The downloaded plan (trips/[id]/print) prints dark on white whatever the
    theme. :root:root outranks the dark selectors above by coming later at the
    same specificity. The scene behind the page never prints. */
