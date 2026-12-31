@@ -58,6 +58,7 @@ insert into cities (id, prefecture_id, name, name_ja, coverage_tier, transit_not
   ('nagano-city',  'nagano',    'Nagano',       '長野',   'stub', null),
   ('kamikochi',    'nagano',    'Kamikochi',    '上高地', 'stub', null),
   ('kiso-valley',  'nagano',    'Kiso Valley',  '木曽路', 'stub', null),
+  ('narai',        'nagano',    'Narai',        '奈良井', 'stub', null),
   ('yudanaka',     'nagano',    'Yudanaka',     '湯田中', 'stub', null),
   ('nagoya',       'aichi',     'Nagoya',       '名古屋', 'stub', null),
   ('inuyama',      'aichi',     'Inuyama',      '犬山',   'stub', null),

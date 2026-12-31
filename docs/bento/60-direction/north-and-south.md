@@ -66,7 +66,7 @@ After their cities merge: Hokkaido in five to seven days (Hakodate, Sapporo, Ota
 
 The destinations in Bento's catalogue of 99 that have no places yet, roughly in order of how many first-time visitors go there. Each follows the same steps.
 
-1. The Tateyama Kurobe Alpine Route (from Toyama, which is drafted; it waits for the 2027 timetable and a way to close a route in winter), and Narai, up the line from the Kiso Valley's post towns (Magome and Tsumago are drafted)
+1. The Tateyama Kurobe Alpine Route (from Toyama, which is drafted; it waits for the 2027 timetable and a way to close a route in winter). Narai, up the line from the Kiso Valley's post towns, was drafted on 31 December 2026: a destination row of its own, its station with Yabuhara and Kiso-Hirasawa, and nine places, among them the walk over the Torii Pass from Yabuhara, shut in Bento until April 2027 for snow and trail works
 2. Kawagoe, Kusatsu Onsen, Izu
 3. Matsue and Izumo, Kumano Kodo and Nachi, Amanohashidate
 4. Hirosaki, Aizu-Wakamatsu, Ginzan Onsen, Yamadera, Zao Onsen

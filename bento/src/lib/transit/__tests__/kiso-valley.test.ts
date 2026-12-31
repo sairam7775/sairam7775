@@ -52,7 +52,8 @@ describe("kiso-valley.ts", () => {
   it("leaves every other journey as it was, the direct Shinanos' too", () => {
     const own = new Set(kiso.stations.map((s) => s.id));
     const without = buildGraph(stations.filter((s) => !own.has(s.id)), edges.filter((e) => !own.has(e.from) && !own.has(e.to)));
-    const cities = MAINLAND.filter((c) => c !== "kiso-valley");
+    // Narai joins the valley at Nakatsugawa, so it goes with it.
+    const cities = MAINLAND.filter((c) => c !== "kiso-valley" && c !== "narai");
     for (const a of cities) for (const b of cities) if (a !== b)
       expect(fastestBetweenCities(a, b, g), `${a} → ${b}`).toEqual(fastestBetweenCities(a, b, without));
   }, WHOLE_NETWORK_MS);
@@ -64,7 +65,7 @@ describe("kiso-valley.ts", () => {
 
   it("lists rides between its own stations, in order, each in before the next leaves for the same place", () => {
     const own = new Set(kiso.stations.map((s) => s.id));
-    const keys = Object.keys(DEPARTURES).filter((k) => own.has(k.split(">")[0]));
+    const keys = Object.keys(DEPARTURES).filter((k) => k.split(">").every((s) => own.has(s)));
     expect(keys).toHaveLength(10);
     for (const k of keys) {
       const [from, to] = k.split(">");
