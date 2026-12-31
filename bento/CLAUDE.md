@@ -1144,11 +1144,11 @@ Explained in `../docs/bento/30-software/transit.md`.
   never a timetable (`transit/frequency.ts`, transit.md). A note is never cut
   or reordered: a bare figure is softened in place (`softenFrequency`, in
   `describeLeg`; a hedged or exact one is left), and each ride whose hour
-  needs it gets one sentence naming it, after its own words, on display only
-  (`frequencyAt`: the note's own hours as a fact, a pointer to a last run it
-  names, else `OFTEN_HOURS` by kind of ride, assumptions). A ride outside its
-  note's own hours is also a stop problem (`savedStopWarnings`) and a day
-  warning in `plan_days` / `replan_day`. Nothing time-dependent is stored.
+  needs it gets one short sentence after its own words, on display only
+  (`frequencyAt`: a pointer to a last run the note names, else `OFTEN_HOURS`
+  by kind of ride, assumptions; both ends of any hours are inside). A ride
+  outside its note's own hours is said once, as a stop problem
+  (`savedStopWarnings`) and a day warning in `plan_days` / `replan_day`. Nothing time-dependent is stored.
   Only `DEPARTURES` times are said exactly. After changing a note, read
   `transit/__tests__/__snapshots__/frequency-notes.txt`.
 - A ride shut for part of every year goes in `NOT_RUNNING` (same file), dead

@@ -310,7 +310,7 @@ describe("how often a saved ride runs, on the shared sheet and the download", ()
   it("adds the daytime caveat to a ride late in the evening, keeping the note, and the sheet says what the page says", () => {
     const late = sharedWith("21:30:00");
     const page = buildTripView(late.state, "2026-11-21").dayItems!.find((i) => i.name === "Kodai-ji")!;
-    expect(page.arriveDetail).toContain(copy.plan.transit.oftenDaytime("JR Kyoto Line · Special Rapid", true));
+    expect(page.arriveDetail).toContain(copy.plan.transit.oftenDaytime("train", true));
     expect(page.arriveDetail).toContain("IC card, no reservation. Usually about every 15 minutes.");
     expect(getThere(late)).toMatchObject({ getThere: page.arriveDetail });
   });
@@ -328,7 +328,8 @@ describe("how often a saved ride runs, on the shared sheet and the download", ()
     const line = copy.plan.fit.rideOutsideHours("Senkoji ropeway", "from 9:00 to 17:15", "18:30");
     expect(sharedStopWarnings(plan).get("2026-11-21")?.get("kyt-kodaiji")).toContain(line);
     const page = buildTripView(plan.state, "2026-11-21").dayItems!.find((i) => i.name === "Kodai-ji")!;
-    expect(page.arriveDetail).toContain(`every 15 minutes from 9:00 to 17:15. ${copy.plan.transit.oftenOutsideHours("Senkoji ropeway", "from 9:00 to 17:15", "18:30")}, walk 2 min`);
+    // Said once, as the stop's problem: the way-there line keeps the note itself.
+    expect(page.arriveDetail).toBe(ropeway.replace("every 15 minutes", "usually about every 15 minutes"));
   });
 
   it("softens the figure for a ride by day and adds nothing", () => {

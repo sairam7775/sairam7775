@@ -46,6 +46,8 @@ const QUICK = /every|an hour|hourly/i;
 const HEDGED_BEFORE = /\b(?:typically|usually|generally|normally|roughly|around|about|approximately|only|exactly|at least|up to)\s+(?:each\s+)?$/i;
 /** In a figure's sentence: an exact pattern, or a hedge after it. */
 const EXACT_OR_HEDGED = /\bon the hour\b|\bat :\d\d|\bpast the hour\b|\bonly\b|\bor so\b/i;
+/** In a ride's note: it runs at every hour. */
+const ALL_DAY = /\b24 hours\b|\ball day\b|\ball night\b|\b(?:a)?round the clock\b/i;
 /** In a figure's sentence: it is about another way, not this ride. */
 const ALTERNATIVE = /\banother way\b|\binstead\b|\balso runs\b|\bor take\b/i;
 /** In the sentence of a note's hours: they change, so nothing is decided. */
@@ -89,6 +91,11 @@ const kindOf = (head: string, amount: string | undefined): Kind => {
   return frequent ? "frequentRail" : "rail";
 };
 
+/** A short natural word for the ride, for the sentence after its words
+ *  ("this bus", "this train"): a whole line label reads badly there. */
+const rideWord = (head: string): string =>
+  /\bbus\b|shuttle/i.test(head) ? "bus" : /ropeway|gondola/i.test(head) ? "ropeway" : /cable car/i.test(head) ? "cable car" : /ferry|boat|\bship\b|sailing/i.test(head) ? "boat" : "train";
+
 /** The hours a note gives with a figure, each `[from, to]` (to null: no end
  *  given), "from 6:00 to 11:00 and from 15:00 to 20:00" as two. */
 type Hours = [string, string | null][];
@@ -99,8 +106,9 @@ export interface RideHours {
   line: string;
   /** Hours its own note gives, when the ride sets out outside them. */
   outside: Hours | null;
-  /** The sentence that follows the ride's own words. */
-  say: string;
+  /** The sentence that follows the ride's own words; none for a ride
+   *  outside its note's own hours, which is said once, as a day problem. */
+  say: string | null;
   /** Where the ride's own words end in the text. */
   end: number;
 }
@@ -124,7 +132,8 @@ const inside = (hours: Hours, at: number): boolean =>
     const from = minOf(f);
     if (t == null) return at >= from;
     const to = minOf(t);
-    // Hours past midnight ("6:00 to 0:30").
+    // Both ends are inside (a ride at 17:15 on "to 17:15" runs). Hours past
+    // midnight ("6:00 to 0:30") wrap.
     return to >= from ? at >= from && at <= to : at >= from || at <= to;
   });
 
@@ -169,22 +178,30 @@ export function rideHours(text: string, leavesMin: number): RideHours[] {
     const ranges = [...sentence.matchAll(new RegExp(String.raw`(?:\bfrom )?(${CLOCK}) to (${CLOCK})`, "g"))].map((x): [string, string | null] => [x[1], x[2]]);
     const startOnly = ranges.length ? null : new RegExp(String.raw`\bfrom (${CLOCK})`).exec(sentence);
     const hours: Hours = ranges.length ? ranges : startOnly ? [[startOnly[1], null]] : [];
+    // A ride that runs all day has no hour to say anything about.
+    if (ALL_DAY.test(own.slice(notesAt))) return;
     // Hours that change with the season or the day: nothing is decided.
     if (hours.length && SEASONAL.test(sentence)) return;
     const end = segStart + ownStart + own.length;
     if (hours.length && !inside(hours, leavesMin)) {
-      out.push({ line, outside: hours, say: copy.plan.transit.oftenOutsideHours(line, hoursSaid(hours), clock(leavesMin)), end });
+      out.push({ line, outside: hours, say: null, end });
       return;
     }
     // A last run or closing the note names: never decided (a note can give
     // one per direction), only pointed at.
     const notes = own.slice(notesAt);
     const lasts = [...notes.matchAll(/\b(?:last|closes?|closing)\b[^.;]*/gi)].flatMap((x) => [...x[0].matchAll(new RegExp(CLOCK, "g"))].map((c) => minOf(c[0])));
-    const window = OFTEN_HOURS[kindOf(head, m[3])];
-    const late = leavesMin >= window.until && !hours.some(([, t]) => t != null);
+    // The kind from the line and its stops ("Asahiyama Zoo bus stop").
+    const about = own.slice(0, notesAt);
+    const window = OFTEN_HOURS[kindOf(about, m[3])];
+    // Boundaries (one rule, here and in `inside`): a ride at exactly the
+    // first or the last time of its hours, or exactly at a last run the
+    // note names, is inside; a minute either side is outside.
+    const late = leavesMin > window.until && !hours.some(([, t]) => t != null);
     const early = leavesMin < window.from && !hours.length;
-    if (lasts.length && (late || leavesMin >= Math.min(...lasts))) out.push({ line, outside: null, say: copy.plan.transit.oftenNoteLast(line), end });
-    else if (late || early) out.push({ line, outside: null, say: copy.plan.transit.oftenDaytime(line, late), end });
+    const ride = rideWord(about);
+    if (lasts.length && (late || leavesMin > Math.min(...lasts))) out.push({ line, outside: null, say: copy.plan.transit.oftenNoteLast(ride), end });
+    else if (late || early) out.push({ line, outside: null, say: copy.plan.transit.oftenDaytime(ride, late), end });
   });
   return out;
 }
@@ -195,7 +212,7 @@ export function frequencyAt(text: string, leavesMin: number | null): string {
   const soft = softenFrequency(text);
   if (leavesMin == null) return soft;
   let out = soft;
-  for (const r of rideHours(soft, leavesMin).reverse()) {
+  for (const r of rideHours(soft, leavesMin).filter((x) => x.say).reverse()) {
     const before = out.slice(0, r.end);
     out = `${before}${/[.!?]$/.test(before) ? "" : "."} ${r.say}${out.slice(r.end)}`;
   }

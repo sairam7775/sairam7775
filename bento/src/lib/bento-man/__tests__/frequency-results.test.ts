@@ -20,19 +20,20 @@ describe("replan_day's arrive line, at the ride's hour", () => {
     const moiwa = (await replan("days-late-ride-daytime-caveat")).find((s) => s.name === "Mount Moiwa viewpoint")!;
     expect(moiwa.time).toBe("20:30–21:30");
     expect(moiwa.arrive).toContain("each usually about every 15 minutes");
-    expect(moiwa.arrive).toContain(`¥2,100 return. A free shuttle bus runs from Ropeway-iriguchi usually about every 15 minutes. Stops in high wind. ${copy.plan.transit.oftenDaytime("Mount Moiwa Ropeway and Mini Cable Car", true)}, walk 1 min`);
+    expect(moiwa.arrive).toContain(`¥2,100 return. A free shuttle bus runs from Ropeway-iriguchi usually about every 15 minutes. Stops in high wind. ${copy.plan.transit.oftenDaytime("ropeway", true)}, walk 1 min`);
   });
 
   it("says the Senkoji ropeway's own hours when it is ridden after them (days-ride-outside-own-hours)", async () => {
     const stops = await replan("days-ride-outside-own-hours");
-    const late = stops.find((s) => s.arrive?.includes(copy.plan.transit.oftenOutsideHours("Senkoji ropeway", "from 9:00 to 17:15", "19:15")))!;
-    expect(late.name).toBe("Senkoji Park observation deck (PEAK)");
-    expect(late.arrive).toContain("usually about every 15 minutes from 9:00 to 17:15");
-    // And it is a problem with the day, in the result's warnings.
-    expect(stops.warnings).toContain(copy.plan.warnings.rideOutsideHours(late.name, "Senkoji ropeway", "from 9:00 to 17:15", "19:15"));
+    // Said once, as a problem with the day: the arrive line keeps the note itself.
+    const warning = copy.plan.warnings.rideOutsideHours("Senkoji Park observation deck (PEAK)", "Senkoji ropeway", "from 9:00 to 17:15", "19:15");
+    expect(stops.warnings).toContain(warning);
+    const late = stops.find((s) => s.name === "Senkoji Park observation deck (PEAK)")!;
+    expect(late.arrive).toContain("usually about every 15 minutes from 9:00 to 17:15. Closes");
+    expect(late.arrive).not.toMatch(/runs from 9:00 to 17:15/);
     // The same ropeway ridden by day says nothing more.
     const byDay = stops.filter((s) => s.arrive?.includes("Senkoji ropeway") && s !== late);
     expect(byDay.length).toBeGreaterThan(0);
-    for (const s of byDay) expect(s.arrive).not.toMatch(/runs from 9:00 to 17:15, so not|daytime pattern/);
+    for (const s of byDay) expect(s.arrive).not.toMatch(/daytime pattern|given above/);
   });
 });

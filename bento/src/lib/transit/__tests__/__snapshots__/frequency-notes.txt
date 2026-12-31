@@ -4,21 +4,21 @@ kyoto > osaka
   12:00  IC card, no reservation. Usually about every 15 minutes.
   19:30  IC card, no reservation. Usually about every 15 minutes.
   21:30  IC card, no reservation. Usually about every 15 minutes.
-  23:59  IC card, no reservation. Usually about every 15 minutes. ‖ For the JR Kyoto Line · Special Rapid, that is the daytime pattern: late in the evening it may run less often, so check the last one.
+  23:59  IC card, no reservation. Usually about every 15 minutes. ‖ That is this train's daytime pattern: late in the evening it may run less often, so check the last one.
 kyoto > himeji
   NOTE   IC card, no reservation. Every 15 minutes.
   08:00  IC card, no reservation. Usually about every 15 minutes.
   12:00  IC card, no reservation. Usually about every 15 minutes.
   19:30  IC card, no reservation. Usually about every 15 minutes.
   21:30  IC card, no reservation. Usually about every 15 minutes.
-  23:59  IC card, no reservation. Usually about every 15 minutes. ‖ For the JR Kobe Line · Special Rapid, that is the daytime pattern: late in the evening it may run less often, so check the last one.
+  23:59  IC card, no reservation. Usually about every 15 minutes. ‖ That is this train's daytime pattern: late in the evening it may run less often, so check the last one.
 miyajimaguchi > miyajima-pier
   NOTE   Every 15 minutes. Last ferry back is earlier than people expect — check the board.
   08:00  Usually about every 15 minutes. Last ferry back is earlier than people expect — check the board.
   12:00  Usually about every 15 minutes. Last ferry back is earlier than people expect — check the board.
-  19:30  Usually about every 15 minutes. Last ferry back is earlier than people expect — check the board. ‖ For the JR Miyajima Ferry, that is the daytime pattern: late in the evening it may run less often, so check the last one.
-  21:30  Usually about every 15 minutes. Last ferry back is earlier than people expect — check the board. ‖ For the JR Miyajima Ferry, that is the daytime pattern: late in the evening it may run less often, so check the last one.
-  23:59  Usually about every 15 minutes. Last ferry back is earlier than people expect — check the board. ‖ For the JR Miyajima Ferry, that is the daytime pattern: late in the evening it may run less often, so check the last one.
+  19:30  Usually about every 15 minutes. Last ferry back is earlier than people expect — check the board. ‖ That is this boat's daytime pattern: late in the evening it may run less often, so check the last one.
+  21:30  Usually about every 15 minutes. Last ferry back is earlier than people expect — check the board. ‖ That is this boat's daytime pattern: late in the evening it may run less often, so check the last one.
+  23:59  Usually about every 15 minutes. Last ferry back is earlier than people expect — check the board. ‖ That is this boat's daytime pattern: late in the evening it may run less often, so check the last one.
 arimaguchi > arima-onsen
   NOTE   A direct bus, about once an hour, is another way.
   08:00  A direct bus, about once an hour, is another way.
@@ -32,133 +32,133 @@ nishitetsu-fukuoka > nishitetsu-futsukaichi
   12:00  Usually every few minutes.
   19:30  Usually every few minutes.
   21:30  Usually every few minutes.
-  23:59  Usually every few minutes. ‖ For the Nishitetsu Tenjin Omuta Line, that is the daytime pattern: late in the evening it may run less often, so check the last one.
+  23:59  Usually every few minutes. ‖ That is this train's daytime pattern: late in the evening it may run less often, so check the last one.
 nishitetsu-futsukaichi > dazaifu
   NOTE   Every 10 to 15 minutes.
   08:00  Usually every 10 to 15 minutes.
   12:00  Usually every 10 to 15 minutes.
   19:30  Usually every 10 to 15 minutes.
   21:30  Usually every 10 to 15 minutes.
-  23:59  Usually every 10 to 15 minutes. ‖ For the Nishitetsu Dazaifu Line, that is the daytime pattern: late in the evening it may run less often, so check the last one.
+  23:59  Usually every 10 to 15 minutes. ‖ That is this train's daytime pattern: late in the evening it may run less often, so check the last one.
 yashima > yashima-sanjo
   NOTE   About once an hour on weekdays, the last down from the summit before 17:00; more at weekends and in school holidays. Check the timetable.
   08:00  About once an hour on weekdays, the last down from the summit before 17:00; more at weekends and in school holidays. Check the timetable.
   12:00  About once an hour on weekdays, the last down from the summit before 17:00; more at weekends and in school holidays. Check the timetable.
-  19:30  About once an hour on weekdays, the last down from the summit before 17:00; more at weekends and in school holidays. Check the timetable. ‖ Check the last Yashima summit shuttle given above against this ride's time.
-  21:30  About once an hour on weekdays, the last down from the summit before 17:00; more at weekends and in school holidays. Check the timetable. ‖ Check the last Yashima summit shuttle given above against this ride's time.
-  23:59  About once an hour on weekdays, the last down from the summit before 17:00; more at weekends and in school holidays. Check the timetable. ‖ Check the last Yashima summit shuttle given above against this ride's time.
+  19:30  About once an hour on weekdays, the last down from the summit before 17:00; more at weekends and in school holidays. Check the timetable. ‖ Check the last bus given above against this ride's time.
+  21:30  About once an hour on weekdays, the last down from the summit before 17:00; more at weekends and in school holidays. Check the timetable. ‖ Check the last bus given above against this ride's time.
+  23:59  About once an hour on weekdays, the last down from the summit before 17:00; more at weekends and in school holidays. Check the timetable. ‖ Check the last bus given above against this ride's time.
 senkoji-sanroku > senkoji-sancho
   NOTE   ¥500 one way, ¥700 return, every 15 minutes from 9:00 to 17:15. Closes for some days each winter for inspection; the path up on foot takes about 30 minutes.
-  08:00  ¥500 one way, ¥700 return, usually about every 15 minutes from 9:00 to 17:15. Closes for some days each winter for inspection; the path up on foot takes about 30 minutes. ‖ The Senkoji ropeway runs from 9:00 to 17:15, so not at 08:00.
+  08:00  ¥500 one way, ¥700 return, usually about every 15 minutes from 9:00 to 17:15. Closes for some days each winter for inspection; the path up on foot takes about 30 minutes. ‖ PROBLEM the Senkoji ropeway on the way here runs from 9:00 to 17:15, not at 08:00: go sooner, or find another way
   12:00  ¥500 one way, ¥700 return, usually about every 15 minutes from 9:00 to 17:15. Closes for some days each winter for inspection; the path up on foot takes about 30 minutes.
-  19:30  ¥500 one way, ¥700 return, usually about every 15 minutes from 9:00 to 17:15. Closes for some days each winter for inspection; the path up on foot takes about 30 minutes. ‖ The Senkoji ropeway runs from 9:00 to 17:15, so not at 19:30.
-  21:30  ¥500 one way, ¥700 return, usually about every 15 minutes from 9:00 to 17:15. Closes for some days each winter for inspection; the path up on foot takes about 30 minutes. ‖ The Senkoji ropeway runs from 9:00 to 17:15, so not at 21:30.
-  23:59  ¥500 one way, ¥700 return, usually about every 15 minutes from 9:00 to 17:15. Closes for some days each winter for inspection; the path up on foot takes about 30 minutes. ‖ The Senkoji ropeway runs from 9:00 to 17:15, so not at 23:59.
+  19:30  ¥500 one way, ¥700 return, usually about every 15 minutes from 9:00 to 17:15. Closes for some days each winter for inspection; the path up on foot takes about 30 minutes. ‖ PROBLEM the Senkoji ropeway on the way here runs from 9:00 to 17:15, not at 19:30: go sooner, or find another way
+  21:30  ¥500 one way, ¥700 return, usually about every 15 minutes from 9:00 to 17:15. Closes for some days each winter for inspection; the path up on foot takes about 30 minutes. ‖ PROBLEM the Senkoji ropeway on the way here runs from 9:00 to 17:15, not at 21:30: go sooner, or find another way
+  23:59  ¥500 one way, ¥700 return, usually about every 15 minutes from 9:00 to 17:15. Closes for some days each winter for inspection; the path up on foot takes about 30 minutes. ‖ PROBLEM the Senkoji ropeway on the way here runs from 9:00 to 17:15, not at 23:59: go sooner, or find another way
 nebutan-shin-aomori > kenritsu-bijutsukan-mae
   NOTE   One way round the loop; ¥300 a ride, ¥800 for a day. Hourly from Shin-Aomori, 10:00 to 17:00, with extra runs on set days.
-  08:00  One way round the loop; ¥300 a ride, ¥800 for a day. Usually hourly from Shin-Aomori, 10:00 to 17:00, with extra runs on set days. ‖ The Nebutan shuttle bus runs from 10:00 to 17:00, so not at 08:00.
+  08:00  One way round the loop; ¥300 a ride, ¥800 for a day. Usually hourly from Shin-Aomori, 10:00 to 17:00, with extra runs on set days. ‖ PROBLEM the Nebutan shuttle bus on the way here runs from 10:00 to 17:00, not at 08:00: go sooner, or find another way
   12:00  One way round the loop; ¥300 a ride, ¥800 for a day. Usually hourly from Shin-Aomori, 10:00 to 17:00, with extra runs on set days.
-  19:30  One way round the loop; ¥300 a ride, ¥800 for a day. Usually hourly from Shin-Aomori, 10:00 to 17:00, with extra runs on set days. ‖ The Nebutan shuttle bus runs from 10:00 to 17:00, so not at 19:30.
-  21:30  One way round the loop; ¥300 a ride, ¥800 for a day. Usually hourly from Shin-Aomori, 10:00 to 17:00, with extra runs on set days. ‖ The Nebutan shuttle bus runs from 10:00 to 17:00, so not at 21:30.
-  23:59  One way round the loop; ¥300 a ride, ¥800 for a day. Usually hourly from Shin-Aomori, 10:00 to 17:00, with extra runs on set days. ‖ The Nebutan shuttle bus runs from 10:00 to 17:00, so not at 23:59.
+  19:30  One way round the loop; ¥300 a ride, ¥800 for a day. Usually hourly from Shin-Aomori, 10:00 to 17:00, with extra runs on set days. ‖ PROBLEM the Nebutan shuttle bus on the way here runs from 10:00 to 17:00, not at 19:30: go sooner, or find another way
+  21:30  One way round the loop; ¥300 a ride, ¥800 for a day. Usually hourly from Shin-Aomori, 10:00 to 17:00, with extra runs on set days. ‖ PROBLEM the Nebutan shuttle bus on the way here runs from 10:00 to 17:00, not at 21:30: go sooner, or find another way
+  23:59  One way round the loop; ¥300 a ride, ¥800 for a day. Usually hourly from Shin-Aomori, 10:00 to 17:00, with extra runs on set days. ‖ PROBLEM the Nebutan shuttle bus on the way here runs from 10:00 to 17:00, not at 23:59: go sooner, or find another way
 hakodateyama-sanroku > hakodateyama-sancho
   NOTE   A 3-minute ride every 15 minutes from 10:00; ¥1,800 return. Stops in high wind and for a few weeks of maintenance each year.
-  08:00  A 3-minute ride usually about every 15 minutes from 10:00; ¥1,800 return. Stops in high wind and for a few weeks of maintenance each year. ‖ The Mount Hakodate Ropeway runs from 10:00, so not at 08:00.
+  08:00  A 3-minute ride usually about every 15 minutes from 10:00; ¥1,800 return. Stops in high wind and for a few weeks of maintenance each year. ‖ PROBLEM the Mount Hakodate Ropeway on the way here runs from 10:00, not at 08:00: go sooner, or find another way
   12:00  A 3-minute ride usually about every 15 minutes from 10:00; ¥1,800 return. Stops in high wind and for a few weeks of maintenance each year.
-  19:30  A 3-minute ride usually about every 15 minutes from 10:00; ¥1,800 return. Stops in high wind and for a few weeks of maintenance each year. ‖ For the Mount Hakodate Ropeway, that is the daytime pattern: late in the evening it may run less often, so check the last one.
-  21:30  A 3-minute ride usually about every 15 minutes from 10:00; ¥1,800 return. Stops in high wind and for a few weeks of maintenance each year. ‖ For the Mount Hakodate Ropeway, that is the daytime pattern: late in the evening it may run less often, so check the last one.
-  23:59  A 3-minute ride usually about every 15 minutes from 10:00; ¥1,800 return. Stops in high wind and for a few weeks of maintenance each year. ‖ For the Mount Hakodate Ropeway, that is the daytime pattern: late in the evening it may run less often, so check the last one.
+  19:30  A 3-minute ride usually about every 15 minutes from 10:00; ¥1,800 return. Stops in high wind and for a few weeks of maintenance each year. ‖ That is this ropeway's daytime pattern: late in the evening it may run less often, so check the last one.
+  21:30  A 3-minute ride usually about every 15 minutes from 10:00; ¥1,800 return. Stops in high wind and for a few weeks of maintenance each year. ‖ That is this ropeway's daytime pattern: late in the evening it may run less often, so check the last one.
+  23:59  A 3-minute ride usually about every 15 minutes from 10:00; ¥1,800 return. Stops in high wind and for a few weeks of maintenance each year. ‖ That is this ropeway's daytime pattern: late in the evening it may run less often, so check the last one.
 hakata > beppu
   NOTE   Unreserved. Every half hour or so.
   08:00  Unreserved. Every half hour or so.
   12:00  Unreserved. Every half hour or so.
   19:30  Unreserved. Every half hour or so.
-  21:30  Unreserved. Every half hour or so. ‖ For the Sonic, that is the daytime pattern: late in the evening it may run less often, so check the last one.
-  23:59  Unreserved. Every half hour or so. ‖ For the Sonic, that is the daytime pattern: late in the evening it may run less often, so check the last one.
+  21:30  Unreserved. Every half hour or so. ‖ That is this train's daytime pattern: late in the evening it may run less often, so check the last one.
+  23:59  Unreserved. Every half hour or so. ‖ That is this train's daytime pattern: late in the evening it may run less often, so check the last one.
 sapporo > new-chitose-airport
   NOTE   Every 10 minutes or so; the Special Rapid stops less and is a few minutes quicker.
   08:00  Every 10 minutes or so; the Special Rapid stops less and is a few minutes quicker.
   12:00  Every 10 minutes or so; the Special Rapid stops less and is a few minutes quicker.
   19:30  Every 10 minutes or so; the Special Rapid stops less and is a few minutes quicker.
   21:30  Every 10 minutes or so; the Special Rapid stops less and is a few minutes quicker.
-  23:59  Every 10 minutes or so; the Special Rapid stops less and is a few minutes quicker. ‖ For the JR Rapid Airport, that is the daytime pattern: late in the evening it may run less often, so check the last one.
+  23:59  Every 10 minutes or so; the Special Rapid stops less and is a few minutes quicker. ‖ That is this train's daytime pattern: late in the evening it may run less often, so check the last one.
 moiwa-sanroku > moiwa-sancho
   NOTE   The ropeway to the middle station, then the mini cable car, each every 15 minutes; ¥2,100 return. A free shuttle bus runs from Ropeway-iriguchi every 15 minutes. Stops in high wind.
   08:00  The ropeway to the middle station, then the mini cable car, each usually about every 15 minutes; ¥2,100 return. A free shuttle bus runs from Ropeway-iriguchi usually about every 15 minutes. Stops in high wind.
   12:00  The ropeway to the middle station, then the mini cable car, each usually about every 15 minutes; ¥2,100 return. A free shuttle bus runs from Ropeway-iriguchi usually about every 15 minutes. Stops in high wind.
-  19:30  The ropeway to the middle station, then the mini cable car, each usually about every 15 minutes; ¥2,100 return. A free shuttle bus runs from Ropeway-iriguchi usually about every 15 minutes. Stops in high wind. ‖ For the Mount Moiwa Ropeway and Mini Cable Car, that is the daytime pattern: late in the evening it may run less often, so check the last one.
-  21:30  The ropeway to the middle station, then the mini cable car, each usually about every 15 minutes; ¥2,100 return. A free shuttle bus runs from Ropeway-iriguchi usually about every 15 minutes. Stops in high wind. ‖ For the Mount Moiwa Ropeway and Mini Cable Car, that is the daytime pattern: late in the evening it may run less often, so check the last one.
-  23:59  The ropeway to the middle station, then the mini cable car, each usually about every 15 minutes; ¥2,100 return. A free shuttle bus runs from Ropeway-iriguchi usually about every 15 minutes. Stops in high wind. ‖ For the Mount Moiwa Ropeway and Mini Cable Car, that is the daytime pattern: late in the evening it may run less often, so check the last one.
+  19:30  The ropeway to the middle station, then the mini cable car, each usually about every 15 minutes; ¥2,100 return. A free shuttle bus runs from Ropeway-iriguchi usually about every 15 minutes. Stops in high wind. ‖ That is this ropeway's daytime pattern: late in the evening it may run less often, so check the last one.
+  21:30  The ropeway to the middle station, then the mini cable car, each usually about every 15 minutes; ¥2,100 return. A free shuttle bus runs from Ropeway-iriguchi usually about every 15 minutes. Stops in high wind. ‖ That is this ropeway's daytime pattern: late in the evening it may run less often, so check the last one.
+  23:59  The ropeway to the middle station, then the mini cable car, each usually about every 15 minutes; ¥2,100 return. A free shuttle bus runs from Ropeway-iriguchi usually about every 15 minutes. Stops in high wind. ‖ That is this ropeway's daytime pattern: late in the evening it may run less often, so check the last one.
 otaru-ekimae-bus > tenguyama-sanroku
   NOTE   From bay 4, two or three an hour; fewer from 31 December to 3 January.
   08:00  From bay 4, usually two or three an hour; fewer from 31 December to 3 January.
   12:00  From bay 4, usually two or three an hour; fewer from 31 December to 3 January.
-  19:30  From bay 4, usually two or three an hour; fewer from 31 December to 3 January. ‖ For the Chuo Bus · Tenguyama Ropeway Line (9), that is the daytime pattern: late in the evening it may run less often, so check the last one.
-  21:30  From bay 4, usually two or three an hour; fewer from 31 December to 3 January. ‖ For the Chuo Bus · Tenguyama Ropeway Line (9), that is the daytime pattern: late in the evening it may run less often, so check the last one.
-  23:59  From bay 4, usually two or three an hour; fewer from 31 December to 3 January. ‖ For the Chuo Bus · Tenguyama Ropeway Line (9), that is the daytime pattern: late in the evening it may run less often, so check the last one.
+  19:30  From bay 4, usually two or three an hour; fewer from 31 December to 3 January. ‖ That is this bus's daytime pattern: late in the evening it may run less often, so check the last one.
+  21:30  From bay 4, usually two or three an hour; fewer from 31 December to 3 January. ‖ That is this bus's daytime pattern: late in the evening it may run less often, so check the last one.
+  23:59  From bay 4, usually two or three an hour; fewer from 31 December to 3 January. ‖ That is this bus's daytime pattern: late in the evening it may run less often, so check the last one.
 takikawa > furano
   NOTE   About every two to three hours: check the connection with the express at Takikawa, and the last train back.
   08:00  About every two to three hours: check the connection with the express at Takikawa, and the last train back.
   12:00  About every two to three hours: check the connection with the express at Takikawa, and the last train back.
   19:30  About every two to three hours: check the connection with the express at Takikawa, and the last train back.
-  21:30  About every two to three hours: check the connection with the express at Takikawa, and the last train back. ‖ For the JR Nemuro Line · Local (Takikawa–Furano), that is the daytime pattern: late in the evening it may run less often, so check the last one.
-  23:59  About every two to three hours: check the connection with the express at Takikawa, and the last train back. ‖ For the JR Nemuro Line · Local (Takikawa–Furano), that is the daytime pattern: late in the evening it may run less often, so check the last one.
+  21:30  About every two to three hours: check the connection with the express at Takikawa, and the last train back. ‖ That is this train's daytime pattern: late in the evening it may run less often, so check the last one.
+  23:59  About every two to three hours: check the connection with the express at Takikawa, and the last train back. ‖ That is this train's daytime pattern: late in the evening it may run less often, so check the last one.
 asahikawa > nagayama-2jo6-bus
   NOTE   From stop 8 in front of the station. Every 30 to 90 minutes in the day; the last direct bus back passes at about 19:28. New Year has its own timetable.
   08:00  From stop 8 in front of the station. Usually every 30 to 90 minutes in the day; the last direct bus back passes at about 19:28. New Year has its own timetable.
   12:00  From stop 8 in front of the station. Usually every 30 to 90 minutes in the day; the last direct bus back passes at about 19:28. New Year has its own timetable.
-  19:30  From stop 8 in front of the station. Usually every 30 to 90 minutes in the day; the last direct bus back passes at about 19:28. New Year has its own timetable. ‖ Check the last Dohoku Bus · to Nagayama 2-jo (70, 81) given above against this ride's time.
-  21:30  From stop 8 in front of the station. Usually every 30 to 90 minutes in the day; the last direct bus back passes at about 19:28. New Year has its own timetable. ‖ Check the last Dohoku Bus · to Nagayama 2-jo (70, 81) given above against this ride's time.
-  23:59  From stop 8 in front of the station. Usually every 30 to 90 minutes in the day; the last direct bus back passes at about 19:28. New Year has its own timetable. ‖ Check the last Dohoku Bus · to Nagayama 2-jo (70, 81) given above against this ride's time.
+  19:30  From stop 8 in front of the station. Usually every 30 to 90 minutes in the day; the last direct bus back passes at about 19:28. New Year has its own timetable. ‖ Check the last bus given above against this ride's time.
+  21:30  From stop 8 in front of the station. Usually every 30 to 90 minutes in the day; the last direct bus back passes at about 19:28. New Year has its own timetable. ‖ Check the last bus given above against this ride's time.
+  23:59  From stop 8 in front of the station. Usually every 30 to 90 minutes in the day; the last direct bus back passes at about 19:28. New Year has its own timetable. ‖ Check the last bus given above against this ride's time.
 ichijo-8-bus > nagayama-6jo4-bus
   NOTE   From stop 18, every 30 to 60 minutes. New Year has its own timetable.
   08:00  From stop 18, usually every 30 to 60 minutes. New Year has its own timetable.
   12:00  From stop 18, usually every 30 to 60 minutes. New Year has its own timetable.
-  19:30  From stop 18, usually every 30 to 60 minutes. New Year has its own timetable. ‖ For the Dohoku Bus · Nagayama 6-jo Line (62, 63, 663), that is the daytime pattern: late in the evening it may run less often, so check the last one.
-  21:30  From stop 18, usually every 30 to 60 minutes. New Year has its own timetable. ‖ For the Dohoku Bus · Nagayama 6-jo Line (62, 63, 663), that is the daytime pattern: late in the evening it may run less often, so check the last one.
-  23:59  From stop 18, usually every 30 to 60 minutes. New Year has its own timetable. ‖ For the Dohoku Bus · Nagayama 6-jo Line (62, 63, 663), that is the daytime pattern: late in the evening it may run less often, so check the last one.
+  19:30  From stop 18, usually every 30 to 60 minutes. New Year has its own timetable. ‖ That is this bus's daytime pattern: late in the evening it may run less often, so check the last one.
+  21:30  From stop 18, usually every 30 to 60 minutes. New Year has its own timetable. ‖ That is this bus's daytime pattern: late in the evening it may run less often, so check the last one.
+  23:59  From stop 18, usually every 30 to 60 minutes. New Year has its own timetable. ‖ That is this bus's daytime pattern: late in the evening it may run less often, so check the last one.
 asahikawa > asahiyama-zoo-bus
   NOTE   From stop 6 in front of the station, about every 30 minutes.
   08:00  From stop 6 in front of the station, about every 30 minutes.
   12:00  From stop 6 in front of the station, about every 30 minutes.
-  19:30  From stop 6 in front of the station, about every 30 minutes.
-  21:30  From stop 6 in front of the station, about every 30 minutes. ‖ For the Asahikawa Denkikido · Asahiyama Zoo Line (41, 47), that is the daytime pattern: late in the evening it may run less often, so check the last one.
-  23:59  From stop 6 in front of the station, about every 30 minutes. ‖ For the Asahikawa Denkikido · Asahiyama Zoo Line (41, 47), that is the daytime pattern: late in the evening it may run less often, so check the last one.
+  19:30  From stop 6 in front of the station, about every 30 minutes. ‖ That is this bus's daytime pattern: late in the evening it may run less often, so check the last one.
+  21:30  From stop 6 in front of the station, about every 30 minutes. ‖ That is this bus's daytime pattern: late in the evening it may run less often, so check the last one.
+  23:59  From stop 6 in front of the station, about every 30 minutes. ‖ That is this bus's daytime pattern: late in the evening it may run less often, so check the last one.
 kenchomae > shikinaen-mae
   NOTE   From the Kenchomae bus stop (県庁前, toward Kainan), a few minutes' walk from the station; every 15 to 65 minutes by day. Pay ¥280 as you board, at the front; the box gives no change.
   08:00  From the Kenchomae bus stop (県庁前, toward Kainan), a few minutes' walk from the station; usually every 15 to 65 minutes by day. Pay ¥280 as you board, at the front; the box gives no change.
   12:00  From the Kenchomae bus stop (県庁前, toward Kainan), a few minutes' walk from the station; usually every 15 to 65 minutes by day. Pay ¥280 as you board, at the front; the box gives no change.
-  19:30  From the Kenchomae bus stop (県庁前, toward Kainan), a few minutes' walk from the station; usually every 15 to 65 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ For the Naha Bus 2 (Shikina–Kainan Line), that is the daytime pattern: late in the evening it may run less often, so check the last one.
-  21:30  From the Kenchomae bus stop (県庁前, toward Kainan), a few minutes' walk from the station; usually every 15 to 65 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ For the Naha Bus 2 (Shikina–Kainan Line), that is the daytime pattern: late in the evening it may run less often, so check the last one.
-  23:59  From the Kenchomae bus stop (県庁前, toward Kainan), a few minutes' walk from the station; usually every 15 to 65 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ For the Naha Bus 2 (Shikina–Kainan Line), that is the daytime pattern: late in the evening it may run less often, so check the last one.
+  19:30  From the Kenchomae bus stop (県庁前, toward Kainan), a few minutes' walk from the station; usually every 15 to 65 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ That is this bus's daytime pattern: late in the evening it may run less often, so check the last one.
+  21:30  From the Kenchomae bus stop (県庁前, toward Kainan), a few minutes' walk from the station; usually every 15 to 65 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ That is this bus's daytime pattern: late in the evening it may run less often, so check the last one.
+  23:59  From the Kenchomae bus stop (県庁前, toward Kainan), a few minutes' walk from the station; usually every 15 to 65 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ That is this bus's daytime pattern: late in the evening it may run less often, so check the last one.
 shikinaen-mae > kenchomae
   NOTE   From the stop toward Shikina (識名向け); every 15 to 65 minutes by day. Pay ¥280 as you board, at the front; the box gives no change.
   08:00  From the stop toward Shikina (識名向け); usually every 15 to 65 minutes by day. Pay ¥280 as you board, at the front; the box gives no change.
   12:00  From the stop toward Shikina (識名向け); usually every 15 to 65 minutes by day. Pay ¥280 as you board, at the front; the box gives no change.
-  19:30  From the stop toward Shikina (識名向け); usually every 15 to 65 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ For the Naha Bus 2 (Shikina–Kainan Line), that is the daytime pattern: late in the evening it may run less often, so check the last one.
-  21:30  From the stop toward Shikina (識名向け); usually every 15 to 65 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ For the Naha Bus 2 (Shikina–Kainan Line), that is the daytime pattern: late in the evening it may run less often, so check the last one.
-  23:59  From the stop toward Shikina (識名向け); usually every 15 to 65 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ For the Naha Bus 2 (Shikina–Kainan Line), that is the daytime pattern: late in the evening it may run less often, so check the last one.
+  19:30  From the stop toward Shikina (識名向け); usually every 15 to 65 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ That is this bus's daytime pattern: late in the evening it may run less often, so check the last one.
+  21:30  From the stop toward Shikina (識名向け); usually every 15 to 65 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ That is this bus's daytime pattern: late in the evening it may run less often, so check the last one.
+  23:59  From the stop toward Shikina (識名向け); usually every 15 to 65 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ That is this bus's daytime pattern: late in the evening it may run less often, so check the last one.
 makishi > shikinaen-mae
   NOTE   From the Asato bus stop (安里（バイパス向け）), a couple of minutes' walk from Makishi Station; every 25 to 60 minutes by day. Pay ¥280 as you board, at the front; the box gives no change.
   08:00  From the Asato bus stop (安里（バイパス向け）), a couple of minutes' walk from Makishi Station; usually every 25 to 60 minutes by day. Pay ¥280 as you board, at the front; the box gives no change.
   12:00  From the Asato bus stop (安里（バイパス向け）), a couple of minutes' walk from Makishi Station; usually every 25 to 60 minutes by day. Pay ¥280 as you board, at the front; the box gives no change.
-  19:30  From the Asato bus stop (安里（バイパス向け）), a couple of minutes' walk from Makishi Station; usually every 25 to 60 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ For the Naha Bus 5 (Shikina–Makishi Line), that is the daytime pattern: late in the evening it may run less often, so check the last one.
-  21:30  From the Asato bus stop (安里（バイパス向け）), a couple of minutes' walk from Makishi Station; usually every 25 to 60 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ For the Naha Bus 5 (Shikina–Makishi Line), that is the daytime pattern: late in the evening it may run less often, so check the last one.
-  23:59  From the Asato bus stop (安里（バイパス向け）), a couple of minutes' walk from Makishi Station; usually every 25 to 60 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ For the Naha Bus 5 (Shikina–Makishi Line), that is the daytime pattern: late in the evening it may run less often, so check the last one.
+  19:30  From the Asato bus stop (安里（バイパス向け）), a couple of minutes' walk from Makishi Station; usually every 25 to 60 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ That is this bus's daytime pattern: late in the evening it may run less often, so check the last one.
+  21:30  From the Asato bus stop (安里（バイパス向け）), a couple of minutes' walk from Makishi Station; usually every 25 to 60 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ That is this bus's daytime pattern: late in the evening it may run less often, so check the last one.
+  23:59  From the Asato bus stop (安里（バイパス向け）), a couple of minutes' walk from Makishi Station; usually every 25 to 60 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ That is this bus's daytime pattern: late in the evening it may run less often, so check the last one.
 shikinaen-mae > makishi
   NOTE   From the stop toward Hantagawa (繁多川向け), not line 2's; get off at Asato. Every 25 to 55 minutes by day. Pay ¥280 as you board, at the front; the box gives no change.
   08:00  From the stop toward Hantagawa (繁多川向け), not line 2's; get off at Asato. Usually every 25 to 55 minutes by day. Pay ¥280 as you board, at the front; the box gives no change.
   12:00  From the stop toward Hantagawa (繁多川向け), not line 2's; get off at Asato. Usually every 25 to 55 minutes by day. Pay ¥280 as you board, at the front; the box gives no change.
-  19:30  From the stop toward Hantagawa (繁多川向け), not line 2's; get off at Asato. Usually every 25 to 55 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ For the Naha Bus 5 (Shikina–Makishi Line), that is the daytime pattern: late in the evening it may run less often, so check the last one.
-  21:30  From the stop toward Hantagawa (繁多川向け), not line 2's; get off at Asato. Usually every 25 to 55 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ For the Naha Bus 5 (Shikina–Makishi Line), that is the daytime pattern: late in the evening it may run less often, so check the last one.
-  23:59  From the stop toward Hantagawa (繁多川向け), not line 2's; get off at Asato. Usually every 25 to 55 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ For the Naha Bus 5 (Shikina–Makishi Line), that is the daytime pattern: late in the evening it may run less often, so check the last one.
+  19:30  From the stop toward Hantagawa (繁多川向け), not line 2's; get off at Asato. Usually every 25 to 55 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ That is this bus's daytime pattern: late in the evening it may run less often, so check the last one.
+  21:30  From the stop toward Hantagawa (繁多川向け), not line 2's; get off at Asato. Usually every 25 to 55 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ That is this bus's daytime pattern: late in the evening it may run less often, so check the last one.
+  23:59  From the stop toward Hantagawa (繁多川向け), not line 2's; get off at Asato. Usually every 25 to 55 minutes by day. Pay ¥280 as you board, at the front; the box gives no change. ‖ That is this bus's daytime pattern: late in the evening it may run less often, so check the last one.
 ishigaki-airport > ishigaki-port
   NOTE   About every 30 minutes, non-stop; the last leaves the airport at 19:05 and the port at 18:10.
   08:00  About every 30 minutes, non-stop; the last leaves the airport at 19:05 and the port at 18:10.
   12:00  About every 30 minutes, non-stop; the last leaves the airport at 19:05 and the port at 18:10.
-  19:30  About every 30 minutes, non-stop; the last leaves the airport at 19:05 and the port at 18:10. ‖ Check the last Karry Kanko · Airport direct bus given above against this ride's time.
-  21:30  About every 30 minutes, non-stop; the last leaves the airport at 19:05 and the port at 18:10. ‖ Check the last Karry Kanko · Airport direct bus given above against this ride's time.
-  23:59  About every 30 minutes, non-stop; the last leaves the airport at 19:05 and the port at 18:10. ‖ Check the last Karry Kanko · Airport direct bus given above against this ride's time.
+  19:30  About every 30 minutes, non-stop; the last leaves the airport at 19:05 and the port at 18:10. ‖ Check the last bus given above against this ride's time.
+  21:30  About every 30 minutes, non-stop; the last leaves the airport at 19:05 and the port at 18:10. ‖ Check the last bus given above against this ride's time.
+  23:59  About every 30 minutes, non-stop; the last leaves the airport at 19:05 and the port at 18:10. ‖ Check the last bus given above against this ride's time.
 
 Already hedged or exact, not softened (read for the hour above, unless about another way):
   A direct bus, about once an hour, is another way.

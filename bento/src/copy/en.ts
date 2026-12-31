@@ -1886,13 +1886,11 @@ export const en = {
       /** A note's own hours: "from 9:00 to 17:15", "from 6:00 to 11:00 and from 15:00 to 20:00", "from 10:00". */
       hoursRange: (from: string, to: string | null) => (to ? `from ${from} to ${to}` : `from ${from}`),
       hoursWords: (first: string, ...more: string[]) => [first, ...more].join(" and "),
-      /** After a ride's own words, when it sets out outside the hours its own note gives. */
-      oftenOutsideHours: (line: string, hours: string, at: string) => `The ${line} runs ${hours}, so not at ${at}.`,
-      /** After a ride's own words, when it sets out outside the hours a daytime figure is taken to hold for. */
-      oftenDaytime: (line: string, late: boolean) =>
-        `For the ${line}, that is the daytime pattern: ${late ? "late in the evening" : "early in the morning"} it may run less often, so check the ${late ? "last" : "first"} one.`,
-      /** After a ride's own words, when its note names a last run or closing time and this ride may be near or past it. */
-      oftenNoteLast: (line: string) => `Check the last ${line} given above against this ride's time.`,
+      /** After a ride's own words, when it sets out outside the hours a daytime figure is taken to hold for; `ride`: "train", "bus", "boat", "ropeway". */
+      oftenDaytime: (ride: string, late: boolean) =>
+        `That is this ${ride}'s daytime pattern: ${late ? "late in the evening" : "early in the morning"} it may run less often, so check the ${late ? "last" : "first"} one.`,
+      /** After a ride's own words, when its note names a last run or closing time and this ride sets out later. */
+      oftenNoteLast: (ride: string) => `Check the last ${ride} given above against this ride's time.`,
       duration: (h: number, m: number) => (h ? `${h}h ${String(m).padStart(2, "0")}m` : `${m} min`),
       faresMissing: (n: number) => `${n === 1 ? "a fare" : `${n} fares`} not in Bento yet`,
       farePlusMissing: (fare: string, missing: string) => `${fare} + ${missing}`,

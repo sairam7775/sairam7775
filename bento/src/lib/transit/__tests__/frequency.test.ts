@@ -19,10 +19,10 @@ const legOf = (notes: string[], line = "JR Kyoto Line · Special Rapid", mode: R
 });
 const SPECIAL_RAPID = "IC card, no reservation. Every 15 minutes.";
 const RAPID = "JR Kyoto Line · Special Rapid";
-const LATE = (line = RAPID) => copy.plan.transit.oftenDaytime(line, true);
-const EARLY = (line = RAPID) => copy.plan.transit.oftenDaytime(line, false);
+const LATE = (ride = "train") => copy.plan.transit.oftenDaytime(ride, true);
+const EARLY = (ride = "train") => copy.plan.transit.oftenDaytime(ride, false);
 /** The sentences a ride's words need at `t`, in order. */
-const caveatsOf = (text: string, t: string) => rideHours(softenFrequency(text), hm(t)).map((r) => r.say);
+const caveatsOf = (text: string, t: string) => rideHours(softenFrequency(text), hm(t)).flatMap((r) => (r.say ? [r.say] : []));
 /** The words of a note, every one of them in order: what softening may not lose. */
 const wordsOf = (s: string) => s.replace(/\busually\b|\babout\b/gi, " ").match(/[\p{L}\p{N}:¥,]+/gu)!.map((w) => w.toLowerCase());
 
@@ -128,63 +128,105 @@ describe("the sentence for the hour", () => {
     expect(frequencyAt(line, hm("23:30"))).toBe(`${line} ${LATE()}`);
     expect(frequencyAt(line, hm("05:30"))).toBe(`${line} ${EARLY()}`);
     expect(LATE()).toMatch(/may run less often/);
-    expect(LATE()).toContain(RAPID);
+    // A short natural word for the ride, never the whole line label.
+    expect(LATE()).toContain("this train");
+    expect(LATE()).not.toContain(RAPID);
   });
 
   it("goes by kind of ride: a city train runs later than a local train or a bus", () => {
     const at = (name: string, mode: RouteLeg["mode"], note: string, t: string) => caveatsOf(describeLeg(legOf([note], name, mode), "exact"), t);
     expect(at("Nishitetsu Tenjin Omuta Line", "rail", "Every few minutes.", "21:30")).toEqual([]);
-    expect(at("Sonic", "rail", "Unreserved. Every half hour or so.", "21:30")).toEqual([LATE("Sonic")]);
+    expect(at("Sonic", "rail", "Unreserved. Every half hour or so.", "21:30")).toEqual([LATE("train")]);
     expect(at("Sonic", "rail", "Unreserved. Every half hour or so.", "20:30")).toEqual([]);
-    expect(at("Naha Bus 2", "bus", "Every 25 to 55 minutes by day.", "19:30")).toEqual([LATE("Naha Bus 2")]);
-    expect(at("Naha Bus 2", "bus", "Every 25 to 55 minutes by day.", "06:15")).toEqual([EARLY("Naha Bus 2")]);
-    expect(at("JR Miyajima Ferry", "ferry", "Every 15 minutes.", "19:30")).toEqual([LATE("JR Miyajima Ferry")]);
+    expect(at("Naha Bus 2", "bus", "Every 25 to 55 minutes by day.", "19:30")).toEqual([LATE("bus")]);
+    expect(at("Naha Bus 2", "bus", "Every 25 to 55 minutes by day.", "06:15")).toEqual([EARLY("bus")]);
+    expect(at("JR Miyajima Ferry", "ferry", "Every 15 minutes.", "19:30")).toEqual([LATE("boat")]);
     expect(OFTEN_HOURS.frequentRail.until).toBeGreaterThan(OFTEN_HOURS.rail.until);
     expect(OFTEN_HOURS.rail.until).toBeGreaterThan(OFTEN_HOURS.road.until);
   });
 
-  it("says the note's own hours plainly, naming the ride, when it is outside them, and calls it a problem with the day", () => {
-    const outside = (name: string, hours: string, at: string) => copy.plan.transit.oftenOutsideHours(name, hours, at);
+  it("raises a ride outside its note's own hours once, as a problem with the day, not in the way-there line", () => {
+    const problem = (line: string, hours: string, at: string) => [{ line, hours, at }];
     const ropeway = describeLeg(legOf(["¥500 one way, ¥700 return, every 15 minutes from 9:00 to 17:15. Closes for some days each winter."], "Senkoji ropeway"), "exact");
-    expect(frequencyAt(ropeway, hm("12:00"))).toBe(ropeway);
-    expect(frequencyAt(ropeway, hm("08:00"))).toBe(`${ropeway} ${outside("Senkoji ropeway", "from 9:00 to 17:15", "08:00")}`);
-    expect(caveatsOf(ropeway, "17:30")).toEqual([outside("Senkoji ropeway", "from 9:00 to 17:15", "17:30")]);
-    expect(rideHoursProblems(ropeway, hm("17:30"))).toEqual([{ line: "Senkoji ropeway", hours: "from 9:00 to 17:15", at: "17:30" }]);
+    for (const t of ["08:00", "12:00", "17:30"]) expect(frequencyAt(ropeway, hm(t)), t).toBe(ropeway);
+    expect(rideHoursProblems(ropeway, hm("17:30"))).toEqual(problem("Senkoji ropeway", "from 9:00 to 17:15", "17:30"));
     expect(rideHoursProblems(ropeway, hm("12:00"))).toEqual([]);
-    // Only a start: before it, the fact; late, the ropeway's daytime hours.
+    // Only a start: before it, the problem; late, the ropeway's daytime pattern.
     const hakodate = describeLeg(legOf(["A 3-minute ride every 15 minutes from 10:00; ¥1,800 return."], "Mount Hakodate Ropeway"), "exact");
-    expect(caveatsOf(hakodate, "08:00")).toEqual([outside("Mount Hakodate Ropeway", "from 10:00", "08:00")]);
+    expect(rideHoursProblems(hakodate, hm("08:00"))).toEqual(problem("Mount Hakodate Ropeway", "from 10:00", "08:00"));
+    expect(caveatsOf(hakodate, "08:00")).toEqual([]);
     expect(caveatsOf(hakodate, "12:00")).toEqual([]);
-    expect(caveatsOf(hakodate, "19:30")).toEqual([LATE("Mount Hakodate Ropeway")]);
+    expect(caveatsOf(hakodate, "19:30")).toEqual([LATE("ropeway")]);
     expect(rideHoursProblems(hakodate, hm("19:30"))).toEqual([]);
     // Hours given elsewhere in the figure's sentence.
     const loop = describeLeg(legOf(["One way round the loop. Hourly from Shin-Aomori, 10:00 to 17:00, with extra runs on set days."], "Nebutan shuttle bus", "bus"), "exact");
-    expect(caveatsOf(loop, "17:30")).toEqual([outside("Nebutan shuttle bus", "from 10:00 to 17:00", "17:30")]);
+    expect(rideHoursProblems(loop, hm("17:30"))).toEqual(problem("Nebutan shuttle bus", "from 10:00 to 17:00", "17:30"));
+    expect(caveatsOf(loop, "17:30")).toEqual([]);
+  });
+
+  it("counts a ride at exactly the opening or the closing time as inside, for a note's hours and for each kind's daytime hours", () => {
+    const ropeway = describeLeg(legOf(["Every 15 minutes from 9:00 to 17:15."], "Senkoji ropeway"), "exact");
+    expect(["08:59", "09:00", "17:15", "17:16"].map((t) => rideHoursProblems(ropeway, hm(t)).length)).toEqual([1, 0, 0, 1]);
+    const startOnly = describeLeg(legOf(["Every 15 minutes from 10:00."], "Mount Hakodate Ropeway"), "exact");
+    expect(["09:59", "10:00"].map((t) => rideHoursProblems(startOnly, hm(t)).length)).toEqual([1, 0]);
+    const kinds: [string, RouteLeg["mode"], string, string, string][] = [
+      // [line, mode, note, first inside, last inside]
+      ["Nishitetsu Tenjin Omuta Line", "rail", "Every few minutes.", "06:00", "23:00"],
+      ["Sonic", "rail", "Unreserved. Every 30 minutes.", "06:00", "21:00"],
+      ["Naha Bus 2", "bus", "Every 25 to 55 minutes.", "06:30", "19:00"],
+    ];
+    for (const [name, mode, note, first, last] of kinds) {
+      const leg = describeLeg(legOf([note], name, mode), "exact");
+      const said = (t: number) => rideHours(softenFrequency(leg), t).length;
+      expect([said(hm(first) - 1), said(hm(first)), said(hm(last)), said(hm(last) + 1)], name).toEqual([1, 0, 0, 1]);
+    }
+    expect([OFTEN_HOURS.frequentRail, OFTEN_HOURS.rail, OFTEN_HOURS.road].map((h) => [h.from, h.until])).toEqual([[hm("06:00"), hm("23:00")], [hm("06:00"), hm("21:00")], [hm("06:30"), hm("19:00")]]);
+    // A last run the note names: at exactly that time, nothing yet.
+    const bus = describeLeg(legOf(["Every 30 minutes; the last leaves at 18:10."], "Test Bus", "bus"), "exact");
+    expect(["18:10", "18:11"].map((t) => caveatsOf(bus, t).length)).toEqual([0, 1]);
+  });
+
+  it("calls the ride by a short word from its line and stops, a bus before a ropeway it goes to", () => {
+    const word = (line: string, to: string, note: string) => caveatsOf(describeLeg({ ...legOf([note], line, "bus"), to: station("x", to) }, "exact"), "23:30");
+    expect(word("Chuo Bus · Tenguyama Ropeway Line (9)", "Tenguyama Ropeway", "Every 20 minutes.")).toEqual([LATE("bus")]);
+    expect(word("Asahikawa Denkikido · Asahiyama Zoo Line (41, 47)", "Asahiyama Zoo bus stop", "Every 30 minutes.")).toEqual([LATE("bus")]);
+    expect(word("Mount Moiwa Ropeway and Mini Cable Car", "Moiwa summit", "Every 15 minutes.")).toEqual([LATE("ropeway")]);
+    expect(word("JR Miyajima Ferry", "Miyajima", "Every 15 minutes.")).toEqual([LATE("boat")]);
+  });
+
+  it("says nothing for the hour on a ride that runs all day", () => {
+    for (const note of ["Every 10 minutes, 24 hours a day.", "Every 15 minutes all day.", "Every 20 minutes around the clock."]) {
+      const leg = describeLeg(legOf([note], "Test Bus", "bus"), "exact");
+      for (const t of ["03:00", "12:00", "23:30"]) expect(caveatsOf(leg, t), `${note} ${t}`).toEqual([]);
+    }
   });
 
   it("reads two ranges, hours past midnight, and decides nothing on seasonal hours", () => {
-    const at = (note: string, t: string) => caveatsOf(describeLeg(legOf([note], "Test Line"), "exact"), t);
+    const problems = (note: string, t: string) => rideHoursProblems(describeLeg(legOf([note], "Test Line"), "exact"), hm(t));
     const two = "Every 15 minutes from 6:00 to 11:00 and from 15:00 to 20:00.";
-    expect(at(two, "16:00")).toEqual([]);
-    expect(at(two, "13:00")).toEqual([copy.plan.transit.oftenOutsideHours("Test Line", "from 6:00 to 11:00 and from 15:00 to 20:00", "13:00")]);
+    expect(problems(two, "16:00")).toEqual([]);
+    expect(problems(two, "13:00")).toEqual([{ line: "Test Line", hours: "from 6:00 to 11:00 and from 15:00 to 20:00", at: "13:00" }]);
     const pastMidnight = "Every 10 minutes from 6:00 to 0:30.";
-    expect(at(pastMidnight, "12:00")).toEqual([]);
-    expect(at(pastMidnight, "00:15")).toEqual([]);
-    expect(at(pastMidnight, "02:00")).toEqual([copy.plan.transit.oftenOutsideHours("Test Line", "from 6:00 to 0:30", "02:00")]);
+    expect(problems(pastMidnight, "12:00")).toEqual([]);
+    expect(problems(pastMidnight, "00:15")).toEqual([]);
+    expect(problems(pastMidnight, "02:00")).toEqual([{ line: "Test Line", hours: "from 6:00 to 0:30", at: "02:00" }]);
     for (const seasonal of ["Every 15 minutes from 9:00 to 17:00 in summer, to 16:00 in winter.", "Every 20 minutes from 8:00 to 18:00 on weekdays."]) {
-      for (const t of ["07:00", "12:00", "19:30"]) expect(at(seasonal, t), `${seasonal} ${t}`).toEqual([]);
+      for (const t of ["07:00", "12:00", "19:30"]) {
+        expect(problems(seasonal, t), `${seasonal} ${t}`).toEqual([]);
+        expect(caveatsOf(describeLeg(legOf([seasonal], "Test Line"), "exact"), t), `${seasonal} ${t}`).toEqual([]);
+      }
     }
   });
 
   it("never decides a last run or closing a note names: it points at it", () => {
-    const point = (name: string) => copy.plan.transit.oftenNoteLast(name);
+    const point = (ride: string) => copy.plan.transit.oftenNoteLast(ride);
     const bus = describeLeg(legOf(["About every 30 minutes, non-stop; the last leaves the airport at 19:05 and the port at 18:10."], "Karry Kanko · Airport direct bus", "bus"), "exact");
     expect(caveatsOf(bus, "17:00")).toEqual([]);
     // From the earlier of the two, whichever way the ride goes.
-    expect(caveatsOf(bus, "18:30")).toEqual([point("Karry Kanko · Airport direct bus")]);
-    expect(frequencyAt(bus, hm("19:30"))).toBe(`${bus} ${point("Karry Kanko · Airport direct bus")}`);
+    expect(caveatsOf(bus, "18:30")).toEqual([point("bus")]);
+    expect(frequencyAt(bus, hm("19:30"))).toBe(`${bus} ${point("bus")}`);
     const summit = describeLeg(legOf(["About once an hour on weekdays, the last down from the summit before 17:00; more at weekends."], "Yashima summit shuttle", "bus"), "exact");
-    expect(caveatsOf(summit, "19:30")).toEqual([point("Yashima summit shuttle")]);
+    expect(caveatsOf(summit, "19:30")).toEqual([point("bus")]);
     expect(caveatsOf(summit, "12:00")).toEqual([]);
     expect(rideHoursProblems(summit, hm("19:30"))).toEqual([]);
   });
@@ -197,13 +239,18 @@ describe("the sentence for the hour", () => {
   it("gives every ride of a hop that needs one its own sentence, right after that ride's words", () => {
     const cable = describeLeg(legOf(["Every 20 minutes from 9:00 to 17:00."], "Test Cable Car", "rail"), "exact");
     const hop = `Walk 5 min to Kyoto, ${[line, cable].join(copy.plan.transit.legJoin)}, walk 3 min. ${copy.plan.warnings.busWaitGuessed("A", "B", 30)}`;
-    expect(frequencyAt(hop, hm("23:30"))).toBe(`Walk 5 min to Kyoto, ${line} ${LATE()}${copy.plan.transit.legJoin}${cable} ${copy.plan.transit.oftenOutsideHours("Test Cable Car", "from 9:00 to 17:00", "23:30")}, walk 3 min. ${copy.plan.warnings.busWaitGuessed("A", "B", 30)}`);
+    const ropeway = describeLeg(legOf(["Every 20 minutes; the last leaves at 21:00."], "Test Ropeway"), "exact");
+    const j = copy.plan.transit.legJoin;
+    const three = `Walk 5 min to Kyoto, ${[line, cable, ropeway].join(j)}, walk 3 min. ${copy.plan.warnings.busWaitGuessed("A", "B", 30)}`;
+    // The cable car outside its own hours is a day problem, not a sentence here.
+    expect(frequencyAt(three, hm("23:30"))).toBe(`Walk 5 min to Kyoto, ${line} ${LATE()}${j}${cable}${j}${ropeway} ${copy.plan.transit.oftenNoteLast("ropeway")}, walk 3 min. ${copy.plan.warnings.busWaitGuessed("A", "B", 30)}`);
+    expect(rideHoursProblems(hop, hm("23:30"))).toEqual([{ line: "Test Cable Car", hours: "from 9:00 to 17:00", at: "23:30" }]);
   });
 
   it("keeps a note's own \", then\" with its ride, and skips a figure for another way", () => {
     const moiwa = describeLeg(legOf(["The ropeway to the middle station, then the mini cable car, each every 15 minutes; ¥2,100 return."], "Mount Moiwa Ropeway and Mini Cable Car"), "exact");
-    expect(caveatsOf(moiwa, "19:30")).toEqual([LATE("Mount Moiwa Ropeway and Mini Cable Car")]);
-    expect(frequencyAt(moiwa, hm("19:30")).endsWith(`¥2,100 return. ${LATE("Mount Moiwa Ropeway and Mini Cable Car")}`)).toBe(true);
+    expect(caveatsOf(moiwa, "19:30")).toEqual([LATE("ropeway")]);
+    expect(frequencyAt(moiwa, hm("19:30")).endsWith(`¥2,100 return. ${LATE("ropeway")}`)).toBe(true);
     const arima = describeLeg(legOf(["A direct bus, about once an hour, is another way."], "Shintetsu Arima Line"), "exact");
     expect(caveatsOf(arima, "23:30")).toEqual([]);
   });
@@ -256,7 +303,9 @@ describe("every seed note, as a traveller reads it", () => {
       out.push(`${e.from} > ${e.to}\n  NOTE   ${e.note}`);
       for (const t of TIMES) {
         const says = caveatsOf(line, t);
-        out.push(`  ${t}  ${softenFrequency(e.note)}${says.length ? ` ‖ ${says.join(" ‖ ")}` : ""}`);
+        const problems = rideHoursProblems(line, hm(t)).map((p) => `PROBLEM ${copy.plan.fit.rideOutsideHours(p.line, p.hours, p.at)}`);
+        const added = [...says, ...problems];
+        out.push(`  ${t}  ${softenFrequency(e.note)}${added.length ? ` ‖ ${added.join(" ‖ ")}` : ""}`);
       }
     }
     const hedged = new Set<string>();
