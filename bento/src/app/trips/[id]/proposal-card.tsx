@@ -223,7 +223,7 @@ export function ProposalCard({ tripId, messageId, proposal, status, cityNames, c
             <input type="hidden" name="messageId" value={messageId} />
             <SubmitButton className="min-h-10 rounded-full bg-accent px-5 text-[0.9rem] font-medium text-on-accent hover:bg-accent-deep" pending={t.accepting}>{proposal.route?.verdict === "overpacked" ? t.acceptAnyway : t.accept}</SubmitButton>
             {proposal.dates && (
-              <label className="order-last flex min-h-10 basis-full cursor-pointer items-center gap-2 text-[0.84rem] text-ink-2">
+              <label className="order-last flex min-h-11 basis-full cursor-pointer items-center gap-2 text-[0.84rem] text-ink-2">
                 <input type="checkbox" name="remember" className="size-4 accent-accent" />
                 {t.remember}
               </label>
