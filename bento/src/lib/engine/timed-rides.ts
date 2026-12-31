@@ -16,7 +16,7 @@
  *  Only what nothing else covers: a last airport bus isn't here, since a taxi
  *  does the same trip (its note says when the last one goes). */
 import { copy } from "@/copy";
-import type { Route } from "@/lib/transit/types";
+import type { Mode, Route } from "@/lib/transit/types";
 import type { TravelLeg } from "./types";
 import { closedYearlyOn, yearlyRangeWords } from "./closures";
 import { AIRPORT_BEFORE_MIN, changeCost } from "@/lib/transit/graph";
@@ -45,10 +45,6 @@ const WINTER_BUSES: [string, string] = ["2026-12-05", "2027-04-05"];
  *  then. */
 const KISO_TRAINS: [string, string] = ["2026-03-14", "2027-03-12"];
 const KISO_BUSES: [string, string] = ["2026-04-01", "2027-03-31"];
-/** The dates above that are a train timetable's, not a bus's. Past them a
- *  train is timed by its last published times, and says so (`followHop`);
- *  only a bus's are taken as unknown (`busTimesUnknown`). */
-const TRAIN_TIMETABLES = [KISO_TRAINS];
 export const PUBLISHED_FOR: Record<string, [string, string]> = {
   "yudanaka>snow-monkey-park": WINTER_BUSES,
   "yudanaka>shibu-onsen": WINTER_BUSES,
@@ -80,6 +76,18 @@ export const PUBLISHED_FOR: Record<string, [string, string]> = {
   "narai>kiso-hirasawa": KISO_TRAINS,
   "kiso-hirasawa>narai": KISO_TRAINS,
 };
+/** Each of those rides' mode, as its edge has it (a test compares them with
+ *  the network). Past its dates a bus inside a day is the assumed wait
+ *  below and its stop's times are unknown (`busTimesUnknown`,
+ *  `lastBusGone`); any other ride keeps its last published times. */
+export const PUBLISHED_MODE: Record<string, Mode> = Object.fromEntries([
+  ...["yudanaka>snow-monkey-park", "yudanaka>shibu-onsen", "shibu-onsen>snow-monkey-park", "snow-monkey-park>shibu-onsen", "snow-monkey-park>yudanaka", "shibu-onsen>yudanaka",
+    "nakatsugawa>magome-bus", "magome-bus>nakatsugawa", "nagiso>tsumago-bus", "tsumago-bus>nagiso", "tsumago-bus>magome-bus", "magome-bus>tsumago-bus", "nagiso>magome-bus", "magome-bus>nagiso"].map((k) => [k, "bus"]),
+  ...["nakatsugawa>nagiso", "nagiso>nakatsugawa", "matsumoto>narai", "narai>matsumoto", "nakatsugawa>narai", "narai>nakatsugawa",
+    "narai>yabuhara", "yabuhara>narai", "narai>kiso-hirasawa", "kiso-hirasawa>narai"].map((k) => [k, "rail"]),
+]);
+/** A stop's times past its dates are unknown only for a bus. */
+const busOnly = (key: string) => PUBLISHED_MODE[key] === "bus";
 /** Assumed: the wait for such a bus on a date with no published times.
  *  Only a bus: a train, boat or flight then keeps its last published
  *  times, said as not confirmed (`followHop`, `unconfirmedLine`). */
@@ -305,6 +313,10 @@ const onDate = (r: TimedRide, date: string): TimedRide => {
   return own ? { ...r, slowerMin: undefined, dates: undefined, ...own } : r;
 };
 
+/** Whether a ride as it runs on `date` (`onDate`) has no times published
+ *  for it. */
+const pastItsDates = (r: TimedRide, date: string): boolean => Boolean(r.dates && (date < r.dates[0] || date > r.dates[1]));
+
 /** The rides of a route that can't be taken at any hour, in order.
  *  `beforeMin`: what comes before it sets out; `date`: the day it is made,
  *  for one with its own times. */
@@ -385,7 +397,7 @@ export function followHop(setOut: number, leg: TravelLeg, date: string): { reach
   const guessed: string[] = [];
   for (const listed of leg.timed ?? []) {
     const r = onDate(listed, date);
-    if (r.dates && (date < r.dates[0] || date > r.dates[1])) {
+    if (pastItsDates(r, date)) {
       if (r.taxi) {
         added += UNKNOWN_BUS_WAIT_MIN;
         guessed.push(w.busWaitGuessed(r.fromName, r.toName, UNKNOWN_BUS_WAIT_MIN));
@@ -410,18 +422,26 @@ export function followHop(setOut: number, leg: TravelLeg, date: string): { reach
 }
 export const reachBy = (setOut: number, leg: TravelLeg, date: string) => followHop(setOut, leg, date).reachMin;
 
+/** What is said of a hop's rides, other than a bus, timed by times not
+ *  published for `date`: for a way the day doesn't show as a hop (the way
+ *  back from its last stop). */
+export const unconfirmedOf = (leg: TravelLeg | null | undefined, date: string): string[] =>
+  (leg?.timed ?? []).map((r) => onDate(r, date)).filter((r) => !r.taxi && pastItsDates(r, date)).map(unconfirmedLine);
+
 /** Whether a local bus runs between two stops whose times aren't published
  *  for `date`. Not a train: it keeps its last published times. */
 export const busTimesUnknown = (from: string, to: string, date: string): boolean =>
-  !timesKnown(`${from}>${to}`, date) && !TRAIN_TIMETABLES.includes(PUBLISHED_FOR[`${from}>${to}`]);
+  busOnly(`${from}>${to}`) && !timesKnown(`${from}>${to}`, date);
 
 /** When the last local bus between two stops leaves, if it has gone by
- *  `ready`; null when it hasn't, or no times are published for the date. */
+ *  `ready`; null when it hasn't, or a bus's times aren't published for the
+ *  date. A train's are its last published ones then (`backWarnings`
+ *  says so). */
 export function lastBusGone(from: string, to: string, ready: number, date: string): number | null {
   const key = `${from}>${to}`;
   const own = DEPARTURES_ON[date]?.[key];
   const d = own ?? DEPARTURES[key];
-  if (!d || !(own || PUBLISHED_FOR[key]) || !timesKnown(key, date)) return null;
+  if (!d || !(own || PUBLISHED_FOR[key]) || (busOnly(key) && !timesKnown(key, date))) return null;
   const last = "times" in d ? d.times[d.times.length - 1] : d.last;
   return ready > last ? last : null;
 }

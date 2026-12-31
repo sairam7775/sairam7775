@@ -6,7 +6,7 @@ import { daylightEndMin } from "@/lib/engine/daylight";
 import { parseClock } from "@/lib/engine/filter";
 import { hoursOn } from "@/lib/engine/hours";
 import { followHop, reachBy } from "@/lib/engine/timed-rides";
-import { backWarning, lastRideAt, lastRideEndBy } from "@/lib/engine/travel-day";
+import { backWarnings, lastRideAt, lastRideEndBy } from "@/lib/engine/travel-day";
 import { uncheckedLeg } from "@/lib/engine/retime";
 import { eveningFrom, eveningWindow, pastClosingWarning } from "@/lib/engine/schedule";
 import { copy } from "@/copy";
@@ -59,12 +59,12 @@ export function restoreCustomStops(plan: DayPlan, items: ItemRow[], { places, lo
    *  stops that miss the last ride, and the way back from the last one. */
   const waysOut = (): string[] => {
     const end = plan.items.at(-1);
-    const back = end ? backWarning(leaveByMin, placeOf.get(end.placeId), end.endMin, plan.date) : null;
+    const back = end ? backWarnings(leaveByMin, placeOf.get(end.placeId), end.endMin, plan.date, travel) : [];
     const missed = plan.items.flatMap((it) => {
       const p = placeOf.get(it.placeId);
       return p && it.endMin > lastRideEndBy(leaveByMin, p, plan.date) ? [copy.plan.warnings.missesLastRide(p.name, clock(lastRideAt(leaveByMin, p, plan.date)))] : [];
     });
-    return [...missed, ...(back ? [back] : [])];
+    return [...missed, ...back];
   };
   const outBefore = new Set(waysOut());
   plan.warnings = plan.warnings.filter((w) => !goneBefore.has(w) && !outBefore.has(w));

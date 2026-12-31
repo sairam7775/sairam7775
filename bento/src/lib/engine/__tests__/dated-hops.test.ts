@@ -9,8 +9,8 @@ import { savedDayProblems } from "../fit";
 import { retimeDay } from "../retime";
 import { CITY_HUBS, LAST_RIDE_LEAD_MIN, STOP_LAST_RIDE_MIN, STOP_LAST_RIDE_ON } from "../route";
 import { planDay } from "../schedule";
-import { busTimesUnknown, DEPARTURES, DEPARTURES_ON, followHop, lastBusGone, PUBLISHED_FOR, timedRidesOf } from "../timed-rides";
-import { backWarning, lastRideAt, lastRideEndBy } from "../travel-day";
+import { busTimesUnknown, DEPARTURES, DEPARTURES_ON, followHop, lastBusGone, PUBLISHED_FOR, PUBLISHED_MODE, timedRidesOf } from "../timed-rides";
+import { backWarnings, lastRideAt, lastRideEndBy } from "../travel-day";
 import { travelFromGraph } from "../travel";
 import { route } from "@/lib/transit/graph";
 import type { PlaceInput } from "../types";
@@ -36,6 +36,7 @@ beforeEach(() => {
   DEPARTURES[KEY] = { times: [hm("10:00"), hm("12:00"), hm("17:00")] };
   DEPARTURES_ON[NEW_YEAR] = { [KEY]: { times: [hm("9:15"), hm("11:30"), hm("15:00")], inAt: [hm("9:40"), hm("11:55"), hm("15:20")] } };
   PUBLISHED_FOR[KEY] = ["2026-12-01", "2027-03-31"];
+  PUBLISHED_MODE[KEY] = "bus";
   STOP_LAST_RIDE_MIN["a-stop"] = hm("17:00");
   STOP_LAST_RIDE_ON[NEW_YEAR] = { "a-stop": hm("15:00") };
 });
@@ -43,6 +44,7 @@ afterEach(() => {
   delete DEPARTURES[KEY];
   delete DEPARTURES_ON[NEW_YEAR];
   delete PUBLISHED_FOR[KEY];
+  delete PUBLISHED_MODE[KEY];
   delete STOP_LAST_RIDE_MIN["a-stop"];
   delete STOP_LAST_RIDE_ON[NEW_YEAR];
 });
@@ -126,7 +128,7 @@ describe("a ride inside a day, on a date with its own times", () => {
     delete STOP_LAST_RIDE_ON[NEW_YEAR];
     CITY_HUBS.valley = "b-stop";
     try {
-      const warning = (date: string) => backWarning(hm("20:00"), a, hm("16:00"), date);
+      const warning = (date: string) => backWarnings(hm("20:00"), a, hm("16:00"), date)[0] ?? null;
       expect(warning(USUAL)).toBeNull();
       expect(warning(NEW_YEAR)).toContain("15:00");
       // A last ride only, outside the dates the usual times are for.

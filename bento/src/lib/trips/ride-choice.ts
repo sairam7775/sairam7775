@@ -167,8 +167,12 @@ export function onwardNote(input: {
   // The ride there is after midnight itself: its own card says so.
   if (!last && leave >= DAY_MIN) return null;
   const early = last ? null : earlyMove(input.usualStart, move);
-  // A ride on timed by times not published for the date says so too.
-  const said = (line: string) => [line, ...unconfirmedRides(move, "after")].join(". ");
+  // A ride on timed by times not published for the date says so too, as
+  // sentences: after one that ends with a full stop, each its own.
+  const said = (line: string) => {
+    const unsure = unconfirmedRides(move, "after");
+    return line.endsWith(".") ? [line, ...unsure.map((u) => `${u}.`)].join(" ") : [line, ...unsure].join(". ");
+  };
   if (early) return said(early);
   const { waitMin, missed } = followRides(leave, move.timedAfter);
   if (missed) return said(missedLine(missed, toFive(leave), move.beforeMin === 0 ? EARLIEST_SET_OUT_MIN : arrivalMin(input.usualStart, move)));

@@ -6,8 +6,8 @@ import { allocateDates, CITY_HUBS, FIRST_ARRIVAL_MIN, LAST_DEPARTURE_MIN, LAST_R
 import { copy } from "@/copy";
 import type { Graph } from "@/lib/transit/graph";
 import type { Route } from "@/lib/transit/types";
-import { busTimesUnknown, closedRideLine, closedRideOf, followRides, lastBusGone, ridesTaken, setOutBy, slowerBy, timedRidesOf, unconfirmedLine, type ClosedRide, type MissedRide, type TimedRide } from "./timed-rides";
-import type { PlaceInput, TravelMove } from "./types";
+import { busTimesUnknown, closedRideLine, closedRideOf, followRides, lastBusGone, ridesTaken, setOutBy, slowerBy, timedRidesOf, unconfirmedLine, unconfirmedOf, type ClosedRide, type MissedRide, type TimedRide } from "./timed-rides";
+import type { PlaceInput, TravelFn, TravelMove } from "./types";
 import { DAY_BUDGET_MINUTES, type TravelPace } from "@/lib/types";
 import { leavesFrom } from "./walk-ends";
 
@@ -332,7 +332,11 @@ export function earlyMove(usualStart: number, move: TravelMove | undefined | nul
  *  published for its date: each is timed by its last published times all
  *  the same. `which`: the rides before the day, after it, or both. */
 export function unconfirmedRides(move: TravelMove | undefined | null, which: "before" | "after" | "both" = "both"): string[] {
-  const rides = [...(which === "after" ? [] : move?.timed ?? []), ...(which === "before" ? [] : move?.timedAfter ?? [])];
+  // Nothing of a journey that isn't made: the day nobody can reach, or a
+  // move on that is shut.
+  const there = cannotGo(move) ? [] : move?.timed ?? [];
+  const after = cannotGo(move) || move?.closedAfter ? [] : move?.timedAfter ?? [];
+  const rides = [...(which === "after" ? [] : there), ...(which === "before" ? [] : after)];
   return [...new Set(rides.filter((r) => r.unconfirmed).map(unconfirmedLine))];
 }
 
@@ -444,10 +448,19 @@ export function taxiBackAfter(leaveBy: number | undefined, last: PlaceInput | un
 export const stopBusUnknown = (leaveBy: number | undefined, p: PlaceInput | undefined, date: string): boolean =>
   leaveBy != null && p?.nearestStation != null && busTimesUnknown(p.nearestStation, CITY_HUBS[p.cityId], date);
 
-/** What to say of the way back from the day's last stop, or null. */
-export function backWarning(leaveBy: number | undefined, last: PlaceInput | undefined, endMin: number, date: string): string | null {
+/** A city's hub as a place, to ask for the ride to or from `p`. */
+export const hubPlace = (p: PlaceInput, hub: string): PlaceInput =>
+  ({ ...p, id: `hub:${hub}`, name: hub, category: "station", physicalDemand: null, nearestStation: hub, stationWalkMin: 0, lat: null, lon: null });
+
+/** What to say of the way back from the day's last stop. A bus whose times
+ *  aren't published for the date is said to be unknown; a train past its
+ *  dates is timed by its last published ones (`lastBusGone`), said through
+ *  `travel`'s ride back to the city's station. */
+export function backWarnings(leaveBy: number | undefined, last: PlaceInput | undefined, endMin: number, date: string, travel?: TravelFn): string[] {
   const p = last && leavesFrom(last);
-  if (p && stopBusUnknown(leaveBy, p, date)) return copy.plan.warnings.busTimesUnknown(p.name);
+  if (p && stopBusUnknown(leaveBy, p, date)) return [copy.plan.warnings.busTimesUnknown(p.name)];
+  const hub = last && CITY_HUBS[last.cityId];
+  const unsure = leaveBy != null && last && hub && travel && p?.nearestStation !== hub ? unconfirmedOf(travel(last, hubPlace(last, hub)), date) : [];
   const at = taxiBackAfter(leaveBy, p, endMin, date);
-  return at == null ? null : copy.plan.warnings.taxiBack(p!.name, `${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}`);
+  return [...unsure, ...(at == null ? [] : [copy.plan.warnings.taxiBack(p!.name, `${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}`)])];
 }

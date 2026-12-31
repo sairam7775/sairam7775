@@ -6,7 +6,7 @@ import { copy } from "@/copy";
 import { NEXT_TRAIN_CHANGES } from "@/lib/transit/graph";
 import { BEFORE_HUB, CITY_HUBS, SIGHTS_END_MIN } from "./route";
 import { followHop, reachBy } from "./timed-rides";
-import { arrivalMin, cannotGo, lastRideAt, lastRideEndBy, earlyMove, lateMove, longWait, backWarning, toFive, unconfirmedRides, visitEndBy } from "./travel-day";
+import { arrivalMin, cannotGo, hubPlace, lastRideAt, lastRideEndBy, earlyMove, lateMove, longWait, backWarnings, toFive, unconfirmedRides, visitEndBy } from "./travel-day";
 import { metresAlong, metresBetween, metresOf } from "./travel";
 import { leavesFrom, WALK_ENDS } from "./walk-ends";
 import { daylightEndMin } from "./daylight";
@@ -233,10 +233,6 @@ export function usualDayStart(crowdTolerance: number): number {
   return crowdTolerance < 0.35 ? 7 * 60 : 9 * 60;
 }
 
-/** A city's hub as a place, to ask for the ride to or from `p`. */
-const hubPlace = (p: PlaceInput, hub: string): PlaceInput =>
-  ({ ...p, id: `hub:${hub}`, name: hub, category: "station", physicalDemand: null, nearestStation: hub, stationWalkMin: 0, lat: null, lon: null });
-
 /** Scheduler, §05 Fig. 2. Greedy insertion with local search — not
  *  optimal, and it does not need to be. It needs to be right, fast, and
  *  explainable: every item carries the terms that put it there, and every
@@ -352,8 +348,9 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   if (early) warnings.push(early);
   const wait = longWait(usualDayStart(t.crowdTolerance), input.move);
   if (wait) warnings.push(wait);
-  // The day's trains there and back, timed by times not published for its date.
-  warnings.push(...unconfirmedRides(input.move));
+  // The day's trains there and back, timed by times not published for its
+  // date: each once.
+  for (const line of unconfirmedRides(input.move)) if (!warnings.includes(line)) warnings.push(line);
   if (tooLate) warnings.push(tooLate);
   // A start the traveller named, before the move lets them arrive.
   else if (input.move && dayStart < arriveMin) warnings.push((input.move.dayTrip ? copy.plan.warnings.beforeDayTripArrival : copy.plan.warnings.beforeArrival)(clock(dayStart), clock(toFive(arriveMin))));
@@ -1379,8 +1376,8 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
     warnings.push(copy.plan.warnings.missesLastRide(p.name, clock(lastRideAt(input.move?.leaveByMin, p, date))));
   }
   const lastItem = timed.items.at(-1);
-  const back = lastItem ? backWarning(input.move?.leaveByMin, byId.get(lastItem.placeId), lastItem.endMin, date) : null;
-  if (back) warnings.push(back);
+  const back = lastItem ? backWarnings(input.move?.leaveByMin, byId.get(lastItem.placeId), lastItem.endMin, date, travel) : [];
+  for (const line of back) if (!warnings.includes(line)) warnings.push(line);
   if (timed.unpriced) {
     warnings.push(copy.plan.warnings.unpriced(timed.unpriced));
   }

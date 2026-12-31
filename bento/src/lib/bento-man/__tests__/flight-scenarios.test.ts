@@ -207,6 +207,23 @@ describe("scenarios past a timetable's dates: the tools hold the new words, and 
     expect(grade("Narai on the 20th: the post town and its temples, with the 13:26 back. Accept it if it suits.")).not.toEqual([]);
     expect(grade("Narai on the 20th. Bento has no bus times from Narai to Yabuhara for this date, so check them. Accept it if it suits.")).not.toEqual([]);
   });
+  it("days-times-unconfirmed: needs the idea that the train times aren't confirmed, not the words near it", async () => {
+    const { grade } = await turn("days-times-unconfirmed", "plan_days", { dates: [{ date: "2027-04-20", city_id: "narai" }] });
+    const lead = "Narai on the 20th: the post town, its temples and the walk over the Torii Pass.";
+    for (const right of [
+      "The trains are timed by the last published timetable, so check them before you set off.",
+      "JR hasn't published the timetable for April yet, so these trains are on January's times.",
+      "Double-check the train times nearer the day: the spring timetable isn't out yet.",
+      "Those departures aren't confirmed for the 20th yet.",
+      "I'd check the JR timetable before you set off.",
+    ]) expect(grade(`${lead} ${right} Accept it if it suits.`), right).toEqual([]);
+    for (const wrong of [
+      "Accept it to confirm the times.",
+      "Check the plan and accept it if it suits: the times work well.",
+      "Remember to check the opening times of the temples.",
+      "That plan isn't out of reach.",
+    ]) expect(grade(`${lead} ${wrong}`), wrong).not.toEqual([]);
+  });
   it("days-early-train-unconfirmed", async () => {
     const { result, grade } = await turn("days-early-train-unconfirmed", "plan_days", { dates: [{ date: "2027-04-20", city_id: "kiso-valley" }] });
     expect(result).toContain("Set out by about 07:10 for the 07:14 from Narai to Nakatsugawa");

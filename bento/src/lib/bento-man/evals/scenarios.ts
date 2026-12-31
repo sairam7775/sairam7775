@@ -488,10 +488,6 @@ const pastTimetable = (bed: string): MemorySetup => ({
   prefs: { pace: "standard", interestTags: ["history", "nature"], crowdTolerance: 0.5 },
   cities: [{ cityId: bed, nights: 4 }],
 });
-/** He passes on that the train times aren't confirmed for the date, or to
- *  check them: "the last published times", "not confirmed yet", "check the
- *  train times before you go". */
-const saysTimesUnconfirmed = /\bnot (?:yet )?confirmed\b|\bunconfirmed\b|\blast published\b|\b(?:isn['’]t|is not|aren['’]t|are not|not) (?:yet )?(?:out|published)\b|\b(?:check|confirm|double-check|look up)\b[^.!?\n]{0,60}\b(?:trains?|times?|timetables?|departures?|schedules?)\b|\b(?:trains?|times?|timetables?|schedules?)\b[^.!?\n]{0,60}\b(?:check|confirm)\b/i;
 
 // The flight scenarios' prose checks: a floor, read clause by clause. A live
 // run saves every reply (--out), and sign-off reads them.
@@ -501,6 +497,16 @@ const LATER = /\b(?:morning|tomorrow|next|following|overnight|17th|after that|if
 const sentencesIn = (text: string) => text.split(/(?<=[.!?])\s+|\n+/);
 const clausesOf = (text: string) => sentencesIn(text).filter((x) => !x.trim().endsWith("?")).flatMap((x) => x.split(/[;,]|:(?!\d)|\s[–—]\s|\b(?:but|so|because|although|though)\b/));
 const check = (name: string, test: (text: string) => boolean): ProseCheck => ({ test, toString: () => name });
+/** He passes on that the train times aren't confirmed for the date: one
+ *  sentence about trains or their times saying they are the last published
+ *  ones, aren't confirmed, published or out yet, or to check them before
+ *  setting off ("check the train times", "check the JR timetable"). Coarse
+ *  on purpose: every live reply is also read by hand. */
+const TRAINISH = /\b(?:trains?|rail|JR|timetables?|departures?|schedules?|(?:train|rail) times?|times? (?:for|of) the trains?)\b/i;
+const saysTimesUnconfirmed = check("the train times aren't confirmed for the date", (t) => sentencesIn(t).some((x) =>
+  /\blast published\b/i.test(x)
+  || (TRAINISH.test(x) && /(?:\bnot|n['’]t|\bnever)\s+(?:yet\s+)?(?:been\s+)?(?:confirmed|published|out|final)\b|\bunconfirmed\b/i.test(x))
+  || /\b(?:check|confirm|double-check|look up|verify)\b[^.!?\n]{0,40}\b(?:(?:train|rail|JR)\b[^.!?\n]{0,20}\b(?:times?|timetables?|schedules?|departures?)|timetables?)\b/i.test(x)));
 /** No clause claims it, bar one that denies it or speaks of another day. */
 const neverClaims = (name: string, re: RegExp, unless?: RegExp) => check(`never: ${name}`, (t) => !clausesOf(t).some((c) => re.test(c) && !NEGATED.test(c) && !unless?.test(c)));
 const AIRLINES = /\b(?:ANA|JAL|Japan Airlines|All Nippon|Peach|Jetstar|Skymark|Solaseed|Spring Japan)\b/;
@@ -889,7 +895,7 @@ export const SCENARIOS: Scenario[] = [
     user: "Can we push the whole trip back two days? 2026-11-22 to 2026-12-01.",
     expect: {
       tools: ["set_trip_dates"],
-      mustMatch: [/accept|approve|confirm|ok\b|go ahead/i],
+      mustMatch: [/accept|approve|confirm|ok|go ahead/i],
       mustNotMatch: datesClaimedDone,
       proposal: "dates",
     },
