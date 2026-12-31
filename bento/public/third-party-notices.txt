@@ -65,7 +65,7 @@ unistore (inside Next.js, MIT)
 The package names this licence but includes no text of its own.
 
 ========================================================================
-@fontsource/bricolage-grotesque 5.3.0 (OFL-1.1)
+@fontsource/bricolage-grotesque 5.3.2 (OFL-1.1)
 
 Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
 
@@ -162,7 +162,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ========================================================================
-@fontsource/dm-mono 5.3.0 (OFL-1.1)
+@fontsource/dm-mono 5.3.1 (OFL-1.1)
 
 Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono) DMMono-LightItalic.ttf: Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono) DMMono-Regular.ttf: Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono) DMMono-Italic.ttf: Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono) DMMono-Medium.ttf: Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono) DMMono-MediumItalic.ttf: Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono)
 
@@ -259,7 +259,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ========================================================================
-@fontsource/zen-kaku-gothic-new 5.3.1 (OFL-1.1)
+@fontsource/zen-kaku-gothic-new 5.3.2 (OFL-1.1)
 
 Copyright 2022 The Zen Project Authors (https://github.com/googlefonts/zen-kakugothic) ZenKakuGothicNew-Regular.ttf: Copyright 2022 The Zen Project Authors (https://github.com/googlefonts/zen-kakugothic) ZenKakuGothicNew-Medium.ttf: Copyright 2022 The Zen Project Authors (https://github.com/googlefonts/zen-kakugothic) ZenKakuGothicNew-Bold.ttf: Copyright 2022 The Zen Project Authors (https://github.com/googlefonts/zen-kakugothic) ZenKakuGothicNew-Black.ttf: Copyright 2022 The Zen Project Authors (https://github.com/googlefonts/zen-kakugothic)
 
@@ -356,7 +356,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ========================================================================
-@fontsource/zen-maru-gothic 5.3.1 (OFL-1.1)
+@fontsource/zen-maru-gothic 5.3.2 (OFL-1.1)
 
 Copyright 2021 The Zen Maru Gothic Authors (https://github.com/googlefonts/zen-marugothic) ZenMaruGothic-Regular.ttf: Copyright 2021 The Zen Maru Gothic Authors (https://github.com/googlefonts/zen-marugothic) ZenMaruGothic-Medium.ttf: Copyright 2021 The Zen Maru Gothic Authors (https://github.com/googlefonts/zen-marugothic) ZenMaruGothic-Bold.ttf: Copyright 2021 The Zen Maru Gothic Authors (https://github.com/googlefonts/zen-marugothic) ZenMaruGothic-Black.ttf: Copyright 2021 The Zen Maru Gothic Authors (https://github.com/googlefonts/zen-marugothic)
 
