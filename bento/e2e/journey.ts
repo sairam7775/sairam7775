@@ -83,9 +83,13 @@ function appEnv(): NodeJS.ProcessEnv {
     // Made for this run, so the Bookings page works as it does live.
     BENTO_BOOKING_REF_KEY: randomBytes(32).toString("base64"),
     // Made up too: with a key the analytics question is asked, as live. The
-    // journey answers No thanks, so PostHog is never even downloaded (and
-    // any request to it would be stopped and reported).
+    // journey answers No thanks, so PostHog is never even downloaded; a
+    // request to /ingest (PostHog through the app) is stopped in the
+    // browser and fails the journey.
     NEXT_PUBLIC_POSTHOG_KEY: "phc_journey_made_up",
+    // ...and the build has no /ingest proxy to PostHog (next.config.ts), so
+    // even a served build tapped "Allow" on a real phone sends nothing out.
+    BENTO_ANALYTICS_PROXY: "off",
   };
 }
 
@@ -195,6 +199,15 @@ async function keyboard(page: Page, height: number | null) {
   }, height);
   // Let React draw the moved sheet.
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+}
+
+/** The served build must have no way to PostHog: /ingest answers 404 from
+ *  the app itself (no rewrite), so nothing is forwarded, whoever asks. */
+async function noAnalyticsProxy() {
+  for (const pathname of ["/ingest/static/array.js", "/ingest/e/", "/ingest/decide/"]) {
+    const res = await fetch(`${APP}${pathname}`, { method: pathname.endsWith("/") ? "POST" : "GET", body: pathname.endsWith("/") ? "{}" : undefined, redirect: "manual" });
+    if (res.status !== 404) throw new Error(`${pathname} answered ${res.status}: the build would forward analytics to PostHog`);
+  }
 }
 
 /** A full page load (not a client-side move), so the page is hydrated. */
@@ -468,6 +481,8 @@ async function journey(page: Page) {
     await clear(chat.getByLabel(copy.chat.inputLabel, { exact: true }), "the chat box");
     await clear(chat.getByRole("button", { name: copy.chat.send, exact: true }), "Send");
     await clear(chat.getByRole("button", { name: copy.trip.closeBentoMan, exact: true }), "Close");
+    // The small print under the box, to its last line.
+    await clear(chat.getByRole("link", { name: copy.chat.trustLink }), "the small print under the box");
     await keyboard(page, null);
     await page.keyboard.press("Escape");
 
@@ -546,6 +561,7 @@ async function main() {
     app = startApp();
     await waitForApp(app.server);
     console.log(`app ready in ${Date.now() - started} ms`);
+    await noAnalyticsProxy();
 
     // JOURNEY_SERVE=1: no browser; keep the build and the fake serving for a
     // check by hand (a real phone through USB port forwarding) until Ctrl+C.
@@ -562,7 +578,8 @@ async function main() {
     // stopped and reported (a font, a tracker, a model).
     await context.route("**/*", (route) => {
       const url = new URL(route.request().url());
-      if (url.origin === APP) return route.continue();
+      // /ingest is PostHog through the app's own address: stopped too.
+      if (url.origin === APP && !/^\/ingest(\/|$)/.test(url.pathname)) return route.continue();
       problems.offsite.push(url.origin + url.pathname);
       return route.abort("blockedbyclient");
     });

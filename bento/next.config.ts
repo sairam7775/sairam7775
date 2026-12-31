@@ -31,7 +31,10 @@ const nextConfig: NextConfig = {
   },
   // PostHog (EU) through our own domain, so blockers that drop third-party
   // trackers don't hide real errors. Only used after the traveller says yes.
+  // The browser journey builds with BENTO_ANALYTICS_PROXY=off and a made-up
+  // key: that build has no way to reach PostHog at all.
   async rewrites() {
+    if (process.env.BENTO_ANALYTICS_PROXY === "off") return [];
     return [
       { source: "/ingest/static/:path*", destination: "https://eu-assets.i.posthog.com/static/:path*" },
       { source: "/ingest/:path*", destination: "https://eu.i.posthog.com/:path*" },
