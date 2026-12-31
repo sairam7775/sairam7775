@@ -50,15 +50,24 @@ describe("PageTour", () => {
 });
 
 describe("every page with a tour", () => {
-  const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../app");
+  const src = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+  const tourDir = path.join(src, "components", "tour");
   const files = (dir: string): string[] => readdirSync(dir).flatMap((n) => {
     const full = path.join(dir, n);
-    return statSync(full).isDirectory() ? files(full) : full.endsWith(".tsx") ? [full] : [];
+    return statSync(full).isDirectory() ? files(full) : /\.tsx?$/.test(full) && !/\.test\.tsx?$/.test(full) ? [full] : [];
   });
+  const sources = () => files(src).filter((f) => !f.startsWith(tourDir + path.sep)).map((f) => [path.relative(src, f), readFileSync(f, "utf8")] as const);
 
   it("goes through PageTour, so none can skip the wait", () => {
-    const pages = files(app).map((f) => [path.relative(app, f), readFileSync(f, "utf8")] as const);
-    expect(pages.filter(([, text]) => text.includes("@/components/tour/tour\"")).map(([f]) => f)).toEqual([]);
-    expect(pages.filter(([, text]) => /<PageTour id="/.test(text)).map(([f]) => f).sort()).toEqual(["trips/[id]/page.tsx", "trips/[id]/vault/page.tsx", "trips/page.tsx"]);
+    // Any spelling of the tour module (alias, relative, with an extension),
+    // a re-export, a dynamic import, or <Tour> drawn directly.
+    const direct = /from\s*["'][^"']*\/tour\/tour(\.tsx?)?["']|import\(\s*["'][^"']*\/tour\/tour(\.tsx?)?["']|<Tour[\s/>]/;
+    expect(sources().filter(([, text]) => direct.test(text)).map(([f]) => f)).toEqual([]);
+    expect(sources().filter(([, text]) => /<PageTour id="/.test(text)).map(([f]) => f).sort()).toEqual(["app/trips/[id]/page.tsx", "app/trips/[id]/vault/page.tsx", "app/trips/page.tsx"]);
+  });
+
+  it("only PageTour draws the tour inside its own folder", () => {
+    const inside = files(tourDir).filter((f) => f !== path.join(tourDir, "page-tour.tsx") && f !== path.join(tourDir, "tour.tsx"));
+    expect(inside.filter((f) => /<Tour[\s/>]/.test(readFileSync(f, "utf8"))).map((f) => path.relative(src, f))).toEqual([]);
   });
 });

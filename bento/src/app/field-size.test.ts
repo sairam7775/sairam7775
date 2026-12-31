@@ -37,6 +37,30 @@ function smallestPx(value: string): number {
   return 0;
 }
 
+/** Every <input>, <textarea> and <select> opening tag, whole: braces and
+ *  quotes are followed, so an `=>` or `>` inside a prop doesn't end it. */
+function fieldTags(text: string): string[] {
+  const tags: string[] = [];
+  for (const m of text.matchAll(/<(input|textarea|select)\b/g)) {
+    let depth = 0;
+    let quote: string | null = null;
+    for (let i = m.index + m[0].length; i < text.length; i++) {
+      const c = text[i];
+      if (quote) {
+        if (c === "\\") i++;
+        else if (c === quote) quote = null;
+      } else if (c === '"' || c === "'" || c === "`") quote = c;
+      else if (c === "{") depth++;
+      else if (c === "}") depth--;
+      else if (c === ">" && depth === 0) {
+        tags.push(text.slice(m.index, i + 1));
+        break;
+      }
+    }
+  }
+  return tags;
+}
+
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const full = path.join(dir, name);
@@ -65,11 +89,18 @@ describe("form fields don't make an iPhone zoom", () => {
     expect(opened).toBe(0);
   });
 
+  it("reads a field's tag whole, past arrows and braces in its props", () => {
+    const tags = fieldTags(`<input onChange={(e) => set(e.target.value > 2)} style={{ fontSize: 12 }} className="a" />`);
+    expect(tags).toHaveLength(1);
+    expect(tags[0]).toContain("fontSize");
+    expect(fieldTags(`<select value={x} className={\`\${field} text-sm!\`}>`)[0]).toContain("text-sm!");
+  });
+
   it("isn't beaten by an important size class or an inline size on a field", () => {
     const offenders: string[] = [];
     for (const file of sourceFiles(path.join(here, ".."))) {
       const text = readFileSync(file, "utf8");
-      for (const tag of text.match(/<(input|textarea|select)\b[^>]*>/g) ?? []) {
+      for (const tag of fieldTags(text)) {
         if (/(^|[\s"`{])!text-|\btext-[\w[\].-]+!|fontSize/.test(tag)) offenders.push(`${path.relative(here, file)}: ${tag.slice(0, 80)}`);
       }
     }
