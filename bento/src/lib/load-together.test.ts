@@ -59,6 +59,19 @@ describe("loadTogether", () => {
     await expect(all).rejects.toThrow("osaka failed");
   });
 
+  it("starts no new load once one has failed: only those already started finish", async () => {
+    const g = gated();
+    const all = loadTogether(["a", "b", "c", "d"], g.load, 2);
+    await settle();
+    g.fail("b", new Error("b failed"));
+    await settle();
+    expect(g.started).toEqual(["a", "b"]);
+    g.open("a");
+    await expect(all).rejects.toThrow("b failed");
+    await settle();
+    expect(g.started).toEqual(["a", "b"]);
+  });
+
   it("an empty list loads nothing", async () => {
     expect(await loadTogether([], async () => { throw new Error("never"); })).toEqual([]);
   });
