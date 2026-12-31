@@ -1,5 +1,6 @@
 /** Prepare the accepted itinerary for the trip page, keeping engine calls
  *  outside components. Stored days override the route's date allocation. */
+import { savedFrequencyWords } from "@/lib/transit/frequency";
 import { allocateDates, cityLeg, type RouteLegAssessment } from "@/lib/engine/route";
 import { dayStats } from "@/lib/engine/day-stats";
 import { cityTrainMinutes, dayTravel, toFive, travelDayMoves, travelDayOrigins } from "@/lib/engine/travel-day";
@@ -143,7 +144,9 @@ export function buildTripView(state: TripState, requested: string | null, moves?
   const selectedDay = selected ? daysByDate.get(selected) : undefined;
   // Keep the public place names paired with the saved day data. A missing
   // mapName means the place is no longer in places_public, so the box hides its link.
-  const dayItems = selectedDay?.items.map((item) => ({
+  // Each way there worded for when it sets out (`savedFrequencyWords`): the
+  // stored text is the day's base, so it is never rewritten in the state.
+  const dayItems = selectedDay && savedFrequencyWords(selectedDay.items).map((item) => ({
     placeId: item.placeId,
     name: item.name,
     mapName: item.mapName ?? null,

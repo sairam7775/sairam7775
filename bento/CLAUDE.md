@@ -1153,6 +1153,17 @@ Explained in `../docs/bento/30-software/transit.md`.
   early as 7:00 to catch one or save hours of waiting, and one that has gone
   plans nothing that day and says why (`lateMove`). Re-time a saved day from
   `savedDayStart`, never `arrivalMin`: a day can't hold 24:00. A new flight or island boat needs a row there.
+- How often a line runs ("Every 15 minutes." in a note) is an estimate,
+  never a timetable (`transit/frequency.ts`, transit.md). A note is never cut
+  or reordered: a bare figure is softened in place (`softenFrequency`, in
+  `describeLeg`; a hedged or exact one is left), and each ride whose hour
+  needs it gets one short sentence after its own words, on display only
+  (`frequencyAt`: a pointer to a last run the note names, else `OFTEN_HOURS`
+  by kind of ride, assumptions; both ends of any hours are inside). A ride
+  outside its note's own hours is said once, as a stop problem
+  (`savedStopWarnings`) and a day warning in `plan_days` / `replan_day`. Nothing time-dependent is stored.
+  Only `DEPARTURES` times are said exactly. After changing a note, read
+  `transit/__tests__/__snapshots__/frequency-notes.txt`.
 - A ride shut for part of every year goes in `NOT_RUNNING` (same file), dead
   ends only: the router takes no date. The day carries it as `closed` or
   `closedAfter`, never as a timed ride with no departures.

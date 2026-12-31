@@ -402,10 +402,13 @@ describe("suggest_route and the ready-made trips", () => {
     // it taken off Himeji → Hiroshima, all three hash to the previous values.
     // Refreshed again (18 Dec 2026): Himeji → Hiroshima is ¥7,910, not ¥7,500.
     // With the old fare put back, nothing else in the answer differs.
+    // Refreshed again (31 Dec 2026): the Special Rapid's "Every 15 minutes."
+    // reads "Usually about every 15 minutes." (transit/frequency.ts);
+    // with describeLeg's softening taken off, all three hash to the previous values.
     const store = () => new MemoryStore({ trip: nov, prefs: owner });
-    expect(sha(await suggest(store()))).toBe("4d1fb3655eb23302820f0b14d644252ccf9e1087e29f092cf4f0820b53f76412");
-    expect(sha(await suggest(store(), { nights: 8 }))).toBe("92434d39398e5df152b0d73d7d010e6c1cbc46ca0d0347b63f2c7eb414bfee60");
-    expect(sha(await suggest(store(), { nights: 13 }))).toBe("3fede791b88ef5a798e3afc42143167b25aed7f7646cdc58f3d7d933e54691b5");
+    expect(sha(await suggest(store()))).toBe("ef98f88c7a303fdfdefdd5a2f63954e1f4e86f5216769942dd139088901dffa7");
+    expect(sha(await suggest(store(), { nights: 8 }))).toBe("0a4a33112f9ed15f06b3f1d759a1bf30355d471e349cd2462ff42083bc765b57");
+    expect(sha(await suggest(store(), { nights: 13 }))).toBe("3c821c39dfb8f64c5f5477e7d7da128206d6814118616a00fa13bb08aa30263a");
   });
 });
 

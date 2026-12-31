@@ -293,3 +293,67 @@ describe("a part of a place shut that day, shared (0055)", () => {
     expect(sharedStopWarnings(plan).size).toBe(0);
   });
 });
+
+describe("how often a saved ride runs, on the shared sheet and the download", () => {
+  const ride = "Walk 5 min to Kyoto, JR Kyoto Line · Special Rapid · Kyoto → Osaka · 3 stops · 29 min · ¥580 — IC card, no reservation. Every 15 minutes., walk 10 min";
+  /** The shared trip with the second stop reached by that ride, after the first (two hours long) starts at `firstStarts`. */
+  const sharedWith = (firstStarts: string) => sharedPlanFromJson({
+    ...json,
+    days: [{ ...json.days[0], items: [
+      { ...json.days[0].items[0], start_time: "23:45:00", arrive_mode: "rail", arrive_minutes: 49, arrive_detail: ride },
+      { ...json.days[0].items[1], start_time: firstStarts },
+    ] }],
+  })!;
+  const getThere = (plan: NonNullable<ReturnType<typeof sharedPlanFromJson>>) =>
+    planDocument(plan.state, buildTripView(plan.state, null).dayList, plan.bookings, plan.places, plan.stations).days[1].entries.find((e) => e.kind === "stop" && e.name === "Kodai-ji");
+
+  it("adds the daytime caveat to a ride late in the evening, keeping the note, and the sheet says what the page says", () => {
+    const late = sharedWith("21:30:00");
+    const page = buildTripView(late.state, "2026-11-21").dayItems!.find((i) => i.name === "Kodai-ji")!;
+    expect(page.arriveDetail).toContain(copy.plan.transit.oftenDaytime("train", true));
+    expect(page.arriveDetail).toContain("IC card, no reservation. Usually about every 15 minutes.");
+    expect(getThere(late)).toMatchObject({ getThere: page.arriveDetail });
+  });
+
+  it("raises a ride outside its own note's hours as a problem with the stop, on the shared sheet and the page alike", () => {
+    const ropeway = "Walk 1 min to Senkoji ropeway (foot), Senkoji ropeway · Senkoji ropeway (foot) → Senkoji ropeway (top) · nonstop · 3 min · ¥500 — ¥500 one way, ¥700 return, every 15 minutes from 9:00 to 17:15., walk 2 min";
+    const plan = sharedPlanFromJson({
+      ...json,
+      days: [{ ...json.days[0], items: [
+        { ...json.days[0].items[0], start_time: "19:00:00", arrive_mode: "rail", arrive_minutes: 6, arrive_detail: ropeway },
+        { ...json.days[0].items[1], start_time: "16:30:00" },
+      ] }],
+      places: json.places.map((p) => ({ ...p, verification_status: "verified" })),
+    })!;
+    // Boarded after the one-minute walk to the ropeway.
+    const line = copy.plan.fit.rideOutsideHours("Senkoji ropeway", "from 09:00 to 17:15", "18:31", false);
+    expect(sharedStopWarnings(plan).get("2026-11-21")?.get("kyt-kodaiji")).toContain(line);
+    const page = buildTripView(plan.state, "2026-11-21").dayItems!.find((i) => i.name === "Kodai-ji")!;
+    // Said once, as the stop's problem: the way-there line keeps the note itself.
+    expect(page.arriveDetail).toBe(ropeway.replace("every 15 minutes", "usually about every 15 minutes"));
+  });
+
+  it("gives the opening time, not \"go later\", for a ride reached just before it starts, on the shared sheet and the page alike", () => {
+    const ropeway = "Walk 1 min to Senkoji ropeway (foot), Senkoji ropeway · Senkoji ropeway (foot) → Senkoji ropeway (top) · nonstop · 3 min · ¥500 — ¥500 one way, ¥700 return, every 15 minutes from 9:00 to 17:15., walk 2 min";
+    const plan = sharedPlanFromJson({
+      ...json,
+      days: [{ ...json.days[0], items: [
+        { ...json.days[0].items[0], start_time: "09:10:00", arrive_mode: "rail", arrive_minutes: 6, arrive_detail: ropeway },
+        { ...json.days[0].items[1], start_time: "06:49:00" },
+      ] }],
+      places: json.places.map((p) => ({ ...p, verification_status: "verified" })),
+    })!;
+    // The first stop ends at 08:49; the ropeway is boarded at 08:50, ten minutes before it starts.
+    const said = sharedStopWarnings(plan).get("2026-11-21")?.get("kyt-kodaiji") ?? [];
+    expect(said).toContain(copy.plan.fit.rideOpensSoon("Senkoji ropeway", "09:00", "08:50", false));
+    expect(said.join(" ")).not.toMatch(/go later/);
+  });
+
+  it("softens the figure for a ride by day and adds nothing", () => {
+    const day = sharedWith("08:00:00");
+    const page = buildTripView(day.state, "2026-11-21").dayItems!.find((i) => i.name === "Kodai-ji")!;
+    // Saved before softening, or re-timed into the day: it reads as a day planned now.
+    expect(page.arriveDetail).toBe(ride.replace("Every 15 minutes.", "Usually about every 15 minutes."));
+    expect(getThere(day)).toMatchObject({ getThere: page.arriveDetail });
+  });
+});

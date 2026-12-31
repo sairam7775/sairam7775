@@ -20,6 +20,7 @@ import type { Route } from "@/lib/transit/types";
 import type { TravelLeg } from "./types";
 import { closedYearlyOn, yearlyRangeWords } from "./closures";
 import { AIRPORT_BEFORE_MIN, changeCost } from "@/lib/transit/graph";
+import { busLinesAt } from "@/lib/transit/frequency";
 
 /** Minutes after midnight: every departure, where there are few, or only the
  *  last, where there are plenty before it. */
@@ -333,11 +334,16 @@ export function followHop(setOut: number, leg: TravelLeg, date: string): { reach
   /** What the directions don't already say. */
   const unsaid: string[] = [];
   const guessed: string[] = [];
+  /** The no-bus-times lines as the directions keep them. */
+  const saved: string[] = [];
   for (const listed of leg.timed ?? []) {
     const r = onDate(listed, date);
     if (r.dates && (date < r.dates[0] || date > r.dates[1])) {
+      // The day still allows the wait. The directions keep the words that
+      // are true at any hour (shown for the hour by `frequencyAt`); the
+      // day's warning, below, is for this hour.
+      saved.push(w.busWaitGuessed(r.fromName, r.toName, UNKNOWN_BUS_WAIT_MIN));
       added += UNKNOWN_BUS_WAIT_MIN;
-      guessed.push(w.busWaitGuessed(r.fromName, r.toName, UNKNOWN_BUS_WAIT_MIN));
       continue;
     }
     const f = followRides(setOut + added, [r]);
@@ -352,7 +358,10 @@ export function followHop(setOut: number, leg: TravelLeg, date: string): { reach
     const bus = made.rides?.find((x) => x.fromName === r.fromName && x.toName === r.toName);
     made = { ...made, fareJpy: made.fareJpy - (bus?.fareJpy ?? 0), unpricedRides: (made.unpricedRides ?? 0) + 1, ...(made.rides ? { rides: made.rides.filter((x) => x !== bus) } : {}) };
   }
-  const said = [...unsaid, ...guessed];
+  const said = [...unsaid, ...saved];
+  // The day's warning for each such bus, for this hour, by the clock the
+  // display uses on these same words (`busLinesAt`).
+  if (saved.length) guessed.push(...busLinesAt([made.detail, ...said].join(". "), setOut));
   return { reachMin: setOut + leg.minutes + added, leg: said.length ? { ...made, detail: [made.detail, ...said].join(". ") } : made, gone, guessed };
 }
 export const reachBy = (setOut: number, leg: TravelLeg, date: string) => followHop(setOut, leg, date).reachMin;

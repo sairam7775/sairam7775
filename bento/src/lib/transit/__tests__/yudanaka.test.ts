@@ -225,10 +225,10 @@ describe("Yudanaka's places", () => {
     expect(d.warnings.some((w) => w.includes("22:10"))).toBe(true);
   });
 
-  it("says a bus wait is a guess on a date with no published times", () => {
+  it("says the plan allows for a bus wait on a date with no published times", () => {
     const hop = (date: string) => followHop(clock("13:33"), go(input("yud-kaede-no-yu"), input(MONKEYS))!, date).leg.detail;
-    expect(hop("2027-07-14")).toMatch(/guess/);
-    expect(hop("2027-01-21")).not.toMatch(/guess/);
+    expect(hop("2027-07-14")).toMatch(/no bus times[^.]*allows 30 minutes for the wait/);
+    expect(hop("2027-01-21")).not.toMatch(/no bus times/);
   });
 
   it("says the way back to the last train needs a taxi", () => {
