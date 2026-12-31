@@ -264,8 +264,9 @@ Explained in `../docs/bento/30-software/engine.md`.
   each station-to-station search for its own life only (one planning call
   or request; never a module-level cache), keyed by both stations in order,
   frozen, with walks and dates added per hop (`route-reuse.test.ts`). The
-  day's shape is measured with `wayKm` and `comesBackTo` (`schedule.ts`), which count the walk's own
-  length and a return to either end; `route_between` leaves from its end.
+  day's shape is measured with `wayKm` and `comesBackTo` (`schedule.ts`),
+  which count the walk's own length and a return to either end;
+  `route_between` leaves from its end.
   Bento picks one only while its FULL length makes the last ride
   (`choiceEnd`); warnings go by the planned length.
 - Scores shown on items are recomputed against the final order, so "your

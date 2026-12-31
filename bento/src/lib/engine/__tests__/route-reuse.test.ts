@@ -17,6 +17,20 @@ vi.mock("@/lib/transit/graph", async (importOriginal) => {
   };
 });
 
+// A reader on a hop's way that tries to change the route it reads, when
+// `tamper.on`: the remembered route must refuse it.
+const tamper = vi.hoisted(() => ({ on: false }));
+vi.mock("@/lib/transit/describe", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/transit/describe")>();
+  return {
+    ...real,
+    describeLeg: (...a: Parameters<typeof real.describeLeg>) => {
+      if (tamper.on) (a[0] as { minutes: number }).minutes = 1;
+      return real.describeLeg(...a);
+    },
+  };
+});
+
 import { buildGraph } from "@/lib/transit/graph";
 import { stations, edges } from "@/lib/transit/seed";
 import { placeSeeds } from "@/lib/places/seed";
@@ -141,6 +155,29 @@ describe("route reuse within one planning call", () => {
     expect(there).toEqual(uncached()(a[0], b[0]));
     expect(back).toEqual(uncached()(b[1], a[1]));
     expect(back!.detail).not.toEqual(there!.detail);
+  });
+
+  it("never answers from another graph's search: a travel function follows its own graph", () => {
+    const { a, b } = pairAt();
+    const first = travelFromGraph(graph)(a[0], b[0])!;
+    // The same stations, one line of the hop made 30 minutes slower.
+    const line = edges.find((e) => first.rides!.some((r) => r.line === e.line && r.fromStationId === e.from))!.line;
+    const slower = buildGraph(stations, edges.map((e) => (e.line === line ? { ...e, minutes: e.minutes + 30 } : e)));
+    const other = travelFromGraph(slower)(a[0], b[0])!;
+    expect(other.minutes).toBeGreaterThan(first.minutes);
+  });
+
+  it("refuses a change to the remembered route from anything on a hop's way", () => {
+    const { a, b } = pairAt();
+    const travel = travelFromGraph(graph);
+    const [p, q] = [a[1], b[1]].map((x) => ({ ...x, lat: null, lon: null }));
+    tamper.on = true;
+    try {
+      expect(() => travel(a[0], b[0])).toThrow(TypeError);
+    } finally {
+      tamper.on = false;
+    }
+    expect(travel(p, q)).toEqual(uncached()(p, q));
   });
 
   it("gives one travel function's Kiso hops each date's own bus times", () => {
