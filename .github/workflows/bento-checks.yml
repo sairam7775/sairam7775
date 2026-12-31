@@ -79,9 +79,17 @@ jobs:
   # runner (bento/e2e/), so it needs no secrets; the build and the server can't
   # connect beyond the runner. In this file, not its own, so the "bento" check
   # below can wait for it: `needs` only reaches jobs in the same workflow.
+  # Twice, side by side: with today's content policy, as live, and with the
+  # stricter script policy enforced (JOURNEY_CSP, lib/security/csp.ts), so a
+  # script without the nonce fails before the switch is turned on. Its
+  # result is both runs': the "bento" check needs each to pass.
   journey:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        csp: [off, enforce]
     defaults:
       run:
         working-directory: bento
@@ -97,11 +105,13 @@ jobs:
       # beyond the runner (bento/e2e/journey.ts).
       - name: Build and journey
         run: npm run journey
+        env:
+          JOURNEY_CSP: ${{ matrix.csp }}
       - name: Keep the screenshot and server log
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: journey-failure
+          name: journey-failure-${{ matrix.csp }}
           path: bento/.journey/
           include-hidden-files: true
           if-no-files-found: ignore

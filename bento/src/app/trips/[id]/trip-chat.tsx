@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { copy } from "@/copy";
 import { onAsk } from "./ask-event";
+import { useSheetAboveKeyboard } from "@/components/above-keyboard";
 
 // The exact opposite of Tailwind's `lg` (min-width: 64rem), so the script and
 // the classes always agree on whether this is the phone layout: a fixed pixel
@@ -17,6 +18,9 @@ export function TripChat({ children }: { children: ReactNode }) {
   const panel = useRef<HTMLElement>(null);
   const mobileOpen = phone && open;
   const close = useCallback(() => setOpen(false), []);
+  // The sheet's foot follows the top of the on-screen keyboard, so the box
+  // and Send stay in sight while typing (phones shrink only what's visible).
+  const lifted = useSheetAboveKeyboard(mobileOpen);
 
   useEffect(() => {
     const media = window.matchMedia(PHONE_QUERY);
@@ -118,7 +122,7 @@ export function TripChat({ children }: { children: ReactNode }) {
         // One position class at a time: with `relative` beside `fixed`, the
         // stylesheet's order decides, and the sheet ended up in the page flow.
         className={`tile up scroll-mt-4 bg-surface! flex-col overflow-hidden lg:sticky lg:top-6 lg:flex lg:h-[calc(100dvh-8.5rem)] lg:min-h-[520px] lg:rounded-tile ${mobileOpen ? "fixed inset-x-0 bottom-0 z-40 flex h-[85dvh] rounded-t-box" : "hidden"}`}
-        style={{ animationDelay: ".15s" }}
+        style={{ animationDelay: ".15s", ...(mobileOpen && lifted ? { bottom: lifted.bottom, maxHeight: lifted.maxHeight } : {}) }}
       >
         <button
           type="button"

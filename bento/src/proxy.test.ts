@@ -2,7 +2,7 @@
  *  every request it matches, so it must match the app's pages and routes and
  *  skip static files: the mascot animations, the manifest, icons. */
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { config, proxy } from "./proxy";
 import { SIGNED_IN } from "@/lib/account/adult";
@@ -172,5 +172,69 @@ describe("proxy matcher", () => {
     "/ingest/e/",
   ])("skips the static file %s", (url) => {
     expect(matches(url)).toBe(false);
+  });
+});
+
+describe("the stricter script policy switch (BENTO_CSP_STRICT)", () => {
+  const page = async (path = "/guides") => proxy(new NextRequest(`https://bento.example${path}`));
+  const nonceIn = (policy: string | null) => policy?.match(/'nonce-([A-Za-z0-9+/=]+)'/)?.[1] ?? null;
+  beforeEach(() => {
+    visit.user = null;
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("adds nothing when unset or off: today's policy comes from next.config alone", async () => {
+    for (const value of [undefined, "off", "nonsense"]) {
+      if (value === undefined) vi.stubEnv("BENTO_CSP_STRICT", undefined);
+      else vi.stubEnv("BENTO_CSP_STRICT", value);
+      const res = await page();
+      expect(res.headers.get("content-security-policy"), String(value)).toBeNull();
+      expect(res.headers.get("content-security-policy-report-only"), String(value)).toBeNull();
+      expect(res.headers.get("x-middleware-request-content-security-policy"), String(value)).toBeNull();
+    }
+  });
+
+  it("report-only: reports the stricter policy and hands its nonce to the page render", async () => {
+    vi.stubEnv("BENTO_CSP_STRICT", "report-only");
+    const res = await page();
+    const reported = res.headers.get("content-security-policy-report-only");
+    expect(reported).toContain("'strict-dynamic'");
+    expect(res.headers.get("content-security-policy")).toBeNull();
+    // Next.js reads the nonce from the request's policy header and puts it
+    // on its own scripts.
+    const toRender = res.headers.get("x-middleware-request-content-security-policy");
+    expect(nonceIn(toRender)).toBe(nonceIn(reported));
+    expect(nonceIn(reported)).not.toBeNull();
+  });
+
+  it("enforce: enforces it, with a new nonce on every request", async () => {
+    vi.stubEnv("BENTO_CSP_STRICT", "enforce");
+    const first = await page();
+    const second = await page("/trips/plan");
+    const policy = first.headers.get("content-security-policy");
+    expect(policy).toContain("'strict-dynamic'");
+    expect(policy?.split("; ").find((d) => d.startsWith("script-src "))).not.toContain("'unsafe-inline'");
+    expect(nonceIn(first.headers.get("x-middleware-request-content-security-policy"))).toBe(nonceIn(policy));
+    expect(nonceIn(second.headers.get("content-security-policy"))).not.toBe(nonceIn(policy));
+  });
+
+  it("replaces a policy header the visitor sent, so nobody chooses the nonce", async () => {
+    for (const mode of ["report-only", "enforce"]) {
+      vi.stubEnv("BENTO_CSP_STRICT", mode);
+      const res = await proxy(new NextRequest("https://bento.example/guides", { headers: { "content-security-policy": "script-src 'nonce-chosen'" } }));
+      expect(res.headers.get("x-middleware-request-content-security-policy"), mode).toMatch(/'nonce-(?!chosen)/);
+    }
+  });
+
+  it("keeps the session cookies the check refreshed", async () => {
+    vi.stubEnv("BENTO_CSP_STRICT", "enforce");
+    visit.refreshed = [{ name: "sb-x-auth-token", value: "fresh" }];
+    const res = await page();
+    visit.refreshed = [];
+    expect(res.headers.get("set-cookie")).toContain("sb-x-auth-token=fresh");
+    expect(nonceIn(res.headers.get("content-security-policy"))).not.toBeNull();
+    expect(nonceIn(res.headers.get("x-middleware-request-content-security-policy"))).toBe(nonceIn(res.headers.get("content-security-policy")));
   });
 });

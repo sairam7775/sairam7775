@@ -3,14 +3,27 @@ import { NextResponse, type NextRequest } from "next/server";
 import { authCookieOptions } from "@/lib/supabase/cookie-options";
 import { supabaseFetch } from "@/lib/supabase/timeout";
 import { ADULT_COOKIE, ADULT_GATE_PATH, adultCookieOptions, adultStatus, askedAt } from "@/lib/account/adult";
+import { makeNonce, parseCspMode, strictCspHeader } from "@/lib/security/csp";
 
 const PROTECTED = ["/trips", "/settings", "/admin"];
 
 /** Refreshes the auth session on every request, keeps unauthenticated
  *  visitors out of the signed-in areas, and asks a signed-in account with
  *  no "I'm 18 or older" on record before any signed-in page
- *  (lib/account/adult.ts). */
+ *  (lib/account/adult.ts). With BENTO_CSP_STRICT on, it also gives each
+ *  request a nonce and the stricter script policy (lib/security/csp.ts). */
 export async function proxy(request: NextRequest) {
+  // Next.js reads the nonce from the request's policy header and puts it on
+  // its own scripts, so it goes on the request before anything is rendered,
+  // replacing any policy header the visitor sent. Read at request time: a
+  // changed switch needs a redeploy, not a rebuild of the policy.
+  const strict = strictCspHeader(parseCspMode(process.env.BENTO_CSP_STRICT), {
+    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    isDevelopment: process.env.NODE_ENV === "development",
+    nonce: makeNonce(),
+  });
+  if (strict) request.headers.set("content-security-policy", strict.value);
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -73,6 +86,7 @@ export async function proxy(request: NextRequest) {
     if (status === "confirmed") response.cookies.set(ADULT_COOKIE, user.id, adultCookieOptions());
   }
 
+  if (strict) response.headers.set(strict.name, strict.value);
   return response;
 }
 

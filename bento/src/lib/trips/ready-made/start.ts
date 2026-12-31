@@ -27,6 +27,7 @@ import { readyMadeTrips } from "./index";
 import { closedMustSees, closedMustSeeWords, dayWords, nearestOpenStart } from "./closed";
 import { readyMadeStops, readyMadeToPlan } from "./to-plan";
 import type { ReadyMadeTrip, ReadyMadeTripId } from "./types";
+import { loadTogether } from "@/lib/load-together";
 
 const e = copy.readyMade.picker.errors;
 
@@ -113,8 +114,10 @@ export async function startReadyMade(deps: ReadyMadeStartDeps, input: ReadyMadeS
   if (!availableReadyMade(new Map(cities.map((c) => [c.id, c.tier]))).some((t) => t.id === trip.id)) return { ok: false, error: e.notYet };
 
   const plan = readyMadeToPlan(trip, input.startDate);
-  const placesByCity: Record<string, PlaceInput[]> = {};
-  for (const id of new Set(plan.days.map((d) => d.cityId))) placesByCity[id] = await deps.catalogue.places(id);
+  // Every city's places at once, not one after another.
+  const cityIds = [...new Set(plan.days.map((d) => d.cityId))];
+  const lists = await loadTogether(cityIds, (id) => deps.catalogue.places(id));
+  const placesByCity: Record<string, PlaceInput[]> = Object.fromEntries(cityIds.map((id, i) => [id, lists[i]]));
   // A must-see that isn't public (not verified) can't be pinned: the trip
   // would come out without one of the places it is built on.
   const missing = plan.days.some((d) => (d.locked ?? []).some((l) => !placesByCity[d.cityId].some((p) => p.id === l.placeId)));

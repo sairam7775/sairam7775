@@ -129,11 +129,15 @@ export class SupabaseStore implements TripStore {
     this.catalogue = new SupabaseCatalogue(db);
   }
 
-  state(): Promise<TripState> {
-    return this.stateCache ??= this.loadState().catch((error) => {
+  /** One read per request, but each caller gets its own copy: a trial (a
+   *  proposal, a re-plan, a preview) may change what it read, and the next
+   *  reader still sees the trip as saved, as MemoryStore's copies do. */
+  async state(): Promise<TripState> {
+    const shared = this.stateCache ??= this.loadState().catch((error) => {
       this.stateCache = null;
       throw error;
     });
+    return structuredClone(await shared);
   }
 
   private async loadState(): Promise<TripState> {

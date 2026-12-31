@@ -10,7 +10,9 @@
  * visitor to the sign-in page, that sign-up asks "I'm 18 or older" (empty,
  * required) and no date of birth, that signing in there meets the one-time
  * age question (a deep link too), answered by keyboard, then lands on the
- * trip's plan, that Bento Man is labelled as AI before the first message, that
+ * trip's plan, that the tour there waits until the analytics question is
+ * answered (on a phone, where the two met), that Bento Man is labelled as
+ * AI before the first message, that
  * its Bookings page lists the booking and that "Read it" says what it
  * sends; the plan and the Bookings page are also loaded whole, so their
  * hydration is checked. On the way it checks what only a browser shows:
@@ -18,8 +20,22 @@
  * move a stop to last place, "Add a place" offers nothing old while it
  * reads the day again, a finished reply is announced once each time,
  * choosing your own stop in "Add a place" keeps keyboard focus, a long
- * message leaves the chat room on a phone held sideways, and a booking's
- * dates aren't cut short in a narrow window.
+ * message leaves the chat room on a phone held sideways, the chat box and
+ * Add a place's search stay above a phone's keyboard (played by shrinking
+ * visualViewport, as phones report one), and a booking's dates aren't cut
+ * short in a narrow window.
+ *
+ * It then loads Settings, the legal pages, the guides, the print page, a
+ * shared trip and the dark theme, and, in a second browser that says Allow,
+ * starts analytics (its requests to /ingest stopped in the browser).
+ *
+ * JOURNEY_CSP=report-only or enforce builds and serves with the stricter
+ * script policy (BENTO_CSP_STRICT, lib/security/csp.ts) in that mode; unset,
+ * today's policy only, as live. Each mode checks the headers it serves and
+ * that every script on a page carries that request's nonce.
+ *
+ * JOURNEY_SERVE=1 builds and serves the same way with no browser, for a
+ * check by hand (a real phone through USB port forwarding), until Ctrl+C.
  *
  * It fails on an error in the browser console (hydration errors included),
  * a content-policy violation, a request from the browser to anywhere but
@@ -29,8 +45,8 @@
  *
  * The build and the server get only made-up values, and never read
  * bento/.env* files (checked before each run), so no real key reaches
- * them: Bento Man is never called. Runs on every pull request
- * (the journey job in .github/workflows/bento-checks.yml, which the required
+ * them: Bento Man is never called. Runs on every pull request, unset and
+ * with JOURNEY_CSP=enforce side by side (the journey job in .github/workflows/bento-checks.yml, which the required
  * "bento" check waits for). On a failure it saves a screenshot
  * and the server's log in .journey/ (JOURNEY_SCREENSHOTS=1 keeps one per
  * step too).
@@ -41,10 +57,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { chromium, type Browser, type Locator, type Page } from "playwright-core";
+import { chromium, type Browser, type BrowserContext, type Locator, type Page } from "playwright-core";
 import { copy } from "../src/copy";
+import { THEME_COOKIE } from "../src/lib/theme";
+import { parseCspMode } from "../src/lib/security/csp";
 import { startFakeSupabase, type FakeSupabase } from "./fake-supabase";
-import { TRAVELLER, TRIP_ID, TRIP_TITLE, journeyData } from "./fixture";
+import { SHARE_TOKEN, TRAVELLER, TRIP_ID, TRIP_TITLE, journeyData } from "./fixture";
 
 const ROOT = path.resolve(__dirname, "..");
 const OUT = path.join(ROOT, ".journey");
@@ -54,9 +72,13 @@ const APP_PORT = Number(process.env.JOURNEY_APP_PORT ?? 3417);
 const APP = `http://127.0.0.1:${APP_PORT}`;
 const STEP_MS = 20_000;
 const DESKTOP = { width: 1280, height: 900 };
+const PIXEL = { width: 411, height: 801 };
+// The stricter script policy's mode for this run (off: today's policy only).
+const CSP_MODE = parseCspMode(process.env.JOURNEY_CSP);
 
 /** Everything the build and the server are given, all of it made up: no
- *  model, email or analytics key, so nothing can reach those services.
+ *  model or email key, and an analytics key that is never used (the journey
+ *  answers No thanks), so nothing can reach those services.
  *  `__NEXT_PROCESSED_ENV` tells Next.js the environment is already loaded,
  *  so it skips .env.local and the other .env files (envFilesIgnored checks
  *  that it still does). */
@@ -73,6 +95,15 @@ function appEnv(): NodeJS.ProcessEnv {
     SUPABASE_SERVICE_ROLE_KEY: "journey-service-role-key",
     // Made for this run, so the Bookings page works as it does live.
     BENTO_BOOKING_REF_KEY: randomBytes(32).toString("base64"),
+    // Made up too: with a key the analytics question is asked, as live. The
+    // journey answers No thanks, so PostHog is never even downloaded; a
+    // request to /ingest (PostHog through the app) is stopped in the
+    // browser and fails the journey.
+    NEXT_PUBLIC_POSTHOG_KEY: "phc_journey_made_up",
+    // ...and the build has no /ingest proxy to PostHog (next.config.ts), so
+    // even a served build tapped "Allow" on a real phone sends nothing out.
+    BENTO_ANALYTICS_PROXY: "off",
+    BENTO_CSP_STRICT: CSP_MODE,
   };
 }
 
@@ -167,6 +198,65 @@ async function onScreen(page: Page, target: Locator) {
   }, el);
 }
 
+/** Plays an on-screen keyboard leaving `height` px of the window visible
+ *  (null: closed), the way phones report one: only visualViewport shrinks,
+ *  the layout viewport stays. */
+async function keyboard(page: Page, height: number | null) {
+  await page.evaluate((h) => {
+    const vv = window.visualViewport!;
+    if (h == null) {
+      delete (vv as unknown as Record<string, unknown>).height;
+    } else {
+      Object.defineProperty(vv, "height", { configurable: true, value: h });
+    }
+    vv.dispatchEvent(new Event("resize"));
+  }, height);
+  // Let React draw the moved sheet.
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+}
+
+/** The served build must have no way to PostHog: /ingest answers 404 from
+ *  the app itself (no rewrite), so nothing is forwarded, whoever asks. */
+async function noAnalyticsProxy() {
+  for (const pathname of ["/ingest/static/array.js", "/ingest/e/", "/ingest/decide/"]) {
+    const res = await fetch(`${APP}${pathname}`, { method: pathname.endsWith("/") ? "POST" : "GET", body: pathname.endsWith("/") ? "{}" : undefined, redirect: "manual" });
+    if (res.status !== 404) throw new Error(`${pathname} answered ${res.status}: the build would forward analytics to PostHog`);
+  }
+}
+
+/** The policy headers a page is served with, in this run's mode, and the
+ *  nonce on every script in it: a script without it would be blocked once
+ *  the stricter policy is enforced. */
+async function policyServed() {
+  const nonces: string[] = [];
+  for (const pathname of ["/", "/sign-in", "/privacy", "/guides"]) {
+    const res = await fetch(`${APP}${pathname}`);
+    const enforced = res.headers.get("content-security-policy") ?? "";
+    const reported = res.headers.get("content-security-policy-report-only");
+    // One enforced policy: two would arrive joined by a comma.
+    if (!enforced || enforced.includes(",")) throw new Error(`${pathname}: enforced policy is ${JSON.stringify(enforced)}`);
+    const scriptSrc = (policy: string) => policy.split("; ").find((d) => d.startsWith("script-src ")) ?? "";
+    const strict = CSP_MODE === "enforce" ? enforced : CSP_MODE === "report-only" ? reported : null;
+    if (CSP_MODE === "off" && reported) throw new Error(`${pathname}: a report-only policy is sent with the switch off`);
+    if (CSP_MODE !== "enforce" && !scriptSrc(enforced).includes("'unsafe-inline'")) throw new Error(`${pathname}: today's policy isn't the one enforced`);
+    const html = await res.text();
+    const scripts = html.match(/<script\b[^>]*>/g) ?? [];
+    if (!scripts.length) throw new Error(`${pathname}: no scripts found to check`);
+    if (!strict) {
+      if (/'nonce-/.test(enforced) || scripts.some((t) => / nonce="/.test(t))) throw new Error(`${pathname}: a nonce with the switch off`);
+      continue;
+    }
+    if (CSP_MODE === "report-only" && strict === enforced) throw new Error(`${pathname}: the stricter policy is enforced in report-only mode`);
+    const nonce = scriptSrc(strict).match(/'nonce-([A-Za-z0-9+/=]+)'/)?.[1];
+    if (!nonce || scriptSrc(strict).includes("'unsafe-inline'")) throw new Error(`${pathname}: the stricter policy's script-src is ${scriptSrc(strict)}`);
+    const without = scripts.filter((t) => !t.includes(` nonce="${nonce}"`));
+    if (without.length) throw new Error(`${pathname}: ${without.length} of ${scripts.length} scripts lack the nonce, e.g. ${without[0].slice(0, 80)}`);
+    nonces.push(nonce);
+  }
+  if (new Set(nonces).size !== nonces.length) throw new Error("a nonce was served twice");
+  console.log(`ok  the ${CSP_MODE === "off" ? "usual" : `${CSP_MODE} stricter`} script policy is served${nonces.length ? ", a new nonce on every script of every page" : ""}`);
+}
+
 /** A full page load (not a client-side move), so the page is hydrated. */
 async function load(page: Page, pathname: string) {
   const res = await page.goto(`${APP}${pathname}`);
@@ -241,6 +331,21 @@ async function journey(page: Page) {
     await page.keyboard.press("Enter");
     await page.waitForURL((u) => u.pathname === plan);
     await page.getByRole("heading", { level: 1, name: TRIP_TITLE }).waitFor();
+  });
+
+  await step("the tour waits on a phone until the analytics question is answered", page, async () => {
+    await page.setViewportSize(PIXEL);
+    const banner = page.getByRole("region", { name: copy.consent.label });
+    await banner.waitFor();
+    await page.waitForLoadState("networkidle");
+    // The tour's dim layer covers the whole screen: over the banner, its
+    // answers couldn't be tapped until the tour was skipped.
+    if (await page.getByRole("dialog").count()) throw new Error("the tour opened over the analytics question");
+    // A real click: it fails if anything covers the button.
+    await banner.getByRole("button", { name: copy.consent.decline, exact: true }).click();
+    await banner.waitFor({ state: "hidden" });
+    // Answered: the tour starts.
+    await page.getByRole("dialog").getByRole("button", { name: copy.tour.next, exact: true }).waitFor();
   });
 
   await step("the tour's buttons stay on screen when a phone turns", page, async () => {
@@ -407,6 +512,44 @@ async function journey(page: Page) {
     await page.setViewportSize(DESKTOP);
   });
 
+  await step("the chat box and Add a place's search stay above a phone's keyboard", page, async () => {
+    // A Pixel 10 in Chrome: 411x801, and 461 px left above the keyboard.
+    // The keyboard is played by shrinking visualViewport, as Chrome on
+    // Android and Safari on iPhone do; no real keyboard opens here.
+    const above = 461;
+    await page.setViewportSize(PIXEL);
+    const clear = async (target: Locator, what: string) => {
+      const r = await target.evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect);
+      if (r.top < 0 || r.bottom > above) throw new Error(`${what} is at ${Math.round(r.top)}–${Math.round(r.bottom)} px: the keyboard covers everything below ${above}`);
+    };
+    await page.getByRole("button", { name: copy.trip.askBentoMan, exact: true }).click();
+    const chat = page.locator("#bento-man");
+    await keyboard(page, above);
+    await clear(chat.getByLabel(copy.chat.inputLabel, { exact: true }), "the chat box");
+    await clear(chat.getByRole("button", { name: copy.chat.send, exact: true }), "Send");
+    await clear(chat.getByRole("button", { name: copy.trip.closeBentoMan, exact: true }), "Close");
+    // The small print under the box, to its last line.
+    await clear(chat.getByRole("link", { name: copy.chat.trustLink }), "the small print under the box");
+    await keyboard(page, null);
+    await page.keyboard.press("Escape");
+
+    const ad = copy.day.addPlace;
+    await page.getByRole("button", { name: ad.open, exact: true }).first().click();
+    const sheet = page.getByRole("dialog", { name: ad.title });
+    // A name Bento doesn't have: the list empties and the sheet shrinks
+    // to the foot of the screen, where the keyboard is.
+    const search = sheet.getByRole("searchbox", { name: ad.searchLabel });
+    await search.fill("Grandma's cafe");
+    await keyboard(page, above);
+    await clear(search, "Add a place's search");
+    await clear(sheet.getByRole("button", { name: ad.custom.offer("Grandma's cafe") }), "the offer to add it as your own stop");
+    await keyboard(page, null);
+    // Not Escape: in a search box with text it only clears the text.
+    await sheet.getByRole("button", { name: ad.close, exact: true }).click();
+    await sheet.waitFor({ state: "hidden" });
+    await page.setViewportSize(DESKTOP);
+  });
+
   await step("the plan's link opens the Bookings page", page, async () => {
     await page.locator(`a[href="${vault}"]`).first().click();
     await page.waitForURL((u) => u.pathname === vault);
@@ -442,6 +585,90 @@ async function journey(page: Page) {
     }
     await page.setViewportSize(DESKTOP);
   });
+
+  await step("Settings and its pages draw", page, async () => {
+    for (const pathname of ["/settings", "/settings/personal", "/settings/appearance", "/settings/privacy"]) {
+      await load(page, pathname);
+      await page.getByRole("heading", { level: 1 }).first().waitFor();
+    }
+  });
+
+  await step("the legal pages and the guides draw", page, async () => {
+    for (const pathname of ["/privacy", "/terms", "/cookies", "/about", "/guides"]) {
+      await load(page, pathname);
+      await page.getByRole("heading", { level: 1 }).first().waitFor();
+    }
+  });
+
+  await step("the print page draws", page, async () => {
+    await load(page, `${plan}/print`);
+    await page.getByRole("heading", { level: 1, name: TRIP_TITLE }).waitFor();
+    await page.getByText(/Fushimi Inari Taisha/).first().waitFor();
+  });
+
+  await step("a shared trip draws for anyone with the link", page, async () => {
+    await load(page, `/shared/${SHARE_TOKEN}`);
+    await page.getByRole("heading", { level: 1, name: TRIP_TITLE }).waitFor();
+  });
+
+  await step("the dark theme draws", page, async () => {
+    await page.context().addCookies([{ name: THEME_COOKIE, value: "dark", url: APP }]);
+    await load(page, plan);
+    await planShows();
+    if ((await page.locator("html").getAttribute("data-theme")) !== "dark") throw new Error("the page isn't drawn dark");
+    await page.context().clearCookies({ name: THEME_COOKIE });
+  });
+}
+
+/** Problems a browser context reports: errors in the console, blocked
+ *  scripts or styles (enforced or only reported), requests leaving the app. */
+async function watch(context: BrowserContext, problems: Problems, onIngest?: (path: string) => void) {
+  // Everything the pages load comes from the app; anything else is
+  // stopped and reported (a font, a tracker, a model).
+  await context.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    // /ingest is PostHog through the app's own address: stopped too, and a
+    // problem unless this context expects analytics to start.
+    const ingest = url.origin === APP && /^\/ingest(\/|$)/.test(url.pathname);
+    if (url.origin === APP && !ingest) return route.continue();
+    if (ingest && onIngest) onIngest(url.pathname);
+    else problems.offsite.push(url.origin + url.pathname);
+    return route.abort("blockedbyclient");
+  });
+  // Content-policy violations, as the page sees them (report-only ones too).
+  await context.exposeBinding("__journeyPolicy", (_source, line: string) => problems.policy.push(line));
+  await context.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (e) => {
+      (window as unknown as { __journeyPolicy(line: string): void }).__journeyPolicy(`${e.disposition} ${e.effectiveDirective} blocked ${e.blockedURI} (${location.pathname})`);
+    });
+  });
+}
+
+/** A visitor who says Allow: posthog-js loads and starts under this run's
+ *  policy. Its requests are stopped in the browser, so nothing reaches
+ *  PostHog; the console errors those cause are expected here. */
+async function analyticsPath(browser: Browser, problems: Problems) {
+  const ingest: string[] = [];
+  const context = await browser.newContext({ viewport: DESKTOP });
+  context.setDefaultTimeout(STEP_MS);
+  await watch(context, problems, (p) => ingest.push(p));
+  const page = await context.newPage();
+  page.on("pageerror", (e) => problems.console.push(`uncaught: ${e.message} (${page.url()})`));
+  try {
+    await step("saying Allow starts analytics under the policy, stopped before PostHog", page, async () => {
+      await load(page, "/");
+      const banner = page.getByRole("region", { name: copy.consent.label });
+      await banner.getByRole("button", { name: copy.consent.accept, exact: true }).click();
+      await banner.waitFor({ state: "hidden" });
+      const until = Date.now() + STEP_MS;
+      while (!ingest.length && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
+      if (!ingest.length) throw new Error("posthog-js never tried to send anything: it didn't start");
+      await load(page, "/guides");
+      await page.waitForLoadState("networkidle");
+    });
+  } finally {
+    await context.close();
+  }
 }
 
 async function main() {
@@ -465,26 +692,23 @@ async function main() {
     app = startApp();
     await waitForApp(app.server);
     console.log(`app ready in ${Date.now() - started} ms`);
+    await noAnalyticsProxy();
+    await policyServed();
+
+    // JOURNEY_SERVE=1: no browser; keep the build and the fake serving for a
+    // check by hand (a real phone through USB port forwarding) until Ctrl+C.
+    if (process.env.JOURNEY_SERVE) {
+      console.log(`serving ${APP}/trips/${TRIP_ID}: sign in as ${TRAVELLER.email} / ${TRAVELLER.password}; Ctrl+C stops`);
+      await new Promise<void>((resolve) => process.once("SIGINT", () => resolve()));
+      return;
+    }
 
     browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" });
     const context = await browser.newContext({ viewport: DESKTOP });
     context.setDefaultTimeout(STEP_MS);
-    // Everything the pages load comes from the app; anything else is
-    // stopped and reported (a font, a tracker, a model).
-    await context.route("**/*", (route) => {
-      const url = new URL(route.request().url());
-      if (url.origin === APP) return route.continue();
-      problems.offsite.push(url.origin + url.pathname);
-      return route.abort("blockedbyclient");
-    });
-    // Content-policy violations, as the page sees them, and the reports
-    // the browser sends about them, so the end waits for those to land.
-    await context.exposeBinding("__journeyPolicy", (_source, line: string) => problems.policy.push(line));
-    await context.addInitScript(() => {
-      document.addEventListener("securitypolicyviolation", (e) => {
-        (window as unknown as { __journeyPolicy(line: string): void }).__journeyPolicy(`${e.effectiveDirective} blocked ${e.blockedURI} (${location.pathname})`);
-      });
-    });
+    await watch(context, problems);
+    // The reports the browser sends about violations, so the end waits for
+    // those to land.
     let reports = 0;
     const isReport = (url: string) => new URL(url).pathname === "/api/csp-report";
     context.on("request", (r) => { if (isReport(r.url())) reports++; });
@@ -499,6 +723,7 @@ async function main() {
     page.on("pageerror", (e) => problems.console.push(`uncaught: ${e.message} (${page.url()})`));
 
     await journey(page);
+    await analyticsPath(browser, problems);
 
     // Let the last page settle and any content-policy report reach the
     // server before judging.

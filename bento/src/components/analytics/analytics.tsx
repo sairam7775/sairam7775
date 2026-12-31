@@ -7,12 +7,12 @@ import { useReportWebVitals } from "next/web-vitals";
 import { AnswerForm } from "./answer-form";
 import { ChoiceButton } from "@/components/form-controls";
 import { analyticsConfigured, forgetUser, identify, start, stop, track } from "@/lib/analytics/client";
-import type { Consent } from "@/lib/analytics/consent";
+import { consentAwaited, type Consent } from "@/lib/analytics/consent";
 import { isSharedPath } from "@/lib/analytics/url";
 import { loadedOnSharedPlan, webVitalProps } from "@/lib/analytics/web-vitals";
 import { copy } from "@/copy";
 
-const choice = "min-h-10 min-w-28 rounded-full border border-ink/25 bg-surface px-5 text-[0.9rem] font-medium text-ink hover:bg-sunk";
+const choice = "min-h-11 min-w-28 rounded-full border border-ink/25 bg-surface px-5 text-[0.9rem] font-medium text-ink hover:bg-sunk";
 
 /** Starts or stops PostHog to match the stored answer, and asks once when
  *  there is none. Renders nothing when this deployment has no PostHog key
@@ -34,7 +34,7 @@ export function Analytics({ consent }: { consent: Consent | null }) {
   }, [consent, shared]);
 
   // Not over the pages that explain it (the cookies page asks itself).
-  if (!analyticsConfigured() || consent !== null || path === "/privacy" || path === "/cookies" || shared) return null;
+  if (!consentAwaited(consent) || path === "/privacy" || path === "/cookies" || shared) return null;
   const t = copy.consent;
 
   return (
