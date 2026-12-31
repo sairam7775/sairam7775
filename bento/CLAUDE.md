@@ -1163,7 +1163,10 @@ Explained in `../docs/bento/10-product/walkthrough.md`.
   `data-tour="<name>"` on the page, or is a centred card if that element
   isn't there. If you rename or remove one of those anchors, update the step.
 - Seen state is a cookie (`bento_tour`, read on the server so nothing flashes
-  in); the tour only points and never changes data. Copy follows the voice
+  in); the tour only points and never changes data. A page puts in
+  `<PageTour id="…" />` (`page-tour.tsx`), never `<Tour>`: it holds the tour
+  while the analytics question is open (`consentAwaited`), since its dim
+  layer would cover the banner's answers. Copy follows the voice
   rule below.
 
 ## Bento Man's figure

@@ -13,11 +13,14 @@ const noSubscribe = () => () => {};
 
 /** A spotlight tour. It starts by itself the first time a page is opened
  *  (`seen` comes from a cookie, read on the server); Settings → "Show the
- *  tour again" clears the cookie to replay it. Esc skips; arrow keys step. It dims with a plain box-shadow,
+ *  tour again" clears the cookie to replay it. Pages use `PageTour`. Esc skips; arrow keys step. It dims with a plain box-shadow,
  *  not a filter, so nothing re-rasterises behind it. */
-export function Tour({ id, seen }: { id: TourId; seen: boolean }) {
+export function Tour({ id, seen, held = false }: { id: TourId; seen: boolean; held?: boolean }) {
   const steps = TOURS[id];
   const [open, setOpen] = useState(!seen);
+  // `held`: waiting for another question on the screen (PageTour). It
+  // starts, from its first step, once that is answered.
+  const shown = open && !held;
   const [i, setI] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
   const [cardH, setCardH] = useState(190);
@@ -40,7 +43,7 @@ export function Tour({ id, seen }: { id: TourId; seen: boolean }) {
   // Follow the target through scrolling and resizing. State is only set
   // inside callbacks (a frame, an event), never in the effect body.
   useEffect(() => {
-    if (!open) return;
+    if (!shown) return;
     const targets = step.target ? Array.from(document.querySelectorAll<HTMLElement>(`[data-tour="${step.target}"]`)) : [];
     const findTarget = () => firstVisibleTarget(targets, (target) => target.getBoundingClientRect());
     let frame = 0;
@@ -69,13 +72,13 @@ export function Tour({ id, seen }: { id: TourId; seen: boolean }) {
       window.removeEventListener("resize", schedule);
       window.removeEventListener("scroll", schedule, true);
     };
-  }, [open, step, mounted]);
+  }, [shown, step, mounted]);
 
   // Move focus to the card on each step, so a keyboard or screen-reader
   // user lands on what changed.
   useEffect(() => {
-    if (open) card.current?.focus();
-  }, [open, i, mounted]);
+    if (shown) card.current?.focus();
+  }, [shown, i, mounted]);
 
   // The card is modal: Tab and Shift+Tab go round its buttons, never out
   // to the page behind the dim.
@@ -97,7 +100,7 @@ export function Tour({ id, seen }: { id: TourId; seen: boolean }) {
   const next = () => (last ? close() : setI(i + 1));
   const back = () => setI(Math.max(0, i - 1));
 
-  if (!open || !mounted) return null;
+  if (!shown || !mounted) return null;
 
   const vw = view?.vw ?? document.documentElement.clientWidth;
   const vh = view?.vh ?? window.innerHeight;

@@ -8,7 +8,9 @@
  * through playwright-core (CHROME_PATH picks another). It checks that the
  * home page draws signed out, that a trip's address sends a signed-out
  * visitor to the sign-in page, that signing in there lands on the trip's
- * plan, that Bento Man is labelled as AI before the first message, that
+ * plan, that the tour there waits until the analytics question is answered
+ * (on a phone, where the two met), that Bento Man is labelled as AI before
+ * the first message, that
  * its Bookings page lists the booking and that "Read it" says what it
  * sends; the plan and the Bookings page are also loaded whole, so their
  * hydration is checked. On the way it checks what only a browser shows:
@@ -60,7 +62,8 @@ const DESKTOP = { width: 1280, height: 900 };
 const PIXEL = { width: 411, height: 801 };
 
 /** Everything the build and the server are given, all of it made up: no
- *  model, email or analytics key, so nothing can reach those services.
+ *  model or email key, and an analytics key that is never used (the journey
+ *  answers No thanks), so nothing can reach those services.
  *  `__NEXT_PROCESSED_ENV` tells Next.js the environment is already loaded,
  *  so it skips .env.local and the other .env files (envFilesIgnored checks
  *  that it still does). */
@@ -77,6 +80,10 @@ function appEnv(): NodeJS.ProcessEnv {
     SUPABASE_SERVICE_ROLE_KEY: "journey-service-role-key",
     // Made for this run, so the Bookings page works as it does live.
     BENTO_BOOKING_REF_KEY: randomBytes(32).toString("base64"),
+    // Made up too: with a key the analytics question is asked, as live. The
+    // journey answers No thanks, so PostHog is never even downloaded (and
+    // any request to it would be stopped and reported).
+    NEXT_PUBLIC_POSTHOG_KEY: "phc_journey_made_up",
   };
 }
 
@@ -227,6 +234,21 @@ async function journey(page: Page) {
     await page.getByRole("button", { name: copy.auth.signIn.submit }).click();
     await page.waitForURL((u) => u.pathname === plan);
     await page.getByRole("heading", { level: 1, name: TRIP_TITLE }).waitFor();
+  });
+
+  await step("the tour waits on a phone until the analytics question is answered", page, async () => {
+    await page.setViewportSize(PIXEL);
+    const banner = page.getByRole("region", { name: copy.consent.label });
+    await banner.waitFor();
+    await page.waitForLoadState("networkidle");
+    // The tour's dim layer covers the whole screen: over the banner, its
+    // answers couldn't be tapped until the tour was skipped.
+    if (await page.getByRole("dialog").count()) throw new Error("the tour opened over the analytics question");
+    // A real click: it fails if anything covers the button.
+    await banner.getByRole("button", { name: copy.consent.decline, exact: true }).click();
+    await banner.waitFor({ state: "hidden" });
+    // Answered: the tour starts.
+    await page.getByRole("dialog").getByRole("button", { name: copy.tour.next, exact: true }).waitFor();
   });
 
   await step("the tour's buttons stay on screen when a phone turns", page, async () => {
@@ -423,7 +445,8 @@ async function journey(page: Page) {
     await clear(search, "Add a place's search");
     await clear(sheet.getByRole("button", { name: ad.custom.offer("Grandma's cafe") }), "the offer to add it as your own stop");
     await keyboard(page, null);
-    await page.keyboard.press("Escape");
+    // Not Escape: in a search box with text it only clears the text.
+    await sheet.getByRole("button", { name: ad.close, exact: true }).click();
     await sheet.waitFor({ state: "hidden" });
     await page.setViewportSize(DESKTOP);
   });

@@ -3,8 +3,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { siteOrigin } from "@/lib/site-origin";
-import { Tour } from "@/components/tour/tour";
-import { tourSeen } from "@/components/tour/seen";
+import { PageTour } from "@/components/tour/page-tour";
 import { AppHeader } from "@/components/app-header";
 import { ConfirmButton, DateRangeInputs, SubmitButton } from "@/components/form-controls";
 import { fieldInput, fieldLabel } from "@/components/form-styles";
@@ -245,7 +244,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   return (
     <main className="mx-auto w-full max-w-[1680px] px-4 pt-6 pb-24 sm:px-6 lg:px-10 lg:pb-6">
       {state.trip.startDate && <UseSeason season={seasonOf(state.trip.startDate)} />}
-      <Tour id="trip" seen={await tourSeen("trip")} />
+      <PageTour id="trip" />
       <AnalyticsUser id={user.id} />
       <AppHeader back={{ href: "/trips", label: copy.common.yourTrips }}>
         {state.trip.startDate && state.trip.endDate && (

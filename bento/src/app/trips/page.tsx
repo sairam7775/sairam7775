@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { selectAll } from "@/lib/supabase/select-all";
-import { Tour } from "@/components/tour/tour";
-import { tourSeen } from "@/components/tour/seen";
+import { PageTour } from "@/components/tour/page-tour";
 import { AppHeader } from "@/components/app-header";
 import { ConfirmButton } from "@/components/form-controls";
 import { deleteTrip } from "./actions";
@@ -67,7 +66,7 @@ export default async function Trips({ searchParams }: PageProps<"/trips">) {
     <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:py-14">
       <AppHeader />
       {user && <AnalyticsUser id={user.id} />}
-      <Tour id="trips" seen={await tourSeen("trips")} />
+      <PageTour id="trips" />
 
       <div className="settle mt-8 flex flex-col gap-5">
         <BentoManSays figure="full-hello" size={72}>
