@@ -1174,10 +1174,12 @@ Explained in `../docs/bento/30-software/transit.md`.
   any test that drops `naha.ts` must drop this file too). Motobu is the
   first city added after the original spine. `seed_transit.sql` holds every
   flight too: none goes live without the owner's OK, so leave the flight
-  edges out until then. Load live in this order:
-  `seed_destinations.sql`, `seed_transit.sql`, `seed_places_draft.sql`; both
-  stations and places refer to the city's row, and the station insert fails
-  whole without it. Its last bus is in `LAST_DEPARTURE_MIN`, and
+  edges out until then. Onto live, the order is `seed_destinations.sql`,
+  `seed_transit.sql`, `seed_places_draft.sql` (both stations and places
+  refer to the city's row, and the station insert fails whole without it),
+  but only the rows of the change being released go in, after a read-only
+  comparison with live, and never a whole seed file without the owner's OK
+  (`../docs/bento/50-operations/deploying.md`). Its last bus is in `LAST_DEPARTURE_MIN`, and
   `LAST_RIDE_LEAD_MIN` says how much sooner that bus leaves an outlying stop.
 
 ## Walkthrough

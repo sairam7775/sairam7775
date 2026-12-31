@@ -31,6 +31,8 @@ Node 24, npm, and a Supabase project (supabase.com).
    ```
 
    Re-applying the places seed refreshes drafts only; a verified record is never overwritten.
+
+   Load the seed files whole only into a project of your own. Onto the live project, only the rows of the change being released go in, after a read-only comparison with live, and never a whole seed file without the owner's OK ([deploying](deploying.md)).
 3. **Environment:** `cp .env.example .env.local`, then fill in:
    - `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, from Project Settings → API keys;
    - `SUPABASE_SERVICE_ROLE_KEY`, which is **server only**: it bypasses every RLS policy;
