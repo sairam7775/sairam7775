@@ -19,8 +19,9 @@
  *    train's own times are in engine/timed-rides.ts.
  *  - Positions: OpenStreetMap (Nominatim).
  *
- *  The hub is Narai itself: about twelve trains a day each way, one to two
- *  and a half hours apart. From Nagoya the way in is the Shinano to
+ *  The hub is Narai itself: nine to eleven trains a day each way that run
+ *  through to Matsumoto or Nakatsugawa, often two hours or more apart and up
+ *  to about three and a quarter (19:36 to 22:51 towards Matsumoto). From Nagoya the way in is the Shinano to
  *  Nakatsugawa and the local up the valley.
  *
  *  Not here: Kiso-Fukushima and Shiojiri, where a change from the Shinano is
@@ -42,7 +43,7 @@ export const stations: Station[] = [
   { id: "kiso-hirasawa", name: "Kiso-Hirasawa", nameJa: "木曽平沢", cityId: c, lat: 35.9786, lon: 137.8312, lines: [LOCAL] },
 ];
 
-const FEW = "Local trains only, about every one to two and a half hours: the Shinano doesn't stop here.";
+const FEW = "Local trains only, often two hours or more apart: the Shinano doesn't stop here.";
 
 const local = (from: string, to: string, minutes: number, km: number, stops: number, fareJpy: number): Edge =>
   ({ from, to, line: LOCAL, mode: "rail", operator: "jr-central", km, minutes, stops, fareJpy, note: FEW });

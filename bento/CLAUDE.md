@@ -1109,11 +1109,20 @@ Explained in `../docs/bento/30-software/transit.md`.
   in its tip: as places they took the day from the other town.
 - `seed/narai.ts` is Narai's station, with Yabuhara and Kiso-Hirasawa a stop
   either side, joined to Matsumoto and Nakatsugawa by local trains timed in
-  `DEPARTURES` (JR's until 12 March 2027: recheck then). The Torii Pass
-  walk starts at Yabuhara and is left from Narai (`WALK_ENDS`); it and the
-  bridge are shut in the seed to 31 March 2027 (snow, trail works, bridge
-  repairs): look again in March. Tests that build a graph without
-  Matsumoto or the Kiso Valley leave Narai out too.
+  `DEPARTURES` (to 12 March 2027, an assumed end: recheck the timetable in
+  February 2027). The Torii Pass walk starts at Yabuhara and is left from
+  Narai (`WALK_ENDS`). It and the bridge are left out of plans to 31 March
+  2027 by `closedDates`: the bridge is shut for repairs, but the walk is
+  Bento's own choice (the path isn't officially closed; Kiso village asks
+  walkers without snow gear or a guide not to go), so its tip never says
+  closed; look again in March, and in November 2027 for the next winter
+  (`narai.test.ts` fails from 1 November 2027). Known gap, to fix before
+  Narai is loaded live: from 1 April 2027 plans with the walk run past the
+  train times' end, so inside a Narai day the planner assumes a 30-minute
+  wait and says "bus" for a train, while the train there and back on a day
+  trip or travel day keeps the January times without a warning
+  (`engine/travel-day.ts` doesn't check the published window). Tests that
+  build a graph without Matsumoto or the Kiso Valley leave Narai out too.
 - `seed/hakodate.ts` holds the first real flight (Haneda – Hakodate, a
   typical fare) beside the Hayabusa, whose Tokyo, Sendai and Shin-Aomori
   rides are each one exact through edge, so the Japan Rail Pass (which now

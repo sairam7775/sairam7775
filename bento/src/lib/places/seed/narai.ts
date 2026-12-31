@@ -21,9 +21,15 @@ const c = "narai";
  *  only), the other three temples, and the Niekawa checkpoint. */
 
 // The Nakamura Residence, from December to March: Mondays and the day after
-// a public holiday (city.shiojiri.lg.jp/soshiki/75/3812.html; naraijuku.com
-// adds that a Monday holiday moves it to the next day, so both are kept
-// shut). 2027 only: add the next winter's when 2028's holidays come out.
+// a public holiday. The city's page says only 「12月～3月は、毎週月曜日、
+// 祝日の翌日、年末年始（12月29日～1月3日）が休館日です」
+// (city.shiojiri.lg.jp/soshiki/75/3812.html); naraijuku.com adds 「月曜が
+// 祝日の場合はその翌日」. Neither says it opens on a Monday holiday or on a
+// holiday that follows one, and no 2027 calendar is published, so both
+// readings are kept shut: 11 January and 22 March (Mondays, holidays), 12
+// January and 23 March (the days after). This may miss an opening; it never
+// sends anyone to a shut door. 2027 only: add the next winter's when 2028's
+// holidays come out.
 const NAKAMURA_WINTER = [...new Set([
   ...weekdaysIn2027(1, [1, 2, 3, 12]),
   ...holidaysToNextDay(HOLIDAYS_2027.filter((d) => d < "2027-04-01")),
@@ -48,7 +54,10 @@ export const narai: PlaceSeed[] = [
   // narai-ohashi): "can't be crossed for works now, due to end at the end of
   // March 2027". 33 m long, 6.5 m wide, for walkers; no lighting until the
   // works end (naraijuku.com/news/2026/08/6027/). 5 minutes from the
-  // station (tokimeguri). Look again in March 2027.
+  // station (tokimeguri). That August notice also said the deck would be
+  // relaid by the end of December 2026, while tokimeguri's page (updated 27
+  // November) still says shut to the end of March: the later page is kept.
+  // Recheck in January 2027, as it may reopen early, and again in March.
   draft({ id: "nri-kiso-ohashi", city: c, name: "Kiso-no-Ohashi bridge", nameJa: "木曽の大橋", category: "viewpoint", lat: 35.9661, lon: 137.8141,
     station: "narai", walk: 5, tags: ["offbeat"], energy: 0.1, crowd: 0.3, discovery: 0.4, signature: 0.5, physical: 0.1,
     taste: 10, typical: 15, full: 30, window: ["afternoon", "evening"],
@@ -57,7 +66,10 @@ export const narai: PlaceSeed[] = [
     cost: 0, closedDates: datesFrom("2026-12-31", "2027-03-31"), pairs: ["nri-narai-juku"], sources: ["tokimeguri.jp/guide/narai-ohashi/", "naraijuku.com/news/2026/08/6027/"] }),
 
   // ¥500. 9:00 to 17:00 from April to November, 9:00 to 16:00 from December
-  // to March, last entry 30 minutes before; open every day from April to
+  // to March, last entry 30 minutes before, so the winter's last entry,
+  // 15:30, is stored as its closing (as the German Village's on Miyakojima
+  // and Daikanjin's in Nagano): no visit starts after it, even a short one;
+  // open every day from April to
   // November; from December to March shut on Mondays, the day after a
   // holiday and 29 December to 3 January, and some other winter days. 12
   // minutes from the station. A comb merchant's house of about 1843; talk of
@@ -66,13 +78,17 @@ export const narai: PlaceSeed[] = [
   // naraijuku.com/shop/post-51/, whose pin gives the position).
   draft({ id: "nri-nakamura", city: c, name: "Nakamura Residence", nameJa: "中村邸", category: "museum", lat: 35.9652, lon: 137.8113,
     station: "narai", walk: 12, tags: ["history"], energy: 0.2, crowd: 0.3, discovery: 0.4, signature: 0.5, physical: 0.2,
-    taste: 15, typical: 25, full: 40, opens: "09:00", closes: "16:00", hoursVary: true,
+    taste: 15, typical: 25, full: 40, opens: "09:00", closes: "15:30", hoursVary: true,
     crowdNote: "Our guess: small rooms, busiest around midday.",
-    tip: "¥500. The house of a lacquered-comb merchant, built around 1843 in Narai's typical style, with its storehouse; an Important Cultural Property. Talk of moving it to an open-air museum in 1969 is what started the town's preservation. Last entry 30 minutes before closing. From December to March it's open 9:00 to 16:00 and closed on Mondays, the day after a public holiday, from 29 December to 3 January and on some other winter days; from April to November it's open every day, until an hour later. A ticket with the Kiso Lacquerware Museum and the Niekawa checkpoint is ¥900.",
+    tip: "¥500. The house of a lacquered-comb merchant, built around 1843 in Narai's typical style, with its storehouse; an Important Cultural Property. Talk of moving it to an open-air museum in 1969 is what started the town's preservation. Open from 9:00, with last entry half an hour before closing: 15:30 from December to March, when it's also closed on Mondays, the day after a public holiday, from 29 December to 3 January and on some other winter days; from April to November it's open every day, an hour later. A ticket with the Kiso Lacquerware Museum and the Niekawa checkpoint is ¥900.",
     cost: 500, closedYearly: ["12-29..01-03"], closedDates: NAKAMURA_WINTER, pairs: ["nri-narai-juku", "nri-kamidonya"], sources: ["city.shiojiri.lg.jp/soshiki/75/3812.html", "naraijuku.com/shop/post-51/"] }),
 
-  // ¥400 in naraijuku.com's Japanese text (updated 31 March 2026); its
-  // English line and tokimeguri.jp still say ¥300. 10:00 to 17:00 from April
+  // ¥400 in naraijuku.com's Japanese text (the town's site; page updated 31
+  // March 2026); its English line and tokimeguri.jp (Shiojiri's tourism
+  // association; page modified 18 November 2026, the newer of the two) still
+  // says ¥300; both read 31 December 2026. Neither is the museum's own page,
+  // and these pages can't settle which is current: ¥400 is kept, so a
+  // traveller never pays more than Bento shows (the museum: 0264-34-3101). 10:00 to 17:00 from April
   // to October, to 16:00 in March and November; shut from December to
   // February, other closing days not fixed. The house of the family who ran
   // the post station's horses and porters for about 270 years from 1602; old
@@ -98,7 +114,7 @@ export const narai: PlaceSeed[] = [
     station: "narai", walk: 12, tags: ["shrines", "history"], energy: 0.2, crowd: 0.2, discovery: 0.6, signature: 0.3, physical: 0.3,
     taste: 10, typical: 20, full: 30,
     crowdNote: "Our guess: quiet.",
-    tip: "A Soto Zen temple founded in 1366, up a lane off the street. On its main hall's ceiling is a dragon 20 m long, painted by a Hida carpenter in the Meiji era, and it keeps a tea jar from the shogun's tea procession, which once lodged here. The hall is kept shut in the coldest weeks and on bad-weather days: ring the intercom at the entrance, and they'll open it if they can.",
+    tip: "A Soto Zen temple founded in 1366, up a lane off the street. On its main hall's ceiling is a dragon 20 m long, painted by a Hida carpenter in the Meiji era, and it keeps a tea jar from the shogun's tea procession, which once lodged here. The hall is kept shut in the coldest weeks and on bad-weather days: ring the intercom at the entrance, and they'll open it if they can. The temple posts no entry fee or opening hours.",
     cost: 0, pairs: ["nri-narai-juku", "nri-taihoji"], sources: ["narai-chosenji.com", "tokimeguri.jp/guide/gokaji/"] }),
 
   // ¥100 to see the Maria Jizo. Rinzai Zen, founded 1582 by Narai
@@ -125,7 +141,7 @@ export const narai: PlaceSeed[] = [
     station: "narai", walk: 25, tags: ["shrines", "history"], energy: 0.2, crowd: 0.1, discovery: 0.6, signature: 0.25, physical: 0.2,
     taste: 10, typical: 15, full: 25,
     crowdNote: "Our guess: quiet.",
-    tip: "At the south end of the street, where the old road starts up to the Torii Pass. Founded in 1618 to calm an epidemic in the town, with its god invited from Katori Shrine near Tokyo; its hall and its grove of trees are protected by the city. Its festival on 11 and 12 August is the town's liveliest two days of the year.",
+    tip: "At the south end of the street, where the old road starts up to the Torii Pass. Founded in 1618 to calm an epidemic in the town, with its god invited from Katori Shrine near Tokyo; its hall and its grove of trees are protected by the city. Its festival on 11 and 12 August is the town's liveliest two days of the year. No entry fee is posted for its grounds.",
     cost: 0, pairs: ["nri-narai-juku", "nri-torii-walk"], sources: ["tokimeguri.jp/guide/shizumejinja/"] }),
 
   // Free. The Torii Pass, 1,197 m: about 6 km between Narai and Yabuhara
@@ -139,32 +155,45 @@ export const narai: PlaceSeed[] = [
   // 17:00, shut at New Year; tokimeguri toritoge). Kiso village's tourism
   // association, 22 December 2026: 15 to 20 cm of snow and more, the path
   // hidden; it asks walkers without snow gear, and anyone without a guide,
-  // not to go (kisotourism.com). Works close the stone path on the Yabuhara
-  // side, with a detour, from 7 December 2026 to the end of March 2027
-  // (naraijuku.com/news/2026/12/6049/; kisotourism.com). So shut to the end
-  // of March 2027: the snow notice gives no end, and the works end then.
-  // Look again in March. The Japanese name is the pass, where the map link
+  // not to go (kisotourism.com): 「今の所は、村道である遊歩道を通行止めにする
+  // 予定はありませんが…雪用の装備の方以外は通行をご遠慮いただきたい…ガイド
+  // なしでの通行はご遠慮ください」. The path is NOT officially closed. Works
+  // on the Yabuhara side's stone path send walkers round a detour from 7
+  // December 2026 to the end of March 2027 (naraijuku.com/news/2026/12/6049/;
+  // kisotourism.com). Leaving it out of plans to 31 March 2027 is Bento's own
+  // choice (the snow notice gives no end; the works end then), held in
+  // closedDates for want of another field; the tip says why, never "closed".
+  // Look again in March, and in November 2027 for the next winter (the pass
+  // snows over every year; no yearly range is published, so none is
+  // stored: narai.test.ts fails from 1 November 2027 as a reminder). The
+  // Japanese name is the pass, where the map link
   // opens; the walk starts at Yabuhara Station (walk 1: from its door).
   draft({ id: "nri-torii-walk", city: c, name: "Torii Pass walk, Yabuhara to Narai", nameJa: "鳥居峠", category: "hike", lat: 35.9309, lon: 137.7848,
     station: "yabuhara", walk: 1, skipIf: ["limited_mobility", "wheelchair", "step_free"], tags: ["nature", "history"], energy: 0.7, crowd: 0.2, discovery: 0.6, signature: 0.7, physical: 0.7,
     taste: 140, typical: 155, full: 180, window: ["morning", "late_morning"],
     crowdNote: "Our guess: quiet on weekdays; walkers set out after the morning trains.",
-    tip: "Free. The old Nakasendo over the Torii Pass (1,197 m), once one of the road's hardest climbs: about 6 km and 3 hours from Yabuhara Station to Narai Station, some 260 m up and down, through forest and over old stone paving, past poems by Basho carved in stone and, on a clear day, a view of Mount Ontake. Take the local train one stop from Narai to Yabuhara and walk back; there's a rest house near the top. Narai's tourist office lends a cypress hat and a bear bell for a ¥2,000 deposit each, given back when you return them. In winter the path is under snow, and the Kiso village tourist office asks walkers without snow gear and a guide not to go. Until the end of March 2027 (planned) works close the stone path on the Yabuhara side, with a detour.",
+    tip: "Free. The old Nakasendo over the Torii Pass (1,197 m), once one of the road's hardest climbs: about 6 km and 3 hours from Yabuhara Station to Narai Station, some 260 m up and down, through forest and over old stone paving, past poems by Basho carved in stone and, on a clear day, a view of Mount Ontake. Take the local train one stop from Narai to Yabuhara and walk back; there's a rest house near the top. Narai's tourist office lends a cypress hat and a bear bell for a ¥2,000 deposit each, given back when you return them. In winter the path is under snow: the Kiso village tourist office asks walkers without snow gear, and anyone without a guide, not to go, so Bento leaves the walk out of plans until April. Until the end of March 2027 (planned), works on the Yabuhara side send walkers round a signposted detour.",
     cost: 0, closedDates: datesFrom("2026-12-31", "2027-03-31"), pairs: ["nri-shizume"], sources: ["tokimeguri.jp/guide/toritoge/", "tokimeguri.jp/wp_cms/wp-content/uploads/2021/03/toriitouge_map-1.pdf", "kisotourism.com", "naraijuku.com/news/2026/12/6049/"] }),
 
   // ¥400. 9:00 to 17:00 from April to November, 9:00 to 16:00 from December
-  // to March, last entry 30 minutes before; shut Mondays, the day after a
+  // to March, last entry 30 minutes before (the winter's, 15:30, stored as
+  // its closing, as for the Nakamura Residence); shut Mondays, the day after a
   // public holiday, 29 December to 3 January and some winter days; 10
   // minutes from Kiso-Hirasawa station; 3,729 tools and pieces of Kiso
   // lacquer, a national folk-culture property; the ¥900 ticket with the
   // Nakamura Residence (city.shiojiri.lg.jp/soshiki/75/3803.html; tokimeguri
   // says 7 minutes, and its pin is the position). Kiso-Hirasawa, a protected
   // lacquer town since July 2006 (tokimeguri.jp/guide/kisohirasawa).
-  // Every day after a 2027 holiday, holidays among them (May's).
+  // The page says only 「休館日 毎週月曜日 国民の祝日の翌日」 (tokimeguri:
+  // 「月曜日・祝日の翌日」), with no exception for a day after a holiday that
+  // is itself a holiday, and no 2027 calendar is published. So every day
+  // after a 2027 holiday is kept shut, holidays among them: 22 March and 4
+  // and 5 May as well as 6 May. This may miss an opening; it never sends
+  // anyone to a shut door.
   draft({ id: "nri-kiso-shikkikan", city: c, name: "Kiso Lacquerware Museum", nameJa: "木曽漆器館", category: "museum", lat: 35.9795, lon: 137.8282,
     station: "kiso-hirasawa", walk: 10, tags: ["art", "shopping", "history"], energy: 0.2, crowd: 0.2, discovery: 0.6, signature: 0.4, physical: 0.1,
-    taste: 20, typical: 30, full: 50, opens: "09:00", closes: "16:00", hoursVary: true,
+    taste: 20, typical: 30, full: 50, opens: "09:00", closes: "15:30", hoursVary: true,
     crowdNote: "Our guess: quiet.",
-    tip: "¥400. In Kiso-Hirasawa, one stop up the line from Narai, a lacquer-making town protected since 2006, its street lined with lacquerware shops. The museum shows how Kiso lacquer is made, with a nationally protected collection of 3,729 tools and pieces. Last entry 30 minutes before closing. Open from 9:00, to 16:00 from December to March and an hour later the rest of the year; closed on Mondays, the day after a public holiday and from 29 December to 3 January, and on some winter days. A ticket with the Nakamura Residence and the Niekawa checkpoint is ¥900.",
+    tip: "¥400. In Kiso-Hirasawa, one stop up the line from Narai, a lacquer-making town protected since 2006, its street lined with lacquerware shops. The museum shows how Kiso lacquer is made, with a nationally protected collection of 3,729 tools and pieces. Open from 9:00, with last entry half an hour before closing: 15:30 from December to March and an hour later the rest of the year. Closed on Mondays, the day after a public holiday and from 29 December to 3 January, and on some winter days. A ticket with the Nakamura Residence and the Niekawa checkpoint is ¥900.",
     cost: 400, closedWeekdays: [1], closedDates: holidaysToNextDay(HOLIDAYS_2027), closedYearly: ["12-29..01-03"], pairs: [], sources: ["city.shiojiri.lg.jp/soshiki/75/3803.html", "tokimeguri.jp/guide/kisoshikkikan/", "tokimeguri.jp/guide/kisohirasawa/"] }),
 ];

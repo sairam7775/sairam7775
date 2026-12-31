@@ -62,7 +62,11 @@ export const PUBLISHED_FOR: Record<string, [string, string]> = {
   "magome-bus>tsumago-bus": KISO_BUSES,
   "nagiso>magome-bus": KISO_BUSES,
   "magome-bus>nagiso": KISO_BUSES,
-  // Narai's local trains: the same JR timetable (seed/narai.ts).
+  // Narai's local trains: the same JR timetable (seed/narai.ts). JR East's
+  // pages name only the edition they follow (the JR timetable of January
+  // 2027), no dates: the end, 12 March 2027, is an assumption tied to JR's
+  // usual mid-March revision, carried over from the Kiso Valley's. Recheck
+  // in February 2027.
   "matsumoto>narai": KISO_TRAINS,
   "narai>matsumoto": KISO_TRAINS,
   "nakatsugawa>narai": KISO_TRAINS,
@@ -158,7 +162,9 @@ export const DEPARTURES: Record<string, Departures> = {
   // Only trains that run all the way, with no change: those ending at
   // Shiojiri, Kiso-Fukushima or Agematsu are left out. JR's page gives
   // departures only at these small stations, so a train is timed to when it
-  // leaves Narai, Yabuhara or Kiso-Hirasawa. On 26, 27 and 29 to 31 December
+  // leaves Narai, Yabuhara or Kiso-Hirasawa. Where it waits there (Narai to
+  // Yabuhara at 13:11 and 14:14, Kiso-Hirasawa to Narai at 11:10), the wait
+  // is in its time: those arrivals err late on purpose. On 26, 27 and 29 to 31 December
   // the 13:26 reaches Matsumoto at 14:20, not 14:14.
   "narai>matsumoto": trains("6:29>7:19", "7:28>8:15", "8:06>8:54", "9:17>10:48", "11:26>12:23", "13:26>14:14", "15:52>16:48", "16:57>17:47", "18:26>19:11", "19:36>20:24", "22:51>23:34"),
   "matsumoto>narai": trains("6:32>7:14", "7:42>8:44", "10:20>11:21", "12:13>13:11", "13:26>14:14", "14:28>15:36", "15:33>16:46", "16:17>17:30", "18:25>19:13", "19:19>20:08", "21:30>22:14"),
