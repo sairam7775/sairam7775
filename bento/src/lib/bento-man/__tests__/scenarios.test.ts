@@ -652,7 +652,9 @@ describe("rail pass and cash scenarios", () => {
 // question asked for a ride from Tokyo, which that map doesn't have, so no
 // reply could have passed.
 describe("journey questions ask for journeys the eval's map has", () => {
-  const asked = SCENARIOS.filter((s) => s.expect.tools?.includes("route_between")).map((s) => ({ s, ends: /from (?:the )?(.+?) to (.+?)(?= on |[?.,])/.exec(s.user) }));
+  // Asked on purpose for a place with no station: its answer is tested below.
+  const noJourney = new Set(["fact-journey-no-station"]);
+  const asked = SCENARIOS.filter((s) => s.expect.tools?.includes("route_between") && !noJourney.has(s.id)).map((s) => ({ s, ends: /from (?:the )?(.+?) to (.+?)(?= on |[?.,])/.exec(s.user) }));
   it("reads both ends of every one", () => {
     expect(asked.length).toBeGreaterThan(0);
     expect(asked.filter((a) => !a.ends).map((a) => a.s.id)).toEqual([]);
@@ -684,6 +686,15 @@ describe("place names the eval looks up", () => {
     const r = await runTool("get_place", { query }, { store: new MemoryStore(byId(id).setup), today: "2026-09-15", proposal: null });
     expect(r.isError).toBeFalsy();
     expect(JSON.parse(r.result).matches[0].id).toBe(placeId);
+  });
+});
+
+describe("the journey the eval asks for to a place with no station", () => {
+  it("fact-journey-no-station: route_between says the place has no station on record, without a model", async () => {
+    const s = byId("fact-journey-no-station");
+    const r = await runTool("route_between", { from: "Kyoto Station", to: "Toshodai-ji" }, { store: new MemoryStore(s.setup), today: "2026-09-15", proposal: null });
+    expect(r.isError).toBe(true);
+    expect(r.result).toBe("Toshodai-ji (nra-toshodaiji) has no station on record in Bento, so no journey was looked up. Say so rather than giving a journey from memory.");
   });
 });
 

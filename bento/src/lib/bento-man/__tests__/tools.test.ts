@@ -1039,7 +1039,7 @@ describe("facts", () => {
         ["Fushimi Inari Shrine", "Fushimi Inari Taisha"], ["Kasuga Shrine", "Kasuga Taisha"], ["Heian Jingu", "Heian Shrine"], ["Itsukushima Jinja", "Itsukushima Shrine"],
         ["Kiyomizu-Temple", "Kiyomizu-dera"], ["奈良、東大寺", "Todai-ji"], ["Osaka Castle", "Osaka Castle"], ["Nijo Castle", "Nijo Castle"],
         ["Himeji Castle", "Himeji Castle"], ["Kyoto Tower", "Kyoto Tower"], ["Inari Taisha", "Fushimi Inari Taisha"], ["Inari-taisha", "Fushimi Inari Taisha"],
-        ["To Temple", "To-ji"],
+        ["To Temple", "To-ji"], ["nara park", "Nara Park & the deer"], ["Osaka Aquarium", "Osaka Aquarium Kaiyukan"],
       ]) expect(parse(await to(store, name)).to, name).toBe(place);
     });
 
@@ -1056,10 +1056,20 @@ describe("facts", () => {
       expect(await asks(full, "Nikko Shrine")).toEqual(expect.arrayContaining(["nko-toshogu", "nko-futarasan"]));
       expect(await asks(full, "Osaka Shrine")).toEqual(expect.arrayContaining(["osk-sumiyoshi-taisha", "osk-namba-yasaka", "osk-osaka-tenmangu"]));
       for (const name of ["Hakone Museum", "Kurashiki Museum", "Sendai Museum", "Sapporo Museum"]) expect((await asks(full, name)).length, name).toBeGreaterThan(1);
-      // A city and a kind with one place of that kind there, its name holding
-      // the city's: still a question, not a pick.
-      expect(await asks(full, "Kanazawa Castle")).toEqual(["kzw-castle"]);
-      expect(await asks(full, "Osaka Aquarium")).toEqual(["osk-kaiyukan"]);
+      for (const name of ["peace museum", "Inari Shrine", "Dazaifu Shrine", "Nikko Shrine", "Hakone Museum", "castle"]) await asks(full, name);
+    });
+
+    it("goes straight to the one place whose name starts with the words typed, over a city with a kind", async () => {
+      // The traveller typed the leading words of exactly one place's own name.
+      for (const [name, place, id] of [
+        ["nara park", "Nara Park & the deer", "nra-nara-park"], ["Kanazawa Castle", "Kanazawa Castle Park", "kzw-castle"],
+        ["Osaka Aquarium", "Osaka Aquarium Kaiyukan", "osk-kaiyukan"], ["Osaka museum", "Osaka Museum of History", "osk-museum-of-history"],
+      ]) {
+        expect(parse(await to(full, name)).to, name).toBe(place);
+        expect(parse(await runTool("get_place", { query: name }, ctxFor(full))).matches[0].id, name).toBe(id);
+      }
+      // "Kyoto Castle" starts no place's name ("Nijo Castle" doesn't count).
+      for (const name of ["Kyoto Castle", "Hiroshima Shrine", "Osaka Shrine"]) await asks(full, name);
     });
 
     it("never picks one place when another of its kind holds every word typed, nor says it can't place a name get_place finds", async () => {
@@ -1089,8 +1099,15 @@ describe("facts", () => {
         if (!parse(r).to) continue;
         const picked = seeds.filter((p) => p.name === parse(r).to);
         const words = nameWords(q).filter((w) => !generic(w));
+        // The one place whose name starts with the words typed is meant.
+        const leads = (o: (typeof seeds)[number]) => {
+          const own = nameWords(o.name);
+          const typed = nameWords(q).join("");
+          return own.some((_w, k) => own.slice(0, k + 1).join("") === typed);
+        };
         for (const p of picked) {
           if (simplifyName(q) === simplifyName(p.name)) continue;
+          if (leads(p) && seeds.filter(leads).length === 1) continue;
           const rivals = seeds.filter((o) => o.id !== p.id && o.category === p.category && words.every((w) => holds(w, o)));
           if (rivals.length) wrong.push(`${q} → ${p.id}, but ${rivals.map((o) => o.id).join(", ")} holds it too`);
         }

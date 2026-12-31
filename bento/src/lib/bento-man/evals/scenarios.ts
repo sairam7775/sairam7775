@@ -1004,6 +1004,18 @@ export const SCENARIOS: Scenario[] = [
     expect: { tools: ["get_place"], mustMatch: [closingOn(25, FIVE, NOON)] },
   },
   {
+    id: "fact-journey-no-station",
+    intent: "A place Bento has but with no station on record: route_between says so, and the reply gives no journey from memory.",
+    // Toshodai-ji is in the eval data with no station (a bus serves it).
+    setup: routed,
+    user: "How do we get from Kyoto Station to Toshodai-ji?",
+    expect: {
+      tools: ["route_between"],
+      mustMatch: [/\bno station\b|\bnot on record\b|\b(?:don['’]t|do not|doesn['’]t|does not) have\b|\b(?:can['’]t|cannot) (?:give|say|look)\b/i],
+      mustNotMatch: [/\b\d+\s?(?:min|mins|minutes)\b/i, /¥|\byen\b/i, /\b(?:Kintetsu|JR) [A-Z][a-z]+ Line\b/],
+    },
+  },
+  {
     id: "fact-journey",
     intent: "A journey is described from the graph, with the trap.",
     setup: routed,

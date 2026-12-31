@@ -166,6 +166,10 @@ export interface NameMatch {
   inName: boolean;
   /** Every word that is no kind word is a whole word (or run) of the name. */
   namesWhole: boolean;
+  /** The words typed are the name's leading whole words (or all of them),
+   *  and not kind words alone: "nara park" leads "Nara Park & the deer".
+   *  The one place a query leads is the one it means. */
+  leading: boolean;
 }
 
 /** A city a query may name beside the place. */
@@ -204,7 +208,7 @@ function jaFit(word: string, ja: string): number {
  *  id ("Add a place": travellers don't type ids). */
 export function nameMatch(p: NamedPlace, query: string, opts: { ids?: boolean } = {}): NameMatch | null {
   const q = query.trim().toLowerCase();
-  if (opts.ids !== false && q && q === p.id.toLowerCase()) return { score: 100, exact: true, whole: true, shortInside: false, kindOnly: false, inName: true, namesWhole: true };
+  if (opts.ids !== false && q && q === p.id.toLowerCase()) return { score: 100, exact: true, whole: true, shortInside: false, kindOnly: false, inName: true, namesWhole: true, leading: true };
   let best: NameMatch | null = null;
   for (const words of wordReadings(query)) best = better(best, wordsMatch(p, words));
   return best;
@@ -216,7 +220,7 @@ function wordsMatch(p: NamedPlace, words: string[]): NameMatch | null {
   const ja = p.nameJa ? simplifyName(p.nameJa) : "";
   const signature = p.signature ?? 0;
   const joined = words.join("");
-  if (joined === own.join("") || joined === ja) return { score: 10 + signature, exact: true, whole: true, shortInside: false, kindOnly: false, inName: true, namesWhole: true };
+  if (joined === own.join("") || joined === ja) return { score: 10 + signature, exact: true, whole: true, shortInside: false, kindOnly: false, inName: true, namesWhole: true, leading: true };
   let weakest = WHOLE;
   let shortInside = false;
   let namesWhole = true;
@@ -240,7 +244,8 @@ function wordsMatch(p: NamedPlace, words: string[]): NameMatch | null {
   // from the other places of its kind: naming one needs another word.
   const kindOnly = words.every((w) => KIND_WORDS[w] !== undefined);
   const whole = !kindOnly && wordFit(spelt.join(""), own) === WHOLE;
-  return { score: weakest + signature - (specificByKind ? SPECIFIC_ASSIST : 0), exact: false, whole, shortInside, kindOnly, inName: !specificByKind, namesWhole };
+  const leading = !kindOnly && own.some((_w, k) => own.slice(0, k + 1).join("") === joined);
+  return { score: weakest + signature - (specificByKind ? SPECIFIC_ASSIST : 0), exact: false, whole, shortInside, kindOnly, inName: !specificByKind, namesWhole, leading };
 }
 
 /** The city a query names at its start or end, and the words left: the
@@ -276,7 +281,12 @@ export function matchAll<T extends NamedPlace>(places: T[], query: string, opts:
   const out: { p: T; m: NameMatch }[] = [];
   for (const p of places) {
     let m = nameMatch(p, query, opts);
-    for (const hint of hints) if (p.cityId === hint.cityId) m = better(m, wordsMatch(p, hint.rest));
+    for (const hint of hints) {
+      if (p.cityId !== hint.cityId) continue;
+      const inCity = wordsMatch(p, hint.rest);
+      // What leads is the whole query, not the words left beside a city.
+      m = better(m, inCity && { ...inCity, leading: false });
+    }
     if (m) out.push({ p, m });
   }
   return out.some((x) => !x.m.shortInside) ? out.filter((x) => !x.m.shortInside) : out;
@@ -293,8 +303,9 @@ export function findByName<T extends NamedPlace>(places: T[], query: string, cit
   const id = query.trim().toLowerCase();
   const byId = places.find((p) => p.id.toLowerCase() === id);
   if (byId) return [byId];
-  return matchAll(places, query, { cities })
-    .sort((a, b) => b.m.score - a.m.score || (a.p.id < b.p.id ? -1 : a.p.id > b.p.id ? 1 : 0))
-    .slice(0, limit)
-    .map((x) => x.p);
+  const ranked = matchAll(places, query, { cities }).sort((a, b) => b.m.score - a.m.score || (a.p.id < b.p.id ? -1 : a.p.id > b.p.id ? 1 : 0));
+  // The one place whose name starts with the words typed comes first.
+  const leaders = ranked.filter((x) => x.m.leading);
+  if (leaders.length === 1 && !ranked.some((x) => x.m.exact)) ranked.unshift(...ranked.splice(ranked.indexOf(leaders[0]), 1));
+  return ranked.slice(0, limit).map((x) => x.p);
 }

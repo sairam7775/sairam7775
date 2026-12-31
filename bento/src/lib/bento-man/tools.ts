@@ -1295,7 +1295,10 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         // wrong journey is worse than a question.
         const [index, cityNames] = await Promise.all([store.placeNames(), store.cityNames()]);
         const matched = matchAll(index, key, { cities: cityNames }).sort((x, y) => y.m.score - x.m.score || (x.p.id < y.p.id ? -1 : 1));
-        const exact = matched.filter((x) => x.m.exact);
+        // The one place whose name starts with the words typed is meant
+        // ("nara park", "Kanazawa Castle"), over a city with a kind.
+        const leaders = matched.filter((x) => x.m.leading);
+        const exact = matched.some((x) => x.m.exact) ? matched.filter((x) => x.m.exact) : leaders.length === 1 ? leaders : [];
         const preferred = matched.some((x) => x.m.inName) ? matched.filter((x) => x.m.inName) : matched;
         const pickable = !exact.length && !cityAndKind(key, cityNames) ? preferred.filter((x) => x.m.whole) : [];
         const lone = pickable.length === 1 ? pickable[0] : undefined;
