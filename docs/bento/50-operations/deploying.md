@@ -4,6 +4,7 @@ status: accepted
 code:
   - bento/vercel.json
   - bento/next.config.ts
+  - bento/src/proxy.ts
 last_reviewed: 2026-12-31
 ---
 
@@ -41,6 +42,7 @@ Access to the Vercel team `bento-box` and the Supabase project.
 | `NEXT_PUBLIC_SITE_URL` | The live address, `https://bentoman.app` | Production. Built in: a change needs a new build |
 | `NEXT_PUBLIC_POSTHOG_KEY`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_ID` | PostHog (EU) | Analytics and its deletion ([privacy](../40-non-functional/privacy.md)) |
 | `CRON_SECRET` | Random | Protects the daily analytics-deletion retry |
+| `BENTO_CSP_STRICT` | Unset (off), `report-only` or `enforce` | The stricter script policy ([security](../40-non-functional/security.md)); see below. Read on each request, so a change goes live with a redeploy |
 
 Production and Preview each hold their own copy of a variable; change both when switching projects.
 
@@ -117,6 +119,49 @@ drop function if exists public.confirm_adult();
 grant delete on public.user_preferences to anon, authenticated;
 alter table public.user_preferences drop column if exists adult_confirmed_at;
 ```
+
+## Applying 0060 and the regenerated seeds (place hours, the Moiwa walk)
+
+The live graph and places are read from Supabase, so a merged change to the seeds does nothing on the site until it is loaded. This one has three parts, in this order, each safe to run twice and with old code: `bento/supabase/seed_transit.sql` (the Moiwa foot station's pin, the 11-minute walk from Ropeway-iriguchi, and each ropeway direction's note with the shuttle's hours), `bento/supabase/seed_places_draft.sql` (draft rows only), then `bento/supabase/migrations/0060_shrine_hours.sql` (the same place facts by id, for rows already verified: Hiroshima Toshogu and Nezu Shrine's hours, Nezu's 1 January hours, Gunkanjima's required booking, the Carp game's 2027 closed days, and the new tips of Zojo-ji, Kato Shrine, Gunkanjima and the Carp game).
+
+1. **Before:** in the Supabase SQL editor, note what the probe says (before: walk `8`, pin `43.0269`, Nezu without hours, Gunkanjima `recommended`, Carp `0`):
+
+   ```sql
+   select (select minutes from station_edges where from_station = 'ropeway-iriguchi' and to_station = 'moiwa-sanroku' and line = 'walk') as moiwa_walk,
+          (select round(extensions.ST_Y(coords::extensions.geometry)::numeric, 4) from stations where id = 'moiwa-sanroku') as foot_lat,
+          (select opens_at || '-' || closes_at from places where id = 'tky-nezu-shrine') as nezu,
+          (select booking_req from places where id = 'ngs-gunkanjima') as gunkanjima,
+          (select cardinality(closed_dates) from places where id = 'hir-carp-game') as carp_closed_days;
+   ```
+
+2. Paste and run each file whole, in the order above.
+3. **After:** the probe says `11`, `43.0315`, `06:00:00-17:00:00`, `required`, `293` (2027's 365 days less its 72 home games). Then check the route from the database, the streetcar, the walk and the ropeway adding up to 59 minutes:
+
+   ```sql
+   select sum(minutes) from station_edges
+    where (from_station, to_station, line) in (('susukino-tram', 'ropeway-iriguchi', 'Sapporo Streetcar (loop)'),
+                                               ('ropeway-iriguchi', 'moiwa-sanroku', 'walk'),
+                                               ('moiwa-sanroku', 'moiwa-sancho', 'Mount Moiwa Ropeway and Mini Cable Car'));  -- 59
+   ```
+
+4. On the site, ask Bento Man for the way from Susukino to Mount Moiwa (or open a Sapporo day with the viewpoint): the walk from Ropeway-iriguchi reads 11 minutes, and the ropeway's line names the shuttle's hours.
+
+**Undo:** not needed for safety (these are facts, read by old and new code alike); to go back, load the two seed files from the commit before this change, and set the five rows back by hand.
+
+## Turning on the stricter script policy
+
+Unset, the live site sends today's policy only. Move one step at a time, Preview first, then Production.
+
+1. **Report-only.** Set `BENTO_CSP_STRICT=report-only` and redeploy. Check: `curl -sI https://bentoman.app/ | grep -i content-security` shows today's `Content-Security-Policy` (with `'unsafe-inline'`) and a `Content-Security-Policy-Report-Only` whose `script-src` has a `'nonce-…'`; a second request shows a different nonce. Nothing is blocked that wasn't before.
+2. **Watch for a week of real use.** Vercel → Logs, filter `CSP violation`, and look at the lines with `policy: "strict"`. Expect few or none. Read `blockedKind` like this:
+   - `inline` (no origin) on `script-src-elem`, repeating: an inline script without the nonce, which the stricter policy would break. Find it (sign in, open the page, look in the browser console) and fix it before going on. One exception: a real server error that reached the whole-app error page (`/_global-error`, prerendered, so its scripts have no nonce) gives a short burst of `strict script-src-elem` lines from Bento's own origin. Those come with the error in the logs: fix the error. The page still shows and its Try again works without scripts.
+   - `url` with Bento's own origin: one of its script files loaded without the nonce. Fix it the same way.
+   - `url` with another origin, or `other` (a browser extension's address, or a value no browser sends): usually extensions, so look only if one repeats a lot.
+   - `eval`, `wasm-eval`, `data`, `blob`, `self`: something on the page used that. Find which page before going on.
+
+   `CSP reports not logged` means more than 30 a minute on one server: look before going on. Anyone can post a report, so treat these lines as a signal to look at a page, never as proof that something happened.
+3. **Enforce.** Set `BENTO_CSP_STRICT=enforce` and redeploy. Check: the same `curl` shows one `Content-Security-Policy` with the nonce and no `'unsafe-inline'` in `script-src`, and no report-only header. If it still shows `'unsafe-inline'`, the host kept `next.config.ts`'s header over the proxy's: go back to report-only and look before trying again. Sign in fresh, open a trip, the chat, Bookings and Settings, and tap Allow and No thanks on the analytics question in a private window, with the browser console open: no policy errors. Keep watching `policy: "strict"` lines for a few days.
+4. **Roll back** at any step: unset `BENTO_CSP_STRICT` (or set `off`) and redeploy, or promote the previous deployment. Today's policy is back on the next request. Nothing is stored, so there is nothing to undo.
 
 ## How to check it worked
 

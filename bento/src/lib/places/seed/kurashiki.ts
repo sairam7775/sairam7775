@@ -85,7 +85,8 @@ export const kurashiki: PlaceSeed[] = [
     tip: "¥600. Thousands of traditional toys from every part of Japan, kites, spinning tops, dolls and papier-mâché animals, in an old merchant house, with a shop and café. Closed some days in January, February and June, often Wednesdays. Last entry 20 minutes before closing.",
     cost: 600, closedWeekdays: [], pairs: ["krs-mingeikan"], sources: ["gangukan.shopinfo.jp", "japan-guide.com/e/e5751.html"] }),
 
-  // Open at all hours; its office 9:00 to 17:00 (achi.or.jp). Walk
+  // Open at all hours ("参拝時間：終日可能"); its office 9:00 to 17:00
+  // (achi.or.jp, read 31 Dec 2026). Walk
   // ESTIMATED, steps included.
   draft({ id: "krs-achi", city: c, name: "Achi Shrine", nameJa: "阿智神社", category: "shrine", lat: 34.5975, lon: 133.7734,
     station: "kurashiki", walk: 20, tags: ["shrines", "nature"], energy: 0.4, crowd: 0.2, discovery: 0.4, signature: 0.3, physical: 0.5,

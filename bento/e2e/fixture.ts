@@ -17,6 +17,8 @@ export const TRAVELLER = {
 
 export const TRIP_ID = "00000000-0000-4000-8000-00000000071a";
 export const TRIP_TITLE = "Kyoto, two nights";
+/** The trip's companions' link (0020): the fake's shared_trip answers it. */
+export const SHARE_TOKEN = "0123456789abcdef0123456789abcdef";
 const CITY = "kyoto-city";
 
 function addDays(date: string, n: number): string {
