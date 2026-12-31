@@ -1695,7 +1695,9 @@ export const en = {
       /** The same for a train or a boat, with no other way. */
       lastRideGone: (from: string, to: string, at: string) => `The last ride from ${from} to ${to} Bento plans on leaves at ${at}, before you get there: do this stop sooner, or on another day`,
       /** A bus on a date with no published times. */
-      busWaitGuessed: (from: string, to: string, min: number) => `Bento has no bus times from ${from} to ${to} for this date: the ${min}-minute wait is a guess, so check them`,
+      busWaitGuessed: (from: string, to: string, min: number) => `Bento has no bus times from ${from} to ${to} for this date, so the plan allows ${min} minutes for the wait: check them before you set off`,
+      /** The same, late in the evening or early in the morning: no figure. */
+      busTimesLate: (from: string, to: string) => `Bento has no bus times from ${from} to ${to} for this date, or whether one runs at this hour: check them before you set off`,
       /** The day's last stop, when the way back to the last ride is by taxi. */
       busTimesUnknown: (name: string) => `Bento has no bus times for ${name} on this date: check the last bus back before you rely on the last ride out`,
       taxiBack: (name: string, at: string) => `The last bus back from ${name} leaves at ${at}, before you're done there: take a taxi to make the last ride out`,
@@ -1872,6 +1874,14 @@ export const en = {
       flight: (line: string, from: string, to: string, flight: string, airports: string, fare: string, notes: string) =>
         `${line} · ${from} → ${to} · ${flight} flight, plus about ${airports} at the airports${fare ? ` · ${fare}` : ""}${notes ? ` — ${notes}` : ""}`,
       noteJoin: "; ",
+      /** How often a line runs, from a ride's note: a daytime estimate, never
+       *  a timetable. `core` is the note's own words ("every 15 minutes",
+       *  "two or three an hour"); `when` is `oftenByDay` or `oftenHours`. */
+      often: (core: string, about: boolean, when: string) => `usually ${about ? "about " : ""}${core}${when}`,
+      oftenByDay: " by day",
+      oftenHours: (from: string, to: string | null) => ` from ${from}${to ? ` to ${to}` : ""}`,
+      /** In place of how often it runs, at an hour that figure isn't known for. */
+      oftenUnknown: (late: boolean) => `Bento knows how often it runs by day, but not its ${late ? "late-evening" : "early-morning"} timetable: check it before you rely on this ride.`,
       duration: (h: number, m: number) => (h ? `${h}h ${String(m).padStart(2, "0")}m` : `${m} min`),
       faresMissing: (n: number) => `${n === 1 ? "a fare" : `${n} fares`} not in Bento yet`,
       farePlusMissing: (fare: string, missing: string) => `${fare} + ${missing}`,

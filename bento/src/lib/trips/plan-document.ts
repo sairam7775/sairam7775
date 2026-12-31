@@ -5,6 +5,7 @@
  *  Nothing here chooses or moves anything — it reads what the trip page
  *  shows. Never a booking reference: the download leaves Bento, and a
  *  reference plus a surname can cancel a booking. */
+import { savedFrequencyWords } from "@/lib/transit/frequency";
 import { fullyClosedOn, hoursOn } from "@/lib/engine/hours";
 import type { Prefs, TripState } from "@/lib/bento-man/store";
 import { dayStats } from "@/lib/engine/day-stats";
@@ -95,7 +96,8 @@ export function planDocument(
       at: slot.startMin,
       entry: { kind: "booking" as const, time: slot.startMin == null ? null : clock(slot.startMin), end: slot.endMin == null ? null : clock(slot.endMin), title: b.title, type: b.type, part: slot.part },
     }));
-    const stops = [...(planned.get(date)?.items ?? [])].sort((a, b) => a.sortOrder - b.sortOrder);
+    // Each way there worded for when it sets out, as the day box does.
+    const stops = savedFrequencyWords([...(planned.get(date)?.items ?? [])]).sort((a, b) => a.sortOrder - b.sortOrder);
     const stopEntries: { at: number | null; entry: DocEntry }[] = stops.map((it, n) => {
       // The place with this date's own hours, when it has them (0046).
       const stored = places.get(it.placeId);

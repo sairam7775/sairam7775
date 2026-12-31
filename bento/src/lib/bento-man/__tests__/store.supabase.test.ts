@@ -167,6 +167,42 @@ describe("request-local SupabaseStore reads", () => {
     expect(state.days[0].items[1]).toMatchObject({ name: copy.plan.day.savedStop, mapName: null, nameJa: null });
   });
 
+  it("words how often a saved ride runs for when it sets out, with no figure late in the evening", async () => {
+    const { store, rows } = fixture();
+    const ride = "Walk 5 min to Kyoto, JR Kyoto Line · Special Rapid · Kyoto → Osaka · 3 stops · 29 min · ¥580 — IC card, no reservation. Every 15 minutes., walk 10 min";
+    rows.itinerary_days = [{
+      date: "2026-11-21",
+      city_id: "kyoto-city",
+      itinerary_items: [
+        { id: "late", place_id: "b", sort_order: 1, start_time: "23:00:00", duration_min: 60, locked: false, arrive_mode: "rail", arrive_minutes: 49, arrive_detail: ride },
+        { id: "first", place_id: "a", sort_order: 0, start_time: "20:30:00", duration_min: 90, locked: false },
+      ],
+    }, {
+      date: "2026-11-22",
+      city_id: "kyoto-city",
+      itinerary_items: [
+        { id: "morning", place_id: "c", sort_order: 0, start_time: "09:30:00", duration_min: 60, locked: false, arrive_mode: "rail", arrive_minutes: 49, arrive_detail: ride },
+      ],
+    }];
+    const state = await store.state();
+    // The state keeps what is stored: it is the day's base, compared by the
+    // database before a write.
+    expect(state.days[0].items[1].arriveDetail).toBe(ride);
+    expect(dayBase(state.days[0].items).map((i) => i.arriveDetail)).toEqual([null, ride]);
+    const late = buildTripView(state, "2026-11-21").dayItems!;
+    expect(late[0].arriveDetail).toBeUndefined();
+    expect(late[1].arriveDetail).toContain(copy.plan.transit.oftenUnknown(true));
+    expect(late[1].arriveDetail).not.toMatch(/every 15/i);
+    // No stop before it: it sets out at its start less the ride, 08:41.
+    const morning = buildTripView(state, "2026-11-22").dayItems!;
+    expect(morning[0].arriveDetail).toContain("IC card, no reservation. Usually about every 15 minutes by day.");
+    // The download says what the page says.
+    const view = buildTripView(state, null);
+    const doc = planDocument(state, view.dayList, [], new Map(), new Map());
+    const getThere = doc.days.flatMap((d) => d.entries).filter((e) => e.kind === "stop").map((e) => e.getThere).filter(Boolean);
+    expect(getThere).toEqual([late[1].arriveDetail]);
+  });
+
   it("retries failed reads", async () => {
     const { store, errors, count } = fixture();
     errors.trips = new Error("read failed");

@@ -1,22 +1,26 @@
 import type { Route, RouteLeg } from "./types";
 import { copy } from "@/copy";
+import { frequencyWords } from "./frequency";
 
 const yen = (n: number, kind: Route["fareKind"]) => copy.plan.transit.yen(n.toLocaleString(copy.locale), kind !== "exact");
 
 /** The leg as a traveller can follow it. Not "20 minutes" — which line,
  *  how many stops, what it costs, and the thing that trips people up. */
 export function describeLeg(leg: RouteLeg, fareKind: Route["fareKind"]): string {
+  // How often it runs is a daytime estimate: said as one here, with no time
+  // of day; a hop at a known time is worded again (`followHop`).
+  const notes = frequencyWords(leg.notes.join(copy.plan.transit.noteJoin), null);
   if (leg.mode === "walk") {
     return copy.plan.transit.walk(leg.from.name, leg.to.name, leg.minutes);
   }
   if (leg.mode === "flight") {
     const fare = leg.fareJpy ? yen(leg.fareJpy, "estimate") : "";
-    return copy.plan.transit.flight(leg.line, leg.from.name, leg.to.name, dur(leg.minutes), dur(leg.airportMinutes ?? 0), fare, leg.notes.join(copy.plan.transit.noteJoin));
+    return copy.plan.transit.flight(leg.line, leg.from.name, leg.to.name, dur(leg.minutes), dur(leg.airportMinutes ?? 0), fare, notes);
   }
   const stops = leg.stops === 1 ? copy.plan.transit.nonstop : copy.plan.transit.stops(leg.stops);
   const own = leg.fareJpy ? yen(leg.fareJpy, fareKind) : "";
   const fare = own && leg.rides.some((r) => r.twoTrainFare) ? copy.plan.transit.fareAlone(own) : own;
-  return copy.plan.transit.ride(leg.line, leg.from.name, leg.to.name, stops, leg.minutes, fare, leg.notes.join(copy.plan.transit.noteJoin));
+  return copy.plan.transit.ride(leg.line, leg.from.name, leg.to.name, stops, leg.minutes, fare, notes);
 }
 
 /** One line per through fare over two trains the route takes (the legs

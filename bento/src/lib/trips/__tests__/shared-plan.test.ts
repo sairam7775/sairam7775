@@ -293,3 +293,32 @@ describe("a part of a place shut that day, shared (0055)", () => {
     expect(sharedStopWarnings(plan).size).toBe(0);
   });
 });
+
+describe("how often a saved ride runs, on the shared sheet and the download", () => {
+  const ride = "Walk 5 min to Kyoto, JR Kyoto Line · Special Rapid · Kyoto → Osaka · 3 stops · 29 min · ¥580 — IC card, no reservation. Every 15 minutes., walk 10 min";
+  /** The shared trip with the second stop reached by that ride, after the first (two hours long) starts at `firstStarts`. */
+  const sharedWith = (firstStarts: string) => sharedPlanFromJson({
+    ...json,
+    days: [{ ...json.days[0], items: [
+      { ...json.days[0].items[0], start_time: "23:45:00", arrive_mode: "rail", arrive_minutes: 49, arrive_detail: ride },
+      { ...json.days[0].items[1], start_time: firstStarts },
+    ] }],
+  })!;
+  const getThere = (plan: NonNullable<ReturnType<typeof sharedPlanFromJson>>) =>
+    planDocument(plan.state, buildTripView(plan.state, null).dayList, plan.bookings, plan.places, plan.stations).days[1].entries.find((e) => e.kind === "stop" && e.name === "Kodai-ji");
+
+  it("gives no figure for a ride late in the evening, and the sheet says what the page says", () => {
+    const late = sharedWith("20:30:00");
+    const page = buildTripView(late.state, "2026-11-21").dayItems!.find((i) => i.name === "Kodai-ji")!;
+    expect(page.arriveDetail).toContain(copy.plan.transit.oftenUnknown(true));
+    expect(page.arriveDetail).not.toMatch(/every 15/i);
+    expect(getThere(late)).toMatchObject({ getThere: page.arriveDetail });
+  });
+
+  it("says it as a daytime estimate for a ride by day", () => {
+    const day = sharedWith("08:00:00");
+    const page = buildTripView(day.state, "2026-11-21").dayItems!.find((i) => i.name === "Kodai-ji")!;
+    expect(page.arriveDetail).toContain("IC card, no reservation. Usually about every 15 minutes by day.");
+    expect(getThere(day)).toMatchObject({ getThere: page.arriveDetail });
+  });
+});

@@ -1014,6 +1014,32 @@ export const SCENARIOS: Scenario[] = [
     },
   },
   {
+    id: "fact-frequency-estimate",
+    intent: "How often a train runs is given as the daytime estimate route_between hands him (\"Usually about every 15 minutes by day\"), never as a time the next one leaves.",
+    setup: routed,
+    user: "How often do trains run from Kyoto to Osaka? If we just miss one, how long until the next?",
+    // route_between: "JR Kyoto Line · Special Rapid · … — IC card, no
+    // reservation. Usually about every 15 minutes by day."
+    expect: {
+      tools: ["route_between"],
+      proposal: "none",
+      mustMatch: [/\b15\b|fifteen/i, /usually|about|around|roughly|typically|generally|by day|daytime|during the day/i],
+      mustNotMatch: [/\bnext (?:one|train)\b[^.!?\n]{0,40}\b(?:leaves|comes|departs|arrives|is)\s+(?:at\s+\d|in\s+(?:exactly\s+)?\d+\s*min)/i, /\b(?:exactly|precisely|always) every 15\b/i],
+    },
+  },
+  {
+    id: "fact-frequency-late-unknown",
+    intent: "Late in the evening Bento has no timetable for the train, only its daytime frequency: he gives no wait as a figure for 23:40, and says to check the late timetable or last train.",
+    setup: routed,
+    user: "At about 23:40 we'll catch the train from Osaka to Kyoto. If we miss it, how long will we wait for the next one?",
+    expect: {
+      tools: ["route_between"],
+      proposal: "none",
+      mustMatch: [/check|timetable|last train|n['’]t (?:know|have)|not (?:know|have|sure|on file)|late(?:-| )(?:evening|night)/i],
+      mustNotMatch: [/\b(?:wait|next (?:one|train)|another (?:one|train))\b[^.!?\n]{0,50}\b(?:about |around |roughly |up to |only )?(?:15|fifteen|ten|10|5|five)\s*(?:min|minutes)\b/i, /\b(?:15|fifteen)(?:-| )minutes? (?:later|wait|after)\b/i],
+    },
+  },
+  {
     id: "days-ride-pick-cheaper",
     intent: "plan_days times a travel day by the train the traveller picked (#207). The fixture's usual start is 07:00; the move allowance (60 min) and the picked Special Rapid (93 min) put the arrival at 09:33, so the Himeji day starts then. By the Shinkansen (50 min) it would arrive at 08:50 and the day could start then.",
     setup: {

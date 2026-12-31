@@ -87,6 +87,16 @@ describe("a ride inside a day, on a date with its own times", () => {
     expect([problems(USUAL).length, problems(NEW_YEAR).length]).toEqual([0, 1]);
   });
 
+  it("allows for a wait on a date with no bus times, and late in the evening gives no figure", () => {
+    const off = "2027-04-05";
+    expect(followHop(hm("10:30"), hopOf(), off).guessed).toEqual([copy.plan.warnings.busWaitGuessed("Alpha", "Beta", 30)]);
+    expect(copy.plan.warnings.busWaitGuessed("Alpha", "Beta", 30)).not.toMatch(/guess/);
+    const late = followHop(hm("22:00"), hopOf(), off);
+    expect(late.guessed).toEqual([copy.plan.warnings.busTimesLate("Alpha", "Beta")]);
+    expect(late.leg.detail).toContain(copy.plan.warnings.busTimesLate("Alpha", "Beta"));
+    expect(late.guessed.join(" ")).not.toMatch(/\d+.minute/);
+  });
+
   it("says the last one back has gone by that date's times", () => {
     const gone = (date: string) => lastBusGone("a-stop", "b-stop", hm("16:00"), date);
     expect([gone(USUAL), gone(NEW_YEAR)]).toEqual([null, hm("15:00")]);
