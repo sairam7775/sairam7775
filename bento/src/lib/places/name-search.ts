@@ -256,18 +256,13 @@ function wordsMatch(p: NamedPlace, words: string[]): NameMatch | null {
   // from the other places of its kind: naming one needs another word.
   const kindOnly = words.every((w) => KIND_WORDS[w] !== undefined);
   const whole = !kindOnly && wordFit(spelt.join(""), own) === WHOLE;
-  // The whole name, or a bracketed name inside it or the name without it
-  // ("Tamamo Park (Takamatsu Castle)" is also "Takamatsu Castle"), leads
-  // with the words typed; a Japanese name, or its bracketed part, with the
-  // text typed ("伏見稲荷"), never a trailing part.
-  const japanese = CJK.test(joined);
+  // The whole name leads with the words typed, or a capitalised name in its
+  // brackets, or the name without them, when the brackets hold a name
+  // ("Tamamo Park (Takamatsu Castle)" is also "Takamatsu Castle"), never a
+  // description ("Hakone Yuryo (day onsen)").
   const leads = (ws: string[]) => ws.some((_w, k) => ws.slice(0, k + 1).join("") === joined);
-  // Two characters are enough with a kanji in them (伏見, 清水); kana alone
-  // need three ("なら" is as much the city as anything that starts with it).
-  const longEnough = [...joined].length >= (/\p{Script=Han}/u.test(joined) ? 2 : 3);
-  const leadsJa = japanese && longEnough && namesOf(p.nameJa ?? "").some((n) => simplifyName(n).startsWith(joined));
-  const leading = !kindOnly && (namesOf(p.name).some((n) => leads(nameWords(n))) || leadsJa);
-  const holdsAll = words.every((w) => wordFit(w, own) === WHOLE) || (japanese && ja.includes(joined));
+  const leading = !kindOnly && namesOf(p.name).some((n) => leads(nameWords(n)));
+  const holdsAll = words.every((w) => wordFit(w, own) === WHOLE);
   return { score: weakest + signature - (specificByKind ? SPECIFIC_ASSIST : 0), exact: false, whole, shortInside, kindOnly, inName: !specificByKind, namesWhole, leading, holdsAll };
 }
 
@@ -299,7 +294,7 @@ export function cityAndKind(query: string, cities: CityName[]): boolean {
 /** Every place that matches, with how: by the whole query, or by the rest
  *  of it in the city the query names (the better of the two). A short
  *  inside match goes when another place matched better. */
-export function matchAll<T extends NamedPlace>(places: T[], query: string, opts: { ids?: boolean; cities?: CityName[]; keepShortInside?: boolean } = {}): { p: T; m: NameMatch }[] {
+export function matchAll<T extends NamedPlace>(places: T[], query: string, opts: { ids?: boolean; cities?: CityName[] } = {}): { p: T; m: NameMatch }[] {
   const hints = wordReadings(query).map((words) => cityHint(words, opts.cities ?? [])).filter((h) => h !== null);
   const out: { p: T; m: NameMatch }[] = [];
   for (const p of places) {
@@ -312,12 +307,7 @@ export function matchAll<T extends NamedPlace>(places: T[], query: string, opts:
     }
     if (m) out.push({ p, m });
   }
-  return opts.keepShortInside ? out : dropShortInside(out);
-}
-
-/** Without the short inside matches, when another place matched better. */
-export function dropShortInside<T extends { m: NameMatch }>(matches: T[]): T[] {
-  return matches.some((x) => !x.m.shortInside) ? matches.filter((x) => !x.m.shortInside) : matches;
+  return out.some((x) => !x.m.shortInside) ? out.filter((x) => !x.m.shortInside) : out;
 }
 
 /** The one match whose name starts with the words typed, when no other
@@ -328,15 +318,12 @@ export function soleLeader<T extends { m: NameMatch }>(matches: T[]): T | undefi
   return matches.some((x) => x !== leaders[0] && x.m.holdsAll) ? undefined : leaders[0];
 }
 
-/** Kana and kanji. */
-const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
-
-/** A name and the names inside it: what its brackets hold, and the name
- *  without them ("Tamamo Park (Takamatsu Castle)", "玉藻公園（高松城跡）"). */
+/** A name and the other names in it: a bracketed name that starts with a
+ *  capital, and the name without its brackets; a description in brackets
+ *  ("day onsen", "the bamboo temple") gives none. */
 function namesOf(name: string): string[] {
-  if (!name) return [];
-  const inside = [...name.matchAll(/[(（]([^)）]+)[)）]/g)].map((m) => m[1]);
-  return inside.length ? [name, name.replace(/\s*[(（][^)）]*[)）]\s*/g, " ").trim(), ...inside] : [name];
+  const named = [...name.matchAll(/\(([^)]+)\)/g)].map((m) => m[1].trim()).filter((x) => /^\p{Lu}/u.test(x));
+  return named.length ? [name, name.replace(/\s*\([^)]*\)\s*/g, " ").trim(), ...named] : [name];
 }
 
 /** At most this many places answer a store's search. */
@@ -350,13 +337,10 @@ export function findByName<T extends NamedPlace>(places: T[], query: string, cit
   const id = query.trim().toLowerCase();
   const byId = places.find((p) => p.id.toLowerCase() === id);
   if (byId) return [byId];
-  // Every match counts against a leader, the short inside ones too
-  // (新薬師寺 holds 薬師); they are left out of the list itself.
-  const all = matchAll(places, query, { cities, keepShortInside: true });
-  const ranked = dropShortInside(all).sort((a, b) => b.m.score - a.m.score || (a.p.id < b.p.id ? -1 : a.p.id > b.p.id ? 1 : 0));
+  const ranked = matchAll(places, query, { cities }).sort((a, b) => b.m.score - a.m.score || (a.p.id < b.p.id ? -1 : a.p.id > b.p.id ? 1 : 0));
   // The one place whose name starts with the words typed comes first,
   // unless another place's name holds every word too.
-  const leader = soleLeader(all);
+  const leader = soleLeader(ranked);
   if (leader && !ranked.some((x) => x.m.exact)) ranked.unshift(...ranked.splice(ranked.indexOf(leader), 1));
   return ranked.slice(0, limit).map((x) => x.p);
 }

@@ -1072,26 +1072,49 @@ describe("facts", () => {
       for (const name of ["Kyoto Castle", "Hiroshima Shrine", "Osaka Shrine"]) await asks(full, name);
     });
 
-    it("goes straight to the one place whose Japanese name starts with the text typed, or whose bracketed name the words start", async () => {
-      for (const store of [full, six]) {
-        expect(parse(await to(store, "伏見稲荷")).to).toBe("Fushimi Inari Taisha");
-        expect(parse(await runTool("get_place", { query: "伏見稲荷" }, ctxFor(store))).matches[0].id).toBe("kyt-fushimi-inari");
-        // Japanese naming a station is the station, not the place whose
-      // Japanese name starts with it (金沢城公園, 浅草寺).
-      expect(parse(await to(full, "金沢")).to).toBe("Kanazawa");
-      expect(parse(await to(full, "浅草")).to).toBe("Asakusa");
-      expect(parse(await to(store, "難波")).to).toBe("Namba");
-      // Two kana are too few to mean one place; two characters with a kanji aren't.
-      expect(parse(await to(six, "清水")).to).toBe("Kiyomizu-dera");
-      expect((await to(full, "ジャ")).result).not.toMatch(/no station on record/);
-      // A trailing part of the Japanese name starts none: still a question.
-        await asks(store, "稲荷大社");
+    it("goes to a place by Japanese only on its whole Japanese name, never on the start of one", async () => {
+      const placeNames = new Set(seeds.map((p) => p.name));
+      // Each of these once picked a place silently. None may pick one now:
+      // a question, a station or city, or "can't place".
+      const notAPlace = async (store: MemoryStore, q: string) => {
+        const r = await to(store, q);
+        expect(/no station on record/.test(r.result), `${q}: ${r.result}`).toBe(false);
+        if (!r.isError) expect(placeNames.has(parse(r).to), `${q}: ${r.result}`).toBe(false);
+      };
+      for (const q of ["宮島", "伊勢", "松島", "札幌市", "東京都", "長野県", "沖縄県", "九州", "梅田", "大原", "北口", "紅葉", "古い", "第一", "白い", "うえの", "サッポ", "明治", "犬山市", "日本庭園", "伏見稲荷", "稲荷大社"]) {
+        for (const store of [full, six]) await notAPlace(store, q);
       }
+      await asks(full, "伏見稲荷");
+      // The whole Japanese name still goes straight there.
+      for (const store of [full, six]) expect(parse(await to(store, "伏見稲荷大社")).to).toBe("Fushimi Inari Taisha");
+      // The first 2 to 4 characters of every Japanese name, unless that is a
+      // whole Japanese name itself, pick no place.
+      const wholeJa = new Set(seeds.map((p) => simplifyName(p.nameJa)));
+      const starts = new Set<string>();
+      const japanese = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+      for (const p of seeds) for (const n of [2, 3, 4]) if ([...p.nameJa].length > n) starts.add([...p.nameJa].slice(0, n).join(""));
+      for (const q of starts) if (!japanese.test(q)) starts.delete(q);
+      const picked: string[] = [];
+      for (const q of starts) {
+        if (wholeJa.has(simplifyName(q))) continue;
+        const r = await to(full, q);
+        if (/no station on record/.test(r.result) || (!r.isError && placeNames.has(parse(r).to))) picked.push(`${q}: ${r.result.slice(0, 60)}`);
+      }
+      expect(starts.size).toBeGreaterThan(1000);
+      expect(picked).toEqual([]);
+    }, 120_000);
+
+    it("reads a capitalised name in brackets as another name for the place, never a description", async () => {
       expect(parse(await to(full, "Takamatsu Castle")).to).toBe("Tamamo Park (Takamatsu Castle)");
       expect(parse(await runTool("get_place", { query: "Takamatsu Castle" }, ctxFor(full))).matches[0].id).toBe("tak-tamamo");
-      // Text another Japanese name holds too is still asked about: 薬師
-      // starts Yakushi-ji's and sits inside Shin-Yakushi-ji's (新薬師寺).
-      for (const store of [full, six]) expect(await asks(store, "薬師")).toEqual(expect.arrayContaining(["nra-yakushiji", "nra-shin-yakushiji"]));
+      expect(parse(await to(full, "Gunkanjima boat tour")).to).toBe("Gunkanjima (Battleship Island) boat tour");
+      // A description in brackets names nothing: "day onsen" fits two places.
+      expect(await asks(full, "day onsen")).toEqual(expect.arrayContaining(["hkn-hakone-yuryo", "yuf-tsukanoma"]));
+      // These stay as they were: a lone place whose words they are, or a question.
+      expect(await asks(full, "main hall")).toEqual(expect.arrayContaining(["ngn-zenkoji", "otr-music-box"]));
+      for (const [q, place] of [["steam cooking", "Jigokumushi Kobo (steam cooking)"], ["sumo", "Ryogoku Kokugikan (sumo)"], ["the bamboo temple", "Hokoku-ji (the bamboo temple)"]]) {
+        expect(parse(await to(full, q)).to, q).toBe(place);
+      }
     });
 
     it("asks when another place's name holds every word typed too, listing it with the one the words start", async () => {
