@@ -7,7 +7,7 @@ const named = (...names: string[]) => names.map((name) => ({ name, value: "x" })
 describe("mayHaveSession", () => {
   it("is false with no cookies, or only Bento's own", () => {
     expect(mayHaveSession([])).toBe(false);
-    expect(mayHaveSession(named("bento_theme", "bento_analytics", "bento_season", "bento_tour", "bento_age"))).toBe(false);
+    expect(mayHaveSession(named("bento_theme", "bento_analytics", "bento_season", "bento_tour", "bento_adult"))).toBe(false);
   });
 
   it("is true for a Supabase session cookie, whole or in chunks", () => {

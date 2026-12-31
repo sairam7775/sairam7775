@@ -14,7 +14,8 @@ import type { AddressInfo } from "node:net";
  *  recorded, so the journey fails on it. Embedded tables are rows nested in
  *  the fixture, checked the same way. A table with no rows can't be checked.
  *
- *  Writes are answered and recorded but change nothing. A table it holds
+ *  Writes are answered and recorded but change nothing, except the one
+ *  function the journey needs to remember (confirm_adult, below). A table it holds
  *  no rows for answers an empty list, and is recorded too, so the journey
  *  can print what a page asked for that the fixture doesn't have. */
 
@@ -234,9 +235,18 @@ function handleRead(data: FakeData, table: string, url: URL, req: IncomingMessag
   send(res, 200, rows, headers);
 }
 
-const RPCS: Record<string, () => unknown> = {
+const RPCS: Record<string, (data: FakeData) => unknown> = {
   // The sign-in limiter (lib/guards/auth-limit.ts): always let through.
   take_auth_token: () => [{ allowed: true }],
+  // "I'm 18 or older" (0057): the one write this fake keeps, so the pages
+  // after it see the answer, as the database's own function does: set once,
+  // to the time it was asked.
+  confirm_adult: (data) => {
+    const row = data.tables.user_preferences?.find((r) => r.user_id === data.user.id);
+    if (!row) throw new Error("the fixture has no user_preferences row for the traveller");
+    row.adult_confirmed_at ??= new Date().toISOString();
+    return row.adult_confirmed_at;
+  },
 };
 
 export async function startFakeSupabase(data: FakeData, port = 0): Promise<FakeSupabase> {
@@ -281,7 +291,7 @@ export async function startFakeSupabase(data: FakeData, port = 0): Promise<FakeS
           unanswered.add(`${method} ${path}`);
           return send(res, 404, { code: "PGRST202", details: null, hint: null, message: `Could not find the function public.${rpc[1]}` });
         }
-        return send(res, 200, answer());
+        return send(res, 200, answer(data));
       }
 
       const table = path.match(/^\/rest\/v1\/([a-z_]+)$/);

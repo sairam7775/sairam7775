@@ -69,10 +69,29 @@ Explained in `../docs/bento/40-non-functional/` (security, privacy, costs) and `
   checks a password or a code needs it too. It doesn't cover someone
   calling Supabase Auth directly with the public key: only Supabase's own
   per-IP limits (or a CAPTCHA turned on in Supabase) apply there.
-- **Every way to create an account passes the age screen** (`lib/age-gate.ts`,
-  16 and over): email sign-up and Google sign-in both check the cookie, and
-  the birth date is never stored. A new sign-up route needs the same check.
-  The privacy page and the terms state the age too; a test keeps them equal.
+- **Bento is for adults: every account says "I'm 18 or older" once**
+  (`lib/account/adult.ts`; Gemini's terms rule out apps likely to be used
+  by under-18s). No date of birth is ever asked or kept: only
+  `user_preferences.adult_confirmed_at` (0057), which the database sets to
+  its own now(), only from empty, and never clears or changes (trigger;
+  travellers can't delete the row). Email sign-up needs the required box
+  and passes `adult_confirmed: true` in the sign-up metadata, which
+  `handle_new_user` turns into the time (0057 backfills sign-ups made
+  before it ran from the same metadata, at their created time). Any other account (Google, and
+  older ones) meets `/auth/age` once: the proxy sends every signed-in page
+  there (`askedAt`: `/trips`, `/settings`, `/admin`, except
+  `/settings/delete`, which "I'm under 18" points to; the matcher names
+  each area whole, since their pages take any id and `/trips/x.json` is
+  still a page), and the sign-in
+  actions send their landing there too (`landingFor`), because a server
+  action's redirect draws its page past the proxy. Every route that
+  reaches an AI provider checks `mayUseAi(adultStatus(…))` itself, right
+  after auth, before the throttle or any spend hold; a new one must too.
+  The `bento_adult` cookie (the account's id) only spares the proxy a read;
+  the AI routes never trust it. A database without 0057 reads as
+  "not-ready" (42703 naming the column, logged): nobody is asked or
+  refused until it lands. The privacy page and the terms state the age;
+  a test keeps them equal to `ADULT_AGE`.
 - **Analytics only with consent, and never content.** PostHog (EU) starts
   only when the `bento_analytics` cookie is "yes" (banner or Settings);
   "no" clears its storage and stops its requests in every tab (`halt()`:
@@ -501,7 +520,7 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   new dates (`withProposedDates` in tools.ts). Accepting runs the date change
   and the rest of the proposal as ONE function (`apply_proposal_with_dates`,
   0016), refused if the trip moved since it was proposed.
-- Guards before every model call: auth → `rateLimit` (Postgres, `take_rate_token`; limits live in the SQL) → `reserveSpend`.
+- Guards before every model call: auth → the 18-or-older answer (`mayUseAi`, `lib/account/adult.ts`) → `rateLimit` (Postgres, `take_rate_token`; limits live in the SQL) → `reserveSpend`.
   `reservation.settle()` after, with `costUsd` from `cost.ts` — keep the price
   table current or the cap lies. A call that never reached the model settles
   with `null`.

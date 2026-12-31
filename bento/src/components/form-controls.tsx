@@ -135,10 +135,10 @@ export function PasswordInput({ className, ...props }: Omit<ComponentProps<"inpu
 }
 
 /** A submit button that says it's working and can't be pressed twice. */
-export function SubmitButton({ children, pending: pendingLabel, className }: { children: ReactNode; pending: ReactNode; className?: string }) {
+export function SubmitButton({ children, pending: pendingLabel, className, describedBy }: { children: ReactNode; pending: ReactNode; className?: string; describedBy?: string }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} aria-busy={pending} className={`${className ?? ""} disabled:cursor-wait disabled:opacity-60`}>
+    <button type="submit" disabled={pending} aria-busy={pending} aria-describedby={describedBy} className={`${className ?? ""} disabled:cursor-wait disabled:opacity-60`}>
       {pending ? pendingLabel : children}
     </button>
   );
