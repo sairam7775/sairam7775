@@ -41,7 +41,7 @@ export const kamakura: PlaceSeed[] = [
     tip: "Over 300 shops and food stalls on the way from the station to Tsurugaoka Hachimangu, each keeping its own hours; many take their day off between Tuesday and Thursday. Kamakura's street for snacks and craft souvenirs. Finish what you are eating before you walk into a shop.",
     cost: 0, closedWeekdays: [], pairs: ["kmk-tsurugaoka"], sources: ["kamakura-komachi.com"] }),
 
-  draft({ id: "kmk-meigetsuin", city: c, name: "Meigetsu-in", nameJa: "明月院", category: "temple", lat: 35.3347, lon: 139.5528,
+  draft({ id: "kmk-meigetsuin", city: c, name: "Meigetsu-in", nameJa: "明月院", category: "temple", shelter: "outdoor", lat: 35.3347, lon: 139.5528,
     station: "kita-kamakura", walk: 10, tags: ["shrines", "nature", "history"], energy: 0.3, crowd: 0.9, discovery: 0.3, signature: 0.7, physical: 0.4,
     taste: 30, typical: 60, full: 90, window: ["before 09:30"], opens: "09:00", closes: "16:00", hoursVary: true,
     crowdNote: "Overwhelmed in June, the hydrangea season, with queues outside the gate. Weekday mornings the rest of the year are much quieter.",

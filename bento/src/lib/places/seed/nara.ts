@@ -114,7 +114,7 @@ export const nara: PlaceSeed[] = [
     tip: "A forest untouched since 841, when hunting and logging were banned. A 10 km loop on forest roads behind Kasuga Taisha. A real half-day walk; not for a tight schedule.",
     cost: 0, skipIf: ["limited_mobility"], seasons: ["koyo"], sources: ["wikivoyage"] }),
 
-  draft({ id: "nra-nakatanidou", city: c, name: "Nakatanidou mochi", nameJa: "中谷堂", category: "food", lat: 34.6815, lon: 135.8290,
+  draft({ id: "nra-nakatanidou", city: c, name: "Nakatanidou mochi", nameJa: "中谷堂", category: "food", shelter: "outdoor", lat: 34.6815, lon: 135.8290,
     station: "kintetsu-nara", walk: 3, tags: ["food"], energy: 0.05, crowd: 0.6, discovery: 0.3, signature: 0.5,
     taste: 10, typical: 15, full: 25, opens: "10:00", closes: "19:00",
     crowdNote: "A crowd gathers whenever the pounding starts, which is every half hour or so.",

@@ -110,7 +110,7 @@ export const nagoya: PlaceSeed[] = [
   // 16:00. Closed Mondays (the next weekday after a holiday) and 29
   // December to 1 January (higashiyama.city.nagoya.jp/01_annai/01_01kaien).
   // Walk ESTIMATED.
-  draft({ id: "ngy-zoo", city: c, name: "Higashiyama Zoo and Botanical Gardens", nameJa: "東山動植物園", category: "park", lat: 35.1565, lon: 136.9760,
+  draft({ id: "ngy-zoo", city: c, name: "Higashiyama Zoo and Botanical Gardens", nameJa: "東山動植物園", category: "park", shelter: "partly", lat: 35.1565, lon: 136.9760,
     station: "higashiyama-koen", walk: 5, tags: ["nature"], energy: 0.6, crowd: 0.5, discovery: 0.3, signature: 0.4, physical: 0.4,
     taste: 90, typical: 150, full: 240, opens: "09:00", closes: "16:50",
     crowdNote: "Our guess: families at weekends.",

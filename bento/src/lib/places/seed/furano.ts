@@ -34,7 +34,7 @@ export const furano: PlaceSeed[] = [
   // shortest: 12:00 to 19:45. No evening window: the last regular bus back
   // leaves at 15:55, so the lights after dark need the winter buses or a
   // taxi (the tip says so).
-  draft({ id: "fur-ningle-terrace", city: c, name: "Ningle Terrace", nameJa: "ニングルテラス", category: "shopping", lat: 43.3292, lon: 142.3497,
+  draft({ id: "fur-ningle-terrace", city: c, name: "Ningle Terrace", nameJa: "ニングルテラス", category: "shopping", shelter: "outdoor", lat: 43.3292, lon: 142.3497,
     station: "shin-furano-prince-bus", walk: 2, tags: ["shopping", "nature"], energy: 0.2, crowd: 0.4, discovery: 0.3, signature: 0.6, physical: 0.1,
     taste: 20, typical: 40, full: 60, opens: "12:00", closes: "19:45", hoursVary: true,
     crowdNote: "Busiest after dark, when the cabins are lit.",

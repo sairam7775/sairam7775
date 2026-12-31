@@ -79,7 +79,7 @@ export const motobu: PlaceSeed[] = [
   // dolphin lagoon and turtles beside it are open. Shows 10:30, 11:30, 13:00, 15:00,
   // 17:00 (info/33). No dolphin show 4–9 January 2027, for repairs
   // (inst/77): stored closed, though the turtles and manatees stay open.
-  draft({ id: "mtb-okichan-theater", city: c, name: "Okichan Theater dolphin show", nameJa: "オキちゃん劇場", category: "aquarium", lat: 26.6928, lon: 127.8759,
+  draft({ id: "mtb-okichan-theater", city: c, name: "Okichan Theater dolphin show", nameJa: "オキちゃん劇場", category: "aquarium", shelter: "partly", lat: 26.6928, lon: 127.8759,
     station: "kinen-koen-mae", walk: 10, tags: ["nature"], energy: 0.3, crowd: 0.7, discovery: 0.1, signature: 0.6, physical: 0.2,
     taste: 30, typical: 45, full: 75, opens: "08:30", closes: "17:30", hoursVary: true, closedDates: ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09"],
     crowdNote: "Our guess: seats fill before the late-morning and early-afternoon shows.",

@@ -598,13 +598,19 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   and the `fact-background-*` eval scenarios.
 - Rain the traveller mentions is `replan_day`'s `under_cover`
   (`planDayUnderCover`, `engine/under-cover.ts`): open-air places leave
-  unless pinned or nothing under cover fits; the result gives each stop's
-  `shelter` and names `still_outdoors`; the proposal card shows a small
-  cue (`copy.proposal.shelter`). Bento has no forecast: no copy, prompt or
-  tool text may claim weather to come (`no-forecast.test.ts`). Every other
-  day's plan and result are byte-identical (the `shelter` weight is 0
-  there). Evals: `change-rain-under-cover`, `change-rain-pinned-outdoors`,
-  `rain-no-forecast`.
+  unless pinned or booked; a day left under half full takes partly covered
+  and then open-air places, with the `littleUnderCover` warning. The result
+  gives each stop's `shelter`, `partly_open` and `still_outdoors` (never
+  "all under cover"); the proposal card shows a small cue
+  (`copy.proposal.shelter`). Accepting it marks the day
+  (`itinerary_days.under_cover`, 0059, set only by `apply_proposal` from a
+  day that says `under_cover`): later re-plans stay under cover until
+  `under_cover_off` or the day box's Clear (`clearRainDay`). Bento has no
+  forecast: no copy, prompt or tool text may claim weather to come
+  (`no-forecast.test.ts`). Every other day's plan and result are
+  byte-identical (the `shelter` weight is 0 there). Evals:
+  `change-rain-under-cover`, `change-rain-pinned-outdoors`,
+  `change-rain-little-cover`, `rain-no-forecast`.
 - An overpacked route is a conversation before it is a proposal:
   `propose_route` refuses it unless `traveller_insists`, and after a refusal
   it stays refused for the rest of that turn, so the traveller hears the

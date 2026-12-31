@@ -50,7 +50,7 @@ export const matsushima: PlaceSeed[] = [
   // Masamune's grandson, who died at 19 in 1645; a Western rose painted
   // inside his shrine; moss and rose gardens. 5 minutes from
   // Matsushima-Kaigan (entuuin.or.jp, home and news/article02).
-  draft({ id: "mts-entsuin", city: c, name: "Entsuin", nameJa: "円通院", category: "temple", lat: 38.3713, lon: 141.0600,
+  draft({ id: "mts-entsuin", city: c, name: "Entsuin", nameJa: "円通院", category: "temple", shelter: "outdoor", lat: 38.3713, lon: 141.0600,
     station: "matsushima-kaigan", walk: 5, tags: ["history", "nature"], energy: 0.3, crowd: 0.5, discovery: 0.4, signature: 0.55, physical: 0.3,
     taste: 20, typical: 35, full: 50, opens: "09:00", closes: "15:30", hoursVary: true,
     crowdNote: "Crowded in autumn colour; quiet in winter.",
@@ -95,7 +95,7 @@ export const matsushima: PlaceSeed[] = [
   // Free, 8:00 to 17:00. The family temple of Iroha-hime, Date Masamune's
   // daughter. 6 minutes from the station, next to Entsuin
   // (matsushima-kanko.com, id 145).
-  draft({ id: "mts-tenrinin", city: c, name: "Tenrinin", nameJa: "天麟院", category: "temple", lat: 38.3703, lon: 141.0593,
+  draft({ id: "mts-tenrinin", city: c, name: "Tenrinin", nameJa: "天麟院", category: "temple", shelter: "outdoor", lat: 38.3703, lon: 141.0593,
     station: "matsushima-kaigan", walk: 6, tags: ["history"], energy: 0.2, crowd: 0.1, discovery: 0.7, signature: 0.2, physical: 0.3,
     taste: 10, typical: 15, full: 25, opens: "08:00", closes: "17:00",
     crowdNote: "Quiet.",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useOptimistic, useRef, useState, useTransition, type DragEvent, type PointerEvent } from "react";
-import { moveItem, removeItem, reorderDay, replanDayAction, togglePin } from "./day-actions";
+import { clearRainDay, moveItem, removeItem, reorderDay, replanDayAction, togglePin } from "./day-actions";
 import { planBooking, unplanBooking } from "./booking-actions";
 import { BOOKING_DRAG, BookingsColumn, KIND_LABEL, shortDate, whenText, type PlanBooking } from "./bookings-column";
 import { ConfirmButton } from "@/components/form-controls";
@@ -76,6 +76,9 @@ export interface DayBoxProps {
   /** A city Bento knows by its main sights only: a planned day says what
    *  it rests on (`copy.mainSightsDay`). */
   mainSights?: boolean;
+  /** Planned for rain the traveller mentioned (0059): a small mark, with
+   *  Clear. */
+  underCover?: boolean;
   /** Every booking in the trip, for the Bookings column; the ones planned
    *  on this date also sit in the box. */
   bookings: PlanBooking[];
@@ -658,6 +661,13 @@ export function DayBox(p: DayBoxProps) {
           <div className="tile up px-4 py-4" style={{ animationDelay: ".28s" }}>
             <span className="mono text-[0.62rem] uppercase tracking-[0.1em] text-ink-3">{p.cityName} · {p.tier}</span>
             {showsMainSights(p.mainSights ? "outline" : null, items.length) && <p className="mt-2 text-[0.85rem] leading-snug text-ink-2">{copy.mainSightsDay}</p>}
+            {p.underCover && (
+              <form action={clearRainDay} className="mt-2 flex items-baseline gap-2">
+                {hidden}
+                <p className="text-[0.82rem] leading-snug text-ink-2">{t.rain.mark}</p>
+                {p.editable && <button className="mono shrink-0 text-[0.74rem] uppercase tracking-[0.1em] text-accent-ink hover:underline">{t.rain.clear}</button>}
+              </form>
+            )}
             <p className="mt-2 text-[0.85rem] leading-snug text-ink-2">
               {items.filter((i) => i.locked).length ? t.pinnedCount(items.filter((i) => i.locked).length) : ""}
               {p.uncovered ? t.uncoveredHowTo : t.howTo}

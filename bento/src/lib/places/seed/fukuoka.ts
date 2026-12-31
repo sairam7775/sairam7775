@@ -51,7 +51,7 @@ export const fukuoka: PlaceSeed[] = [
     tip: "Free to enter; ¥100 to see the Great Buddha, a 10.8-metre seated wooden Buddha, said to be Japan's largest of its kind. A red five-storey pagoda stands in the grounds. No photos of the Buddha. The grounds stay open 15 minutes after the Buddha hall closes. There are numerous stairs.",
     cost: 0, closedWeekdays: [], pairs: ["fuk-shofukuji"], sources: ["crossroadfukuoka.jp/spot/12556", "gltjp.com/en/directory/item/13374/"] }),
 
-  draft({ id: "fuk-shofukuji", city: c, name: "Shofukuji Temple", nameJa: "聖福寺", category: "temple", lat: 33.5967, lon: 130.4128,
+  draft({ id: "fuk-shofukuji", city: c, name: "Shofukuji Temple", nameJa: "聖福寺", category: "temple", shelter: "outdoor", lat: 33.5967, lon: 130.4128,
     station: "gion-fukuoka", walk: 6, tags: ["shrines", "history"], energy: 0.1, crowd: 0.1, discovery: 0.6, signature: 0.3, physical: 0.1,
     taste: 15, typical: 20, full: 30,
     crowdNote: "Almost always quiet.",
@@ -68,7 +68,7 @@ export const fukuoka: PlaceSeed[] = [
     tip: "¥200. A restored merchant house and exhibits on old Hakata life, with craftspeople at work on Hakata dolls and weaving on some days. Last entry 30 minutes before closing. Closed on the fourth Monday of each month.",
     cost: 200, closedWeekdays: [], pairs: ["fuk-kushida"], sources: ["hakatamachiya.com", "gltjp.com/en/directory/item/13250/"] }),
 
-  draft({ id: "fuk-canal-city", city: c, name: "Canal City Hakata", nameJa: "キャナルシティ博多", category: "shopping", lat: 33.5897, lon: 130.4110,
+  draft({ id: "fuk-canal-city", city: c, name: "Canal City Hakata", nameJa: "キャナルシティ博多", category: "shopping", shelter: "partly", lat: 33.5897, lon: 130.4110,
     station: "gion-fukuoka", walk: 9, tags: ["shopping", "food"], energy: 0.3, crowd: 0.6, discovery: 0.1, signature: 0.4, physical: 0.2,
     taste: 30, typical: 75, full: 150, opens: "10:00", closes: "21:00",
     crowdNote: "Busy on weekends and rainy days.",

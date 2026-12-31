@@ -65,7 +65,7 @@ export const hakone: PlaceSeed[] = [
     tip: "Free. About 500 m of the old Tokaido highway from Moto-Hakone towards Onshi-Hakone Park, lined with around 400 cedars, the oldest about 350 years old and up to 30–40 m tall. It makes a shaded walk between Hakone Shrine and the Hakone Checkpoint.",
     cost: 0, closedWeekdays: [], pairs: ["hkn-hakone-shrine", "hkn-checkpoint"], sources: ["kanagawa-kankou.or.jp/spot/71", "tabi-mag.jp/kn0185/"] }),
 
-  draft({ id: "hkn-checkpoint", city: c, name: "Hakone Checkpoint", nameJa: "箱根関所", category: "museum", lat: 35.1924, lon: 139.0261,
+  draft({ id: "hkn-checkpoint", city: c, name: "Hakone Checkpoint", nameJa: "箱根関所", category: "museum", shelter: "partly", lat: 35.1924, lon: 139.0261,
     station: "hakone-machi-ko", walk: 5, tags: ["history"], energy: 0.3, crowd: 0.5, discovery: 0.3, signature: 0.5, physical: 0.2,
     taste: 20, typical: 40, full: 60, opens: "09:00", closes: "16:30", hoursVary: true,
     crowdNote: "School groups visit on weekday mornings in term time; otherwise it is seldom crowded.",

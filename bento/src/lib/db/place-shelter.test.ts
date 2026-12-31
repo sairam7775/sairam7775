@@ -4,7 +4,7 @@
  *  the migration sets them by id, verified rows included, since the
  *  draft-only seed upsert can't reach those. Read as text: no database
  *  runs here. */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { allPlaces } from "@/lib/places/seed";
@@ -20,9 +20,30 @@ it("adds shelter as text that is null or one of the three levels", () => {
   expect(flat).not.toMatch(/shelter text[^;]*not null/);
 });
 
-it("alters only a table an earlier migration creates", () => {
+it("alters only tables an earlier migration creates", () => {
   expect(read("0001_reference_data.sql")).toMatch(/create table places \(/);
-  expect([...flat.matchAll(/alter table (\w+)/g)].map(([, t]) => t)).toEqual(["places"]);
+  expect(read("0002_user_data.sql")).toMatch(/create table itinerary_days \(/);
+  expect([...flat.matchAll(/alter table (\w+)/g)].map(([, t]) => t)).toEqual(["places", "itinerary_days"]);
+});
+
+// A day planned for rain is remembered with the day, so later re-plans stay
+// under cover until the traveller says the rain is off.
+it("adds the day's rain mark, off unless set", () => {
+  expect(flat).toContain("alter table itinerary_days add column under_cover boolean not null default false");
+});
+
+it("apply_proposal is 0036's, plus setting the mark only when a day says", () => {
+  const fn = (s: string) => {
+    const from = s.indexOf("create or replace function apply_proposal(");
+    return s.slice(from, s.indexOf("$$;", s.indexOf("as $$", from)) + 3).replace(/--[^\n]*/g, "").replace(/\s+/g, " ").trim();
+  };
+  const before = fn(read("0036_custom_stops.sql"));
+  const after = fn(read("0059_place_shelter.sql"));
+  const call = "perform replace_day_items(p_trip, (v_day->>'date')::date, nullif(v_day->>'city_id', ''), v_day->'items');";
+  expect(before).toContain(call);
+  expect(after).toBe(before.replace(call, `${call} if v_day ? 'under_cover' then update itinerary_days set under_cover = coalesce((v_day->>'under_cover')::boolean, false) where trip_id = p_trip and date = (v_day->>'date')::date; end if;`));
+  // No later migration redefines it.
+  for (const f of readdirSync(dir).filter((f) => f >= "0037" && f < "0059")) expect(read(f), f).not.toMatch(/function apply_proposal\(/);
 });
 
 it("adds shelter to places_public after every column 0055 had, and locks the view again", () => {

@@ -5,8 +5,8 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { MemoryStore } from "../store.memory";
 import { shiftDate } from "../store";
-import { replanDay, runTool, TOOLS, type ToolContext } from "../tools";
-import { ProposalSchema } from "../diff";
+import { replanDay, runTool, TOOLS, underCoverFields, type ToolContext } from "../tools";
+import { ProposalSchema, type DiffItem } from "../diff";
 import { buildContext, coverageWords } from "../context";
 import { SYSTEM_PROMPT, voiceLint } from "../prompt";
 import { clean, cleanToolResult } from "../guard";
@@ -604,6 +604,94 @@ describe("days", () => {
     expect(r.day.still_outdoors_note).toMatch(/Still outdoors: /);
   });
 
+  it("replan_day under_cover in a city with little under cover fills the day and says so, for the traveller too", async () => {
+    // Himeji on a Monday: its museums and Engyo-ji are shut, the castle is
+    // partly in the open and the rest is open air.
+    const store = new MemoryStore({ trip: { startDate: "2027-03-15", endDate: "2027-03-17" }, prefs: { ...owner, excludes: [] }, cities: [{ cityId: "himeji", nights: 2 }] });
+    const c = ctxFor(store);
+    const r = parse(await runTool("replan_day", { date: "2027-03-15", ops: [{ op: "under_cover" }] }, c));
+    const diff = c.proposal!.days[0];
+    const open = diff.after.filter((i) => i.shelter === "outdoor");
+    expect(open.length).toBeGreaterThan(0);
+    expect(diff.activeMin).toBeGreaterThanOrEqual(diff.budgetMin / 2);
+    const line = diff.warnings.find((w) => w.startsWith("Himeji has little under cover"));
+    expect(line).toBe(copy.plan.warnings.littleUnderCover("Himeji", diff.after.length - open.length, open.map((i) => i.name).join(", ")));
+    expect(r.day.warnings).toContain(line);
+    expect(r.day.still_outdoors).toEqual(open.map((i) => i.name));
+    expect(r.day.still_outdoors_note).toMatch(/nothing under cover fits/);
+  });
+
+  it("replan_day under_cover keeps a saved open-air stop the traveller has a booking for, unpinned, and says why", async () => {
+    const store = routed();
+    const ctx = ctxFor(store);
+    await runTool("plan_days", {}, ctx);
+    await store.applyProposal(ctx.proposal!);
+    const date = (await store.state()).days.find((d) => d.cityId === "kyoto-city")!.date;
+    // The garden added to the day, and a ticket for it.
+    const add = ctxFor(store);
+    await runTool("replan_day", { date, ops: [{ op: "add", place_id: "kyt-okochi-sanso" }] }, add);
+    await store.applyProposal(add.proposal!);
+    const saved = (await store.state()).days.find((d) => d.date === date)!;
+    const booked = new MemoryStore({
+      trip: nov, prefs: owner, cities: [{ cityId: "osaka-city", nights: 2 }, { cityId: "kyoto-city", nights: 5 }, { cityId: "hiroshima-city", nights: 2 }],
+      days: [{ ...saved, items: saved.items.map((i) => ({ ...i, locked: false })) }],
+      bookings: [{ type: "activity", title: "Okochi Sanso Villa", startsOn: date, placeId: "kyt-okochi-sanso" }],
+    });
+    const c = ctxFor(booked);
+    const r = parse(await runTool("replan_day", { date, ops: [{ op: "under_cover" }] }, c));
+    const garden = c.proposal!.days[0].after.find((i) => i.placeId === "kyt-okochi-sanso")!;
+    expect(garden).toBeDefined();
+    expect(garden.locked).toBe(false);
+    expect(r.day.still_outdoors).toEqual(["Okochi Sanso Villa"]);
+    expect(r.day.still_outdoors_note).toMatch(/Okochi Sanso Villa \(the traveller has a booking\)/);
+  });
+
+  it("a day planned under cover stays so on later changes until the traveller says the rain is off", async () => {
+    const store = routed();
+    const ctx = ctxFor(store);
+    await runTool("plan_days", {}, ctx);
+    await store.applyProposal(ctx.proposal!);
+    const date = (await store.state()).days.find((d) => d.cityId === "kyoto-city")!.date;
+    const kyoto = new Map((await store.places("kyoto-city")).map((p) => [p.id, p]));
+    const rain = ctxFor(store);
+    await runTool("replan_day", { date, ops: [{ op: "under_cover" }] }, rain);
+    expect(rain.proposal!.days[0].underCover).toBe(true);
+    await store.applyProposal(rain.proposal!);
+    const state = await store.state();
+    expect(state.days.find((d) => d.date === date)!.underCover).toBe(true);
+    // Bento Man is told, in the trip state.
+    expect(buildContext(state, await store.cities(), "2026-09-15")).toContain(`${date} · kyoto-city · planned under cover for rain the traveller mentioned:`);
+    // A later change without the op stays under cover.
+    const victim = state.days.find((d) => d.date === date)!.items[0];
+    const later = ctxFor(store);
+    const r = parse(await runTool("replan_day", { date, ops: [{ op: "remove", place_id: victim.placeId }] }, later));
+    expect(r.day.under_cover_note).toMatch(/under_cover_off/);
+    for (const it of later.proposal!.days[0].after) expect(shelterOf(kyoto.get(it.placeId)!), it.placeId).not.toBe("outdoor");
+    expect(later.proposal!.days[0].underCover).toBe(true);
+    // The rain is off: planned as usual, and the flag cleared on accept.
+    const off = ctxFor(store);
+    const raw = (await runTool("replan_day", { date, ops: [{ op: "under_cover_off" }] }, off)).result;
+    expect(raw).not.toMatch(/shelter|under_cover_note|still_outdoors/);
+    expect(off.proposal!.days[0].underCover).toBe(false);
+    await store.applyProposal(off.proposal!);
+    expect((await store.state()).days.find((d) => d.date === date)!.underCover).toBe(false);
+  });
+
+  it("replan_day under_cover sums up the places left out for being in the open, first, so the model reads it", async () => {
+    const store = routed();
+    const ctx = ctxFor(store);
+    await runTool("plan_days", {}, ctx);
+    await store.applyProposal(ctx.proposal!);
+    const date = (await store.state()).days.find((d) => d.cityId === "kyoto-city")!.date;
+    const c = ctxFor(store);
+    const r = parse(await runTool("replan_day", { date, ops: [{ op: "under_cover" }] }, c));
+    expect(r.day.left_out[0]).toMatch(/^Places in the open air: left out of a day planned for rain: /);
+    expect(r.day.left_out.filter((l: string) => /in the open air/.test(l))).toHaveLength(1);
+    const card = c.proposal!.days[0].considered;
+    expect(card[0].term).toBe("outdoor");
+    expect(card.filter((x) => x.term === "outdoor")).toHaveLength(1);
+  });
+
   it("replan_day without under_cover says nothing about shelter", async () => {
     const store = routed();
     const ctx = ctxFor(store);
@@ -1198,5 +1286,33 @@ describe("MemoryStore placeOverrides (eval setups, 0046)", () => {
     expect(r.matches[0]).toMatchObject({ id: "kyt-kinkakuji", hours_on_dates: [{ date: "2026-11-23", hours: "09:00–12:00" }] });
     const plain = parse(await runTool("get_place", { query: "kyt-kinkakuji" }, ctxFor(new MemoryStore())));
     expect(plain.matches[0]).not.toHaveProperty("hours_on_dates");
+  });
+});
+
+describe("a day planned for rain never claims more cover than it has", () => {
+  const item = (name: string, shelter: "indoor" | "partly" | "outdoor", locked = false): DiffItem =>
+    ({ placeId: name, name, startMin: 540, endMin: 600, durationMin: 60, locked, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null, costJpy: 0, change: "added", shelter });
+  const claim = /\b(?:all|fully|entirely|completely|wholly) (?:under cover|indoors|sheltered|covered)\b/i;
+  // The words the note tells Bento Man not to say, quoted, aren't a claim.
+  const said = (f: object) => JSON.stringify(f).replace(/never call this day [^."]*/gi, "");
+
+  it("names the stops partly in the open when no stop is wholly so", () => {
+    const f = underCoverFields([item("Himeji Castle", "partly"), item("Kokoen", "partly")]);
+    expect(f.partly_open).toEqual(["Himeji Castle", "Kokoen"]);
+    expect(f.partly_open_note).toMatch(/never call this day all under cover/);
+    expect(said(f)).not.toMatch(claim);
+    expect(f).not.toHaveProperty("still_outdoors");
+  });
+
+  it("says nothing extra of a day wholly under cover, and never calls one with open-air stops covered", () => {
+    expect(underCoverFields([item("A museum", "indoor")])).not.toHaveProperty("partly_open");
+    const mixed = underCoverFields([item("A museum", "indoor"), item("A temple", "partly"), item("A garden", "outdoor", true)]);
+    expect(mixed.still_outdoors).toEqual(["A garden"]);
+    expect(mixed.partly_open).toEqual(["A temple"]);
+    expect(said(mixed)).not.toMatch(claim);
+  });
+
+  it("the rain result leans on no garden: none of its words invite one", () => {
+    expect(said(underCoverFields([item("A temple", "partly"), item("A garden", "outdoor", true)]))).not.toMatch(/garden in the rain|rain(?:y)? garden|in the rain is (?:lovely|beautiful|best)/i);
   });
 });

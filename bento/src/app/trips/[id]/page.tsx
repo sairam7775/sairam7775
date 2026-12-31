@@ -454,6 +454,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
                 editable={cover!.editable}
                 uncovered={cover!.uncovered}
                 mainSights={cover!.mainSights}
+                underCover={selectedDay?.underCover === true}
                 bookings={bookings}
                 tripDays={dayList.map(([d]) => d)}
               />

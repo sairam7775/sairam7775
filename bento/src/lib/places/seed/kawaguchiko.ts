@@ -61,7 +61,7 @@ export const kawaguchiko: PlaceSeed[] = [
   // Tuesdays and Wednesdays from its own March 2027 calendar, and jalan.net
   // ("as a rule"). The same calendar closes 1–10 March: kept as yearly, since
   // it is the only year read and turning up to a shut gate is the worse miss.
-  draft({ id: "kwg-music-forest", city: c, name: "Kawaguchiko Music Forest Museum", nameJa: "河口湖音楽と森の美術館", category: "museum", lat: 35.5222, lon: 138.7686,
+  draft({ id: "kwg-music-forest", city: c, name: "Kawaguchiko Music Forest Museum", nameJa: "河口湖音楽と森の美術館", category: "museum", shelter: "partly", lat: 35.5222, lon: 138.7686,
     station: "kawaguchiko-music-forest", walk: 2, tags: ["art"], energy: 0.2, crowd: 0.4, discovery: 0.3, signature: 0.4, physical: 0.2,
     taste: 45, typical: 90, full: 150, opens: "10:00", closes: "17:30", hoursVary: true,
     crowdNote: "Comfortable on weekdays; tour groups come around the middle of the day.",

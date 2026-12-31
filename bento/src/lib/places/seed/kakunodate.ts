@@ -29,7 +29,7 @@ export const kakunodate: PlaceSeed[] = [
   // December to March (rurubu.jp spot 80004199; mapple.net article 96120).
   // A samurai family of the Ashina, later under the Satake-Kita; its gate is
   // dated 1860; now a museum of the family's belongings (city page).
-  draft({ id: "kak-aoyagi", city: c, name: "Aoyagi samurai house", nameJa: "角館歴史村・青柳家", category: "museum", lat: 39.6005, lon: 140.5617,
+  draft({ id: "kak-aoyagi", city: c, name: "Aoyagi samurai house", nameJa: "角館歴史村・青柳家", category: "museum", shelter: "partly", lat: 39.6005, lon: 140.5617,
     station: "kakunodate", walk: 20, tags: ["history"], energy: 0.3, crowd: 0.5, discovery: 0.2, signature: 0.65, physical: 0.3,
     taste: 25, typical: 45, full: 70, opens: "09:00", closes: "16:30", hoursVary: true,
     crowdNote: "Busy in the cherry festival.",
@@ -43,7 +43,7 @@ export const kakunodate: PlaceSeed[] = [
   // Satake-Kita; its front rooms keep the region's shoin style; a moss
   // garden under big trees (tazawako-kakunodate.com/spots/6064/, the
   // Tazawako-Kakunodate tourism association). Position APPROXIMATE.
-  draft({ id: "kak-kawarada", city: c, name: "Kawarada samurai house", nameJa: "武家屋敷 河原田家", category: "museum", lat: 39.5992, lon: 140.5624,
+  draft({ id: "kak-kawarada", city: c, name: "Kawarada samurai house", nameJa: "武家屋敷 河原田家", category: "museum", shelter: "partly", lat: 39.5992, lon: 140.5624,
     station: "kakunodate", walk: 18, tags: ["history"], energy: 0.2, crowd: 0.4, discovery: 0.4, signature: 0.45, physical: 0.2,
     taste: 30, typical: 40, full: 60, opens: "09:00", closes: "16:30", hoursVary: true,
     crowdNote: "Busy in the cherry festival.",
@@ -54,7 +54,7 @@ export const kakunodate: PlaceSeed[] = [
   // (tazawako-kakunodate.com/spots/6061/; the city's page gives 10 April).
   // A middle-ranking samurai house with a shingle roof and a well; you can
   // walk round it (city page). Position APPROXIMATE.
-  draft({ id: "kak-iwahashi", city: c, name: "Iwahashi samurai house", nameJa: "武家屋敷 岩橋家", category: "museum", lat: 39.5990, lon: 140.5622,
+  draft({ id: "kak-iwahashi", city: c, name: "Iwahashi samurai house", nameJa: "武家屋敷 岩橋家", category: "museum", shelter: "partly", lat: 39.5990, lon: 140.5622,
     station: "kakunodate", walk: 18, tags: ["history"], energy: 0.2, crowd: 0.3, discovery: 0.4, signature: 0.3, physical: 0.2,
     taste: 10, typical: 15, full: 25, opens: "09:00", closes: "16:30",
     crowdNote: "Busy in the cherry festival.",
@@ -65,7 +65,7 @@ export const kakunodate: PlaceSeed[] = [
   // (tazawako-kakunodate.com/spots/6062/; the city's page gives 10 April).
   // A branch of the family of the painter Odano Naotake; maples in autumn
   // (city page). Position APPROXIMATE.
-  draft({ id: "kak-odano", city: c, name: "Odano samurai house", nameJa: "武家屋敷 小田野家", category: "museum", lat: 39.5984, lon: 140.5624,
+  draft({ id: "kak-odano", city: c, name: "Odano samurai house", nameJa: "武家屋敷 小田野家", category: "museum", shelter: "partly", lat: 39.5984, lon: 140.5624,
     station: "kakunodate", walk: 18, tags: ["history"], energy: 0.2, crowd: 0.3, discovery: 0.4, signature: 0.3, physical: 0.2,
     taste: 10, typical: 15, full: 25, opens: "09:00", closes: "16:30", seasons: ["koyo"],
     crowdNote: "Busy in the cherry festival.",

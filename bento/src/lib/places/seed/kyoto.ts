@@ -112,7 +112,7 @@ export const kyoto: PlaceSeed[] = [
     tip: "Not silver, never was. The moss garden and the hill path above it are the reason it is better than Kinkaku-ji, whatever the postcards say.",
     cost: 1000, seasons: ["koyo"], pairs: ["kyt-philosophers-path", "kyt-honen-in"], sources: ["shokoku-ji.jp"] }),
 
-  draft({ id: "kyt-honen-in", city: c, name: "Honen-in", nameJa: "法然院", category: "temple", lat: 35.0235, lon: 135.7970,
+  draft({ id: "kyt-honen-in", city: c, name: "Honen-in", nameJa: "法然院", category: "temple", shelter: "outdoor", lat: 35.0235, lon: 135.7970,
     station: "ginkakuji-michi", walk: 10, tags: ["shrines", "nature"], energy: 0.25, crowd: 0.1, discovery: 0.85, signature: 0.4,
     taste: 15, typical: 30, full: 45, opens: "06:00", closes: "16:00",
     crowdNote: "Often nobody at all. A thatched gate, two raked sand mounds, moss.",

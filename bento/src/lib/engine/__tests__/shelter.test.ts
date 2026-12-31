@@ -5,8 +5,11 @@ import { buildGraph } from "@/lib/transit/graph";
 import { stations, edges } from "@/lib/transit/seed";
 import { allPlaces } from "@/lib/places/seed";
 import { tokyo as tokyoSeed } from "@/lib/places/seed/tokyo";
+import { placeSeeds } from "@/lib/places/seed";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { planDay } from "../schedule";
+import { DEFAULT_WEIGHTS, scorePlace } from "../score";
+import { copy } from "@/copy";
 import { travelFromGraph } from "../travel";
 import { CATEGORY_SHELTER, readShelter, SHELTER_LEVELS, shelterOf } from "../shelter";
 import { planDayUnderCover } from "../under-cover";
@@ -99,7 +102,17 @@ describe("planDayUnderCover", () => {
     const { plan, stillOutdoors } = planDayUnderCover(day({ places, locked: [{ placeId: "tky-rikugien" }] }));
     expect(plan.items.map((i) => i.placeId)).toContain("tky-rikugien");
     expect(plan.items.find((i) => i.placeId === "tky-rikugien")!.locked).toBe(true);
-    expect(stillOutdoors).toEqual([{ placeId: "tky-rikugien", name: "Rikugien", pinned: true }]);
+    expect(stillOutdoors).toEqual([{ placeId: "tky-rikugien", name: "Rikugien", why: "pinned" }]);
+  });
+
+  it("keeps an open-air stop the traveller holds a ticket for, and says that is why", () => {
+    const places = pick("tky-rikugien", "tky-national-museum");
+    const { plan, stillOutdoors } = planDayUnderCover(day({ places, locked: [{ placeId: "tky-rikugien" }], bookedPlaceIds: ["tky-rikugien"] }));
+    expect(plan.items.map((i) => i.placeId)).toContain("tky-rikugien");
+    expect(stillOutdoors).toEqual([{ placeId: "tky-rikugien", name: "Rikugien", why: "booked" }]);
+    // A ticket alone keeps the place in the running: never left out for the rain.
+    const held = planDayUnderCover(day({ places, bookedPlaceIds: ["tky-rikugien"] }));
+    expect(held.plan.considered.find((r) => r.placeId === "tky-rikugien")?.term).not.toBe("outdoor");
   });
 
   it("keeps outdoor places only when nothing under cover fits, and says so", () => {
@@ -107,6 +120,65 @@ describe("planDayUnderCover", () => {
     const { plan, stillOutdoors } = planDayUnderCover(day({ places }));
     expect(plan.items.length).toBeGreaterThan(0);
     expect(stillOutdoors.map((s) => s.placeId).sort()).toEqual(plan.items.map((i) => i.placeId).sort());
-    expect(stillOutdoors.every((s) => !s.pinned)).toBe(true);
+    expect(stillOutdoors.every((s) => s.why === "nothing-else")).toBe(true);
+  });
+});
+
+/** Cities with little under cover: a day planned for rain is filled with
+ *  what is under cover, then partly, then, when still well short, the best
+ *  open-air places, named and flagged, never a stub of a day. */
+describe("planDayUnderCover in cities with little under cover", () => {
+  const standard = { ...traveller, pace: "standard" as const };
+  const cityPlaces = (city: string) => placeSeeds.flatMap((f) => f.places).filter((s) => s.city === city).map((s) => seedToPlaceInput(s));
+  const cases: [string, string][] = [
+    ["miyakojima", "2027-03-10"], ["dazaifu", "2027-03-15"], ["kanazawa", "2027-03-10"], ["himeji", "2027-03-15"],
+    ["okayama-city", "2027-03-10"], ["kurashiki", "2027-03-10"], ["onomichi", "2027-03-10"], ["sendai", "2027-03-10"],
+  ];
+
+  it.each(cases)("%s on %s is never a stub, and says when it had to go outdoors", (cityId, on) => {
+    const input = { date: on, cityId, places: cityPlaces(cityId), traveller: standard, travel };
+    const dry = planDay(input);
+    const { plan, stillOutdoors, littleUnderCover, coveredStops } = planDayUnderCover(input);
+    // At least half the day's time, or nearly what a dry day holds.
+    expect(plan.activeMin >= plan.budgetMin * 0.5 || plan.activeMin >= dry.activeMin * 0.9, `${plan.activeMin} of ${plan.budgetMin} (dry ${dry.activeMin})`).toBe(true);
+    const open = plan.items.filter((it) => shelterOf(input.places.find((p) => p.id === it.placeId)!) === "outdoor");
+    expect(littleUnderCover).toBe(open.length > 0);
+    expect(stillOutdoors.map((s) => s.placeId)).toEqual(open.map((it) => it.placeId));
+    expect(coveredStops).toBe(plan.items.length - open.length);
+  });
+
+  it("fills a short day with places partly under cover before any in the open", () => {
+    // Koyasan: Kongobuji, the Garan and the Reihokan alone leave the day
+    // under half full; its other temples (partly) fill it, with no place
+    // in the open and no warning.
+    const input = { date: "2027-03-10", cityId: "koyasan", places: cityPlaces("koyasan"), traveller: standard, travel };
+    const { plan, stillOutdoors, littleUnderCover } = planDayUnderCover(input);
+    expect(plan.activeMin).toBeGreaterThanOrEqual(plan.budgetMin / 2);
+    expect(plan.items.length).toBeGreaterThan(3);
+    expect(stillOutdoors).toEqual([]);
+    expect(littleUnderCover).toBe(false);
+  });
+
+  it("flags a city with little under cover, and not one with plenty", () => {
+    const miyako = planDayUnderCover({ date: "2027-03-10", cityId: "miyakojima", places: cityPlaces("miyakojima"), traveller: standard, travel });
+    expect(miyako.littleUnderCover).toBe(true);
+    expect(miyako.stillOutdoors.length).toBeGreaterThan(0);
+    const tokyoDay = planDayUnderCover({ date: "2027-03-10", cityId: "tokyo-city", places: tokyo, traveller: standard, travel });
+    expect(tokyoDay.littleUnderCover).toBe(false);
+    expect(tokyoDay.stillOutdoors).toEqual([]);
+  });
+});
+
+describe("the shelter score term", () => {
+  const temple = tokyo.find((p) => p.id === "tky-sensoji")!;
+  const museum = tokyo.find((p) => p.id === "tky-national-museum")!;
+  const ctx = { categoryCounts: new Map<string, number>(), remainingMin: 480, date };
+  it("is absent on every other day, and costs a place partly in the open half, with its reason, on a day planned for rain", () => {
+    expect(scorePlace(temple, traveller, ctx).terms.map((t) => t.term)).not.toContain("shelter");
+    const wet = { ...DEFAULT_WEIGHTS, shelter: 2 };
+    const term = scorePlace(temple, traveller, ctx, wet).terms.find((t) => t.term === "shelter")!;
+    expect(term).toMatchObject({ value: 0.5, contribution: -1, clause: copy.plan.reasons.partlyOpen });
+    expect(scorePlace(museum, traveller, ctx, wet).terms.find((t) => t.term === "shelter")).toMatchObject({ contribution: -0, clause: undefined });
+    expect(scorePlace(tokyo.find((p) => p.id === "tky-rikugien")!, traveller, ctx, wet).terms.find((t) => t.term === "shelter")).toMatchObject({ contribution: -2, clause: copy.plan.reasons.inTheOpen });
   });
 });

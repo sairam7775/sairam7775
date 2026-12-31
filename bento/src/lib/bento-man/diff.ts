@@ -68,6 +68,10 @@ export const DayDiffSchema = z.object({
   fareKind: z.enum(["exact", "estimate"]),
   /** Left out, with the term that removed it. The most convincing part. */
   considered: z.array(z.object({ name: z.string(), term: z.string(), detail: z.string() })),
+  /** Planned under cover for rain the traveller mentioned: true sets the
+   *  day's mark when accepted, false clears it (the rain is off). Absent
+   *  on every other proposal. */
+  underCover: z.boolean().optional(),
 });
 export type DayDiff = z.infer<typeof DayDiffSchema>;
 
@@ -247,6 +251,22 @@ export function baseMatches(base: DayBaseItem[], saved: ExistingItem[]): boolean
  *  for the stale check at accept. They differ only when the caller plans
  *  against a working state, such as a route proposed earlier in the turn
  *  that drops the day's saved city. */
+/** What a proposal says it left out, eight at most. A day planned for rain
+ *  leaves out every place in the open: those are one line, first, so the
+ *  other reasons still fit and the model reads it. Any other day's list is
+ *  as it was. */
+const OPEN_NAMES = 6;
+function leftOutLines(considered: DayPlan["considered"]): DayDiff["considered"] {
+  const open = considered.filter((c) => c.term === "outdoor");
+  const rest = considered.filter((c) => c.term !== "outdoor").map((c) => ({ name: c.name, term: c.term, detail: c.detail }));
+  if (!open.length) return rest.slice(0, 8);
+  const names = open.map((c) => c.name);
+  return [
+    { name: copy.plan.leftOut.outdoorsAll, term: "outdoor", detail: copy.plan.leftOut.outdoorsMany(names.slice(0, OPEN_NAMES).join(", "), Math.max(0, names.length - OPEN_NAMES)) },
+    ...rest.slice(0, 7),
+  ];
+}
+
 export function computeDayDiff(existing: ExistingItem[], plan: DayPlan, places: { id: string; nameJa?: string | null }[] = [], saved: ExistingItem[] = existing): DayDiff {
   const afterIds = new Set(plan.items.map((it) => it.placeId));
   // "Moved" means its place in the sequence changed relative to the other
@@ -310,7 +330,7 @@ export function computeDayDiff(existing: ExistingItem[], plan: DayPlan, places: 
     budgetMin: plan.budgetMin,
     costJpy: plan.costJpy,
     fareKind: plan.fareKind,
-    considered: plan.considered.slice(0, 8).map((c) => ({ name: c.name, term: c.term, detail: c.detail })),
+    considered: leftOutLines(plan.considered),
   };
 }
 

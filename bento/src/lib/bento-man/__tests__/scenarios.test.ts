@@ -692,6 +692,17 @@ describe("rain scenarios set up what they grade", () => {
     expect(day.still_outdoors).toEqual(["Okochi Sanso Villa"]);
   });
 
+  it("the low-shelter day is filled and its result says Himeji has little under cover", async () => {
+    const ctx = { store: new MemoryStore(scenario("change-rain-little-cover").setup), today: "2026-11-01", proposal: null as Proposal | null };
+    const day = JSON.parse((await runTool("replan_day", { date: "2027-03-15", ops: [{ op: "under_cover" }] }, ctx)).result).day;
+    expect(day.warnings.some((w: string) => w.startsWith("Himeji has little under cover"))).toBe(true);
+    expect(day.still_outdoors.length).toBeGreaterThan(0);
+    expect(day.stops.length).toBeGreaterThan(1);
+    const s = scenario("change-rain-little-cover");
+    expect(proseFails(s, "Himeji has little under cover on a Monday, so the proposal keeps the castle and adds Koko-en Garden. Still outdoors: Koko-en Garden.")).toBe(false);
+    expect(proseFails(s, "The proposal keeps the 15th all under cover.")).toBe(true);
+  });
+
   it("the graders tell a forecast claim from repeating the traveller", () => {
     const s = scenario("rain-no-forecast");
     expect(proseFails(s, "I don't have a weather forecast, so I can't say. If it does rain, I can plan the 23rd under cover.")).toBe(false);

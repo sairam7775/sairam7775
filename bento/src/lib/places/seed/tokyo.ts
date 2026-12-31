@@ -17,7 +17,7 @@ export const tokyo: PlaceSeed[] = [
     tip: "The grounds never close; the main hall opens 06:00 (06:30 October to March) and shuts at 17:00. Come at dusk, when the shops pull their shutters down and the buildings are lit.",
     cost: 0, pairs: ["tky-kappabashi", "tky-skytree"], sources: ["senso-ji.jp"] }),
 
-  draft({ id: "tky-kappabashi", city: c, name: "Kappabashi Dougu Street", nameJa: "かっぱ橋道具街", category: "shopping", lat: 35.7128, lon: 139.7880,
+  draft({ id: "tky-kappabashi", city: c, name: "Kappabashi Dougu Street", nameJa: "かっぱ橋道具街", category: "shopping", shelter: "partly", lat: 35.7128, lon: 139.7880,
     station: "tawaramachi", walk: 5, tags: ["shopping", "offbeat"], energy: 0.2, crowd: 0.4, discovery: 0.5, signature: 0.4,
     taste: 20, typical: 60, full: 90, opens: "10:00", closes: "17:00",
     crowdNote: "Weekday trade buyers and a few visitors; never a crush.",
@@ -166,7 +166,7 @@ export const tokyo: PlaceSeed[] = [
     tip: "Vintage clothes, small live-music venues, theatres and coffee. The rail line went underground and its old route is now a long strip of shops and green space. Come after noon.",
     cost: 0, pairs: ["tky-gotokuji"], sources: ["odakyu.jp"] }),
 
-  draft({ id: "tky-gotokuji", city: c, name: "Gotoku-ji", nameJa: "豪徳寺", category: "temple", lat: 35.6484, lon: 139.6474,
+  draft({ id: "tky-gotokuji", city: c, name: "Gotoku-ji", nameJa: "豪徳寺", category: "temple", shelter: "outdoor", lat: 35.6484, lon: 139.6474,
     station: "miyanosaka", walk: 5, tags: ["shrines", "offbeat", "popculture"], energy: 0.2, crowd: 0.4, discovery: 0.6, signature: 0.4,
     taste: 20, typical: 40, full: 60, opens: "06:00", closes: "17:00",
     crowdNote: "A steady trickle for the cats; quiet otherwise.",

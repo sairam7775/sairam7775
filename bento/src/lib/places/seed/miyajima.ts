@@ -32,7 +32,7 @@ export const miyajima: PlaceSeed[] = [
     tip: "A vast, unfinished wooden hall from 1587 — Hideyoshi died before it was done — open on all sides, with the best breeze on the island and a view down onto the shrine roofs. A hundred yen.",
     cost: 100, pairs: ["miy-itsukushima"], sources: ["wikivoyage"] }),
 
-  draft({ id: "miy-omotesando", city: c, name: "Omotesando shopping street", nameJa: "表参道商店街", category: "street", lat: 34.3005, lon: 132.3210,
+  draft({ id: "miy-omotesando", city: c, name: "Omotesando shopping street", nameJa: "表参道商店街", category: "street", shelter: "indoor", lat: 34.3005, lon: 132.3210,
     station: "miyajima-pier", walk: 5, tags: ["food", "shopping"], energy: 0.15, crowd: 0.8, discovery: 0.1, signature: 0.5,
     taste: 20, typical: 40, full: 75, opens: "10:00", closes: "17:00",
     crowdNote: "Full from late morning until the last day-trippers leave. Early evening it empties out entirely.",

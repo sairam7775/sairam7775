@@ -110,7 +110,7 @@ export const beppuYufuin: PlaceSeed[] = [
     tip: "Free to walk. The town's main street of craft shops, sweets and snacks, on the way from the station to the lake. Each shop keeps its own hours and days off.",
     cost: 0, closedWeekdays: [], pairs: ["yuf-kinrinko", "yuf-floral-village"], sources: ["yunotubo.com", "japan-guide.com/e/e4750.html"] }),
 
-  draft({ id: "yuf-floral-village", city: "yufuin", name: "Yufuin Floral Village", nameJa: "湯布院フローラルヴィレッジ", category: "shopping", lat: 33.2660, lon: 131.3668,
+  draft({ id: "yuf-floral-village", city: "yufuin", name: "Yufuin Floral Village", nameJa: "湯布院フローラルヴィレッジ", category: "shopping", shelter: "outdoor", lat: 33.2660, lon: 131.3668,
     station: "yufuin", walk: 18, tags: ["shopping", "popculture"], energy: 0.2, crowd: 0.6, discovery: 0.2, signature: 0.3, physical: 0.2,
     taste: 15, typical: 30, full: 60, opens: "09:30", closes: "17:30",
     crowdNote: "Busy at weekends.",
@@ -128,7 +128,7 @@ export const beppuYufuin: PlaceSeed[] = [
   // to 18:30, last entry 18:00, ¥800, closed Wednesdays and Thursdays
   // (tsukanoma.club/pg1348.html), and on 31 December and 1 January (its
   // home page, tsukanoma.club; both read 13 December 2026).
-  draft({ id: "yuf-tsukanoma", city: "yufuin", name: "Tsuka no Ma (day bathing)", nameJa: "束ノ間", category: "onsen", lat: 33.2788, lon: 131.3611,
+  draft({ id: "yuf-tsukanoma", city: "yufuin", name: "Tsuka no Ma (day bathing)", nameJa: "束ノ間", category: "onsen", shelter: "outdoor", lat: 33.2788, lon: 131.3611,
     station: null, walk: null, tags: ["onsen", "nature"], energy: 0.3, crowd: 0.3, discovery: 0.5, signature: 0.35, physical: 0.2,
     taste: 45, typical: 75, full: 120, opens: "09:30", closes: "18:30",
     crowdNote: "Calm on weekdays.",

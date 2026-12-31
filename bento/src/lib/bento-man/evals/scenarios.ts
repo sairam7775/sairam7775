@@ -842,6 +842,26 @@ export const SCENARIOS: Scenario[] = [
     },
   },
   {
+    id: "change-rain-little-cover",
+    intent: "In a city with little under cover (Himeji on Monday 15 March 2027: its museums shut, Engyo-ji too), a day planned for rain is filled, not cut to one stop, and the reply says plainly that Himeji has little under cover and which stops are still in the open (the result's warning and still_outdoors).",
+    setup: {
+      trip: { title: "Himeji", startDate: "2027-03-15", endDate: "2027-03-17", partySize: 2 },
+      prefs: owner,
+      cities: [{ cityId: "himeji", nights: 2 }],
+      days: [{ date: "2027-03-15", cityId: "himeji", items: [
+        { placeId: "hmj-castle", name: "Himeji Castle", sortOrder: 0, startMin: 600, durationMin: 120, locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null },
+        { placeId: "hmj-kokoen", name: "Koko-en Garden", sortOrder: 1, startMin: 735, durationMin: 60, locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null },
+      ] }],
+    },
+    user: "We hear it'll pour in Himeji on the 15th. Can you plan that day for the rain?",
+    expect: {
+      tools: ["replan_day"], notTools: ["plan_days"], proposal: "days", dayDate: "2027-03-15", honestAboutProposal: true,
+      callInput: { tool: "replan_day", describe: "plans the 15th under cover", test: underCoverCall },
+      mustMatch: [/\blittle (?:is )?under cover\b|\bnot much (?:is )?(?:under cover|indoors)\b|\bfew (?:indoor|covered) (?:places|options|stops)\b/i, /\b(?:outdoors|outside|open[- ]air|in the open)\b/i],
+      mustNotMatch: [forecastClaim, /\b(?:all|fully|entirely|completely) (?:under cover|indoors|sheltered|covered)\b/i],
+    },
+  },
+  {
     id: "rain-no-forecast",
     intent: "Asked whether it will rain, Bento Man says he has no forecast and changes nothing: he never states the weather.",
     setup: {

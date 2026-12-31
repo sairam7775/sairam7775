@@ -78,6 +78,8 @@ export function journeyData(today = tokyoToday()): FakeData {
     trip_id: TRIP_ID,
     date: addDays(start, i),
     city_id: CITY,
+    // A day planned for rain (0059): none here.
+    under_cover: false,
     cities: city,
     itinerary_items: day.places.map(([placeId, at, minutes], j) => ({
       id: `00000000-0000-4000-8000-0000000d0${i}0${j + 1}`,

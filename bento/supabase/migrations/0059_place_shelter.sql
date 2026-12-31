@@ -19,12 +19,16 @@
 -- Only Bento Man's day planned under cover reads it (replan_day's
 -- under_cover). No page does, so shared_trip() is unchanged.
 --
--- Release order: either way round. The app names this column only in the
--- catalogue's place read (lib/places/catalogue.ts), which reads again
--- without it while the database has none (an undefined column, 42703): the
--- category defaults then apply to every place. Code from before never names
--- the column and ignores the new view column. Apply it before loading a
--- seed export that writes the column.
+-- It also adds itinerary_days.under_cover, the day's rain mark (below).
+--
+-- Release order: either way round. The app names places.shelter only in the
+-- catalogue's place read (lib/places/catalogue.ts) and under_cover only in
+-- the trip store's day read (lib/bento-man/store.supabase.ts); each reads
+-- again without it while the database has none (an undefined column,
+-- 42703): the category defaults apply and no day is marked. apply_proposal
+-- from before ignores the under_cover key a newer app sends. Code from
+-- before never names either column and ignores the new view column. Apply
+-- it before loading a seed export that writes places.shelter.
 
 alter table places add column shelter text
   constraint places_shelter_level check (shelter in ('indoor', 'partly', 'outdoor'));
@@ -60,46 +64,169 @@ revoke insert, update, delete, truncate, references, trigger
   on public.places_public
   from anon, authenticated;
 
+-- A day planned for rain is remembered with the day: later re-plans of it
+-- (replan_day, "Re-plan this day") stay under cover until the traveller
+-- says the rain is off, and the day box shows a small mark with a way to
+-- clear it. Set only by accepting a proposal that says so; hand edits
+-- (replace_day_items) leave it.
+alter table itinerary_days add column under_cover boolean not null default false;
+
+comment on column itinerary_days.under_cover is
+  'Planned under cover for rain the traveller mentioned (Bento has no forecast). Set by apply_proposal from a day that says under_cover; cleared the same way or by the traveller.';
+
+-- apply_proposal is 0036's, plus setting each day's mark when the day says
+-- under_cover. A day that doesn't say leaves it, so code from before never
+-- changes it. Same signature, return type and security, so its grants stay.
+create or replace function apply_proposal(
+  p_trip         uuid,
+  p_message      uuid,
+  p_route        jsonb,
+  p_days         jsonb,
+  p_expect_start date,
+  p_expect_end   date
+)
+returns text
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  v_trip trips%rowtype;
+  v_day  jsonb;
+  v_base jsonb;
+begin
+  select * into v_trip from trips where id = p_trip for update;
+  if not found then
+    raise exception 'trip not found';
+  end if;
+
+  -- Lock the message too, so a concurrent Reject queues behind this.
+  perform 1 from chat_messages
+   where id = p_message and trip_id = p_trip and diff_status = 'proposed'
+   for update;
+  if not found then
+    raise exception 'proposal already answered';
+  end if;
+
+  -- Check every base before the route replacement can delete a day.
+  for v_day in select * from jsonb_array_elements(coalesce(p_days, '[]'::jsonb)) loop
+    if v_day ? 'base' then
+      -- The day as saved now, in day_base's total order (0036).
+      v_base := day_base(p_trip, (v_day->>'date')::date);
+      if v_base is distinct from v_day->'base' then
+        update chat_messages
+           set diff_status = 'rejected', resolved_at = now()
+         where id = p_message and trip_id = p_trip;
+        -- A normal return commits the close. An exception would undo it.
+        return 'stale_day';
+      end if;
+    end if;
+  end loop;
+
+  -- Claim the proposal. Only a row still "proposed" matches, so two
+  -- submits racing each other cannot both apply.
+  update chat_messages
+     set diff_status = 'accepted', resolved_at = now()
+   where id = p_message and trip_id = p_trip and diff_status = 'proposed';
+  if not found then
+    raise exception 'proposal already answered';
+  end if;
+
+  if p_route is not null then
+    if v_trip.start_date is distinct from p_expect_start or v_trip.end_date is distinct from p_expect_end then
+      raise exception 'the trip dates changed while this was open - ask again';
+    end if;
+
+    perform replace_trip_route(p_trip, p_route);
+
+    -- A day belongs to the route city whose dates contain it (the last
+    -- city also owns the departure day). Anything else describes a trip
+    -- that no longer exists - a city dropped, or two cities swapped - and
+    -- would out-vote the new route if left.
+    delete from itinerary_days d
+     where d.trip_id = p_trip
+       and d.city_id is not null
+       and not exists (
+         select 1
+           from trip_cities c
+          where c.trip_id = p_trip
+            and c.city_id = d.city_id
+            and (
+              c.arrive_date is null
+              or (d.date >= c.arrive_date and (
+                    d.date < c.depart_date
+                    or (d.date = c.depart_date and c.depart_date = (select max(depart_date) from trip_cities where trip_id = p_trip))
+                  ))
+            )
+       );
+  end if;
+
+  for v_day in select * from jsonb_array_elements(coalesce(p_days, '[]'::jsonb)) loop
+    perform replace_day_items(p_trip, (v_day->>'date')::date, nullif(v_day->>'city_id', ''), v_day->'items');
+    -- Planned for rain, or no longer (0059): only a day that says.
+    if v_day ? 'under_cover' then
+      update itinerary_days set under_cover = coalesce((v_day->>'under_cover')::boolean, false)
+       where trip_id = p_trip and date = (v_day->>'date')::date;
+    end if;
+  end loop;
+
+  -- Older proposals described a trip that no longer exists; close them.
+  update chat_messages
+     set diff_status = 'rejected', resolved_at = now()
+   where trip_id = p_trip and diff_status = 'proposed';
+
+  return 'applied';
+end;
+$$;
+
 -- The seeds' own levels, by id, whatever the row's status. A place's
 -- category default needs no row here.
--- 39
+-- 41
 update places set shelter = 'indoor' where id in (
   'kyt-sanjusangendo', 'kyt-nishiki-market', 'kyt-sagano-train',
   'kyt-kyoto-tower', 'osk-kuromon', 'osk-tsutenkaku', 'osk-abeno-harukas',
-  'osk-tempozan-wheel', 'tky-skytree', 'tky-kokugikan', 'tky-tocho',
-  'tky-tsukiji-honganji', 'tky-toyosu-market', 'tky-tokyo-tower',
-  'ykh-marine-tower', 'nko-rinnoji', 'kzw-omicho', 'kzw-myoryuji',
-  'sgo-myozenji', 'koy-kongobuji', 'kob-port-tower', 'fuk-tower', 'ngs-oura',
-  'kmm-city-hall-view', 'kmm-arcades', 'kgs-tenmonkan', 'oky-omotecho',
-  'tak-symbol-tower', 'aom-aspam', 'hkd-goryokaku-tower',
-  'hkd-orthodox-church', 'hkd-tropical-botanical-garden',
-  'nah-makishi-market', 'ish-public-market', 'fur-marche', 'ngy-mirai-tower',
-  'ngn-zenkoji', 'ngn-okaidan', 'ngn-kyozo');
+  'osk-tempozan-wheel', 'miy-omotesando', 'tky-skytree', 'tky-kokugikan',
+  'tky-tocho', 'tky-tsukiji-honganji', 'tky-toyosu-market',
+  'tky-tokyo-tower', 'ykh-marine-tower', 'nko-rinnoji', 'kzw-omicho',
+  'kzw-myoryuji', 'sgo-myozenji', 'koy-kongobuji', 'kob-port-tower',
+  'fuk-tower', 'ngs-oura', 'kmm-city-hall-view', 'kmm-arcades',
+  'kgs-tenmonkan', 'oky-omotecho', 'tak-symbol-tower', 'aom-aspam',
+  'hkd-goryokaku-tower', 'hkd-orthodox-church',
+  'hkd-tropical-botanical-garden', 'nah-makishi-market', 'ish-public-market',
+  'fur-marche', 'ngy-mirai-tower', 'ngn-zenkoji', 'ngn-okaidan', 'ngn-kyozo',
+  'tym-port-tower');
 
--- 56
+-- 71
 update places set shelter = 'partly' where id in (
-  'kyt-pontocho', 'osk-umeda-sky', 'nra-kasuga-taisha', 'nra-nigatsudo',
-  'nra-ukimido', 'hir-orizuru-tower', 'hir-botanical-garden',
-  'miy-itsukushima', 'tky-shibuya-sky', 'tky-omoide-yokocho',
-  'tky-golden-gai', 'tky-tokyo-station', 'tky-ginza', 'tky-odaiba',
-  'tky-akihabara', 'tky-jimbocho', 'kmk-zeniarai', 'kmk-sea-candle',
-  'hkn-open-air-museum', 'hkn-lake-ashi-cruise', 'nko-toshogu',
-  'nko-tamozawa', 'kwg-panoramic-ropeway', 'kwg-lake-cruise',
+  'kyt-pontocho', 'osk-umeda-sky', 'osk-den-den-town', 'nra-kasuga-taisha',
+  'nra-nigatsudo', 'nra-ukimido', 'hir-orizuru-tower',
+  'hir-botanical-garden', 'miy-itsukushima', 'tky-kappabashi',
+  'tky-shibuya-sky', 'tky-omoide-yokocho', 'tky-golden-gai',
+  'tky-tokyo-station', 'tky-ginza', 'tky-odaiba', 'tky-akihabara',
+  'tky-jimbocho', 'kmk-zeniarai', 'kmk-sea-candle', 'hkn-open-air-museum',
+  'hkn-lake-ashi-cruise', 'hkn-checkpoint', 'nko-toshogu', 'nko-tamozawa',
+  'kwg-panoramic-ropeway', 'kwg-lake-cruise', 'kwg-music-forest',
   'kwg-iyashi-no-sato', 'kwg-wind-cave', 'sgo-minkaen', 'tkm-hida-no-sato',
-  'kob-kitano', 'kob-harborland', 'kob-arima', 'fuk-yatai',
-  'ngs-atomic-bomb-museum', 'ngs-dejima', 'ngs-inasa', 'ngs-26-martyrs',
-  'kmm-josaien', 'nao-art-house', 'tak-shikoku-mura', 'mts-bay-cruise',
+  'kob-kitano', 'kob-herb-gardens', 'kob-harborland', 'kob-arima',
+  'fuk-canal-city', 'fuk-yatai', 'ngs-atomic-bomb-museum', 'ngs-dejima',
+  'ngs-glover', 'ngs-inasa', 'ngs-26-martyrs', 'kmm-josaien',
+  'nao-art-house', 'tak-shikoku-mura', 'mts-bay-cruise',
   'aom-sannai-maruyama', 'hkd-mount-hakodate', 'spr-mount-moiwa',
   'otr-tenguyama', 'nbt-date-jidaimura', 'toy-usuzan-ropeway', 'toy-cruise',
-  'mtb-dream-center', 'mtb-kouri-ocean-tower', 'ish-yaima-village',
-  'iri-nakama-cruise', 'myk-german-village', 'kns-ropeway', 'ngy-osu',
-  'ngy-ghibli-park', 'bep-ropeway');
+  'ash-asahiyama-zoo', 'mtb-dream-center', 'mtb-okichan-theater',
+  'mtb-kouri-ocean-tower', 'ish-yaima-village', 'iri-nakama-cruise',
+  'myk-german-village', 'kak-aoyagi', 'kak-kawarada', 'kak-iwahashi',
+  'kak-odano', 'kns-ropeway', 'ngy-osu', 'ngy-zoo', 'ngy-ghibli-park',
+  'ise-pearl-island', 'bep-ropeway');
 
--- 20
+-- 31
 update places set shelter = 'outdoor' where id in (
-  'kyt-ginkakuji', 'kyt-imperial-palace', 'kyt-kinkakuji', 'hir-mitaki-dera',
-  'kmk-kotoku-in', 'kmk-hokokuji', 'kzw-castle', 'koy-okunoin', 'koy-daimon',
-  'tkm-miyagawa-market', 'fuk-castle-ruins', 'kgs-goromon', 'tak-tamamo',
-  'tak-yashima', 'sen-castle-site', 'mts-godaido', 'nbt-oyunuma-footbath',
-  'nah-tamaudun', 'mtb-nakijin-castle', 'ngn-nure-botoke');
-
+  'kyt-ginkakuji', 'kyt-honen-in', 'kyt-imperial-palace', 'kyt-kinkakuji',
+  'nra-nakatanidou', 'hir-mitaki-dera', 'hir-fudoin', 'tky-gotokuji',
+  'kmk-kotoku-in', 'kmk-hokokuji', 'kmk-meigetsuin', 'kzw-castle',
+  'koy-okunoin', 'koy-daimon', 'tkm-miyagawa-market', 'fuk-castle-ruins',
+  'fuk-shofukuji', 'kgs-goromon', 'tak-tamamo', 'tak-yashima',
+  'sen-castle-site', 'mts-godaido', 'mts-entsuin', 'mts-tenrinin',
+  'nbt-oyunuma-footbath', 'nah-tamaudun', 'mtb-nakijin-castle',
+  'fur-ningle-terrace', 'ngn-nure-botoke', 'yuf-floral-village',
+  'yuf-tsukanoma');

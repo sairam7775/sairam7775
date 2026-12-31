@@ -160,7 +160,7 @@ export const osaka: PlaceSeed[] = [
     tip: "Osaka's Harajuku, more or less — vintage clothes, street food, a small triangle park where everyone sits. Better in the evening.",
     cost: 0, pairs: ["osk-shinsaibashi-suji"], sources: ["wikivoyage"] }),
 
-  draft({ id: "osk-den-den-town", city: c, name: "Den Den Town", nameJa: "でんでんタウン", category: "shopping", lat: 34.6615, lon: 135.5060,
+  draft({ id: "osk-den-den-town", city: c, name: "Den Den Town", nameJa: "でんでんタウン", category: "shopping", shelter: "partly", lat: 34.6615, lon: 135.5060,
     station: "nippombashi", walk: 3, tags: ["popculture", "shopping"], energy: 0.2, crowd: 0.5, discovery: 0.4, signature: 0.4,
     taste: 30, typical: 60, full: 150, opens: "11:00", closes: "20:00",
     crowdNote: "Busy at weekends, easy on weekdays.",

@@ -2,7 +2,8 @@
 // check takes the three levels or null and nothing else, places_public shows
 // the column to a signed-in traveller and stays read-only (and closed to
 // anon), and 0059's updates set the seed's levels on rows already there,
-// verified ones included. Not a race: this bench is the one place every
+// verified ones included; apply_proposal sets a day's rain mark only from a
+// day that says under_cover, and a hand edit leaves it. Not a race: this bench is the one place every
 // migration runs on a real database.
 import type { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -70,5 +71,29 @@ describe("0059 on a real database", () => {
     const anon = await bench.admin();
     await anon.query("set role anon");
     await expect(anon.query("select shelter from places_public")).rejects.toThrow(/permission denied/);
+  });
+
+  it("apply_proposal sets the day's rain mark only when the day says, and a hand edit keeps it", async () => {
+    const c = await bench.traveller(USER);
+    const { rows: [trip] } = await admin.query("insert into trips (user_id, start_date, end_date) values ($1, '2027-03-15', '2027-03-17') returning id", [USER]);
+    await admin.query("insert into trip_cities (trip_id, city_id, nights, sort_order, arrive_date, depart_date) values ($1, 'kyoto-city', 2, 0, '2027-03-15', '2027-03-17')", [trip.id]);
+    const item = { place_id: "kyt-sanjusangendo", sort_order: 0, start_time: "10:00", duration_min: 60, locked: false };
+    const accept = async (day: Record<string, unknown>) => {
+      const { rows: [m] } = await admin.query("insert into chat_messages (trip_id, role, content, proposed_diff, diff_status) values ($1, 'assistant', 'Rain', '{}', 'proposed') returning id", [trip.id]);
+      const { rows: [r] } = await c.query("select apply_proposal($1, $2, null, $3::jsonb, null, null) as r", [trip.id, m.id, JSON.stringify([{ date: "2027-03-15", city_id: "kyoto-city", items: [item], ...day }])]);
+      expect(r.r).toBe("applied");
+      const { rows: [d] } = await admin.query("select under_cover from itinerary_days where trip_id = $1 and date = '2027-03-15'", [trip.id]);
+      return d.under_cover;
+    };
+    expect(await accept({})).toBe(false);
+    expect(await accept({ under_cover: true })).toBe(true);
+    expect(await accept({})).toBe(true);
+    await c.query("select replace_day_items($1, '2027-03-15', 'kyoto-city', $2::jsonb)", [trip.id, JSON.stringify([item])]);
+    expect((await admin.query("select under_cover from itinerary_days where trip_id = $1", [trip.id])).rows[0].under_cover).toBe(true);
+    expect(await accept({ under_cover: false })).toBe(false);
+    // The traveller clears it themselves (the day box's Clear), through RLS.
+    await accept({ under_cover: true });
+    await c.query("update itinerary_days set under_cover = false where trip_id = $1 and date = '2027-03-15'", [trip.id]);
+    expect((await admin.query("select under_cover from itinerary_days where trip_id = $1", [trip.id])).rows[0].under_cover).toBe(false);
   });
 });

@@ -25,7 +25,7 @@ export const kobe: PlaceSeed[] = [
   // (walkerplus.com) and in winter 2027: 22 January to 19 February by its
   // own page as Antigravity read it, 23 January to 12 February by
   // walkerplus.com; the longer, kept for every year until the next dates.
-  draft({ id: "kob-herb-gardens", city: c, name: "Nunobiki Herb Gardens and Ropeway", nameJa: "神戸布引ハーブ園", category: "garden", lat: 34.7045, lon: 135.1938,
+  draft({ id: "kob-herb-gardens", city: c, name: "Nunobiki Herb Gardens and Ropeway", nameJa: "神戸布引ハーブ園", category: "garden", shelter: "partly", lat: 34.7045, lon: 135.1938,
     station: "shin-kobe", walk: 6, tags: ["nature"], energy: 0.3, crowd: 0.5, discovery: 0.2, signature: 0.75, physical: 0.3,
     taste: 60, typical: 100, full: 150, opens: "10:00", closes: "17:00", hoursVary: true, closedYearly: ["01-22..02-19", "08-31..09-03"],
     crowdNote: "Busy on sunny weekends and during the Christmas market; weekday mornings are calm.",

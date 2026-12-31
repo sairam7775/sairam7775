@@ -1,0 +1,77 @@
+/** A day planned for rain (0059) shows a small mark in the day box with a
+ *  way to clear it, and clearing goes through the traveller's own session
+ *  (RLS), checked with Zod. No database: a fake client. */
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { copy } from "@/copy";
+
+const mocks = vi.hoisted(() => ({ updates: [] as unknown[][], user: { id: "u1" } as { id: string } | null }));
+vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(`redirect:${path}`); } }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    auth: { getUser: async () => ({ data: { user: mocks.user } }) },
+    from: (table: string) => ({
+      update: (row: unknown) => {
+        const call: unknown[] = [table, row];
+        mocks.updates.push(call);
+        const q = { eq: (c: string, v: unknown) => (call.push([c, v]), q), then: (ok: (r: unknown) => void) => ok({ error: null }) };
+        return q;
+      },
+    }),
+  }),
+}));
+vi.mock("./booking-actions", () => ({ planBooking: vi.fn(), unplanBooking: vi.fn() }));
+
+const { clearRainDay } = await import("./day-actions");
+const { DayBox } = await import("./day-box");
+
+const t = copy.day.rain;
+const TRIP = "11111111-1111-4111-8111-111111111111";
+const box = (underCover: boolean) =>
+  renderToStaticMarkup(createElement(DayBox, {
+    tripId: TRIP, date: "2027-03-15", cityId: "kyoto-city", cityName: "Kyoto", tier: copy.coverage.deep,
+    items: [{ placeId: "kyt-sanjusangendo", name: "Sanjusangen-do", startMin: 540, durationMin: 60, locked: false, reason: null, reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null }],
+    seen: "s", budgetMin: 480, fillPct: 13, activeMin: 60, overBy: 0, overFromIndex: null, lunch: null, editable: true, underCover, bookings: [], tripDays: ["2027-03-15"],
+  }));
+const form = (fields: Record<string, string>) => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(fields)) f.set(k, v);
+  return f;
+};
+
+beforeEach(() => { mocks.updates = []; mocks.user = { id: "u1" }; });
+
+describe("the rain mark in the day box", () => {
+  it("shows on a day planned for rain, with Clear", () => {
+    const html = box(true);
+    expect(html).toContain(t.mark);
+    expect(html).toContain(`>${t.clear}</button>`);
+  });
+
+  it("is absent on any other day", () => {
+    const html = box(false);
+    expect(html).not.toContain(t.mark);
+    expect(html).not.toContain(`>${t.clear}</button>`);
+  });
+
+  it("claims no weather", () => {
+    for (const w of Object.values(t)) expect(w).not.toMatch(/forecast|will rain|going to rain|expected/i);
+  });
+});
+
+describe("clearRainDay", () => {
+  it("clears the day's mark through the traveller's session and goes back to the day", async () => {
+    await expect(clearRainDay(form({ tripId: TRIP, date: "2027-03-15" }))).rejects.toThrow(`redirect:/trips/${TRIP}?day=2027-03-15`);
+    expect(mocks.updates).toEqual([["itinerary_days", { under_cover: false }, ["trip_id", TRIP], ["date", "2027-03-15"]]]);
+  });
+
+  it("refuses a bad trip id or date, and a visitor who isn't signed in, writing nothing", async () => {
+    await expect(clearRainDay(form({ tripId: "nope", date: "2027-03-15" }))).rejects.toThrow("redirect:/trips");
+    await expect(clearRainDay(form({ tripId: TRIP, date: "15 March" }))).rejects.toThrow("redirect:/trips");
+    mocks.user = null;
+    await expect(clearRainDay(form({ tripId: TRIP, date: "2027-03-15" }))).rejects.toThrow("redirect:/sign-in");
+    expect(mocks.updates).toEqual([]);
+  });
+});

@@ -45,7 +45,7 @@ export const nagasaki: PlaceSeed[] = [
 
   // Hours: 8:00 to 18:00, later on many days; last entry 20 minutes before
   // closing.
-  draft({ id: "ngs-glover", city: c, name: "Glover Garden", nameJa: "グラバー園", category: "garden", lat: 32.7336, lon: 129.8692,
+  draft({ id: "ngs-glover", city: c, name: "Glover Garden", nameJa: "グラバー園", category: "garden", shelter: "partly", lat: 32.7336, lon: 129.8692,
     station: "oura-tenshudo", walk: 7, tags: ["history", "nature"], energy: 0.4, crowd: 0.5, discovery: 0.1, signature: 0.7, physical: 0.5,
     taste: 40, typical: 75, full: 120, opens: "08:00", closes: "18:00", hoursVary: true,
     crowdNote: "Busy at midday with tour groups; quietest early and at its late openings.",

@@ -119,7 +119,11 @@ export function scorePlace(
 
   // Only on a day planned under cover (`planDayUnderCover`): every other
   // day's breakdown keeps the terms it had.
-  if (w.shelter > 0) add("shelter", SHELTER_EXPOSURE[shelterOf(p)], w.shelter, -1);
+  if (w.shelter > 0) {
+    const level = shelterOf(p);
+    add("shelter", SHELTER_EXPOSURE[level], w.shelter, -1,
+      level === "partly" ? copy.plan.reasons.partlyOpen : level === "outdoor" ? copy.plan.reasons.inTheOpen : undefined);
+  }
 
   const d = chooseDuration(p, t.pace) ?? 0;
   const pace = d > ctx.remainingMin ? 1 : 0.5 * (d / Math.max(1, ctx.remainingMin));

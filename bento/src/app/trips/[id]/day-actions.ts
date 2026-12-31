@@ -235,6 +235,18 @@ function done(tripId: string, date: string, edited?: { lifted: boolean; error?: 
   redirect(`/trips/${tripId}?day=${date}${edited?.lifted ? "&note=start-lifted" : ""}`);
 }
 
+// --------------------------------------------------- the rain mark
+
+/** The rain mark off (0059): later re-plans of the day plan as usual. Only
+ *  the mark changes, through the traveller's own session (RLS). */
+export async function clearRainDay(formData: FormData) {
+  const { db, tripId, date } = await guard(formData);
+  const { error } = await db.from("itinerary_days").update({ under_cover: false }).eq("trip_id", tripId).eq("date", date);
+  if (error) throw error;
+  revalidatePath(`/trips/${tripId}`);
+  redirect(`/trips/${tripId}?day=${date}`);
+}
+
 async function guard(formData: FormData) {
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();

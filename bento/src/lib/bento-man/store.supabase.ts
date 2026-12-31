@@ -48,11 +48,21 @@ function routeRows(p: Proposal, trip: { startDate: string | null; endDate: strin
   }));
 }
 
+/** Postgres's undefined column (42703), as PostgREST passes it on, for
+ *  under_cover: the database is from before 0059. */
+const lacksUnderCover = (e: unknown) => e != null && typeof e === "object" &&
+  (e as { code?: unknown }).code === "42703" && /\bunder_cover\b/.test(String((e as { message?: unknown }).message ?? ""));
+/** Said once per server process, as a warning: expected while 0059 waits. */
+let saidNoUnderCover = false;
+
 function dayRows(p: Proposal) {
   return p.days.map((d) => ({
     date: d.date,
     city_id: d.cityId ?? "",
     ...(d.base !== undefined ? { base: d.base } : {}),
+    // Planned for rain, or no longer (0059): sent only when the proposal
+    // says, so every other proposal's days are as before.
+    ...(d.underCover !== undefined ? { under_cover: d.underCover } : {}),
     items: d.after.map((it, i) => dayItemRow({
       // A kept free-text stop (0036) is written back as itself.
       placeId: it.placeId, customName: isCustomStop(it.placeId) ? it.name : null, startMin: it.startMin, durationMin: it.durationMin, locked: it.locked, reason: it.reason,
@@ -130,6 +140,18 @@ export class SupabaseStore implements TripStore {
     });
   }
 
+  /** The trip's days with their stops, and each day's rain mark (0059). A
+   *  database from before 0059 has no under_cover: read again without it
+   *  (an undefined column, 42703, naming it), every day unmarked. */
+  private async readDays() {
+    const marked = await this.db.from("itinerary_days").select("id, date, city_id, under_cover, cities(name, coverage_tier), itinerary_items(id, place_id, custom_name, sort_order, start_time, duration_min, locked, reason, reason_terms, arrive_mode, arrive_minutes, arrive_detail)").eq("trip_id", this.tripId).order("date");
+    if (!lacksUnderCover(marked.error)) return marked;
+    if (!saidNoUnderCover) console.warn("itinerary_days has no under_cover yet (migration 0059): days planned for rain aren't remembered.");
+    saidNoUnderCover = true;
+    const plain = await this.db.from("itinerary_days").select("id, date, city_id, cities(name, coverage_tier), itinerary_items(id, place_id, custom_name, sort_order, start_time, duration_min, locked, reason, reason_terms, arrive_mode, arrive_minutes, arrive_detail)").eq("trip_id", this.tripId).order("date");
+    return { ...plain, data: plain.data?.map((d) => ({ ...d, under_cover: false })) ?? null };
+  }
+
   private async loadState(): Promise<TripState> {
     // The trip and its fingerprint FIRST, the plan after (0054): a proposal
     // stamped with it, or a date change sent with it, is then judged against
@@ -139,7 +161,7 @@ export class SupabaseStore implements TripStore {
     const [prefs, cities, days, pending] = await Promise.all([
       this.db.from("user_preferences").select(PREF_COLUMNS).eq("user_id", this.userId).maybeSingle(),
       this.db.from("trip_cities").select("city_id, nights, sort_order, budget_band, reason, arrive_date, depart_date, cities(name, coverage_tier)").eq("trip_id", this.tripId).order("sort_order"),
-      this.db.from("itinerary_days").select("id, date, city_id, cities(name, coverage_tier), itinerary_items(id, place_id, custom_name, sort_order, start_time, duration_min, locked, reason, reason_terms, arrive_mode, arrive_minutes, arrive_detail)").eq("trip_id", this.tripId).order("date"),
+      this.readDays(),
       this.db.from("chat_messages").select("id, proposed_diff").eq("trip_id", this.tripId).eq("diff_status", "proposed").order("created_at", { ascending: false }).limit(1).maybeSingle(),
     ]);
     const found = foundTrip(trip);
@@ -165,6 +187,8 @@ export class SupabaseStore implements TripStore {
       date: d.date,
       cityId: d.city_id,
       city: dayCity(d.cities),
+      // Only a day planned for rain carries it, so others keep their shape.
+      ...(d.under_cover ? { underCover: true } : {}),
       items: [...(d.itinerary_items ?? [])]
         // A tie (never written: each save numbers the stops 0, 1, 2…) is
         // still read in one order.

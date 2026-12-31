@@ -119,7 +119,7 @@ const ReplanDay = z.object({
   ops: z
     .array(
       z.object({
-        op: z.enum(["pin", "unpin", "remove", "add", "avoid_category", "start_at", "under_cover"]),
+        op: z.enum(["pin", "unpin", "remove", "add", "avoid_category", "start_at", "under_cover", "under_cover_off"]),
         place_id: z.string().optional(),
         time: z.string().regex(HHMM).optional(),
         category: z.string().optional(),
@@ -255,7 +255,7 @@ export const TOOLS: ModelTool[] = [
   {
     name: "replan_day",
     description:
-      "Change one planned day with the smallest operations that express what the traveller said, then let the engine re-plan around what is kept. ops: pin (place_id, optional time HH:MM) fixes a place, optionally at a time; unpin releases it; remove drops a place from this day; add brings a place in; avoid_category (category) keeps a category out of this day, e.g. 'temple'; start_at (time) starts the day later or earlier; under_cover plans the day under cover, for rain the traveller mentions (Bento has no forecast): places in the open air are left out unless pinned or nothing else fits, and each stop says its shelter. Pinned items already in the day stay pinned. Creates a proposal.",
+      "Change one planned day with the smallest operations that express what the traveller said, then let the engine re-plan around what is kept. ops: pin (place_id, optional time HH:MM) fixes a place, optionally at a time; unpin releases it; remove drops a place from this day; add brings a place in; avoid_category (category) keeps a category out of this day, e.g. 'temple'; start_at (time) starts the day later or earlier; under_cover plans the day for rain the traveller mentions (Bento has no forecast), preferring places under cover: places in the open air are left out unless pinned, booked or needed to fill the day, and each stop says its shelter; the day stays planned for rain on later changes until under_cover_off, when the traveller says the rain is off. Pinned items already in the day stay pinned. Creates a proposal.",
     input_schema: {
       type: "object",
       properties: {
@@ -265,7 +265,7 @@ export const TOOLS: ModelTool[] = [
           items: {
             type: "object",
             properties: {
-              op: { type: "string", enum: ["pin", "unpin", "remove", "add", "avoid_category", "start_at", "under_cover"] },
+              op: { type: "string", enum: ["pin", "unpin", "remove", "add", "avoid_category", "start_at", "under_cover", "under_cover_off"] },
               place_id: { type: "string" },
               time: { type: "string", description: "HH:MM" },
               category: { type: "string" },
@@ -708,7 +708,7 @@ const ownStops = (after: ReturnType<typeof computeDayDiff>["after"]) => {
   };
 };
 
-function dayNarration(d: ReturnType<typeof computeDayDiff>, tier: CoverageTier) {
+function dayNarration(d: ReturnType<typeof computeDayDiff>, tier: CoverageTier, booked?: readonly string[]) {
   return {
     date: d.date,
     city_id: d.cityId,
@@ -734,33 +734,50 @@ function dayNarration(d: ReturnType<typeof computeDayDiff>, tier: CoverageTier) 
     cost: `${d.fareKind === "exact" && !d.after.some((it) => it.costJpy > 0) ? "" : "~"}¥${d.costJpy}`,
     ...ownStops(d.after),
     ...mainSights(tier),
-    ...underCover(d.after),
+    ...underCoverFields(d.after, booked),
   };
 }
 
-/** A day planned under cover (replan_day's under_cover) says so, with the
- *  form of the reply beside the data (lesson 2026-12-02), and names its
- *  stops in the open, so the reply can't call the day dry. Bento has no
- *  forecast: the note says so. Every other day gets nothing extra. */
+/** A day planned for rain (replan_day's under_cover) says so, with the form
+ *  of the reply beside the data (lesson 2026-12-02): which stops are partly
+ *  or wholly in the open, and why those in the open stay, so the reply
+ *  never calls the day covered when it isn't. Bento has no forecast: the
+ *  note says so. Every other day gets nothing extra. `booked`: the place
+ *  ids kept because the traveller holds a ticket. Exported for its tests. */
 const UNDER_COVER_NOTE =
-  "Planned under cover for the rain the traveller mentioned. Bento has no forecast: never say it will or won't rain, only that this day is planned for rain. Each stop's shelter: indoor is under cover; partly has parts in the open air, so say which stops those are; outdoor is in the open air.";
-const underCover = (after: ReturnType<typeof computeDayDiff>["after"]) => {
+  "Planned for the rain the traveller mentioned, preferring places under cover. Bento has no forecast: never say it will or won't rain, only that this day is planned for rain. It stays planned for rain on later changes until the traveller says the rain is off: then call replan_day with under_cover_off. Each stop's shelter: indoor is under cover; partly has parts in the open air; outdoor is in the open air.";
+export interface UnderCoverFields {
+  under_cover_note?: string;
+  partly_open?: string[];
+  partly_open_note?: string;
+  still_outdoors?: string[];
+  still_outdoors_note?: string;
+}
+export function underCoverFields(after: ReturnType<typeof computeDayDiff>["after"], booked: readonly string[] = []): UnderCoverFields {
   if (!after.some((it) => it.shelter)) return {};
+  const names = (xs: typeof after) => xs.map((it) => it.name).join(", ");
+  const partly = after.filter((it) => it.shelter === "partly");
   const open = after.filter((it) => it.shelter === "outdoor");
-  if (!open.length) return { under_cover_note: UNDER_COVER_NOTE };
-  const names = (xs: typeof open) => xs.map((it) => it.name).join(", ");
-  const pinned = open.filter((it) => it.locked);
-  const rest = open.filter((it) => !it.locked);
+  const held = open.filter((it) => booked.includes(it.placeId));
+  const pinned = open.filter((it) => !booked.includes(it.placeId) && it.locked);
+  const rest = open.filter((it) => !booked.includes(it.placeId) && !it.locked);
   const why = [
+    ...(held.length ? [`${names(held)} (the traveller has a booking)`] : []),
     ...(pinned.length ? [`${names(pinned)} (pinned by the traveller, so kept)`] : []),
     ...(rest.length ? [`${names(rest)} (nothing under cover fits this day)`] : []),
   ].join("; ");
   return {
     under_cover_note: UNDER_COVER_NOTE,
-    still_outdoors: open.map((it) => it.name),
-    still_outdoors_note: `In the open air: ${why}. Say so plainly, starting "Still outdoors: ${names(open)}", and never call this day all under cover.`,
+    ...(partly.length ? {
+      partly_open: partly.map((it) => it.name),
+      partly_open_note: `Partly in the open air: ${names(partly)}. Say so, and never call this day all under cover.`,
+    } : {}),
+    ...(open.length ? {
+      still_outdoors: open.map((it) => it.name),
+      still_outdoors_note: `In the open air: ${why}. Say so plainly, starting "Still outdoors: ${names(open)}", and never call this day all under cover.`,
+    } : {}),
   };
-};
+}
 
 /** Beside the warning when a re-plan moved the day's saved start later: a
  *  live reply read the warning and left it out (#207). */
@@ -817,7 +834,7 @@ export function movesFor(state: TripState, graph: Graph, facts: Map<string, City
  *  edit and a spoken one go through the same engine call. `turn` holds the
  *  days already planned this turn; `today`, that day's date, keeps days
  *  already past from counting as ones still to be planned. */
-export async function replanDay(store: TripStore, date: string, ops: ReplanOp[], turn: TurnDay[] = [], today?: string): Promise<{ diff: ReturnType<typeof computeDayDiff>; tier: CoverageTier; liftedLine?: string } | ReplanFailure> {
+export async function replanDay(store: TripStore, date: string, ops: ReplanOp[], turn: TurnDay[] = [], today?: string): Promise<{ diff: ReturnType<typeof computeDayDiff>; tier: CoverageTier; liftedLine?: string; heldForBooking?: string[] } | ReplanFailure> {
   const [state, cities, graph, bookings] = await Promise.all([store.state(), store.cities(), store.graph(), store.bookings()]);
   const existing = state.days.find((d) => d.date === date);
   const cityId = existing?.cityId ?? plannedDates(state).get(date);
@@ -851,8 +868,9 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
   // Only a start the traveller names here is fixed: a kept one is the day's
   // old start, and an earlier start could reach a quiet window.
   let startNamed = false;
-  // For rain the traveller mentions: the day planned under cover.
-  let sheltered = false;
+  // For rain the traveller mentions: the day planned under cover, as it
+  // stays once accepted (0059) until the rain is said to be off.
+  let sheltered = existing?.underCover === true;
   for (const op of ops) {
     if (["pin", "unpin", "remove", "add"].includes(op.op)) {
       if (!op.place_id) return { error: `${op.op} needs place_id`, reason: "bad-op" };
@@ -887,6 +905,21 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
       case "under_cover":
         sheltered = true;
         break;
+      case "under_cover_off":
+        sheltered = false;
+        break;
+    }
+  }
+  // On a day planned for rain, a saved stop the traveller holds a ticket
+  // for is held at its time like a pin (and saved unpinned): bookings stay
+  // whatever the weather.
+  const heldForBooking: string[] = [];
+  if (sheltered) {
+    const ticketed = new Set(bookedPlaceIds(bookings, all, date));
+    for (const it of existing?.items ?? []) {
+      if (isCustomStop(it.placeId) || !ticketed.has(it.placeId) || lockedMap.has(it.placeId) || excluded.has(it.placeId)) continue;
+      lockedMap.set(it.placeId, { placeId: it.placeId, startMin: it.startMin });
+      heldForBooking.push(it.placeId);
     }
   }
   const pool = [...all.filter((x) => !excluded.has(x.id) && !(avoidCategories.has(x.category.toLowerCase()) && !lockedMap.has(x.id))), ...customs.places];
@@ -926,15 +959,26 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
     // and the move still comes out of the day, as when it was planned.
     move,
   };
-  const plan = sheltered ? planDayUnderCover(input).plan : planDay(input);
+  const rain = sheltered ? planDayUnderCover(input) : null;
+  const plan = rain ? rain.plan : planDay(input);
   restoreCustomStops(plan, existing?.items ?? [], { places: pool, locked: [...lockedMap.values()], travel, leaveByMin: move?.leaveByMin });
   const liftedLine = lifted ? copy.plan.warnings.liftedStart(clock(toFive(dayStartMin!)), factsMap(cities).get(move!.fromCityId)?.name ?? move!.fromCityId) : undefined;
   if (liftedLine) plan.warnings.push(liftedLine);
+  // Too little under cover to fill the day: said to the traveller (the
+  // proposal card shows warnings) and to Bento Man.
+  if (rain?.littleUnderCover) plan.warnings.push(copy.plan.warnings.littleUnderCover(f.name, rain.coveredStops, rain.stillOutdoors.map((x) => x.name).join(", ")));
   const diff = timedBy(computeDayDiff(existing?.items ?? [], plan, pool), state.trip.ridePicks);
   // Each stop's shelter, on a day planned under cover only: the traveller's
   // own stops have none on record.
-  if (sheltered) diff.after = diff.after.map((it) => (byId.has(it.placeId) && !isCustomStop(it.placeId) ? { ...it, shelter: shelterOf(byId.get(it.placeId)!) } : it));
-  return { diff, tier: f.tier, liftedLine };
+  if (sheltered) {
+    diff.after = diff.after.map((it) => (byId.has(it.placeId) && !isCustomStop(it.placeId)
+      ? { ...it, shelter: shelterOf(byId.get(it.placeId)!), ...(heldForBooking.includes(it.placeId) ? { locked: false } : {}) }
+      : it));
+  }
+  // Whether the day is planned for rain, said only when it is or was.
+  if (sheltered) diff.underCover = true;
+  else if (existing?.underCover) diff.underCover = false;
+  return { diff, tier: f.tier, liftedLine, ...(heldForBooking.length ? { heldForBooking } : {}) };
 }
 
 /** How to answer from check_rail_passes, beside the data (lesson
@@ -1280,7 +1324,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       const r = await replanDay(store, p.data.date, p.data.ops, ctx.proposal?.days, ctx.today);
       if ("error" in r) return failNotProposed(r.error);
       ctx.proposal = mergeProposals(ctx.proposal, { summary: `${p.data.date} re-planned`, days: [r.diff] });
-      return { result: j({ proposed: true, note: REPLAN_NOTE, day: { ...dayNarration(r.diff, r.tier), ...(r.liftedLine ? { start_note: startNote(r.liftedLine) } : {}) } }) };
+      return { result: j({ proposed: true, note: REPLAN_NOTE, day: { ...dayNarration(r.diff, r.tier, r.heldForBooking), ...(r.liftedLine ? { start_note: startNote(r.liftedLine) } : {}) } }) };
     }
 
     case "get_place": {
