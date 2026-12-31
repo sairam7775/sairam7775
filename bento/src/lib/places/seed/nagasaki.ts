@@ -89,15 +89,17 @@ export const nagasaki: PlaceSeed[] = [
   // A tour from the port: position and station at Nagasaki Port Terminal
   // by Ohato (ja.wikipedia), where several tours leave. The island fee rose
   // to ¥650 on 1 April 2026 (Nagasaki City), often paid separately.
-  // Hours: Gunkanjima Concierge's day (gunkanjima-concierge.com, read 31 Dec
-  // 2026): check-in from 9:00 at its museum, boats from Tokiwa at 10:30 (back
-  // 13:15) and 13:40 (back 16:30). Other companies' times weren't readable
-  // as text; the boats leave at set times, which hours can't say.
+  // A booked boat at a set time, not a place with opening hours: booking
+  // required, so it is planned only around a booking the traveller holds.
+  // Gunkanjima Concierge, one of several companies (gunkanjima-concierge.com,
+  // read 31 Dec 2026): check-in at its museum from 9:00 (10:30 for the
+  // afternoon), boats from Tokiwa at 10:30 (back 13:15) and 13:40 (back
+  // 16:30). Other companies' times weren't readable as text.
   draft({ id: "ngs-gunkanjima", city: c, name: "Gunkanjima (Battleship Island) boat tour", nameJa: "軍艦島", category: "island", lat: 32.7456, lon: 129.8685,
     station: "ohato", walk: 5, tags: ["history", "offbeat"], energy: 0.4, crowd: 0.4, discovery: 0.3, signature: 0.6, physical: 0.5,
-    taste: 180, typical: 180, full: 180, booking: "recommended", lead: 3, skipIf: ["limited_mobility", "wheelchair", "step_free"], opens: "09:00", closes: "16:30",
+    taste: 180, typical: 180, full: 180, booking: "required", lead: 3, skipIf: ["limited_mobility", "wheelchair", "step_free"],
     crowdNote: "Boats fill up at weekends and in holidays.",
-    tip: "About ¥4,500 to ¥6,700 by company, with the ¥650 island fee, often paid separately in cash. A three-hour boat tour to the abandoned coal-mining island, with about an hour on a guided path among its ruined concrete blocks; it was also a site of wartime forced labour. Landing means stepping off the boat onto a pier and climbing stairs unaided. Boats are cancelled or can't land in rough seas: plan a spare day if it matters to you. Some tours leave from the Tokiwa Terminal instead. Book ahead.",
+    tip: "About ¥4,500 to ¥6,700 by company, with the ¥650 island fee, often paid separately in cash. A three-hour boat tour to the abandoned coal-mining island, with about an hour on a guided path among its ruined concrete blocks; it was also a site of wartime forced labour. Landing means stepping off the boat onto a pier and climbing stairs unaided. Boats are cancelled or can't land in rough seas: plan a spare day if it matters to you. Some tours leave from the Tokiwa Terminal instead. Boats leave at set times and need a reservation: with Gunkanjima Concierge, one of several companies, at 10:30 (back about 13:15) or 13:40 (back about 16:30), checking in first at its museum near Tokiwa pier.",
     cost: 4500, closedWeekdays: [], sources: ["gunkanjima-concierge.com", "japan-guide.com/e/e4414.html"] }),
 
   // Hours and the New Year closure are the museum's (31 December to 2

@@ -227,12 +227,17 @@ describe("sapporo.ts", () => {
     expect(km).toBeLessThanOrEqual(walk.km!);
   });
 
-  it("says the free shuttle up to the ropeway runs only in the evening on weekdays", () => {
-    const note = edge("moiwa-sanroku", "moiwa-sancho", MOIWA)!.note!;
-    // Weekdays from 17:17; weekends and holidays from 10:17, 10:47 from
-    // December to March (its page and its December–March timetable).
-    for (const t of ["17:17", "10:17", "10:47", "10-minute walk"]) expect(note).toContain(t);
-    expect(note).not.toMatch(/runs from Ropeway-iriguchi every 15 minutes\./);
+  it("says the free shuttle runs only in the evening on weekdays, with each way's own times", () => {
+    const up = edge("moiwa-sanroku", "moiwa-sancho", MOIWA)!.note!;
+    const down = edge("moiwa-sancho", "moiwa-sanroku", MOIWA)!.note!;
+    // Up: weekdays from 17:17; weekends and holidays from 10:17, 10:47 from
+    // December to March. Down: from 17:25 and 11:10, the last at 22:10 (its
+    // page and its December–March timetable). The 10 minutes on foot start at
+    // the shuttle stop, a minute from the streetcar.
+    for (const t of ["17:17", "10:17", "10:47", "a minute to the shuttle stop, then a 10-minute walk uphill"]) expect(up).toContain(t);
+    for (const t of ["17:25", "11:10", "22:10", "10-minute walk down to the shuttle stop"]) expect(down).toContain(t);
+    expect(down).not.toContain("17:17");
+    expect(up).not.toContain("22:10");
   });
 
   it("changes no journey between two other cities but Kyushu to and from Hakodate, and Kyushu to Aomori, each now faster and cheaper by the Fukuoka flight", () => {

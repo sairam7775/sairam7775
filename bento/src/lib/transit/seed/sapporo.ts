@@ -160,8 +160,12 @@ export const edges: Edge[] = [
   ...bothWays(e({ from: "susukino-tram", to: "ropeway-iriguchi", line: TRAM, operator: "sapporo-tram", minutes: 28, stops: 13, fareJpy: 230,
     note: "Pay when you get off; IC cards work. The loop runs both ways: this way is along the Yamahana Line." })),
   ...walk("ropeway-iriguchi", "moiwa-sanroku", 0.55, 11),
-  ...bothWays(e({ from: "moiwa-sanroku", to: "moiwa-sancho", line: MOIWA, operator: "moiwa-ropeway", minutes: 20, stops: 2, fareJpy: 1050,
-    note: "The ropeway to the middle station, then the mini cable car, each every 15 minutes; ¥2,100 return. From Ropeway-iriguchi it is a 10-minute walk uphill, or the free shuttle bus (2 minutes, every 15 minutes) from 17:17 on weekdays and from 10:17 at weekends and on holidays (10:47 from December to March). Stops in high wind." })),
+  // One note each way: the shuttle's first runs differ (mt-moiwa.jp/access/
+  // shuttlebus-tram/ and its December–March timetable).
+  e({ from: "moiwa-sanroku", to: "moiwa-sancho", line: MOIWA, operator: "moiwa-ropeway", minutes: 20, stops: 2, fareJpy: 1050,
+    note: "The ropeway to the middle station, then the mini cable car, each every 15 minutes; ¥2,100 return. From Ropeway-iriguchi it is a minute to the shuttle stop, then a 10-minute walk uphill, or the free shuttle bus (2 minutes, every 15 minutes) from 17:17 on weekdays and from 10:17 at weekends and on holidays (10:47 from December to March). Stops in high wind." }),
+  e({ from: "moiwa-sancho", to: "moiwa-sanroku", line: MOIWA, operator: "moiwa-ropeway", minutes: 20, stops: 2, fareJpy: 1050,
+    note: "The mini cable car to the middle station, then the ropeway, each every 15 minutes; ¥2,100 return. Down at the foot, the free shuttle bus to Ropeway-iriguchi (2 minutes, every 15 minutes) leaves from 17:25 on weekdays and from 11:10 at weekends and on holidays (December to March), the last at 22:10; otherwise it is a 10-minute walk down to the shuttle stop, a minute from the streetcar. Stops in high wind." }),
   e({ from: "haneda-t1-t2", to: "new-chitose-airport", line: HND_OUT, mode: "flight", operator: "air", minutes: 100, fareJpy: 12000, note: FLIGHT_NOTE }),
   e({ from: "new-chitose-airport", to: "haneda-t1-t2", line: HND_BACK, mode: "flight", operator: "air", minutes: 110, fareJpy: 12000, note: FLIGHT_NOTE }),
   e({ from: "fukuoka-airport", to: "new-chitose-airport", line: FUK_OUT, mode: "flight", operator: "air", minutes: 140, fareJpy: 14000, note: FLIGHT_NOTE }),

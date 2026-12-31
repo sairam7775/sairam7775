@@ -1,7 +1,28 @@
 import { draft, type PlaceSeed } from "./types";
 import { afterHoliday } from "./holiday-shift";
+import { datesFrom } from "./dates-from";
 
 const c = "hiroshima-city";
+
+/** The Carp's 2027 home games at Mazda Stadium, league and interleague (the
+ *  dark and grey days of the club's 2027 schedule, as of 4 November 2026,
+ *  linked from carp.co.jp/news/20261104_02, read 31 December 2026). Start
+ *  times aren't announced yet. Away games, off days and reserve days
+ *  (21–24 June, and the home reserves of 10 and 22 September) are not here. */
+export const CARP_HOME_2027 = [
+  "2027-03-30", "2027-03-31",
+  "2027-04-01", "2027-04-06", "2027-04-07", "2027-04-13", "2027-04-14", "2027-04-15", "2027-04-16", "2027-04-17", "2027-04-18",
+  "2027-04-23", "2027-04-24", "2027-04-25", "2027-04-30",
+  "2027-05-01", "2027-05-02", "2027-05-07", "2027-05-08", "2027-05-09", "2027-05-11", "2027-05-12", "2027-05-13",
+  "2027-05-18", "2027-05-19", "2027-05-28", "2027-05-29", "2027-05-30",
+  "2027-06-04", "2027-06-05", "2027-06-06", "2027-06-15", "2027-06-16", "2027-06-17", "2027-06-18", "2027-06-19", "2027-06-20",
+  "2027-06-29", "2027-06-30",
+  "2027-07-01", "2027-07-02", "2027-07-03", "2027-07-04", "2027-07-09", "2027-07-10", "2027-07-11",
+  "2027-07-24", "2027-07-25", "2027-07-27", "2027-07-28",
+  "2027-08-06", "2027-08-07", "2027-08-08", "2027-08-13", "2027-08-14", "2027-08-15", "2027-08-17", "2027-08-18", "2027-08-19",
+  "2027-08-24", "2027-08-25", "2027-08-26", "2027-08-27", "2027-08-28", "2027-08-29",
+  "2027-09-11", "2027-09-12", "2027-09-17", "2027-09-18", "2027-09-19", "2027-09-20", "2027-09-23",
+];
 
 /** Hiroshima — 20 drafts. Seed values throughout; verify hours and prices. */
 export const hiroshima: PlaceSeed[] = [
@@ -176,12 +197,15 @@ export const hiroshima: PlaceSeed[] = [
     tip: "The bar district: several hundred small places across a few blocks, most of them a counter and ten stools. Grilled oysters and local sake are the order. Pick a door with a handwritten menu and go in.",
     cost: 0, pairs: ["hir-okonomimura"], sources: ["wikivoyage"] }),
 
+  // A game is a dated event, not a place with daily hours: closed on every
+  // day of 2027 without a home game (CARP_HOME_2027 above); no hours until
+  // the start times are published.
   draft({ id: "hir-carp-game", city: c, name: "Carp game at Mazda Stadium", nameJa: "マツダスタジアム", category: "sport", lat: 34.3925, lon: 132.4845,
     station: "hiroshima", walk: 10, tags: ["popculture"], energy: 0.15, crowd: 0.8, discovery: 0.4, signature: 0.6,
     taste: 90, typical: 180, full: 240,
     crowdNote: "Sells out most weekends; weeknight games are easier and the atmosphere is the same.",
     tip: "Hiroshima's baseball team has the loudest, most coordinated fans in Japan, and a home game is the best evening the city has from late March to early October. Buy online ahead — the cheap outfield seats are the fun ones. Ten minutes' walk from the station along a road painted red.",
-    cost: 2500, booking: "required", lead: 30, sources: ["carp.co.jp"] }),
+    cost: 2500, booking: "required", lead: 30, closedDates: datesFrom("2027-01-01", "2027-12-31").filter((d) => !CARP_HOME_2027.includes(d)), sources: ["carp.co.jp/news/20261104_02", "carp.co.jp"] }),
 
   draft({ id: "hir-ogonzan", city: c, name: "Mount Ogonzan", nameJa: "黄金山", category: "viewpoint", lat: 34.3745, lon: 132.4885,
     station: null, walk: null, tags: ["nature"], energy: 0.5, crowd: 0.1, discovery: 0.9, signature: 0.4, physical: 0.5,
