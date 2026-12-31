@@ -92,9 +92,9 @@ function better(a: NameMatch | null, b: NameMatch | null): NameMatch | null {
  *  (the categories in `seed/types.ts`). */
 const KIND_WORDS: Record<string, string> = Object.fromEntries(
   Object.entries({
-    castle: ["castle", "castles", "城"],
+    castle: ["castle", "castles", "jo", "城"],
     temple: ["temple", "temples", "ji", "dera", "tera", "寺"],
-    shrine: ["shrine", "shrines", "jinja", "jingu", "taisha", "神社", "神宮", "大社", "神"],
+    shrine: ["shrine", "shrines", "jinja", "jingu", "taisha", "tenmangu", "神社", "神宮", "大社", "神"],
     garden: ["garden", "gardens", "teien", "庭園"],
     park: ["park", "parks", "koen", "公園"],
     museum: ["museum", "museums", "美術館", "博物館"],
@@ -108,6 +108,22 @@ const KIND_WORDS: Record<string, string> = Object.fromEntries(
   }).flatMap(([category, words]) => words.map((w) => [w, category])),
 );
 
+/** Kind words in romanised Japanese, which records spell in the name
+ *  ("Kasuga Taisha", "Kinkaku-ji"): typed, they prefer a place whose name
+ *  holds them literally. A generic word ("shrine", "temple") fits a place
+ *  the same whether its name spells it or only its kind does. */
+const SPECIFIC_KINDS = new Set(["taisha", "jingu", "jinja", "tenmangu", "dera", "tera", "ji", "jo", "koen", "teien", "ichiba"]);
+
+/** The category a kind word means, or undefined. */
+export function kindOf(word: string): string | undefined {
+  return KIND_WORDS[word];
+}
+
+/** A kind word in romanised Japanese (see `SPECIFIC_KINDS`). */
+export function isSpecificKind(word: string): boolean {
+  return SPECIFIC_KINDS.has(word);
+}
+
 /** How well a word matches: a whole word (or run of words) or a kind, the
  *  start of the name, the start of another word, inside a Japanese name
  *  (below every other match, whatever the signature). */
@@ -115,9 +131,10 @@ const WHOLE = 1;
 const NAME_START = 0.6;
 const WORD_START = 0.3;
 const JA_INSIDE = -1;
-/** Taken off a match that needed a place's kind for one of the words: more
- *  than any signature, so a name holding every word always comes first. */
-const KIND_ASSIST = 1;
+/** Taken off a match that needed a place's kind for a romanised Japanese
+ *  kind word its name doesn't spell: more than any signature, so "Inari
+ *  Taisha" lists Fushimi Inari Taisha before Sanko Inari Shrine. */
+const SPECIFIC_ASSIST = 1;
 
 export interface NamedPlace {
   id: string;
@@ -145,8 +162,10 @@ export interface NameMatch {
   /** Every word that matched is a kind ("castle", "Taisha"), perhaps with a
    *  city: the query lists places of a kind, it names none of them. */
   kindOnly: boolean;
-  /** Every word is in the name (or the Japanese name), none only by kind. */
+  /** Every romanised Japanese kind word typed is spelt in the name. */
   inName: boolean;
+  /** Every word that is no kind word is a whole word (or run) of the name. */
+  namesWhole: boolean;
 }
 
 /** A city a query may name beside the place. */
@@ -185,7 +204,7 @@ function jaFit(word: string, ja: string): number {
  *  id ("Add a place": travellers don't type ids). */
 export function nameMatch(p: NamedPlace, query: string, opts: { ids?: boolean } = {}): NameMatch | null {
   const q = query.trim().toLowerCase();
-  if (opts.ids !== false && q && q === p.id.toLowerCase()) return { score: 100, exact: true, whole: true, shortInside: false, kindOnly: false, inName: true };
+  if (opts.ids !== false && q && q === p.id.toLowerCase()) return { score: 100, exact: true, whole: true, shortInside: false, kindOnly: false, inName: true, namesWhole: true };
   let best: NameMatch | null = null;
   for (const words of wordReadings(query)) best = better(best, wordsMatch(p, words));
   return best;
@@ -197,9 +216,11 @@ function wordsMatch(p: NamedPlace, words: string[]): NameMatch | null {
   const ja = p.nameJa ? simplifyName(p.nameJa) : "";
   const signature = p.signature ?? 0;
   const joined = words.join("");
-  if (joined === own.join("") || joined === ja) return { score: 10 + signature, exact: true, whole: true, shortInside: false, kindOnly: false, inName: true };
+  if (joined === own.join("") || joined === ja) return { score: 10 + signature, exact: true, whole: true, shortInside: false, kindOnly: false, inName: true, namesWhole: true };
   let weakest = WHOLE;
   let shortInside = false;
+  let namesWhole = true;
+  let specificByKind = false;
   const spelt: string[] = [];
   for (const w of words) {
     const byWord = wordFit(w, own);
@@ -210,6 +231,8 @@ function wordsMatch(p: NamedPlace, words: string[]): NameMatch | null {
     const fit = kind === WHOLE ? WHOLE : text;
     if (fit === 0) return null;
     if (text !== 0) spelt.push(w);
+    if (KIND_WORDS[w] === undefined && text !== WHOLE) namesWhole = false;
+    if (SPECIFIC_KINDS.has(w) && text === 0) specificByKind = true;
     if (fit === JA_INSIDE && [...w].length <= 2) shortInside = true;
     weakest = Math.min(weakest, fit);
   }
@@ -217,10 +240,7 @@ function wordsMatch(p: NamedPlace, words: string[]): NameMatch | null {
   // from the other places of its kind: naming one needs another word.
   const kindOnly = words.every((w) => KIND_WORDS[w] !== undefined);
   const whole = !kindOnly && wordFit(spelt.join(""), own) === WHOLE;
-  // A name holding every word typed beats one that needs its kind for a
-  // word ("Inari Taisha" is Fushimi Inari Taisha before Sanko Inari Shrine).
-  const inName = spelt.length === words.length;
-  return { score: weakest + signature - (kindOnly || inName ? 0 : KIND_ASSIST), exact: false, whole, shortInside, kindOnly, inName };
+  return { score: weakest + signature - (specificByKind ? SPECIFIC_ASSIST : 0), exact: false, whole, shortInside, kindOnly, inName: !specificByKind, namesWhole };
 }
 
 /** The city a query names at its start or end, and the words left: the
@@ -237,6 +257,15 @@ function cityHint(words: string[], cities: CityName[]): { cityId: string; rest: 
     }
   }
   return best && { cityId: best.cityId, rest: best.rest };
+}
+
+/** The query is a city's name and kind words only ("Kyoto Castle",
+ *  "広島 神社"): it lists that city's places of the kind, it names none. */
+export function cityAndKind(query: string, cities: CityName[]): boolean {
+  return wordReadings(query).some((words) => {
+    const hint = cityHint(words, cities);
+    return hint !== null && hint.rest.every((w) => KIND_WORDS[w] !== undefined);
+  });
 }
 
 /** Every place that matches, with how: by the whole query, or by the rest

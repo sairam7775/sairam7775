@@ -2,10 +2,13 @@
  *  they refuse to. Every scenario here is one the eval set also sends
  *  through the model; this is the half that must hold regardless. */
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { MemoryStore } from "../store.memory";
 import { shiftDate } from "../store";
 import { replanDay, runTool, TOOLS, type ToolContext } from "../tools";
+import { isSpecificKind, kindOf, nameWords, simplifyName } from "@/lib/places/name-search";
 import { ProposalSchema } from "../diff";
 import { buildContext, coverageWords } from "../context";
 import { SYSTEM_PROMPT, voiceLint } from "../prompt";
@@ -1011,22 +1014,89 @@ describe("facts", () => {
     expect(r.isError, r.result).toBe(true);
     expect(r.result).toMatch(/lt-hall-a .* or .*lt-hall-b/);
   });
-  it("route_between, over every seed place, prefers a name holding every word typed to one that needs a kind", async () => {
+  describe("route_between over every seed place and over the eval's six cities", () => {
+    const seeds = placeSeeds.flatMap((s) => s.places);
     const places: Record<string, (typeof placeSeeds)[number]["places"]> = {};
-    for (const p of placeSeeds.flatMap((s) => s.places)) (places[p.city] ??= []).push(p);
-    const store = new MemoryStore({ wider: { cities: [], graph: buildGraph(allStations, allEdges), places } });
-    const to = async (name: string) => runTool("route_between", { from: "osaka", to: name }, ctxFor(store));
-    // Sanko Inari Shrine fits "Inari Taisha" only through its kind.
-    for (const name of ["Inari-taisha", "Inari Taisha"]) {
-      expect(parse(await to(name)).to, name).toBe("Fushimi Inari Taisha");
-      expect(parse(await runTool("get_place", { query: name }, ctxFor(store))).matches[0].id, name).toBe("kyt-fushimi-inari");
-    }
-    for (const [name, place] of [["Fushimi Inari Shrine", "Fushimi Inari Taisha"], ["Kasuga Shrine", "Kasuga Taisha"], ["Heian Jingu", "Heian Shrine"], ["Itsukushima Jinja", "Itsukushima Shrine"]]) expect(parse(await to(name)).to, name).toBe(place);
-    for (const name of ["Taisha", "Kyoto Castle", "Osaka Temple", "Miyajima Shrine"]) {
-      const r = await to(name);
-      expect(r.isError, name).toBe(true);
+    for (const p of seeds) (places[p.city] ??= []).push(p);
+    // Every city, as city_coverage has them, so a city's name beside a kind is known.
+    const sql = readFileSync(path.resolve(__dirname, "../../../../supabase/seed_destinations.sql"), "utf8");
+    const corridor = new Set(["kyoto-city", "osaka-city", "nara-city", "hiroshima-city", "miyajima", "himeji"]);
+    const allCities = [...sql.matchAll(/\(\s*'([a-z0-9-]+)',\s*'[a-z0-9-]+',\s*'([^']+)',\s*'([^']+)'/g)]
+      .filter((m) => !corridor.has(m[1])).map((m) => ({ id: m[1], name: m[2], nameJa: m[3], tier: "deep" as const }));
+    const full = new MemoryStore({ wider: { cities: allCities, graph: buildGraph(allStations, allEdges), places } });
+    const six = new MemoryStore();
+    const to = (store: MemoryStore, name: string) => runTool("route_between", { from: "osaka", to: name }, ctxFor(store));
+    const listedIn = (r: { result: string }) => [...r.result.matchAll(/([a-z]{3}-[a-z0-9-]+) \(/g)].map((m) => m[1]);
+    const asks = async (store: MemoryStore, name: string) => {
+      const r = await to(store, name);
+      expect(r.isError, `${name}: ${r.result}`).toBe(true);
       expect(r.result, name).toMatch(/could be .*, so no journey was looked up/);
-    }
+      return listedIn(r);
+    };
+
+    it.each([full, six].map((store, i) => [i ? "the six cities" : "every place", store] as const))("goes straight to a place a name means, in %s", async (_n, store) => {
+      for (const [name, place] of [
+        ["Fushimi Inari Shrine", "Fushimi Inari Taisha"], ["Kasuga Shrine", "Kasuga Taisha"], ["Heian Jingu", "Heian Shrine"], ["Itsukushima Jinja", "Itsukushima Shrine"],
+        ["Kiyomizu-Temple", "Kiyomizu-dera"], ["奈良、東大寺", "Todai-ji"], ["Osaka Castle", "Osaka Castle"], ["Nijo Castle", "Nijo Castle"],
+        ["Himeji Castle", "Himeji Castle"], ["Kyoto Tower", "Kyoto Tower"], ["Inari Taisha", "Fushimi Inari Taisha"], ["Inari-taisha", "Fushimi Inari Taisha"],
+        ["To Temple", "To-ji"],
+      ]) expect(parse(await to(store, name)).to, name).toBe(place);
+    });
+
+    it.each([full, six].map((store, i) => [i ? "the six cities" : "every place", store] as const))("asks about a kind, a city with a kind, or a name two places share, in %s", async (_n, store) => {
+      for (const name of ["Taisha", "Kyoto Castle", "Osaka Temple", "Miyajima Shrine", "Osaka Shrine", "Hiroshima Shrine"]) await asks(store, name);
+      expect(await asks(store, "Hiroshima Shrine")).toEqual(expect.arrayContaining(["hir-toshogu", "hir-gokoku-shrine"]));
+    });
+
+    it("asks between every place a generic kind word fits, spelt or not", async () => {
+      expect(await asks(full, "Inari Shrine")).toEqual(expect.arrayContaining(["kyt-fushimi-inari", "inu-sanko-inari"]));
+      expect(parse(await runTool("get_place", { query: "Inari Taisha" }, ctxFor(full))).matches[0].id).toBe("kyt-fushimi-inari");
+      expect(parse(await runTool("get_place", { query: "To Temple" }, ctxFor(full))).matches[0].id).toBe("kyt-toji");
+      expect(await asks(full, "Dazaifu Shrine")).toEqual(expect.arrayContaining(["daz-tenmangu", "daz-kamado"]));
+      expect(await asks(full, "Nikko Shrine")).toEqual(expect.arrayContaining(["nko-toshogu", "nko-futarasan"]));
+      expect(await asks(full, "Osaka Shrine")).toEqual(expect.arrayContaining(["osk-sumiyoshi-taisha", "osk-namba-yasaka", "osk-osaka-tenmangu"]));
+      for (const name of ["Hakone Museum", "Kurashiki Museum", "Sendai Museum", "Sapporo Museum"]) expect((await asks(full, name)).length, name).toBeGreaterThan(1);
+      // A city and a kind with one place of that kind there, its name holding
+      // the city's: still a question, not a pick.
+      expect(await asks(full, "Kanazawa Castle")).toEqual(["kzw-castle"]);
+      expect(await asks(full, "Osaka Aquarium")).toEqual(["osk-kaiyukan"]);
+    });
+
+    it("never picks one place when another of its kind holds every word typed, nor says it can't place a name get_place finds", async () => {
+      const cities = await full.cityNames();
+      const cityOf = new Map(cities.map((c) => [c.id, simplifyName(c.name)]));
+      const generic = (w: string) => kindOf(w) !== undefined && !isSpecificKind(w);
+      const holds = (w: string, p: (typeof seeds)[number]) => {
+        const words = nameWords(p.name);
+        for (let i = 0; i < words.length; i++) for (let j = i; j < words.length; j++) if (words.slice(i, j + 1).join("") === w) return true;
+        return simplifyName(p.nameJa) === w || cityOf.get(p.city) === w;
+      };
+      const kindWord: Record<string, string[]> = { shrine: ["shrine", "jinja"], temple: ["temple", "ji"], castle: ["castle"], museum: ["museum"], garden: ["garden"], park: ["park"], market: ["market"], onsen: ["onsen"] };
+      const queries = new Set<string>();
+      for (const p of seeds) {
+        const first = nameWords(p.name).find((w) => w.length >= 3 && kindOf(w) === undefined);
+        if (first) for (const k of kindWord[p.category] ?? []) queries.add(`${first} ${k}`);
+      }
+      for (const c of cities) for (const cat of new Set(seeds.filter((p) => p.city === c.id).map((p) => p.category))) for (const k of (kindWord[cat] ?? []).slice(0, 1)) queries.add(`${c.name} ${k}`);
+      expect(queries.size).toBeGreaterThan(330);
+      const wrong: string[] = [];
+      for (const q of queries) {
+        const r = await to(full, q);
+        if (r.isError) {
+          if (/can't place/.test(r.result) && parse(await runTool("get_place", { query: q }, ctxFor(full))).matches.length) wrong.push(`can't place, but get_place finds: ${q}`);
+          continue;
+        }
+        if (!parse(r).to) continue;
+        const picked = seeds.filter((p) => p.name === parse(r).to);
+        const words = nameWords(q).filter((w) => !generic(w));
+        for (const p of picked) {
+          if (simplifyName(q) === simplifyName(p.name)) continue;
+          const rivals = seeds.filter((o) => o.id !== p.id && o.category === p.category && words.every((w) => holds(w, o)));
+          if (rivals.length) wrong.push(`${q} → ${p.id}, but ${rivals.map((o) => o.id).join(", ")} holds it too`);
+        }
+      }
+      expect(wrong).toEqual([]);
+    }, 120_000);
   });
   it("route_between reads a city's name or id as its hub, not a place inside it", async () => {
     expect((await rb("Kyoto", "Fushimi Inari")).result).toBe((await rb("kyoto-city", "Fushimi Inari")).result);
