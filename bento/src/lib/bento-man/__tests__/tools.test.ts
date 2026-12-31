@@ -1072,6 +1072,28 @@ describe("facts", () => {
       for (const name of ["Kyoto Castle", "Hiroshima Shrine", "Osaka Shrine"]) await asks(full, name);
     });
 
+    it("goes straight to the one place whose Japanese name starts with the text typed, or whose bracketed name the words start", async () => {
+      for (const store of [full, six]) {
+        expect(parse(await to(store, "伏見稲荷")).to).toBe("Fushimi Inari Taisha");
+        expect(parse(await runTool("get_place", { query: "伏見稲荷" }, ctxFor(store))).matches[0].id).toBe("kyt-fushimi-inari");
+        // Japanese naming a station is the station, not the place whose
+      // Japanese name starts with it (金沢城公園, 浅草寺).
+      expect(parse(await to(full, "金沢")).to).toBe("Kanazawa");
+      expect(parse(await to(full, "浅草")).to).toBe("Asakusa");
+      expect(parse(await to(store, "難波")).to).toBe("Namba");
+      // Two kana are too few to mean one place; two characters with a kanji aren't.
+      expect(parse(await to(six, "清水")).to).toBe("Kiyomizu-dera");
+      expect((await to(full, "ジャ")).result).not.toMatch(/no station on record/);
+      // A trailing part of the Japanese name starts none: still a question.
+        await asks(store, "稲荷大社");
+      }
+      expect(parse(await to(full, "Takamatsu Castle")).to).toBe("Tamamo Park (Takamatsu Castle)");
+      expect(parse(await runTool("get_place", { query: "Takamatsu Castle" }, ctxFor(full))).matches[0].id).toBe("tak-tamamo");
+      // Text another Japanese name holds too is still asked about: 薬師
+      // starts Yakushi-ji's and sits inside Shin-Yakushi-ji's (新薬師寺).
+      for (const store of [full, six]) expect(await asks(store, "薬師")).toEqual(expect.arrayContaining(["nra-yakushiji", "nra-shin-yakushiji"]));
+    });
+
     it("asks when another place's name holds every word typed too, listing it with the one the words start", async () => {
       for (const [store, name, ids] of [
         [six, "national museum", ["osk-national-museum-art", "nra-national-museum", "kyt-national-museum"]],

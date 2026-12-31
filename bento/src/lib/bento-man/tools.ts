@@ -30,7 +30,7 @@ import { restoreCustomStops } from "./custom-restore";
 import { bookedPlaceIds } from "@/lib/vault/match";
 import { checkPasses } from "@/lib/engine/passes";
 import { leavesFrom } from "@/lib/engine/walk-ends";
-import { cityAndKind, matchAll, soleLeader } from "@/lib/places/name-search";
+import { cityAndKind, dropShortInside, matchAll, soleLeader } from "@/lib/places/name-search";
 import { tripRides } from "@/lib/trips/trip-rides";
 import { moneyFigures, passesView } from "@/lib/trips/passes-view";
 import { datesBetween } from "@/lib/trips/review";
@@ -1294,15 +1294,18 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         // Judged against every place, not the first few a search shows; a
         // wrong journey is worse than a question.
         const [index, cityNames] = await Promise.all([store.placeNames(), store.cityNames()]);
-        const matched = matchAll(index, key, { cities: cityNames }).sort((x, y) => y.m.score - x.m.score || (x.p.id < y.p.id ? -1 : 1));
+        const everyMatch = matchAll(index, key, { cities: cityNames, keepShortInside: true }).sort((x, y) => y.m.score - x.m.score || (x.p.id < y.p.id ? -1 : 1));
+        const matched = dropShortInside(everyMatch);
         // The one place whose name starts with the words typed is meant
         // ("nara park", "Kanazawa Castle"), over a city with a kind, unless
         // another place's name holds every word too ("hiroshima museum":
         // the Museum of Art or the Peace Memorial Museum), which is asked
         // about with it.
-        const leader = soleLeader(matched);
-        const lead = matched.find((x) => x.m.leading);
-        const sharing = !leader && lead && matched.filter((x) => x.m.leading).length === 1 ? [lead, ...matched.filter((x) => x !== lead && x.m.holdsAll)] : [];
+        // Japanese that names a station ("金沢", "浅草") is the station, as
+        // before: the start of a place's Japanese name doesn't outrank it.
+        const leader = CJK.test(key) && named.ids.length ? undefined : soleLeader(everyMatch);
+        const lead = everyMatch.find((x) => x.m.leading);
+        const sharing = !leader && lead && everyMatch.filter((x) => x.m.leading).length === 1 ? [lead, ...everyMatch.filter((x) => x !== lead && x.m.holdsAll)] : [];
         const exact = matched.some((x) => x.m.exact) ? matched.filter((x) => x.m.exact) : leader ? [leader] : [];
         const preferred = matched.some((x) => x.m.inName) ? matched.filter((x) => x.m.inName) : matched;
         const pickable = !exact.length && !cityAndKind(key, cityNames) ? preferred.filter((x) => x.m.whole) : [];
