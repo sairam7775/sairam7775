@@ -12,7 +12,7 @@ import { copy } from "@/copy";
 export function AppHeader({ back, children }: { back?: { href: string; label: string }; children?: ReactNode }) {
   return (
     <header className="settle flex items-center gap-2 sm:gap-3">
-      <Link href="/trips" className="inline-flex shrink-0" aria-label={copy.common.tripsHomeLabel}>
+      <Link href="/trips" className="tap relative inline-flex shrink-0" aria-label={copy.common.tripsHomeLabel}>
         <BentoLogo wordClassName={back ? "hidden sm:inline" : ""} />
       </Link>
       {back && (

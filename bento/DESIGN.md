@@ -240,7 +240,7 @@ One shadow (`{elevation.tile}`) for tiles and floating pills. The lacquer box ha
 
 ## Components
 
-- **Buttons** — primary salmon pill; secondary white pill with a rule border; quiet text buttons for sign out / delete / remove (destructive ones turn ume on hover and **always confirm**). Minimum height 40px (36px for in-row quiet buttons).
+- **Buttons** — primary salmon pill; secondary white pill with a rule border; quiet text buttons for sign out / delete / remove (destructive ones turn ume on hover and **always confirm**). Minimum height 40px (36px for in-row quiet buttons). Whatever it looks like, a control on a main path can be hit over at least 44×44px: a smaller one takes the `tap` class (`globals.css`), which grows the hit area around it without changing the look (the header's logo, the trips list's Delete and "How did it go?"), Show password fills its field's height, and a tick or radio is hit through its whole label, at least 44px tall.
 - **Submit buttons** show a pending label ("Creating…", "Saving…", "Applying…") and disable while pending.
 - **Inputs** — paper background, rule border, 12px radius, 44px tall. On a touch screen every text field, text area and select is 16px (one unlayered rule in `globals.css`, checked by `field-size.test.ts`), because Safari on iPhone zooms the page into a smaller one when it gets focus; desktop keeps the smaller size. Date fields open the calendar on a click anywhere in the field; an end date can't precede its start.
 - **Day chips** — horizontal strip, one per date; the active day is lacquer with rice text; a thin bar fills with the day's active time, ume when over budget.

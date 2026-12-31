@@ -5,7 +5,7 @@ import { copy } from "@/copy";
 import { saveTripReview } from "./actions";
 
 const r = copy.review;
-const choice = "flex min-h-10 cursor-pointer items-center gap-2.5 text-[0.92rem]";
+const choice = "flex min-h-11 cursor-pointer items-center gap-2.5 text-[0.92rem]";
 const legend = `${fieldLabel} mb-1`;
 
 /** "How did the plan hold up?" — on the trip page once the trip has

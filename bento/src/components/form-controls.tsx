@@ -126,7 +126,7 @@ export function PasswordInput({ className, ...props }: Omit<ComponentProps<"inpu
         onClick={() => setShown((s) => !s)}
         aria-pressed={shown}
         aria-label={shown ? copy.form.hidePassword : copy.form.showPassword}
-        className="absolute inset-y-1 right-1 rounded-lg px-3 text-[0.8rem] font-medium text-ink-2 hover:bg-sunk"
+        className="absolute inset-y-0 right-0 rounded-r-xl px-4 text-[0.8rem] font-medium text-ink-2 hover:bg-sunk"
       >
         {shown ? copy.form.hide : copy.form.show}
       </button>
