@@ -6,6 +6,8 @@ import type { PlaceInput } from "@/lib/engine/types";
 import { PLACE_COLUMNS, rowToPlace } from "@/lib/engine/load";
 import { allocateDates, type CityFacts } from "@/lib/engine/route";
 import { SupabaseCatalogue } from "@/lib/places/catalogue";
+import { findByName } from "@/lib/places/name-search";
+import { selectAll } from "@/lib/supabase/select-all";
 import { isSupabaseTimeout } from "@/lib/supabase/timeout";
 import type { Graph } from "@/lib/transit/graph";
 import type { CoverageTier } from "@/lib/types";
@@ -397,15 +399,36 @@ export class SupabaseStore implements TripStore {
     return this.catalogue.places(cityId);
   }
 
+  /** The shared name rules (`places/name-search.ts`), as `MemoryStore`:
+   *  every place's names are read once per request and matched here, never
+   *  in SQL, then the best few are read whole, in that order. */
   async searchPlaces(query: string, cityId?: string | null): Promise<PlaceInput[]> {
-    const q = query.trim();
-    let sel = this.db.from("places_public").select(PLACE_COLUMNS).or(`id.eq.${q.toLowerCase().replace(/[^a-z0-9-]/g, "")},name.ilike.%${q.replace(/[%,()]/g, "")}%`).limit(8);
-    if (cityId) sel = sel.eq("city_id", cityId);
-    const { data, error } = await sel;
+    const names = (await this.placeNames()).filter((p) => !cityId || p.cityId === cityId);
+    const best = findByName(names, query);
+    if (!best.length) return [];
+    const { data, error } = await this.db.from("places_public").select(PLACE_COLUMNS).in("id", best.map((p) => p.id));
     if (error) throw error;
+    const rows = new Map((data ?? []).map((r) => [r.id as string, r]));
     const out: PlaceInput[] = [];
-    for (const r of data ?? []) out.push(rowToPlace(r, await this.tierOf(r.city_id)));
-    return out.sort((a, b) => (a.id === q ? -1 : b.id === q ? 1 : b.signature - a.signature));
+    // A place gone from places_public since the names were read is left out.
+    for (const p of best) {
+      const r = rows.get(p.id);
+      if (r) out.push(rowToPlace(r, await this.tierOf(r.city_id)));
+    }
+    return out;
+  }
+
+  private namesCache: Promise<PlaceInput[]> | null = null;
+
+  /** Every place's id, city, names and signature (as `rowToPlace` reads
+   *  it), paged past the API's row limit; read again after a failure. */
+  private placeNames(): Promise<PlaceInput[]> {
+    return this.namesCache ??= selectAll((from, to) =>
+      this.db.from("places_public").select("id, city_id, name, name_ja, signature", { count: "exact" }).order("id").range(from, to),
+    ).then((rows) => rows.map((r) => rowToPlace(r, "stub"))).catch((error) => {
+      this.namesCache = null;
+      throw error;
+    });
   }
 
   async background(placeId: string): Promise<PlaceBackground | null> {

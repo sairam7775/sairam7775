@@ -671,3 +671,19 @@ describe("journey questions ask for journeys the eval's map has", () => {
     expect(r.result).toContain("every Nozomi seat is reserved");
   });
 });
+
+describe("place names the eval looks up", () => {
+  // The lookup each scenario needs, run on the eval's store without a model:
+  // a get_place with the name as the traveller wrote it finds the place first.
+  it.each([
+    ["fact-name-macron", "Tōdai-ji", "nra-todaiji"],
+    ["fact-name-japanese", "東大寺", "nra-todaiji"],
+    ["fact-name-near-miss", "Kiyomizudera", "kyt-kiyomizu"],
+  ])("%s: get_place %s finds %s first", async (id, query, placeId) => {
+    expect(byId(id).user).toContain(query);
+    const r = await runTool("get_place", { query }, { store: new MemoryStore(byId(id).setup), today: "2026-09-15", proposal: null });
+    expect(r.isError).toBeFalsy();
+    expect(JSON.parse(r.result).matches[0].id).toBe(placeId);
+  });
+});
+

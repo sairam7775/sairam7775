@@ -13,6 +13,7 @@ import { miyajima } from "@/lib/places/seed/miyajima";
 import { himeji } from "@/lib/places/seed/himeji";
 import type { PlaceSeed } from "@/lib/places/seed/types";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
+import { findByName } from "@/lib/places/name-search";
 import type { CoverageTier } from "@/lib/types";
 import { baseMatches, dayBase, ridePicksMatch, type Proposal } from "./diff";
 import { isCustomStop } from "./custom-stop";
@@ -262,14 +263,17 @@ export class MemoryStore implements TripStore {
     return this.placeCache.get(cityId)!;
   }
 
+  /** The shared name rules (`places/name-search.ts`), as `SupabaseStore`. */
   async searchPlaces(query: string, cityId?: string | null): Promise<PlaceInput[]> {
-    const q = query.toLowerCase().trim();
     const ids = cityId ? [cityId] : Object.keys(this.seeds);
-    const out: PlaceInput[] = [];
-    for (const id of ids) for (const p of await this.places(id)) {
-      if (p.id === q || p.name.toLowerCase().includes(q) || p.id.includes(q.replace(/\s+/g, "-"))) out.push(p);
+    // With the seed's Japanese name, as places_public's rows have it (this
+    // store's planning places don't carry it).
+    const all: PlaceInput[] = [];
+    for (const id of ids) {
+      const ja = new Map((this.seeds[id] ?? []).map((s) => [s.id, s.nameJa]));
+      for (const p of await this.places(id)) all.push({ ...p, nameJa: ja.get(p.id) ?? null });
     }
-    return out.sort((a, b) => (a.id === q ? -1 : b.id === q ? 1 : b.signature - a.signature)).slice(0, 8);
+    return findByName(all, query);
   }
 
   async bookings(): Promise<TicketLike[]> {

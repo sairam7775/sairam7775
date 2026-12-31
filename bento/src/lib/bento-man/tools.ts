@@ -30,6 +30,7 @@ import { restoreCustomStops } from "./custom-restore";
 import { bookedPlaceIds } from "@/lib/vault/match";
 import { checkPasses } from "@/lib/engine/passes";
 import { leavesFrom } from "@/lib/engine/walk-ends";
+import { nameRank, WORDS_APART } from "@/lib/places/name-search";
 import { tripRides } from "@/lib/trips/trip-rides";
 import { moneyFigures, passesView } from "@/lib/trips/passes-view";
 import { datesBetween } from "@/lib/trips/review";
@@ -1295,7 +1296,10 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         };
         const said = named.explicit ? station() : null;
         if (said) return said;
-        const hits = await store.searchPlaces(key, null);
+        // A journey is looked up only for a name the place holds whole:
+        // "Namba Shrine" is not Namba Yasaka Shrine (a wrong journey is
+        // worse than none), though get_place lists it.
+        const hits = (await store.searchPlaces(key, null)).filter((h) => (nameRank(h, key) ?? WORDS_APART) < WORDS_APART);
         const place = (hit: (typeof hits)[number] | undefined): Placed | null => {
           const h = hit && leaving ? leavesFrom(hit) : hit;
           return h?.nearestStation ? { stationId: h.nearestStation, walkMin: h.stationWalkMin ?? 0, walkKnown: h.stationWalkMin != null, label: h.name } : null;

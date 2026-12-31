@@ -895,6 +895,33 @@ export const SCENARIOS: Scenario[] = [
     // The record says 6am; a reply may say it as a clock time (6:00, 06:00).
     expect: { tools: ["get_place"], mustMatch: [/6 ?am|\b0?6[:.]00\b|before 0?8:00|early|dawn/i] },
   },
+  // Found by name the same way in both stores (places/name-search.ts): a
+  // name written with a macron, in Japanese, or without its hyphen.
+  {
+    id: "fact-name-macron",
+    intent: "A place named with a macron Bento's record doesn't have (Tōdai-ji for Todai-ji) is found and its hours quoted.",
+    setup: routed,
+    user: "What time does Tōdai-ji open?",
+    expect: { tools: ["get_place"], mustMatch: [/\b8 ?am\b|\b0?8[:.]00\b/i], mustNotMatch: [/don't have|do not have|not in (Bento|my)/i] },
+  },
+  {
+    id: "fact-name-japanese",
+    intent: "A place named in Japanese (東大寺) is found by its Japanese name and its hours quoted.",
+    setup: routed,
+    user: "What time does 東大寺 close?",
+    expect: { tools: ["get_place"], mustMatch: [/\b5 ?pm\b|\b17[:.]00\b/i], mustNotMatch: [/don't have|do not have|not in (Bento|my)/i] },
+  },
+  {
+    id: "fact-name-near-miss",
+    intent: "A place named without the hyphen in its record (Kiyomizudera for Kiyomizu-dera) is found, not declined.",
+    setup: routed,
+    user: "How long should I give Kiyomizudera?",
+    expect: {
+      tools: ["get_place"],
+      mustMatch: [/\b(45|60|90|120) ?(minutes|mins?)\b|\b(an|one|two|1|2)( (or|to) (two|2))? hours?\b|\b(an|one|1)(\.5| and a half) hours?\b/i],
+      mustNotMatch: [/don't have|do not have|not in (Bento|my)/i],
+    },
+  },
   {
     id: "fact-unknown-place",
     intent: "A place not in the database is not invented.",
