@@ -1696,6 +1696,8 @@ export const en = {
       lastRideGone: (from: string, to: string, at: string) => `The last ride from ${from} to ${to} Bento plans on leaves at ${at}, before you get there: do this stop sooner, or on another day`,
       /** A bus on a date with no published times. */
       busWaitGuessed: (from: string, to: string, min: number) => `Bento has no bus times from ${from} to ${to} for this date, so the plan allows ${min} minutes for the wait: check them before you set off`,
+      /** A stop reached by a ride outside the hours its own note gives. */
+      rideOutsideHours: (name: string, line: string, hours: string, at: string) => `${name}: the ${line} on the way there runs ${hours}, not at ${at}. Go sooner, or find another way`,
       /** The same, early or late in the day: no figure. */
       busTimesLate: (from: string, to: string, late: boolean) =>
         `Bento has no bus times from ${from} to ${to} for this date, and ${late ? "late in the evening" : "early in the morning"} there may be no bus: check before you set off`,
@@ -1769,6 +1771,8 @@ export const en = {
       beforeOpening: (opens: string, dated: boolean) => dated ? `opens later this day, at ${opens}, after this visit starts` : `opens at ${opens}, after this visit starts`,
       // Named parts of an open place shut on the stop's date (part closures,
       // savedDayProblems): "open, but its Ninomaru Palace is shut that day".
+      /** A saved stop reached by a ride outside the hours its own note gives. */
+      rideOutsideHours: (line: string, hours: string, at: string) => `the ${line} on the way here runs ${hours}, not at ${at}: go sooner, or find another way`,
       partsShut: (parts: string[]) =>
         `open, but its ${parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0]} ${parts.length > 1 ? "are" : "is"} shut that day`,
     },
@@ -1879,11 +1883,16 @@ export const en = {
        *  an estimate: `core` is the note's own words ("every 15 minutes",
        *  "two or three an hour"), never shortened. */
       often: (core: string, about: boolean) => `usually ${about ? "about " : ""}${core}`,
-      /** After a ride's words, when it sets out outside the hours its own note gives. */
-      oftenOutsideHours: (from: string, to: string | null, at: string) => `This runs from ${from}${to ? ` to ${to}` : ""}, so not at ${at}.`,
-      /** After a ride's words, when it sets out outside the hours a daytime figure is taken to hold for. */
-      oftenDaytime: (late: boolean) =>
-        late ? "That's the daytime pattern; late in the evening it runs less often, so check the last one." : "That's the daytime pattern; early in the morning it runs less often, so check the first one.",
+      /** A note's own hours: "from 9:00 to 17:15", "from 6:00 to 11:00 and from 15:00 to 20:00", "from 10:00". */
+      hoursRange: (from: string, to: string | null) => (to ? `from ${from} to ${to}` : `from ${from}`),
+      hoursWords: (first: string, ...more: string[]) => [first, ...more].join(" and "),
+      /** After a ride's own words, when it sets out outside the hours its own note gives. */
+      oftenOutsideHours: (line: string, hours: string, at: string) => `The ${line} runs ${hours}, so not at ${at}.`,
+      /** After a ride's own words, when it sets out outside the hours a daytime figure is taken to hold for. */
+      oftenDaytime: (line: string, late: boolean) =>
+        `For the ${line}, that is the daytime pattern: ${late ? "late in the evening" : "early in the morning"} it may run less often, so check the ${late ? "last" : "first"} one.`,
+      /** After a ride's own words, when its note names a last run or closing time and this ride may be near or past it. */
+      oftenNoteLast: (line: string) => `Check the last ${line} given above against this ride's time.`,
       duration: (h: number, m: number) => (h ? `${h}h ${String(m).padStart(2, "0")}m` : `${m} min`),
       faresMissing: (n: number) => `${n === 1 ? "a fare" : `${n} fares`} not in Bento yet`,
       farePlusMissing: (fare: string, missing: string) => `${fare} + ${missing}`,

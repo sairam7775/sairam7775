@@ -21,7 +21,7 @@ import { readyMadeStops, readyMadeToPlan } from "@/lib/trips/ready-made/to-plan"
 import { readyMadeForNights, shorterNote } from "@/lib/trips/ready-made/suggest";
 import { closedMustSees } from "@/lib/trips/ready-made/closed";
 import { describeRoute } from "@/lib/transit/describe";
-import { plannedArriveWords } from "@/lib/transit/frequency";
+import { plannedArriveWords, plannedRideHoursWarnings } from "@/lib/transit/frequency";
 import { INTEREST_TAGS, type BudgetBand, type CoverageTier } from "@/lib/types";
 import { clock, computeDayDiff, timedBy, datesDiff, mergeProposals, routeDiffFrom, type DatesDiff, type DayDiff, type Proposal, type RouteCity } from "./diff";
 import { byRouteOrder, nightsBetween, OutcomeUnknownError, PlanChangedError, shiftDate, type Prefs, type TripMeta, type TripState, type TripStore } from "./store";
@@ -727,7 +727,7 @@ function dayNarration(d: ReturnType<typeof computeDayDiff>, tier: CoverageTier) 
     // been removed from the 23rd") of a day still saved as it was.
     would_drop: d.removed.map((r) => r.name),
     left_out: d.considered.slice(0, 6).map((c) => `${c.name}: ${c.detail}`),
-    warnings: d.warnings,
+    warnings: [...d.warnings, ...plannedRideHoursWarnings(d.after)],
     // A travel day's budget is the day less the move, so not always whole hours.
     active: `${Math.floor(d.activeMin / 60)}h ${d.activeMin % 60}m of ${d.budgetMin % 60 ? `${Math.floor(d.budgetMin / 60)}h ${d.budgetMin % 60}m` : `${d.budgetMin / 60}h`}`,
     cost: `${d.fareKind === "exact" && !d.after.some((it) => it.costJpy > 0) ? "" : "~"}¥${d.costJpy}`,

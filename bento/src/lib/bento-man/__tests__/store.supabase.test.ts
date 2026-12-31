@@ -191,7 +191,7 @@ describe("request-local SupabaseStore reads", () => {
     expect(dayBase(state.days[0].items).map((i) => i.arriveDetail)).toEqual([null, ride]);
     const late = buildTripView(state, "2026-11-21").dayItems!;
     expect(late[0].arriveDetail).toBeUndefined();
-    expect(late[1].arriveDetail).toContain(copy.plan.transit.oftenDaytime(true));
+    expect(late[1].arriveDetail).toContain(copy.plan.transit.oftenDaytime("JR Kyoto Line · Special Rapid", true));
     expect(late[1].arriveDetail).toContain("IC card, no reservation. Usually about every 15 minutes.");
     // No stop before it: it sets out at its start less the ride, 08:41.
     const morning = buildTripView(state, "2026-11-22").dayItems!;
