@@ -151,6 +151,37 @@ describe("availableReadyMade", () => {
 });
 
 describe("startReadyMade", () => {
+  it("loads the trip's cities together: a slow first city doesn't hold the others back", async () => {
+    const plain = deps();
+    const trip = tripById("osaka-kyoto-nara-5");
+    expect(await startReadyMade(plain.d, { tripId: trip.id, startDate: "2027-05-10", people: 1 })).toEqual({ ok: true, tripId: "trip-1" });
+    const { d, created } = deps();
+    const asked: string[] = [];
+    let release = () => {};
+    const gate = new Promise<void>((r) => { release = r; });
+    const places = d.catalogue.places;
+    d.catalogue.places = async (cityId) => { asked.push(cityId); if (asked.length === 1) await gate; return places(cityId); };
+    const run = startReadyMade(d, { tripId: trip.id, startDate: "2027-05-10", people: 1 });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(asked).toEqual(["osaka-city", "kyoto-city", "nara-city"]);
+    release();
+    expect(await run).toEqual({ ok: true, tripId: "trip-1" });
+    // The same plan as when nothing was slow.
+    expect((await created[0].state()).days).toEqual((await plain.created[0].state()).days);
+  });
+
+  it("a city that fails to load fails the start with the first failing city's error, as before, and creates nothing", async () => {
+    const { d, created } = deps();
+    const places = d.catalogue.places;
+    d.catalogue.places = async (cityId) => {
+      if (cityId === "osaka-city") await new Promise((r) => setTimeout(r, 5));
+      if (cityId !== "osaka-city") throw new Error(`${cityId} failed to load`);
+      return places(cityId);
+    };
+    await expect(startReadyMade(d, { tripId: "osaka-kyoto-nara-5", startDate: "2027-05-10", people: 1 })).rejects.toThrow("kyoto-city failed to load");
+    expect(created).toEqual([]);
+  });
+
   it("creates the trip, saves the route and plans every day with the must-sees pinned", async () => {
     const { d, created, discarded } = deps();
     const trip = tripById("osaka-kyoto-nara-5");
