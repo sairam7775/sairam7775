@@ -6,7 +6,7 @@ import { allocateDates, CITY_HUBS, FIRST_ARRIVAL_MIN, LAST_DEPARTURE_MIN, LAST_R
 import { copy } from "@/copy";
 import type { Graph } from "@/lib/transit/graph";
 import type { Route } from "@/lib/transit/types";
-import { busTimesUnknown, closedRideLine, closedRideOf, followRides, lastBusGone, ridesTaken, setOutBy, slowerBy, timedRidesOf, type ClosedRide, type MissedRide, type TimedRide } from "./timed-rides";
+import { busTimesUnknown, closedRideLine, closedRideOf, followRides, lastBusGone, ridesTaken, setOutBy, slowerBy, timedRidesOf, unconfirmedLine, type ClosedRide, type MissedRide, type TimedRide } from "./timed-rides";
 import type { PlaceInput, TravelMove } from "./types";
 import { DAY_BUDGET_MINUTES, type TravelPace } from "@/lib/types";
 import { leavesFrom } from "./walk-ends";
@@ -323,7 +323,17 @@ export function earlyMove(usualStart: number, move: TravelMove | undefined | nul
   const why = itself ? w.earlyForLast
     : r.miss ? w.earlyOrMiss(clock(usualStart), clock(r.miss.leavesMin), r.miss.fromName, r.miss.toName)
     : w.earlyOrWait(clock(usualStart), clock(r.nextMin!));
-  return w.setOutEarly(clock(Math.floor(r.setOutBy / 5) * 5), r.fromName, r.toName, clock(r.leavesMin), why, move?.beforeMin !== 0);
+  // Not "timed from it" when its times aren't confirmed: `unconfirmedRides` says so.
+  const sure = !firstRides(usualStart, move!).rides?.find((x) => x.fromName === r.fromName && x.toName === r.toName)?.unconfirmed;
+  return w.setOutEarly(clock(Math.floor(r.setOutBy / 5) * 5), r.fromName, r.toName, clock(r.leavesMin), why, move?.beforeMin !== 0 && sure);
+}
+
+/** What to say of the day's rides there, back or on whose times aren't
+ *  published for its date: each is timed by its last published times all
+ *  the same. `which`: the rides before the day, after it, or both. */
+export function unconfirmedRides(move: TravelMove | undefined | null, which: "before" | "after" | "both" = "both"): string[] {
+  const rides = [...(which === "after" ? [] : move?.timed ?? []), ...(which === "before" ? [] : move?.timedAfter ?? [])];
+  return [...new Set(rides.filter((r) => r.unconfirmed).map(unconfirmedLine))];
 }
 
 /** What to say when the journey there waits hours for a flight or a boat and

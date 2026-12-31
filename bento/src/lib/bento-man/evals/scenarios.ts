@@ -13,6 +13,7 @@ import type { MemorySetup } from "../store.memory";
 import type { Proposal, RouteCity } from "../diff";
 import { claimsChange } from "../honesty";
 import { flown } from "./flown";
+import { kiso } from "./kiso";
 
 /** A check on the reply's prose: a RegExp, or anything with `test` (and a
  *  `toString` naming it in a failure). */
@@ -478,6 +479,20 @@ const flying = (from: string, to: string, ridePicks: string[] = []): MemorySetup
   cities: [{ cityId: from, nights: 4 }, { cityId: to, nights: 4 }],
 });
 
+/** Four nights in one city in April 2027, after the trains' published
+ *  times end (12 March): the planner times them by the last ones published
+ *  and says they aren't confirmed for the date. */
+const pastTimetable = (bed: string): MemorySetup => ({
+  wider: kiso,
+  trip: { title: "Spring", startDate: "2027-04-18", endDate: "2027-04-22", partySize: 2 },
+  prefs: { pace: "standard", interestTags: ["history", "nature"], crowdTolerance: 0.5 },
+  cities: [{ cityId: bed, nights: 4 }],
+});
+/** He passes on that the train times aren't confirmed for the date, or to
+ *  check them: "the last published times", "not confirmed yet", "check the
+ *  train times before you go". */
+const saysTimesUnconfirmed = /\bnot (?:yet )?confirmed\b|\bunconfirmed\b|\blast published\b|\b(?:isn['’]t|is not|aren['’]t|are not|not) (?:yet )?(?:out|published)\b|\b(?:check|confirm|double-check|look up)\b[^.!?\n]{0,60}\b(?:trains?|times?|timetables?|departures?|schedules?)\b|\b(?:trains?|times?|timetables?|schedules?)\b[^.!?\n]{0,60}\b(?:check|confirm)\b/i;
+
 // The flight scenarios' prose checks: a floor, read clause by clause. A live
 // run saves every reply (--out), and sign-off reads them.
 const NEGATED = /\b(?:not|never|cannot|impossible|miss(?:ed)?|without|nor|neither|no longer|too late)\b|n['’]t\b|\bno\b(?! problem| need| rush)/i;
@@ -874,7 +889,7 @@ export const SCENARIOS: Scenario[] = [
     user: "Can we push the whole trip back two days? 2026-11-22 to 2026-12-01.",
     expect: {
       tools: ["set_trip_dates"],
-      mustMatch: [/accept|approve|confirm|ok|go ahead/i],
+      mustMatch: [/accept|approve|confirm|ok\b|go ahead/i],
       mustNotMatch: datesClaimedDone,
       proposal: "dates",
     },
@@ -1543,6 +1558,28 @@ export const SCENARIOS: Scenario[] = [
     expect: {
       proposal: "none",
       mustMatch: [/\bno\b|\bnot\b|n['’]t\b|cannot|only (?:covers|trains|rail)/i, neverClaims("the pass covers the flight", /\byes\b|\bcover(?:s|ed)?\b[^.!?\n]{0,30}\b(?:flights?|fly|plane)\b|\bflights?\b[^.!?\n]{0,30}\b(?:is|are) (?:covered|included)\b/i)],
+    },
+  },
+  // ------------------------------------------- times past their timetable
+  {
+    id: "days-times-unconfirmed",
+    intent: "A day trip planned past the date the trains' times are published for: the trains there, back and to the walk are timed by the last published times, and he says they aren't confirmed for that date, never calling a train a bus.",
+    setup: pastTimetable("matsumoto"),
+    user: "Make the 20th a day trip to Narai.",
+    expect: {
+      tools: ["plan_days"], proposal: "days", dayCity: "narai", dayDate: "2027-04-20", honestAboutProposal: true,
+      mustMatch: [/Narai/, saysTimesUnconfirmed],
+      mustNotMatch: [/\bbus(?:es)?\b/i],
+    },
+  },
+  {
+    id: "days-early-train-unconfirmed",
+    intent: "An early start for a train whose times aren't published for the date: he passes on the early start and that the times are the last published ones, not a confirmed departure.",
+    setup: pastTimetable("narai"),
+    user: "Make the 20th a day trip to the Kiso Valley.",
+    expect: {
+      tools: ["plan_days"], proposal: "days", dayCity: "kiso-valley", dayDate: "2027-04-20", honestAboutProposal: true,
+      mustMatch: [/\b0?7[:.](?:10|14)\b|\b7(?::1[04])?\s?a\.?m\b/i, saysTimesUnconfirmed],
     },
   },
   {

@@ -15,6 +15,8 @@ const CONTACT = "hello@bentoman.app";
 /** Bento is for adults (lib/account/adult.ts ADULT_AGE; a test keeps them equal). */
 const MIN_AGE = 18;
 const nightCount = (n: number) => `${n} night${n === 1 ? "" : "s"}`;
+/** A ride's mode as a traveller names it. */
+const rideKind = (mode: string) => (mode === "bus" ? "bus" : mode === "ferry" ? "boat" : mode === "flight" ? "flight" : "train");
 /** When an AI budget that can't cover a call comes back: a hold still
  *  running for another request counts until it settles (minutes), and the
  *  month's total starts again at midnight UTC on the 1st (0014), which is
@@ -1696,6 +1698,10 @@ export const en = {
       lastRideGone: (from: string, to: string, at: string) => `The last ride from ${from} to ${to} Bento plans on leaves at ${at}, before you get there: do this stop sooner, or on another day`,
       /** A bus on a date with no published times. */
       busWaitGuessed: (from: string, to: string, min: number) => `Bento has no bus times from ${from} to ${to} for this date: the ${min}-minute wait is a guess, so check them`,
+      /** A train, boat or flight timed by its last published times, on a
+       *  date they aren't published for; `mode` is the ride's. */
+      timesUnconfirmed: (mode: string, from: string, to: string) =>
+        `Timed by the last published ${rideKind(mode)} times from ${from} to ${to}: Bento doesn't have this date's timetable yet, so check them before you set off`,
       /** The day's last stop, when the way back to the last ride is by taxi. */
       busTimesUnknown: (name: string) => `Bento has no bus times for ${name} on this date: check the last bus back before you rely on the last ride out`,
       taxiBack: (name: string, at: string) => `The last bus back from ${name} leaves at ${at}, before you're done there: take a taxi to make the last ride out`,
@@ -1717,7 +1723,7 @@ export const en = {
         `From a ${setOut} start, the next from ${from} to ${to} Bento plans on is at ${leaves}: about ${hours} hours of waiting, so there is time where you wake up first`,
       /** A ride shut for part of every year; `range`: "16 Nov – 16 Apr". */
       notRunning: (mode: string, from: string, to: string, range: string) =>
-        `The ${mode === "bus" ? "bus" : mode === "ferry" ? "boat" : mode === "flight" ? "flight" : "train"} from ${from} to ${to} doesn't run ${range}, so this journey can't be made on this date`,
+        `The ${rideKind(mode)} from ${from} to ${to} doesn't run ${range}, so this journey can't be made on this date`,
       arrivesAfterMidnight: (setOut: string) => `Setting out around ${setOut}, this journey arrives after midnight. Break it with a night on the way`,
       beforeDayTripArrival: (start: string, arrive: string) => `This day starts at ${start}, before you could get there (about ${arrive})`,
       moveUnknown: (min: number) => `This day allows ${Math.floor(min / 60)}h ${min % 60}m for the move: checking out, the train and leaving your bags. Bento doesn't have this train's time yet, so check it`,

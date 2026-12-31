@@ -6,7 +6,7 @@ import { copy } from "@/copy";
 import { NEXT_TRAIN_CHANGES } from "@/lib/transit/graph";
 import { BEFORE_HUB, CITY_HUBS, SIGHTS_END_MIN } from "./route";
 import { followHop, reachBy } from "./timed-rides";
-import { arrivalMin, cannotGo, lastRideAt, lastRideEndBy, earlyMove, lateMove, longWait, backWarning, toFive, visitEndBy } from "./travel-day";
+import { arrivalMin, cannotGo, lastRideAt, lastRideEndBy, earlyMove, lateMove, longWait, backWarning, toFive, unconfirmedRides, visitEndBy } from "./travel-day";
 import { metresAlong, metresBetween, metresOf } from "./travel";
 import { leavesFrom, WALK_ENDS } from "./walk-ends";
 import { daylightEndMin } from "./daylight";
@@ -352,6 +352,8 @@ function planOnce(input: DayInput, holdMainSight: boolean, seen?: Seen): DayPlan
   if (early) warnings.push(early);
   const wait = longWait(usualDayStart(t.crowdTolerance), input.move);
   if (wait) warnings.push(wait);
+  // The day's trains there and back, timed by times not published for its date.
+  warnings.push(...unconfirmedRides(input.move));
   if (tooLate) warnings.push(tooLate);
   // A start the traveller named, before the move lets them arrive.
   else if (input.move && dayStart < arriveMin) warnings.push((input.move.dayTrip ? copy.plan.warnings.beforeDayTripArrival : copy.plan.warnings.beforeArrival)(clock(dayStart), clock(toFive(arriveMin))));

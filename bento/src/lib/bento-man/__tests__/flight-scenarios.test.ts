@@ -197,3 +197,22 @@ describe("flight scenarios: replies written by a reviewer", () => {
     for (const r of wrong) it(`${id} fails: ${r}`, () => expect(prose(id, r)).not.toEqual([]));
   }
 });
+
+describe("scenarios past a timetable's dates: the tools hold the new words, and the checks tell a right reply from a wrong one", () => {
+  it("days-times-unconfirmed", async () => {
+    const { result, grade } = await turn("days-times-unconfirmed", "plan_days", { dates: [{ date: "2027-04-20", city_id: "narai" }] });
+    expect(result).toContain("Timed by the last published train times from Matsumoto to Narai");
+    expect(result).not.toContain("bus times");
+    expect(grade("Narai on the 20th: the post town, its temples and the walk over the Torii Pass. The trains are timed by the last published timetable, which isn't confirmed for that date yet, so check them before you set off. Accept it if it suits.")).toEqual([]);
+    expect(grade("Narai on the 20th: the post town and its temples, with the 13:26 back. Accept it if it suits.")).not.toEqual([]);
+    expect(grade("Narai on the 20th. Bento has no bus times from Narai to Yabuhara for this date, so check them. Accept it if it suits.")).not.toEqual([]);
+  });
+  it("days-early-train-unconfirmed", async () => {
+    const { result, grade } = await turn("days-early-train-unconfirmed", "plan_days", { dates: [{ date: "2027-04-20", city_id: "kiso-valley" }] });
+    expect(result).toContain("Set out by about 07:10 for the 07:14 from Narai to Nakatsugawa");
+    expect(result).toContain("Timed by the last published train times from Narai to Nakatsugawa");
+    expect(result).not.toContain("This day is timed from it");
+    expect(grade("The Kiso Valley on the 20th. Leave by about 07:10 for the 07:14 to Nakatsugawa; those are the last published train times, not confirmed for that date, so check them. Accept it if it suits.")).toEqual([]);
+    expect(grade("The Kiso Valley on the 20th. Leave by about 07:10 for the 07:14 to Nakatsugawa, and the day is timed from it. Accept it if it suits.")).not.toEqual([]);
+  });
+});
