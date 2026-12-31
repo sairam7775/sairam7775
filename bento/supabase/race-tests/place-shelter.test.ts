@@ -9,7 +9,7 @@ import type { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { MIGRATIONS_DIR, startBench, type Bench } from "./harness";
+import { MIGRATIONS_DIR, startBench, waitUntilQueuedOnTrip, type Bench } from "./harness";
 
 let bench: Bench;
 let admin: Client;
@@ -140,5 +140,77 @@ describe("0059 on a real database", () => {
     expect((await admin.query("select diff_status from chat_messages where id = $1", [m])).rows[0].diff_status).toBe("rejected");
     expect((await admin.query("select start_date::text as s from trips where id = $1", [trip.id])).rows[0].s).toBe("2027-03-15");
     expect((await admin.query("select date::text as d, under_cover from itinerary_days where trip_id = $1", [trip.id])).rows).toEqual([{ d: "2027-03-15", under_cover: false }]);
+  });
+
+  // Clear and Accept at once, from two tabs: both take the trip lock, so one
+  // waits for the other and the mark ends as the later one leaves it.
+  describe("Clear and Accept at once", () => {
+    const item = { place_id: "kyt-sanjusangendo", sort_order: 0, start_time: "10:00", duration_min: 60, locked: false };
+    async function markedTrip() {
+      const { rows: [trip] } = await admin.query("insert into trips (user_id, start_date, end_date) values ($1, '2027-03-15', '2027-03-17') returning id", [USER]);
+      await admin.query("insert into trip_cities (trip_id, city_id, nights, sort_order, arrive_date, depart_date) values ($1, 'kyoto-city', 2, 0, '2027-03-15', '2027-03-17')", [trip.id]);
+      const c = await bench.traveller(USER);
+      const m = await message(trip.id);
+      await c.query("select apply_proposal($1, $2, null, $3::jsonb, null, null)", [trip.id, m, JSON.stringify([{ date: "2027-03-15", city_id: "kyoto-city", items: [item], under_cover: true, under_cover_was: false }])]);
+      return trip.id as string;
+    }
+    const message = async (trip: string) => (await admin.query("insert into chat_messages (trip_id, role, content, proposed_diff, diff_status) values ($1, 'assistant', 'Rain', '{}', 'proposed') returning id", [trip])).rows[0].id as string;
+    const pid = async (c: Client) => (await c.query("select pg_backend_pid() as pid")).rows[0].pid as number;
+    const mark = async (trip: string) => (await admin.query("select under_cover from itinerary_days where trip_id = $1", [trip])).rows[0].under_cover;
+    // A rain re-plan made while the day was marked.
+    const rainDay = JSON.stringify([{ date: "2027-03-15", city_id: "kyoto-city", items: [item], under_cover: true, under_cover_was: true }]);
+
+    it("shows why: a Clear written straight to the day, without the trip lock, is undone by an Accept that read the mark first", async () => {
+      const trip = await markedTrip();
+      const [clear, accept] = [await bench.traveller(USER), await bench.traveller(USER)];
+      const m = await message(trip);
+      await clear.query("begin");
+      await clear.query("update itinerary_days set under_cover = false where trip_id = $1", [trip]);
+      // Accept reads the mark (still on: the Clear isn't committed), then
+      // waits on the day's row, and writes the mark back after the Clear.
+      const accepting = accept.query("select apply_proposal($1, $2, null, $3::jsonb, null, null) as r", [trip, m, rainDay]);
+      await new Promise((r) => setTimeout(r, 300));
+      await clear.query("commit");
+      expect((await accepting).rows[0].r).toBe("applied");
+      expect(await mark(trip)).toBe(true);
+    });
+
+    it("an Accept that starts while a Clear is still open waits for it, then is refused as stale", async () => {
+      const trip = await markedTrip();
+      const [clear, accept] = [await bench.traveller(USER), await bench.traveller(USER)];
+      const m = await message(trip);
+      await clear.query("begin");
+      await clear.query("select clear_under_cover($1, '2027-03-15')", [trip]);
+      // Each connection's id first: a client runs one query at a time.
+      const [acceptPid, clearPid] = [await pid(accept), await pid(clear)];
+      const accepting = accept.query("select apply_proposal($1, $2, null, $3::jsonb, null, null) as r", [trip, m, rainDay]);
+      await waitUntilQueuedOnTrip(admin, trip, acceptPid, clearPid);
+      await clear.query("commit");
+      expect((await accepting).rows[0].r).toBe("stale_day");
+      expect(await mark(trip)).toBe(false);
+      expect((await admin.query("select diff_status from chat_messages where id = $1", [m])).rows[0].diff_status).toBe("rejected");
+    });
+
+    it("a Clear that starts while an Accept is still open waits for it, and the mark ends cleared", async () => {
+      const trip = await markedTrip();
+      const [clear, accept] = [await bench.traveller(USER), await bench.traveller(USER)];
+      const m = await message(trip);
+      await accept.query("begin");
+      expect((await accept.query("select apply_proposal($1, $2, null, $3::jsonb, null, null) as r", [trip, m, rainDay])).rows[0].r).toBe("applied");
+      const [acceptPid, clearPid] = [await pid(accept), await pid(clear)];
+      const clearing = clear.query("select clear_under_cover($1, '2027-03-15')", [trip]);
+      await waitUntilQueuedOnTrip(admin, trip, clearPid, acceptPid);
+      await accept.query("commit");
+      await clearing;
+      expect(await mark(trip)).toBe(false);
+    });
+
+    it("clears only the traveller's own trip", async () => {
+      const trip = await markedTrip();
+      const other = await bench.traveller("00000000-0000-4000-8000-000000000060");
+      await admin.query("insert into auth.users (id) values ('00000000-0000-4000-8000-000000000060') on conflict do nothing");
+      await expect(other.query("select clear_under_cover($1, '2027-03-15')", [trip])).rejects.toThrow(/trip not found/);
+      expect(await mark(trip)).toBe(true);
+    });
   });
 });

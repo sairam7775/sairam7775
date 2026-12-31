@@ -312,9 +312,11 @@ Explained in `../docs/bento/50-operations/curation.md` and `../docs/bento/30-sof
   the default (the exporter refuses it). Always read it through
   `shelterOf`. The column holds only those values (null: the default), set
   by id in 0059 too (`db/place-shelter.test.ts`). Not in `PLACE_COLUMNS`:
-  only the catalogue's read for Bento Man names it, and reads again without
-  it on a database from before 0059 (42703 naming shelter). It describes
-  the place, never the weather.
+  the catalogue's read for Bento Man and the trip page's stop-warnings read
+  (the day box's cue) name it beside the list, and each reads again
+  without it on a database from before 0059 (42703 naming shelter). The
+  rain mark is cleared only through `clear_under_cover` (trip lock first).
+  It describes the place, never the weather.
 - Evening-only (0033, `eveningOnly`) only where the place's own notes say
   it is dead or closed by day; set by id in a migration for verified rows.
 - Seasonal hours are never promised (0026): a place whose hours change

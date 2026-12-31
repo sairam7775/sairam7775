@@ -625,7 +625,8 @@ describe("days", () => {
     expect(line).not.toMatch(/Under a roof: [^.]*Himeji Castle/);
     expect(r.day.warnings).toContain(line);
     expect(r.day.still_outdoors).toEqual(open.map((i) => i.name));
-    expect(r.day.still_outdoors_note).toMatch(/nothing under cover fits/);
+    // The castle is partly under cover: it just doesn't fill the day.
+    expect(r.day.still_outdoors_note).toMatch(/the places under cover don't fill the day/);
   });
 
   it("replan_day under_cover keeps a saved open-air stop the traveller has a booking for, unpinned, and says why", async () => {
@@ -682,6 +683,61 @@ describe("days", () => {
     expect(off.proposal!.days[0].underCover).toBe(false);
     await store.applyProposal(off.proposal!);
     expect((await store.state()).days.find((d) => d.date === date)!.underCover).toBe(false);
+  });
+
+  it("a second call in the same turn plans from the rain setting the turn already proposed", async () => {
+    const store = routed();
+    const ctx = ctxFor(store);
+    await runTool("plan_days", {}, ctx);
+    await store.applyProposal(ctx.proposal!);
+    const date = (await store.state()).days.find((d) => d.cityId === "kyoto-city")!.date;
+    const kyoto = new Map((await store.places("kyoto-city")).map((p) => [p.id, p]));
+    // Rain asked for, then a later start, in one turn: still planned for rain.
+    const turn = ctxFor(store);
+    await runTool("replan_day", { date, ops: [{ op: "under_cover" }] }, turn);
+    const r = parse(await runTool("replan_day", { date, ops: [{ op: "start_at", time: "10:00" }] }, turn));
+    const day = turn.proposal!.days.find((d) => d.date === date)!;
+    expect(day).toMatchObject({ underCover: true, underCoverWas: false });
+    for (const it of day.after) expect(shelterOf(kyoto.get(it.placeId)!), it.placeId).not.toBe("outdoor");
+    expect(r.day.under_cover_note).toMatch(/no forecast/);
+    // plan_days later in the same turn keeps it too.
+    await runTool("plan_days", { dates: [{ date }] }, turn);
+    expect(turn.proposal!.days.find((d) => d.date === date)).toMatchObject({ underCover: true, underCoverWas: false });
+    // Saved for rain, the rain said to be off, then a later start: off stays off.
+    await store.applyProposal(turn.proposal!);
+    expect((await store.state()).days.find((d) => d.date === date)!.underCover).toBe(true);
+    const off = ctxFor(store);
+    await runTool("replan_day", { date, ops: [{ op: "under_cover_off" }] }, off);
+    const raw = (await runTool("replan_day", { date, ops: [{ op: "start_at", time: "10:00" }] }, off)).result;
+    expect(raw).not.toMatch(/shelter|under_cover_note|still_outdoors/);
+    expect(off.proposal!.days.find((d) => d.date === date)).toMatchObject({ underCover: false, underCoverWas: true });
+    await runTool("plan_days", { dates: [{ date }] }, off);
+    expect(off.proposal!.days.find((d) => d.date === date)).toMatchObject({ underCover: false, underCoverWas: true });
+  });
+
+  it("replan_day under_cover won't move a ticketed stop past its saved time: it says so and proposes nothing", async () => {
+    const store = routed();
+    const ctx = ctxFor(store);
+    await runTool("plan_days", {}, ctx);
+    await store.applyProposal(ctx.proposal!);
+    const date = (await store.state()).days.find((d) => d.cityId === "kyoto-city")!.date;
+    const add = ctxFor(store);
+    await runTool("replan_day", { date, ops: [{ op: "add", place_id: "kyt-okochi-sanso", time: "09:00" }] }, add);
+    await store.applyProposal(add.proposal!);
+    const saved = (await store.state()).days.find((d) => d.date === date)!;
+    const booked = new MemoryStore({
+      trip: nov, prefs: owner, cities: [{ cityId: "osaka-city", nights: 2 }, { cityId: "kyoto-city", nights: 5 }, { cityId: "hiroshima-city", nights: 2 }],
+      days: [{ ...saved, items: saved.items.map((i) => ({ ...i, locked: false })) }],
+      bookings: [{ type: "activity", title: "Okochi Sanso Villa", startsOn: date, placeId: "kyt-okochi-sanso" }],
+    });
+    const c = ctxFor(booked);
+    const out = await runTool("replan_day", { date, ops: [{ op: "under_cover" }, { op: "start_at", time: "11:00" }] }, c);
+    expect(out.isError).toBe(true);
+    expect(out.result).toMatch(/Okochi Sanso Villa has a booking at 09:00/);
+    expect(out.result).toMatch(/Nothing was proposed\./);
+    expect(c.proposal).toBeNull();
+    const r = await replanDay(booked, date, [{ op: "under_cover" }, { op: "start_at", time: "11:00" }]);
+    expect(r).toMatchObject({ reason: "booking-clash", place: "Okochi Sanso Villa", time: "09:00" });
   });
 
   it("a rain proposal made before the traveller cleared the mark is refused as stale", async () => {
@@ -1363,6 +1419,12 @@ describe("a day planned for rain never claims more cover than it has", () => {
     expect(mixed.still_outdoors).toEqual(["A garden"]);
     expect(mixed.partly_open).toEqual(["A temple"]);
     expect(said(mixed)).not.toMatch(claim);
+  });
+
+  it("never says nothing under cover fits while the day holds a stop under cover", () => {
+    const f = underCoverFields([item("A museum", "indoor"), item("A garden", "outdoor")]);
+    expect(f.still_outdoors_note).not.toMatch(/nothing under cover fits/);
+    expect(f.still_outdoors_note).toMatch(/A garden \(the places under cover don't fill the day\)/);
   });
 
   it("the rain result leans on no garden: none of its words invite one", () => {

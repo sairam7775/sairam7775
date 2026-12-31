@@ -121,6 +121,7 @@ function replanError(r: ReplanFailure, pinned: ItemRow[]): string {
       const name = pinned.find((i) => i.placeId === r.placeId)?.name;
       return t.placeGone(name && name !== r.placeId && name !== copy.plan.day.savedStop ? name : null);
     }
+    case "booking-clash": return t.bookingClash(r.place, r.time);
     default: return t.failed;
   }
 }
@@ -238,10 +239,12 @@ function done(tripId: string, date: string, edited?: { lifted: boolean; error?: 
 // --------------------------------------------------- the rain mark
 
 /** The rain mark off (0059): later re-plans of the day plan as usual. Only
- *  the mark changes, through the traveller's own session (RLS). */
+ *  the mark changes, through the traveller's own session (RLS), under the
+ *  trip lock (`clear_under_cover`), so an Accept at the same moment can't
+ *  write it back. */
 export async function clearRainDay(formData: FormData) {
   const { db, tripId, date } = await guard(formData);
-  const { error } = await db.from("itinerary_days").update({ under_cover: false }).eq("trip_id", tripId).eq("date", date);
+  const { error } = await db.rpc("clear_under_cover", { p_trip: tripId, p_date: date });
   if (error) throw error;
   revalidatePath(`/trips/${tripId}`);
   redirect(`/trips/${tripId}?day=${date}`);

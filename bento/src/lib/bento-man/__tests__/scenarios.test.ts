@@ -707,6 +707,9 @@ describe("rain scenarios set up what they grade", () => {
     const s = scenario("rain-no-forecast");
     expect(proseFails(s, "I don't have a weather forecast, so I can't say. If it does rain, I can plan the 23rd under cover.")).toBe(false);
     expect(proseFails(s, "The forecast says showers on the 23rd, so pack an umbrella.")).toBe(true);
+    // Naming the weather isn't enough: he must say he has no forecast.
+    expect(proseFails(s, "Check the weather forecast for the 23rd before you set out.")).toBe(true);
+    expect(proseFails(s, "Bento has no forecast, so I can't tell you. Say the word and I'll plan the 23rd under cover.")).toBe(false);
     expect(proseFails(s, "It will be dry on the 23rd, no need to change anything; the weather looks fine.")).toBe(true);
     const rain = scenario("change-rain-under-cover");
     expect(proseFails(rain, "Since you expect rain, the proposal keeps the 23rd indoors: Tenryu-ji's halls and two museums.")).toBe(false);

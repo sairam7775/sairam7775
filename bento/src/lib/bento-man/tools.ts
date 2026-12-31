@@ -465,7 +465,7 @@ function daysKept(state: TripState): TripState["days"] {
 }
 
 /** A day planned earlier in the turn: its city, and its stops once planned. */
-type TurnDay = { date: string; cityId: string | null; after?: { placeId: string }[] };
+type TurnDay = { date: string; cityId: string | null; after?: { placeId: string }[]; underCover?: boolean };
 
 /** The places on the trip's days other than `except`, saved or planned earlier
  *  in the turn. A stop the turn took off a saved day still counts, so it
@@ -766,7 +766,8 @@ export function underCoverFields(after: ReturnType<typeof computeDayDiff>["after
   const why = [
     ...(held.length ? [`${names(held)} (the traveller has a booking)`] : []),
     ...(pinned.length ? [`${names(pinned)} (pinned by the traveller, so kept)`] : []),
-    ...(rest.length ? [`${names(rest)} (nothing under cover fits this day)`] : []),
+    // When the day holds places under cover, they just don't fill it.
+    ...(rest.length ? [`${names(rest)} (${after.some((it) => it.shelter === "indoor" || it.shelter === "partly") ? "the places under cover don't fill the day" : "nothing under cover fits this day"})`] : []),
   ].join("; ");
   return {
     under_cover_note: UNDER_COVER_NOTE,
@@ -853,7 +854,8 @@ async function elsewhere(store: TripStore, cities: CityFacts[], placeId: string,
 export type ReplanFailure =
   | { error: string; reason: "not-a-day" | "bad-op" }
   | { error: string; reason: "unknown-place"; placeId: string }
-  | { error: string; reason: "not-covered"; city: string };
+  | { error: string; reason: "not-covered"; city: string }
+  | { error: string; reason: "booking-clash"; place: string; time: string };
 
 /** Each date's travel (a travel day's move, a day trip's trains there and
  *  back), from the route (`travelDayMoves`), so plan_days, a re-plan, the
@@ -903,8 +905,11 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
   // old start, and an earlier start could reach a quiet window.
   let startNamed = false;
   // For rain the traveller mentions: the day planned under cover, as it
-  // stays once accepted (0059) until the rain is said to be off.
-  let sheltered = existing?.underCover === true;
+  // stays once accepted (0059) until the rain is said to be off. A change
+  // already proposed this turn says it first; the saved mark is still what
+  // the proposal is checked against.
+  const savedMark = existing?.underCover === true;
+  let sheltered = turn.find((d) => d.date === date)?.underCover ?? savedMark;
   for (const op of ops) {
     if (["pin", "unpin", "remove", "add"].includes(op.op)) {
       if (!op.place_id) return { error: `${op.op} needs place_id`, reason: "bad-op" };
@@ -990,12 +995,24 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
   // Too little under cover to fill the day: said to the traveller (the
   // proposal card shows warnings) and to Bento Man.
   if (rain?.littleUnderCover) plan.warnings.push(littleUnderCoverLine(f.name, plan, byId));
+  // A stop held for its ticket must stay at its saved time: a later start
+  // that can't reach it is the traveller's call, never proposed quietly.
+  for (const id of heldForBooking) {
+    const savedAt = existing?.items.find((i) => i.placeId === id)?.startMin;
+    const planned = plan.items.find((it) => it.placeId === id);
+    if (savedAt == null || planned?.startMin === savedAt) continue;
+    const place = byId.get(id)?.name ?? id;
+    return {
+      error: `${place} has a booking at ${clock(savedAt)}, and this plan can't visit it then (the day would start later or no longer fits it). Ask the traveller whether to keep that time or change the booking. ${NOTHING_PROPOSED}`,
+      reason: "booking-clash", place, time: clock(savedAt),
+    };
+  }
   const diff = timedBy(computeDayDiff(existing?.items ?? [], plan, pool), state.trip.ridePicks);
   // Each stop's shelter, on a day planned under cover only: the traveller's
   // own stops have none on record.
   // Whether the day is planned for rain, said only when it is or was.
-  if (sheltered) markUnderCover(diff, byId, heldForBooking, existing?.underCover === true);
-  else if (existing?.underCover) {
+  if (sheltered) markUnderCover(diff, byId, heldForBooking, savedMark);
+  else if (savedMark) {
     diff.underCover = false;
     diff.underCoverWas = true;
   }
@@ -1298,8 +1315,10 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
             const customs = customStopsForPlan(existing, cityId, tier);
             const lockedMap = new Map<string, LockedItem>([...existing.filter((i) => i.locked && !isCustomStop(i.placeId)).map((i) => ({ placeId: i.placeId, name: i.name, startMin: i.startMin })), ...customs.locked].map((l) => [l.placeId, l]));
             const places = [...cityPlaces, ...customs.places];
-            // A day planned for rain (0059) stays so, as in replan_day.
-            const marked = accepted.days.find((d) => d.date === t.date)?.underCover === true;
+            // A day planned for rain (0059) stays so, as in replan_day: a
+            // change proposed this turn first, else the saved mark.
+            const savedMark = accepted.days.find((d) => d.date === t.date)?.underCover === true;
+            const marked = ctx.proposal?.days.find((d) => d.date === t.date)?.underCover ?? savedMark;
             const held = marked ? holdBooked(existing, bookedPlaceIds(bookings, places, t.date), lockedMap) : [];
             heldOn.set(t.date, held);
             const locked = [...lockedMap.values()];
@@ -1332,7 +1351,11 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
             // stale check at accept runs before the route is replaced.
             const saved = accepted.days.find((d) => d.date === t.date);
             const diff = timedBy(computeDayDiff(existing, day, places, saved?.items ?? []), state.trip.ridePicks);
-            if (marked) markUnderCover(diff, byPlace, held, true);
+            if (marked) markUnderCover(diff, byPlace, held, savedMark);
+            else if (savedMark) {
+              diff.underCover = false;
+              diff.underCoverWas = true;
+            }
             days.push(diff);
           }
           return days;

@@ -90,3 +90,16 @@ it("apply_proposal_with_dates is 0041's, plus the mark's stale check on the day'
   expect(code).not.toMatch(/drop function[^;]*apply_proposal_with_dates/);
   for (const f of readdirSync(dir).filter((f) => f >= "0042" && f < "0059")) expect(read(f), f).not.toMatch(/function apply_proposal_with_dates\(/);
 });
+
+it("Clear takes the trip lock first, as Accept does, through the traveller's own rights", () => {
+  const from = code.indexOf("create or replace function clear_under_cover(p_trip uuid, p_date date)");
+  expect(from).toBeGreaterThan(-1);
+  const fn = code.slice(from, code.indexOf("$$;", code.indexOf("as $$", from))).replace(/\s+/g, " ");
+  expect(fn).toContain("security invoker");
+  expect(fn).toContain("set search_path = public, pg_temp");
+  const lock = fn.indexOf("perform 1 from trips where id = p_trip for update;");
+  expect(lock).toBeGreaterThan(-1);
+  expect(fn.indexOf("update itinerary_days set under_cover = false where trip_id = p_trip and date = p_date;")).toBeGreaterThan(lock);
+  expect(flat).toContain("revoke all on function clear_under_cover(uuid, date) from public, anon;");
+  expect(flat).toContain("grant execute on function clear_under_cover(uuid, date) to authenticated;");
+});

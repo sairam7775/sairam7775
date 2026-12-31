@@ -12,14 +12,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: mocks.user } }) },
-    from: (table: string) => ({
-      update: (row: unknown) => {
-        const call: unknown[] = [table, row];
-        mocks.updates.push(call);
-        const q = { eq: (c: string, v: unknown) => (call.push([c, v]), q), then: (ok: (r: unknown) => void) => ok({ error: null }) };
-        return q;
-      },
-    }),
+    rpc: async (name: string, args: unknown) => { mocks.updates.push([name, args]); return { error: null }; },
   }),
 }));
 vi.mock("./booking-actions", () => ({ planBooking: vi.fn(), unplanBooking: vi.fn() }));
@@ -89,9 +82,9 @@ describe("the rain mark in the day box", () => {
 });
 
 describe("clearRainDay", () => {
-  it("clears the day's mark through the traveller's session and goes back to the day", async () => {
+  it("clears the day's mark under the trip lock (clear_under_cover), through the traveller's session, and goes back to the day", async () => {
     await expect(clearRainDay(form({ tripId: TRIP, date: "2027-03-15" }))).rejects.toThrow(`redirect:/trips/${TRIP}?day=2027-03-15`);
-    expect(mocks.updates).toEqual([["itinerary_days", { under_cover: false }, ["trip_id", TRIP], ["date", "2027-03-15"]]]);
+    expect(mocks.updates).toEqual([["clear_under_cover", { p_trip: TRIP, p_date: "2027-03-15" }]]);
   });
 
   it("refuses a bad trip id or date, and a visitor who isn't signed in, writing nothing", async () => {

@@ -17,7 +17,9 @@
 -- equal.
 --
 -- Only Bento Man's day planned under cover reads it (replan_day's
--- under_cover). No page does, so shared_trip() is unchanged.
+-- under_cover) and the trip page's stop-warnings read (the day box's cue on
+-- a day planned for rain). The shared sheet doesn't, so shared_trip() is
+-- unchanged.
 --
 -- It also adds itinerary_days.under_cover, the day's rain mark (below).
 --
@@ -274,6 +276,30 @@ begin
   return 'applied';
 end;
 $$;
+
+-- Clear (the day box's button) takes the trip lock first, as Accept and
+-- every other trip write do, then clears the mark. A Clear and an Accept
+-- at once then run one after the other: an Accept that read the mark
+-- before an uncommitted Clear can no longer write it back after it
+-- (race-tests/place-shelter.test.ts). Security invoker: RLS makes another
+-- traveller's trip "not found".
+create or replace function clear_under_cover(p_trip uuid, p_date date)
+returns void
+language plpgsql
+security invoker
+set search_path = public, pg_temp
+as $$
+begin
+  perform 1 from trips where id = p_trip for update;
+  if not found then
+    raise exception 'trip not found';
+  end if;
+  update itinerary_days set under_cover = false where trip_id = p_trip and date = p_date;
+end;
+$$;
+
+revoke all on function clear_under_cover(uuid, date) from public, anon;
+grant execute on function clear_under_cover(uuid, date) to authenticated;
 
 -- The seeds' own levels, by id, whatever the row's status. A place's
 -- category default needs no row here.

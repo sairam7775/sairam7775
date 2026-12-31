@@ -707,6 +707,8 @@ export const en = {
         notCovered: (city: string) => `Bento doesn't know ${city} well enough yet to re-plan a day there. Your day is as it was.`,
         placeGone: (name: string | null) => `${name ? `${name}, which you pinned on this day,` : "A stop you pinned on this day"} can't be planned with any more. Unpin it, then re-plan the day. Your day is as it was.`,
         failed: "That day couldn't be re-planned just now. Your day is as it was; try again in a moment.",
+        // A stop held for its ticket on a day planned for rain that the new plan would miss.
+        bookingClash: (place: string, time: string) => `You have a booking at ${place} at ${time}, and this re-plan would miss it. Your day is as it was: change the booking or the day's start first.`,
       },
     },
   },
