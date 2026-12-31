@@ -1,4 +1,5 @@
-import { placeRoute, ridesOf, type Graph } from "@/lib/transit/graph";
+import { ridesOf, route, type Graph } from "@/lib/transit/graph";
+import type { Route } from "@/lib/transit/types";
 import { describeLeg, twoTrainFareLines } from "@/lib/transit/describe";
 import { HARD_MOBILITY } from "./score";
 import { timedRidesOf } from "./timed-rides";
@@ -86,6 +87,26 @@ export function directWalkMin(a: PlaceInput, b: PlaceInput): number | null {
   return m == null ? null : Math.max(3, Math.ceil((m * detourFor(a, b)) / WALK_M_PER_MIN));
 }
 
+/** A route frozen all through except its stations (the graph's own), so a
+ *  reader that changes a shared one fails loudly instead of changing the
+ *  next hop that reuses it. */
+function frozen(r: Route | null): Route | null {
+  if (!r) return r;
+  for (const l of r.legs) {
+    for (const x of l.rides) {
+      if (x.twoTrainFare) Object.freeze(x.twoTrainFare);
+      Object.freeze(x);
+    }
+    Object.freeze(l.rides);
+    Object.freeze(l.notes);
+    Object.freeze(l);
+  }
+  Object.freeze(r.legs);
+  if (r.twoTrainFares) for (const f of r.twoTrainFares) Object.freeze(f);
+  Object.freeze(r.twoTrainFares);
+  return Object.freeze(r);
+}
+
 /** Door to door over the P3 graph, or on foot when walking straight there
  *  is quicker: the graph alone goes through stations, so the museum across
  *  the road from the castle park looked half an hour away and a day went
@@ -95,6 +116,19 @@ export function directWalkMin(a: PlaceInput, b: PlaceInput): number | null {
  *  `mobility` is the traveller's: a hard need shortens the straight walks. */
 export function travelFromGraph(graph: Graph, opts: { mobility?: readonly string[] } = {}): TravelFn {
   const memo = new Map<string, TravelLeg | null>();
+  // The search between two stations, shared by every pair of places at
+  // them, for as long as this function lives: one planning call or one
+  // request, never longer. It depends on nothing but the graph (this
+  // function's own) and the two stations, in order: the search takes no
+  // date or time, and always the fastest way (no fewer-changes window). A
+  // place's walk to its station, its date's departures and the straight walk
+  // are each worked out per hop, outside it.
+  const searched = new Map<string, Route | null>();
+  const stationRoute = (from: string, to: string): Route | null => {
+    const k = `${from}>${to}`;
+    if (!searched.has(k)) searched.set(k, frozen(route(graph, from, to, { fewerChangesSlackMin: 0 })));
+    return searched.get(k)!;
+  };
   const hardNeed = (opts.mobility ?? []).some((m) => HARD_MOBILITY.has(m));
   const onFoot = (minutes: number, straight: boolean): TravelLeg => ({
     mode: "walk", minutes, fareJpy: 0, fareKind: "exact", lines: [], rides: [],
@@ -117,7 +151,9 @@ export function travelFromGraph(graph: Graph, opts: { mobility?: readonly string
         // A day's hops always take the fastest route, whatever city each
         // station is filed under: the fewer-changes window is for journeys
         // between cities, and 20 minutes would double a short hop.
-        const r = placeRoute(graph, { stationId: a.nearestStation, walkMin: wa }, { stationId: b.nearestStation, walkMin: wb }, { fewerChangesSlackMin: 0 });
+        const found = stationRoute(a.nearestStation, b.nearestStation);
+        // Door to door, as `placeRoute` gives it: the walks either end added.
+        const r = found && { ...found, minutes: found.minutes + wa + wb };
         if (r) {
           const lines = [...r.legs.map((l) => describeLeg(l, r.fareKind)), ...twoTrainFareLines(r)];
           const first = r.legs.find((l) => l.mode !== "walk");
