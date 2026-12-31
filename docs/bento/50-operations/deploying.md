@@ -120,6 +120,34 @@ grant delete on public.user_preferences to anon, authenticated;
 alter table public.user_preferences drop column if exists adult_confirmed_at;
 ```
 
+## Applying 0060 and the regenerated seeds (place hours, the Moiwa walk)
+
+The live graph and places are read from Supabase, so a merged change to the seeds does nothing on the site until it is loaded. This one has three parts, in this order, each safe to run twice and with old code: `bento/supabase/seed_transit.sql` (the Moiwa foot station's pin, the 11-minute walk from Ropeway-iriguchi, and each ropeway direction's note with the shuttle's hours), `bento/supabase/seed_places_draft.sql` (draft rows only), then `bento/supabase/migrations/0060_shrine_hours.sql` (the same place facts by id, for rows already verified: Hiroshima Toshogu and Nezu Shrine's hours, Nezu's 1 January hours, Gunkanjima's required booking, the Carp game's 2027 closed days, and the new tips of Zojo-ji, Kato Shrine, Gunkanjima and the Carp game).
+
+1. **Before:** in the Supabase SQL editor, note what the probe says (before: walk `8`, pin `43.0269`, Nezu without hours, Gunkanjima `recommended`, Carp `0`):
+
+   ```sql
+   select (select minutes from station_edges where from_station = 'ropeway-iriguchi' and to_station = 'moiwa-sanroku' and line = 'walk') as moiwa_walk,
+          (select round(extensions.ST_Y(coords::extensions.geometry)::numeric, 4) from stations where id = 'moiwa-sanroku') as foot_lat,
+          (select opens_at || '-' || closes_at from places where id = 'tky-nezu-shrine') as nezu,
+          (select booking_req from places where id = 'ngs-gunkanjima') as gunkanjima,
+          (select cardinality(closed_dates) from places where id = 'hir-carp-game') as carp_closed_days;
+   ```
+
+2. Paste and run each file whole, in the order above.
+3. **After:** the probe says `11`, `43.0315`, `06:00:00-17:00:00`, `required`, `293` (2027's 365 days less its 72 home games). Then check the route from the database, the streetcar, the walk and the ropeway adding up to 59 minutes:
+
+   ```sql
+   select sum(minutes) from station_edges
+    where (from_station, to_station, line) in (('susukino-tram', 'ropeway-iriguchi', 'Sapporo Streetcar (loop)'),
+                                               ('ropeway-iriguchi', 'moiwa-sanroku', 'walk'),
+                                               ('moiwa-sanroku', 'moiwa-sancho', 'Mount Moiwa Ropeway and Mini Cable Car'));  -- 59
+   ```
+
+4. On the site, ask Bento Man for the way from Susukino to Mount Moiwa (or open a Sapporo day with the viewpoint): the walk from Ropeway-iriguchi reads 11 minutes, and the ropeway's line names the shuttle's hours.
+
+**Undo:** not needed for safety (these are facts, read by old and new code alike); to go back, load the two seed files from the commit before this change, and set the five rows back by hand.
+
 ## Turning on the stricter script policy
 
 Unset, the live site sends today's policy only. Move one step at a time, Preview first, then Production.

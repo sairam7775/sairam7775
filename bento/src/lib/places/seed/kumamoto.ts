@@ -32,11 +32,15 @@ export const kumamoto: PlaceSeed[] = [
     tip: "Free to walk. A row of old-style shops and food stalls at the foot of the castle: try Kumamoto's local snacks, such as ikinari dango, sweet potato and bean paste in a steamed wheat-flour dough. Each shop keeps its own hours.",
     cost: 0, closedWeekdays: [], pairs: ["kmm-castle"], sources: ["kumamoto-guide.jp", "gltjp.com/en/directory/item/12799/"] }),
 
+  // The hall's gate 6:00 to 18:00, "changing with the season" (no seasonal
+  // times given); office 8:00 to 17:00 (kato-jinja.or.jp/visit/, read 31 Dec
+  // 2026). The visit is the view of the keeps from its grounds, for which the
+  // site gives no hours: none stored.
   draft({ id: "kmm-kato-shrine", city: c, name: "Kato Shrine", nameJa: "加藤神社", category: "shrine", lat: 32.8071, lon: 130.7054,
     station: "kumamotojo-mae", walk: 15, tags: ["shrines", "history"], energy: 0.2, crowd: 0.2, discovery: 0.5, signature: 0.3, physical: 0.3,
     taste: 10, typical: 20, full: 30,
     crowdNote: "Quiet, though photographers gather for the view.",
-    tip: "Free. The shrine to Kato Kiyomasa, who built the castle, inside its grounds, with one of the best views of the two keeps.",
+    tip: "Free. The shrine to Kato Kiyomasa, who built the castle, inside its grounds, with one of the best views of the two keeps. The hall itself is open from about 6:00 to 18:00, varying with the season.",
     cost: 0, closedWeekdays: [], pairs: ["kmm-castle"], sources: ["kumamoto-guide.jp/en/spots/detail/80"] }),
 
   // Hours: weekdays from 8:30, weekends and holidays from 9:00; the later
