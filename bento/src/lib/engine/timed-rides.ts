@@ -20,7 +20,7 @@ import type { Route } from "@/lib/transit/types";
 import type { TravelLeg } from "./types";
 import { closedYearlyOn, yearlyRangeWords } from "./closures";
 import { AIRPORT_BEFORE_MIN, changeCost } from "@/lib/transit/graph";
-import { OFTEN_HOURS } from "@/lib/transit/frequency";
+import { busLinesAt } from "@/lib/transit/frequency";
 
 /** Minutes after midnight: every departure, where there are few, or only the
  *  last, where there are plenty before it. */
@@ -341,11 +341,8 @@ export function followHop(setOut: number, leg: TravelLeg, date: string): { reach
     if (r.dates && (date < r.dates[0] || date > r.dates[1])) {
       // The day still allows the wait. The directions keep the words that
       // are true at any hour (shown for the hour by `frequencyAt`); the
-      // day's warning now is for this hour: late or early there may be no bus.
-      const ready = setOut + added;
-      const day = OFTEN_HOURS.road;
+      // day's warning, below, is for this hour.
       saved.push(w.busWaitGuessed(r.fromName, r.toName, UNKNOWN_BUS_WAIT_MIN));
-      guessed.push(ready < day.from || ready > day.until ? w.busTimesLate(r.fromName, r.toName, ready > day.until) : w.busWaitGuessed(r.fromName, r.toName, UNKNOWN_BUS_WAIT_MIN));
       added += UNKNOWN_BUS_WAIT_MIN;
       continue;
     }
@@ -362,6 +359,9 @@ export function followHop(setOut: number, leg: TravelLeg, date: string): { reach
     made = { ...made, fareJpy: made.fareJpy - (bus?.fareJpy ?? 0), unpricedRides: (made.unpricedRides ?? 0) + 1, ...(made.rides ? { rides: made.rides.filter((x) => x !== bus) } : {}) };
   }
   const said = [...unsaid, ...saved];
+  // The day's warning for each such bus, for this hour, by the clock the
+  // display uses on these same words (`busLinesAt`).
+  if (saved.length) guessed.push(...busLinesAt([made.detail, ...said].join(". "), setOut));
   return { reachMin: setOut + leg.minutes + added, leg: said.length ? { ...made, detail: [made.detail, ...said].join(". ") } : made, gone, guessed };
 }
 export const reachBy = (setOut: number, leg: TravelLeg, date: string) => followHop(setOut, leg, date).reachMin;

@@ -15,7 +15,7 @@ import { travelFromGraph } from "../travel";
 import { route } from "@/lib/transit/graph";
 import type { PlaceInput } from "../types";
 import { copy } from "@/copy";
-import { frequencyAt } from "@/lib/transit/frequency";
+import { busLinesAt, frequencyAt } from "@/lib/transit/frequency";
 import { dayBase } from "@/lib/bento-man/diff";
 
 const hm = (t: string) => Number(t.split(":")[0]) * 60 + Number(t.split(":")[1]);
@@ -95,9 +95,15 @@ describe("a ride inside a day, on a date with its own times", () => {
     expect(day.guessed).toEqual([copy.plan.warnings.busWaitGuessed("Alpha", "Beta", 30)]);
     expect(copy.plan.warnings.busWaitGuessed("Alpha", "Beta", 30)).not.toMatch(/guess/);
     const late = followHop(hm("22:00"), hopOf(), off);
-    // The planner still allows the wait, and its own warning that day is for the hour.
+    // The planner still allows the wait, and its own warning that day is for the hour,
+    // by the same clock the day box uses (`busLinesAt` on the saved words).
     expect(late.reachMin - hm("22:00")).toBe(day.reachMin - hm("10:30"));
     expect(late.guessed).toEqual([copy.plan.warnings.busTimesLate("Alpha", "Beta", true)]);
+    for (const t of ["18:00", "18:20", "18:30", "18:40", "22:00", "05:00", "10:30"]) {
+      const hop = followHop(hm(t), hopOf(), off);
+      expect(hop.guessed, t).toEqual(busLinesAt(hop.leg.detail, hm(t)));
+      expect(frequencyAt(hop.leg.detail, hm(t)).endsWith(hop.guessed[0]), t).toBe(true);
+    }
     // What is saved is the same at any hour: the directions, and so the day's base.
     expect(late.leg.detail).toBe(day.leg.detail);
     expect(late.leg.detail).toContain(copy.plan.warnings.busWaitGuessed("Alpha", "Beta", 30));
