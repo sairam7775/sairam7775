@@ -35,6 +35,7 @@ import { tripRides } from "@/lib/trips/trip-rides";
 import { moneyFigures, passesView } from "@/lib/trips/passes-view";
 import { datesBetween } from "@/lib/trips/review";
 import { copy } from "@/copy";
+import { loadTogether } from "@/lib/load-together";
 import { coverageWords } from "./context";
 
 export interface ToolContext {
@@ -572,12 +573,13 @@ const LAYOUT_DATE = "2027-01-04";
 async function readyMadeResult(store: TripStore, nights: number, allowShorter: boolean, cities: CityFacts[], graph: Graph, startDate: string | null) {
   const facts = factsMap(cities);
   const match = readyMadeForNights(nights, new Map(cities.map((c) => [c.id, c.tier])), { allowShorter });
-  const placesCache = new Map<string, Map<string, PlaceInput>>();
-  const placesOf = async (cityId: string) => {
-    if (!placesCache.has(cityId)) placesCache.set(cityId, new Map((await store.places(cityId)).map((p) => [p.id, p])));
-    return placesCache.get(cityId)!;
-  };
-  const placeNames = async (cityId: string) => new Map([...(await placesOf(cityId))].map(([id, p]) => [id, p.name]));
+  // Every city of every trip on offer, at once, in the order they are read
+  // below: which city a day is in doesn't depend on the date.
+  const cityIds = [...new Set(match.trips.flatMap((trip) => readyMadeToPlan(trip, LAYOUT_DATE).days.map((d) => d.cityId)))];
+  const lists = await loadTogether(cityIds, (cityId) => store.places(cityId));
+  const placesCache = new Map(cityIds.map((cityId, i) => [cityId, new Map(lists[i].map((p) => [p.id, p]))]));
+  const placesOf = (cityId: string) => placesCache.get(cityId)!;
+  const placeNames = (cityId: string) => new Map([...placesOf(cityId)].map(([id, p]) => [id, p.name]));
   const name = (id: string) => facts.get(id)?.name ?? id;
 
   const offered = [];
@@ -588,7 +590,7 @@ async function readyMadeResult(store: TripStore, nights: number, allowShorter: b
     const mustSee = [];
     let missing = false;
     for (const [i, d] of plan.days.entries()) {
-      const names = await placeNames(d.cityId);
+      const names = placeNames(d.cityId);
       const places = (d.locked ?? []).map((l) => names.get(l.placeId));
       if (places.some((p) => p == null)) missing = true;
       if (places.length) mustSee.push({ day: i + 1, city: name(d.cityId), places });
@@ -596,7 +598,7 @@ async function readyMadeResult(store: TripStore, nights: number, allowShorter: b
     if (missing) continue;
     if (startDate) {
       const known = new Map<string, PlaceInput>();
-      for (const d of readyMadeToPlan(trip, startDate).days) for (const [id, p] of await placesOf(d.cityId)) known.set(id, p);
+      for (const d of readyMadeToPlan(trip, startDate).days) for (const [id, p] of placesOf(d.cityId)) known.set(id, p);
       if (closedMustSees(trip, startDate, known).length) continue;
     }
     const route = trip.route.map((c) => ({ cityId: c.cityId, nights: c.nights }));
@@ -1173,11 +1175,14 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       const savedOn = (date: string) => state.days.find((d) => d.date === date)?.items ?? [];
       const planned = new Map<string, { diff: DayDiff; tier: CoverageTier }>();
       const skipped = targets.filter((t) => facts.get(t.cityId)!.tier === "stub").map((t) => `${t.date}: ${copy.plan.route.notCovered(facts.get(t.cityId)!.name)}`);
+      // Every planned city's places at once, not one after another.
+      const cityIds = [...new Set(targets.map((t) => t.cityId))].filter((c) => facts.get(c)!.tier !== "stub");
+      const lists = await loadTogether(cityIds, (cityId) => store.places(cityId));
+      const placesIn = new Map(cityIds.map((cityId, i) => [cityId, lists[i]]));
       // City by city: a place is in one city, so no stay's plan touches another's.
-      for (const cityId of new Set(targets.map((t) => t.cityId))) {
+      for (const cityId of cityIds) {
         const { tier } = facts.get(cityId)!;
-        if (tier === "stub") continue;
-        const cityPlaces = await store.places(cityId);
+        const cityPlaces = placesIn.get(cityId)!;
         const mine = targets.filter((t) => t.cityId === cityId);
         const traveller = travellerFor(state.prefs, state.cities.find((c) => c.cityId === cityId)?.budgetBand ?? null);
         const pinsOn = (ts: typeof mine) => ts.flatMap((t) => savedOn(t.date).filter((i) => i.locked).map((i) => i.placeId));

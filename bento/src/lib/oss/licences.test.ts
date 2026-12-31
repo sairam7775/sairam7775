@@ -62,7 +62,7 @@ describe("open source licences", () => {
   });
 
   it("a package that loses its licence text is noticed", () => {
-    expect(withoutText(ROOT, lock)).toEqual(["@next/env", "@posthog/browser-common", "client-only", "standardwebhooks"]);
+    expect(withoutText(ROOT, lock)).toEqual(["@posthog/browser-common", "client-only", "standardwebhooks"]);
   });
 
   it("sees every way a file can load a package", () => {

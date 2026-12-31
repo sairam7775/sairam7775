@@ -241,6 +241,16 @@ const RPCS: Record<string, (data: FakeData) => unknown> = {
   // "I'm 18 or older" (0057): the one write this fake keeps, so the pages
   // after it see the answer, as the database's own function does: set once,
   // to the time it was asked.
+  // A shared trip (0020): the fixture's trip, its title and dates, as
+  // shared_trip() sends a plan with no stops yet. Enough for the page to draw.
+  shared_trip: (data) => {
+    const trip = data.tables.trips?.[0];
+    if (!trip) return null;
+    return {
+      trip: { id: trip.id, title: trip.title, start_date: trip.start_date, end_date: trip.end_date, party_size: trip.party_size, status: trip.status },
+      pace: "standard", cities: [], days: [], places: [], stations: [], bookings: [],
+    };
+  },
   confirm_adult: (data) => {
     const row = data.tables.user_preferences?.find((r) => r.user_id === data.user.id);
     if (!row) throw new Error("the fixture has no user_preferences row for the traveller");
