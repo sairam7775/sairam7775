@@ -267,15 +267,19 @@ export class MemoryStore implements TripStore {
 
   /** The shared name rules (`places/name-search.ts`), as `SupabaseStore`. */
   async searchPlaces(query: string, cityId?: string | null): Promise<PlaceInput[]> {
-    const ids = cityId ? [cityId] : Object.keys(this.seeds);
-    // With the seed's Japanese name, as places_public's rows have it (this
-    // store's planning places don't carry it).
+    const all = (await this.placeNames()).filter((p) => !cityId || p.cityId === cityId);
+    return findByName(all, query, await this.cityNames());
+  }
+
+  /** Every place, with the seed's Japanese name, as places_public's rows
+   *  have it (this store's planning places don't carry it). */
+  async placeNames(): Promise<PlaceInput[]> {
     const all: PlaceInput[] = [];
-    for (const id of ids) {
+    for (const id of Object.keys(this.seeds)) {
       const ja = new Map((this.seeds[id] ?? []).map((s) => [s.id, s.nameJa]));
       for (const p of await this.places(id)) all.push({ ...p, nameJa: ja.get(p.id) ?? null });
     }
-    return findByName(all, query, await this.cityNames());
+    return all;
   }
 
   async cityNames(): Promise<CityName[]> {

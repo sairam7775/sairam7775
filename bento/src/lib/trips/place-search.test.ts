@@ -39,6 +39,15 @@ describe("searchPlaces", () => {
     expect(ids("koji")).toEqual([]);
   });
 
+  it("ranks by signature as the trip stores do, the day's own stops still last", () => {
+    const inuyama = [
+      { id: "inu-museum", name: "Castle and Town Museum", nameJa: null, category: "museum", signature: 0.3 },
+      { id: "inu-castle", name: "Inuyama Castle", nameJa: "犬山城", category: "castle", signature: 0.95 },
+    ];
+    expect(searchPlaces(inuyama, "cast").map((p) => p.id)).toEqual(["inu-castle", "inu-museum"]);
+    expect(searchPlaces([{ ...inuyama[1], onDay: true }, inuyama[0]], "cast").map((p) => p.id)).toEqual(["inu-museum", "inu-castle"]);
+  });
+
   it("an empty query keeps the list, the day's own stops last", () => {
     expect(ids("  ")).toEqual(["a", "b", "c", "d", "f", "e"]);
   });

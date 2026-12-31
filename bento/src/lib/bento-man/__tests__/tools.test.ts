@@ -969,10 +969,19 @@ describe("facts", () => {
       expect(r.isError, `${name}: ${r.result}`).toBe(true);
       expect(r.result, name).toMatch(/could be .* or .*, so no journey was looked up\. Ask the traveller which one/);
     }
-    // No corridor name holds the word: every temple fits only by its kind.
-    const temple = await rb("kyoto", "temple");
-    expect(temple.isError).toBe(true);
-    expect(temple.result).toMatch(/can't place "temple".*no journey was looked up/);
+    // A kind alone, with or without a city, never picks a place, even when
+    // only one is left: it lists them to ask about.
+    for (const name of ["temple", "Taisha", "Kyoto Castle", "Nara Shrine"]) {
+      const r = await rb("osaka", name);
+      expect(r.isError, `${name}: ${r.result}`).toBe(true);
+      expect(r.result, name).toMatch(/could be .*, so no journey was looked up\. Ask the traveller which one/);
+    }
+    expect((await rb("osaka", "Kyoto Castle")).result).toMatch(/kyt-nijo-castle \(Nijo Castle\)/);
+    const taisha = (await rb("osaka", "Taisha")).result;
+    for (const id of ["kyt-fushimi-inari", "nra-kasuga-taisha", "osk-sumiyoshi-taisha"]) expect(taisha).toContain(id);
+    // Word breaks the name doesn't have, in either script.
+    for (const name of ["Kiyomizu-Temple", "Kiyomizu, Kyoto"]) expect(parse(await rb("osaka", name)).to, name).toBe("Kiyomizu-dera");
+    for (const name of ["奈良、東大寺", "奈良・東大寺"]) expect(parse(await rb("osaka", name)).to, name).toBe("Todai-ji");
     // One place holds the words whole: that place.
     expect(parse(await rb("kyoto", "Kiyomizudera")).to).toBe("Kiyomizu-dera");
     expect(parse(await rb("kyoto", "Tōdai-ji")).to).toBe("Todai-ji");
@@ -980,6 +989,22 @@ describe("facts", () => {
     // only this place, so the journey is looked up.
     expect(parse(await rb("kyoto", "Kiyomizu Temple")).to).toBe("Kiyomizu-dera");
     expect(parse(await rb("osaka", "Todai-ji Nara")).to).toBe("Todai-ji");
+  });
+  it("route_between judges a name against every place, not only the first eight found", async () => {
+    // Seven places hold both words apart and rank above the two that hold
+    // "Lantern Hall" whole; the second of those is ninth.
+    const base = placeSeeds.flatMap((s) => s.places).find((p) => p.id === "kyt-kiyomizu")!;
+    const lt = (id: string, name: string, signature: number) => ({ ...base, id, city: "kyoto-city", name, nameJa: `灯籠${id}`, signature, conflicts: [], pairs: [] });
+    const places = [
+      ...Array.from({ length: 7 }, (_, i) => lt(`lt-apart-${i}`, `Lantern Old Hall ${i}`, 0.9)),
+      lt("lt-hall-a", "Lantern Hall A", 0.5),
+      lt("lt-hall-b", "Lantern Hall B", 0.1),
+    ];
+    const store = new MemoryStore({ wider: { cities: [], graph: buildGraph(allStations, allEdges), places: { "kyoto-city": [...placeSeeds.find((s) => s.file === "kyoto.ts")!.places, ...places] } } });
+    expect((await store.searchPlaces("Lantern Hall", null)).map((p) => p.id)).not.toContain("lt-hall-b");
+    const r = await runTool("route_between", { from: "osaka", to: "Lantern Hall" }, ctxFor(store));
+    expect(r.isError, r.result).toBe(true);
+    expect(r.result).toMatch(/lt-hall-a .* or .*lt-hall-b/);
   });
   it("route_between reads a city's name or id as its hub, not a place inside it", async () => {
     expect((await rb("Kyoto", "Fushimi Inari")).result).toBe((await rb("kyoto-city", "Fushimi Inari")).result);

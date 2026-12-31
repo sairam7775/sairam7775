@@ -29,7 +29,8 @@ describe("nameMatch", () => {
   it("says whether the query names the place or only lists it", () => {
     expect(nameMatch(yasaka, "Namba Shrine")).toMatchObject({ exact: false, whole: false });
     expect(nameMatch(yasaka, "Yasaka Shrine")).toMatchObject({ exact: false, whole: true });
-    expect(nameMatch(yasaka, "shrine")).toMatchObject({ exact: false, whole: true });
+    expect(nameMatch(yasaka, "shrine")).toMatchObject({ exact: false, whole: false, kindOnly: true });
+    expect(nameMatch(yasaka, "Yasaka-Shrine")).toMatchObject({ exact: false, whole: true, kindOnly: false });
     expect(nameMatch(yasaka, "神社")).toMatchObject({ exact: false, whole: false });
     expect(nameMatch(yasaka, "難波八阪神社")).toMatchObject({ exact: true, whole: true });
     expect(nameMatch(yasaka, "nmb-yasaka")).toMatchObject({ exact: true, score: 100 });

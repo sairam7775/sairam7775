@@ -6,7 +6,8 @@ import type { PlaceInput } from "@/lib/engine/types";
 import { PLACE_COLUMNS, rowToPlace } from "@/lib/engine/load";
 import { allocateDates, type CityFacts } from "@/lib/engine/route";
 import { SupabaseCatalogue } from "@/lib/places/catalogue";
-import { findByName, type CityName } from "@/lib/places/name-search";
+import { findByName, queryWords, type CityName } from "@/lib/places/name-search";
+
 import { selectAll } from "@/lib/supabase/select-all";
 import { isSupabaseTimeout } from "@/lib/supabase/timeout";
 import type { Graph } from "@/lib/transit/graph";
@@ -20,6 +21,9 @@ import { DEFAULT_PREFS, OutcomeUnknownError, PlanChangedError, StaleDayError, Tr
 import type { TicketLike } from "@/lib/vault/match";
 import { loadBackgrounds, type PlaceBackground } from "@/lib/places/backgrounds";
 import { copy } from "@/copy";
+
+/** What a place id looks like ("kyt-kiyomizu"): read directly first. */
+const ID_SHAPE = /^[a-z0-9]+(?:-[a-z0-9]+)+$/;
 
 const toMin = (t: string | null): number | null => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : null);
 
@@ -401,8 +405,19 @@ export class SupabaseStore implements TripStore {
 
   /** The shared name rules (`places/name-search.ts`), as `MemoryStore`:
    *  every place's names are read once per request and matched here, never
-   *  in SQL, then the best few are read whole, in that order. */
+   *  in SQL, then the best few are read whole, in that order. A query with
+   *  no words reads nothing; an id is read by itself first. */
   async searchPlaces(query: string, cityId?: string | null): Promise<PlaceInput[]> {
+    if (!queryWords(query).length) return [];
+    const id = query.trim().toLowerCase();
+    if (ID_SHAPE.test(id)) {
+      let sel = this.db.from("places_public").select(PLACE_COLUMNS).eq("id", id);
+      if (cityId) sel = sel.eq("city_id", cityId);
+      const { data, error } = await sel;
+      if (error) throw error;
+      const r = data?.[0];
+      if (r) return [rowToPlace(r, await this.tierOf(r.city_id))];
+    }
     const [all, cities] = await Promise.all([this.placeNames(), this.cityNames()]);
     const best = findByName(all.filter((p) => !cityId || p.cityId === cityId), query, cities);
     if (!best.length) return [];
@@ -421,8 +436,10 @@ export class SupabaseStore implements TripStore {
   private namesCache: Promise<PlaceInput[]> | null = null;
 
   /** Every place's id, city, names, category and signature (as `rowToPlace` reads
-   *  it), paged past the API's row limit; read again after a failure. */
-  private placeNames(): Promise<PlaceInput[]> {
+   *  it), paged past the API's row limit, once per request; read again after
+   *  a failure. About 640 rows of six short columns today: one page. The
+   *  exact count is `selectAll`'s check that the view held still mid-read. */
+  placeNames(): Promise<PlaceInput[]> {
     return this.namesCache ??= selectAll((from, to) =>
       this.db.from("places_public").select("id, city_id, name, name_ja, category, signature", { count: "exact" }).order("id").range(from, to),
     ).then((rows) => rows.map((r) => rowToPlace(r, "stub"))).catch((error) => {

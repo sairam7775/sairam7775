@@ -16,7 +16,11 @@
  *  - A word naming a kind of place ("castle", "寺", "shrine") matches every
  *    place of that category, so "Kiyomizu Temple" is Kiyomizu-dera.
  *  - Ids are matched only whole, by the trip stores, never as text: "kyt"
- *    is no Kyoto place. "Add a place" doesn't match ids at all.
+ *    is no Kyoto place, and an id finds that place alone. "Add a place"
+ *    doesn't match ids at all.
+ *  - Query words split where a name's do: hyphens, commas, 、 and ・
+ *    ("Kiyomizu-Temple", "奈良、東大寺"); a word may still run several of a
+ *    name's words together ("Kiyomizudera").
  *  - A city's name (English or Japanese) at the start or end of the query is
  *    a hint: the rest is matched as the name, in that city ("Todai-ji
  *    Nara", "東大寺 奈良"). The whole query is matched too, so a name holding
@@ -49,9 +53,11 @@ export function nameWords(name: string): string[] {
   return name.split(/[^\p{L}\p{N}\p{M}'’]+/u).map(simplifyName).filter(Boolean);
 }
 
-/** The query's words, simplified, empty ones dropped. */
+/** The query's words, split as a name's are (spaces, hyphens, commas,
+ *  、 and ・, full-width forms too), simplified, empty ones dropped. A
+ *  word may still be several of a name's run together ("Kiyomizudera"). */
 export function queryWords(query: string): string[] {
-  return query.split(/\s+/).map(simplifyName).filter(Boolean);
+  return nameWords(query.normalize("NFKC"));
 }
 
 /** Words that name a kind of place, simplified, by the category they mean
@@ -105,6 +111,9 @@ export interface NameMatch {
   whole: boolean;
   /** Matched only by two characters or fewer inside its Japanese name. */
   shortInside: boolean;
+  /** Every word that matched is a kind ("castle", "Taisha"), perhaps with a
+   *  city: the query lists places of a kind, it names none of them. */
+  kindOnly: boolean;
 }
 
 /** A city a query may name beside the place. */
@@ -143,7 +152,7 @@ function jaFit(word: string, ja: string): number {
  *  id ("Add a place": travellers don't type ids). */
 export function nameMatch(p: NamedPlace, query: string, opts: { ids?: boolean } = {}): NameMatch | null {
   const q = query.trim().toLowerCase();
-  if (opts.ids !== false && q && q === p.id.toLowerCase()) return { score: 100, exact: true, whole: true, shortInside: false };
+  if (opts.ids !== false && q && q === p.id.toLowerCase()) return { score: 100, exact: true, whole: true, shortInside: false, kindOnly: false };
   return wordsMatch(p, queryWords(query));
 }
 
@@ -153,7 +162,7 @@ function wordsMatch(p: NamedPlace, words: string[]): NameMatch | null {
   const ja = p.nameJa ? simplifyName(p.nameJa) : "";
   const signature = p.signature ?? 0;
   const joined = words.join("");
-  if (joined === own.join("") || joined === ja) return { score: 10 + signature, exact: true, whole: true, shortInside: false };
+  if (joined === own.join("") || joined === ja) return { score: 10 + signature, exact: true, whole: true, shortInside: false, kindOnly: false };
   let weakest = WHOLE;
   let shortInside = false;
   const spelt: string[] = [];
@@ -169,8 +178,11 @@ function wordsMatch(p: NamedPlace, words: string[]): NameMatch | null {
     if (fit === JA_INSIDE && [...w].length <= 2) shortInside = true;
     weakest = Math.min(weakest, fit);
   }
-  const whole = spelt.length > 0 && wordFit(spelt.join(""), own) === WHOLE;
-  return { score: weakest + signature, exact: false, whole, shortInside };
+  // A kind word in the name ("Castle" in "Nijo Castle") doesn't tell it
+  // from the other places of its kind: naming one needs another word.
+  const kindOnly = words.every((w) => KIND_WORDS[w] !== undefined);
+  const whole = !kindOnly && wordFit(spelt.join(""), own) === WHOLE;
+  return { score: weakest + signature, exact: false, whole, shortInside, kindOnly };
 }
 
 /** The city a query names at its start or end, and the words left: the
@@ -213,6 +225,10 @@ export const SEARCH_LIMIT = 8;
  *  then by id, so the order never depends on how the list arrived.
  *  `cities`: the ones a query may name beside the place. */
 export function findByName<T extends NamedPlace>(places: T[], query: string, cities: CityName[] = [], limit = SEARCH_LIMIT): T[] {
+  // An id is that place alone.
+  const id = query.trim().toLowerCase();
+  const byId = places.find((p) => p.id.toLowerCase() === id);
+  if (byId) return [byId];
   return matchAll(places, query, { cities })
     .sort((a, b) => b.m.score - a.m.score || (a.p.id < b.p.id ? -1 : a.p.id > b.p.id ? 1 : 0))
     .slice(0, limit)

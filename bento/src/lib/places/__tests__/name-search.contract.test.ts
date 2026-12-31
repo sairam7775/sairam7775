@@ -55,6 +55,7 @@ const town: PlaceSeed[] = [
   fixture("tt-castle", "Hilltop Castle", "丘の城", "castle", 0.95),
   fixture("tt-tower", "Testville Tower", "テスト町タワー", "viewpoint", 0.5),
   fixture("tt-gov", "Metro Government Building", "東京都庁", "viewpoint", 0.6),
+  fixture("hilltop-castle", "Old Keep Garden", "古城庭", "garden", 0.1),
   fixture("tt-daimonji", "Daimonji Hill", "大文字山", "nature", 0.1),
   fixture("tt-east-daimonji", "East Daimonji", "東大文字山", "nature", 0.95),
   ...Array.from({ length: 10 }, (_, i) => fixture(`tt-shrine-${i}`, `Town Shrine ${i}`, `町の神社${i}`, "shrine", i === 3 ? 0.9 : 0.4)),
@@ -170,6 +171,18 @@ describe.each(stores({ [TOWN]: town }))("finding a place by name in %s", (_name,
     expect(await ids(store, "東京")).toEqual(["tt-gov", "tt-tokyo-tower", "tt-marys"]);
   });
 
+  it("reads hyphens, commas and Japanese marks between words as word breaks, and still finds a joined name", async () => {
+    for (const q of ["Kiyomizu-Temple", "Kiyomizu Temple", "Kiyomizudera", "Kiyomizu-dera, Kyoto", "ＫＩＹＯＭＩＺＵ　ＤＥＲＡ"]) expect((await ids(store, q, null))[0], q).toBe("kyt-kiyomizu");
+    for (const q of ["奈良 東大寺", "奈良、東大寺", "奈良・東大寺", "東大寺，奈良", "Todai-ji,Nara"]) expect((await ids(store, q, null))[0], q).toBe("nra-todaiji");
+  });
+
+  it("answers an id with that place alone", async () => {
+    expect(await ids(store, "kyt-kiyomizu", null)).toEqual(["kyt-kiyomizu"]);
+    expect(await ids(store, "nra-todaiji", null)).toEqual(["nra-todaiji"]);
+    // Its words name another place ("Hilltop Castle"): the id still wins alone.
+    expect(await ids(store, "hilltop-castle")).toEqual(["hilltop-castle"]);
+  });
+
   it("finds nothing for an empty query", async () => {
     expect(await ids(store, "")).toEqual([]);
     expect(await ids(store, "  - ")).toEqual([]);
@@ -242,6 +255,8 @@ describe("what a visitor types, against every seed place", () => {
     ["Todai-ji Nara", "nra-todaiji"], ["Nara Todai-ji", "nra-todaiji"], ["東大寺 奈良", "nra-todaiji"], ["Kiyomizu-dera Kyoto", "kyt-kiyomizu"],
     ["Kyoto Tower", "kyt-kyoto-tower"], ["Tokyo Skytree", "tky-skytree"], ["Nara Park", "nra-nara-park"], ["Osaka Castle", "osk-osaka-castle"],
     ["京都タワー", "kyt-kyoto-tower"],
+    ["Kiyomizu-Temple", "kyt-kiyomizu"], ["奈良、東大寺", "nra-todaiji"], ["Fushimi Inari Shrine", "kyt-fushimi-inari"],
+    ["Fushimi Inari-taisha", "kyt-fushimi-inari"], ["Kasuga Shrine", "nra-kasuga-taisha"], ["Sumiyoshi-taisha", "osk-sumiyoshi-taisha"],
   ];
   const kinds: [string, string][] = [["castle", "castle"], ["城", "castle"], ["temple", "temple"], ["寺", "temple"], ["ji", "temple"], ["shrine", "shrine"], ["神社", "shrine"], ["神", "shrine"]];
 
@@ -299,6 +314,16 @@ describe("the Supabase store's list of names", () => {
     } as unknown as SupabaseClient;
     return { store: new SupabaseStore(db, "trip", "user"), state };
   }
+
+  it("isn't read for a query with no words, or for an id", async () => {
+    const { store, state } = counted();
+    expect(await store.searchPlaces(" - , ", null)).toEqual([]);
+    expect((await store.searchPlaces("tt-gion", null)).map((p) => p.id)).toEqual(["tt-gion"]);
+    expect(state.reads).toBe(0);
+    // An id-like name that is no id is searched as a name.
+    expect((await store.searchPlaces("gion-corner", null)).map((p) => p.id)).toEqual(["tt-gion-corner"]);
+    expect(state.reads).toBe(1);
+  });
 
   it("is read once for every search in a request, and again after a failed read", async () => {
     const { store, state } = counted();

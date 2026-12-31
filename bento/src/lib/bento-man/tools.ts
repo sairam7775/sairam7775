@@ -368,28 +368,6 @@ function stationsNamed(key: string, graph: Graph): { ids: string[]; explicit: bo
   return { ids: all.filter((s) => bareKey(s.name) === base && ofOperator(s)).map((s) => s.id), explicit };
 }
 
-const KIND_WORD = /[\s-]+(shrine|taisha|jinja|jingu|temple|castle|gardens?|park)\s*$/i;
-const kindOf = (word: string) => (/^(taisha|jinja|jingu)$/i.test(word) ? "shrine" : word.toLowerCase().replace(/s$/, ""));
-
-/** The one place a name means when it is written with its kind or a hyphen
- *  Bento's record doesn't have ("Fushimi Inari Shrine", "Fushimi
- *  Inari-taisha"). The rest of the name must be the whole of the place's
- *  own and the kind its category: "Nara Temple" is no place, and was Nara
- *  Park (Codex review, 29 Nov 2026). A wrong journey is worse than none. */
-async function placeOtherwiseNamed(key: string, store: TripStore) {
-  const word = key.match(KIND_WORD)?.[1];
-  const stem = key.replace(KIND_WORD, "");
-  const tries = new Set([key, stem].flatMap((t) => [t, t.replace(/-/g, " ")]).map((t) => t.trim()).filter(Boolean));
-  tries.delete(key);
-  const found = (await Promise.all([...tries].map((t) => store.searchPlaces(t, null)))).flat();
-  const fits = found.filter((h) => {
-    const own = bareKey(h.name);
-    if (own === bareKey(key)) return true;
-    return word !== undefined && h.category === kindOf(word) && (own === bareKey(stem) || bareKey(h.name.replace(KIND_WORD, "")) === bareKey(stem));
-  });
-  return new Set(fits.map((h) => h.id)).size === 1 ? fits[0] : undefined;
-}
-
 // Words that start or join many stops' names: alone, they name none.
 const GENERIC = new Set("a an the at in on of to with and for my our dinner lunch breakfast brunch tea coffee drinks meal cafe restaurant bar shop hotel friend friends home".split(" "));
 // Kana and kanji: a Japanese name has no spaces to split on.
@@ -1299,17 +1277,24 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         const said = named.explicit ? station() : null;
         if (said) return said;
         // A journey is looked up only for a place the name means: its id or
-        // whole name, or a run of whole words of its name ("Inari"), never
-        // the words apart ("Namba Shrine" is not Namba Yasaka Shrine) or a
-        // kind ("castle"). Several that fit are the traveller's to settle,
-        // as with stations; a wrong journey is worse than none.
-        const [found, cityNames] = await Promise.all([store.searchPlaces(key, null), store.cityNames()]);
-        const fits = matchAll(found, key, { cities: cityNames }).flatMap(({ p: h, m }) => (m.whole ? [{ h, exact: m.exact }] : []));
-        const exact = fits.filter((f) => f.exact).map((f) => f.h);
-        const hits = fits.map((f) => f.h);
-        const one = exact.length === 1 ? exact[0] : exact.length === 0 && hits.length === 1 ? hits[0] : undefined;
-        const several = !one && hits.length > 1
-          ? { ask: `"${key}" could be ${hits.slice(0, 5).map((h) => `${h.id} (${h.name})`).join(" or ")}, so no journey was looked up. Ask the traveller which one, then call route_between with its id.` }
+        // whole name, or a run of whole words of its name ("Inari"), perhaps
+        // with a kind or a city it doesn't spell out ("Kiyomizu Temple",
+        // "Todai-ji Nara"); never the words apart ("Namba Shrine" is not
+        // Namba Yasaka Shrine) or a kind alone ("castle", "Kyoto Castle"),
+        // which lists the places of that kind to ask about. Judged against
+        // every place, not the first few a search shows. Several that fit
+        // are the traveller's to settle, as with stations; a wrong journey
+        // is worse than none.
+        const [index, cityNames] = await Promise.all([store.placeNames(), store.cityNames()]);
+        const matched = matchAll(index, key, { cities: cityNames }).sort((x, y) => y.m.score - x.m.score || (x.p.id < y.p.id ? -1 : 1));
+        const fits = matched.filter((x) => x.m.whole);
+        const exact = fits.filter((x) => x.m.exact).map((x) => x.p);
+        const hits = fits.map((x) => x.p);
+        const chosen = exact.length === 1 ? exact[0] : exact.length === 0 && hits.length === 1 ? hits[0] : undefined;
+        const one = chosen && (await store.searchPlaces(chosen.id, null)).find((h) => h.id === chosen.id);
+        const listed = !chosen ? (hits.length > 1 ? hits : !hits.length && matched.length && matched.every((x) => x.m.kindOnly) ? matched.map((x) => x.p) : []) : [];
+        const several = listed.length
+          ? { ask: `"${key}" could be ${listed.slice(0, 5).map((h) => `${h.id} (${h.name})`).join(" or ")}${listed.length > 5 ? `, or ${listed.length - 5} more` : ""}, so no journey was looked up. Ask the traveller which one, then call route_between with its id.` }
           : null;
         const place = (hit: (typeof hits)[number] | undefined): Placed | null => {
           const h = hit && leaving ? leavesFrom(hit) : hit;
@@ -1321,13 +1306,12 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         };
         // A city by its name or id is its hub, not the first place whose
         // name holds it ("Kyoto" was the Imperial Palace).
-        const byId = hits.find((h) => h.id === key);
+        const byId = one?.id === key ? one : undefined;
         const city = byId ? undefined : cities.find((c) => c.id === key || placeKey(c.name) === placeKey(key));
         return (
           (city ? hubOf(city.id) : null) ??
-          place(byId ?? one) ??
+          place(one) ??
           (several ? station() ?? several : null) ??
-          (hits.length ? null : place(await placeOtherwiseNamed(key, store))) ??
           station() ??
           hubOf(key) ??
           { ask: `can't place "${key}": no station, city or Bento place goes by that name, so no journey was looked up. Call get_place with the place's name and pass its id here, or pass a station id or name, such as "kyoto" or "Kyoto Station".` }

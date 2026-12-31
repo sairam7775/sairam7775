@@ -3,8 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { answered, opened, type PlaceList } from "./add-place-list";
 
-const gion = { id: "kyt-gion", name: "Gion", nameJa: null, category: "district", onDay: false };
-const kodaiji = { id: "kyt-kodaiji", name: "Kodai-ji", nameJa: null, category: "temple", onDay: true };
+const gion = { id: "kyt-gion", name: "Gion", nameJa: null, category: "district", signature: 0.5, onDay: false };
+const kodaiji = { id: "kyt-kodaiji", name: "Kodai-ji", nameJa: null, category: "temple", signature: 0.5, onDay: true };
 
 describe("the places Add a place offers", () => {
   it("offers nothing to pick while a new opening's read is out", () => {

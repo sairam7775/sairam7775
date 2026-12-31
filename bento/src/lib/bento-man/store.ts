@@ -191,6 +191,9 @@ export interface TripStore {
   /** Every city's English and Japanese name: a query may name the city
    *  beside the place, and a tool re-checking a search's matches passes them. */
   cityNames(): Promise<CityName[]>;
+  /** Every place's id, city, names, category and signature (no other
+   *  fields), for a tool that must judge a name against all of them. */
+  placeNames(): Promise<PlaceInput[]>;
   /** The place's checked background (0027), or null when it has none yet. */
   background(placeId: string): Promise<PlaceBackground | null>;
   /** Counts a traveller asking about a place with no checked background,

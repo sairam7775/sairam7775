@@ -260,6 +260,9 @@ export interface DayPlaceOption {
   name: string;
   nameJa: string | null;
   category: string;
+  /** How much a first-timer would regret missing it: the search ranks by
+   *  it as Bento Man's lookups do (`places/name-search.ts`). */
+  signature: number;
   /** Already one of this day's stops. */
   onDay: boolean;
 }
@@ -289,7 +292,7 @@ export async function placesForDay(input: { tripId: string; date: string }): Pro
     const places = (await signedIn.store.places(cityId))
       .filter((p) => p.verificationStatus === "verified")
       .sort((a, b) => b.signature - a.signature || a.name.localeCompare(b.name))
-      .map((p) => ({ id: p.id, name: p.name, nameJa: p.nameJa ?? null, category: p.category, onDay: onDay.has(p.id) }));
+      .map((p) => ({ id: p.id, name: p.name, nameJa: p.nameJa ?? null, category: p.category, signature: p.signature, onDay: onDay.has(p.id) }));
     return { places };
   } catch {
     return { error: ad.errors.failed };
