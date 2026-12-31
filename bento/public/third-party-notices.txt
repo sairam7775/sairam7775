@@ -1511,7 +1511,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 ========================================================================
-@types/react 19.3.0 (MIT)
+@types/react 19.3.4 (MIT)
 
 MIT License
 
