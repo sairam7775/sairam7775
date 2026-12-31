@@ -765,6 +765,26 @@ describe("days", () => {
     expect(r.skipped.join(" ")).toMatch(/2026-11-22: Okochi Sanso Villa has a booking at 08:00/);
   });
 
+  it("plan_days leaves a day it skips for a ticket as saved, and no later day takes its places", async () => {
+    const item = (placeId: string, name: string, sortOrder: number, startMin: number) =>
+      ({ placeId, name, sortOrder, startMin, durationMin: 60, locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null });
+    const store = new MemoryStore({
+      trip: nov, prefs: owner, cities: [{ cityId: "osaka-city", nights: 2 }, { cityId: "kyoto-city", nights: 5 }, { cityId: "hiroshima-city", nights: 2 }],
+      days: [{ date: "2026-11-22", cityId: "kyoto-city", underCover: true, items: [
+        item("kyt-okochi-sanso", "Okochi Sanso Villa", 0, 8 * 60),
+        item("kyt-sanjusangendo", "Sanjusangen-do", 1, 11 * 60),
+        item("kyt-national-museum", "Kyoto National Museum", 2, 13 * 60),
+      ] }],
+      bookings: [{ type: "activity", title: "Okochi Sanso Villa", startsOn: "2026-11-22", placeId: "kyt-okochi-sanso" }],
+    });
+    const c = ctxFor(store);
+    const r = parse(await runTool("plan_days", { dates: [{ date: "2026-11-22" }, { date: "2026-11-23" }, { date: "2026-11-24" }] }, c));
+    expect(c.proposal!.days.map((d) => d.date)).toEqual(["2026-11-23", "2026-11-24"]);
+    const taken = c.proposal!.days.flatMap((d) => d.after.map((i) => i.placeId));
+    for (const id of ["kyt-okochi-sanso", "kyt-sanjusangendo", "kyt-national-museum"]) expect(taken, id).not.toContain(id);
+    expect(r.skipped.join(" ")).toMatch(/2026-11-22: Okochi Sanso Villa has a booking at 08:00.*This day stays as it is saved\./);
+  });
+
   it("a ticketed stop saved with no time has nothing to clash with: it stays in the day, pinned, on a day planned for rain", async () => {
     for (const tool of ["replan_day", "plan_days"] as const) {
       const c = ctxFor(bookedRainDay("2026-11-23", null));

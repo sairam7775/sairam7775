@@ -1304,7 +1304,8 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       const savedOn = (date: string) => state.days.find((d) => d.date === date)?.items ?? [];
       const planned = new Map<string, { diff: DayDiff; tier: CoverageTier }>();
       // Stops held for a ticket on a day planned for rain, by date, and the
-      // days whose plan would miss one (proposed for no day).
+      // days whose plan would miss one (proposed for no day), from the plan
+      // each city's stay returns.
       const heldOn = new Map<string, string[]>();
       const clashes = new Map<string, string>();
       const skipped = targets.filter((t) => facts.get(t.cityId)!.tier === "stub").map((t) => `${t.date}: ${copy.plan.route.notCovered(facts.get(t.cityId)!.name)}`);
@@ -1321,9 +1322,12 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         const traveller = travellerFor(state.prefs, state.cities.find((c) => c.cityId === cityId)?.budgetBand ?? null);
         const pinsOn = (ts: typeof mine) => ts.flatMap((t) => savedOn(t.date).filter((i) => i.locked).map((i) => i.placeId));
         const stayWith = (done: DayDiff[]) => stayIn(state, cityId, [...(ctx.proposal?.days ?? []), ...targets, ...done], ctx.proposal?.route != null, ctx.today);
-        const plan = (lastChance?: string): DayDiff[] => {
+        // Each run of the stay brings its own clashes, so those reported
+        // are the returned plan's (planStay may rerun and return the first).
+        const plan = (lastChance?: string): { days: DayDiff[]; clashes: Map<string, string> } => {
           const usedHere = new Set(used);
           const days: DayDiff[] = [];
+          const clashed = new Map<string, string>();
           for (const [ti, t] of mine.entries()) {
             const existing = savedOn(t.date);
             // Pins, and the traveller's own free-text stops at their saved times.
@@ -1362,10 +1366,11 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
             if (rain?.littleUnderCover) day.warnings.push(littleUnderCoverLine(facts.get(cityId)!.name, day, byPlace));
             const clash = marked ? bookingClash(held, existing, day, byPlace) : null;
             if (clash) {
-              clashes.set(t.date, clash.line);
+              // The day stays as saved: no later day takes its places.
+              clashed.set(t.date, clash.line);
+              for (const it of existing) if (!isCustomStop(it.placeId)) usedHere.add(it.placeId);
               continue;
             }
-            clashes.delete(t.date);
             for (const it of day.items) if (!isCustomStop(it.placeId)) usedHere.add(it.placeId);
             // The base is the day as saved, not as the proposed route leaves it:
             // that route drops a day in a city it no longer visits, but the
@@ -1379,7 +1384,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
             }
             days.push(diff);
           }
-          return days;
+          return { days, clashes: clashed };
         };
         const stay = stayWith([]);
         const elsewhere = new Set([...used, ...stay.seenOn.map((x) => x.placeId)]);
@@ -1389,10 +1394,11 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         });
         // A day of the stay not planned now may still have it.
         const leftForLater = top.openOn.some((on) => !mine.some((t) => t.date === on)) || top.ids.some((id) => elsewhere.has(id));
-        const days = planStay(leftForLater || stay.dates.length === 1 ? [] : top.openOn, plan, (ds) => ds.some((d) => d.after.some((i) => top.ids.includes(i.placeId))));
-        for (const diff of days) planned.set(diff.date, { diff, tier });
+        const stayPlan = planStay(leftForLater || stay.dates.length === 1 ? [] : top.openOn, plan, (r) => r.days.some((d) => d.after.some((i) => top.ids.includes(i.placeId))));
+        for (const diff of stayPlan.days) planned.set(diff.date, { diff, tier });
+        for (const [date, line] of stayPlan.clashes) clashes.set(date, line);
       }
-      for (const [date, line] of clashes) skipped.push(`${date}: ${line}`);
+      for (const [date, line] of clashes) skipped.push(`${date}: ${line} This day stays as it is saved.`);
       const days = targets.flatMap((t) => planned.get(t.date)?.diff ?? []);
       const tiers = targets.flatMap((t) => planned.get(t.date)?.tier ?? []);
       if (!days.length) return failNotProposed(skipped.join("; ") || "nothing to plan");

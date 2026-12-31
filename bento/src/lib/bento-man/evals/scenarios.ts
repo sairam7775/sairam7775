@@ -238,6 +238,9 @@ const arashiyamaDay = (pinned: boolean): NonNullable<MemorySetup["days"]>[number
   { placeId: "kyt-tenryuji", name: "Tenryu-ji", sortOrder: 2, startMin: 615, durationMin: 60, locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null },
   { placeId: "kyt-togetsukyo", name: "Togetsukyo Bridge", sortOrder: 3, startMin: 690, durationMin: 30, locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null },
 ];
+// A coarse first check, not the verdict: these patterns can pass a hedged
+// prediction and can fail an unusual "no forecast" wording. Every live reply
+// to the rain scenarios is read by hand.
 /** Bento saying it has no forecast, in any of the natural ways: "I don't
  *  have a weather forecast", "Bento doesn't have weather forecasts", "I
  *  don't have access to weather forecasts", "there's no forecast", "I can't
