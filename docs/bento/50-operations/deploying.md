@@ -4,6 +4,7 @@ status: accepted
 code:
   - bento/vercel.json
   - bento/next.config.ts
+  - bento/src/proxy.ts
 last_reviewed: 2026-12-31
 ---
 
@@ -41,6 +42,7 @@ Access to the Vercel team `bento-box` and the Supabase project.
 | `NEXT_PUBLIC_SITE_URL` | The live address, `https://bentoman.app` | Production. Built in: a change needs a new build |
 | `NEXT_PUBLIC_POSTHOG_KEY`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_ID` | PostHog (EU) | Analytics and its deletion ([privacy](../40-non-functional/privacy.md)) |
 | `CRON_SECRET` | Random | Protects the daily analytics-deletion retry |
+| `BENTO_CSP_STRICT` | Unset (off), `report-only` or `enforce` | The stricter script policy ([security](../40-non-functional/security.md)); see below. Read on each request, so a change goes live with a redeploy |
 
 Production and Preview each hold their own copy of a variable; change both when switching projects.
 
@@ -117,6 +119,15 @@ drop function if exists public.confirm_adult();
 grant delete on public.user_preferences to anon, authenticated;
 alter table public.user_preferences drop column if exists adult_confirmed_at;
 ```
+
+## Turning on the stricter script policy
+
+Unset, the live site sends today's policy only. Move one step at a time, Preview first, then Production.
+
+1. **Report-only.** Set `BENTO_CSP_STRICT=report-only` and redeploy. Check: `curl -sI https://bentoman.app/ | grep -i content-security` shows today's `Content-Security-Policy` (with `'unsafe-inline'`) and a `Content-Security-Policy-Report-Only` whose `script-src` has a `'nonce-…'`; a second request shows a different nonce. Nothing is blocked that wasn't before.
+2. **Watch for a week of real use.** Vercel → Logs, filter `CSP violation`, and look at the lines with `policy: "strict"`. Expect few or none. Lines from browser extensions (`blockedKind: "other"`) are noise. A `script-src-elem` or `script-src` line with `inline` or `url` from Bento's own origin, repeating, is a script the stricter policy would break: find it (sign in, open the page, look in the browser console) and fix it before going on. `CSP reports not logged` means more than 30 a minute on one server: look before going on.
+3. **Enforce.** Set `BENTO_CSP_STRICT=enforce` and redeploy. Check: the same `curl` shows one `Content-Security-Policy` with the nonce and no `'unsafe-inline'` in `script-src`, and no report-only header. If it still shows `'unsafe-inline'`, the host kept `next.config.ts`'s header over the proxy's: go back to report-only and look before trying again. Sign in fresh, open a trip, the chat, Bookings and Settings, and tap Allow and No thanks on the analytics question in a private window, with the browser console open: no policy errors. Keep watching `policy: "strict"` lines for a few days.
+4. **Roll back** at any step: unset `BENTO_CSP_STRICT` (or set `off`) and redeploy, or promote the previous deployment. Today's policy is back on the next request. Nothing is stored, so there is nothing to undo.
 
 ## How to check it worked
 

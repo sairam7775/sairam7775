@@ -25,6 +25,15 @@
  * visualViewport, as phones report one), and a booking's dates aren't cut
  * short in a narrow window.
  *
+ * It then loads Settings, the legal pages, the guides, the print page, a
+ * shared trip and the dark theme, and, in a second browser that says Allow,
+ * starts analytics (its requests to /ingest stopped in the browser).
+ *
+ * JOURNEY_CSP=report-only or enforce builds and serves with the stricter
+ * script policy (BENTO_CSP_STRICT, lib/security/csp.ts) in that mode; unset,
+ * today's policy only, as live. Each mode checks the headers it serves and
+ * that every script on a page carries that request's nonce.
+ *
  * JOURNEY_SERVE=1 builds and serves the same way with no browser, for a
  * check by hand (a real phone through USB port forwarding), until Ctrl+C.
  *
@@ -48,10 +57,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { chromium, type Browser, type Locator, type Page } from "playwright-core";
+import { chromium, type Browser, type BrowserContext, type Locator, type Page } from "playwright-core";
 import { copy } from "../src/copy";
+import { THEME_COOKIE } from "../src/lib/theme";
+import { parseCspMode } from "../src/lib/security/csp";
 import { startFakeSupabase, type FakeSupabase } from "./fake-supabase";
-import { TRAVELLER, TRIP_ID, TRIP_TITLE, journeyData } from "./fixture";
+import { SHARE_TOKEN, TRAVELLER, TRIP_ID, TRIP_TITLE, journeyData } from "./fixture";
 
 const ROOT = path.resolve(__dirname, "..");
 const OUT = path.join(ROOT, ".journey");
@@ -62,6 +73,8 @@ const APP = `http://127.0.0.1:${APP_PORT}`;
 const STEP_MS = 20_000;
 const DESKTOP = { width: 1280, height: 900 };
 const PIXEL = { width: 411, height: 801 };
+// The stricter script policy's mode for this run (off: today's policy only).
+const CSP_MODE = parseCspMode(process.env.JOURNEY_CSP);
 
 /** Everything the build and the server are given, all of it made up: no
  *  model or email key, and an analytics key that is never used (the journey
@@ -90,6 +103,7 @@ function appEnv(): NodeJS.ProcessEnv {
     // ...and the build has no /ingest proxy to PostHog (next.config.ts), so
     // even a served build tapped "Allow" on a real phone sends nothing out.
     BENTO_ANALYTICS_PROXY: "off",
+    BENTO_CSP_STRICT: CSP_MODE,
   };
 }
 
@@ -208,6 +222,39 @@ async function noAnalyticsProxy() {
     const res = await fetch(`${APP}${pathname}`, { method: pathname.endsWith("/") ? "POST" : "GET", body: pathname.endsWith("/") ? "{}" : undefined, redirect: "manual" });
     if (res.status !== 404) throw new Error(`${pathname} answered ${res.status}: the build would forward analytics to PostHog`);
   }
+}
+
+/** The policy headers a page is served with, in this run's mode, and the
+ *  nonce on every script in it: a script without it would be blocked once
+ *  the stricter policy is enforced. */
+async function policyServed() {
+  const nonces: string[] = [];
+  for (const pathname of ["/", "/sign-in", "/privacy", "/guides"]) {
+    const res = await fetch(`${APP}${pathname}`);
+    const enforced = res.headers.get("content-security-policy") ?? "";
+    const reported = res.headers.get("content-security-policy-report-only");
+    // One enforced policy: two would arrive joined by a comma.
+    if (!enforced || enforced.includes(",")) throw new Error(`${pathname}: enforced policy is ${JSON.stringify(enforced)}`);
+    const scriptSrc = (policy: string) => policy.split("; ").find((d) => d.startsWith("script-src ")) ?? "";
+    const strict = CSP_MODE === "enforce" ? enforced : CSP_MODE === "report-only" ? reported : null;
+    if (CSP_MODE === "off" && reported) throw new Error(`${pathname}: a report-only policy is sent with the switch off`);
+    if (CSP_MODE !== "enforce" && !scriptSrc(enforced).includes("'unsafe-inline'")) throw new Error(`${pathname}: today's policy isn't the one enforced`);
+    const html = await res.text();
+    const scripts = html.match(/<script\b[^>]*>/g) ?? [];
+    if (!scripts.length) throw new Error(`${pathname}: no scripts found to check`);
+    if (!strict) {
+      if (/'nonce-/.test(enforced) || scripts.some((t) => / nonce="/.test(t))) throw new Error(`${pathname}: a nonce with the switch off`);
+      continue;
+    }
+    if (CSP_MODE === "report-only" && strict === enforced) throw new Error(`${pathname}: the stricter policy is enforced in report-only mode`);
+    const nonce = scriptSrc(strict).match(/'nonce-([A-Za-z0-9+/=]+)'/)?.[1];
+    if (!nonce || scriptSrc(strict).includes("'unsafe-inline'")) throw new Error(`${pathname}: the stricter policy's script-src is ${scriptSrc(strict)}`);
+    const without = scripts.filter((t) => !t.includes(` nonce="${nonce}"`));
+    if (without.length) throw new Error(`${pathname}: ${without.length} of ${scripts.length} scripts lack the nonce, e.g. ${without[0].slice(0, 80)}`);
+    nonces.push(nonce);
+  }
+  if (new Set(nonces).size !== nonces.length) throw new Error("a nonce was served twice");
+  console.log(`ok  the ${CSP_MODE === "off" ? "usual" : `${CSP_MODE} stricter`} script policy is served${nonces.length ? ", a new nonce on every script of every page" : ""}`);
 }
 
 /** A full page load (not a client-side move), so the page is hydrated. */
@@ -538,6 +585,90 @@ async function journey(page: Page) {
     }
     await page.setViewportSize(DESKTOP);
   });
+
+  await step("Settings and its pages draw", page, async () => {
+    for (const pathname of ["/settings", "/settings/personal", "/settings/appearance", "/settings/privacy"]) {
+      await load(page, pathname);
+      await page.getByRole("heading", { level: 1 }).first().waitFor();
+    }
+  });
+
+  await step("the legal pages and the guides draw", page, async () => {
+    for (const pathname of ["/privacy", "/terms", "/cookies", "/about", "/guides"]) {
+      await load(page, pathname);
+      await page.getByRole("heading", { level: 1 }).first().waitFor();
+    }
+  });
+
+  await step("the print page draws", page, async () => {
+    await load(page, `${plan}/print`);
+    await page.getByRole("heading", { level: 1, name: TRIP_TITLE }).waitFor();
+    await page.getByText(/Fushimi Inari Taisha/).first().waitFor();
+  });
+
+  await step("a shared trip draws for anyone with the link", page, async () => {
+    await load(page, `/shared/${SHARE_TOKEN}`);
+    await page.getByRole("heading", { level: 1, name: TRIP_TITLE }).waitFor();
+  });
+
+  await step("the dark theme draws", page, async () => {
+    await page.context().addCookies([{ name: THEME_COOKIE, value: "dark", url: APP }]);
+    await load(page, plan);
+    await planShows();
+    if ((await page.locator("html").getAttribute("data-theme")) !== "dark") throw new Error("the page isn't drawn dark");
+    await page.context().clearCookies({ name: THEME_COOKIE });
+  });
+}
+
+/** Problems a browser context reports: errors in the console, blocked
+ *  scripts or styles (enforced or only reported), requests leaving the app. */
+async function watch(context: BrowserContext, problems: Problems, onIngest?: (path: string) => void) {
+  // Everything the pages load comes from the app; anything else is
+  // stopped and reported (a font, a tracker, a model).
+  await context.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    // /ingest is PostHog through the app's own address: stopped too, and a
+    // problem unless this context expects analytics to start.
+    const ingest = url.origin === APP && /^\/ingest(\/|$)/.test(url.pathname);
+    if (url.origin === APP && !ingest) return route.continue();
+    if (ingest && onIngest) onIngest(url.pathname);
+    else problems.offsite.push(url.origin + url.pathname);
+    return route.abort("blockedbyclient");
+  });
+  // Content-policy violations, as the page sees them (report-only ones too).
+  await context.exposeBinding("__journeyPolicy", (_source, line: string) => problems.policy.push(line));
+  await context.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (e) => {
+      (window as unknown as { __journeyPolicy(line: string): void }).__journeyPolicy(`${e.disposition} ${e.effectiveDirective} blocked ${e.blockedURI} (${location.pathname})`);
+    });
+  });
+}
+
+/** A visitor who says Allow: posthog-js loads and starts under this run's
+ *  policy. Its requests are stopped in the browser, so nothing reaches
+ *  PostHog; the console errors those cause are expected here. */
+async function analyticsPath(browser: Browser, problems: Problems) {
+  const ingest: string[] = [];
+  const context = await browser.newContext({ viewport: DESKTOP });
+  context.setDefaultTimeout(STEP_MS);
+  await watch(context, problems, (p) => ingest.push(p));
+  const page = await context.newPage();
+  page.on("pageerror", (e) => problems.console.push(`uncaught: ${e.message} (${page.url()})`));
+  try {
+    await step("saying Allow starts analytics under the policy, stopped before PostHog", page, async () => {
+      await load(page, "/");
+      const banner = page.getByRole("region", { name: copy.consent.label });
+      await banner.getByRole("button", { name: copy.consent.accept, exact: true }).click();
+      await banner.waitFor({ state: "hidden" });
+      const until = Date.now() + STEP_MS;
+      while (!ingest.length && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
+      if (!ingest.length) throw new Error("posthog-js never tried to send anything: it didn't start");
+      await load(page, "/guides");
+      await page.waitForLoadState("networkidle");
+    });
+  } finally {
+    await context.close();
+  }
 }
 
 async function main() {
@@ -562,6 +693,7 @@ async function main() {
     await waitForApp(app.server);
     console.log(`app ready in ${Date.now() - started} ms`);
     await noAnalyticsProxy();
+    await policyServed();
 
     // JOURNEY_SERVE=1: no browser; keep the build and the fake serving for a
     // check by hand (a real phone through USB port forwarding) until Ctrl+C.
@@ -574,23 +706,9 @@ async function main() {
     browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" });
     const context = await browser.newContext({ viewport: DESKTOP });
     context.setDefaultTimeout(STEP_MS);
-    // Everything the pages load comes from the app; anything else is
-    // stopped and reported (a font, a tracker, a model).
-    await context.route("**/*", (route) => {
-      const url = new URL(route.request().url());
-      // /ingest is PostHog through the app's own address: stopped too.
-      if (url.origin === APP && !/^\/ingest(\/|$)/.test(url.pathname)) return route.continue();
-      problems.offsite.push(url.origin + url.pathname);
-      return route.abort("blockedbyclient");
-    });
-    // Content-policy violations, as the page sees them, and the reports
-    // the browser sends about them, so the end waits for those to land.
-    await context.exposeBinding("__journeyPolicy", (_source, line: string) => problems.policy.push(line));
-    await context.addInitScript(() => {
-      document.addEventListener("securitypolicyviolation", (e) => {
-        (window as unknown as { __journeyPolicy(line: string): void }).__journeyPolicy(`${e.effectiveDirective} blocked ${e.blockedURI} (${location.pathname})`);
-      });
-    });
+    await watch(context, problems);
+    // The reports the browser sends about violations, so the end waits for
+    // those to land.
     let reports = 0;
     const isReport = (url: string) => new URL(url).pathname === "/api/csp-report";
     context.on("request", (r) => { if (isReport(r.url())) reports++; });
@@ -605,6 +723,7 @@ async function main() {
     page.on("pageerror", (e) => problems.console.push(`uncaught: ${e.message} (${page.url()})`));
 
     await journey(page);
+    await analyticsPath(browser, problems);
 
     // Let the last page settle and any content-policy report reach the
     // server before judging.

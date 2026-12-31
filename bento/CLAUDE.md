@@ -119,9 +119,16 @@ Explained in `../docs/bento/40-non-functional/` (security, privacy, costs) and `
 - **CSP is enforced.** The policy lives in `src/lib/security/csp.ts`; a
   third-party origin it doesn't list is blocked in production, so add one
   there (after checking that the app really uses it) and load the page with
-  the policy on before shipping. Violations still go to /api/csp-report.
-  Per-request nonces through Proxy are the next step before removing
-  `'unsafe-inline'`.
+  the policy on before shipping. Violations still go to /api/csp-report,
+  which logs only the policy, directive, blocked origin or a fixed word and
+  a count, rate-limited. A stricter script policy (a nonce per request from
+  `proxy.ts`, `'strict-dynamic'`, no `'unsafe-inline'` for scripts) waits
+  behind `BENTO_CSP_STRICT`: off by default, `report-only` or `enforce`.
+  It costs no static page because the root layout already makes every page
+  dynamic; keep it that way, or a page made static would lose its nonce.
+  Add no inline script of your own; a new script goes through Next.js so
+  it carries the nonce, and runs in `JOURNEY_CSP=enforce npm run journey`.
+  Styles keep `'unsafe-inline'` (React `style` attributes).
 - **An email link never signs straight in.** A `token_hash` link works in
   any browser, so it also works for anyone it's forwarded to: /auth/callback
   only checks it and holds the session (encrypted refresh token,

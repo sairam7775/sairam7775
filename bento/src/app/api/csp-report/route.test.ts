@@ -1,9 +1,18 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cspReportKeyCount, resetCspReportLog } from "@/lib/security/csp-report-log";
 import { POST } from "./route";
 
+const report = (body: Record<string, unknown>) => [{ type: "csp-violation", body }];
+const send = (payload: unknown, query = "") =>
+  POST(new Request(`https://bento.test/api/csp-report${query}`, { method: "POST", body: JSON.stringify(payload) }));
+
 describe("POST /api/csp-report", () => {
+  beforeEach(() => {
+    resetCspReportLog();
+  });
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it("accepts a report and logs only the directive and blocked origin", async () => {
@@ -28,8 +37,11 @@ describe("POST /api/csp-report", () => {
 
     expect(response.status).toBe(204);
     expect(warn).toHaveBeenCalledExactlyOnceWith("CSP violation", {
+      policy: "current",
       directive: "script-src-elem",
       blockedOrigin: "https://blocked.example",
+      blockedKind: "url",
+      count: 1,
     });
     expect(JSON.stringify(warn.mock.calls)).not.toContain("secret-token");
     expect(JSON.stringify(warn.mock.calls)).not.toContain("private-token");
@@ -60,8 +72,11 @@ describe("POST /api/csp-report", () => {
 
     expect(response.status).toBe(204);
     expect(warn).toHaveBeenCalledExactlyOnceWith("CSP violation", {
+      policy: "current",
       directive: "img-src",
       blockedOrigin: null,
+      blockedKind: "data",
+      count: 1,
     });
   });
 
@@ -74,5 +89,65 @@ describe("POST /api/csp-report", () => {
     const response = await POST(request);
 
     expect(response.status).toBe(413);
+  });
+
+  it("marks reports of the stricter policy, and names an inline script without its text", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await send(report({ effectiveDirective: "script-src-elem", blockedURL: "inline", sample: "alert('private')" }), "?policy=strict");
+    expect(warn).toHaveBeenCalledExactlyOnceWith("CSP violation", {
+      policy: "strict",
+      directive: "script-src-elem",
+      blockedOrigin: null,
+      blockedKind: "inline",
+      count: 1,
+    });
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("private");
+  });
+
+  it("treats any other policy name as today's policy, and never logs it", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await send(report({ effectiveDirective: "img-src", blockedURL: "https://x.example/a.png" }), "?policy=secret-token");
+    expect(warn.mock.calls[0][1]).toMatchObject({ policy: "current" });
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("secret-token");
+  });
+
+  it("names only known kinds of blocked thing", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (const blockedURL of ["eval", "blob:https://bento.test/123", "chrome-extension://abc/x.js", "something private"]) {
+      await send(report({ effectiveDirective: "script-src", blockedURL }));
+    }
+    expect(warn.mock.calls.map((c) => (c[1] as { blockedKind: string }).blockedKind)).toEqual(["eval", "blob", "other", "other"]);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("private");
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("chrome-extension");
+  });
+
+  it("counts each directive and blocked origin on this server", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const blocked = report({ effectiveDirective: "img-src", blockedURL: "https://x.example/a.png?u=1" });
+    await send(blocked);
+    await send(blocked);
+    await send(report({ effectiveDirective: "img-src", blockedURL: "https://y.example/b.png" }));
+    await send(blocked, "?policy=strict");
+    expect(warn.mock.calls.map((c) => (c[1] as { count: number }).count)).toEqual([1, 2, 1, 1]);
+  });
+
+  it("logs at most 30 lines a minute, then says how many it left out", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2027-01-01T00:00:00Z"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (let i = 0; i < 40; i++) await send(report({ effectiveDirective: "img-src", blockedURL: `https://x${i}.example/a.png` }));
+    expect(warn).toHaveBeenCalledTimes(30);
+    // Still counted while quiet.
+    vi.setSystemTime(new Date("2027-01-01T00:01:00Z"));
+    await send(report({ effectiveDirective: "img-src", blockedURL: "https://x0.example/a.png" }));
+    expect(warn).toHaveBeenCalledTimes(32);
+    expect(warn.mock.calls[30]).toEqual(["CSP reports not logged", { dropped: 10 }]);
+    expect(warn.mock.calls[31][1]).toMatchObject({ blockedOrigin: "https://x0.example", count: 2 });
+  });
+
+  it("keeps a bounded number of counters, however many origins are reported", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (let i = 0; i < 1000; i++) await send(report({ effectiveDirective: "img-src", blockedURL: `https://x${i}.example/a.png` }));
+    expect(cspReportKeyCount()).toBeLessThanOrEqual(200);
   });
 });
