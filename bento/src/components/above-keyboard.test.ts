@@ -107,6 +107,23 @@ describe("keyboardStore (what useSheetAboveKeyboard reads)", () => {
     stop();
   });
 
+  it("shares one probe between sheets open together and removes it after the last closes", () => {
+    const w = fakeWindow();
+    const store = keyboardStore(w.win);
+    const first = store.subscribe(() => {});
+    const second = store.subscribe(() => {});
+    expect(w.body.children).toHaveLength(1);
+    first();
+    // The other sheet is still open and still reads the inset.
+    expect(w.body.children).toHaveLength(1);
+    w.vv.height = 460.57;
+    w.setInset(0);
+    expect(store.getSnapshot()).toEqual({ bottom: 364, maxHeight: 436 });
+    second();
+    expect(w.body.children).toHaveLength(0);
+    expect(w.count()).toBe(0);
+  });
+
   it("leaves no listener or probe behind once the sheet closes", () => {
     const w = fakeWindow();
     const stop = keyboardStore(w.win).subscribe(() => {});
