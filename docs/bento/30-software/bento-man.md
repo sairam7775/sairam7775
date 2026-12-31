@@ -87,7 +87,7 @@ The prompt keeps Bento Man on Japan travel ("WHAT YOU TALK ABOUT") and says the 
 
 ## Two stores
 
-`SupabaseStore` is the product, and reads places through `places_public`, its cities and places through the reader the ready-made start shares (`SupabaseCatalogue`, `lib/places/catalogue.ts`). `MemoryStore` is for the evaluation and tests, and treats the drafted corridor as verified. A scenario can bring a wider world of its own (`MemorySetup.wider`): the twelve flight scenarios use `evals/flown.ts`, every seeded train, boat and flight with the drafted places of Tokyo, Sapporo and Okinawa. The memory store must never be used in a request handler.
+`SupabaseStore` is the product, and reads places through `places_public`, its cities and places through the reader the ready-made start shares (`SupabaseCatalogue`, `lib/places/catalogue.ts`). `MemoryStore` is for the evaluation and tests, and treats the drafted corridor as verified. A scenario can bring a wider world of its own (`MemorySetup.wider`): the twelve flight scenarios use `evals/flown.ts`, every seeded train, boat and flight with the drafted places of Tokyo, Sapporo and Okinawa. The memory store must never be used in a request handler. Both give every `state()` caller its own copy of the trip: `SupabaseStore` reads it once per request and hands out copies, so a trial (a proposal, a re-plan, a date preview) that changes what it read, then is rejected, leaves nothing behind for the next reader (`trial-state.test.ts`, which also runs each trial tool against reads that refuse any change).
 
 ## Local work without a key
 
