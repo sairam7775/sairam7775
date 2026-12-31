@@ -117,4 +117,28 @@ describe("0059 on a real database", () => {
     // One made against the mark as it is still applies.
     expect(await offer({ under_cover: true, under_cover_was: false })).toEqual({ outcome: "applied", status: "accepted", mark: true });
   });
+
+  it("refuses as stale, cleanly, a proposal that moves the dates and re-plans a day whose mark was cleared", async () => {
+    const c = await bench.traveller(USER);
+    const { rows: [trip] } = await admin.query("insert into trips (user_id, start_date, end_date) values ($1, '2027-03-15', '2027-03-17') returning id", [USER]);
+    await admin.query("insert into trip_cities (trip_id, city_id, nights, sort_order, arrive_date, depart_date) values ($1, 'kyoto-city', 2, 0, '2027-03-15', '2027-03-17')", [trip.id]);
+    const item = { place_id: "kyt-sanjusangendo", sort_order: 0, start_time: "10:00", duration_min: 60, locked: false };
+    const message = async () => (await admin.query("insert into chat_messages (trip_id, role, content, proposed_diff, diff_status) values ($1, 'assistant', 'Rain', '{}', 'proposed') returning id", [trip.id])).rows[0].id as string;
+    // The 15th planned for rain, then cleared by the traveller.
+    expect((await c.query("select apply_proposal($1, $2, null, $3::jsonb, null, null) as r", [trip.id, await message(), JSON.stringify([{ date: "2027-03-15", city_id: "kyoto-city", items: [item], under_cover: true, under_cover_was: false }])])).rows[0].r).toBe("applied");
+    await c.query("update itinerary_days set under_cover = false where trip_id = $1", [trip.id]);
+    // Made while it was marked: one day later, the day planned on its new date.
+    const m = await message();
+    const cities = [{ city_id: "kyoto-city", arrive_date: "2027-03-16", depart_date: "2027-03-18" }];
+    const days = [{ date: "2027-03-16", city_id: "kyoto-city", items: [item], under_cover: true, under_cover_was: true }];
+    const { rows: [r] } = await c.query(
+      "select apply_proposal_with_dates($1, $2, '2027-03-15', '2027-03-17', $3::jsonb, 1, $4::jsonb, '{}'::uuid[], null, $5::jsonb) as r",
+      [trip.id, m, JSON.stringify({ start_date: "2027-03-16", end_date: "2027-03-18" }), JSON.stringify(cities), JSON.stringify(days)],
+    );
+    expect(r.r).toBe("stale_day");
+    // Closed as rejected, and nothing moved.
+    expect((await admin.query("select diff_status from chat_messages where id = $1", [m])).rows[0].diff_status).toBe("rejected");
+    expect((await admin.query("select start_date::text as s from trips where id = $1", [trip.id])).rows[0].s).toBe("2027-03-15");
+    expect((await admin.query("select date::text as d, under_cover from itinerary_days where trip_id = $1", [trip.id])).rows).toEqual([{ d: "2027-03-15", under_cover: false }]);
+  });
 });

@@ -191,6 +191,90 @@ begin
 end;
 $$;
 
+-- apply_proposal_with_dates is 0041's, plus the same stale check on each
+-- day's date before the shift, made before the dates move: otherwise a date
+-- proposal accepted after a Clear would reach apply_proposal on the new
+-- dates and raise, leaving the proposal open, where every other path closes
+-- it as stale. Same signature, return type and security, so 0041's grants
+-- stay.
+create or replace function apply_proposal_with_dates(
+  p_trip         uuid,
+  p_message      uuid,
+  p_expect_start date,
+  p_expect_end   date,
+  p_patch        jsonb,
+  p_shift        int,
+  p_cities       jsonb,
+  p_reject       uuid[],
+  p_route        jsonb,
+  p_days         jsonb
+)
+returns text
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  v_trip    trips%rowtype;
+  v_day     jsonb;
+  v_days    jsonb;
+  v_outcome text;
+begin
+  select * into v_trip from trips where id = p_trip for update;
+  if not found then
+    raise exception 'trip not found';
+  end if;
+  if v_trip.start_date is distinct from p_expect_start or v_trip.end_date is distinct from p_expect_end then
+    raise exception 'the trip dates changed while this was open - ask again';
+  end if;
+
+  -- Lock the message too, so a concurrent Reject queues behind this.
+  perform 1 from chat_messages
+   where id = p_message and trip_id = p_trip and diff_status = 'proposed'
+   for update;
+  if not found then
+    raise exception 'proposal already answered';
+  end if;
+
+  -- Each day was planned on the new dates; its base is the day saved now
+  -- on its date before the shift. Checked before anything moves.
+  for v_day in select * from jsonb_array_elements(coalesce(p_days, '[]'::jsonb)) loop
+    -- Made against a rain mark the traveller has changed since (0059):
+    -- stale, judged on the day's date before the shift, like its base.
+    if v_day ? 'under_cover_was' then
+      if coalesce((select d.under_cover from itinerary_days d where d.trip_id = p_trip and d.date = (v_day->>'date')::date - coalesce(p_shift, 0)), false)
+         is distinct from (v_day->>'under_cover_was')::boolean then
+        update chat_messages
+           set diff_status = 'rejected', resolved_at = now()
+         where id = p_message and trip_id = p_trip and diff_status = 'proposed';
+        return 'stale_day';
+      end if;
+    end if;
+    if v_day ? 'base' then
+      if day_base(p_trip, (v_day->>'date')::date - coalesce(p_shift, 0)) is distinct from v_day->'base' then
+        update chat_messages
+           set diff_status = 'rejected', resolved_at = now()
+         where id = p_message and trip_id = p_trip and diff_status = 'proposed';
+        -- A normal return commits the close. An exception would undo it.
+        return 'stale_day';
+      end if;
+    end if;
+  end loop;
+
+  perform update_trip_dates(p_trip, coalesce(p_patch, '{}'::jsonb), coalesce(p_shift, 0), p_cities, array_remove(p_reject, p_message));
+
+  select * into v_trip from trips where id = p_trip;
+  -- Checked above on the old calendar; the days now sit on the new one.
+  select coalesce(jsonb_agg(d - 'base'), '[]'::jsonb) into v_days
+    from jsonb_array_elements(coalesce(p_days, '[]'::jsonb)) d;
+  v_outcome := apply_proposal(p_trip, p_message, p_route, v_days, v_trip.start_date, v_trip.end_date);
+  if v_outcome is distinct from 'applied' then
+    raise exception 'proposal not applied: %', coalesce(v_outcome, 'no outcome');
+  end if;
+  return 'applied';
+end;
+$$;
+
 -- The seeds' own levels, by id, whatever the row's status. A place's
 -- category default needs no row here.
 -- 41

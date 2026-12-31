@@ -73,3 +73,20 @@ it("sets each level by id on exactly the seed places that carry their own", () =
   }
   expect(code).not.toMatch(/update places set shelter[^;]*verification_status/);
 });
+
+it("apply_proposal_with_dates is 0041's, plus the mark's stale check on the day's old date, before the dates move", () => {
+  const fn = (s: string) => {
+    const from = s.indexOf("function apply_proposal_with_dates(");
+    return s.slice(from, s.indexOf("$$;", s.indexOf("as $$", from)) + 3).replace(/--[^\n]*/g, "").replace(/\s+/g, " ").trim();
+  };
+  const before = fn(read("0041_stale_date_proposals.sql"));
+  const after = fn(read("0059_place_shelter.sql"));
+  const baseCheck = "if v_day ? 'base' then";
+  expect(before).toContain(baseCheck);
+  const markCheck = "if v_day ? 'under_cover_was' then if coalesce((select d.under_cover from itinerary_days d where d.trip_id = p_trip and d.date = (v_day->>'date')::date - coalesce(p_shift, 0)), false) is distinct from (v_day->>'under_cover_was')::boolean then update chat_messages set diff_status = 'rejected', resolved_at = now() where id = p_message and trip_id = p_trip and diff_status = 'proposed'; return 'stale_day'; end if; end if;";
+  expect(after).toBe(before.replace(baseCheck, `${markCheck} ${baseCheck}`));
+  // Same signature, so 0041's grants stay: replaced, never dropped.
+  expect(code).toMatch(/create or replace function apply_proposal_with_dates\(/);
+  expect(code).not.toMatch(/drop function[^;]*apply_proposal_with_dates/);
+  for (const f of readdirSync(dir).filter((f) => f >= "0042" && f < "0059")) expect(read(f), f).not.toMatch(/function apply_proposal_with_dates\(/);
+});
