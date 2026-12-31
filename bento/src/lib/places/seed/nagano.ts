@@ -23,7 +23,7 @@ export const nagano: PlaceSeed[] = [
   // a National Treasure since 1953 (about/hondou); a temple of no one sect,
   // run by Tendai and Jodo together (about/). Binzuru (about/jin). Very
   // crowded 1 to 5 January (newyear-info-access), so the crowd at its worst.
-  draft({ id: "ngn-zenkoji", city: c, name: "Zenkoji main hall", nameJa: "善光寺本堂", category: "temple", lat: 36.6614, lon: 138.1876,
+  draft({ id: "ngn-zenkoji", city: c, name: "Zenkoji main hall", nameJa: "善光寺本堂", category: "temple", shelter: "indoor", lat: 36.6614, lon: 138.1876,
     station: "zenkoji-daimon", walk: 5, tags: ["shrines", "history"], energy: 0.2, crowd: 0.9, discovery: 0.1, signature: 0.95, physical: 0.1,
     taste: 15, typical: 30, full: 45, opens: "09:00", closes: "16:00", hoursVary: true,
     crowdNote: "Packed from 1 to 5 January. Otherwise busiest at the morning service and on weekend middays; quieter in the afternoon on weekdays.",
@@ -39,7 +39,7 @@ export const nagano: PlaceSeed[] = [
   // afternoon of the year. Not for wheelchairs (naganotabi_naganoity.pdf
   // p. 6); steps down to the passage ESTIMATED. The passage:
   // about/nainaijin.
-  draft({ id: "ngn-okaidan", city: c, name: "Zenkoji inner sanctuary and Okaidan passage", nameJa: "善光寺内陣・お戒壇巡り", category: "temple", lat: 36.6615, lon: 138.1876,
+  draft({ id: "ngn-okaidan", city: c, name: "Zenkoji inner sanctuary and Okaidan passage", nameJa: "善光寺内陣・お戒壇巡り", category: "temple", shelter: "indoor", lat: 36.6615, lon: 138.1876,
     station: "zenkoji-daimon", walk: 5, skipIf: ["limited_mobility", "wheelchair", "step_free"], tags: ["shrines", "history"], energy: 0.3, crowd: 0.9, discovery: 0.3, signature: 0.7, physical: 0.3,
     taste: 20, typical: 35, full: 50, opens: "09:00", closes: "16:00", hoursVary: true,
     crowdNote: "Packed from 1 to 5 January; quieter in the afternoon on weekdays.",
@@ -67,7 +67,7 @@ export const nagano: PlaceSeed[] = [
   // (meguru/sanpai, meguru/wheelchair). 1759; an octagonal revolving
   // bookcase about 6 m high holding all 6,771 volumes of the scriptures,
   // turned once round for the merit of reading them all (about/syuyou).
-  draft({ id: "ngn-kyozo", city: c, name: "Zenkoji Sutra Hall (Kyozo)", nameJa: "善光寺経蔵", category: "temple", lat: 36.6612, lon: 138.1870,
+  draft({ id: "ngn-kyozo", city: c, name: "Zenkoji Sutra Hall (Kyozo)", nameJa: "善光寺経蔵", category: "temple", shelter: "indoor", lat: 36.6612, lon: 138.1870,
     station: "zenkoji-daimon", walk: 6, skipIf: ["wheelchair"], tags: ["history", "shrines", "offbeat"], energy: 0.2, crowd: 0.3, discovery: 0.5, signature: 0.35, physical: 0.2,
     taste: 10, typical: 15, full: 25, opens: "09:00", closes: "16:00",
     crowdNote: "Quiet.",
@@ -113,7 +113,7 @@ export const nagano: PlaceSeed[] = [
   // Free. A bronze Jizo of 1722 cast with alms from across Japan, said to
   // console the spirit of Yaoya Oshichi, and six Jizo beside it
   // (zenkoji.jp/about/other). Position ESTIMATED from the map.
-  draft({ id: "ngn-nure-botoke", city: c, name: "Nure-botoke and the six Jizo", nameJa: "ぬれ仏・六地蔵", category: "temple", lat: 36.6603, lon: 138.1880,
+  draft({ id: "ngn-nure-botoke", city: c, name: "Nure-botoke and the six Jizo", nameJa: "ぬれ仏・六地蔵", category: "temple", shelter: "outdoor", lat: 36.6603, lon: 138.1880,
     station: "zenkoji-daimon", walk: 4, tags: ["shrines", "offbeat"], energy: 0.1, crowd: 0.3, discovery: 0.5, signature: 0.15, physical: 0.1,
     taste: 5, typical: 10, full: 15,
     crowdNote: "Quiet.",

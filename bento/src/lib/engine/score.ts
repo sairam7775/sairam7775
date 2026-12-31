@@ -3,6 +3,7 @@ import type { PlaceInput, ScoreBreakdown, ScoreTerm, TravellerInput, Weights } f
 import { copy } from "@/copy";
 import { costBandWords } from "./cost-band";
 import { seasonsOn } from "./seasons";
+import { SHELTER_EXPOSURE, shelterOf } from "./shelter";
 
 export const DEFAULT_WEIGHTS: Weights = {
   interestMatch: 2.5,
@@ -17,6 +18,7 @@ export const DEFAULT_WEIGHTS: Weights = {
   budgetStrain: 1.0,
   paceStrain: 0.7,
   travelPerHalfHour: 1.0,
+  shelter: 0,
 };
 
 /** Spend that starts to sting, by band. Seed values. */
@@ -114,6 +116,10 @@ export function scorePlace(
   const strain = cost > threshold ? Math.min(1, (cost - threshold) / threshold) : 0;
   add("budget_strain", strain, w.budgetStrain, -1,
     strain > 0 ? copy.plan.reasons.pricey(costBandWords(cost)!) : undefined);
+
+  // Only on a day planned under cover (`planDayUnderCover`): every other
+  // day's breakdown keeps the terms it had.
+  if (w.shelter > 0) add("shelter", SHELTER_EXPOSURE[shelterOf(p)], w.shelter, -1);
 
   const d = chooseDuration(p, t.pace) ?? 0;
   const pace = d > ctx.remainingMin ? 1 : 0.5 * (d / Math.max(1, ctx.remainingMin));

@@ -20,6 +20,7 @@ import { buildGraph } from "@/lib/transit/graph";
 import { edges as allEdges, stations as allStations } from "@/lib/transit/seed";
 import { tripRides } from "@/lib/trips/trip-rides";
 import { moneyFigures } from "@/lib/trips/passes-view";
+import { shelterOf } from "@/lib/engine/shelter";
 
 const owner = { pace: "standard" as const, interestTags: ["shrines", "history", "nature"] as ("shrines" | "history" | "nature")[], energy: 0.25, crowdTolerance: 0.15, discovery: 0.5, excludes: ["beaches", "hiking"] };
 const nov = { startDate: "2026-11-20", endDate: "2026-11-29" };
@@ -560,6 +561,59 @@ describe("days", () => {
     const cats = await store.places("kyoto-city");
     const byId = new Map(cats.map((p) => [p.id, p.category]));
     expect(ctx2.proposal!.days[0].after.every((i) => byId.get(i.placeId) !== "temple")).toBe(true);
+  });
+
+  // Rain the traveller mentions (Bento has no forecast): the day re-planned
+  // under cover, each stop's shelter told, and stops in the open named.
+  it("replan_day under_cover leaves out unpinned stops in the open and tells each stop's shelter", async () => {
+    const store = routed();
+    const ctx = ctxFor(store);
+    await runTool("plan_days", {}, ctx);
+    await store.applyProposal(ctx.proposal!);
+    const day = (await store.state()).days.find((d) => d.cityId === "kyoto-city")!;
+    const kyoto = new Map((await store.places("kyoto-city")).map((p) => [p.id, p]));
+    // The saved day holds at least one stop in the open, for the swap to show.
+    expect(day.items.some((i) => shelterOf(kyoto.get(i.placeId)!) === "outdoor")).toBe(true);
+    const c = ctxFor(store);
+    const r = parse(await runTool("replan_day", { date: day.date, ops: [{ op: "under_cover" }] }, c));
+    const diff = c.proposal!.days[0];
+    expect(diff.after.length).toBeGreaterThan(0);
+    for (const it of diff.after) {
+      expect(it.shelter, it.placeId).toBe(shelterOf(kyoto.get(it.placeId)!));
+      expect(it.shelter, it.placeId).not.toBe("outdoor");
+    }
+    expect(r.day.stops.map((s: { shelter: string }) => s.shelter)).toEqual(diff.after.map((i) => i.shelter));
+    expect(r.day.under_cover_note).toMatch(/no forecast/);
+    expect(r.day).not.toHaveProperty("still_outdoors");
+    for (const it of day.items.filter((i) => shelterOf(kyoto.get(i.placeId)!) === "outdoor")) expect(r.day.would_drop).toContain(it.name);
+  });
+
+  it("replan_day under_cover keeps a pinned garden and names it as still outdoors", async () => {
+    const store = routed();
+    const ctx = ctxFor(store);
+    await runTool("plan_days", {}, ctx);
+    await store.applyProposal(ctx.proposal!);
+    const date = (await store.state()).days.find((d) => d.cityId === "kyoto-city")!.date;
+    const c = ctxFor(store);
+    const r = parse(await runTool("replan_day", { date, ops: [{ op: "pin", place_id: "kyt-okochi-sanso" }, { op: "under_cover" }] }, c));
+    const garden = c.proposal!.days[0].after.find((i) => i.placeId === "kyt-okochi-sanso")!;
+    expect(garden.locked).toBe(true);
+    expect(garden.shelter).toBe("outdoor");
+    expect(r.day.still_outdoors).toEqual(["Okochi Sanso Villa"]);
+    expect(r.day.still_outdoors_note).toMatch(/pinned/);
+    expect(r.day.still_outdoors_note).toMatch(/Still outdoors: /);
+  });
+
+  it("replan_day without under_cover says nothing about shelter", async () => {
+    const store = routed();
+    const ctx = ctxFor(store);
+    await runTool("plan_days", {}, ctx);
+    await store.applyProposal(ctx.proposal!);
+    const date = (await store.state()).days.find((d) => d.cityId === "kyoto-city")!.date;
+    const c = ctxFor(store);
+    const raw = (await runTool("replan_day", { date, ops: [{ op: "start_at", time: "10:00" }] }, c)).result;
+    expect(raw).not.toMatch(/shelter|outdoors|under_cover/);
+    expect(c.proposal!.days[0].after.every((i) => !("shelter" in i))).toBe(true);
   });
 
   it("replan_day keeps an accepted later start through unrelated changes", async () => {

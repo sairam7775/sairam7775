@@ -19,7 +19,7 @@ export const nara: PlaceSeed[] = [
     tip: "Buy the crackers, hold them up, and the deer bow — then they push. Keep paper and maps out of reach; they eat those too. The park connects everything: Todai-ji, Kasuga, Kofuku-ji are all inside it.",
     cost: 0, pairs: ["nra-todaiji", "nra-kasuga-taisha", "nra-kofukuji"], seasons: ["koyo", "sakura"], sources: ["wikivoyage"] }),
 
-  draft({ id: "nra-kasuga-taisha", city: c, name: "Kasuga Taisha", nameJa: "春日大社", category: "shrine", lat: 34.6815, lon: 135.8483,
+  draft({ id: "nra-kasuga-taisha", city: c, name: "Kasuga Taisha", nameJa: "春日大社", category: "shrine", shelter: "partly", lat: 34.6815, lon: 135.8483,
     station: "kintetsu-nara", walk: 25, tags: ["shrines", "nature"], energy: 0.35, crowd: 0.5, discovery: 0.3, signature: 0.8,
     taste: 30, typical: 60, full: 90, opens: "07:00", closes: "17:00", hoursVary: true,
     crowdNote: "The approach through the forest thins the crowd; the inner shrine is busy but moves.",
@@ -55,7 +55,7 @@ export const nara: PlaceSeed[] = [
     tip: "The old merchant quarter south of the park: lattice-fronted houses, small cafés, a free machiya you can walk through. The red cloth monkeys hanging outside doors are charms. A good late afternoon.",
     cost: 0, pairs: ["nra-sarusawa-pond"], sources: ["wikivoyage"] }),
 
-  draft({ id: "nra-nigatsudo", city: c, name: "Nigatsu-do", nameJa: "二月堂", category: "viewpoint", lat: 34.6905, lon: 135.8445,
+  draft({ id: "nra-nigatsudo", city: c, name: "Nigatsu-do", nameJa: "二月堂", category: "viewpoint", shelter: "partly", lat: 34.6905, lon: 135.8445,
     station: "kintetsu-nara", walk: 30, tags: ["shrines", "nature"], energy: 0.4, crowd: 0.3, discovery: 0.55, signature: 0.6, physical: 0.4,
     taste: 15, typical: 30, full: 45,
     crowdNote: "A few people on the balcony at any time; empty at dusk, which is when to be there.",
@@ -149,7 +149,7 @@ export const nara: PlaceSeed[] = [
     tip: "The statues that used to live in the temple's older halls, lit properly for once — the Nikko and Gakko bodhisattvas are the reason. The combined ticket with the Great Buddha Hall saves a few hundred yen.",
     cost: 600, pairs: ["nra-todaiji"], sources: ["todaiji.or.jp"] }),
 
-  draft({ id: "nra-ukimido", city: c, name: "Ukimido Pavilion", nameJa: "浮見堂", category: "viewpoint", lat: 34.6805, lon: 135.8405,
+  draft({ id: "nra-ukimido", city: c, name: "Ukimido Pavilion", nameJa: "浮見堂", category: "viewpoint", shelter: "partly", lat: 34.6805, lon: 135.8405,
     station: "kintetsu-nara", walk: 12, tags: ["nature"], energy: 0.05, crowd: 0.2, discovery: 0.6, signature: 0.3,
     taste: 10, typical: 20, full: 30,
     crowdNote: "A few people on the bridge; deer at the water's edge.",

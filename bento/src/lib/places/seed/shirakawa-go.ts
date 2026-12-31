@@ -36,7 +36,7 @@ export const shirakawaGo: PlaceSeed[] = [
 
   // Thursdays from December to March only; see the top of the file.
   // The day before a holiday Thursday, December to March: 2027's dates.
-  draft({ id: "sgo-minkaen", city: c, name: "Gassho-zukuri Minkaen Open-Air Museum", nameJa: "野外博物館 合掌造り民家園", category: "museum", lat: 36.255, lon: 136.9011,
+  draft({ id: "sgo-minkaen", city: c, name: "Gassho-zukuri Minkaen Open-Air Museum", nameJa: "野外博物館 合掌造り民家園", category: "museum", shelter: "partly", lat: 36.255, lon: 136.9011,
     station: "shirakawa-go", walk: 15, tags: ["history"], energy: 0.3, crowd: 0.4, discovery: 0.3, signature: 0.7, physical: 0.3,
     taste: 30, typical: 60, full: 90, opens: "09:00", closes: "16:00", hoursVary: true,
     crowdNote: "Across the river, so quieter than the village.",
@@ -64,7 +64,7 @@ export const shirakawaGo: PlaceSeed[] = [
     tip: "Adults ¥400. A doctor's farmhouse, with old medical tools below and silk-farming tools up the stairs in the attic. Closes on irregular days.",
     cost: 400, closedWeekdays: [], sources: ["japan-guide.com/e/e5951.html"] }),
 
-  draft({ id: "sgo-myozenji", city: c, name: "Myozenji Temple and House", nameJa: "明善寺郷土館", category: "temple", lat: 36.2561, lon: 136.9066,
+  draft({ id: "sgo-myozenji", city: c, name: "Myozenji Temple and House", nameJa: "明善寺郷土館", category: "temple", shelter: "indoor", lat: 36.2561, lon: 136.9066,
     station: "shirakawa-go", walk: 10, tags: ["shrines", "history"], energy: 0.2, crowd: 0.3, discovery: 0.5, signature: 0.5, physical: 0.2,
     taste: 15, typical: 30, full: 45, opens: "09:00", closes: "16:00", hoursVary: true,
     crowdNote: "Usually quieter than the farmhouses.",

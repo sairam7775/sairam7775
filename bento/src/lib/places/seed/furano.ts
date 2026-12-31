@@ -9,7 +9,7 @@ export const furano: PlaceSeed[] = [
   // 10:00–18:00 (19:00 from 20 June to 31 August); closed 9–13 November and
   // 31 December – 1 January in FY2026; seven minutes from JR Furano
   // (marche.furano.jp/?page_id=1289).
-  draft({ id: "fur-marche", city: c, name: "Furano Marche", nameJa: "フラノマルシェ", category: "market", lat: 43.3422, lon: 142.3869,
+  draft({ id: "fur-marche", city: c, name: "Furano Marche", nameJa: "フラノマルシェ", category: "market", shelter: "indoor", lat: 43.3422, lon: 142.3869,
     station: "furano", walk: 7, tags: ["food", "shopping"], energy: 0.2, crowd: 0.5, discovery: 0.2, signature: 0.5, physical: 0.1,
     taste: 20, typical: 40, full: 60, opens: "10:00", closes: "18:00", hoursVary: true,
     closedDates: ["2026-12-31", "2027-01-01"],

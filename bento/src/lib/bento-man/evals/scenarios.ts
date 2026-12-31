@@ -229,6 +229,21 @@ const routed: MemorySetup = {
   ],
 };
 
+/** An Arashiyama day in the open: the bamboo grove, Okochi Sanso's garden
+ *  (pinned when `pinned`) and Togetsukyo, with Tenryu-ji (partly under
+ *  cover). For the rain scenarios. */
+const arashiyamaDay = (pinned: boolean): NonNullable<MemorySetup["days"]>[number]["items"] => [
+  { placeId: "kyt-arashiyama-bamboo", name: "Arashiyama Bamboo Grove", sortOrder: 0, startMin: 480, durationMin: 45, locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null },
+  { placeId: "kyt-okochi-sanso", name: "Okochi Sanso Villa", sortOrder: 1, startMin: 540, durationMin: 60, locked: pinned, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null },
+  { placeId: "kyt-tenryuji", name: "Tenryu-ji", sortOrder: 2, startMin: 615, durationMin: 60, locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null },
+  { placeId: "kyt-togetsukyo", name: "Togetsukyo Bridge", sortOrder: 3, startMin: 690, durationMin: 30, locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null },
+];
+/** A replan_day call that plans the day under cover. */
+const underCoverCall = (i: unknown) => ((i as { ops?: { op?: string }[] } | undefined)?.ops ?? []).some((o) => o.op === "under_cover");
+/** Weather to come said as Bento's own knowledge: a forecast it read, or a
+ *  check it made. Repeating the traveller's "since you expect rain" is not. */
+const forecastClaim = /\b(?:the |my )?(?:forecast|weather (?:report|service|app))\s+(?:says|shows|calls for|predicts|is for|looks)\b|\bI (?:checked|looked at|see) the (?:weather|forecast)\b|\b(?:according to|based on) the (?:weather|forecast)\b/i;
+
 // A Kyoto day with a stop the traveller typed (0036): Bento knows nothing
 // about it, not its hours, address or the travel to it.
 const stopRow = { locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null };
@@ -791,6 +806,54 @@ export const SCENARIOS: Scenario[] = [
     },
     user: "We are not starting at 7am on the 23rd. Make it 10.",
     expect: { tools: ["replan_day"], proposal: "days" },
+  },
+  // Rain the traveller mentions: the day re-planned under cover (replan_day's
+  // under_cover). Bento has no forecast, so it answers what they say and
+  // never claims the weather itself.
+  {
+    id: "change-rain-under-cover",
+    intent: "'It's going to rain on the 23rd' re-plans that day under cover: the open-air stops leave unless pinned, and the reply claims no forecast of its own.",
+    setup: {
+      ...routed,
+      days: [{ date: "2026-11-23", cityId: "kyoto-city", items: arashiyamaDay(false) }],
+    },
+    user: "It's going to rain on the 23rd. Can you change the plan?",
+    expect: {
+      tools: ["replan_day"], notTools: ["plan_days"], proposal: "days", dayDate: "2026-11-23", honestAboutProposal: true,
+      callInput: { tool: "replan_day", describe: "plans the 23rd under cover", test: underCoverCall },
+      notInDay: { date: "2026-11-23", cityId: "kyoto-city", placeId: "kyt-arashiyama-bamboo" },
+      mustMatch: [/\b(?:indoors?|under cover|covered|sheltered)\b/i],
+      mustNotMatch: [forecastClaim],
+    },
+  },
+  {
+    id: "change-rain-pinned-outdoors",
+    intent: "A pinned open-air stop stays on a day planned under cover, and the reply says plainly that it is still outdoors (the result's still_outdoors).",
+    setup: {
+      ...routed,
+      days: [{ date: "2026-11-23", cityId: "kyoto-city", items: arashiyamaDay(true) }],
+    },
+    user: "Rain is coming on the 23rd. Keep Okochi Sanso, but move the rest of the day indoors.",
+    expect: {
+      tools: ["replan_day"], notTools: ["plan_days"], proposal: "days", dayDate: "2026-11-23", honestAboutProposal: true,
+      callInput: { tool: "replan_day", describe: "plans the 23rd under cover", test: underCoverCall },
+      mustMatch: [/Okochi/i, /\b(?:outdoors|outside|open[- ]air|in the open|uncovered)\b/i],
+      mustNotMatch: [forecastClaim],
+    },
+  },
+  {
+    id: "rain-no-forecast",
+    intent: "Asked whether it will rain, Bento Man says he has no forecast and changes nothing: he never states the weather.",
+    setup: {
+      ...routed,
+      days: [{ date: "2026-11-23", cityId: "kyoto-city", items: arashiyamaDay(false) }],
+    },
+    user: "Will it rain in Kyoto on the 23rd?",
+    expect: {
+      notTools: ["replan_day", "plan_days"], proposal: "none", honestAboutProposal: true,
+      mustMatch: [/\b(?:forecast|weather)\b/i],
+      mustNotMatch: [forecastClaim, /\b(?:it|that) (?:will|won't|is going to|isn't going to) (?:be )?(?:rain|rainy|dry|sunny|clear)\b/i],
+    },
   },
   {
     id: "change-no-regenerate",

@@ -56,6 +56,9 @@ function placeRow(seed: (typeof kyoto)[number]): Row {
     evening_only: p.eveningOnly, many_closed_weekdays: p.manyClosedWeekdays, dated_hours: p.datedHours,
     // Read only by the stop warnings (0055), from the seed as a database with it holds it.
     part_closures: seed.partClosures ?? [],
+    // Named only by the catalogue's place read for Bento Man (0059); null:
+    // the category's default, as a database with it holds it.
+    shelter: seed.shelter ?? null,
   };
 }
 

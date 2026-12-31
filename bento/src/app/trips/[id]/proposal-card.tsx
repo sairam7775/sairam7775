@@ -184,6 +184,7 @@ export function ProposalCard({ tripId, messageId, proposal, status, cityNames, c
                     {copy.day.map}
                   </a>
                   {it.locked && <span className="mono ml-2 text-[0.74rem] uppercase tracking-[0.1em] text-accent-ink">{t.pinned}</span>}
+                  {it.shelter && <span className="mono ml-2 text-[0.74rem] uppercase tracking-[0.1em] text-ink-3">{t.shelter[it.shelter]}</span>}
                   <span className={`mono ml-2 rounded-full px-1.5 py-0.5 text-[0.74rem] uppercase tracking-[0.1em] ${CHANGE[it.change].cls}`}>{CHANGE[it.change].label}</span>
                   <p className="text-[0.82rem] leading-snug text-ink-2">{it.reason}</p>
                   {it.arriveDetail && <p className="mono mt-0.5 text-[0.78rem] text-ink-3">↳ {it.arriveDetail}</p>}

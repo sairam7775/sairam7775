@@ -27,7 +27,7 @@ export const fukuoka: PlaceSeed[] = [
     tip: "Around ¥200 for the collection; special exhibitions cost more. Japanese and Asian art, and modern works from Dalí to Warhol, at the south end of Ohori Park. Last entry 30 minutes before closing.",
     cost: 200, closedWeekdays: [1], closedDates: afterHoliday([1]), pairs: ["fuk-ohori-park"], sources: ["fukuoka-art-museum.jp", "japan-guide.com/e/e4805.html"] }),
 
-  draft({ id: "fuk-castle-ruins", city: c, name: "Fukuoka Castle Ruins", nameJa: "福岡城跡", category: "castle", lat: 33.5847, lon: 130.3833,
+  draft({ id: "fuk-castle-ruins", city: c, name: "Fukuoka Castle Ruins", nameJa: "福岡城跡", category: "castle", shelter: "outdoor", lat: 33.5847, lon: 130.3833,
     station: "akasaka-fukuoka", walk: 10, tags: ["history", "nature"], energy: 0.4, crowd: 0.3, discovery: 0.4, signature: 0.45, physical: 0.5,
     taste: 25, typical: 50, full: 80,
     crowdNote: "Busy only in cherry blossom season, with an evening festival.",
@@ -79,7 +79,7 @@ export const fukuoka: PlaceSeed[] = [
   // walk: the riverside cluster at Nakasu 1-8 (by Seiryu Park, NAVITIME), 10 minutes from exit 1
   // (yokanavi.com/spots/122474). Opening at
   // 18:00 makes it an evening place by its hours (types.ts eveningOnly).
-  draft({ id: "fuk-yatai", city: c, name: "Nakasu food stalls (yatai)", nameJa: "中洲屋台", category: "food", lat: 33.5900, lon: 130.4086,
+  draft({ id: "fuk-yatai", city: c, name: "Nakasu food stalls (yatai)", nameJa: "中洲屋台", category: "food", shelter: "partly", lat: 33.5900, lon: 130.4086,
     station: "nakasu-kawabata", walk: 10, tags: ["food", "nightlife"], energy: 0.2, crowd: 0.7, discovery: 0.1, signature: 0.75, physical: 0.1,
     taste: 30, typical: 60, full: 90, window: ["after 18:00"], opens: "18:00", closes: "23:59",
     crowdNote: "Seats are few: queues form at the popular stalls from about 19:00.",
@@ -88,7 +88,7 @@ export const fukuoka: PlaceSeed[] = [
 
   // Closed the last Monday and Tuesday of June (not modelled: the tip says
   // it). ¥1,000 adults (its own price page).
-  draft({ id: "fuk-tower", city: c, name: "Fukuoka Tower", nameJa: "福岡タワー", category: "viewpoint", lat: 33.5933, lon: 130.3515,
+  draft({ id: "fuk-tower", city: c, name: "Fukuoka Tower", nameJa: "福岡タワー", category: "viewpoint", shelter: "indoor", lat: 33.5933, lon: 130.3515,
     station: "nishijin", walk: 20, tags: ["nature"], energy: 0.3, crowd: 0.4, discovery: 0.2, signature: 0.45, physical: 0.3,
     taste: 30, typical: 50, full: 80, opens: "09:30", closes: "22:00",
     crowdNote: "Busiest at sunset and on weekend evenings.",

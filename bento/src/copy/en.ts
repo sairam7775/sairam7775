@@ -1035,6 +1035,9 @@ export const en = {
       removed: "out",
     },
     pinned: "pinned",
+    // How much of a stop is under cover, on a day planned under cover for
+    // rain the traveller mentioned. Words about the place, never the weather.
+    shelter: { indoor: "under cover", partly: "partly outdoors", outdoor: "outdoors" },
     out: (names: string) => `Out: ${names}`,
     leftOut: "Left out, and why",
     overpacked: "Bento thinks this is too much moving for the nights you have.",
@@ -1649,6 +1652,9 @@ export const en = {
       noDuration: "no verified duration on record",
       alreadyPlanned: "already in the trip on another day",
       excluded: (what: string) => `you said never: ${what}`,
+      // A day planned under cover for rain the traveller mentioned (Bento has
+      // no forecast).
+      outdoors: "in the open air, and this day is planned under cover",
       notSuitable: (need: string) => `marked as one to skip for ${need}`,
       closed: (weekday: string) => `closed on ${weekday}s`,
       closedDate: "closed on this date",

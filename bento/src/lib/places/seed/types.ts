@@ -5,6 +5,7 @@
  *  checkable against a source; judgement is what a friend would tell you.
  *  Both are seed values until signed off. */
 import type { PartClosure } from "@/lib/engine/types";
+import type { Shelter } from "@/lib/engine/shelter";
 import type { BookingRequirement, InterestTag } from "@/lib/types";
 
 /** One date's hours, "YYYY-MM-DD" and "HH:MM", closing after opening. */
@@ -23,6 +24,11 @@ export interface PlaceSeed {
    *  viewpoint · park · nature · hike · memorial · food · shopping · onsen ·
    *  aquarium · performance · sport · island */
   category: string;
+  /** How much of it is under cover, only where its category's default
+   *  (`CATEGORY_SHELTER`, engine/shelter.ts) is wrong: an observation deck
+   *  is indoors, a temple seen from its garden path is outdoors. Never the
+   *  default again. Set by id in a migration too (0059). */
+  shelter?: Shelter;
   lat: number;
   lon: number;
   /** Station id in the transit seed, or null when only a bus or walk serves it. */

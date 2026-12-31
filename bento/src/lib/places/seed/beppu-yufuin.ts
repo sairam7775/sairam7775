@@ -68,7 +68,7 @@ export const beppuYufuin: PlaceSeed[] = [
 
   // Hours: the shortest of the year (mid November to mid March); to 17:00
   // otherwise (japan-guide.com, e4706).
-  draft({ id: "bep-ropeway", city: "beppu", name: "Mount Tsurumi (Beppu Ropeway)", nameJa: "別府ロープウェイ", category: "viewpoint", lat: 33.2870, lon: 131.4515,
+  draft({ id: "bep-ropeway", city: "beppu", name: "Mount Tsurumi (Beppu Ropeway)", nameJa: "別府ロープウェイ", category: "viewpoint", shelter: "partly", lat: 33.2870, lon: 131.4515,
     station: "beppu-ropeway", walk: 1, tags: ["nature"], energy: 0.4, crowd: 0.3, discovery: 0.3, signature: 0.45, physical: 0.4,
     taste: 60, typical: 90, full: 120, opens: "09:00", closes: "16:30", hoursVary: true,
     crowdNote: "Busy on clear weekends.",

@@ -93,7 +93,7 @@ export const kinosaki: PlaceSeed[] = [
   // (gltjp.com; the operator's FAQ, kinosaki-ropeway.jp/qa/). 97 steps
   // up from the street to the lower station and stepped platforms at each
   // station: wheelchair users need a helper (the same FAQ).
-  draft({ id: "kns-ropeway", city: c, name: "Kinosaki Onsen Ropeway", nameJa: "城崎温泉ロープウェイ", category: "viewpoint", lat: 35.6240, lon: 134.8006,
+  draft({ id: "kns-ropeway", city: c, name: "Kinosaki Onsen Ropeway", nameJa: "城崎温泉ロープウェイ", category: "viewpoint", shelter: "partly", lat: 35.6240, lon: 134.8006,
     station: "kinosaki-onsen", walk: 20, skipIf: ["limited_mobility", "wheelchair", "step_free"], tags: ["nature"], energy: 0.3, crowd: 0.5, discovery: 0.3, signature: 0.5, physical: 0.4,
     taste: 30, typical: 60, full: 90, opens: "09:20", closes: "16:10", hoursVary: true,
     crowdNote: "Queues on autumn weekends.",

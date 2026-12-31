@@ -6,7 +6,7 @@ const c = "kamakura";
  *  drafts. Facts from the places' own pages or the Kamakura City Tourist
  *  Association where a place has none. Seed values throughout. */
 export const kamakura: PlaceSeed[] = [
-  draft({ id: "kmk-kotoku-in", city: c, name: "Kotoku-in (the Great Buddha)", nameJa: "高徳院 (鎌倉大仏)", category: "temple", lat: 35.3167, lon: 139.5357,
+  draft({ id: "kmk-kotoku-in", city: c, name: "Kotoku-in (the Great Buddha)", nameJa: "高徳院 (鎌倉大仏)", category: "temple", shelter: "outdoor", lat: 35.3167, lon: 139.5357,
     station: "hase", walk: 7, tags: ["shrines", "history"], energy: 0.2, crowd: 0.8, discovery: 0.1, signature: 0.95, physical: 0.1,
     taste: 20, typical: 35, full: 50, window: ["before 09:00", "after 15:30"], opens: "08:00", closes: "17:00", hoursVary: true,
     crowdNote: "School groups and tour buses fill it from mid-morning to mid-afternoon, roughly 10:30 to 15:00. Right at the 08:00 opening it is calm.",
@@ -27,7 +27,7 @@ export const kamakura: PlaceSeed[] = [
     tip: "The grounds are free; the Treasure Hall charges ¥200. Opening at 06:00 makes it a good first stop before the town gets busy. Walk past the Genpei Ponds and up the great stone stairway for the view back down Wakamiya-oji.",
     cost: 0, closedWeekdays: [], seasons: ["sakura", "koyo"], pairs: ["kmk-komachi"], sources: ["trip-kamakura.com/place/japanheritage/209.html"] }),
 
-  draft({ id: "kmk-hokokuji", city: c, name: "Hokoku-ji (the bamboo temple)", nameJa: "報国寺", category: "temple", lat: 35.319973, lon: 139.569293,
+  draft({ id: "kmk-hokokuji", city: c, name: "Hokoku-ji (the bamboo temple)", nameJa: "報国寺", category: "temple", shelter: "outdoor", lat: 35.319973, lon: 139.569293,
     station: "jomyoji", walk: 3, tags: ["shrines", "nature", "history"], energy: 0.2, crowd: 0.7, discovery: 0.3, signature: 0.7, physical: 0.3,
     taste: 25, typical: 45, full: 75, window: ["before 10:00"], opens: "09:00", closes: "16:00",
     crowdNote: "Busiest from 11:00 to 14:00 at weekends and in the autumn, with long waits for tea. At the 09:00 opening it is peaceful.",
@@ -62,7 +62,7 @@ export const kamakura: PlaceSeed[] = [
     tip: "Adults ¥500. Last entry is 30 minutes before closing, and it may close in typhoons or snow. Climb the hillside steps to the great bell, a National Treasure, and rest at the tea house up there. Tripods and monopods are not allowed.",
     cost: 500, closedWeekdays: [], skipIf: ["limited_mobility"], seasons: ["sakura", "koyo"], pairs: ["kmk-kenchoji"], sources: ["engakuji.or.jp"] }),
 
-  draft({ id: "kmk-zeniarai", city: c, name: "Zeniarai Benzaiten", nameJa: "銭洗弁財天宇賀福神社", category: "shrine", lat: 35.3258, lon: 139.5422,
+  draft({ id: "kmk-zeniarai", city: c, name: "Zeniarai Benzaiten", nameJa: "銭洗弁財天宇賀福神社", category: "shrine", shelter: "partly", lat: 35.3258, lon: 139.5422,
     station: "kamakura", walk: 20, tags: ["shrines", "history", "offbeat"], energy: 0.4, crowd: 0.7, discovery: 0.4, signature: 0.6, physical: 0.5,
     taste: 25, typical: 45, full: 75, window: ["before 09:30"], opens: "08:00", closes: "16:30",
     crowdNote: "Weekends, holidays and the shrine's Snake Days bring queues into the cave; weekday mornings at opening are peaceful.",
@@ -86,7 +86,7 @@ export const kamakura: PlaceSeed[] = [
     tip: "Enoshima Shrine's grounds are free. The paid parts are the Enoshima Escar escalators (¥500), the Sea Candle tower (¥800), the Iwaya caves (¥500) and the shrine's Hoanden treasure hall (¥200); the one-day eno=pass (¥1,100) covers all four. Past the summit, the way down to Chigogafuchi and the caves is hundreds of steep stone steps, and the same back up. Katase-Enoshima Station on the Odakyu line is about 10 minutes' walk away.",
     cost: 0, closedWeekdays: [], skipIf: ["limited_mobility"], pairs: ["kmk-sea-candle", "kmk-enosui"], sources: ["fujisawa-kanko.jp", "enoshimajinja.or.jp", "enoshimajinja.or.jp/access/", "fujisawa-kanko.jp/access/ticket.html"] }),
 
-  draft({ id: "kmk-sea-candle", city: c, name: "Enoshima Sea Candle", nameJa: "江の島シーキャンドル", category: "viewpoint", lat: 35.299751, lon: 139.478595,
+  draft({ id: "kmk-sea-candle", city: c, name: "Enoshima Sea Candle", nameJa: "江の島シーキャンドル", category: "viewpoint", shelter: "partly", lat: 35.299751, lon: 139.478595,
     station: "enoshima", walk: 25, tags: ["nature"], energy: 0.6, crowd: 0.8, discovery: 0.2, signature: 0.6, physical: 0.6,
     taste: 45, typical: 90, full: 150, window: ["after 16:00"], opens: "09:00", closes: "20:00", hoursVary: true,
     crowdNote: "Busiest around sunset and during the winter evening illuminations, when the lift queues; weekday mornings are quiet.",

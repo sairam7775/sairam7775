@@ -43,7 +43,7 @@ export const iriomote: PlaceSeed[] = [
   // 10:00–16:00 with every visit an hour, so one starts by 15:00. Its
   // three-month schedule drops the 15:00 on 17 days in January and February
   // 2027. The ticket shop is 30 seconds from the ferry terminal.
-  draft({ id: "iri-nakama-cruise", city: c, name: "Nakama River mangrove cruise", nameJa: "仲間川マングローブクルーズ", category: "nature", lat: 24.27184, lon: 123.8828,
+  draft({ id: "iri-nakama-cruise", city: c, name: "Nakama River mangrove cruise", nameJa: "仲間川マングローブクルーズ", category: "nature", shelter: "partly", lat: 24.27184, lon: 123.8828,
     station: "ohara-port", walk: 1, tags: ["nature"], energy: 0.1, crowd: 0.4, discovery: 0.3, signature: 0.8, physical: 0.0,
     taste: 60, typical: 60, full: 60, opens: "10:00", closes: "16:00",
     crowdNote: "The operator says afternoon sailings are the quieter ones.",

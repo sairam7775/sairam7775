@@ -12,6 +12,7 @@ import type { RouteAssessment } from "@/lib/engine/route";
 import { copy } from "@/copy";
 import { clock, describeDates } from "./diff-text";
 import { isCustomStop } from "./custom-stop";
+import { SHELTER_LEVELS } from "@/lib/engine/shelter";
 
 export const DiffItemSchema = z.object({
   placeId: z.string(),
@@ -29,6 +30,9 @@ export const DiffItemSchema = z.object({
   arriveDetail: z.string().nullable(),
   costJpy: z.number().int(),
   change: z.enum(["kept", "added", "moved", "removed"]),
+  /** How much of the place is under cover (engine/shelter.ts), only on a
+   *  day planned under cover for rain the traveller mentioned. */
+  shelter: z.enum(SHELTER_LEVELS).optional(),
 });
 export type DiffItem = z.infer<typeof DiffItemSchema>;
 

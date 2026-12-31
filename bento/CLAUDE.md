@@ -306,6 +306,15 @@ Explained in `../docs/bento/50-operations/curation.md` and `../docs/bento/30-sof
   the exporter fails otherwise.
 - Hours are same-day: `closes` must be after `opens`. An overnight venue
   gets `closes: "23:59"` and the real time in the tip.
+- Shelter (0059, `shelter`: indoor, partly, outdoor) comes from the
+  category (`CATEGORY_SHELTER`, `engine/shelter.ts`, the one table of
+  defaults); a seed sets its own only where that is wrong, never equal to
+  the default (the exporter refuses it). Always read it through
+  `shelterOf`. The column holds only those values (null: the default), set
+  by id in 0059 too (`db/place-shelter.test.ts`). Not in `PLACE_COLUMNS`:
+  only the catalogue's read for Bento Man names it, and reads again without
+  it on a database from before 0059 (42703 naming shelter). It describes
+  the place, never the weather.
 - Evening-only (0033, `eveningOnly`) only where the place's own notes say
   it is dead or closed by day; set by id in a migration for verified rows.
 - Seasonal hours are never promised (0026): a place whose hours change
@@ -587,6 +596,15 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   said as general, and the tool counts the ask (`noteBackgroundAsk`). Never
   hours, prices or anything a traveller acts on. Guarded by `tools.test.ts`
   and the `fact-background-*` eval scenarios.
+- Rain the traveller mentions is `replan_day`'s `under_cover`
+  (`planDayUnderCover`, `engine/under-cover.ts`): open-air places leave
+  unless pinned or nothing under cover fits; the result gives each stop's
+  `shelter` and names `still_outdoors`; the proposal card shows a small
+  cue (`copy.proposal.shelter`). Bento has no forecast: no copy, prompt or
+  tool text may claim weather to come (`no-forecast.test.ts`). Every other
+  day's plan and result are byte-identical (the `shelter` weight is 0
+  there). Evals: `change-rain-under-cover`, `change-rain-pinned-outdoors`,
+  `rain-no-forecast`.
 - An overpacked route is a conversation before it is a proposal:
   `propose_route` refuses it unless `traveller_insists`, and after a refusal
   it stays refused for the rest of that turn, so the traveller hears the

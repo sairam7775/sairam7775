@@ -24,7 +24,7 @@ export const tokyo: PlaceSeed[] = [
     tip: "The street that supplies Tokyo's kitchens: knives, plastic food samples, lacquer and ceramics at trade prices. Each shop keeps its own hours, so come in the daytime; about seven in ten close on Sundays and holidays.",
     cost: 0, pairs: ["tky-sensoji"], sources: ["kappabashi.or.jp"] }),
 
-  draft({ id: "tky-skytree", city: c, name: "Tokyo Skytree", nameJa: "東京スカイツリー", category: "viewpoint", lat: 35.7101, lon: 139.8107,
+  draft({ id: "tky-skytree", city: c, name: "Tokyo Skytree", nameJa: "東京スカイツリー", category: "viewpoint", shelter: "indoor", lat: 35.7101, lon: 139.8107,
     station: "oshiage", walk: 3, tags: ["popculture"], energy: 0.15, crowd: 0.7, discovery: 0.05, signature: 0.6,
     taste: 45, typical: 90, full: 120, window: ["after 17:30"], booking: "recommended", opens: "10:00", closes: "22:00",
     crowdNote: "Ticket queues at weekends and around sunset; weekday mornings you walk straight up.",
@@ -38,7 +38,7 @@ export const tokyo: PlaceSeed[] = [
     tip: "The best single place to see how Edo became Tokyo — a full-size half of the Nihonbashi bridge, a kabuki theatre front, scale models of the old city. It reopened in March 2026 after a long renovation. Open until 19:30 on Saturdays; special exhibitions cost extra.",
     cost: 800, pairs: ["tky-kokugikan", "tky-hokusai-museum"], sources: ["edo-tokyo-museum.or.jp"] }),
 
-  draft({ id: "tky-kokugikan", city: c, name: "Ryogoku Kokugikan (sumo)", nameJa: "両国国技館", category: "sport", lat: 35.6969, lon: 139.7934,
+  draft({ id: "tky-kokugikan", city: c, name: "Ryogoku Kokugikan (sumo)", nameJa: "両国国技館", category: "sport", shelter: "indoor", lat: 35.6969, lon: 139.7934,
     station: "ryogoku", walk: 2, tags: ["history", "popculture"], energy: 0.2, crowd: 0.7, discovery: 0.2, signature: 0.7,
     taste: 120, typical: 240, full: 480, window: ["after 14:00"], booking: "required", opens: "08:45", closes: "18:00",
     crowdNote: "Sold out for the top-division hours; the morning bouts of the junior ranks are played to a near-empty hall.",
@@ -152,7 +152,7 @@ export const tokyo: PlaceSeed[] = [
     tip: "Look from above first, then cross with everyone. The Hachiko statue is at the station exit; the alleys up behind the crossing are better for dinner than the main drag.",
     cost: 0, pairs: ["tky-shibuya-sky"], sources: ["city.shibuya.tokyo.jp"] }),
 
-  draft({ id: "tky-shibuya-sky", city: c, name: "Shibuya Sky", nameJa: "渋谷スカイ", category: "viewpoint", lat: 35.6584, lon: 139.7022,
+  draft({ id: "tky-shibuya-sky", city: c, name: "Shibuya Sky", nameJa: "渋谷スカイ", category: "viewpoint", shelter: "partly", lat: 35.6584, lon: 139.7022,
     station: "shibuya", walk: 2, tags: ["popculture"], energy: 0.15, crowd: 0.8, discovery: 0.1, signature: 0.7,
     taste: 45, typical: 60, full: 90, window: ["after 17:30"], booking: "recommended", lead: 14, opens: "10:00", closes: "22:30",
     crowdNote: "Tickets go on sale online at midnight Japan time, 14 days ahead, and sunset slots go first; morning slots rarely sell out.",
@@ -186,21 +186,21 @@ export const tokyo: PlaceSeed[] = [
   // Out Tokyo ("When to go? 8pm–early morning", timeout.com/tokyo/restaurants/
   // tokyo-alleyway-guide), read 23 Nov 2026. The association's own site
   // (shinjuku-omoide.com) lists about 60 eateries but no hours.
-  draft({ id: "tky-omoide-yokocho", city: c, name: "Omoide Yokocho", nameJa: "思い出横丁", category: "street", lat: 35.6929, lon: 139.6996,
+  draft({ id: "tky-omoide-yokocho", city: c, name: "Omoide Yokocho", nameJa: "思い出横丁", category: "street", shelter: "partly", lat: 35.6929, lon: 139.6996,
     station: "shinjuku", walk: 2, tags: ["food", "nightlife"], energy: 0.1, crowd: 0.8, discovery: 0.2, signature: 0.5,
     taste: 20, typical: 60, full: 90, window: ["after 17:30"], eveningOnly: true,
     crowdNote: "Tour groups shuffle through from seven to nine; seats free up fast.",
     tip: "Yakitori smoke in a narrow lane by the tracks at Shinjuku's west exit. It comes alive in the evening; by day only a few counters are open. Most counters seat under ten, some charge a small seat fee, and some ask you not to photograph.",
     cost: 0, pairs: ["tky-golden-gai", "tky-tocho"], sources: ["shinjuku-omoide.com"] }),
 
-  draft({ id: "tky-golden-gai", city: c, name: "Shinjuku Golden Gai", nameJa: "新宿ゴールデン街", category: "street", lat: 35.6940, lon: 139.7046,
+  draft({ id: "tky-golden-gai", city: c, name: "Shinjuku Golden Gai", nameJa: "新宿ゴールデン街", category: "street", shelter: "partly", lat: 35.6940, lon: 139.7046,
     station: "shinjuku", walk: 8, tags: ["nightlife", "offbeat"], energy: 0.1, crowd: 0.6, discovery: 0.3, signature: 0.5,
     taste: 30, typical: 90, full: 180, window: ["after 17:30"], eveningOnly: true, opens: "19:00", closes: "23:59",
     crowdNote: "Quiet before nine; the six alleys fill late and stay full past midnight.",
     tip: "Around 280 bars the size of a lift, each with its own crowd. Many charge a cover of ¥500–1,500 and say on the door whether visitors are welcome. Bars stay open into the small hours. Don't photograph in the alleys.",
     cost: 0, pairs: ["tky-omoide-yokocho"], sources: ["goldengai.jp"] }),
 
-  draft({ id: "tky-tocho", city: c, name: "Tokyo Metropolitan Government Building", nameJa: "東京都庁", category: "viewpoint", lat: 35.6896, lon: 139.6922,
+  draft({ id: "tky-tocho", city: c, name: "Tokyo Metropolitan Government Building", nameJa: "東京都庁", category: "viewpoint", shelter: "indoor", lat: 35.6896, lon: 139.6922,
     station: "tochomae", walk: 3, tags: ["popculture", "offbeat"], energy: 0.1, crowd: 0.4, discovery: 0.3, signature: 0.4,
     taste: 20, typical: 40, full: 60, opens: "09:30", closes: "22:00",
     crowdNote: "Short lift queues; worst on weekend afternoons.",
@@ -223,14 +223,14 @@ export const tokyo: PlaceSeed[] = [
     tip: "Free, on the site of Edo Castle's inner citadel — the great stone base of the vanished keep is still there. Usually closed Mondays and Fridays; closing time moves with the season. The palace grounds are seen only on a separate free guided walk, booked ahead or joined on the day while places last, and it doesn't go inside the buildings.",
     cost: 0, pairs: ["tky-tokyo-station"], sources: ["kunaicho.go.jp"] }),
 
-  draft({ id: "tky-tokyo-station", city: c, name: "Tokyo Station & Marunouchi", nameJa: "東京駅 丸の内駅舎", category: "district", lat: 35.6812, lon: 139.7671,
+  draft({ id: "tky-tokyo-station", city: c, name: "Tokyo Station & Marunouchi", nameJa: "東京駅 丸の内駅舎", category: "district", shelter: "partly", lat: 35.6812, lon: 139.7671,
     station: "tokyo", walk: 1, tags: ["history", "shopping"], energy: 0.15, crowd: 0.6, discovery: 0.2, signature: 0.4,
     taste: 15, typical: 45, full: 90,
     crowdNote: "Commuters at rush hour; easy the rest of the day.",
     tip: "The 1914 red-brick station, restored with its domes. The free roof garden of the KITTE building opposite has the best view of it. Underground, Ramen Street and Character Street.",
     cost: 0, pairs: ["tky-imperial-east-garden"], sources: ["tokyostationcity.com"] }),
 
-  draft({ id: "tky-ginza", city: c, name: "Ginza", nameJa: "銀座", category: "district", lat: 35.6717, lon: 139.7649,
+  draft({ id: "tky-ginza", city: c, name: "Ginza", nameJa: "銀座", category: "district", shelter: "partly", lat: 35.6717, lon: 139.7649,
     station: "ginza", walk: 1, tags: ["shopping", "food"], energy: 0.25, crowd: 0.6, discovery: 0.1, signature: 0.5,
     taste: 30, typical: 90, full: 180,
     crowdNote: "Busy at weekends but well spread out.",
@@ -257,7 +257,7 @@ export const tokyo: PlaceSeed[] = [
     tip: "The wholesale fish market moved to Toyosu in 2018; this is the retail fringe that stayed — tamagoyaki, grilled scallops, sushi breakfasts. Eat at the stall rather than walking. Earlier hours are for trade buyers. Each shop has its own days off: many close on Sundays, holidays and Wednesdays, though about a third open on Sundays.",
     cost: 0, pairs: ["tky-tsukiji-honganji", "tky-hamarikyu"], sources: ["tsukiji.or.jp"] }),
 
-  draft({ id: "tky-tsukiji-honganji", city: c, name: "Tsukiji Hongan-ji", nameJa: "築地本願寺", category: "temple", lat: 35.6664, lon: 139.7724,
+  draft({ id: "tky-tsukiji-honganji", city: c, name: "Tsukiji Hongan-ji", nameJa: "築地本願寺", category: "temple", shelter: "indoor", lat: 35.6664, lon: 139.7724,
     station: "tsukiji", walk: 1, tags: ["shrines", "history", "offbeat"], energy: 0.1, crowd: 0.3, discovery: 0.6, signature: 0.4,
     taste: 15, typical: 30, full: 60, opens: "06:00", closes: "16:00",
     crowdNote: "Never busy.",
@@ -279,7 +279,7 @@ export const tokyo: PlaceSeed[] = [
     cost: 0, sources: ["monja.gr.jp"] }),
 
   // ---- Bay
-  draft({ id: "tky-toyosu-market", city: c, name: "Toyosu Market", nameJa: "豊洲市場", category: "market", lat: 35.6455, lon: 139.7850,
+  draft({ id: "tky-toyosu-market", city: c, name: "Toyosu Market", nameJa: "豊洲市場", category: "market", shelter: "indoor", lat: 35.6455, lon: 139.7850,
     station: "shijo-mae", walk: 1, tags: ["food", "offbeat"], energy: 0.25, crowd: 0.4, discovery: 0.4, signature: 0.5,
     taste: 30, typical: 60, full: 120, window: ["before 08:00"], opens: "05:00", closes: "17:00", closedWeekdays: [0],
     crowdNote: "The sushi counters inside queue from five in the morning; the galleries are calm.",
@@ -307,7 +307,7 @@ export const tokyo: PlaceSeed[] = [
     tip: "Moved from Odaiba to Azabudai Hills in 2024. Rooms with no map that bleed into each other; plan two hours. Prices and hours change by day, with a few closed days. Pick this or Planets, not both.",
     cost: 3400, conflicts: ["tky-teamlab-planets"], sources: ["teamlab.art"] }),
 
-  draft({ id: "tky-odaiba", city: c, name: "Odaiba waterfront", nameJa: "お台場", category: "district", lat: 35.6290, lon: 139.7752,
+  draft({ id: "tky-odaiba", city: c, name: "Odaiba waterfront", nameJa: "お台場", category: "district", shelter: "partly", lat: 35.6290, lon: 139.7752,
     station: "odaiba-kaihinkoen", walk: 3, tags: ["popculture", "nature"], energy: 0.3, crowd: 0.5, discovery: 0.2, signature: 0.4,
     taste: 30, typical: 90, full: 180, window: ["after 17:30"],
     crowdNote: "Families at weekends; quiet on weekday evenings.",
@@ -315,7 +315,7 @@ export const tokyo: PlaceSeed[] = [
     cost: 0, sources: ["gotokyo.org"] }),
 
   // ---- Minato
-  draft({ id: "tky-tokyo-tower", city: c, name: "Tokyo Tower", nameJa: "東京タワー", category: "viewpoint", lat: 35.6586, lon: 139.7454,
+  draft({ id: "tky-tokyo-tower", city: c, name: "Tokyo Tower", nameJa: "東京タワー", category: "viewpoint", shelter: "indoor", lat: 35.6586, lon: 139.7454,
     station: "akabanebashi", walk: 5, tags: ["popculture", "history"], energy: 0.15, crowd: 0.5, discovery: 0.05, signature: 0.5,
     taste: 30, typical: 60, full: 90, window: ["after 17:30"], opens: "09:00", closes: "23:00",
     crowdNote: "Short queues except weekend evenings.",
@@ -337,7 +337,7 @@ export const tokyo: PlaceSeed[] = [
     cost: 2600, sources: ["mori.art.museum"] }),
 
   // ---- Akihabara and Bunkyo
-  draft({ id: "tky-akihabara", city: c, name: "Akihabara", nameJa: "秋葉原", category: "district", lat: 35.6995, lon: 139.7713,
+  draft({ id: "tky-akihabara", city: c, name: "Akihabara", nameJa: "秋葉原", category: "district", shelter: "partly", lat: 35.6995, lon: 139.7713,
     station: "akihabara", walk: 1, tags: ["popculture", "shopping"], energy: 0.3, crowd: 0.7, discovery: 0.05, signature: 0.7,
     taste: 30, typical: 120, full: 240, opens: "11:00", closes: "20:00",
     crowdNote: "Sunday afternoons, when Chuo-dori closes to cars, are the busiest.",
@@ -424,7 +424,7 @@ export const tokyo: PlaceSeed[] = [
     tip: "The graves of the forty-seven ronin and their lord are at the back; the temple asks for a ¥500 offering of incense there. The grounds are free. The memorial hall and wooden statue museum share a ¥500 ticket and are open 9:00 to 15:30.",
     cost: 0, sources: ["sengakuji.or.jp"] }),
 
-  draft({ id: "tky-jimbocho", city: c, name: "Jimbocho Book Town", nameJa: "神田神保町古書店街", category: "street", lat: 35.6958, lon: 139.7581,
+  draft({ id: "tky-jimbocho", city: c, name: "Jimbocho Book Town", nameJa: "神田神保町古書店街", category: "street", shelter: "partly", lat: 35.6958, lon: 139.7581,
     station: "jimbocho", walk: 1, tags: ["shopping", "history", "offbeat"], energy: 0.3, crowd: 0.3, discovery: 0.6, signature: 0.2,
     taste: 30, typical: 90, full: 180,
     crowdNote: "Busy pavements on Saturday afternoons and during the autumn book festival; inside, the shops stay quiet.",

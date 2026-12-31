@@ -28,7 +28,7 @@ export const noboribetsu: PlaceSeed[] = [
   // A warm river from Oyunuma where visitors sit with their feet in the
   // water. In winter reached only from the entrance on the Sekisuitei side
   // (the same notice). Position APPROXIMATE.
-  draft({ id: "nbt-oyunuma-footbath", city: c, name: "Oyunuma River natural footbath", nameJa: "大湯沼川天然足湯", category: "onsen", lat: 42.5005, lon: 141.1517,
+  draft({ id: "nbt-oyunuma-footbath", city: c, name: "Oyunuma River natural footbath", nameJa: "大湯沼川天然足湯", category: "onsen", shelter: "outdoor", lat: 42.5005, lon: 141.1517,
     station: "noboribetsu-onsen-bus", walk: 20, tags: ["onsen", "nature"], energy: 0.3, crowd: 0.4, discovery: 0.4, signature: 0.6, physical: 0.3,
     taste: 20, typical: 40, full: 60,
     crowdNote: "Busiest at midday; bring a small towel.",
@@ -55,7 +55,7 @@ export const noboribetsu: PlaceSeed[] = [
   // shown on its calendar (edo-trip.jp/information/). 6 minutes by Donan
   // Bus from JR Noboribetsu (edo-trip.jp/access/). Winter shows: ninja
   // 9:40, 11:00, 13:00, 14:35; oiran 10:15, 12:15, 13:45, 15:15 (edo-trip.jp).
-  draft({ id: "nbt-date-jidaimura", city: c, name: "Noboribetsu Date Jidaimura", nameJa: "登別伊達時代村", category: "museum", lat: 42.4639, lon: 141.1607,
+  draft({ id: "nbt-date-jidaimura", city: c, name: "Noboribetsu Date Jidaimura", nameJa: "登別伊達時代村", category: "museum", shelter: "partly", lat: 42.4639, lon: 141.1607,
     station: "date-jidaimura-bus", walk: 1, tags: ["history", "popculture"], energy: 0.4, crowd: 0.4, discovery: 0.3, signature: 0.5, physical: 0.3,
     taste: 60, typical: 120, full: 180, opens: "09:00", closes: "16:00", hoursVary: true,
     closedDates: datesFrom("2027-03-08", "2027-03-11"),

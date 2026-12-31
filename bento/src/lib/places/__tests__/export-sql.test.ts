@@ -84,6 +84,20 @@ describe("placesSeedSql", () => {
     expect(bad([{ part: "Keep", dates: ["2027-01-05"] }, { part: "Keep", dates: ["2027-01-06"] }])).toThrow(/twice/);
   });
 
+  it("writes shelter only where the seed has its own, null where the category's default applies", () => {
+    // Osaka Castle is a castle (partly under cover by default).
+    const sql = placesSeedSql([castle, { ...castle, id: "osk-test-ruins", shelter: "outdoor" }]);
+    expect(sql).toMatch(/insert into places \([^)]*\bsources, shelter, verification_status\b/);
+    expect(sql).toMatch(/\('osk-osaka-castle', [^\n]*::text\[\], null, 'draft'\)/);
+    expect(sql).toMatch(/\('osk-test-ruins', [^\n]*::text\[\], 'outdoor', 'draft'\)/);
+    expect(sql).toContain("shelter = excluded.shelter");
+  });
+
+  it("refuses a shelter that isn't a level, or that repeats its category's default", () => {
+    expect(() => placesSeedSql([{ ...castle, shelter: "covered" as never }])).toThrow(/osk-osaka-castle shelter "covered"/);
+    expect(() => placesSeedSql([{ ...castle, shelter: "partly" }])).toThrow(/osk-osaka-castle shelter "partly" is already the default for a castle/);
+  });
+
   it("still refuses duplicate ids and dangling links", () => {
     expect(() => placesSeedSql([castle, castle])).toThrow(/duplicate place id/);
     expect(() => placesSeedSql([{ ...castle, pairs: ["nope"] }])).toThrow(/pairs_with unknown nope/);

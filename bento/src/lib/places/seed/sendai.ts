@@ -29,7 +29,7 @@ export const sendai: PlaceSeed[] = [
   // rebuilt corner tower. The visitor building (Kenbunkan) free, 9:00 to
   // 17:00, open every day. Loople Sendai-jo ato, about 20 minutes from the
   // station (city.sendai.jp/shisekichosa/sendaijoqa.html).
-  draft({ id: "sen-castle-site", city: c, name: "Sendai Castle Site", nameJa: "仙台城跡", category: "castle", lat: 38.2530, lon: 140.8568,
+  draft({ id: "sen-castle-site", city: c, name: "Sendai Castle Site", nameJa: "仙台城跡", category: "castle", shelter: "outdoor", lat: 38.2530, lon: 140.8568,
     station: "sendai-jo-ato", walk: 1, tags: ["history"], energy: 0.3, crowd: 0.4, discovery: 0.2, signature: 0.7, physical: 0.3,
     taste: 20, typical: 40, full: 60,
     crowdNote: "Tour buses at midday; calm early and late.",

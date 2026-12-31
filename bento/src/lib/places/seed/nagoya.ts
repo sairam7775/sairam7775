@@ -57,7 +57,7 @@ export const nagoya: PlaceSeed[] = [
 
   // The temple is beside exit 2 of Osu Kannon station (osu-kannon.jp/access).
   // The arcades: osu.nagoya. Shops' hours are their own; ours to plan by.
-  draft({ id: "ngy-osu", city: c, name: "Osu Kannon and the Osu arcades", nameJa: "大須観音・大須商店街", category: "street", lat: 35.1597, lon: 136.8993,
+  draft({ id: "ngy-osu", city: c, name: "Osu Kannon and the Osu arcades", nameJa: "大須観音・大須商店街", category: "street", shelter: "partly", lat: 35.1597, lon: 136.8993,
     station: "osu-kannon", walk: 2, tags: ["shopping", "food", "shrines"], energy: 0.4, crowd: 0.6, discovery: 0.3, signature: 0.6, physical: 0.2,
     taste: 40, typical: 80, full: 150, opens: "11:00", closes: "19:00",
     crowdNote: "Our guess: busy on weekend afternoons.",
@@ -125,7 +125,7 @@ export const nagoya: PlaceSeed[] = [
   // and about two days every year. 3 minutes from Sakae. Oasis 21's roof is closed 4
   // November 2026 to 30 April 2027, parts below to the end of July
   // (sakaepark.co.jp/?p=8135).
-  draft({ id: "ngy-mirai-tower", city: c, name: "Chubu Electric Power Mirai Tower", nameJa: "中部電力 MIRAI TOWER", category: "viewpoint", lat: 35.1723, lon: 136.9083,
+  draft({ id: "ngy-mirai-tower", city: c, name: "Chubu Electric Power Mirai Tower", nameJa: "中部電力 MIRAI TOWER", category: "viewpoint", shelter: "indoor", lat: 35.1723, lon: 136.9083,
     station: "nagoya-sakae", walk: 3, tags: ["nature", "nightlife"], energy: 0.2, crowd: 0.4, discovery: 0.2, signature: 0.45, physical: 0.1,
     taste: 25, typical: 40, full: 60, window: ["evening"], opens: "10:00", closes: "21:00",
     crowdNote: "Our guess: busiest around sunset.",
@@ -139,7 +139,7 @@ export const nagoya: PlaceSeed[] = [
   // The dates are its calendar's to SEPTEMBER 2027, Tuesdays apart; two
   // holiday Tuesdays it opens (23 February, 4 May) stay closed here
   // (en/calendar). In Nagakute. Walk ESTIMATED.
-  draft({ id: "ngy-ghibli-park", city: c, name: "Ghibli Park", nameJa: "ジブリパーク", category: "park", lat: 35.1736, lon: 137.0893,
+  draft({ id: "ngy-ghibli-park", city: c, name: "Ghibli Park", nameJa: "ジブリパーク", category: "park", shelter: "partly", lat: 35.1736, lon: 137.0893,
     station: "ai-chikyuhaku-kinen-koen", walk: 10, tags: ["popculture", "art", "nature"], energy: 0.6, crowd: 0.6, discovery: 0.2, signature: 0.8, physical: 0.4,
     taste: 180, typical: 270, full: 390, opens: "10:00", closes: "17:00",
     booking: "required", lead: 60,

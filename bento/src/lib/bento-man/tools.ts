@@ -30,6 +30,8 @@ import { restoreCustomStops } from "./custom-restore";
 import { bookedPlaceIds } from "@/lib/vault/match";
 import { checkPasses } from "@/lib/engine/passes";
 import { leavesFrom } from "@/lib/engine/walk-ends";
+import { shelterOf } from "@/lib/engine/shelter";
+import { planDayUnderCover } from "@/lib/engine/under-cover";
 import { tripRides } from "@/lib/trips/trip-rides";
 import { moneyFigures, passesView } from "@/lib/trips/passes-view";
 import { datesBetween } from "@/lib/trips/review";
@@ -117,7 +119,7 @@ const ReplanDay = z.object({
   ops: z
     .array(
       z.object({
-        op: z.enum(["pin", "unpin", "remove", "add", "avoid_category", "start_at"]),
+        op: z.enum(["pin", "unpin", "remove", "add", "avoid_category", "start_at", "under_cover"]),
         place_id: z.string().optional(),
         time: z.string().regex(HHMM).optional(),
         category: z.string().optional(),
@@ -253,7 +255,7 @@ export const TOOLS: ModelTool[] = [
   {
     name: "replan_day",
     description:
-      "Change one planned day with the smallest operations that express what the traveller said, then let the engine re-plan around what is kept. ops: pin (place_id, optional time HH:MM) fixes a place, optionally at a time; unpin releases it; remove drops a place from this day; add brings a place in; avoid_category (category) keeps a category out of this day, e.g. 'temple'; start_at (time) starts the day later or earlier. Pinned items already in the day stay pinned. Creates a proposal.",
+      "Change one planned day with the smallest operations that express what the traveller said, then let the engine re-plan around what is kept. ops: pin (place_id, optional time HH:MM) fixes a place, optionally at a time; unpin releases it; remove drops a place from this day; add brings a place in; avoid_category (category) keeps a category out of this day, e.g. 'temple'; start_at (time) starts the day later or earlier; under_cover plans the day under cover, for rain the traveller mentions (Bento has no forecast): places in the open air are left out unless pinned or nothing else fits, and each stop says its shelter. Pinned items already in the day stay pinned. Creates a proposal.",
     input_schema: {
       type: "object",
       properties: {
@@ -263,7 +265,7 @@ export const TOOLS: ModelTool[] = [
           items: {
             type: "object",
             properties: {
-              op: { type: "string", enum: ["pin", "unpin", "remove", "add", "avoid_category", "start_at"] },
+              op: { type: "string", enum: ["pin", "unpin", "remove", "add", "avoid_category", "start_at", "under_cover"] },
               place_id: { type: "string" },
               time: { type: "string", description: "HH:MM" },
               category: { type: "string" },
@@ -719,6 +721,8 @@ function dayNarration(d: ReturnType<typeof computeDayDiff>, tier: CoverageTier) 
       pinned: it.locked || undefined,
       reason: it.reason,
       arrive: it.arriveDetail ?? undefined,
+      // Only on a day planned under cover.
+      shelter: it.shelter,
     })),
     // Not "removed": live replies read it back as done ("the market has
     // been removed from the 23rd") of a day still saved as it was.
@@ -730,8 +734,33 @@ function dayNarration(d: ReturnType<typeof computeDayDiff>, tier: CoverageTier) 
     cost: `${d.fareKind === "exact" && !d.after.some((it) => it.costJpy > 0) ? "" : "~"}¥${d.costJpy}`,
     ...ownStops(d.after),
     ...mainSights(tier),
+    ...underCover(d.after),
   };
 }
+
+/** A day planned under cover (replan_day's under_cover) says so, with the
+ *  form of the reply beside the data (lesson 2026-12-02), and names its
+ *  stops in the open, so the reply can't call the day dry. Bento has no
+ *  forecast: the note says so. Every other day gets nothing extra. */
+const UNDER_COVER_NOTE =
+  "Planned under cover for the rain the traveller mentioned. Bento has no forecast: never say it will or won't rain, only that this day is planned for rain. Each stop's shelter: indoor is under cover; partly has parts in the open air, so say which stops those are; outdoor is in the open air.";
+const underCover = (after: ReturnType<typeof computeDayDiff>["after"]) => {
+  if (!after.some((it) => it.shelter)) return {};
+  const open = after.filter((it) => it.shelter === "outdoor");
+  if (!open.length) return { under_cover_note: UNDER_COVER_NOTE };
+  const names = (xs: typeof open) => xs.map((it) => it.name).join(", ");
+  const pinned = open.filter((it) => it.locked);
+  const rest = open.filter((it) => !it.locked);
+  const why = [
+    ...(pinned.length ? [`${names(pinned)} (pinned by the traveller, so kept)`] : []),
+    ...(rest.length ? [`${names(rest)} (nothing under cover fits this day)`] : []),
+  ].join("; ");
+  return {
+    under_cover_note: UNDER_COVER_NOTE,
+    still_outdoors: open.map((it) => it.name),
+    still_outdoors_note: `In the open air: ${why}. Say so plainly, starting "Still outdoors: ${names(open)}", and never call this day all under cover.`,
+  };
+};
 
 /** Beside the warning when a re-plan moved the day's saved start later: a
  *  live reply read the warning and left it out (#207). */
@@ -822,6 +851,8 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
   // Only a start the traveller names here is fixed: a kept one is the day's
   // old start, and an earlier start could reach a quiet window.
   let startNamed = false;
+  // For rain the traveller mentions: the day planned under cover.
+  let sheltered = false;
   for (const op of ops) {
     if (["pin", "unpin", "remove", "add"].includes(op.op)) {
       if (!op.place_id) return { error: `${op.op} needs place_id`, reason: "bad-op" };
@@ -853,6 +884,9 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
         lifted = false;
         break;
       }
+      case "under_cover":
+        sheltered = true;
+        break;
     }
   }
   const pool = [...all.filter((x) => !excluded.has(x.id) && !(avoidCategories.has(x.category.toLowerCase()) && !lockedMap.has(x.id))), ...customs.places];
@@ -868,7 +902,7 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
   const usual = usualDayStart(state.prefs.crowdTolerance);
   const cityDaysLeft = dayShare(pace, move, usual) + later.reduce((s, [d]) => s + dayShare(pace, moveFor(d, cityId), usual), 0);
   const travel = aroundCustomStops(travelFromGraph(graph, { mobility: state.prefs.mobility }));
-  const plan = planDay({
+  const input: DayInput = {
     date,
     cityId,
     places: pool,
@@ -891,11 +925,16 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
     // A travel day keeps its move: the kept or named start is a clock time,
     // and the move still comes out of the day, as when it was planned.
     move,
-  });
+  };
+  const plan = sheltered ? planDayUnderCover(input).plan : planDay(input);
   restoreCustomStops(plan, existing?.items ?? [], { places: pool, locked: [...lockedMap.values()], travel, leaveByMin: move?.leaveByMin });
   const liftedLine = lifted ? copy.plan.warnings.liftedStart(clock(toFive(dayStartMin!)), factsMap(cities).get(move!.fromCityId)?.name ?? move!.fromCityId) : undefined;
   if (liftedLine) plan.warnings.push(liftedLine);
-  return { diff: timedBy(computeDayDiff(existing?.items ?? [], plan, pool), state.trip.ridePicks), tier: f.tier, liftedLine };
+  const diff = timedBy(computeDayDiff(existing?.items ?? [], plan, pool), state.trip.ridePicks);
+  // Each stop's shelter, on a day planned under cover only: the traveller's
+  // own stops have none on record.
+  if (sheltered) diff.after = diff.after.map((it) => (byId.has(it.placeId) && !isCustomStop(it.placeId) ? { ...it, shelter: shelterOf(byId.get(it.placeId)!) } : it));
+  return { diff, tier: f.tier, liftedLine };
 }
 
 /** How to answer from check_rail_passes, beside the data (lesson

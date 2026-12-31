@@ -25,7 +25,7 @@ export const kumamoto: PlaceSeed[] = [
 
   // Most shops 9:00 to 18:00, restaurants 11:00 to 18:00 (the city's status
   // sheet); each keeps its own hours.
-  draft({ id: "kmm-josaien", city: c, name: "Sakuranobaba Josaien", nameJa: "桜の馬場 城彩苑", category: "food", lat: 32.8034, lon: 130.7036,
+  draft({ id: "kmm-josaien", city: c, name: "Sakuranobaba Josaien", nameJa: "桜の馬場 城彩苑", category: "food", shelter: "partly", lat: 32.8034, lon: 130.7036,
     station: "kumamotojo-mae", walk: 7, tags: ["food", "shopping"], energy: 0.2, crowd: 0.5, discovery: 0.2, signature: 0.4, physical: 0.1,
     taste: 20, typical: 45, full: 75, opens: "09:00", closes: "18:00", hoursVary: true,
     crowdNote: "Busiest at lunch.",
@@ -42,7 +42,7 @@ export const kumamoto: PlaceSeed[] = [
   // Hours: weekdays from 8:30, weekends and holidays from 9:00; the later
   // is stored (the city's status sheet). Closed 29 December to 3 January
   // (city.kumamoto.jp, read December 2026).
-  draft({ id: "kmm-city-hall-view", city: c, name: "City Hall observation lobby", nameJa: "熊本市役所 14階展望ロビー", category: "viewpoint", lat: 32.8031, lon: 130.7079,
+  draft({ id: "kmm-city-hall-view", city: c, name: "City Hall observation lobby", nameJa: "熊本市役所 14階展望ロビー", category: "viewpoint", shelter: "indoor", lat: 32.8031, lon: 130.7079,
     station: "kumamotojo-mae", walk: 1, tags: ["history", "offbeat"], energy: 0.1, crowd: 0.1, discovery: 0.7, signature: 0.25, physical: 0.1,
     taste: 10, typical: 15, full: 25, opens: "09:00", closes: "22:00", hoursVary: true, closedYearly: ["12-29..01-03"],
     crowdNote: "Usually empty.",
@@ -57,7 +57,7 @@ export const kumamoto: PlaceSeed[] = [
     tip: "¥500. A stroll garden of the 17th century around a spring-fed pond, its little grassy hill shaped like Mount Fuji. A teahouse serves matcha by the water. Last entry 30 minutes before closing.",
     cost: 500, closedWeekdays: [], sources: ["suizenji.or.jp", "japan-guide.com/e/e4502.html"] }),
 
-  draft({ id: "kmm-arcades", city: c, name: "Shimotori and Kamitori arcades", nameJa: "下通・上通", category: "street", lat: 32.8007, lon: 130.7082,
+  draft({ id: "kmm-arcades", city: c, name: "Shimotori and Kamitori arcades", nameJa: "下通・上通", category: "street", shelter: "indoor", lat: 32.8007, lon: 130.7082,
     station: "torichosuji", walk: 2, tags: ["shopping", "food"], energy: 0.2, crowd: 0.5, discovery: 0.1, signature: 0.3, physical: 0.1,
     taste: 20, typical: 45, full: 90,
     crowdNote: "Busy in the evenings and at weekends.",

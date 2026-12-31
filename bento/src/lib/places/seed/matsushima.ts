@@ -27,7 +27,7 @@ export const matsushima: PlaceSeed[] = [
   // statues are shown once every 33 years, next in 2039. Reached over
   // see-through bridges a wheelchair can't cross. 7 minutes from the
   // station, by the central pier (matsushima-kanko.com, id 141).
-  draft({ id: "mts-godaido", city: c, name: "Godaido", nameJa: "五大堂", category: "temple", lat: 38.3697, lon: 141.0642,
+  draft({ id: "mts-godaido", city: c, name: "Godaido", nameJa: "五大堂", category: "temple", shelter: "outdoor", lat: 38.3697, lon: 141.0642,
     station: "matsushima-kaigan", walk: 7, skipIf: ["wheelchair"], tags: ["history"], energy: 0.2, crowd: 0.6, discovery: 0.2, signature: 0.75, physical: 0.2,
     taste: 10, typical: 15, full: 25,
     crowdNote: "Busy when the boats come in; calm early.",
@@ -85,7 +85,7 @@ export const matsushima: PlaceSeed[] = [
   // pier; hourly from 9:00 to 15:00, plus 16:00 except in winter; sailings
   // stop in bad weather. The pier is 10 to 15 minutes from the station
   // (matsushima.or.jp/timesheet/).
-  draft({ id: "mts-bay-cruise", city: c, name: "Matsushima Bay cruise", nameJa: "松島島巡り観光船 (仁王丸コース)", category: "nature", lat: 38.3693, lon: 141.0630,
+  draft({ id: "mts-bay-cruise", city: c, name: "Matsushima Bay cruise", nameJa: "松島島巡り観光船 (仁王丸コース)", category: "nature", shelter: "partly", lat: 38.3693, lon: 141.0630,
     station: "matsushima-kaigan", walk: 10, tags: ["nature"], energy: 0.1, crowd: 0.5, discovery: 0.2, signature: 0.75, physical: 0.1,
     taste: 50, typical: 50, full: 50, opens: "09:00", closes: "15:50", hoursVary: true,
     crowdNote: "Holiday boats fill up; queue early for a window seat.",

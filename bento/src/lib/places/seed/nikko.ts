@@ -11,14 +11,14 @@ const c = "nikko";
  *  at Chuzenji Onsen (OpenStreetMap, © OpenStreetMap contributors, ODbL).
  *  Seed values throughout. */
 export const nikko: PlaceSeed[] = [
-  draft({ id: "nko-toshogu", city: c, name: "Nikko Toshogu", nameJa: "日光東照宮", category: "shrine", lat: 36.7592, lon: 139.5986,
+  draft({ id: "nko-toshogu", city: c, name: "Nikko Toshogu", nameJa: "日光東照宮", category: "shrine", shelter: "partly", lat: 36.7592, lon: 139.5986,
     station: "shinkyo", walk: 10, tags: ["shrines", "history", "art"], energy: 0.5, crowd: 0.9, discovery: 0.05, signature: 0.95, physical: 0.5,
     taste: 60, typical: 90, full: 150, window: ["before 10:00"], opens: "09:00", closes: "16:00", hoursVary: true,
     crowdNote: "Tour buses and school groups fill it from mid-morning, with queues at the Yomeimon gate and the sleeping cat. The first hour after opening is the calmest.",
     tip: "Adults ¥1,600; the Treasure House is ¥1,000 more, or ¥2,400 for both. Open an hour longer from April to October; tickets stop 30 minutes before closing. Ceremonies and repair work sometimes close parts of the shrine. An audio guide costs ¥500 a day. The climb to Ieyasu's tomb at the Okusha is a long flight of stone steps.",
     cost: 1600, closedWeekdays: [], skipIf: ["limited_mobility"], seasons: ["koyo"], pairs: ["nko-rinnoji", "nko-futarasan", "nko-taiyuin"], sources: ["toshogu.jp/pages/25/", "japan-guide.com/e/e3805.html"] }),
 
-  draft({ id: "nko-rinnoji", city: c, name: "Rinnoji (Sanbutsudo Hall)", nameJa: "日光山輪王寺 三仏堂", category: "temple", lat: 36.7542, lon: 139.6027,
+  draft({ id: "nko-rinnoji", city: c, name: "Rinnoji (Sanbutsudo Hall)", nameJa: "日光山輪王寺 三仏堂", category: "temple", shelter: "indoor", lat: 36.7542, lon: 139.6027,
     station: "shinkyo", walk: 5, tags: ["shrines", "history"], energy: 0.3, crowd: 0.6, discovery: 0.2, signature: 0.7, physical: 0.3,
     taste: 20, typical: 40, full: 75, opens: "08:00", closes: "16:00", hoursVary: true,
     crowdNote: "Busy when the Toshogu tour groups pass through mid-morning; it opens an hour before Toshogu, so early is easy.",
@@ -79,7 +79,7 @@ export const nikko: PlaceSeed[] = [
     cost: 0, closedWeekdays: [], seasons: ["koyo"], pairs: ["nko-lake-chuzenji"], sources: ["japan-guide.com/e/e3813.html"] }),
 
   // The day after a holiday Tuesday; open throughout 10 April – 9 May: 2027's dates.
-  draft({ id: "nko-tamozawa", city: c, name: "Nikko Tamozawa Imperial Villa", nameJa: "日光田母沢御用邸記念公園", category: "garden", lat: 36.7525, lon: 139.5914,
+  draft({ id: "nko-tamozawa", city: c, name: "Nikko Tamozawa Imperial Villa", nameJa: "日光田母沢御用邸記念公園", category: "garden", shelter: "partly", lat: 36.7525, lon: 139.5914,
     station: "tamozawa", walk: 1, tags: ["history", "nature"], energy: 0.3, crowd: 0.3, discovery: 0.5, signature: 0.5, physical: 0.3,
     taste: 30, typical: 60, full: 90, opens: "09:00", closes: "16:30", hoursVary: true, closedYearly: ["12-29..01-01"],
     crowdNote: "Seldom crowded, even on autumn weekends.",
