@@ -19,22 +19,22 @@ export default function GlobalError({ error, retry }: { error: Error & { digest?
             {copy.status.globalError.body}
           </p>
           {error.digest && <p style={{ fontFamily: "monospace", fontSize: 12, color: "#8a7f82" }}>{copy.common.reference(error.digest)}</p>}
-          {/* A plain form: this page is prerendered, so under the stricter
-              script policy (lib/security/csp.ts) its scripts carry no nonce
-              and never run, and the form loads the page again instead. With
-              scripts, the click reads again in place. */}
-          <form method="get">
-            <button
-              type="submit"
-              onClick={(e) => {
-                e?.preventDefault();
-                retry();
-              }}
-              style={{ minHeight: 44, padding: "0 20px", border: 0, borderRadius: 999, background: "#e8673a", color: "#fff", fontSize: 16 }}
-            >
-              {copy.common.tryAgain}
-            </button>
-          </form>
+          {/* A plain link to the same address: this page is prerendered, so
+              under the stricter script policy (lib/security/csp.ts) its
+              scripts carry no nonce and never run, and `href=""` loads the
+              page again with its path and query (a GET form would replace the
+              query). With scripts, the click reads again in place, so nothing
+              in the address changes. */}
+          <a
+            href=""
+            onClick={(e) => {
+              e?.preventDefault();
+              retry();
+            }}
+            style={{ display: "inline-flex", alignItems: "center", minHeight: 44, padding: "0 20px", borderRadius: 999, background: "#e8673a", color: "#fff", fontSize: 16, textDecoration: "none" }}
+          >
+            {copy.common.tryAgain}
+          </a>
         </main>
       </body>
     </html>

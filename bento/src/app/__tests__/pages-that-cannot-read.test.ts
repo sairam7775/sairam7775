@@ -131,12 +131,12 @@ describe("the download", () => {
 });
 
 describe("Try again", () => {
-  it.each([["a page", ErrorPage], ["the whole app", GlobalError]])("reads again, for %s", (_, Page) => {
+  it.each([["a page", ErrorPage, "button"], ["the whole app", GlobalError, "a"]] as const)("reads again, for %s", (_, Page, tag) => {
     const retry = vi.fn();
     const tree = (Page as (p: unknown) => ReactNode)({ error: new Error("x"), retry, reset: () => {} });
-    (find(tree, "button")!.props.onClick as () => void)();
+    (find(tree, tag)!.props.onClick as () => void)();
     expect(retry).toHaveBeenCalledOnce();
-    expect(find(tree, "button")!.props.children).toBe(copy.common.tryAgain);
+    expect(find(tree, tag)!.props.children).toBe(copy.common.tryAgain);
   });
   // It also follows a save that worked, when the page after it can't be read.
   it("never says nothing was changed", () => {
