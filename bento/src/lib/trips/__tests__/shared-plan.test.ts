@@ -326,11 +326,27 @@ describe("how often a saved ride runs, on the shared sheet and the download", ()
       places: json.places.map((p) => ({ ...p, verification_status: "verified" })),
     })!;
     // Boarded after the one-minute walk to the ropeway.
-    const line = copy.plan.fit.rideOutsideHours("Senkoji ropeway", "from 9:00 to 17:15", "18:31", false);
+    const line = copy.plan.fit.rideOutsideHours("Senkoji ropeway", "from 09:00 to 17:15", "18:31", false);
     expect(sharedStopWarnings(plan).get("2026-11-21")?.get("kyt-kodaiji")).toContain(line);
     const page = buildTripView(plan.state, "2026-11-21").dayItems!.find((i) => i.name === "Kodai-ji")!;
     // Said once, as the stop's problem: the way-there line keeps the note itself.
     expect(page.arriveDetail).toBe(ropeway.replace("every 15 minutes", "usually about every 15 minutes"));
+  });
+
+  it("gives the opening time, not \"go later\", for a ride reached just before it starts, on the shared sheet and the page alike", () => {
+    const ropeway = "Walk 1 min to Senkoji ropeway (foot), Senkoji ropeway · Senkoji ropeway (foot) → Senkoji ropeway (top) · nonstop · 3 min · ¥500 — ¥500 one way, ¥700 return, every 15 minutes from 9:00 to 17:15., walk 2 min";
+    const plan = sharedPlanFromJson({
+      ...json,
+      days: [{ ...json.days[0], items: [
+        { ...json.days[0].items[0], start_time: "09:10:00", arrive_mode: "rail", arrive_minutes: 6, arrive_detail: ropeway },
+        { ...json.days[0].items[1], start_time: "06:49:00" },
+      ] }],
+      places: json.places.map((p) => ({ ...p, verification_status: "verified" })),
+    })!;
+    // The first stop ends at 08:49; the ropeway is boarded at 08:50, ten minutes before it starts.
+    const said = sharedStopWarnings(plan).get("2026-11-21")?.get("kyt-kodaiji") ?? [];
+    expect(said).toContain(copy.plan.fit.rideOpensSoon("Senkoji ropeway", "09:00", "08:50", false));
+    expect(said.join(" ")).not.toMatch(/go later/);
   });
 
   it("softens the figure for a ride by day and adds nothing", () => {

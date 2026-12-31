@@ -26,7 +26,7 @@ describe("replan_day's arrive line, at the ride's hour", () => {
   it("says the Senkoji ropeway's own hours when it is ridden after them (days-ride-outside-own-hours)", async () => {
     const stops = await replan("days-ride-outside-own-hours");
     // Said once, as a problem with the day: the arrive line keeps the note itself.
-    const warning = copy.plan.warnings.rideOutsideHours("Senkoji Park observation deck (PEAK)", "Senkoji ropeway", "from 9:00 to 17:15", "19:55", false);
+    const warning = copy.plan.warnings.rideOutsideHours("Senkoji Park observation deck (PEAK)", "Senkoji ropeway", "from 09:00 to 17:15", "19:55", false);
     expect(stops.warnings).toContain(warning);
     const late = stops.find((s) => s.name === "Senkoji Park observation deck (PEAK)")!;
     expect(late.arrive).toContain("usually about every 15 minutes from 9:00 to 17:15. Closes");

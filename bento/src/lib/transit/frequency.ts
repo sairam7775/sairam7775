@@ -115,6 +115,8 @@ export interface RideHours {
   boardMin: number;
   /** Within `OPENS_SOON_MIN` of opening: the opening time. */
   opensSoon?: string;
+  /** That opening resumes the ride after an earlier range closed. */
+  again?: boolean;
   /** The sentence that follows the ride's own words; none for a ride
    *  outside its note's own hours, which is said once, as a day problem. */
   say: string | null;
@@ -132,7 +134,8 @@ const DOOR = (() => {
 
 /** A note's hours in words: "from 9:00 to 17:15 and from …". */
 const hoursSaid = (hours: Hours): string => {
-  const [first, ...more] = hours.map(([f, t]) => copy.plan.transit.hoursRange(f, t));
+  // In the app's own clock format ("09:00"), as beside the boarding time.
+  const [first, ...more] = hours.map(([f, t]) => copy.plan.transit.hoursRange(clock(minOf(f)), t == null ? null : clock(minOf(t))));
   return copy.plan.transit.hoursWords(first, ...more);
 };
 
@@ -237,7 +240,9 @@ export function rideHours(text: string, leavesMin: number): RideHours[] {
       // The next opening that day; within 15 minutes of it by an estimate
       // that can't count waits, "go later" would be wrong: give the time.
       const opens = nextDay ? [] : hours.map(([f]) => f).filter((f) => minOf(f) > board).sort((x, y) => minOf(x) - minOf(y));
-      out.push({ line, outside: hours, early: opens.length > 0, ...(opens.length && minOf(opens[0]) - board <= OPENS_SOON_MIN ? { opensSoon: opens[0] } : {}), boardMin: board, say: null, end });
+      // "Again" when an earlier range that day has closed: it resumes.
+      const soon = opens.length > 0 && minOf(opens[0]) - board <= OPENS_SOON_MIN ? { opensSoon: clock(minOf(opens[0])), again: hours.some(([f]) => minOf(f) < board) } : {};
+      out.push({ line, outside: hours, early: opens.length > 0, ...soon, boardMin: board, say: null, end });
       continue;
     }
     // A last run or closing the note names: never decided (a note can give
@@ -275,29 +280,28 @@ export function busLinesAt(text: string, leavesMin: number): string[] {
   });
 }
 
-const busWordsAt = (text: string, leavesMin: number): string => {
-  const lines = busLinesAt(text, leavesMin);
-  let k = 0;
-  return lines.length ? text.replace(BUS_GUESS, () => lines[k++]) : text;
-};
 
 /** A hop's stored words as shown for a ride setting out at `leavesMin`:
  *  softened, each ride that needs one followed by its sentence. */
 export function frequencyAt(text: string, leavesMin: number | null): string {
   const soft = softenFrequency(text);
   if (leavesMin == null) return soft;
-  let out = busWordsAt(soft, leavesMin);
-  for (const r of rideHours(out, leavesMin).filter((x) => x.say).reverse()) {
+  // Judged on the saved words, whose no-bus-times lines carry the waits
+  // they allow; those lines are worded for the hour only at the end.
+  const buses = busLinesAt(soft, leavesMin);
+  let out = soft;
+  for (const r of rideHours(soft, leavesMin).filter((x) => x.say).reverse()) {
     const before = out.slice(0, r.end);
     out = `${before}${/[.!?]$/.test(before) ? "" : "."} ${r.say}${out.slice(r.end)}`;
   }
-  return out;
+  let k = 0;
+  return buses.length ? out.replace(BUS_GUESS, () => buses[k++]) : out;
 }
 
 /** The rides of a hop outside the hours their own notes give: a problem
  *  with the day, for its warnings. */
-export const rideHoursProblems = (text: string | null, leavesMin: number | null): { line: string; hours: string; at: string; early: boolean; opensSoon?: string }[] =>
-  text == null || leavesMin == null ? [] : rideHours(softenFrequency(text), leavesMin).flatMap((r) => (r.outside ? [{ line: r.line, hours: hoursSaid(r.outside), at: clock(r.boardMin), early: r.early, ...(r.opensSoon ? { opensSoon: r.opensSoon } : {}) }] : []));
+export const rideHoursProblems = (text: string | null, leavesMin: number | null): { line: string; hours: string; at: string; early: boolean; opensSoon?: string; again?: boolean }[] =>
+  text == null || leavesMin == null ? [] : rideHours(softenFrequency(text), leavesMin).flatMap((r) => (r.outside ? [{ line: r.line, hours: hoursSaid(r.outside), at: clock(r.boardMin), early: r.early, ...(r.opensSoon ? { opensSoon: r.opensSoon, again: r.again === true } : {}) }] : []));
 
 /** A saved stop, with the way it was reached as saved. */
 interface SavedStop {
@@ -341,4 +345,4 @@ const plannedLeaves = (items: { startMin: number; endMin: number }[], i: number)
 /** Bento Man's day warnings for rides outside their own notes' hours
  *  (`copy.plan.warnings.rideOutsideHours`), in a planned day's order. */
 export const plannedRideHoursWarnings = (items: { name: string; startMin: number; endMin: number; arriveDetail: string | null }[]): string[] =>
-  items.flatMap((it, i) => rideHoursProblems(it.arriveDetail, plannedLeaves(items, i)).map((p) => (p.opensSoon ? copy.plan.warnings.rideOpensSoon(it.name, p.line, p.opensSoon, p.at) : copy.plan.warnings.rideOutsideHours(it.name, p.line, p.hours, p.at, p.early))));
+  items.flatMap((it, i) => rideHoursProblems(it.arriveDetail, plannedLeaves(items, i)).map((p) => (p.opensSoon ? copy.plan.warnings.rideOpensSoon(it.name, p.line, p.opensSoon, p.at, p.again === true) : copy.plan.warnings.rideOutsideHours(it.name, p.line, p.hours, p.at, p.early))));

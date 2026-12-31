@@ -1697,7 +1697,8 @@ export const en = {
       /** A bus on a date with no published times. */
       busWaitGuessed: (from: string, to: string, min: number) => `Bento has no bus times from ${from} to ${to} for this date, so the plan allows ${min} minutes for the wait: check them before you set off`,
       /** A stop reached by a ride that, by Bento's estimate, gets there just before it starts. */
-      rideOpensSoon: (name: string, line: string, opens: string, at: string) => `${name}: the ${line} on the way there starts at ${opens}, and by Bento's estimate you reach it at ${at}`,
+      rideOpensSoon: (name: string, line: string, opens: string, at: string, again: boolean) =>
+        `${name}: the ${line} on the way there ${again ? "runs again from" : "starts at"} ${opens}, and by Bento's estimate you reach it at ${at}`,
       /** A stop reached by a ride outside the hours its own note gives. */
       rideOutsideHours: (name: string, line: string, hours: string, at: string, early: boolean) =>
         early ? `${name}: the ${line} on the way there runs ${hours}, so not yet at ${at}. Go later` : `${name}: the ${line} on the way there runs ${hours}, not at ${at}. Go sooner, or find another way`,
@@ -1775,7 +1776,8 @@ export const en = {
       // Named parts of an open place shut on the stop's date (part closures,
       // savedDayProblems): "open, but its Ninomaru Palace is shut that day".
       /** A saved stop reached by a ride that, by Bento's estimate, gets there just before it starts. */
-      rideOpensSoon: (line: string, opens: string, at: string) => `the ${line} on the way here starts at ${opens}, and by Bento's estimate you reach it at ${at}`,
+      rideOpensSoon: (line: string, opens: string, at: string, again: boolean) =>
+        `the ${line} on the way here ${again ? "runs again from" : "starts at"} ${opens}, and by Bento's estimate you reach it at ${at}`,
       /** A saved stop reached by a ride outside the hours its own note gives. */
       rideOutsideHours: (line: string, hours: string, at: string, early: boolean) =>
         early ? `the ${line} on the way here runs ${hours}, so not yet at ${at}: go later` : `the ${line} on the way here runs ${hours}, not at ${at}: go sooner, or find another way`,
