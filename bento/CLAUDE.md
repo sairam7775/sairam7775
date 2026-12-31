@@ -127,7 +127,8 @@ Explained in `../docs/bento/40-non-functional/` (security, privacy, costs) and `
   It costs no static page because the root layout already makes every page
   dynamic; keep it that way, or a page made static would lose its nonce.
   Add no inline script of your own; a new script goes through Next.js so
-  it carries the nonce, and runs in `JOURNEY_CSP=enforce npm run journey`.
+  it carries the nonce, and runs in `JOURNEY_CSP=enforce npm run journey` (CI runs it on
+  every pull request beside the usual run).
   Styles keep `'unsafe-inline'` (React `style` attributes).
 - **An email link never signs straight in.** A `token_hash` link works in
   any browser, so it also works for anyone it's forwarded to: /auth/callback

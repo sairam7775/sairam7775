@@ -63,7 +63,8 @@ describe("POST /api/csp-report", () => {
       body: JSON.stringify({
         "csp-report": {
           "violated-directive": "img-src",
-          "blocked-uri": "data:image/png;base64,private-data",
+          // Browsers send the scheme's word alone, never the data itself.
+          "blocked-uri": "data",
         },
       }),
     });
@@ -113,10 +114,11 @@ describe("POST /api/csp-report", () => {
 
   it("names only known kinds of blocked thing", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    for (const blockedURL of ["eval", "blob:https://bento.test/123", "chrome-extension://abc/x.js", "something private"]) {
-      await send(report({ effectiveDirective: "script-src", blockedURL }));
-    }
-    expect(warn.mock.calls.map((c) => (c[1] as { blockedKind: string }).blockedKind)).toEqual(["eval", "blob", "other", "other"]);
+    // What browsers send: a scheme's or a keyword's word alone; the address
+    // forms are kept too.
+    const sent = ["inline", "eval", "wasm-eval", "self", "data", "blob", "data:image/png;base64,private", "blob:https://bento.test/123", "chrome-extension://abc/x.js", "something private"];
+    for (const blockedURL of sent) await send(report({ effectiveDirective: "script-src", blockedURL }));
+    expect(warn.mock.calls.map((c) => (c[1] as { blockedKind: string }).blockedKind)).toEqual(["inline", "eval", "wasm-eval", "self", "data", "blob", "data", "blob", "other", "other"]);
     expect(JSON.stringify(warn.mock.calls)).not.toContain("private");
     expect(JSON.stringify(warn.mock.calls)).not.toContain("chrome-extension");
   });
@@ -149,5 +151,13 @@ describe("POST /api/csp-report", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     for (let i = 0; i < 1000; i++) await send(report({ effectiveDirective: "img-src", blockedURL: `https://x${i}.example/a.png` }));
     expect(cspReportKeyCount()).toBeLessThanOrEqual(200);
+  });
+
+  it("logs at most 200 characters of an origin", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await send(report({ effectiveDirective: "img-src", blockedURL: `https://${"a".repeat(60)}.${"b".repeat(60)}.${"c".repeat(60)}.${"d".repeat(60)}.example/x.png` }));
+    const origin = (warn.mock.calls[0][1] as { blockedOrigin: string }).blockedOrigin;
+    expect(origin.length).toBeLessThanOrEqual(200);
+    expect(origin.startsWith("https://aaa")).toBe(true);
   });
 });

@@ -9,7 +9,7 @@
  *  database write per report. */
 export type ReportPolicy = "current" | "strict";
 
-export type BlockedKind = "url" | "inline" | "eval" | "wasm-eval" | "data" | "blob" | "other";
+export type BlockedKind = "url" | "inline" | "eval" | "wasm-eval" | "self" | "data" | "blob" | "other";
 
 export type Violation = {
   policy: ReportPolicy;
@@ -36,14 +36,18 @@ export function policyOf(url: string): ReportPolicy {
   return new URL(url).searchParams.get("policy") === "strict" ? "strict" : "current";
 }
 
-const KEYWORDS = new Set<BlockedKind>(["inline", "eval", "wasm-eval"]);
+// What browsers send for a blocked thing that has no address of its own:
+// the keyword, or a scheme's word alone ("data", never the data itself).
+const WORDS = new Set<BlockedKind>(["inline", "eval", "wasm-eval", "self", "data", "blob"]);
+// A logged origin is cut to this length: a report can name any host.
+const MAX_ORIGIN = 200;
 
 export function blockedOf(value: unknown): { blockedOrigin: string | null; blockedKind: BlockedKind } {
   if (typeof value !== "string") return { blockedOrigin: null, blockedKind: "other" };
-  if (KEYWORDS.has(value as BlockedKind)) return { blockedOrigin: null, blockedKind: value as BlockedKind };
+  if (WORDS.has(value as BlockedKind)) return { blockedOrigin: null, blockedKind: value as BlockedKind };
   try {
     const url = new URL(value);
-    if (["http:", "https:", "ws:", "wss:"].includes(url.protocol)) return { blockedOrigin: url.origin, blockedKind: "url" };
+    if (["http:", "https:", "ws:", "wss:"].includes(url.protocol)) return { blockedOrigin: url.origin.slice(0, MAX_ORIGIN), blockedKind: "url" };
     if (url.protocol === "data:") return { blockedOrigin: null, blockedKind: "data" };
     if (url.protocol === "blob:") return { blockedOrigin: null, blockedKind: "blob" };
   } catch {
