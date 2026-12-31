@@ -977,8 +977,13 @@ describe("facts", () => {
       expect(r.result, name).toMatch(/could be .*, so no journey was looked up\. Ask the traveller which one/);
     }
     expect((await rb("osaka", "Kyoto Castle")).result).toMatch(/kyt-nijo-castle \(Nijo Castle\)/);
+    // The places whose name holds the word, not every shrine; every one of
+    // the kind only when no name holds it.
     const taisha = (await rb("osaka", "Taisha")).result;
-    for (const id of ["kyt-fushimi-inari", "nra-kasuga-taisha", "osk-sumiyoshi-taisha"]) expect(taisha).toContain(id);
+    expect(taisha).toMatch(/could be kyt-fushimi-inari \(Fushimi Inari Taisha\) or nra-kasuga-taisha \(Kasuga Taisha\) or osk-sumiyoshi-taisha \(Sumiyoshi Taisha\), so/);
+    expect((await rb("osaka", "temple")).result).toMatch(/could be .*-ji|could be .*-dera/);
+    // A hyphen before a short ending the record joins.
+    expect(parse(await rb("osaka", "Shukkei-en")).to).toBe(parse(await rb("osaka", "Shukkeien")).to);
     // Word breaks the name doesn't have, in either script.
     for (const name of ["Kiyomizu-Temple", "Kiyomizu, Kyoto"]) expect(parse(await rb("osaka", name)).to, name).toBe("Kiyomizu-dera");
     for (const name of ["奈良、東大寺", "奈良・東大寺"]) expect(parse(await rb("osaka", name)).to, name).toBe("Todai-ji");

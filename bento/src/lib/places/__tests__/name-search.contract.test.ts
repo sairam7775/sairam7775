@@ -24,7 +24,7 @@ import { miyajima } from "@/lib/places/seed/miyajima";
 import { himeji } from "@/lib/places/seed/himeji";
 import { placeSeeds } from "@/lib/places/seed";
 import type { PlaceSeed } from "@/lib/places/seed/types";
-import { simplifyName } from "@/lib/places/name-search";
+import { nameWords, simplifyName } from "@/lib/places/name-search";
 import { postgrestFake } from "./postgrest-fake";
 
 vi.mock("@/lib/transit/load", () => ({ loadGraph: async () => buildGraph([], []) }));
@@ -56,6 +56,7 @@ const town: PlaceSeed[] = [
   fixture("tt-tower", "Testville Tower", "テスト町タワー", "viewpoint", 0.5),
   fixture("tt-gov", "Metro Government Building", "東京都庁", "viewpoint", 0.6),
   fixture("hilltop-castle", "Old Keep Garden", "古城庭", "garden", 0.1),
+  fixture("tt-zuizaka", "Zuizaka Lane", "瑞坂", "street", 0.4),
   fixture("tt-daimonji", "Daimonji Hill", "大文字山", "nature", 0.1),
   fixture("tt-east-daimonji", "East Daimonji", "東大文字山", "nature", 0.95),
   ...Array.from({ length: 10 }, (_, i) => fixture(`tt-shrine-${i}`, `Town Shrine ${i}`, `町の神社${i}`, "shrine", i === 3 ? 0.9 : 0.4)),
@@ -176,6 +177,10 @@ describe.each(stores({ [TOWN]: town }))("finding a place by name in %s", (_name,
     for (const q of ["奈良 東大寺", "奈良、東大寺", "奈良・東大寺", "東大寺，奈良", "Todai-ji,Nara"]) expect((await ids(store, q, null))[0], q).toBe("nra-todaiji");
   });
 
+  it("reads a hyphen as joining the name too, beside a city as well", async () => {
+    for (const q of ["Zui-zaka", "Zui-zaka Lane", "Zui-zaka Testville", "Testville, Zui-zaka"]) expect((await ids(store, q, null))[0], q).toBe("tt-zuizaka");
+  });
+
   it("answers an id with that place alone", async () => {
     expect(await ids(store, "kyt-kiyomizu", null)).toEqual(["kyt-kiyomizu"]);
     expect(await ids(store, "nra-todaiji", null)).toEqual(["nra-todaiji"]);
@@ -239,6 +244,47 @@ describe("every seed place by its own names", () => {
   });
 });
 
+describe("every seed place by its name with or without hyphens", () => {
+  const all = placeSeeds.flatMap((s) => s.places);
+  const byCity: Record<string, PlaceSeed[]> = {};
+  for (const p of all) (byCity[p.city] ??= []).push(p);
+  const SUFFIXES = ["taisha", "jinja", "dera", "koen", "dori", "bashi", "yama", "en", "ji", "in", "jo", "gu", "ko"];
+  // How many places have each word in their name: a word only one place
+  // has is enough, alone, to name it ("Kenrokuen").
+  const wordCount = new Map<string, number>();
+  for (const p of all) for (const w of new Set(nameWords(p.name))) wordCount.set(w, (wordCount.get(w) ?? 0) + 1);
+  /** The ways a visitor may write the name: a hyphen dropped or made a
+   *  space, a joined ending split off with a hyphen or a space, in the
+   *  whole name and in a word only this place has, said alone. */
+  function ways(name: string): string[] {
+    const out = new Set<string>();
+    if (name.includes("-")) for (const sep of ["", " "]) out.add(name.replace(/-/g, sep));
+    for (const word of name.split(/[\s()]+/)) {
+      const alone = wordCount.get(simplifyName(word)) === 1 && name.split(/\s+/).length > 1;
+      if (alone && word.includes("-")) for (const sep of ["", " "]) out.add(word.replace(/-/g, sep));
+      const end = SUFFIXES.find((x) => word.toLowerCase().endsWith(x) && word.length > x.length + 2 && /^[A-Za-zōū]+$/.test(word));
+      if (!end) continue;
+      for (const sep of ["-", " "]) {
+        const split = `${word.slice(0, -end.length)}${sep}${word.slice(-end.length)}`;
+        out.add(name.replace(word, split));
+        if (alone) out.add(split);
+      }
+    }
+    out.delete(name);
+    return [...out];
+  }
+  const cases = all.flatMap((p) => ways(p.name).map((q) => [p.id, q] as const));
+
+  describe.each(stores(byCity))("in %s", (_name, store) => {
+    it(`finds each place first, ${cases.length} ways of writing it`, async () => {
+      expect(cases.length).toBeGreaterThan(300);
+      const missed: string[] = [];
+      for (const [id, q] of cases) if ((await ids(store, q, null))[0] !== id) missed.push(`${id}: ${q}`);
+      expect(missed).toEqual([]);
+    });
+  });
+});
+
 describe("what a visitor types, against every seed place", () => {
   const byCity: Record<string, PlaceSeed[]> = {};
   for (const p of placeSeeds.flatMap((s) => s.places)) (byCity[p.city] ??= []).push(p);
@@ -255,6 +301,7 @@ describe("what a visitor types, against every seed place", () => {
     ["Todai-ji Nara", "nra-todaiji"], ["Nara Todai-ji", "nra-todaiji"], ["東大寺 奈良", "nra-todaiji"], ["Kiyomizu-dera Kyoto", "kyt-kiyomizu"],
     ["Kyoto Tower", "kyt-kyoto-tower"], ["Tokyo Skytree", "tky-skytree"], ["Nara Park", "nra-nara-park"], ["Osaka Castle", "osk-osaka-castle"],
     ["京都タワー", "kyt-kyoto-tower"],
+    ["Kenroku-en", "kzw-kenrokuen"], ["Koraku-en", "oky-korakuen"], ["Shukkei-en", "hir-shukkeien"],
     ["Kiyomizu-Temple", "kyt-kiyomizu"], ["奈良、東大寺", "nra-todaiji"], ["Fushimi Inari Shrine", "kyt-fushimi-inari"],
     ["Fushimi Inari-taisha", "kyt-fushimi-inari"], ["Kasuga Shrine", "nra-kasuga-taisha"], ["Sumiyoshi-taisha", "osk-sumiyoshi-taisha"],
   ];

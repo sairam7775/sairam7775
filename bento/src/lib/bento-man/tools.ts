@@ -1297,7 +1297,11 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         const hits = fits.map((x) => x.p);
         const chosen = exact.length === 1 ? exact[0] : exact.length === 0 && hits.length === 1 ? hits[0] : undefined;
         const one = chosen && (await store.searchPlaces(chosen.id, null)).find((h) => h.id === chosen.id);
-        const listed = !chosen ? (hits.length > 1 ? hits : !hits.length && matched.length && matched.every((x) => x.m.kindOnly) ? matched.map((x) => x.p) : []) : [];
+        // A kind alone lists the places whose name holds the word (the three
+        // Taisha), or every one of the kind when no name holds it.
+        const kinds = !hits.length && matched.length && matched.every((x) => x.m.kindOnly) ? matched : [];
+        const inNames = kinds.filter((x) => x.m.inName);
+        const listed = !chosen ? (hits.length > 1 ? hits : (inNames.length ? inNames : kinds).map((x) => x.p)) : [];
         const several = listed.length
           ? { ask: `"${key}" could be ${listed.slice(0, 5).map((h) => `${h.id} (${h.name})`).join(" or ")}${listed.length > 5 ? `, or ${listed.length - 5} more` : ""}, so no journey was looked up. Ask the traveller which one, then call route_between with its id.` }
           : null;

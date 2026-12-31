@@ -20,7 +20,9 @@
  *    doesn't match ids at all.
  *  - Query words split where a name's do: hyphens, commas, 、 and ・
  *    ("Kiyomizu-Temple", "奈良、東大寺"); a word may still run several of a
- *    name's words together ("Kiyomizudera").
+ *    name's words together ("Kiyomizudera"). The query is also read with its
+ *    hyphens joined, and with an ending written apart joined back
+ *    ("Kenroku-en", "Arashi yama"), and the best reading counts.
  *  - A city's name (English or Japanese) at the start or end of the query is
  *    a hint: the rest is matched as the name, in that city ("Todai-ji
  *    Nara", "東大寺 奈良"). The whole query is matched too, so a name holding
@@ -58,6 +60,32 @@ export function nameWords(name: string): string[] {
  *  word may still be several of a name's run together ("Kiyomizudera"). */
 export function queryWords(query: string): string[] {
   return nameWords(query.normalize("NFKC"));
+}
+
+/** Endings a record often joins to its word ("Kenrokuen", "Arashiyama")
+ *  that a visitor writes apart ("Kenroku-en", "Arashi yama"). */
+const ENDINGS = new Set(["en", "ji", "in", "jo", "gu", "ko", "dera", "taisha", "jinja", "koen", "dori", "bashi", "yama"]);
+
+/** The ways to read the query's words, each tried and the best match
+ *  kept: split at every break; with its hyphens joined ("Kenroku-en" is
+ *  "kenrokuen"); with an ending set apart joined back to the word before. */
+function wordReadings(query: string): string[][] {
+  const split = queryWords(query);
+  const hyphensJoined = query.normalize("NFKC").split(/[\s,，、・]+/).map(simplifyName).filter(Boolean);
+  const endingsJoined: string[] = [];
+  for (const w of split) {
+    if (ENDINGS.has(w) && endingsJoined.length) endingsJoined[endingsJoined.length - 1] += w;
+    else endingsJoined.push(w);
+  }
+  const seen = new Set<string>();
+  return [split, hyphensJoined, endingsJoined].filter((r) => r.length && !seen.has(r.join("|")) && seen.add(r.join("|")));
+}
+
+/** The better of two matches: the higher score, then one that names the place. */
+function better(a: NameMatch | null, b: NameMatch | null): NameMatch | null {
+  if (!a) return b;
+  if (!b) return a;
+  return b.score > a.score || (b.score === a.score && b.whole && !a.whole) ? b : a;
 }
 
 /** Words that name a kind of place, simplified, by the category they mean
@@ -114,6 +142,8 @@ export interface NameMatch {
   /** Every word that matched is a kind ("castle", "Taisha"), perhaps with a
    *  city: the query lists places of a kind, it names none of them. */
   kindOnly: boolean;
+  /** Every word is in the name (or the Japanese name), none only by kind. */
+  inName: boolean;
 }
 
 /** A city a query may name beside the place. */
@@ -152,8 +182,10 @@ function jaFit(word: string, ja: string): number {
  *  id ("Add a place": travellers don't type ids). */
 export function nameMatch(p: NamedPlace, query: string, opts: { ids?: boolean } = {}): NameMatch | null {
   const q = query.trim().toLowerCase();
-  if (opts.ids !== false && q && q === p.id.toLowerCase()) return { score: 100, exact: true, whole: true, shortInside: false, kindOnly: false };
-  return wordsMatch(p, queryWords(query));
+  if (opts.ids !== false && q && q === p.id.toLowerCase()) return { score: 100, exact: true, whole: true, shortInside: false, kindOnly: false, inName: true };
+  let best: NameMatch | null = null;
+  for (const words of wordReadings(query)) best = better(best, wordsMatch(p, words));
+  return best;
 }
 
 function wordsMatch(p: NamedPlace, words: string[]): NameMatch | null {
@@ -162,7 +194,7 @@ function wordsMatch(p: NamedPlace, words: string[]): NameMatch | null {
   const ja = p.nameJa ? simplifyName(p.nameJa) : "";
   const signature = p.signature ?? 0;
   const joined = words.join("");
-  if (joined === own.join("") || joined === ja) return { score: 10 + signature, exact: true, whole: true, shortInside: false, kindOnly: false };
+  if (joined === own.join("") || joined === ja) return { score: 10 + signature, exact: true, whole: true, shortInside: false, kindOnly: false, inName: true };
   let weakest = WHOLE;
   let shortInside = false;
   const spelt: string[] = [];
@@ -182,7 +214,7 @@ function wordsMatch(p: NamedPlace, words: string[]): NameMatch | null {
   // from the other places of its kind: naming one needs another word.
   const kindOnly = words.every((w) => KIND_WORDS[w] !== undefined);
   const whole = !kindOnly && wordFit(spelt.join(""), own) === WHOLE;
-  return { score: weakest + signature, exact: false, whole, shortInside, kindOnly };
+  return { score: weakest + signature, exact: false, whole, shortInside, kindOnly, inName: spelt.length === words.length };
 }
 
 /** The city a query names at its start or end, and the words left: the
@@ -205,14 +237,11 @@ function cityHint(words: string[], cities: CityName[]): { cityId: string; rest: 
  *  of it in the city the query names (the better of the two). A short
  *  inside match goes when another place matched better. */
 export function matchAll<T extends NamedPlace>(places: T[], query: string, opts: { ids?: boolean; cities?: CityName[] } = {}): { p: T; m: NameMatch }[] {
-  const hint = cityHint(queryWords(query), opts.cities ?? []);
+  const hints = wordReadings(query).map((words) => cityHint(words, opts.cities ?? [])).filter((h) => h !== null);
   const out: { p: T; m: NameMatch }[] = [];
   for (const p of places) {
     let m = nameMatch(p, query, opts);
-    if (hint && p.cityId === hint.cityId) {
-      const inCity = wordsMatch(p, hint.rest);
-      if (inCity && (!m || inCity.score > m.score)) m = inCity;
-    }
+    for (const hint of hints) if (p.cityId === hint.cityId) m = better(m, wordsMatch(p, hint.rest));
     if (m) out.push({ p, m });
   }
   return out.some((x) => !x.m.shortInside) ? out.filter((x) => !x.m.shortInside) : out;
