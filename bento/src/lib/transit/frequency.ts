@@ -156,6 +156,11 @@ const BUS_GUESS = (() => {
   return new RegExp(esc(t).replace("\u0000", "(.+?)").replace("\u0001", "(.+?)").replace("30", "(\\d+)"), "g");
 })();
 
+/** Whether a ride's words run between exactly these two stops ("· Alpha →
+ *  Beta ·"), not a stop whose name only starts the same ("Beta East"). */
+const ridesBetween = (own: string, from: string, to: string): boolean =>
+  new RegExp(`(?:^| · )${esc(from)} → ${esc(to)}(?: · |$)`).test(own);
+
 /** A hop's words cut into its rides, each with its own words' bounds and
  *  when it is boarded: the hop's set-out time plus the walk to the first
  *  station and the minutes of every walk and ride before it (an estimate:
@@ -174,7 +179,7 @@ function ridesOf(text: string, leavesMin: number): Ride[] {
   }
   // Waits Bento knows from the words: a bus with no published times is
   // allowed its wait (`busWaitGuessed`), before it is boarded.
-  const allowed = [...text.matchAll(BUS_GUESS)].map((m) => ({ ride: `${m[1]} → ${m[2]}`, min: Number(m[3]) }));
+  const allowed = [...text.matchAll(BUS_GUESS)].map((m) => ({ from: m[1], to: m[2], min: Number(m[3]) }));
   let elapsed = 0;
   return segments.map(({ text: segment, at }, k) => {
     // The ride's own words: without the walk to the first station or from the last.
@@ -187,7 +192,7 @@ function ridesOf(text: string, leavesMin: number): Ride[] {
       if (tails.length) ownEnd = tails[tails.length - 1].index!;
     }
     const own = segment.slice(ownStart, ownEnd);
-    for (const a of allowed) if (own.includes(a.ride)) elapsed += a.min;
+    for (const a of allowed) if (ridesBetween(own, a.from, a.to)) elapsed += a.min;
     const ride = { own, start: at + ownStart, end: at + ownStart + own.length, boardMin: leavesMin + elapsed };
     // This ride's own minutes, for the next: "· 29 min" or "· 1h 35m" after its stops.
     const arrow = own.indexOf(" → ");
@@ -272,7 +277,7 @@ export function busLinesAt(text: string, leavesMin: number): string[] {
   const rides = ridesOf(text, leavesMin);
   const day = OFTEN_HOURS.road;
   return [...text.matchAll(BUS_GUESS)].map(([whole, from, to]) => {
-    const ride = rides.find((r) => r.own.includes(`${from} → ${to}`));
+    const ride = rides.find((r) => ridesBetween(r.own, from, to));
     const boardMin = ride?.boardMin ?? leavesMin;
     const board = ((boardMin % DAY) + DAY) % DAY;
     const late = boardMin >= DAY || board > day.until;

@@ -249,6 +249,14 @@ describe("the sentence for the hour", () => {
     expect(later).toContain(LATE("ropeway"));
   });
 
+  it("adds a bus's allowed wait to that bus only, not to another whose stop's name starts the same", () => {
+    const hop = `Walk 5 min to Alpha, Test Bus · Alpha → Beta · 9 stops · 10 min, then Other Bus · Alpha → Beta East · 3 stops · 10 min, then Test Ropeway · Beta East → Top · nonstop · 3 min · ¥500 — Every 15 minutes., walk 2 min. ${copy.plan.warnings.busWaitGuessed("Alpha", "Beta", 30)}`;
+    // 18:00 + 5 + 30 (the first bus's wait) + 10 + 10: the ropeway is boarded at 18:55, inside its hours.
+    expect(frequencyAt(hop, hm("18:00"))).not.toContain(LATE("ropeway"));
+    // 18:10: boarded at 19:05, past them.
+    expect(frequencyAt(hop, hm("18:10"))).toContain(LATE("ropeway"));
+  });
+
   it("counts a bus boarded after midnight on an evening hop as late, not early", () => {
     const hop = `Walk 5 min to Alpha, Test Bus · Alpha → Beta · 9 stops · 10 min, walk 2 min. ${copy.plan.warnings.busWaitGuessed("Alpha", "Beta", 30)}`;
     // 23:50 + 5 + 30 = 00:25 the next day.
@@ -369,6 +377,12 @@ describe("the sentence for the hour", () => {
       { name: "Jodo-ji", startMin: hm("18:30"), endMin: hm("19:15"), arriveDetail: null },
       { name: "PEAK", startMin: hm("20:00"), endMin: hm("20:20"), arriveDetail: ropeway },
     ])).toEqual([copy.plan.warnings.rideOutsideHours("PEAK", "Senkoji ropeway", "from 09:00 to 17:15", "19:16", false)]);
+    // A line resuming after a midday gap, reached just before: "runs again from".
+    const gap = `Walk 1 min to Foot, ${describeLeg(legOf(["Every 15 minutes from 6:00 to 11:00 and from 15:00 to 20:00."], "Test Line"), "exact")}, walk 2 min`;
+    expect(plannedRideHoursWarnings([
+      { name: "Lunch spot", startMin: hm("13:00"), endMin: hm("14:49"), arriveDetail: null },
+      { name: "Museum", startMin: hm("15:40"), endMin: hm("16:40"), arriveDetail: gap },
+    ])).toEqual([copy.plan.warnings.rideOpensSoon("Museum", "Test Line", "15:00", "14:50", true)]);
   });
 });
 
