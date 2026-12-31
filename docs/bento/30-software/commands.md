@@ -19,7 +19,7 @@ Run in `bento/`.
 | `npm run build` | Production build |
 | `npm run typecheck` | Route type generation, then `tsc --noEmit`. Bare `tsc` fails on a clean checkout |
 | `npm run lint` | ESLint |
-| `npm test` | Vitest, once |
+| `npm test` | Vitest, once (`src/**/*.test.ts` and the journey's own `e2e/**/*.test.ts`) |
 | `npm run test:races` | The race bench: installs its own packages (`supabase/race-tests/package.json`, not the app's), then runs two writes to one trip at once on a throwaway real Postgres with every migration ([data model](data-model.md#two-writes-at-once)) |
 | `npm run journey` | One traveller's way through the production build in Chrome, against a fake Supabase (see below) |
 | `npm run mascot` | Rebuild Bento Man's animation files after changing the art |
@@ -38,7 +38,7 @@ It fails on:
 - an error in the browser console or an uncaught one, hydration errors (React #418 and its kin) included;
 - a content-policy violation, seen in the page, and it waits for the browser's reports to reach the server before judging;
 - a request from the browser to anywhere but the app;
-- a network connection from the build or the server to anywhere but this computer (`e2e/offline.mjs`, loaded into both), such as the analytics proxy or a model;
+- a network connection from the build or the server to anywhere but this computer (`e2e/offline.mjs`, loaded into both), such as the analytics proxy or a model. It covers fetch, http, https, net and tls (and so Next's rewrite proxy), and lets through only this computer's addresses and local sockets that name nothing but a path; `e2e/offline.test.ts`, run with `npm test`, checks each way in a child Node without contacting anything outside (until 31 December 2026 an `http` or `https` request slipped past it, because Node passes those a `path` too);
 - anything but a warning on the server's error output;
 - a read naming a column, in `select`, an embedded table or a filter, that the fixture's rows for that table don't have (a table the fixture holds no rows for can't be checked).
 
