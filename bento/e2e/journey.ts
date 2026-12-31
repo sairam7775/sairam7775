@@ -16,8 +16,13 @@
  * move a stop to last place, "Add a place" offers nothing old while it
  * reads the day again, a finished reply is announced once each time,
  * choosing your own stop in "Add a place" keeps keyboard focus, a long
- * message leaves the chat room on a phone held sideways, and a booking's
- * dates aren't cut short in a narrow window.
+ * message leaves the chat room on a phone held sideways, the chat box and
+ * Add a place's search stay above a phone's keyboard (played by shrinking
+ * visualViewport, as phones report one), and a booking's dates aren't cut
+ * short in a narrow window.
+ *
+ * JOURNEY_SERVE=1 builds and serves the same way with no browser, for a
+ * check by hand (a real phone through USB port forwarding), until Ctrl+C.
  *
  * It fails on an error in the browser console (hydration errors included),
  * a content-policy violation, a request from the browser to anywhere but
@@ -52,6 +57,7 @@ const APP_PORT = Number(process.env.JOURNEY_APP_PORT ?? 3417);
 const APP = `http://127.0.0.1:${APP_PORT}`;
 const STEP_MS = 20_000;
 const DESKTOP = { width: 1280, height: 900 };
+const PIXEL = { width: 411, height: 801 };
 
 /** Everything the build and the server are given, all of it made up: no
  *  model, email or analytics key, so nothing can reach those services.
@@ -163,6 +169,23 @@ async function onScreen(page: Page, target: Locator) {
     const r = (e as Element).getBoundingClientRect();
     return r.top >= 0 && r.left >= 0 && r.bottom <= window.innerHeight && r.right <= document.documentElement.clientWidth;
   }, el);
+}
+
+/** Plays an on-screen keyboard leaving `height` px of the window visible
+ *  (null: closed), the way phones report one: only visualViewport shrinks,
+ *  the layout viewport stays. */
+async function keyboard(page: Page, height: number | null) {
+  await page.evaluate((h) => {
+    const vv = window.visualViewport!;
+    if (h == null) {
+      delete (vv as unknown as Record<string, unknown>).height;
+    } else {
+      Object.defineProperty(vv, "height", { configurable: true, value: h });
+    }
+    vv.dispatchEvent(new Event("resize"));
+  }, height);
+  // Let React draw the moved sheet.
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
 
 /** A full page load (not a client-side move), so the page is hydrated. */
@@ -370,6 +393,41 @@ async function journey(page: Page) {
     await page.setViewportSize(DESKTOP);
   });
 
+  await step("the chat box and Add a place's search stay above a phone's keyboard", page, async () => {
+    // A Pixel 10 in Chrome: 411x801, and 461 px left above the keyboard.
+    // The keyboard is played by shrinking visualViewport, as Chrome on
+    // Android and Safari on iPhone do; no real keyboard opens here.
+    const above = 461;
+    await page.setViewportSize(PIXEL);
+    const clear = async (target: Locator, what: string) => {
+      const r = await target.evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect);
+      if (r.top < 0 || r.bottom > above) throw new Error(`${what} is at ${Math.round(r.top)}–${Math.round(r.bottom)} px: the keyboard covers everything below ${above}`);
+    };
+    await page.getByRole("button", { name: copy.trip.askBentoMan, exact: true }).click();
+    const chat = page.locator("#bento-man");
+    await keyboard(page, above);
+    await clear(chat.getByLabel(copy.chat.inputLabel, { exact: true }), "the chat box");
+    await clear(chat.getByRole("button", { name: copy.chat.send, exact: true }), "Send");
+    await clear(chat.getByRole("button", { name: copy.trip.closeBentoMan, exact: true }), "Close");
+    await keyboard(page, null);
+    await page.keyboard.press("Escape");
+
+    const ad = copy.day.addPlace;
+    await page.getByRole("button", { name: ad.open, exact: true }).first().click();
+    const sheet = page.getByRole("dialog", { name: ad.title });
+    // A name Bento doesn't have: the list empties and the sheet shrinks
+    // to the foot of the screen, where the keyboard is.
+    const search = sheet.getByRole("searchbox", { name: ad.searchLabel });
+    await search.fill("Grandma's cafe");
+    await keyboard(page, above);
+    await clear(search, "Add a place's search");
+    await clear(sheet.getByRole("button", { name: ad.custom.offer("Grandma's cafe") }), "the offer to add it as your own stop");
+    await keyboard(page, null);
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "hidden" });
+    await page.setViewportSize(DESKTOP);
+  });
+
   await step("the plan's link opens the Bookings page", page, async () => {
     await page.locator(`a[href="${vault}"]`).first().click();
     await page.waitForURL((u) => u.pathname === vault);
@@ -428,6 +486,14 @@ async function main() {
     app = startApp();
     await waitForApp(app.server);
     console.log(`app ready in ${Date.now() - started} ms`);
+
+    // JOURNEY_SERVE=1: no browser; keep the build and the fake serving for a
+    // check by hand (a real phone through USB port forwarding) until Ctrl+C.
+    if (process.env.JOURNEY_SERVE) {
+      console.log(`serving ${APP}/trips/${TRIP_ID}: sign in as ${TRAVELLER.email} / ${TRAVELLER.password}; Ctrl+C stops`);
+      await new Promise<void>((resolve) => process.once("SIGINT", () => resolve()));
+      return;
+    }
 
     browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" });
     const context = await browser.newContext({ viewport: DESKTOP });

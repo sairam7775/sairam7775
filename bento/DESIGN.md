@@ -229,7 +229,7 @@ Text: `{colors.ink}` for headings and body, `{colors.ink-2}` for secondary copy,
 
 ## Layout
 
-- **Trip page:** two columns on desktop — the plan (fluid) and Bento Man (`minmax(380px, 34%)`). The chat is sticky and sized to the viewport so its input is always visible. On a phone, the day selector sticks below the safe area with a paper background; the floating "Ask Bento Man" button opens the chat as a bottom sheet over the day.
+- **Trip page:** two columns on desktop — the plan (fluid) and Bento Man (`minmax(380px, 34%)`). The chat is sticky and sized to the viewport so its input is always visible. On a phone, the day selector sticks below the safe area with a paper background; the floating "Ask Bento Man" button opens the chat as a bottom sheet over the day. A bottom sheet with a text field (the chat, Add a place) rests on top of the on-screen keyboard while it is open (`useSheetAboveKeyboard`, `components/above-keyboard.ts`, from `window.visualViewport`): phones shrink only the visible part of the page, so a sheet fixed to the bottom would sit under the keyboard. One way for Chrome on Android and Safari on iPhone; the viewport meta tag is left as it is.
 - **Header:** one row — logo (→ your trips), back link, page badges, sign out.
 - **Lists and forms:** a single readable column, 768–1152px.
 - Spacing is a 4px grid; 16px between related blocks, 24px between sections.
