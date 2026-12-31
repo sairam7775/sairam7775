@@ -32,6 +32,13 @@ describe("searchPlaces", () => {
     expect(ids("gion")).toEqual(["f", "e"]);
   });
 
+  it("never matches an id, or from inside a word", () => {
+    expect(ids("a")).toEqual([]);
+    expect(ids("dera")).toEqual(["b"]);
+    expect(ids("era")).toEqual([]);
+    expect(ids("koji")).toEqual([]);
+  });
+
   it("an empty query keeps the list, the day's own stops last", () => {
     expect(ids("  ")).toEqual(["a", "b", "c", "d", "f", "e"]);
   });

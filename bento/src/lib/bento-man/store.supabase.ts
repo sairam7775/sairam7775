@@ -420,11 +420,11 @@ export class SupabaseStore implements TripStore {
 
   private namesCache: Promise<PlaceInput[]> | null = null;
 
-  /** Every place's id, city, names and signature (as `rowToPlace` reads
+  /** Every place's id, city, names, category and signature (as `rowToPlace` reads
    *  it), paged past the API's row limit; read again after a failure. */
   private placeNames(): Promise<PlaceInput[]> {
     return this.namesCache ??= selectAll((from, to) =>
-      this.db.from("places_public").select("id, city_id, name, name_ja, signature", { count: "exact" }).order("id").range(from, to),
+      this.db.from("places_public").select("id, city_id, name, name_ja, category, signature", { count: "exact" }).order("id").range(from, to),
     ).then((rows) => rows.map((r) => rowToPlace(r, "stub"))).catch((error) => {
       this.namesCache = null;
       throw error;

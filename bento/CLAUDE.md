@@ -444,7 +444,9 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   memory store near a request handler. Both find a place by name with
   `findByName` (`places/name-search.ts`), never their own rule and never in
   SQL: the Supabase store reads the names once per request and matches in
-  code. `name-search.contract.test.ts` runs the same cases on both.
+  code. `name-search.contract.test.ts` runs the same cases on both. Ids
+  match only whole (never in "Add a place"), name words only from a word's
+  start; `route_between` picks a place only when one fits by whole words.
 - `city_coverage` is the traveller-safe view for tiers and verified
   counts; `curation_progress` stays admin-only because it counts drafts.
 - Accepting a proposal (`apply_proposal`) and changing the dates

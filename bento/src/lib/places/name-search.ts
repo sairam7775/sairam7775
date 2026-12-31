@@ -1,23 +1,31 @@
 /** The one set of rules for finding a place by name. Both trip stores use
  *  it (`MemoryStore` on its seed lists; `SupabaseStore` on the names it
- *  reads from `places_public`, so no matching happens in SQL), and so does
- *  "Add a place" on the list it already has. `name-search.contract.test.ts`
- *  runs the same cases against both stores.
+ *  reads from `places_public`, so no matching happens in SQL), and so do
+ *  "Add a place", `place_background` and `route_between`.
+ *  `name-search.contract.test.ts` runs the same cases against both stores.
  *
  *  - Names are compared simplified: accents and macrons gone ("Sensō-ji" is
- *    "Senso-ji"), case, width, hyphens, spaces and punctuation ignored
- *    ("Kiyomizudera", "kiyomizu dera"). Kana keep their voicing marks.
- *  - A place matches when the query is its id, or every word of the query
- *    is in its English name, its Japanese name or its id, in any order.
- *  - Best first: its id, its whole name, a name starting with the query, a
- *    name holding the query whole where a word starts with it, one holding
- *    it whole anywhere, then the query's words apart ("Namba Shrine" in
- *    "Namba Yasaka Shrine": a match for a list, never enough to pick one).
+ *    "Senso-ji"), case and width ignored, apostrophes dropped. Kana keep
+ *    their voicing marks.
+ *  - An English name is a list of words (split at spaces, hyphens and other
+ *    punctuation). A query word matches from the start of one of them and
+ *    may run on into the next ones ("kiyomizudera" is Kiyomizu-dera,
+ *    "kiyomizu" its first word), never from inside a word ("kyoto" is not
+ *    in "Tokyo Tower"). A Japanese name has no words: a query word in
+ *    Japanese matches anywhere in it.
+ *  - A word naming a kind of place ("castle", "寺", "shrine") matches every
+ *    place of that category, so "Kiyomizu Temple" is Kiyomizu-dera.
+ *  - Ids are matched only whole, by the trip stores, never as text: "kyt"
+ *    is no Kyoto place. "Add a place" doesn't match ids at all.
+ *  - Every word of the query must match. Best first: the id, the whole name,
+ *    then by how well the words match (a whole word or a kind beats a name's
+ *    start, which beats another word's start) with the place's signature
+ *    added, so a well-known place of the kind comes first; then by id.
  *  - An empty query matches nothing. Pure, and safe in the browser. */
 
-/** Lower case, accents and punctuation gone, no spaces. NFKD splits an
- *  accent from its letter and full-width letters to plain ones; the Latin
- *  accents are dropped, then NFC puts a kana's voicing mark back. */
+/** Lower case, accents, apostrophes and punctuation gone, no spaces. NFKD
+ *  splits an accent from its letter and full-width letters to plain ones;
+ *  the Latin accents are dropped, then NFC puts a kana's voicing mark back. */
 export function simplifyName(s: string): string {
   return s
     .normalize("NFKD")
@@ -27,10 +35,10 @@ export function simplifyName(s: string): string {
     .replace(/[^\p{L}\p{N}]+/gu, "");
 }
 
-export interface NamedPlace {
-  id: string;
-  name: string;
-  nameJa?: string | null;
+/** A name's words, simplified: split at anything but a letter, a digit or
+ *  an apostrophe ("Philosopher's Path" is "philosophers", "path"). */
+export function nameWords(name: string): string[] {
+  return name.split(/[^\p{L}\p{N}\p{M}'’]+/u).map(simplifyName).filter(Boolean);
 }
 
 /** The query's words, simplified, empty ones dropped. */
@@ -38,44 +46,111 @@ export function queryWords(query: string): string[] {
   return query.split(/\s+/).map(simplifyName).filter(Boolean);
 }
 
-/** The rank of a match with the query's words apart (see `nameRank`). */
-export const WORDS_APART = 5;
+/** Words that name a kind of place, simplified, by the category they mean
+ *  (the categories in `seed/types.ts`). */
+const KIND_WORDS: Record<string, string> = Object.fromEntries(
+  Object.entries({
+    castle: ["castle", "castles", "城"],
+    temple: ["temple", "temples", "ji", "dera", "tera", "寺"],
+    shrine: ["shrine", "shrines", "jinja", "jingu", "taisha", "神社", "神宮", "大社", "神"],
+    garden: ["garden", "gardens", "teien", "庭園"],
+    park: ["park", "parks", "koen", "公園"],
+    museum: ["museum", "museums", "美術館", "博物館"],
+    market: ["market", "markets", "ichiba", "市場"],
+    onsen: ["onsen", "温泉"],
+    aquarium: ["aquarium", "水族館"],
+    viewpoint: ["viewpoint", "observatory", "展望台"],
+    hike: ["hike", "hiking", "trail"],
+    island: ["island", "島"],
+    memorial: ["memorial"],
+  }).flatMap(([category, words]) => words.map((w) => [w, category])),
+);
 
-/** How well a place answers the query, lower is better: 0 its id, 1 its
- *  whole name, 2 a name starting with the query, 3 the query whole in a
- *  name where a word starts with it, 4 the query whole anywhere in a name or
- *  the id, `WORDS_APART` every word somewhere. `null`: no match. */
-export function nameRank(p: NamedPlace, query: string): number | null {
+/** How well a word matches: a whole word (or run of words) or a kind, the
+ *  start of the name, the start of another word, inside a Japanese name. */
+const WHOLE = 1;
+const NAME_START = 0.6;
+const WORD_START = 0.3;
+
+export interface NamedPlace {
+  id: string;
+  name: string;
+  nameJa?: string | null;
+  category?: string;
+  signature?: number;
+}
+
+export interface NameMatch {
+  /** Higher is better: 100 the id, 10 + signature the whole name, else how
+   *  well the weakest word matched plus the signature. */
+  score: number;
+  /** The id or the whole name (English or Japanese), simplified. */
+  exact: boolean;
+  /** Exact, or the query is a run of whole words of the English name:
+   *  enough to name this place, not only to list it ("Inari" is Fushimi
+   *  Inari Taisha; "Namba Shrine" is not Namba Yasaka Shrine). */
+  whole: boolean;
+}
+
+/** How well one query word matches the English name's words. */
+function wordFit(word: string, words: string[]): number {
+  let best = 0;
+  for (let i = 0; i < words.length && best < WHOLE; i++) {
+    let run = "";
+    for (let j = i; j < words.length; j++) {
+      run += words[j];
+      if (run === word) return WHOLE;
+      if (run.startsWith(word)) {
+        best = Math.max(best, i === 0 ? NAME_START : WORD_START);
+        break;
+      }
+      if (!word.startsWith(run)) break;
+    }
+  }
+  return best;
+}
+
+/** How well one query word matches the Japanese name: whole, its start, or
+ *  anywhere in it. */
+function jaFit(word: string, ja: string): number {
+  if (!ja) return 0;
+  return ja === word ? WHOLE : ja.startsWith(word) ? NAME_START : ja.includes(word) ? WORD_START : 0;
+}
+
+/** How a place matches the query, or `null`. `ids: false` never matches an
+ *  id ("Add a place": travellers don't type ids). */
+export function nameMatch(p: NamedPlace, query: string, opts: { ids?: boolean } = {}): NameMatch | null {
   const q = query.trim().toLowerCase();
-  if (q && q === p.id.toLowerCase()) return 0;
+  if (opts.ids !== false && q && q === p.id.toLowerCase()) return { score: 100, exact: true, whole: true };
   const words = queryWords(query);
   if (!words.length) return null;
-  const name = simplifyName(p.name);
+  const own = nameWords(p.name);
   const ja = p.nameJa ? simplifyName(p.nameJa) : "";
-  const hay = `${name} ${ja} ${simplifyName(p.id)}`;
-  if (!words.every((w) => hay.includes(w))) return null;
-  const whole = words.join("");
-  if (name === whole || ja === whole) return 1;
-  if (name.startsWith(whole) || (ja && ja.startsWith(whole))) return 2;
-  if (!hay.includes(whole)) return WORDS_APART;
-  if (p.name.split(/[\s\-–&,()/]+/).some((w) => simplifyName(w).startsWith(words[0]))) return 3;
-  return 4;
+  const signature = p.signature ?? 0;
+  const joined = words.join("");
+  if (joined === own.join("") || joined === ja) return { score: 10 + signature, exact: true, whole: true };
+  let weakest = WHOLE;
+  for (const w of words) {
+    const fit = Math.max(wordFit(w, own), jaFit(w, ja), p.category && KIND_WORDS[w] === p.category ? WHOLE : 0);
+    if (fit === 0) return null;
+    weakest = Math.min(weakest, fit);
+  }
+  return { score: weakest + signature, exact: false, whole: wordFit(joined, own) === WHOLE };
 }
 
 /** At most this many places answer a store's search. */
 export const SEARCH_LIMIT = 8;
 
-/** A store's search: the matching places best first, then by signature
- *  (highest first), then by id, so the order never depends on how the
- *  list arrived. */
-export function findByName<T extends NamedPlace & { signature: number }>(places: T[], query: string, limit = SEARCH_LIMIT): T[] {
-  const ranked: { p: T; rank: number }[] = [];
+/** A store's search: the matching places best first (see `nameMatch`),
+ *  then by id, so the order never depends on how the list arrived. */
+export function findByName<T extends NamedPlace>(places: T[], query: string, limit = SEARCH_LIMIT): T[] {
+  const ranked: { p: T; score: number }[] = [];
   for (const p of places) {
-    const rank = nameRank(p, query);
-    if (rank !== null) ranked.push({ p, rank });
+    const m = nameMatch(p, query);
+    if (m) ranked.push({ p, score: m.score });
   }
   return ranked
-    .sort((a, b) => a.rank - b.rank || b.p.signature - a.p.signature || (a.p.id < b.p.id ? -1 : a.p.id > b.p.id ? 1 : 0))
+    .sort((a, b) => b.score - a.score || (a.p.id < b.p.id ? -1 : a.p.id > b.p.id ? 1 : 0))
     .slice(0, limit)
     .map((x) => x.p);
 }

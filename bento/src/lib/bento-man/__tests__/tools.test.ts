@@ -847,6 +847,15 @@ describe("facts", () => {
     expect(r.note).toMatch(/nothing a traveller would act on/);
     expect(store.asks).toEqual(["kyt-kiyomizu"]);
   });
+  it("place_background takes the one place a name means exactly, however it is written", async () => {
+    // Todai-ji and the Todai-ji Museum both match; only one is the name.
+    for (const query of ["Todai-ji", "Tōdai-ji", "Todaiji", "東大寺", "TODAI JI"]) {
+      const store = new MemoryStore();
+      const r = parse(await runTool("place_background", { query }, ctxFor(store)));
+      expect(r, query).toMatchObject({ id: "nra-todaiji", background: null });
+      expect(store.asks, query).toEqual(["nra-todaiji"]);
+    }
+  });
   it("place_background for an unknown place counts nothing", async () => {
     const store = new MemoryStore();
     const r = parse(await runTool("place_background", { query: "Skytree" }, ctxFor(store)));
@@ -953,6 +962,20 @@ describe("facts", () => {
       expect(r.result, name).toMatch(/no journey was looked up/);
     }
     for (const [name, to] of [["Todai-ji Temple", "Todai-ji"], ["Kasuga Shrine", "Kasuga Taisha"], ["Sumiyoshi-taisha", "Sumiyoshi Taisha"]]) expect(parse(await rb("kyoto", name)).to, name).toBe(to);
+  });
+  it("route_between asks which place when a name fits several, and never picks by a kind or by words apart", async () => {
+    for (const name of ["castle", "shrine"]) {
+      const r = await rb("kyoto", name);
+      expect(r.isError, `${name}: ${r.result}`).toBe(true);
+      expect(r.result, name).toMatch(/could be .* or .*, so no journey was looked up\. Ask the traveller which one/);
+    }
+    // No corridor name holds the word: every temple fits only by its kind.
+    const temple = await rb("kyoto", "temple");
+    expect(temple.isError).toBe(true);
+    expect(temple.result).toMatch(/can't place "temple".*no journey was looked up/);
+    // One place holds the words whole: that place.
+    expect(parse(await rb("kyoto", "Kiyomizudera")).to).toBe("Kiyomizu-dera");
+    expect(parse(await rb("kyoto", "Tōdai-ji")).to).toBe("Todai-ji");
   });
   it("route_between reads a city's name or id as its hub, not a place inside it", async () => {
     expect((await rb("Kyoto", "Fushimi Inari")).result).toBe((await rb("kyoto-city", "Fushimi Inari")).result);

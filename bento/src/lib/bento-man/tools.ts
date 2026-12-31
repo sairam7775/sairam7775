@@ -30,7 +30,7 @@ import { restoreCustomStops } from "./custom-restore";
 import { bookedPlaceIds } from "@/lib/vault/match";
 import { checkPasses } from "@/lib/engine/passes";
 import { leavesFrom } from "@/lib/engine/walk-ends";
-import { nameRank, WORDS_APART } from "@/lib/places/name-search";
+import { nameMatch } from "@/lib/places/name-search";
 import { tripRides } from "@/lib/trips/trip-rides";
 import { moneyFigures, passesView } from "@/lib/trips/passes-view";
 import { datesBetween } from "@/lib/trips/review";
@@ -1264,9 +1264,11 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       if (!p.success) return fail(`invalid input: ${p.error.issues[0].message}`);
       const matches = await store.searchPlaces(p.data.query, p.data.city_id ?? null);
       if (!matches.length) return { result: j({ matches: [], note: "nothing in the database matches — say you don't have it rather than guessing" }) };
-      // The exact place or the only match; never a guess among several.
-      const q = p.data.query.trim().toLowerCase();
-      const place = matches.find((m) => m.id === q || m.name.toLowerCase() === q) ?? (matches.length === 1 ? matches[0] : undefined);
+      // The one exact place (by the shared rules: its id, or its English or
+      // Japanese name however written) or the only match; never a guess
+      // among several.
+      const exact = matches.filter((m) => nameMatch(m, p.data.query)?.exact);
+      const place = exact.length === 1 ? exact[0] : matches.length === 1 ? matches[0] : undefined;
       if (!place) return { result: j({ matches: matches.slice(0, 5).map((m) => ({ id: m.id, name: m.name, city_id: m.cityId })), note: "several places match — ask the traveller which one, or call again with its id" }) };
       const background = await store.background(place.id);
       if (background) return { result: j({ id: place.id, name: place.name, background: background.body, sources: background.sources, checked: true }) };
@@ -1296,10 +1298,21 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         };
         const said = named.explicit ? station() : null;
         if (said) return said;
-        // A journey is looked up only for a name the place holds whole:
-        // "Namba Shrine" is not Namba Yasaka Shrine (a wrong journey is
-        // worse than none), though get_place lists it.
-        const hits = (await store.searchPlaces(key, null)).filter((h) => (nameRank(h, key) ?? WORDS_APART) < WORDS_APART);
+        // A journey is looked up only for a place the name means: its id or
+        // whole name, or a run of whole words of its name ("Inari"), never
+        // the words apart ("Namba Shrine" is not Namba Yasaka Shrine) or a
+        // kind ("castle"). Several that fit are the traveller's to settle,
+        // as with stations; a wrong journey is worse than none.
+        const fits = (await store.searchPlaces(key, null)).flatMap((h) => {
+          const m = nameMatch(h, key);
+          return m?.whole ? [{ h, exact: m.exact }] : [];
+        });
+        const exact = fits.filter((f) => f.exact).map((f) => f.h);
+        const hits = fits.map((f) => f.h);
+        const one = exact.length === 1 ? exact[0] : exact.length === 0 && hits.length === 1 ? hits[0] : undefined;
+        const several = !one && hits.length > 1
+          ? { ask: `"${key}" could be ${hits.slice(0, 5).map((h) => `${h.id} (${h.name})`).join(" or ")}, so no journey was looked up. Ask the traveller which one, then call route_between with its id.` }
+          : null;
         const place = (hit: (typeof hits)[number] | undefined): Placed | null => {
           const h = hit && leaving ? leavesFrom(hit) : hit;
           return h?.nearestStation ? { stationId: h.nearestStation, walkMin: h.stationWalkMin ?? 0, walkKnown: h.stationWalkMin != null, label: h.name } : null;
@@ -1314,7 +1327,8 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         const city = byId ? undefined : cities.find((c) => c.id === key || placeKey(c.name) === placeKey(key));
         return (
           (city ? hubOf(city.id) : null) ??
-          place(byId ?? hits[0]) ??
+          place(byId ?? one) ??
+          (several ? station() ?? several : null) ??
           (hits.length ? null : place(await placeOtherwiseNamed(key, store))) ??
           station() ??
           hubOf(key) ??

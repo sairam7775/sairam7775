@@ -29,24 +29,29 @@ vi.mock("@/lib/transit/load", () => ({ loadGraph: async () => buildGraph([], [])
 
 const TOWN = "test-town";
 const base = kyoto[0];
-const fixture = (id: string, name: string, nameJa: string, signature: number): PlaceSeed => ({ ...base, id, city: TOWN, name, nameJa, signature, conflicts: [], pairs: [] });
+const fixture = (id: string, name: string, nameJa: string, category: string, signature: number): PlaceSeed => ({ ...base, id, city: TOWN, name, nameJa, category, signature, conflicts: [], pairs: [] });
 
-/** Names chosen for the differences between the two stores' old rules. */
+/** Names chosen for the differences between the two stores' old rules and
+ *  for the traps of matching names loosely. */
 const town: PlaceSeed[] = [
-  fixture("tt-sensoji", "Sensō-ji", "浅草寺", 0.9),
-  fixture("tt-golden", "Kinkaku-ji (Golden Pavilion)", "金閣寺", 0.95),
-  fixture("tt-art", "National Museum of Art, Osaka", "国立国際美術館", 0.5),
-  fixture("tt-hundred", "100% Matcha_Bar", "抹茶バー", 0.2),
-  fixture("tt-marys", "St. Mary's Cathedral", "東京カテドラル聖マリア大聖堂", 0.3),
-  fixture("tt-hanami-b", "Hanamikoji", "花見小路", 0.5),
-  fixture("tt-hanami-a", "Hanami-koji", "花見小路通", 0.5),
-  fixture("tt-gion", "Gion", "祇園", 0.6),
-  fixture("tt-gion-corner", "Gion Corner", "ギオンコーナー", 0.7),
-  fixture("tt-gion-shirakawa", "Shirakawa in Gion", "祇園白川", 0.8),
-  fixture("tt-gion-stones", "Gion Shirakawa Stones", "祇園白川の石", 0.1),
-  fixture("tt-kamo", "Kamo River banks", "鴨川", 0.4),
-  fixture("tt-oldshrine", "Oldshrine Lane", "古社小路", 0.99),
-  ...Array.from({ length: 10 }, (_, i) => fixture(`tt-shrine-${i}`, `Town Shrine ${i}`, `町の神社${i}`, i === 3 ? 0.9 : 0.4)),
+  fixture("tt-sensoji", "Sensō-ji", "浅草寺", "temple", 0.9),
+  fixture("tt-golden", "Kinkaku-ji (Golden Pavilion)", "金閣寺", "temple", 0.95),
+  fixture("tt-art", "National Museum of Art, Osaka", "国立国際美術館", "museum", 0.5),
+  fixture("tt-hundred", "100% Matcha_Bar", "抹茶バー", "food", 0.2),
+  fixture("tt-marys", "St. Mary's Cathedral", "東京カテドラル聖マリア大聖堂", "district", 0.3),
+  fixture("tt-hanami-b", "Hanamikoji", "花見小路", "street", 0.5),
+  fixture("tt-hanami-a", "Hanami-koji", "花見小路通", "street", 0.5),
+  fixture("tt-gion", "Gion", "祇園", "district", 0.6),
+  fixture("tt-gion-corner", "Gion Corner", "ギオンコーナー", "performance", 0.7),
+  fixture("tt-gion-shirakawa", "Shirakawa in Gion", "祇園白川", "street", 0.8),
+  fixture("tt-gion-stones", "Gion Shirakawa Stones", "祇園白川の石", "street", 0.1),
+  fixture("tt-kamo", "Kamo River banks", "鴨川", "nature", 0.4),
+  fixture("tt-earthquake", "Earthquake Memorial Museum", "震災記念館", "museum", 0.5),
+  fixture("tt-tokyo-tower", "Tokyo Tower", "東京タワー", "viewpoint", 0.5),
+  fixture("tt-philosophers", "Philosopher's Path", "哲学の道", "street", 0.6),
+  fixture("tt-castle-museum", "Castle and Town Museum", "城と町の博物館", "museum", 0.3),
+  fixture("tt-castle", "Hilltop Castle", "丘の城", "castle", 0.95),
+  ...Array.from({ length: 10 }, (_, i) => fixture(`tt-shrine-${i}`, `Town Shrine ${i}`, `町の神社${i}`, "shrine", i === 3 ? 0.9 : 0.4)),
 ];
 
 /** The eval's corridor plus `extra`, the same rows in both stores. */
@@ -54,9 +59,11 @@ function corridor(extra: Record<string, PlaceSeed[]>): Record<string, PlaceSeed[
   return { "kyoto-city": kyoto, "osaka-city": osaka, "nara-city": nara, "hiroshima-city": hiroshima, miyajima, himeji, ...extra };
 }
 
+const rowOf = (s: PlaceSeed) => ({ id: s.id, city_id: s.city, name: s.name, name_ja: s.nameJa, category: s.category, signature: s.signature });
+
 function stores(extra: Record<string, PlaceSeed[]>): [string, TripStore][] {
   const memory = new MemoryStore({ wider: { cities: [], graph: buildGraph([], []), places: extra } });
-  const rows = Object.values(corridor(extra)).flat().map((s) => ({ id: s.id, city_id: s.city, name: s.name, name_ja: s.nameJa, signature: s.signature }));
+  const rows = Object.values(corridor(extra)).flat().map(rowOf);
   const supabase = new SupabaseStore(postgrestFake({ places_public: rows, city_coverage: [] }), "trip", "user");
   return [["the in-memory store", memory], ["the Supabase store", supabase]];
 }
@@ -80,30 +87,49 @@ describe.each(stores({ [TOWN]: town }))("finding a place by name in %s", (_name,
     expect(await ids(store, "Hanamikoji")).toEqual(["tt-hanami-a", "tt-hanami-b"]);
   });
 
-  it("finds the Japanese name, the exact one first", async () => {
+  it("finds the Japanese name, the exact one first, a part of it anywhere", async () => {
     expect(await ids(store, "浅草寺")).toEqual(["tt-sensoji"]);
     expect(await ids(store, "花見小路")).toEqual(["tt-hanami-b", "tt-hanami-a"]);
     expect(await ids(store, "祇園")).toEqual(["tt-gion", "tt-gion-shirakawa", "tt-gion-stones"]);
+    expect(await ids(store, "白川")).toEqual(["tt-gion-shirakawa", "tt-gion-stones"]);
   });
 
-  it("finds partial words, every word in any order", async () => {
+  it("finds partial words from a word's start, every word in any order", async () => {
     expect(await ids(store, "pavilion")).toEqual(["tt-golden"]);
     expect(await ids(store, "golden kinkaku")).toEqual(["tt-golden"]);
+    expect(await ids(store, "philosopher")).toEqual(["tt-philosophers"]);
     expect(await ids(store, "golden osaka")).toEqual([]);
   });
 
-  it("finds a place by the words of its id", async () => {
-    expect(await ids(store, "kamo")).toEqual(["tt-kamo"]);
-    expect(await ids(store, "tt-kamo")).toEqual(["tt-kamo"]);
-    expect(await ids(store, " TT-GOLDEN ")).toEqual(["tt-golden"]);
+  it("never matches from inside a word or across two words' join", async () => {
+    expect(await ids(store, "kyoto")).toEqual([]);
+    expect(await ids(store, "spa")).toEqual([]);
+    expect(await ids(store, "quake")).toEqual([]);
+    // A query word may run on from one whole word into the next.
+    expect(await ids(store, "gionshirakawa")).toEqual(["tt-gion-stones"]);
   });
 
-  it("ranks the id, the exact name, a name starting with the query, a word that does, the query anywhere, then its words apart", async () => {
-    expect(await ids(store, "tt-gion")).toEqual(["tt-gion", "tt-gion-shirakawa", "tt-gion-corner", "tt-gion-stones"]);
-    expect(await ids(store, "gion")).toEqual(["tt-gion", "tt-gion-corner", "tt-gion-stones", "tt-gion-shirakawa"]);
-    expect(await ids(store, "shrine")).toEqual(["tt-shrine-3", "tt-shrine-0", "tt-shrine-1", "tt-shrine-2", "tt-shrine-4", "tt-shrine-5", "tt-shrine-6", "tt-shrine-7"]);
-    expect(await ids(store, "oldshrine")).toEqual(["tt-oldshrine"]);
-    expect(await ids(store, "gion shirakawa")).toEqual(["tt-gion-stones", "tt-gion-shirakawa"]);
+  it("matches an id only whole, never as text", async () => {
+    expect(await ids(store, "tt-kamo")).toEqual(["tt-kamo"]);
+    expect(await ids(store, " TT-GOLDEN ")).toEqual(["tt-golden"]);
+    expect(await ids(store, "tt-gion")).toEqual(["tt-gion"]);
+    expect(await ids(store, "tt")).toEqual([]);
+    expect(await ids(store, "bear")).toEqual([]);
+    expect(await ids(store, "kamo")).toEqual(["tt-kamo"]);
+  });
+
+  it("puts the exact name first, then whole words by signature, then starts of words", async () => {
+    expect(await ids(store, "gion")).toEqual(["tt-gion", "tt-gion-shirakawa", "tt-gion-corner", "tt-gion-stones"]);
+    expect(await ids(store, "gio")).toEqual(["tt-gion-corner", "tt-gion", "tt-gion-shirakawa", "tt-gion-stones"]);
+  });
+
+  it("finds a place by its kind, the well-known ones first", async () => {
+    expect(await ids(store, "castle")).toEqual(["tt-castle", "tt-castle-museum"]);
+    expect(await ids(store, "城")).toEqual(["tt-castle", "tt-castle-museum"]);
+    expect(await ids(store, "temple")).toEqual(["tt-golden", "tt-sensoji"]);
+    expect(await ids(store, "寺")).toEqual(["tt-golden", "tt-sensoji"]);
+    expect(await ids(store, "Golden temple")).toEqual(["tt-golden"]);
+    expect(await ids(store, "Senso temple")).toEqual(["tt-sensoji"]);
   });
 
   it("finds nothing for an empty query", async () => {
@@ -112,8 +138,7 @@ describe.each(stores({ [TOWN]: town }))("finding a place by name in %s", (_name,
   });
 
   it("answers a very short query in the same stable order", async () => {
-    const short = await ids(store, "ji");
-    expect(short).toEqual(["tt-golden", "tt-sensoji", "tt-hanami-a", "tt-hanami-b"]);
+    expect(await ids(store, "ji")).toEqual(["tt-golden", "tt-sensoji"]);
   });
 
   it("returns at most eight, best first, by signature then id", async () => {
@@ -163,8 +188,55 @@ describe("every seed place by its own names", () => {
   });
 });
 
+describe("what a visitor types, against every seed place", () => {
+  const byCity: Record<string, PlaceSeed[]> = {};
+  for (const p of placeSeeds.flatMap((s) => s.places)) (byCity[p.city] ??= []).push(p);
+  const firsts: [string, string][] = [
+    ["Todaiji", "nra-todaiji"], ["Tōdai-ji", "nra-todaiji"], ["東大寺", "nra-todaiji"],
+    ["Kiyomizudera", "kyt-kiyomizu"], ["Kiyomizu Temple", "kyt-kiyomizu"], ["kinkakuji", "kyt-kinkakuji"],
+    ["fushimi inari", "kyt-fushimi-inari"], ["伏見稲荷", "kyt-fushimi-inari"],
+    ["Senso-ji", "tky-sensoji"], ["sensoji temple", "tky-sensoji"], ["senso", "tky-sensoji"],
+    ["Meiji Shrine", "tky-meiji-jingu"], ["meiji jingu", "tky-meiji-jingu"],
+    ["Himeji", "hmj-castle"], ["osaka castle", "osk-osaka-castle"], ["nijo castle", "kyt-nijo-castle"],
+    ["Arashiyama", "kyt-arashiyama-bamboo"], ["bamboo", "kyt-arashiyama-bamboo"], ["deer park", "nra-nara-park"],
+    ["Dotonbori", "osk-dotonbori"], ["nishiki", "kyt-nishiki-market"], ["Tokyo Tower", "tky-tokyo-tower"],
+    ["skytree", "tky-skytree"], ["itsukushima", "miy-itsukushima"], ["Kamo River", "kyt-kamogawa"], ["Gion", "kyt-gion"],
+  ];
+  const kinds: [string, string][] = [["castle", "castle"], ["城", "castle"], ["temple", "temple"], ["寺", "temple"], ["ji", "temple"], ["shrine", "shrine"], ["神社", "shrine"], ["神", "shrine"]];
+
+  describe.each(stores(byCity))("in %s", (_name, store) => {
+    it.each(firsts)("%s finds %s first", async (query, id) => {
+      expect((await ids(store, query, null))[0]).toBe(id);
+    });
+
+    it.each(kinds)("%s finds a well-known %s first", async (query, category) => {
+      const [first] = await store.searchPlaces(query, null);
+      expect(first.category).toBe(category);
+      expect(first.signature).toBeGreaterThanOrEqual(0.9);
+    });
+
+    it("lists nothing joined from two words or found in an id", async () => {
+      expect((await ids(store, "kyoto", null)).filter((id) => id.startsWith("tky-"))).toEqual([]);
+      expect(await ids(store, "spa", null)).not.toContain("kyt-philosophers-path");
+      expect(await ids(store, "bear", null)).not.toContain("kob-earthquake-museum");
+      expect(await ids(store, "bar", null)).not.toContain("kob-arima");
+      for (const prefix of ["kyt", "tky", "nra"]) expect(await ids(store, prefix, null), prefix).toEqual([]);
+    });
+  });
+});
+
+describe("the Supabase store past the API's row limit", () => {
+  it("reads every page of names, so a place past the first 1,000 rows is found", async () => {
+    const many = Array.from({ length: 1100 }, (_, i) => ({ id: `zz-${String(i).padStart(4, "0")}`, city_id: TOWN, name: `Lantern ${i}`, name_ja: `灯籠${i}`, category: "street", signature: 0.1 }));
+    const last = { id: "zz-9999", city_id: TOWN, name: "Faraway Teahouse", name_ja: "遠い茶屋", category: "food", signature: 0.5 };
+    const store = new SupabaseStore(postgrestFake({ places_public: [...many, last], city_coverage: [] }), "trip", "user");
+    expect((await store.searchPlaces("Faraway Teahouse", null)).map((p) => p.id)).toEqual(["zz-9999"]);
+    expect((await store.searchPlaces("遠い茶屋", TOWN)).map((p) => p.id)).toEqual(["zz-9999"]);
+  });
+});
+
 describe("the Supabase store's list of names", () => {
-  const rows = town.map((s) => ({ id: s.id, city_id: s.city, name: s.name, name_ja: s.nameJa, signature: s.signature }));
+  const rows = town.map(rowOf);
   function counted() {
     const inner = postgrestFake({ places_public: rows, city_coverage: [] });
     const state = { fail: false, reads: 0 };
@@ -174,7 +246,7 @@ describe("the Supabase store's list of names", () => {
         if (table !== "places_public") return q;
         const select = q.select.bind(q);
         q.select = (c?: string, o?: object) => {
-          if (c?.startsWith("id, city_id, name, name_ja, signature")) {
+          if (c?.startsWith("id, city_id, name, name_ja, category, signature")) {
             state.reads++;
             if (state.fail) q.range = async () => ({ data: null, error: new Error("names failed"), count: null });
           }
