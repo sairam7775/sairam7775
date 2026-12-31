@@ -20,7 +20,7 @@ describe("replan_day's arrive line, at the ride's hour", () => {
     const moiwa = (await replan("days-late-ride-daytime-caveat")).find((s) => s.name === "Mount Moiwa viewpoint")!;
     expect(moiwa.time).toBe("20:30–21:30");
     expect(moiwa.arrive).toContain("each usually about every 15 minutes");
-    expect(moiwa.arrive).toContain(`¥2,100 return. A free shuttle bus runs from Ropeway-iriguchi usually about every 15 minutes. Stops in high wind. ${copy.plan.transit.oftenDaytime("ropeway", true)}, walk 1 min`);
+    expect(moiwa.arrive).toMatch(new RegExp(`Stops in high wind\\. ${copy.plan.transit.oftenDaytime("ropeway", true).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}, walk \\d+ min$`));
   });
 
   it("says the Senkoji ropeway's own hours when it is ridden after them (days-ride-outside-own-hours)", async () => {

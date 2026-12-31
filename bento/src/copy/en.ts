@@ -1898,7 +1898,7 @@ export const en = {
       oftenDaytime: (ride: string, late: boolean) =>
         `That is this ${ride}'s daytime pattern: ${late ? "late in the evening" : "early in the morning"} it may run less often, so check the ${late ? "last" : "first"} one.`,
       /** After a ride's own words, when its note names a last run or closing time and this ride sets out later. */
-      oftenNoteLast: (ride: string) => `Check the last ${ride} given above against this ride's time.`,
+      oftenNoteLast: (ride: string) => `The words above give a last run: check it against when you take this ${ride}.`,
       duration: (h: number, m: number) => (h ? `${h}h ${String(m).padStart(2, "0")}m` : `${m} min`),
       faresMissing: (n: number) => `${n === 1 ? "a fare" : `${n} fares`} not in Bento yet`,
       farePlusMissing: (fare: string, missing: string) => `${fare} + ${missing}`,
