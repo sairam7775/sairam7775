@@ -129,7 +129,7 @@ export function savedStopWarnings(input: {
   });
   // A ride outside the hours its own note gives is a problem with the day.
   const saved = [...day.items].sort((a, b) => a.sortOrder - b.sortOrder);
-  const rides = saved.map((it, k) => rideHoursProblems(it.arriveDetail, leavesFor(saved[k - 1], it)).map((r) => copy.plan.fit.rideOutsideHours(r.line, r.hours, r.at)));
+  const rides = saved.map((it, k) => rideHoursProblems(it.arriveDetail, leavesFor(saved[k - 1], it)).map((r) => copy.plan.fit.rideOutsideHours(r.line, r.hours, r.at, r.early)));
   return new Map(items.map((it, k): [string, string[]] => [it.placeId, [...problems[k], ...rides[k]]]).filter(([, p]) => p.length > 0));
 }
 

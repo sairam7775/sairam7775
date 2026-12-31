@@ -15,6 +15,8 @@ import { travelFromGraph } from "../travel";
 import { route } from "@/lib/transit/graph";
 import type { PlaceInput } from "../types";
 import { copy } from "@/copy";
+import { frequencyAt } from "@/lib/transit/frequency";
+import { dayBase } from "@/lib/bento-man/diff";
 
 const hm = (t: string) => Number(t.split(":")[0]) * 60 + Number(t.split(":")[1]);
 const st = (id: string) => ({ id, name: id === "a-stop" ? "Alpha" : "Beta", cityId: "valley", lat: 35.5, lon: 137.6, lines: ["Bus"] });
@@ -87,14 +89,25 @@ describe("a ride inside a day, on a date with its own times", () => {
     expect([problems(USUAL).length, problems(NEW_YEAR).length]).toEqual([0, 1]);
   });
 
-  it("allows for a wait on a date with no bus times, and late in the evening gives no figure", () => {
+  it("allows for a wait on a date with no bus times, says so in words that don't depend on the hour, and gives no figure late on display", () => {
     const off = "2027-04-05";
-    expect(followHop(hm("10:30"), hopOf(), off).guessed).toEqual([copy.plan.warnings.busWaitGuessed("Alpha", "Beta", 30)]);
+    const day = followHop(hm("10:30"), hopOf(), off);
+    expect(day.guessed).toEqual([copy.plan.warnings.busWaitGuessed("Alpha", "Beta", 30)]);
     expect(copy.plan.warnings.busWaitGuessed("Alpha", "Beta", 30)).not.toMatch(/guess/);
     const late = followHop(hm("22:00"), hopOf(), off);
+    // The planner still allows the wait, and its own warning that day is for the hour.
+    expect(late.reachMin - hm("22:00")).toBe(day.reachMin - hm("10:30"));
     expect(late.guessed).toEqual([copy.plan.warnings.busTimesLate("Alpha", "Beta", true)]);
-    expect(late.leg.detail).toContain(copy.plan.warnings.busTimesLate("Alpha", "Beta", true));
-    expect(late.guessed.join(" ")).not.toMatch(/\d+.minute/);
+    // What is saved is the same at any hour: the directions, and so the day's base.
+    expect(late.leg.detail).toBe(day.leg.detail);
+    expect(late.leg.detail).toContain(copy.plan.warnings.busWaitGuessed("Alpha", "Beta", 30));
+    const saved = (detail: string) => [{ placeId: "beta", sortOrder: 1, locked: false, startMin: hm("22:50"), durationMin: 60, arriveMode: "bus", arriveMinutes: 20, arriveDetail: detail, name: "Beta", reason: null, reasonTerms: [] }];
+    expect(dayBase(saved(late.leg.detail))).toEqual(dayBase(saved(day.leg.detail)));
+    // Shown for its hour: no figure late.
+    expect(frequencyAt(late.leg.detail, hm("22:00"))).toContain(copy.plan.warnings.busTimesLate("Alpha", "Beta", true));
+    expect(frequencyAt(late.leg.detail, hm("22:00"))).not.toContain(copy.plan.warnings.busWaitGuessed("Alpha", "Beta", 30));
+    expect(frequencyAt(late.leg.detail, hm("10:30"))).toBe(late.leg.detail);
+    expect(frequencyAt(late.leg.detail, hm("05:00"))).toContain(copy.plan.warnings.busTimesLate("Alpha", "Beta", false));
   });
 
   it("says the last one back has gone by that date's times", () => {

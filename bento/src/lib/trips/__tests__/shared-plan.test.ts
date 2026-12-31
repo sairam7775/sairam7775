@@ -325,7 +325,8 @@ describe("how often a saved ride runs, on the shared sheet and the download", ()
       ] }],
       places: json.places.map((p) => ({ ...p, verification_status: "verified" })),
     })!;
-    const line = copy.plan.fit.rideOutsideHours("Senkoji ropeway", "from 9:00 to 17:15", "18:30");
+    // Boarded after the one-minute walk to the ropeway.
+    const line = copy.plan.fit.rideOutsideHours("Senkoji ropeway", "from 9:00 to 17:15", "18:31", false);
     expect(sharedStopWarnings(plan).get("2026-11-21")?.get("kyt-kodaiji")).toContain(line);
     const page = buildTripView(plan.state, "2026-11-21").dayItems!.find((i) => i.name === "Kodai-ji")!;
     // Said once, as the stop's problem: the way-there line keeps the note itself.

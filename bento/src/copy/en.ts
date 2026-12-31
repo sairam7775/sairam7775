@@ -1697,7 +1697,8 @@ export const en = {
       /** A bus on a date with no published times. */
       busWaitGuessed: (from: string, to: string, min: number) => `Bento has no bus times from ${from} to ${to} for this date, so the plan allows ${min} minutes for the wait: check them before you set off`,
       /** A stop reached by a ride outside the hours its own note gives. */
-      rideOutsideHours: (name: string, line: string, hours: string, at: string) => `${name}: the ${line} on the way there runs ${hours}, not at ${at}. Go sooner, or find another way`,
+      rideOutsideHours: (name: string, line: string, hours: string, at: string, early: boolean) =>
+        early ? `${name}: the ${line} on the way there runs ${hours}, so not yet at ${at}. Go later` : `${name}: the ${line} on the way there runs ${hours}, not at ${at}. Go sooner, or find another way`,
       /** The same, early or late in the day: no figure. */
       busTimesLate: (from: string, to: string, late: boolean) =>
         `Bento has no bus times from ${from} to ${to} for this date, and ${late ? "late in the evening" : "early in the morning"} there may be no bus: check before you set off`,
@@ -1772,7 +1773,8 @@ export const en = {
       // Named parts of an open place shut on the stop's date (part closures,
       // savedDayProblems): "open, but its Ninomaru Palace is shut that day".
       /** A saved stop reached by a ride outside the hours its own note gives. */
-      rideOutsideHours: (line: string, hours: string, at: string) => `the ${line} on the way here runs ${hours}, not at ${at}: go sooner, or find another way`,
+      rideOutsideHours: (line: string, hours: string, at: string, early: boolean) =>
+        early ? `the ${line} on the way here runs ${hours}, so not yet at ${at}: go later` : `the ${line} on the way here runs ${hours}, not at ${at}: go sooner, or find another way`,
       partsShut: (parts: string[]) =>
         `open, but its ${parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0]} ${parts.length > 1 ? "are" : "is"} shut that day`,
     },

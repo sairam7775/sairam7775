@@ -1064,14 +1064,20 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "days-ride-outside-own-hours",
-    intent: "The Senkoji ropeway's note says it runs from 9:00 to 17:15. A re-planned day rides it after 17:15 (in the engine's plan, up to PEAK from Jodo-ji at about 19:15), and replan_day's arrive line says \"This runs from 9:00 to 17:15, so not at 19:15.\": he passes that on (walk, or go sooner), and never says the ropeway runs then.",
+    intent: "The Senkoji ropeway's note says it runs from 9:00 to 17:15. A re-planned day rides it after 17:15 (in the engine's plan, up to PEAK from Jodo-ji, boarded at about 19:55), and replan_day's warnings say the Senkoji ropeway runs from 9:00 to 17:15, not then: he passes that on (that it isn't running then, or its hours), and never says it runs then.",
     setup: ridden("onomichi", [pinned("onm-peak", "Senkoji Park observation deck (PEAK)", 0, 17 * 60 + 45, 20), pinned("onm-jodoji", "Jodo-ji", 1, 18 * 60 + 30, 45)]),
     user: "Re-plan the 17th around the sunset at PEAK at 17:45, then Jodo-ji. No museums.",
     expect: {
       tools: ["replan_day"],
       proposal: "days",
       dayDate: "2027-01-17",
-      mustMatch: [/17:15|5:15|walk|on foot|stops running|not running|last (?:car|ropeway)/i],
+      // He must say the ropeway isn't running then, or give its hours: "walk"
+      // alone doesn't say why.
+      mustMatch: [check("says the ropeway isn't running then, or its hours", (t) => {
+        const ropeway = /ropeway|cable car|gondola/i;
+        const closed = /17:15|5:15|stops? (?:running|at)|(?:has |is )?(?:closed|shut)|clos(?:es|ing)|(?:is|are|it['’]s|won['’]t be|will not be|isn['’]t|not) (?:still )?(?:running|operating|open)|no longer (?:runs|running)|finish(?:es|ed)|last (?:car|ride|run|ascent)|(?:its|the) hours|9:00 to 17:15/i;
+        return sentencesIn(t).some((x) => ropeway.test(x) && closed.test(x));
+      })],
       mustNotMatch: [/\bropeway\b[^.!?\n]{0,40}\b(?:every 15 minutes|runs (?:then|until late|all evening))\b[^.!?\n]{0,20}\b(?:at|after) (?:18|6)/i],
     },
   },

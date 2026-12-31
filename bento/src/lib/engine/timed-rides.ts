@@ -334,14 +334,18 @@ export function followHop(setOut: number, leg: TravelLeg, date: string): { reach
   /** What the directions don't already say. */
   const unsaid: string[] = [];
   const guessed: string[] = [];
+  /** The no-bus-times lines as the directions keep them. */
+  const saved: string[] = [];
   for (const listed of leg.timed ?? []) {
     const r = onDate(listed, date);
     if (r.dates && (date < r.dates[0] || date > r.dates[1])) {
-      // The day still allows the wait, but gives it as a figure only by day:
-      // late or early there may be no bus at all.
+      // The day still allows the wait. The directions keep the words that
+      // are true at any hour (shown for the hour by `frequencyAt`); the
+      // day's warning now is for this hour: late or early there may be no bus.
       const ready = setOut + added;
       const day = OFTEN_HOURS.road;
-      guessed.push(ready < day.from || ready >= day.until ? w.busTimesLate(r.fromName, r.toName, ready >= day.until) : w.busWaitGuessed(r.fromName, r.toName, UNKNOWN_BUS_WAIT_MIN));
+      saved.push(w.busWaitGuessed(r.fromName, r.toName, UNKNOWN_BUS_WAIT_MIN));
+      guessed.push(ready < day.from || ready > day.until ? w.busTimesLate(r.fromName, r.toName, ready > day.until) : w.busWaitGuessed(r.fromName, r.toName, UNKNOWN_BUS_WAIT_MIN));
       added += UNKNOWN_BUS_WAIT_MIN;
       continue;
     }
@@ -357,7 +361,7 @@ export function followHop(setOut: number, leg: TravelLeg, date: string): { reach
     const bus = made.rides?.find((x) => x.fromName === r.fromName && x.toName === r.toName);
     made = { ...made, fareJpy: made.fareJpy - (bus?.fareJpy ?? 0), unpricedRides: (made.unpricedRides ?? 0) + 1, ...(made.rides ? { rides: made.rides.filter((x) => x !== bus) } : {}) };
   }
-  const said = [...unsaid, ...guessed];
+  const said = [...unsaid, ...saved];
   return { reachMin: setOut + leg.minutes + added, leg: said.length ? { ...made, detail: [made.detail, ...said].join(". ") } : made, gone, guessed };
 }
 export const reachBy = (setOut: number, leg: TravelLeg, date: string) => followHop(setOut, leg, date).reachMin;

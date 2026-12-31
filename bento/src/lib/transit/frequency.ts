@@ -54,6 +54,7 @@ const ALTERNATIVE = /\banother way\b|\binstead\b|\balso runs\b|\bor take\b/i;
 const SEASONAL = /\b(?:summer|winter|spring|autumn|fall|season|seasons|seasonal|weekdays?|weekends?|holidays?|January|February|March|April|May|June|July|August|September|October|November|December|varies|vary)\b/i;
 const WORD_MIN: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, sixty: 60, ninety: 90 };
 
+const DAY = 24 * 60;
 const minOf = (clock: string) => Number(clock.split(":")[0]) * 60 + Number(clock.split(":")[1]);
 const clock = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -104,8 +105,12 @@ type Hours = [string, string | null][];
 export interface RideHours {
   /** The line, as the ride's words name it. */
   line: string;
-  /** Hours its own note gives, when the ride sets out outside them. */
+  /** Hours its own note gives, when the ride is boarded outside them. */
   outside: Hours | null;
+  /** Before its hours open (one opens later that day): "go later". */
+  early: boolean;
+  /** When the ride is boarded, minutes after midnight. */
+  boardMin: number;
   /** The sentence that follows the ride's own words; none for a ride
    *  outside its note's own hours, which is said once, as a day problem. */
   say: string | null;
@@ -137,14 +142,14 @@ const inside = (hours: Hours, at: number): boolean =>
     return to >= from ? at >= from && at <= to : at >= from || at <= to;
   });
 
-/** Each ride of `text` (a ride's line, or a hop's whole words) that a ride
- *  setting out at `leavesMin` needs a sentence for. */
-export function rideHours(text: string, leavesMin: number): RideHours[] {
-  if (!QUICK.test(text)) return [];
-  const out: RideHours[] = [];
+/** A hop's words cut into its rides, each with its own words' bounds and
+ *  when it is boarded: the hop's set-out time plus the walk to the first
+ *  station and the minutes of every walk and ride before it (an estimate:
+ *  waits at a change aren't in the words). */
+interface Ride { own: string; start: number; end: number; boardMin: number }
+function ridesOf(text: string, leavesMin: number): Ride[] {
   const join = copy.plan.transit.legJoin;
-  // The rides, split where one ends and the next begins: a note's own
-  // ", then " ("the ropeway, then the mini cable car") stays with its ride.
+  // A note's own ", then " ("the ropeway, then the mini cable car") stays with its ride.
   const segments: { text: string; at: number }[] = [];
   let pos = 0;
   for (const part of text.split(join)) {
@@ -153,39 +158,68 @@ export function rideHours(text: string, leavesMin: number): RideHours[] {
     else segments.push({ text: part, at: pos });
     pos += part.length + join.length;
   }
-  segments.forEach(({ text: segment, at: segStart }, k) => {
+  let elapsed = 0;
+  return segments.map(({ text: segment, at }, k) => {
     // The ride's own words: without the walk to the first station or from the last.
-    const ownStart = k === 0 ? (DOOR.pre.exec(segment)?.[0].length ?? 0) : 0;
+    const pre = k === 0 ? DOOR.pre.exec(segment) : null;
+    if (pre) elapsed += Number(/\d+/.exec(pre[0])?.[0] ?? 0);
+    const ownStart = pre?.[0].length ?? 0;
     let ownEnd = segment.length;
     if (k === segments.length - 1) {
       const tails = [...segment.matchAll(DOOR.tail)];
       if (tails.length) ownEnd = tails[tails.length - 1].index!;
     }
     const own = segment.slice(ownStart, ownEnd);
+    const ride = { own, start: at + ownStart, end: at + ownStart + own.length, boardMin: leavesMin + elapsed };
+    // This ride's own minutes, for the next: "· 29 min" or "· 1h 35m" after its stops.
     const arrow = own.indexOf(" → ");
-    if (arrow < 0) return;
-    const head = own.slice(0, arrow);
-    const line = head.slice(0, Math.max(0, head.lastIndexOf(" · "))) || head;
     const notesAt = own.indexOf(" — ");
-    if (notesAt < 0) return;
+    const mins = arrow < 0 ? null : / · (?:(\d+)h (\d+)m|(\d+) min)\b/.exec(own.slice(arrow, notesAt < 0 ? own.length : notesAt));
+    if (mins) elapsed += mins[3] != null ? Number(mins[3]) : Number(mins[1]) * 60 + Number(mins[2]);
+    return ride;
+  });
+}
+
+/** Each ride of `text` (a ride's line, or a hop's whole words) that a hop
+ *  setting out at `leavesMin` needs a sentence for, by when that ride is
+ *  boarded. */
+export function rideHours(text: string, leavesMin: number): RideHours[] {
+  if (!QUICK.test(text)) return [];
+  const out: RideHours[] = [];
+  for (const { own, end, boardMin } of ridesOf(text, leavesMin)) {
+    const board = ((boardMin % DAY) + DAY) % DAY;
+    // Boarded after midnight on a hop that set out that evening: late.
+    const nextDay = boardMin >= DAY;
+    const arrow = own.indexOf(" → ");
+    if (arrow < 0) continue;
+    const head = own.slice(0, arrow);
+    const cut = head.lastIndexOf(" · ");
+    const line = head.slice(0, Math.max(0, cut)) || head;
+    const fromStop = cut < 0 ? "" : head.slice(cut + 3);
+    const notesAt = own.indexOf(" — ");
+    if (notesAt < 0) continue;
     FIGURE.lastIndex = 0;
     const m = FIGURE.exec(own.slice(notesAt));
-    if (!m) return;
+    if (!m) continue;
     const at = notesAt + m.index;
     const sentence = sentenceAt(own, at, m[0].length);
     // A figure for another way ("A direct bus, about once an hour, is another way"): not this ride's.
-    if (ALTERNATIVE.test(sentence)) return;
+    if (ALTERNATIVE.test(sentence)) continue;
+    // A ride that runs all day has no hour to say anything about.
+    if (ALL_DAY.test(own.slice(notesAt))) continue;
+    // Hours given for one stop ("Hourly from Shin-Aomori, 10:00 to 17:00")
+    // are its departures only: elsewhere on the line nothing is decided.
+    const place = new RegExp(String.raw`\b(?:from|leaves|at) ([A-Z][^,;.:]*?),? (?:from )?${CLOCK}`).exec(sentence)?.[1];
+    if (place && !fromStop.toLowerCase().includes(place.toLowerCase()) && !place.toLowerCase().includes(fromStop.toLowerCase())) continue;
     const ranges = [...sentence.matchAll(new RegExp(String.raw`(?:\bfrom )?(${CLOCK}) to (${CLOCK})`, "g"))].map((x): [string, string | null] => [x[1], x[2]]);
     const startOnly = ranges.length ? null : new RegExp(String.raw`\bfrom (${CLOCK})`).exec(sentence);
     const hours: Hours = ranges.length ? ranges : startOnly ? [[startOnly[1], null]] : [];
-    // A ride that runs all day has no hour to say anything about.
-    if (ALL_DAY.test(own.slice(notesAt))) return;
     // Hours that change with the season or the day: nothing is decided.
-    if (hours.length && SEASONAL.test(sentence)) return;
-    const end = segStart + ownStart + own.length;
-    if (hours.length && !inside(hours, leavesMin)) {
-      out.push({ line, outside: hours, say: null, end });
-      return;
+    if (hours.length && SEASONAL.test(sentence)) continue;
+    if (hours.length && !inside(hours, board)) {
+      // Early when one of its ranges opens later that day: "go later".
+      out.push({ line, outside: hours, early: !nextDay && hours.some(([f]) => minOf(f) > board), boardMin: board, say: null, end });
+      continue;
     }
     // A last run or closing the note names: never decided (a note can give
     // one per direction), only pointed at.
@@ -197,13 +231,34 @@ export function rideHours(text: string, leavesMin: number): RideHours[] {
     // Boundaries (one rule, here and in `inside`): a ride at exactly the
     // first or the last time of its hours, or exactly at a last run the
     // note names, is inside; a minute either side is outside.
-    const late = leavesMin > window.until && !hours.some(([, t]) => t != null);
-    const early = leavesMin < window.from && !hours.length;
+    const late = (nextDay || board > window.until) && !hours.some(([, t]) => t != null);
+    const early = !nextDay && board < window.from && !hours.length;
     const ride = rideWord(about);
-    if (lasts.length && (late || leavesMin > Math.min(...lasts))) out.push({ line, outside: null, say: copy.plan.transit.oftenNoteLast(ride), end });
-    else if (late || early) out.push({ line, outside: null, say: copy.plan.transit.oftenDaytime(ride, late), end });
-  });
+    if (lasts.length && (late || nextDay || board > Math.min(...lasts))) out.push({ line, outside: null, early: false, boardMin: board, say: copy.plan.transit.oftenNoteLast(ride), end });
+    else if (late || early) out.push({ line, outside: null, early, boardMin: board, say: copy.plan.transit.oftenDaytime(ride, late), end });
+  }
   return out;
+}
+
+/** The no-bus-times line as saved (`busWaitGuessed`, the same at any hour),
+ *  as a pattern: its two stops. */
+const BUS_GUESS = (() => {
+  const t = copy.plan.warnings.busWaitGuessed("\u0000", "\u0001", 30);
+  return new RegExp(esc(t).replace("\u0000", "(.+?)").replace("\u0001", "(.+?)").replace("30", "\\d+"), "g");
+})();
+
+/** The saved no-bus-times lines worded for the hour their bus is boarded:
+ *  outside the bus hours, no figure (`busTimesLate`). */
+function busWordsAt(text: string, leavesMin: number): string {
+  if (!BUS_GUESS.test(text)) return text;
+  BUS_GUESS.lastIndex = 0;
+  const rides = ridesOf(text, leavesMin);
+  return text.replace(BUS_GUESS, (whole: string, from: string, to: string) => {
+    const ride = rides.find((r) => r.own.includes(`${from} → ${to}`));
+    const board = (((ride?.boardMin ?? leavesMin) % DAY) + DAY) % DAY;
+    const day = OFTEN_HOURS.road;
+    return board < day.from || board > day.until ? copy.plan.warnings.busTimesLate(from, to, board > day.until) : whole;
+  });
 }
 
 /** A hop's stored words as shown for a ride setting out at `leavesMin`:
@@ -211,8 +266,8 @@ export function rideHours(text: string, leavesMin: number): RideHours[] {
 export function frequencyAt(text: string, leavesMin: number | null): string {
   const soft = softenFrequency(text);
   if (leavesMin == null) return soft;
-  let out = soft;
-  for (const r of rideHours(soft, leavesMin).filter((x) => x.say).reverse()) {
+  let out = busWordsAt(soft, leavesMin);
+  for (const r of rideHours(out, leavesMin).filter((x) => x.say).reverse()) {
     const before = out.slice(0, r.end);
     out = `${before}${/[.!?]$/.test(before) ? "" : "."} ${r.say}${out.slice(r.end)}`;
   }
@@ -221,8 +276,8 @@ export function frequencyAt(text: string, leavesMin: number | null): string {
 
 /** The rides of a hop outside the hours their own notes give: a problem
  *  with the day, for its warnings. */
-export const rideHoursProblems = (text: string | null, leavesMin: number | null): { line: string; hours: string; at: string }[] =>
-  text == null || leavesMin == null ? [] : rideHours(softenFrequency(text), leavesMin).flatMap((r) => (r.outside ? [{ line: r.line, hours: hoursSaid(r.outside), at: clock(leavesMin) }] : []));
+export const rideHoursProblems = (text: string | null, leavesMin: number | null): { line: string; hours: string; at: string; early: boolean }[] =>
+  text == null || leavesMin == null ? [] : rideHours(softenFrequency(text), leavesMin).flatMap((r) => (r.outside ? [{ line: r.line, hours: hoursSaid(r.outside), at: clock(r.boardMin), early: r.early }] : []));
 
 /** A saved stop, with the way it was reached as saved. */
 interface SavedStop {
@@ -266,4 +321,4 @@ const plannedLeaves = (items: { startMin: number; endMin: number }[], i: number)
 /** Bento Man's day warnings for rides outside their own notes' hours
  *  (`copy.plan.warnings.rideOutsideHours`), in a planned day's order. */
 export const plannedRideHoursWarnings = (items: { name: string; startMin: number; endMin: number; arriveDetail: string | null }[]): string[] =>
-  items.flatMap((it, i) => rideHoursProblems(it.arriveDetail, plannedLeaves(items, i)).map((p) => copy.plan.warnings.rideOutsideHours(it.name, p.line, p.hours, p.at)));
+  items.flatMap((it, i) => rideHoursProblems(it.arriveDetail, plannedLeaves(items, i)).map((p) => copy.plan.warnings.rideOutsideHours(it.name, p.line, p.hours, p.at, p.early)));
