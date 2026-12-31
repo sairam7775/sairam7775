@@ -8,7 +8,7 @@ const c = "narai";
  *  Pass from Yabuhara, and the lacquerware museum at Kiso-Hirasawa, one stop
  *  up the line.
  *  Facts from Shiojiri's tourism association (tokimeguri.jp), Narai's own
- *  (naraijuku.com), the city of Shiojiri (city.shiojiri.lg.jp), the
+ *  (naraijuku.com), the city of Shiojiri (www.city.shiojiri.lg.jp), the
  *  temple's own site (narai-chosenji.com) and Kiso village's tourism
  *  association (kisotourism.com), all read 31 December 2026. Positions: the
  *  map pins on those pages where they have one, else OpenStreetMap. Walks
@@ -23,7 +23,7 @@ const c = "narai";
 // The Nakamura Residence, from December to March: Mondays and the day after
 // a public holiday. The city's page says only 「12月～3月は、毎週月曜日、
 // 祝日の翌日、年末年始（12月29日～1月3日）が休館日です」
-// (city.shiojiri.lg.jp/soshiki/75/3812.html); naraijuku.com adds 「月曜が
+// (www.city.shiojiri.lg.jp/soshiki/75/3812.html); naraijuku.com adds 「月曜が
 // 祝日の場合はその翌日」. Neither says it opens on a Monday holiday or on a
 // holiday that follows one, and no 2027 calendar is published, so both
 // readings are kept shut: 11 January and 22 March (Mondays, holidays), 12
@@ -74,14 +74,14 @@ export const narai: PlaceSeed[] = [
   // holiday and 29 December to 3 January, and some other winter days. 12
   // minutes from the station. A comb merchant's house of about 1843; talk of
   // moving it to Kawasaki in 1969 started the town's preservation; an
-  // Important Cultural Property (city.shiojiri.lg.jp/soshiki/75/3812.html,
+  // Important Cultural Property (www.city.shiojiri.lg.jp/soshiki/75/3812.html,
   // naraijuku.com/shop/post-51/, whose pin gives the position).
   draft({ id: "nri-nakamura", city: c, name: "Nakamura Residence", nameJa: "中村邸", category: "museum", lat: 35.9652, lon: 137.8113,
     station: "narai", walk: 12, tags: ["history"], energy: 0.2, crowd: 0.3, discovery: 0.4, signature: 0.5, physical: 0.2,
     taste: 15, typical: 25, full: 40, opens: "09:00", closes: "15:30", hoursVary: true,
     crowdNote: "Our guess: small rooms, busiest around midday.",
     tip: "¥500. The house of a lacquered-comb merchant, built around 1843 in Narai's typical style, with its storehouse; an Important Cultural Property. Talk of moving it to an open-air museum in 1969 is what started the town's preservation. Open from 9:00, with last entry half an hour before closing: 15:30 from December to March, when it's also closed on Mondays, the day after a public holiday, from 29 December to 3 January and on some other winter days; from April to November it's open every day, an hour later. A ticket with the Kiso Lacquerware Museum and the Niekawa checkpoint is ¥900.",
-    cost: 500, closedYearly: ["12-29..01-03"], closedDates: NAKAMURA_WINTER, pairs: ["nri-narai-juku", "nri-kamidonya"], sources: ["city.shiojiri.lg.jp/soshiki/75/3812.html", "naraijuku.com/shop/post-51/"] }),
+    cost: 500, closedYearly: ["12-29..01-03"], closedDates: NAKAMURA_WINTER, pairs: ["nri-narai-juku", "nri-kamidonya"], sources: ["www.city.shiojiri.lg.jp/soshiki/75/3812.html", "naraijuku.com/shop/post-51/"] }),
 
   // ¥400 in naraijuku.com's Japanese text (the town's site; page updated 31
   // March 2026); its English line and tokimeguri.jp (Shiojiri's tourism
@@ -131,7 +131,12 @@ export const narai: PlaceSeed[] = [
     tip: "¥100 to see the Maria Jizo. A Zen temple founded in 1582 by the local lord, Narai Yoshitaka. In its grounds stands a headless stone Jizo found in a thicket nearby in 1932 and thought to have been carved for hidden Christians to pray to in secret: only a cross on its chest is left. Behind the main hall is an 18th-century garden, with azaleas around June and red leaves in autumn. Open from morning to dusk.",
     cost: 100, pairs: ["nri-narai-juku", "nri-chosenji"], sources: ["naraijuku.com/shop/post-52/", "naraijuku.com/shop/post-53/", "tokimeguri.jp/guide/taihoji/", "tokimeguri.jp/guide/gokaji/"] }),
 
-  // Free grounds; no fee or hours published. Founded 1618 against an
+  // Free grounds: visiting "has no particular limits" (当社の参拝は特に制限は
+  // ございません), from sunrise to sunset; the desk for amulets 9:00 to 16:00,
+  // the office shut on a few days a month (its calendar)
+  // (narai-shizumejinja.com/sanpai/ and /sanpai-time/, read 31 December
+  // 2026). Sunrise to sunset is no clock time, and the desk isn't the visit,
+  // so no hours are stored (place-data.md). No fee is named. Founded 1618 against an
   // epidemic, its god invited from Katori Shrine; the festival on 11 and 12
   // August; the main hall a city cultural property and the grove a natural
   // monument; 25 minutes from the station (tokimeguri.jp/guide/
@@ -141,8 +146,8 @@ export const narai: PlaceSeed[] = [
     station: "narai", walk: 25, tags: ["shrines", "history"], energy: 0.2, crowd: 0.1, discovery: 0.6, signature: 0.25, physical: 0.2,
     taste: 10, typical: 15, full: 25,
     crowdNote: "Our guess: quiet.",
-    tip: "At the south end of the street, where the old road starts up to the Torii Pass. Founded in 1618 to calm an epidemic in the town, with its god invited from Katori Shrine near Tokyo; its hall and its grove of trees are protected by the city. Its festival on 11 and 12 August is the town's liveliest two days of the year. No entry fee is posted for its grounds.",
-    cost: 0, pairs: ["nri-narai-juku", "nri-torii-walk"], sources: ["tokimeguri.jp/guide/shizumejinja/"] }),
+    tip: "At the far end of the street from the station, where the old road starts up to the Torii Pass. Founded in 1618 to calm an epidemic in the town, with its god invited from Katori Shrine near Tokyo; its hall and its grove of trees are protected by the city. Its festival on 11 and 12 August is the town's liveliest two days of the year. No entry fee is posted for its grounds, which are open from sunrise to sunset; the desk for amulets and goshuin stamps is open 9:00 to 16:00, except on a few days a month when the shrine office is shut.",
+    cost: 0, pairs: ["nri-narai-juku", "nri-torii-walk"], sources: ["narai-shizumejinja.com/sanpai/", "tokimeguri.jp/guide/shizumejinja/"] }),
 
   // Free. The Torii Pass, 1,197 m: about 6 km between Narai and Yabuhara
   // (tokimeguri.jp/guide/toritoge). Shiojiri's map of the course
@@ -181,12 +186,13 @@ export const narai: PlaceSeed[] = [
   // public holiday, 29 December to 3 January and some winter days; 10
   // minutes from Kiso-Hirasawa station; 3,729 tools and pieces of Kiso
   // lacquer, a national folk-culture property; the ¥900 ticket with the
-  // Nakamura Residence (city.shiojiri.lg.jp/soshiki/75/3803.html; tokimeguri
+  // Nakamura Residence (www.city.shiojiri.lg.jp/soshiki/75/3803.html; tokimeguri
   // says 7 minutes, and its pin is the position). Kiso-Hirasawa, a protected
   // lacquer town since July 2006 (tokimeguri.jp/guide/kisohirasawa).
   // The page says only 「休館日 毎週月曜日 国民の祝日の翌日」 (tokimeguri:
   // 「月曜日・祝日の翌日」), with no exception for a day after a holiday that
-  // is itself a holiday, and no 2027 calendar is published. So every day
+  // is itself a holiday, and none (re-read 31 December 2026) for a Monday
+  // that is a holiday: Mondays stay shut. No 2027 calendar is published. So every day
   // after a 2027 holiday is kept shut, holidays among them: 22 March and 4
   // and 5 May as well as 6 May. This may miss an opening; it never sends
   // anyone to a shut door.
@@ -195,5 +201,5 @@ export const narai: PlaceSeed[] = [
     taste: 20, typical: 30, full: 50, opens: "09:00", closes: "15:30", hoursVary: true,
     crowdNote: "Our guess: quiet.",
     tip: "¥400. In Kiso-Hirasawa, one stop up the line from Narai, a lacquer-making town protected since 2006, its street lined with lacquerware shops. The museum shows how Kiso lacquer is made, with a nationally protected collection of 3,729 tools and pieces. Open from 9:00, with last entry half an hour before closing: 15:30 from December to March and an hour later the rest of the year. Closed on Mondays, the day after a public holiday and from 29 December to 3 January, and on some winter days. A ticket with the Nakamura Residence and the Niekawa checkpoint is ¥900.",
-    cost: 400, closedWeekdays: [1], closedDates: holidaysToNextDay(HOLIDAYS_2027), closedYearly: ["12-29..01-03"], pairs: [], sources: ["city.shiojiri.lg.jp/soshiki/75/3803.html", "tokimeguri.jp/guide/kisoshikkikan/", "tokimeguri.jp/guide/kisohirasawa/"] }),
+    cost: 400, closedWeekdays: [1], closedDates: holidaysToNextDay(HOLIDAYS_2027), closedYearly: ["12-29..01-03"], pairs: [], sources: ["www.city.shiojiri.lg.jp/soshiki/75/3803.html", "tokimeguri.jp/guide/kisoshikkikan/", "tokimeguri.jp/guide/kisohirasawa/"] }),
 ];
