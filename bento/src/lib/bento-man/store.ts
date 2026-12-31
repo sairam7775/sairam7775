@@ -4,6 +4,7 @@
  *  an in-memory one here for the eval set and the tests, so the whole
  *  conversation layer runs without a database — the same way the engine
  *  runs without one. */
+import type { CityName } from "@/lib/places/name-search";
 import type { PlaceInput } from "@/lib/engine/types";
 import type { CityFacts } from "@/lib/engine/route";
 import type { Graph } from "@/lib/transit/graph";
@@ -185,7 +186,14 @@ export interface TripStore {
   previewTripDates(p: TripPatch, route?: { nights: number }[]): Promise<TripMeta>;
   cities(): Promise<CityFacts[]>;
   places(cityId: string): Promise<PlaceInput[]>;
+  /** Places by name, by the shared rules (`places/name-search.ts`). */
   searchPlaces(query: string, cityId?: string | null): Promise<PlaceInput[]>;
+  /** Every city's English and Japanese name: a query may name the city
+   *  beside the place, and a tool re-checking a search's matches passes them. */
+  cityNames(): Promise<CityName[]>;
+  /** Every place's id, city, names, category and signature (no other
+   *  fields), for a tool that must judge a name against all of them. */
+  placeNames(): Promise<PlaceInput[]>;
   /** The place's checked background (0027), or null when it has none yet. */
   background(placeId: string): Promise<PlaceBackground | null>;
   /** Counts a traveller asking about a place with no checked background,

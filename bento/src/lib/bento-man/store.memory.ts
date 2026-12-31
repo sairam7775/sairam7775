@@ -13,6 +13,7 @@ import { miyajima } from "@/lib/places/seed/miyajima";
 import { himeji } from "@/lib/places/seed/himeji";
 import type { PlaceSeed } from "@/lib/places/seed/types";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
+import { findByName, type CityName } from "@/lib/places/name-search";
 import type { CoverageTier } from "@/lib/types";
 import { baseMatches, dayBase, ridePicksMatch, type Proposal } from "./diff";
 import { isCustomStop } from "./custom-stop";
@@ -23,30 +24,32 @@ import type { TicketLike } from "@/lib/vault/match";
 import type { PlaceBackground } from "@/lib/places/backgrounds";
 import { shiftConflicts, shiftRefusal, staleDayDates } from "./shift";
 
-const CORRIDOR: { id: string; name: string; tier: CoverageTier }[] = [
-  { id: "kyoto-city", name: "Kyoto", tier: "deep" },
-  { id: "osaka-city", name: "Osaka", tier: "deep" },
-  { id: "nara-city", name: "Nara", tier: "deep" },
-  { id: "hiroshima-city", name: "Hiroshima", tier: "deep" },
-  { id: "miyajima", name: "Miyajima", tier: "outline" },
-  { id: "himeji", name: "Himeji", tier: "outline" },
+/** `nameJa` as `seed_destinations.sql` has it (a test checks): a query may
+ *  name the city beside the place. */
+const CORRIDOR: { id: string; name: string; nameJa?: string; tier: CoverageTier }[] = [
+  { id: "kyoto-city", name: "Kyoto", nameJa: "京都", tier: "deep" },
+  { id: "osaka-city", name: "Osaka", nameJa: "大阪", tier: "deep" },
+  { id: "nara-city", name: "Nara", nameJa: "奈良", tier: "deep" },
+  { id: "hiroshima-city", name: "Hiroshima", nameJa: "広島", tier: "deep" },
+  { id: "miyajima", name: "Miyajima", nameJa: "宮島", tier: "outline" },
+  { id: "himeji", name: "Himeji", nameJa: "姫路", tier: "outline" },
 ];
 
 /** Cities Bento lists but does not know — so "plan my days in Takayama"
  *  has something honest to bounce off. */
-const STUBS: { id: string; name: string }[] = [
-  { id: "tokyo-city", name: "Tokyo" },
-  { id: "takayama", name: "Takayama" },
-  { id: "kanazawa", name: "Kanazawa" },
-  { id: "hakone", name: "Hakone" },
-  { id: "nikko", name: "Nikko" },
-  { id: "kobe", name: "Kobe" },
+const STUBS: { id: string; name: string; nameJa?: string }[] = [
+  { id: "tokyo-city", name: "Tokyo", nameJa: "東京" },
+  { id: "takayama", name: "Takayama", nameJa: "高山" },
+  { id: "kanazawa", name: "Kanazawa", nameJa: "金沢" },
+  { id: "hakone", name: "Hakone", nameJa: "箱根" },
+  { id: "nikko", name: "Nikko", nameJa: "日光" },
+  { id: "kobe", name: "Kobe", nameJa: "神戸" },
 ];
 
 const SEEDS = { "kyoto-city": kyoto, "osaka-city": osaka, "nara-city": nara, "hiroshima-city": hiroshima, miyajima, himeji } as const;
 
 export interface WiderWorld {
-  cities: { id: string; name: string; tier: CoverageTier }[];
+  cities: { id: string; name: string; nameJa?: string; tier: CoverageTier }[];
   graph: Graph;
   places: Record<string, PlaceSeed[]>;
 }
@@ -262,14 +265,25 @@ export class MemoryStore implements TripStore {
     return this.placeCache.get(cityId)!;
   }
 
+  /** The shared name rules (`places/name-search.ts`), as `SupabaseStore`. */
   async searchPlaces(query: string, cityId?: string | null): Promise<PlaceInput[]> {
-    const q = query.toLowerCase().trim();
-    const ids = cityId ? [cityId] : Object.keys(this.seeds);
-    const out: PlaceInput[] = [];
-    for (const id of ids) for (const p of await this.places(id)) {
-      if (p.id === q || p.name.toLowerCase().includes(q) || p.id.includes(q.replace(/\s+/g, "-"))) out.push(p);
+    const all = (await this.placeNames()).filter((p) => !cityId || p.cityId === cityId);
+    return findByName(all, query, await this.cityNames());
+  }
+
+  /** Every place, with the seed's Japanese name, as places_public's rows
+   *  have it (this store's planning places don't carry it). */
+  async placeNames(): Promise<PlaceInput[]> {
+    const all: PlaceInput[] = [];
+    for (const id of Object.keys(this.seeds)) {
+      const ja = new Map((this.seeds[id] ?? []).map((s) => [s.id, s.nameJa]));
+      for (const p of await this.places(id)) all.push({ ...p, nameJa: ja.get(p.id) ?? null });
     }
-    return out.sort((a, b) => (a.id === q ? -1 : b.id === q ? 1 : b.signature - a.signature)).slice(0, 8);
+    return all;
+  }
+
+  async cityNames(): Promise<CityName[]> {
+    return [...this.known, ...this.stubs].map((c) => ({ id: c.id, name: c.name, nameJa: c.nameJa ?? null }));
   }
 
   async bookings(): Promise<TicketLike[]> {

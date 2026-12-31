@@ -1,35 +1,20 @@
 /** Finding one of the day's places by name, as the traveller types it.
  *  Pure, so "Add a place" filters the list it already has with no request
- *  per key. Matches the English or the Japanese name, ignoring case,
- *  accents, long vowels written as macrons, hyphens and spaces: "kiyomizu"
- *  finds Kiyomizu-dera, "todaiji" Tōdai-ji. */
+ *  per key. The match and its ranking are the trip stores' own rules
+ *  (`places/name-search.ts`): "kiyomizu" finds Kiyomizu-dera, "todaiji"
+ *  Tōdai-ji, "清水" Kiyomizu-dera too. */
+import { matchAll, queryWords, simplifyName, type NamedPlace } from "@/lib/places/name-search";
 
-/** Lower case, accents and punctuation gone, no spaces. */
-export function simplifyName(s: string): string {
-  return s
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, "");
-}
+export { simplifyName };
 
-/** The places whose name has every word of the query in it, best first: a
- *  name that starts with the query, then one with a word that does, then
- *  the rest, each in the list's own order. Places already on the day go
- *  last. An empty query keeps the list as it is. */
-export function searchPlaces<T extends { name: string; nameJa?: string | null; onDay?: boolean }>(places: T[], query: string): T[] {
-  const words = query.split(/\s+/).map(simplifyName).filter(Boolean);
-  if (!words.length) return [...places].sort((a, b) => Number(!!a.onDay) - Number(!!b.onDay));
-  const whole = words.join("");
-  const ranked: { p: T; rank: number; i: number }[] = [];
-  places.forEach((p, i) => {
-    const name = simplifyName(p.name);
-    const ja = p.nameJa ? simplifyName(p.nameJa) : "";
-    const hay = `${name} ${ja}`;
-    if (!words.every((w) => hay.includes(w))) return;
-    const starts = name.startsWith(whole) || ja.startsWith(whole);
-    const wordStart = p.name.split(/[\s\-–&,()/]+/).some((w) => simplifyName(w).startsWith(words[0]));
-    ranked.push({ p, rank: (p.onDay ? 10 : 0) + (starts ? 0 : wordStart ? 1 : 2), i });
-  });
-  return ranked.sort((a, b) => a.rank - b.rank || a.i - b.i).map((x) => x.p);
+/** The places matching the query, best first by the shared rules (never by
+ *  id: travellers don't type ids), equal ones in the list's own order.
+ *  Places already on the day go last. An empty query keeps the list as it
+ *  is: it is a list to browse before it is a search. */
+export function searchPlaces<T extends NamedPlace & { onDay?: boolean }>(places: T[], query: string): T[] {
+  if (!queryWords(query).length) return [...places].sort((a, b) => Number(!!a.onDay) - Number(!!b.onDay));
+  const order = new Map(places.map((p, i) => [p, i]));
+  return matchAll(places, query, { ids: false })
+    .sort((a, b) => Number(!!a.p.onDay) - Number(!!b.p.onDay) || b.m.score - a.m.score || order.get(a.p)! - order.get(b.p)!)
+    .map((x) => x.p);
 }

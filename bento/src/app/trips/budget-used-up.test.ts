@@ -227,6 +227,9 @@ describe.each(["user", "global"] as const)("with the %s budget used up", (scope)
     const store = mocks.store as MemoryStore;
     const listed = await placesForDay({ tripId: TRIP, date: DAY });
     expect("places" in listed && listed.places.length).toBeGreaterThan(0);
+    // With each place's signature, so the sheet ranks a search as the chat does.
+    const known = new Map((await store.places((await dayOf(store)).cityId!)).map((p) => [p.id, p.signature]));
+    if ("places" in listed) for (const p of listed.places) expect(p.signature, p.id).toBe(known.get(p.id));
     const planned = new Set((await dayOf(store)).items.map((i) => i.placeId));
     const pick = "places" in listed ? listed.places.find((p) => !planned.has(p.id))! : null;
     const added = await addPlaceToDay({ tripId: TRIP, date: DAY, placeId: pick!.id, anyway: true });
