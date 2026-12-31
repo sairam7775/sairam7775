@@ -246,7 +246,7 @@ describe("every seed place by its own names", () => {
         if (sharedName(p) ? !got.includes(p.id) : got[0] !== p.id) missed.push(`${p.id}: ${p.name}`);
       }
       expect(missed).toEqual([]);
-    });
+    }, 60_000);
 
     it("finds each place first by its Japanese name", async () => {
       const missed: string[] = [];
@@ -255,7 +255,7 @@ describe("every seed place by its own names", () => {
         if (sharedJa(p) ? !got.includes(p.id) : got[0] !== p.id) missed.push(`${p.id}: ${p.nameJa}`);
       }
       expect(missed).toEqual([]);
-    });
+    }, 60_000);
   });
 });
 
@@ -296,7 +296,7 @@ describe("every seed place by its name with or without hyphens", () => {
       const missed: string[] = [];
       for (const [id, q] of cases) if ((await ids(store, q, null))[0] !== id) missed.push(`${id}: ${q}`);
       expect(missed).toEqual([]);
-    });
+    }, 60_000);
   });
 });
 

@@ -322,9 +322,15 @@ export function soleLeader<T extends { m: NameMatch }>(matches: T[]): T | undefi
  *  capital, and the name without its brackets; a description in brackets
  *  ("day onsen", "the bamboo temple") gives none. */
 function namesOf(name: string): string[] {
-  const named = [...name.matchAll(/\(([^)]+)\)/g)].map((m) => m[1].trim()).filter((x) => /^\p{Lu}/u.test(x));
-  return named.length ? [name, name.replace(/\s*\([^)]*\)\s*/g, " ").trim(), ...named] : [name];
+  let names = NAMES_OF.get(name);
+  if (!names) {
+    const named = name.includes("(") ? [...name.matchAll(/\(([^)]+)\)/g)].map((m) => m[1].trim()).filter((x) => /^\p{Lu}/u.test(x)) : [];
+    names = named.length ? [name, name.replace(/\s*\([^)]*\)\s*/g, " ").trim(), ...named] : [name];
+    NAMES_OF.set(name, names);
+  }
+  return names;
 }
+const NAMES_OF = new Map<string, string[]>();
 
 /** At most this many places answer a store's search. */
 export const SEARCH_LIMIT = 8;
