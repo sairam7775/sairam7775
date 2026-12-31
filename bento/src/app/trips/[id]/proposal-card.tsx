@@ -12,6 +12,7 @@ import { cheers } from "@/components/mascot/playback";
 import type { CoverageTier } from "@/lib/types";
 import { coverageShown, hasKnownTrains, routeWideCoverage, showsMainSights, trainRows, uncoveredStays } from "@/lib/trips/route-card";
 import { placeMapUrl } from "@/lib/maps/links";
+import { plannedArriveWords } from "@/lib/transit/frequency";
 
 const t = copy.proposal;
 
@@ -169,7 +170,7 @@ export function ProposalCard({ tripId, messageId, proposal, status, cityNames, c
           </div>
           {showsMainSights(cityTier(d.cityId), d.after.length) && <p className="mt-1 text-[0.82rem] text-ink-2">{copy.mainSightsDay}</p>}
           <ol className="mt-2 flex flex-col gap-2">
-            {d.after.map((it) => (
+            {d.after.map((it, i, all) => (
               <li key={it.placeId} className="grid grid-cols-[3.4rem_1fr] gap-x-3 text-[0.9rem]">
                 <span className="mono pt-0.5 text-[0.78rem] text-ink-3">{clock(it.startMin)}</span>
                 <div>
@@ -186,7 +187,7 @@ export function ProposalCard({ tripId, messageId, proposal, status, cityNames, c
                   {it.locked && <span className="mono ml-2 text-[0.74rem] uppercase tracking-[0.1em] text-accent-ink">{t.pinned}</span>}
                   <span className={`mono ml-2 rounded-full px-1.5 py-0.5 text-[0.74rem] uppercase tracking-[0.1em] ${CHANGE[it.change].cls}`}>{CHANGE[it.change].label}</span>
                   <p className="text-[0.82rem] leading-snug text-ink-2">{it.reason}</p>
-                  {it.arriveDetail && <p className="mono mt-0.5 text-[0.78rem] text-ink-3">↳ {it.arriveDetail}</p>}
+                  {it.arriveDetail && <p className="mono mt-0.5 text-[0.78rem] text-ink-3">↳ {plannedArriveWords(all)[i]}</p>}
                 </div>
               </li>
             ))}

@@ -1,131 +1,110 @@
 /** How often a line runs, where a ride's note says so ("Every 15 minutes.",
  *  "two or three an hour"). Bento holds these as typical daytime gaps, not
- *  timetables, so they are said as an estimate ("usually about every 15
- *  minutes by day"), and at an hour they aren't known to hold for (early
- *  morning, late evening, after a last departure the note names) not said
- *  at all: the figure gives way to one plain sentence to check the
- *  timetable. Real departure times ("at 9:00 and 15:00") are never touched.
+ *  timetables. Only two things ever happen to a note:
  *
- *  Notes are free text in the database (`station_edges.note`), so this reads
- *  the seeds' shapes; `frequency.test.ts` runs every seed note through it. A
- *  new shape of figure in a note needs a case here. Worded twice, a text
- *  reads the same. */
+ *  - a figure it recognises is softened in place into an estimate ("Every
+ *    15 minutes." → "Usually about every 15 minutes."): `softenFrequency`,
+ *    the same at any hour, so it may be stored;
+ *  - when the ride's time of day is outside the hours that figure holds for,
+ *    ONE sentence is added after the leg's words: `frequencyCaveat`, worked
+ *    out on display from the stored words and the ride's time, never stored.
+ *
+ *  Nothing in a note is ever taken out or moved: its hours, last departures,
+ *  stops and seasons are facts Bento holds. A shape it doesn't recognise is
+ *  left exactly as written (`frequency.test.ts` lists those seed notes).
+ *  Real departure times (`DEPARTURES`, "at 9:00 and 15:00") are never
+ *  touched. */
 import { copy } from "@/copy";
 
-/** The hours a figure with none of its own is taken to hold for: Bento's
- *  earliest set-out for a timed ride (`travel-day.ts`) to the evening. An
- *  assumption, said in the words ("by day"). */
-export const OFTEN_FROM_MIN = 7 * 60;
-export const OFTEN_UNTIL_MIN = 21 * 60;
+/** The hours a figure with no hours of its own is taken to hold for, by
+ *  kind of ride. ASSUMPTIONS, not data: city trains every quarter hour or
+ *  more often run late; other trains thin out in the evening; buses, boats,
+ *  ropeways and cable cars stop sooner. A note's own hours ("from 9:00 to
+ *  17:15") always win. */
+export const OFTEN_HOURS = {
+  /** A train every 15 minutes or more often. */
+  frequentRail: { from: 6 * 60, until: 23 * 60 },
+  rail: { from: 6 * 60, until: 21 * 60 },
+  /** Buses, boats, ropeways and cable cars. */
+  road: { from: 6 * 60 + 30, until: 19 * 60 },
+} as const;
 
 const NUM = String.raw`\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|forty|sixty|ninety`;
 const CLOCK = String.raw`\d{1,2}:\d{2}`;
-/** One figure: "(each) (usually) (about) every … (or so)", "… an hour" or
- *  "hourly", with the hours it gives right after it, if any. */
-const CLAUSE = new RegExp(
-  String.raw`\b(each )?(usually )?(about )?(?:every (few (?:minutes|hours)|(?:${NUM})(?: to (?:${NUM}))? (?:minutes|hours)|half (?:an )?hour|hour)(?: or so)?|(once|twice|(?:${NUM})(?: or (?:${NUM}))?) an hour|(hourly))( by day| in the day(?:time)?| from (${CLOCK})(?: to (${CLOCK}))?)?`,
+/** A figure it recognises: "(about) every … (or so)", "… an hour", "hourly". */
+const FIGURE = new RegExp(
+  String.raw`\b(usually )?(about )?(?:every (few (?:minutes|hours)|(?:${NUM})(?: to (?:${NUM}))? (?:minutes|hours)|half (?:an )?hour|hour)( or so)?|(once|twice|(?:${NUM})(?: or (?:${NUM}))?) an hour|(hourly))\b`,
   "gi",
 );
 /** Cheaply: could the text hold a figure at all? */
 const QUICK = /every|an hour|hourly/i;
-const SENTENCE_END = /\.(?=\s|,|$)/g;
-const NOTES_START = " — ";
-const UNKNOWN = [copy.plan.transit.oftenUnknown(true), copy.plan.transit.oftenUnknown(false)];
+const WORD_MIN: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, sixty: 60, ninety: 90 };
 
 const minOf = (clock: string) => Number(clock.split(":")[0]) * 60 + Number(clock.split(":")[1]);
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const clock = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 
-/** Where the sentence (or the leg's line) holding `at` starts and ends. */
-function sentenceAround(text: string, at: number, end: number): [number, number] {
-  const join = copy.plan.transit.legJoin;
-  const start = Math.max(0, text.lastIndexOf(". ", at - 1) + 2, text.lastIndexOf(NOTES_START, at - 1) + NOTES_START.length, text.lastIndexOf(join, at - 1) + join.length);
-  SENTENCE_END.lastIndex = end;
-  const stops = [SENTENCE_END.exec(text)?.index, text.indexOf(NOTES_START, end), text.indexOf(join, end)].filter((i): i is number => i != null && i >= 0);
-  return [start, stops.length ? Math.min(...stops) : text.length];
-}
-
-/** Where one leg's line starts and ends: the once-per-leg sentence goes in it once. */
-function legAround(text: string, at: number): [number, number] {
-  const join = copy.plan.transit.legJoin;
-  const start = text.lastIndexOf(join, at - 1);
-  const end = text.indexOf(join, at);
-  return [start < 0 ? 0 : start + join.length, end < 0 ? text.length : end];
-}
-
-/** `text` (a ride's note, its line, or a hop's whole detail) with each
- *  figure for how often it runs said as a daytime estimate; with
- *  `leavesMin`, the time the ride sets out, one at an hour it isn't known
- *  for is taken out, and the leg says once to check the timetable. */
-export function frequencyWords(text: string, leavesMin: number | null): string {
-  // Most lines say nothing of how often they run: no work for them.
+/** `text` with each figure it recognises softened in place into an estimate.
+ *  Nothing else changes; worded twice, it reads the same. */
+export function softenFrequency(text: string): string {
   if (!QUICK.test(text)) return text;
-  let out = text;
-  let pos = 0;
-  for (;;) {
-    CLAUSE.lastIndex = pos;
-    const m = CLAUSE.exec(out);
-    if (!m) return out;
-    const [whole, each, , about, amount, perHour, hourly, when, from, to] = m;
-    const at = m.index;
-    const end = at + whole.length;
-    const before = out.slice(0, at);
-    const after = out.slice(end);
-    const atStart = at === 0 || /(?:[.!?];? | — )$/.test(before) || before.endsWith(copy.plan.transit.legJoin);
-    const [sStart, sEnd] = sentenceAround(out, at, end);
-    // The rest of its sentence: hours given there ("Hourly from Shin-Aomori,
-    // 10:00 to 17:00") and a last departure it names ("the last leaves the
-    // airport at 19:05").
-    const rest = out.slice(sStart, at) + out.slice(end, Math.max(end, sEnd));
-    const range = new RegExp(String.raw`(${CLOCK}) to (${CLOCK})`).exec(rest);
-    const lastAt = rest.search(/\blast\b/i);
-    const lasts = lastAt < 0 ? [] : [...rest.slice(lastAt).matchAll(new RegExp(CLOCK, "g"))].map((x) => minOf(x[0]));
-    const startMin = from ? minOf(from) : range ? minOf(range[1]) : OFTEN_FROM_MIN;
-    const endMin = to ? minOf(to) : range ? minOf(range[2]) : Math.min(OFTEN_UNTIL_MIN, ...lasts);
+  return text.replace(FIGURE, (whole: string, usually: string | undefined, about: string | undefined, amount: string | undefined, orSo: string | undefined, perHour: string | undefined, _hourly: string | undefined, at: number, all: string) => {
+    if (usually) return whole;
+    // "About" for a single figure: not a range, "few", "or so" or "two or three".
+    const single = amount ? !/ to |^few/i.test(amount) && !orSo : perHour ? /^(?:once|twice)$/i.test(perHour) : false;
+    const startsSentence = at === 0 || /(?:[.!?;:] | — )$/.test(all.slice(0, at)) && /^[A-Z]/.test(whole);
+    const said = copy.plan.transit.often(whole.charAt(0).toLowerCase() + whole.slice(1), !about && single);
+    return startsSentence ? said.charAt(0).toUpperCase() + said.slice(1) : said;
+  });
+}
 
-    if (leavesMin == null || (leavesMin >= startMin && leavesMin <= endMin)) {
-      const single = amount ? !/ to |^few/i.test(amount) : perHour ? /^(?:once|twice)$/i.test(perHour) : false;
-      const core = amount ? `every ${amount.toLowerCase()}` : perHour ? `${perHour.toLowerCase()} an hour` : hourly.toLowerCase();
-      const hours = from ? copy.plan.transit.oftenHours(from, to ?? null) : range || (when && !/day/i.test(when)) ? "" : copy.plan.transit.oftenByDay;
-      const said = `${each ? "each " : ""}${copy.plan.transit.often(core, Boolean(about) || single, hours)}`;
-      const shown = atStart ? cap(said) : said;
-      out = before + shown + after;
-      pos = at + shown.length;
-      continue;
-    }
+type Kind = keyof typeof OFTEN_HOURS;
 
-    const [legStart, legEnd] = legAround(out, at);
-    const unknown = UNKNOWN.some((u) => out.slice(legStart, legEnd).includes(u)) ? null : copy.plan.transit.oftenUnknown(leavesMin > endMin);
-    if (atStart) {
-      // A sentence of its own goes whole; otherwise what follows the figure
-      // ("; the Special Rapid…", " from Shin-Aomori, 10:00 to 17:00") is
-      // made a sentence of its own.
-      if (after.startsWith(".")) {
-        const restOf = after.slice(1);
-        const next = restOf.replace(/^ /, "");
-        out = unknown ? before + unknown + restOf : /^[A-Z¥0-9]/.test(next) || !before ? before + next : before.trimEnd() + next;
-      } else {
-        out = before + (unknown ? `${unknown} ` : "") + cap(after.replace(/^[;:,]?\s*/, ""));
-      }
-      pos = at;
-      continue;
+/** The kind of ride a leg's words are about, from its line and stops. */
+const kindOf = (head: string, amount: string | undefined): Kind => {
+  if (/\bbus\b|ferry|boat|\bship\b|sailing|ropeway|cable car|gondola|shuttle/i.test(head)) return "road";
+  const gaps = amount ? (amount.match(new RegExp(NUM, "gi")) ?? []).map((n) => WORD_MIN[n.toLowerCase()] ?? Number(n)) : [];
+  const frequent = amount != null && /minutes/i.test(amount) && (/^few/i.test(amount) || (gaps.length > 0 && Math.max(...gaps) <= 15));
+  return frequent ? "frequentRail" : "rail";
+};
+
+/** The one sentence a leg's words need for a ride setting out at
+ *  `leavesMin`, or null: the note's own hours when the ride is outside them
+ *  (a fact), or that the figure is the daytime pattern when the ride is
+ *  outside the hours assumed for its kind (`OFTEN_HOURS`). Each leg of a
+ *  hop's words (joined by `legJoin`) is read; the first that needs one
+ *  speaks. */
+export function frequencyCaveat(text: string, leavesMin: number): string | null {
+  if (!QUICK.test(text)) return null;
+  for (const leg of text.split(copy.plan.transit.legJoin)) {
+    const notesAt = leg.indexOf(" — ");
+    const head = notesAt < 0 ? leg : leg.slice(0, notesAt);
+    FIGURE.lastIndex = 0;
+    const m = FIGURE.exec(leg);
+    if (!m) continue;
+    // The figure's own sentence, for hours given with it.
+    const dot = leg.lastIndexOf(". ", m.index);
+    const sStart = Math.max(dot < 0 ? 0 : dot + 2, notesAt < 0 ? 0 : notesAt + 3);
+    const stop = leg.slice(m.index).search(/\.(?=\s|,|$)/);
+    const sentence = leg.slice(sStart, stop < 0 ? leg.length : m.index + stop);
+    const own = new RegExp(String.raw`\bfrom (${CLOCK})(?: to (${CLOCK}))?|(${CLOCK}) to (${CLOCK})`).exec(sentence);
+    const from = own ? minOf(own[1] ?? own[3]) : null;
+    const to = own ? (own[2] ?? own[4] ? minOf(own[2] ?? own[4]) : null) : null;
+    const hours = OFTEN_HOURS[kindOf(head, m[3])];
+    if (from != null && (leavesMin < from || (to != null && leavesMin > to))) {
+      return copy.plan.transit.oftenOutsideHours(own![1] ?? own![3], own![2] ?? own![4] ?? null, clock(leavesMin));
     }
-    // Inside a sentence: the figure and what joined it go, and the sentence
-    // to check follows the sentence it was in.
-    const lead = /[,;]?\s*$/.exec(before)!;
-    const kept = before.slice(0, lead.index);
-    const trail = lead[0].includes(",") && after.startsWith(",") ? after.slice(1) : after;
-    out = kept + trail;
-    pos = kept.length;
-    if (!unknown) continue;
-    const [, legEndNow] = legAround(out, pos);
-    SENTENCE_END.lastIndex = pos;
-    const stop = SENTENCE_END.exec(out);
-    const notesAt = out.indexOf(NOTES_START, pos);
-    const bound = Math.min(legEndNow, notesAt < 0 ? out.length : notesAt);
-    out = stop && stop.index < bound
-      ? `${out.slice(0, stop.index + 1)} ${unknown}${out.slice(stop.index + 1)}`
-      : `${out.slice(0, bound)}. ${unknown}${out.slice(bound)}`;
+    if (from == null && leavesMin < hours.from) return copy.plan.transit.oftenDaytime(false);
+    if (to == null && leavesMin >= hours.until) return copy.plan.transit.oftenDaytime(true);
   }
+  return null;
+}
+
+/** A hop's stored words as shown for a ride setting out at `leavesMin`:
+ *  softened, with its one sentence added when the hour needs it. */
+export function frequencyAt(text: string, leavesMin: number | null): string {
+  const soft = softenFrequency(text);
+  const caveat = leavesMin == null ? null : frequencyCaveat(soft, leavesMin);
+  return caveat ? `${soft}. ${caveat}` : soft;
 }
 
 /** A saved stop, with the way it was reached as saved. */
@@ -137,22 +116,29 @@ interface SavedStop {
   arriveDetail: string | null;
 }
 
-/** A saved day's stops with each way there worded for when it sets out (the
- *  stop before it ends, or the stop's start less the ride), so a day saved
- *  before this wording, or re-timed since, reads as a day planned now. For
- *  showing only: the stored text is part of the day's base (`dayBase`), which
- *  the database compares before a write, so the state keeps it as stored.
- *  The day box (`buildTripView`) and the download and shared sheet
- *  (`planDocument`) both use it, so they agree. */
+/** When the ride to a stop sets out: as the stop before it ends, else the
+ *  stop's start less the ride; null when neither is known. */
+export const leavesFor = (prev: { startMin: number | null; durationMin: number | null } | undefined, it: { startMin: number | null; arriveMinutes: number | null }): number | null =>
+  prev?.startMin != null && prev.durationMin != null ? prev.startMin + prev.durationMin : it.startMin != null && it.arriveMinutes != null ? it.startMin - it.arriveMinutes : null;
+
+/** A saved day's stops with each way there shown for when it sets out
+ *  (`frequencyAt`). For showing only: the stored words are part of the
+ *  day's base (`dayBase`), which the database compares before a write, so
+ *  the state keeps them as stored. The day box (`buildTripView`) and the
+ *  download and shared sheet (`planDocument`) both use it, so they agree,
+ *  and a day re-timed reads as one planned at its new times. */
 export function savedFrequencyWords<T extends SavedStop>(items: T[]): T[] {
   const ordered = [...items].sort((a, b) => a.sortOrder - b.sortOrder);
   return items.map((it) => {
     if (!it.arriveDetail) return it;
-    const prev = ordered[ordered.indexOf(it) - 1];
-    const leaves = prev?.startMin != null && prev.durationMin != null
-      ? prev.startMin + prev.durationMin
-      : it.startMin != null && it.arriveMinutes != null ? it.startMin - it.arriveMinutes : null;
-    const arriveDetail = frequencyWords(it.arriveDetail, leaves);
+    const arriveDetail = frequencyAt(it.arriveDetail, leavesFor(ordered[ordered.indexOf(it) - 1], it));
     return arriveDetail === it.arriveDetail ? it : { ...it, arriveDetail };
   });
 }
+
+/** A planned day's stops in order (a proposal's), each way there shown for
+ *  when it sets out: as the stop before it ends. For the proposal card and
+ *  Bento Man's `plan_days` / `replan_day` results; the proposal itself keeps
+ *  the words as made. */
+export const plannedArriveWords = (items: { startMin: number; endMin: number; arriveDetail: string | null }[]): (string | null)[] =>
+  items.map((it, i) => (it.arriveDetail ? frequencyAt(it.arriveDetail, i > 0 ? items[i - 1].endMin : it.startMin) : null));

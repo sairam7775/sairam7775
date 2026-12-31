@@ -21,6 +21,7 @@ import { readyMadeStops, readyMadeToPlan } from "@/lib/trips/ready-made/to-plan"
 import { readyMadeForNights, shorterNote } from "@/lib/trips/ready-made/suggest";
 import { closedMustSees } from "@/lib/trips/ready-made/closed";
 import { describeRoute } from "@/lib/transit/describe";
+import { plannedArriveWords } from "@/lib/transit/frequency";
 import { INTEREST_TAGS, type BudgetBand, type CoverageTier } from "@/lib/types";
 import { clock, computeDayDiff, timedBy, datesDiff, mergeProposals, routeDiffFrom, type DatesDiff, type DayDiff, type Proposal, type RouteCity } from "./diff";
 import { byRouteOrder, nightsBetween, OutcomeUnknownError, PlanChangedError, shiftDate, type Prefs, type TripMeta, type TripState, type TripStore } from "./store";
@@ -707,18 +708,20 @@ const ownStops = (after: ReturnType<typeof computeDayDiff>["after"]) => {
 };
 
 function dayNarration(d: ReturnType<typeof computeDayDiff>, tier: CoverageTier) {
+  // Each way there as the day box will show it at its hour (`frequencyAt`).
+  const arrive = plannedArriveWords(d.after);
   return {
     date: d.date,
     city_id: d.cityId,
     summary: d.summary,
-    stops: d.after.map((it) => ({
+    stops: d.after.map((it, i) => ({
       time: `${clock(it.startMin)}–${clock(it.endMin)}`,
       name: it.name,
       place_id: it.placeId,
       change: it.change,
       pinned: it.locked || undefined,
       reason: it.reason,
-      arrive: it.arriveDetail ?? undefined,
+      arrive: arrive[i] ?? undefined,
     })),
     // Not "removed": live replies read it back as done ("the market has
     // been removed from the 23rd") of a day still saved as it was.

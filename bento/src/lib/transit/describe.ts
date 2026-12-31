@@ -1,15 +1,15 @@
 import type { Route, RouteLeg } from "./types";
 import { copy } from "@/copy";
-import { frequencyWords } from "./frequency";
+import { softenFrequency } from "./frequency";
 
 const yen = (n: number, kind: Route["fareKind"]) => copy.plan.transit.yen(n.toLocaleString(copy.locale), kind !== "exact");
 
 /** The leg as a traveller can follow it. Not "20 minutes" — which line,
  *  how many stops, what it costs, and the thing that trips people up. */
 export function describeLeg(leg: RouteLeg, fareKind: Route["fareKind"]): string {
-  // How often it runs is a daytime estimate: said as one here, with no time
-  // of day; a hop at a known time is worded again (`followHop`).
-  const notes = frequencyWords(leg.notes.join(copy.plan.transit.noteJoin), null);
+  // How often it runs is an estimate: softened in place, the same at any
+  // hour; the sentence for the hour is added only on display (`frequencyAt`).
+  const notes = softenFrequency(leg.notes.join(copy.plan.transit.noteJoin));
   if (leg.mode === "walk") {
     return copy.plan.transit.walk(leg.from.name, leg.to.name, leg.minutes);
   }

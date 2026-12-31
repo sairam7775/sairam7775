@@ -92,8 +92,8 @@ describe("a ride inside a day, on a date with its own times", () => {
     expect(followHop(hm("10:30"), hopOf(), off).guessed).toEqual([copy.plan.warnings.busWaitGuessed("Alpha", "Beta", 30)]);
     expect(copy.plan.warnings.busWaitGuessed("Alpha", "Beta", 30)).not.toMatch(/guess/);
     const late = followHop(hm("22:00"), hopOf(), off);
-    expect(late.guessed).toEqual([copy.plan.warnings.busTimesLate("Alpha", "Beta")]);
-    expect(late.leg.detail).toContain(copy.plan.warnings.busTimesLate("Alpha", "Beta"));
+    expect(late.guessed).toEqual([copy.plan.warnings.busTimesLate("Alpha", "Beta", true)]);
+    expect(late.leg.detail).toContain(copy.plan.warnings.busTimesLate("Alpha", "Beta", true));
     expect(late.guessed.join(" ")).not.toMatch(/\d+.minute/);
   });
 

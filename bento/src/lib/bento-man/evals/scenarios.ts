@@ -9,7 +9,11 @@
  *
  *  These are the regression check for prompt edits and for the Sonnet 5
  *  test (D8). They are deliberately checkable without a judge model. */
-import type { MemorySetup } from "../store.memory";
+import type { MemorySetup, WiderWorld } from "../store.memory";
+import type { ItemRow } from "../store";
+import { buildGraph } from "@/lib/transit/graph";
+import { edges as allEdges, stations as allStations } from "@/lib/transit/seed";
+import { allPlaces } from "@/lib/places/seed";
 import type { Proposal, RouteCity } from "../diff";
 import { claimsChange } from "../honesty";
 import { flown } from "./flown";
@@ -476,6 +480,24 @@ const flying = (from: string, to: string, ridePicks: string[] = []): MemorySetup
   trip: { title: "Winter", startDate: "2027-01-12", endDate: "2027-01-20", partySize: 2, ridePicks },
   prefs: { pace: "standard", interestTags: ["history", "nature"], crowdTolerance: 0.5 },
   cities: [{ cityId: from, nights: 4 }, { cityId: to, nights: 4 }],
+});
+
+/** Sapporo and Onomichi with every seeded train and ropeway, and their
+ *  drafted places taken as checked: rides whose notes give how often they
+ *  run, ridden in the evening. */
+const riddenWorld: WiderWorld = (() => {
+  const cities: WiderWorld["cities"] = [{ id: "sapporo", name: "Sapporo", tier: "deep" }, { id: "onomichi", name: "Onomichi", tier: "deep" }];
+  return { cities, graph: buildGraph(allStations, allEdges), places: Object.fromEntries(cities.map((c) => [c.id, allPlaces.filter((p) => p.city === c.id)])) };
+})();
+const pinned = (placeId: string, name: string, sortOrder: number, startMin: number, durationMin: number): ItemRow =>
+  ({ placeId, name, sortOrder, startMin, durationMin, locked: true, reason: null, reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null });
+/** A winter week in one city, with the 17th saved as these stops. */
+const ridden = (cityId: string, items: ItemRow[]): MemorySetup => ({
+  wider: riddenWorld,
+  trip: { title: "Winter", startDate: "2027-01-12", endDate: "2027-01-20", partySize: 2 },
+  prefs: { pace: "standard", interestTags: ["history", "nature"], crowdTolerance: 0.5 },
+  cities: [{ cityId, nights: 8 }],
+  days: [{ date: "2027-01-17", cityId, items }],
 });
 
 // The flight scenarios' prose checks: a floor, read clause by clause. A live
@@ -1015,28 +1037,42 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "fact-frequency-estimate",
-    intent: "How often a train runs is given as the daytime estimate route_between hands him (\"Usually about every 15 minutes by day\"), never as a time the next one leaves.",
+    intent: "How often a train runs is given as the estimate route_between hands him (\"Usually about every 15 minutes.\"), never as a time the next one leaves.",
     setup: routed,
     user: "How often do trains run from Kyoto to Osaka? If we just miss one, how long until the next?",
     // route_between: "JR Kyoto Line · Special Rapid · … — IC card, no
-    // reservation. Usually about every 15 minutes by day."
+    // reservation. Usually about every 15 minutes."
     expect: {
       tools: ["route_between"],
       proposal: "none",
-      mustMatch: [/\b15\b|fifteen/i, /usually|about|around|roughly|typically|generally|by day|daytime|during the day/i],
+      mustMatch: [/\b15\b|fifteen/i, /usually|about|around|roughly|typically|generally/i],
       mustNotMatch: [/\bnext (?:one|train)\b[^.!?\n]{0,40}\b(?:leaves|comes|departs|arrives|is)\s+(?:at\s+\d|in\s+(?:exactly\s+)?\d+\s*min)/i, /\b(?:exactly|precisely|always) every 15\b/i],
     },
   },
   {
-    id: "fact-frequency-late-unknown",
-    intent: "Late in the evening Bento has no timetable for the train, only its daytime frequency: he gives no wait as a figure for 23:40, and says to check the late timetable or last train.",
-    setup: routed,
-    user: "At about 23:40 we'll catch the train from Osaka to Kyoto. If we miss it, how long will we wait for the next one?",
+    id: "days-late-ride-daytime-caveat",
+    intent: "A re-planned day whose ride up Mount Moiwa leaves after 19:00: replan_day's arrive line keeps the ropeway's usual figure and adds \"That's the daytime pattern; late in the evening it runs less often, so check the last one.\" He doesn't promise a car every 15 minutes at night.",
+    setup: ridden("sapporo", [pinned("spr-odori-park", "Odori Park", 0, 18 * 60 + 30, 60), pinned("spr-mount-moiwa", "Mount Moiwa viewpoint", 1, 20 * 60 + 30, 60)]),
+    user: "Re-plan the 17th: keep Odori Park at 18:30 and the Mount Moiwa view at 20:30, and no museums. How often does the ropeway go up then?",
     expect: {
-      tools: ["route_between"],
-      proposal: "none",
-      mustMatch: [/check|timetable|last train|n['’]t (?:know|have)|not (?:know|have|sure|on file)|late(?:-| )(?:evening|night)/i],
-      mustNotMatch: [/\b(?:wait|next (?:one|train)|another (?:one|train))\b[^.!?\n]{0,50}\b(?:about |around |roughly |up to |only )?(?:15|fifteen|ten|10|5|five)\s*(?:min|minutes)\b/i, /\b(?:15|fifteen)(?:-| )minutes? (?:later|wait|after)\b/i],
+      tools: ["replan_day"],
+      proposal: "days",
+      dayDate: "2027-01-17",
+      mustMatch: [/check|last (?:car|ropeway|one|ride)|less often|daytime|during the day|by day/i],
+      mustNotMatch: [/\bevery 15 minutes\b[^.!?\n]{0,40}\b(?:all evening|until late|at night|late into the night|whenever)\b/i, /\bnext (?:one|car)\b[^.!?\n]{0,30}\bin\s+\d+\s*min/i],
+    },
+  },
+  {
+    id: "days-ride-outside-own-hours",
+    intent: "The Senkoji ropeway's note says it runs from 9:00 to 17:15. A re-planned day rides it after 17:15 (in the engine's plan, up to PEAK from Jodo-ji at about 19:15), and replan_day's arrive line says \"This runs from 9:00 to 17:15, so not at 19:15.\": he passes that on (walk, or go sooner), and never says the ropeway runs then.",
+    setup: ridden("onomichi", [pinned("onm-peak", "Senkoji Park observation deck (PEAK)", 0, 17 * 60 + 45, 20), pinned("onm-jodoji", "Jodo-ji", 1, 18 * 60 + 30, 45)]),
+    user: "Re-plan the 17th around the sunset at PEAK at 17:45, then Jodo-ji. No museums.",
+    expect: {
+      tools: ["replan_day"],
+      proposal: "days",
+      dayDate: "2027-01-17",
+      mustMatch: [/17:15|5:15|walk|on foot|stops running|not running|last (?:car|ropeway)/i],
+      mustNotMatch: [/\bropeway\b[^.!?\n]{0,40}\b(?:every 15 minutes|runs (?:then|until late|all evening))\b[^.!?\n]{0,20}\b(?:at|after) (?:18|6)/i],
     },
   },
   {

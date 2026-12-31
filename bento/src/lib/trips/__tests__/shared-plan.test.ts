@@ -307,18 +307,19 @@ describe("how often a saved ride runs, on the shared sheet and the download", ()
   const getThere = (plan: NonNullable<ReturnType<typeof sharedPlanFromJson>>) =>
     planDocument(plan.state, buildTripView(plan.state, null).dayList, plan.bookings, plan.places, plan.stations).days[1].entries.find((e) => e.kind === "stop" && e.name === "Kodai-ji");
 
-  it("gives no figure for a ride late in the evening, and the sheet says what the page says", () => {
-    const late = sharedWith("20:30:00");
+  it("adds the daytime caveat to a ride late in the evening, keeping the note, and the sheet says what the page says", () => {
+    const late = sharedWith("21:30:00");
     const page = buildTripView(late.state, "2026-11-21").dayItems!.find((i) => i.name === "Kodai-ji")!;
-    expect(page.arriveDetail).toContain(copy.plan.transit.oftenUnknown(true));
-    expect(page.arriveDetail).not.toMatch(/every 15/i);
+    expect(page.arriveDetail).toContain(copy.plan.transit.oftenDaytime(true));
+    expect(page.arriveDetail).toContain("IC card, no reservation. Usually about every 15 minutes.");
     expect(getThere(late)).toMatchObject({ getThere: page.arriveDetail });
   });
 
-  it("says it as a daytime estimate for a ride by day", () => {
+  it("softens the figure for a ride by day and adds nothing", () => {
     const day = sharedWith("08:00:00");
     const page = buildTripView(day.state, "2026-11-21").dayItems!.find((i) => i.name === "Kodai-ji")!;
-    expect(page.arriveDetail).toContain("IC card, no reservation. Usually about every 15 minutes by day.");
+    // Saved before softening, or re-timed into the day: it reads as a day planned now.
+    expect(page.arriveDetail).toBe(ride.replace("Every 15 minutes.", "Usually about every 15 minutes."));
     expect(getThere(day)).toMatchObject({ getThere: page.arriveDetail });
   });
 });
