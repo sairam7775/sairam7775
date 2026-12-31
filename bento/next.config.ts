@@ -49,6 +49,12 @@ const nextConfig: NextConfig = {
   turbopack: {
     rules: { "*.woff2": { condition: { query: /[?&]url(?=&|$)/ }, type: "asset" } },
   },
+  experimental: {
+    // No upgrade reminders: from 16.5 `next dev` otherwise writes its own
+    // instructions into AGENTS.md on every start, and `next build` checks
+    // for advisories over the network. Upgrades are our own pull requests.
+    agentUpgrade: false,
+  },
 };
 
 export default nextConfig;
