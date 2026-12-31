@@ -122,7 +122,7 @@ alter table public.user_preferences drop column if exists adult_confirmed_at;
 
 ## Applying 0060 and the regenerated seeds (place hours, the Moiwa walk)
 
-The live graph and places are read from Supabase, so a merged change to the seeds does nothing on the site until it is loaded. This one has three parts, in this order, each safe to run twice and with old code: `bento/supabase/seed_transit.sql` (the Moiwa foot station's pin, the 11-minute walk from Ropeway-iriguchi, and each ropeway direction's note with the shuttle's hours), `bento/supabase/seed_places_draft.sql` (draft rows only), then `bento/supabase/migrations/0060_shrine_hours.sql` (the same place facts by id, for rows already verified: Hiroshima Toshogu and Nezu Shrine's hours, Nezu's 1 January hours, Gunkanjima's required booking, the Carp game's 2027 closed days).
+The live graph and places are read from Supabase, so a merged change to the seeds does nothing on the site until it is loaded. This one has three parts, in this order, each safe to run twice and with old code: `bento/supabase/seed_transit.sql` (the Moiwa foot station's pin, the 11-minute walk from Ropeway-iriguchi, and each ropeway direction's note with the shuttle's hours), `bento/supabase/seed_places_draft.sql` (draft rows only), then `bento/supabase/migrations/0060_shrine_hours.sql` (the same place facts by id, for rows already verified: Hiroshima Toshogu and Nezu Shrine's hours, Nezu's 1 January hours, Gunkanjima's required booking, the Carp game's 2027 closed days, and the new tips of Zojo-ji, Kato Shrine, Gunkanjima and the Carp game).
 
 1. **Before:** in the Supabase SQL editor, note what the probe says (before: walk `8`, pin `43.0269`, Nezu without hours, Gunkanjima `recommended`, Carp `0`):
 

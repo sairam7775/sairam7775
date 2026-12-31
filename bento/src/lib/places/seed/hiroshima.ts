@@ -204,7 +204,7 @@ export const hiroshima: PlaceSeed[] = [
     station: "hiroshima", walk: 10, tags: ["popculture"], energy: 0.15, crowd: 0.8, discovery: 0.4, signature: 0.6,
     taste: 90, typical: 180, full: 240,
     crowdNote: "Sells out most weekends; weeknight games are easier and the atmosphere is the same.",
-    tip: "Hiroshima's baseball team has the loudest, most coordinated fans in Japan, and a home game is the best evening the city has from late March to early October. Buy online ahead — the cheap outfield seats are the fun ones. Ten minutes' walk from the station along a road painted red.",
+    tip: "Hiroshima's baseball team has the loudest, most coordinated fans in Japan, and a home game is the best evening the city has from late March to early October. Buy online ahead — the cheap outfield seats are the fun ones. Ten minutes' walk from the station along a road painted red. Home game dates for 2027 are out, but start times for 2027 aren't announced yet: check the club's schedule before you plan the day.",
     cost: 2500, booking: "required", lead: 30, closedDates: datesFrom("2027-01-01", "2027-12-31").filter((d) => !CARP_HOME_2027.includes(d)), sources: ["carp.co.jp/news/20261104_02", "carp.co.jp"] }),
 
   draft({ id: "hir-ogonzan", city: c, name: "Mount Ogonzan", nameJa: "黄金山", category: "viewpoint", lat: 34.3745, lon: 132.4885,

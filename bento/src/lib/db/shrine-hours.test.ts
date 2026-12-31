@@ -49,7 +49,10 @@ describe("hours only for the part the visit needs (own pages, read 31 December 2
 });
 
 describe("Gunkanjima: a booked boat at a set time, not opening hours (gunkanjima-concierge.com)", () => {
-  it("has no hours and needs a booking, so it is planned only around one the traveller holds", () => {
+  // Booking required: left out unless the traveller holds a booking. A held
+  // booking doesn't place it at the boat's time (no field says "leaves at
+  // 10:30 or 13:40"): a known gap, so the tip says when the boats go.
+  it("has no hours and needs a booking, so it is left out unless the traveller holds one", () => {
     expect([p("ngs-gunkanjima").opens, p("ngs-gunkanjima").closes, p("ngs-gunkanjima").booking]).toEqual([undefined, undefined, "required"]);
     expect([left("ngs-gunkanjima", "2027-04-07"), left("ngs-gunkanjima", "2027-04-07", true)]).toEqual(["booking_required", null]);
   });
@@ -73,6 +76,10 @@ it("leaves without hours the places whose own pages publish none", () => {
 });
 
 describe("the Carp game: open only on its 2027 home games at Mazda Stadium (carp.co.jp/news/20261104_02)", () => {
+  it("says in its tip that 2027's start times aren't announced", () => {
+    expect(p("hir-carp-game").tip).toContain("start times for 2027 aren't announced yet");
+  });
+
   it("has 72 home games, the first on 30 March and the last on 23 September", () => {
     expect([CARP_HOME_2027.length, CARP_HOME_2027[0], CARP_HOME_2027.at(-1)]).toEqual([72, "2027-03-30", "2027-09-23"]);
     expect(days("2027-01-01", "2027-12-31").filter((d) => !left("hir-carp-game", d, true))).toEqual(CARP_HOME_2027);
@@ -109,23 +116,34 @@ it("0060 sets the seed's values on those rows and nothing else", () => {
     .map(([, opens, closes, vary, id]) => [id, opens, closes, vary === "true"]);
   const dated = take(/update places set dated_hours = '(\[[^']*\])'::jsonb where id = '([^']+)';/g).map(([, json, id]) => [id, JSON.parse(json)]);
   const booking = take(/update places set booking_req = '(\w+)' where id = '([^']+)';/g).map(([, b, id]) => [id, b]);
+  const tips = take(/update places set local_tip = '((?:[^']|'')*)'(?:, sources = array\[([^\]]*)\]::text\[\])? where id = '([^']+)';/g)
+    .map(([, tip, sources, id]) => [id, tip.replace(/''/g, "'"), sources ? sources.split(", ").map((x) => x.replace(/^'|'$/g, "")) : null]);
   const carp = take(/update places set closed_dates = array\(select distinct d from unnest\(closed_dates \|\| array\(select g::date from generate_series\('([\d-]+)'::date, '([\d-]+)'::date, '1 day'\) as g where g::date <> all \(array\[([^\]]*)\]::date\[\]\)\)\) as d order by d\)\s+where id = '([^']+)';/g)
     .map(([, from, to, home, id]) => [id, from, to, home.split(",").map((x) => x.trim().replace(/^'|'$/g, ""))] as const);
   expect(code.trim()).toBe("");
   expect(set).toEqual(["hir-toshogu", "tky-nezu-shrine"].map((id) => [id, ...hours(id)]));
   expect(dated).toEqual([["tky-nezu-shrine", p("tky-nezu-shrine").datedHours]]);
   expect(booking).toEqual([["ngs-gunkanjima", p("ngs-gunkanjima").booking]]);
+  // The seed upsert never reaches a verified row, so every tip and source this
+  // change made is set by id too.
+  expect(tips).toEqual([
+    ["tky-zojoji", p("tky-zojoji").tip, null],
+    ["kmm-kato-shrine", p("kmm-kato-shrine").tip, null],
+    ["ngs-gunkanjima", p("ngs-gunkanjima").tip, p("ngs-gunkanjima").sources],
+    ["hir-carp-game", p("hir-carp-game").tip, p("hir-carp-game").sources],
+  ]);
   expect(carp.map(([id]) => id)).toEqual(["hir-carp-game"]);
   const [, from, to, home] = carp[0];
   expect(home).toEqual(CARP_HOME_2027);
   expect(days(from, to).filter((d) => !home.includes(d))).toEqual(p("hir-carp-game").closedDates);
 });
 
-// The schedule is 2027's: from 1 November of its year (the club announced
-// 2027's on 4 November 2026) the next season's home games are added, or the
-// next year's off days would read as open.
+// The schedule is 2027's. The club published 2027's on 4 November 2026, so
+// this fails from 1 December of the last year stored, when the next one is
+// out; until then 2028's off days would read as open. Like Nijo's palace
+// dates (part-closures-seed.test.ts), it stops CI until done.
 it("the Carp's home games are extended before they run out", () => {
   const today = new Date().toISOString().slice(0, 10);
-  const last = CARP_HOME_2027.at(-1)!;
-  expect(today < `${last.slice(0, 4)}-11-01`, `hir-carp-game's home games end in ${last.slice(0, 4)}: add the next season's from carp.co.jp (seed and a migration)`).toBe(true);
+  const year = CARP_HOME_2027.at(-1)!.slice(0, 4);
+  expect(today < `${year}-12-01`, `hir-carp-game's home games stop at ${year}. The club publishes the next season's schedule in early November (carp.co.jp, news "セントラル･リーグ選手権試合 試合日程発表", with a PDF). Add the Mazda Stadium home dates (the shaded days) as the next year's list in places/seed/hiroshima.ts, the closed dates in the seed, a migration setting them by id, and these tests.`).toBe(true);
 });
