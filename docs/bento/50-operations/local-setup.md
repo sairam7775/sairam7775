@@ -30,9 +30,9 @@ Node 24, npm, and a Supabase project (supabase.com).
    psql "$DATABASE_URL" -f supabase/seed_places_draft.sql
    ```
 
-   Re-applying the places seed refreshes drafts only; a verified record is never overwritten.
+   Re-applying the whole places seed refreshes drafts only: each of its statements ends with `where places.verification_status = 'draft'`, so a verified record is never overwritten. A statement copied without that line would overwrite it.
 
-   Load the seed files whole only into a project of your own. Onto the live project, only the rows of the change being released go in, after a read-only comparison with live, and never a whole seed file without the owner's OK ([deploying](deploying.md)).
+   Load the seed files whole only into a project of your own. Onto the live project, follow [deploying](deploying.md): first a list, checked by eye, of exactly which rows will be added or changed, with anything not in the release left out; then only those rows; never a whole seed file without the owner's OK.
 3. **Environment:** `cp .env.example .env.local`, then fill in:
    - `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, from Project Settings → API keys;
    - `SUPABASE_SERVICE_ROLE_KEY`, which is **server only**: it bypasses every RLS policy;

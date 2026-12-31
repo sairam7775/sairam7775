@@ -134,8 +134,8 @@ The live graph and places are read from Supabase, so a merged change to the seed
           (select cardinality(closed_dates) from places where id = 'hir-carp-game') as carp_closed_days;
    ```
 
-2. **See what would change.** Run the change viewer first: a read-only comparison of the seed files with live that lists every row they would add or change. The seed files also hold networks, flights and fare changes for cities that are in the repo but not yet approved for live, so a whole file would load those too.
-3. **Load only this change's rows,** in the order above: from each seed file, only the rows the viewer shows for this change, each block with its file's `insert into … values` line and its `on conflict …` line (the last row without its trailing comma). Then run `0060` whole; it touches only the rows it names. Never load a whole seed file onto live without the owner's OK.
+2. **List what will change.** Before loading anything, have a list of exactly which rows will be added or changed on live, checked by eye, with anything that isn't part of this release left out. The seed files also hold networks, flights and fare changes for cities that are in the repo but not yet approved for live, so a whole file would load those too. The owner has a comparison tool for making the list; it is the owner's own and isn't in this repository.
+3. **Load only the listed rows,** in the order above. From each seed file copy three things: the statement's `insert into … values` line, the listed rows (the last one without its trailing comma), and everything from `on conflict` through the statement's closing `;`. In `seed_places_draft.sql` that last part runs over two lines and ends with `where places.verification_status = 'draft';`. Keep that line: without it the statement overwrites verified places on live and sets them back to draft. Then run `0060` whole; it touches only the rows it names. Never load a whole seed file onto live without the owner's OK.
 4. **After:** the probe says `11`, `43.0315`, `06:00:00-17:00:00`, `required`, `293` (2027's 365 days less its 72 home games). Then check the route from the database, the streetcar, the walk and the ropeway adding up to 59 minutes:
 
    ```sql
@@ -147,7 +147,7 @@ The live graph and places are read from Supabase, so a merged change to the seed
 
 5. On the site, ask Bento Man for the way from Susukino to Mount Moiwa (or open a Sapporo day with the viewpoint): the walk from Ropeway-iriguchi reads 11 minutes, and the ropeway's line names the shuttle's hours.
 
-**Undo:** not needed for safety (these are facts, read by old and new code alike); to go back, load the same rows (not the whole files) from the commit before this change, and set the five rows back by hand.
+**Undo:** not needed for safety (these are facts, read by old and new code alike); to go back, load the same rows (never the whole files) from the commit before this change, copied the same way as in step 3 (the `insert into … values` line, the rows, and everything from `on conflict` through the closing `;`, the places' `where places.verification_status = 'draft'` line included), and set the five rows back by hand.
 
 ## Turning on the stricter script policy
 

@@ -90,13 +90,15 @@ export const nagasaki: PlaceSeed[] = [
   // by Ohato (ja.wikipedia), where several tours leave. The island fee rose
   // to ¥650 on 1 April 2026 (Nagasaki City), often paid separately.
   // A booked boat at a set time, not a place with opening hours: booking
-  // required, so the planner leaves it out unless the traveller holds a
-  // booking for it that day. A booking doesn't set the time it is planned
-  // at, so the boat times are in the tip, from Gunkanjima Concierge, one of
-  // several companies (gunkanjima-concierge.com, read 31 Dec 2026):
-  // check-in at its museum from 9:00 (10:30 for the afternoon), boats from
-  // Tokiwa at 10:30 (back 13:15) and 13:40 (back 16:30). Other companies'
-  // times weren't readable as text.
+  // required, so the planner leaves it out on a day no booking holds it
+  // (`bookingHoldsPlace`, vault/match.ts: one linked to it, dated that day
+  // or undated, or an activity that day naming it). A booking doesn't set
+  // the time it is planned at, so the boat times are in the tip, from
+  // Gunkanjima Concierge, one of several companies
+  // (gunkanjima-concierge.com, read 31 Dec 2026): check-in at its museum
+  // from 9:00 (10:30 for the afternoon), boats from Tokiwa at 10:30 (back
+  // 13:15) and 13:40 (back 16:30). Other companies' times weren't
+  // readable as text.
   draft({ id: "ngs-gunkanjima", city: c, name: "Gunkanjima (Battleship Island) boat tour", nameJa: "軍艦島", category: "island", lat: 32.7456, lon: 129.8685,
     station: "ohato", walk: 5, tags: ["history", "offbeat"], energy: 0.4, crowd: 0.4, discovery: 0.3, signature: 0.6, physical: 0.5,
     taste: 180, typical: 180, full: 180, booking: "required", lead: 3, skipIf: ["limited_mobility", "wheelchair", "step_free"],

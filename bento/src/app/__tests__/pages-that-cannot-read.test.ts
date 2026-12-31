@@ -6,7 +6,7 @@ import { bookingsBarLine } from "@/lib/vault/bookings-bar";
 
 type Answer = { data?: unknown; error?: { message: string } | null; count?: number };
 const at = vi.hoisted(() => ({ answers: {} as Record<string, unknown> }));
-vi.mock("react", async (real) => ({ ...(await real<typeof import("react")>()), useEffect: () => {} }));
+vi.mock("react", async (real) => ({ ...(await real<typeof import("react")>()), useEffect: () => {}, useSyncExternalStore: (_s: unknown, browser: () => unknown) => browser() }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined, getAll: () => [] }), headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => { throw new Error(`redirect:${to}`); },
@@ -131,12 +131,12 @@ describe("the download", () => {
 });
 
 describe("Try again", () => {
-  it.each([["a page", ErrorPage, "button"], ["the whole app", GlobalError, "a"]] as const)("reads again, for %s", (_, Page, tag) => {
+  it.each([["a page", ErrorPage], ["the whole app", GlobalError]])("reads again, for %s", (_, Page) => {
     const retry = vi.fn();
     const tree = (Page as (p: unknown) => ReactNode)({ error: new Error("x"), retry, reset: () => {} });
-    (find(tree, tag)!.props.onClick as () => void)();
+    (find(tree, "button")!.props.onClick as () => void)();
     expect(retry).toHaveBeenCalledOnce();
-    expect(find(tree, tag)!.props.children).toBe(copy.common.tryAgain);
+    expect(find(tree, "button")!.props.children).toBe(copy.common.tryAgain);
   });
   // It also follows a save that worked, when the page after it can't be read.
   it("never says nothing was changed", () => {
