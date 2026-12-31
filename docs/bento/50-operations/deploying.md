@@ -4,7 +4,7 @@ status: accepted
 code:
   - bento/vercel.json
   - bento/next.config.ts
-last_reviewed: 2026-12-12
+last_reviewed: 2026-12-31
 ---
 
 # Deploying
@@ -60,6 +60,63 @@ To move to another address, a sign-in must start and finish on the same one, so 
   An email link then stops at "Is this your account?" before signing in, so no template change is needed for that.
 
   Send resets from Bento's own form, not from Supabase's dashboard (Users → Send password recovery): those carry no page to return to, so the link in Bento's template doesn't work.
+
+## Applying 0057 (the age confirmation)
+
+`bento/supabase/migrations/0057_adult_confirmation.sql` adds `user_preferences.adult_confirmed_at`, its guard trigger, `confirm_adult()` and the new `handle_new_user`, and records the tick of email sign-ups made since the app's deploy ([data model](../30-software/data-model.md)). Apply it **right after the pull request merges**. Either order is safe: until it lands, the new code asks nobody and refuses nobody, and logs `apply migration 0057` on every signed-in page view; the old code never touches the column.
+
+1. **Before:** in the Supabase SQL editor, run the probe. It should say `false`, `0`, and how many accounts signed up with the box ticked since the deploy (often `0`):
+
+   ```sql
+   select
+     exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'user_preferences'
+               and column_name = 'adult_confirmed_at') as has_column,
+     (select count(*) from pg_proc where proname = 'confirm_adult') as has_function,
+     (select count(*) from auth.users
+       where (raw_user_meta_data -> 'adult_confirmed') = 'true'::jsonb) as ticked_at_sign_up;
+   ```
+
+2. Paste the migration's whole file into the SQL editor and run it once (it is safe to run again: a second run changes nothing).
+3. **After:** the same probe says `true`, `1` and the same `ticked_at_sign_up`. Then check the guard, the grants and the backfill:
+
+   ```sql
+   select tgname from pg_trigger where tgname = 'user_preferences_adult_guard';  -- one row
+   select has_table_privilege('authenticated', 'public.user_preferences', 'delete') as can_delete,  -- false
+          has_function_privilege('anon', 'public.confirm_adult()', 'execute') as anon_can_confirm;  -- false
+   select count(*) filter (where adult_confirmed_at is not null) as confirmed,  -- equals ticked_at_sign_up
+          count(*) as accounts
+     from public.user_preferences;
+   ```
+
+   The backfilled accounts carry the time they were created, when they ticked the box; every other account is empty and is asked once.
+
+4. Sign in fresh with an existing account: "One question before you start" comes first, and after "I'm 18 or older" the trips page opens. Signing in again doesn't ask.
+
+**Undo** (only if it must come out; the app copes, asking nobody again until it's back, and the recorded times are lost). `handle_new_user` names the column, so it goes back to its form before 0057 **first**: dropping the column while it still names it breaks every sign-up. The bench runs this block (`supabase/race-tests/adult-confirmation.test.ts`):
+
+```sql
+-- Undo 0057
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  insert into public.user_preferences (user_id)
+  values (new.id)
+  on conflict (user_id) do nothing;
+  return new;
+end;
+$$;
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+drop trigger if exists user_preferences_adult_guard on public.user_preferences;
+drop function if exists public.guard_adult_confirmed();
+drop function if exists public.confirm_adult();
+grant delete on public.user_preferences to anon, authenticated;
+alter table public.user_preferences drop column if exists adult_confirmed_at;
+```
 
 ## How to check it worked
 

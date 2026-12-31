@@ -4,7 +4,7 @@ status: accepted
 code:
   - bento/supabase/migrations/
   - bento/supabase/race-tests/
-last_reviewed: 2026-12-30
+last_reviewed: 2026-12-31
 ---
 
 # Data model rules
@@ -17,6 +17,7 @@ The tables are listed in [architecture](architecture.md); the exact schema is in
 - **The budget lives on `trip_cities`, not `trips`.** A ryokan night in Hakone mustn't make the Tokyo days score as overspending.
 - **Every user table has row-level security.** If a query seems to need the service-role client to get past a policy, the policy is wrong ([security](../40-non-functional/security.md)).
 - **Every user table cascades** from `auth.users` or from `trips` when an account is deleted. A new user table needs `on delete cascade` too. The exception is `api_usage`, which is unlinked and kept, because the spending cap sums it ([privacy](../40-non-functional/privacy.md)).
+- **The 18-or-older answer is a time on the account's own row** (0057): `user_preferences.adult_confirmed_at`, no date of birth. The trigger `guard_adult_confirmed` sets it to the database's `now()` whenever it goes from empty to anything (a client's time is ignored) and refuses to clear or change it once set, for every role; travellers have no `delete` on `user_preferences`, so the row can't be emptied by deleting and inserting it again (account deletion still cascades). The app sets it through `confirm_adult()` (security invoker, authenticated only), and `handle_new_user` sets it as an account is made when its sign-up metadata says `adult_confirmed: true` (a JSON true). Accounts that signed up that way before 0057 ran are backfilled by it at their `created_at`, when they ticked the box, before the guard exists (which would write `now()`). **Either release order works:** older code never touches the column; newer code reads a database without it as "not ready" (`42703` naming it, logged) and asks nobody. Bench: `supabase/race-tests/adult-confirmation.test.ts`. Applying it: [deploying](../50-operations/deploying.md#applying-0057-the-age-confirmation).
 - **Changes that must happen together are one database function:** accepting a proposal (`apply_proposal`), changing dates (`update_trip_dates`), and both at once (`apply_proposal_with_dates`). Never add a second write after them from TypeScript.
 - **Database limits** (migration 0029):
   - row caps per parent: 100 trips per account, and per trip 20 cities, 400 days, 300 bookings and 500 gap dismissals; 60 stops a day;

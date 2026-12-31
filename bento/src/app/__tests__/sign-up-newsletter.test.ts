@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AGE_OK_VALUE } from "@/lib/age-gate";
 
-const mocks = vi.hoisted(() => ({ signUp: vi.fn(), authGate: vi.fn(), ageOk: "" }));
+const mocks = vi.hoisted(() => ({ signUp: vi.fn(), authGate: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(`redirect:${path}`); } }));
 vi.mock("next/headers", () => ({
-  cookies: async () => ({ get: (name: string) => (name.includes("age_ok") ? { value: mocks.ageOk } : undefined), set: vi.fn(), delete: vi.fn() }),
+  cookies: async () => ({ get: () => undefined, set: vi.fn(), delete: vi.fn() }),
   headers: async () => new Headers(),
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { signUp: mocks.signUp } }) }));
@@ -15,7 +14,7 @@ import { signUpWithPassword } from "../(auth)/actions";
 
 const signUp = async (extra: Record<string, string>) => {
   const f = new FormData();
-  for (const [k, v] of Object.entries({ email: "new@example.com", password: "long-enough", ...extra })) f.set(k, v);
+  for (const [k, v] of Object.entries({ email: "new@example.com", password: "long-enough", adult: "yes", ...extra })) f.set(k, v);
   await expect(signUpWithPassword(f)).rejects.toThrow("redirect:/sign-up?sent=1");
   return mocks.signUp.mock.calls[0][0].options.data;
 };
@@ -23,7 +22,6 @@ const signUp = async (extra: Record<string, string>) => {
 describe("the newsletter box at sign-up", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.ageOk = AGE_OK_VALUE;
     mocks.authGate.mockResolvedValue("ok");
     mocks.signUp.mockResolvedValue({ error: null });
   });
@@ -34,10 +32,10 @@ describe("the newsletter box at sign-up", () => {
   });
 
   it("records nothing when it's left empty", async () => {
-    expect(await signUp({ name: "Sai" })).toEqual({ display_name: "Sai" });
+    expect(await signUp({ name: "Sai" })).toEqual({ adult_confirmed: true, display_name: "Sai" });
   });
 
   it("takes only the box's own value for a yes", async () => {
-    expect(await signUp({ newsletter: "no" })).toBeUndefined();
+    expect(await signUp({ newsletter: "no" })).toEqual({ adult_confirmed: true });
   });
 });
