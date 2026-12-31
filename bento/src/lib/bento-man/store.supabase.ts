@@ -63,6 +63,8 @@ function dayRows(p: Proposal) {
     // Planned for rain, or no longer (0059): sent only when the proposal
     // says, so every other proposal's days are as before.
     ...(d.underCover !== undefined ? { under_cover: d.underCover } : {}),
+    // The mark it was made against: a day whose mark changed since is stale.
+    ...(d.underCoverWas !== undefined ? { under_cover_was: d.underCoverWas } : {}),
     items: d.after.map((it, i) => dayItemRow({
       // A kept free-text stop (0036) is written back as itself.
       placeId: it.placeId, customName: isCustomStop(it.placeId) ? it.name : null, startMin: it.startMin, durationMin: it.durationMin, locked: it.locked, reason: it.reason,

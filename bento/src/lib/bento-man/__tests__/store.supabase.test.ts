@@ -1008,8 +1008,8 @@ describe("the rain mark on a day", () => {
     await store.applyProposal({ summary: "Plan", days: [diff] }, "message");
     expect((rpc.mock.calls.at(-1)![1].p_days as object[])[0]).not.toHaveProperty("under_cover");
     for (const underCover of [true, false]) {
-      await store.applyProposal({ summary: "Rain", days: [{ ...diff, underCover }] }, "message");
-      expect((rpc.mock.calls.at(-1)![1].p_days as object[])[0]).toMatchObject({ under_cover: underCover });
+      await store.applyProposal({ summary: "Rain", days: [{ ...diff, underCover, underCoverWas: !underCover }] }, "message");
+      expect((rpc.mock.calls.at(-1)![1].p_days as object[])[0]).toMatchObject({ under_cover: underCover, under_cover_was: !underCover });
     }
   });
 });

@@ -17,6 +17,7 @@ import { bookingRowOf, gapSourceOf, gapsFrom } from "@/lib/vault/store";
 import { movedBookingNotes } from "@/lib/vault/gaps";
 import { loadBackgrounds, withBackgrounds } from "@/lib/places/backgrounds";
 import { savedStopWarnings, stopWarningPlaces } from "@/lib/trips/stop-warnings";
+import { shelterOf } from "@/lib/engine/shelter";
 import { ErrorNote } from "@/app/(auth)/ui";
 import { updateTrip } from "../actions";
 import { renewShareLink, setDatePermission, shareTrip, stopSharing } from "./actions";
@@ -443,7 +444,12 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
                 cityName={selectedMeta.cityName}
                 tier={cover!.words}
                 seen={daySeen(selectedDay)}
-                items={withBackgrounds(dayItems ?? [], backgrounds).map((it) => ({ ...it, problems: stopWarnings?.get(it.placeId) ?? [] }))}
+                items={withBackgrounds(dayItems ?? [], backgrounds).map((it) => ({
+                  ...it,
+                  problems: stopWarnings?.get(it.placeId) ?? [],
+                  // On a day planned for rain, each Bento place's shelter for its cue.
+                  ...(selectedDay?.underCover && warnPlaces?.has(it.placeId) ? { shelter: shelterOf(warnPlaces.get(it.placeId)!) } : {}),
+                }))}
                 budgetMin={stats?.budgetMin ?? 480}
                 fillPct={stats ? fillPercent(stats.activeMin, stats.budgetMin) : 0}
                 activeMin={stats?.activeMin ?? 0}

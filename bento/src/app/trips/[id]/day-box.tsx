@@ -10,6 +10,7 @@ import { copy } from "@/copy";
 import { track } from "@/lib/analytics/client";
 import { placeMapUrl } from "@/lib/maps/links";
 import { showsMainSights } from "@/lib/trips/route-card";
+import type { Shelter } from "@/lib/engine/shelter";
 import { arriveMinutesSuffix } from "@/lib/trips/arrive-line";
 import { HOLD_MS, IDLE, dropOnto, edgeScrollSpeed, layoutMoved, lift, nativeScroll, owns, pointerMove, press, release, stillValid, type HoldState } from "./hold-to-drag";
 import { AddPlace } from "./add-place";
@@ -46,6 +47,9 @@ export interface DayBoxItem {
   unchecked?: boolean;
   /** What's off about it as saved (`savedDayProblems`), worked out on render. */
   problems?: string[];
+  /** How much of it is under cover, given only on a day planned for rain
+   *  (0059): a stop partly or wholly in the open gets a small cue. */
+  shelter?: Shelter;
 }
 
 export interface DayBoxProps {
@@ -550,6 +554,7 @@ export function DayBox(p: DayBoxProps) {
                           {t.pinned}
                         </span>
                       )}
+                      {p.underCover && (it.shelter === "outdoor" || it.shelter === "partly") && <span className="mono text-[0.6rem] uppercase tracking-[0.1em] text-ink-3">{copy.proposal.shelter[it.shelter]}</span>}
                       {isOver && <span className="mono rounded-full bg-ume-soft px-2 py-0.5 text-[0.6rem] uppercase tracking-[0.1em] text-ume">{t.over}</span>}
                       {clash.length > 0 && <span className="mono rounded-full bg-ume-soft px-2 py-0.5 text-[0.6rem] uppercase tracking-[0.1em] text-ume">{t.clashesWith(clash.join(", "))}</span>}
                       {it.durationMin != null && <span className="mono ml-auto text-[0.7rem] text-ink-3">{dur(it.durationMin)}</span>}
@@ -665,7 +670,7 @@ export function DayBox(p: DayBoxProps) {
               <form action={clearRainDay} className="mt-2 flex items-baseline gap-2">
                 {hidden}
                 <p className="text-[0.82rem] leading-snug text-ink-2">{t.rain.mark}</p>
-                {p.editable && <button className="mono shrink-0 text-[0.74rem] uppercase tracking-[0.1em] text-accent-ink hover:underline">{t.rain.clear}</button>}
+                {p.editable && <button aria-label={t.rain.clearLabel} className="mono shrink-0 text-[0.74rem] uppercase tracking-[0.1em] text-accent-ink hover:underline">{t.rain.clear}</button>}
               </form>
             )}
             <p className="mt-2 text-[0.85rem] leading-snug text-ink-2">

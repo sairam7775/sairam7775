@@ -72,6 +72,10 @@ export const DayDiffSchema = z.object({
    *  day's mark when accepted, false clears it (the rain is off). Absent
    *  on every other proposal. */
   underCover: z.boolean().optional(),
+  /** The day's mark when the proposal was made, sent with `underCover`:
+   *  apply_proposal refuses the day as stale if the mark has changed since
+   *  (the traveller cleared it meanwhile). */
+  underCoverWas: z.boolean().optional(),
 });
 export type DayDiff = z.infer<typeof DayDiffSchema>;
 

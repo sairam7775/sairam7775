@@ -15,7 +15,7 @@ import { costBandWords } from "@/lib/engine/cost-band";
 import { yearlyRangeWords } from "@/lib/engine/closures";
 import { allocateDates, assessRoute, hubFor, suggestRoute, type CityFacts, type RouteAssessment } from "@/lib/engine/route";
 import { planStay, sightsToHold, topSights } from "@/lib/engine/stay-sight";
-import type { DayInput, LockedItem, PlaceInput, TravellerInput } from "@/lib/engine/types";
+import type { DayInput, DayPlan, LockedItem, PlaceInput, TravellerInput } from "@/lib/engine/types";
 import { placeRoute, route, type Graph } from "@/lib/transit/graph";
 import { readyMadeStops, readyMadeToPlan } from "@/lib/trips/ready-made/to-plan";
 import { readyMadeForNights, shorterNote } from "@/lib/trips/ready-made/suggest";
@@ -23,14 +23,14 @@ import { closedMustSees } from "@/lib/trips/ready-made/closed";
 import { describeRoute } from "@/lib/transit/describe";
 import { INTEREST_TAGS, type BudgetBand, type CoverageTier } from "@/lib/types";
 import { clock, computeDayDiff, timedBy, datesDiff, mergeProposals, routeDiffFrom, type DatesDiff, type DayDiff, type Proposal, type RouteCity } from "./diff";
-import { byRouteOrder, nightsBetween, OutcomeUnknownError, PlanChangedError, shiftDate, type Prefs, type TripMeta, type TripState, type TripStore } from "./store";
+import { byRouteOrder, nightsBetween, OutcomeUnknownError, PlanChangedError, shiftDate, type ItemRow, type Prefs, type TripMeta, type TripState, type TripStore } from "./store";
 import { CUSTOM_STOP_PREFIX, customStopKey, isCustomStop } from "./custom-stop";
 import { aroundCustomStops, customStopsForPlan } from "./custom-plan";
 import { restoreCustomStops } from "./custom-restore";
 import { bookedPlaceIds } from "@/lib/vault/match";
 import { checkPasses } from "@/lib/engine/passes";
 import { leavesFrom } from "@/lib/engine/walk-ends";
-import { shelterOf } from "@/lib/engine/shelter";
+import { shelterOf, type Shelter } from "@/lib/engine/shelter";
 import { planDayUnderCover } from "@/lib/engine/under-cover";
 import { tripRides } from "@/lib/trips/trip-rides";
 import { moneyFigures, passesView } from "@/lib/trips/passes-view";
@@ -785,6 +785,38 @@ const startNote = (line: string) => `${line}. The traveller didn't ask for this 
 
 export type ReplanOp = z.infer<typeof ReplanDay>["ops"][number];
 
+/** A day planned for rain, as a proposal: each stop's shelter (the
+ *  traveller's own stops have none on record), the stops held for a ticket
+ *  saved unpinned, and the mark with the mark it was made against, so a
+ *  proposal made before the traveller cleared it is refused as stale. */
+function markUnderCover(diff: DayDiff, byId: Map<string, PlaceInput>, heldForBooking: readonly string[], wasMarked: boolean) {
+  diff.after = diff.after.map((it) => (byId.has(it.placeId) && !isCustomStop(it.placeId)
+    ? { ...it, shelter: shelterOf(byId.get(it.placeId)!), ...(heldForBooking.includes(it.placeId) ? { locked: false } : {}) }
+    : it));
+  diff.underCover = true;
+  diff.underCoverWas = wasMarked;
+}
+
+/** On a day planned for rain, a saved stop the traveller holds a ticket for
+ *  is held at its time like a pin (and saved unpinned): bookings stay
+ *  whatever the weather. Adds to `locked`; returns the ids held. */
+function holdBooked(saved: ItemRow[], ticketed: readonly string[], locked: Map<string, LockedItem>, excluded: ReadonlySet<string> = new Set()): string[] {
+  const held: string[] = [];
+  for (const it of saved) {
+    if (isCustomStop(it.placeId) || !ticketed.includes(it.placeId) || locked.has(it.placeId) || excluded.has(it.placeId)) continue;
+    locked.set(it.placeId, { placeId: it.placeId, startMin: it.startMin });
+    held.push(it.placeId);
+  }
+  return held;
+}
+
+/** A rain day too little under cover to fill, said with each level by name
+ *  (the traveller's own stops have none on record, so aren't named). */
+function littleUnderCoverLine(city: string, plan: DayPlan, byId: Map<string, PlaceInput>): string {
+  const named = (level: Shelter) => plan.items.filter((it) => byId.has(it.placeId) && !isCustomStop(it.placeId) && shelterOf(byId.get(it.placeId)!) === level).map((it) => it.name).join(", ");
+  return copy.plan.warnings.littleUnderCover(city, named("indoor"), named("partly"), named("outdoor"));
+}
+
 /** Said by every error result of replan_day and plan_days. Live, a model
  *  told only what was wrong went on to tell the traveller a proposal was
  *  waiting; an error says what was not done and names the working call. */
@@ -910,18 +942,7 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
         break;
     }
   }
-  // On a day planned for rain, a saved stop the traveller holds a ticket
-  // for is held at its time like a pin (and saved unpinned): bookings stay
-  // whatever the weather.
-  const heldForBooking: string[] = [];
-  if (sheltered) {
-    const ticketed = new Set(bookedPlaceIds(bookings, all, date));
-    for (const it of existing?.items ?? []) {
-      if (isCustomStop(it.placeId) || !ticketed.has(it.placeId) || lockedMap.has(it.placeId) || excluded.has(it.placeId)) continue;
-      lockedMap.set(it.placeId, { placeId: it.placeId, startMin: it.startMin });
-      heldForBooking.push(it.placeId);
-    }
-  }
+  const heldForBooking = sheltered ? holdBooked(existing?.items ?? [], bookedPlaceIds(bookings, all, date), lockedMap, excluded) : [];
   const pool = [...all.filter((x) => !excluded.has(x.id) && !(avoidCategories.has(x.category.toLowerCase()) && !lockedMap.has(x.id))), ...customs.places];
   const used = placesOn(state.days, turn, new Set([date]));
   const budget = state.cities.find((c) => c.cityId === cityId)?.budgetBand ?? null;
@@ -966,18 +987,16 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
   if (liftedLine) plan.warnings.push(liftedLine);
   // Too little under cover to fill the day: said to the traveller (the
   // proposal card shows warnings) and to Bento Man.
-  if (rain?.littleUnderCover) plan.warnings.push(copy.plan.warnings.littleUnderCover(f.name, rain.coveredStops, rain.stillOutdoors.map((x) => x.name).join(", ")));
+  if (rain?.littleUnderCover) plan.warnings.push(littleUnderCoverLine(f.name, plan, byId));
   const diff = timedBy(computeDayDiff(existing?.items ?? [], plan, pool), state.trip.ridePicks);
   // Each stop's shelter, on a day planned under cover only: the traveller's
   // own stops have none on record.
-  if (sheltered) {
-    diff.after = diff.after.map((it) => (byId.has(it.placeId) && !isCustomStop(it.placeId)
-      ? { ...it, shelter: shelterOf(byId.get(it.placeId)!), ...(heldForBooking.includes(it.placeId) ? { locked: false } : {}) }
-      : it));
-  }
   // Whether the day is planned for rain, said only when it is or was.
-  if (sheltered) diff.underCover = true;
-  else if (existing?.underCover) diff.underCover = false;
+  if (sheltered) markUnderCover(diff, byId, heldForBooking, existing?.underCover === true);
+  else if (existing?.underCover) {
+    diff.underCover = false;
+    diff.underCoverWas = true;
+  }
   return { diff, tier: f.tier, liftedLine, ...(heldForBooking.length ? { heldForBooking } : {}) };
 }
 
@@ -1252,12 +1271,15 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       const used = placesOn(ctx.proposal?.route ? daysKept(state) : state.days, ctx.proposal?.days ?? [], targetDates);
       const savedOn = (date: string) => state.days.find((d) => d.date === date)?.items ?? [];
       const planned = new Map<string, { diff: DayDiff; tier: CoverageTier }>();
+      // Stops held for a ticket on a day planned for rain, by date.
+      const heldOn = new Map<string, string[]>();
       const skipped = targets.filter((t) => facts.get(t.cityId)!.tier === "stub").map((t) => `${t.date}: ${copy.plan.route.notCovered(facts.get(t.cityId)!.name)}`);
       // City by city: a place is in one city, so no stay's plan touches another's.
       for (const cityId of new Set(targets.map((t) => t.cityId))) {
         const { tier } = facts.get(cityId)!;
         if (tier === "stub") continue;
         const cityPlaces = await store.places(cityId);
+        const byPlace = new Map(cityPlaces.map((x) => [x.id, x]));
         const mine = targets.filter((t) => t.cityId === cityId);
         const traveller = travellerFor(state.prefs, state.cities.find((c) => c.cityId === cityId)?.budgetBand ?? null);
         const pinsOn = (ts: typeof mine) => ts.flatMap((t) => savedOn(t.date).filter((i) => i.locked).map((i) => i.placeId));
@@ -1269,11 +1291,16 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
             const existing = savedOn(t.date);
             // Pins, and the traveller's own free-text stops at their saved times.
             const customs = customStopsForPlan(existing, cityId, tier);
-            const locked: LockedItem[] = [...existing.filter((i) => i.locked && !isCustomStop(i.placeId)).map((i) => ({ placeId: i.placeId, name: i.name, startMin: i.startMin })), ...customs.locked];
+            const lockedMap = new Map<string, LockedItem>([...existing.filter((i) => i.locked && !isCustomStop(i.placeId)).map((i) => ({ placeId: i.placeId, name: i.name, startMin: i.startMin })), ...customs.locked].map((l) => [l.placeId, l]));
             const places = [...cityPlaces, ...customs.places];
+            // A day planned for rain (0059) stays so, as in replan_day.
+            const marked = accepted.days.find((d) => d.date === t.date)?.underCover === true;
+            const held = marked ? holdBooked(existing, bookedPlaceIds(bookings, places, t.date), lockedMap) : [];
+            heldOn.set(t.date, held);
+            const locked = [...lockedMap.values()];
             // A place pinned on a day still to come is seen that day.
             const usedPlaceIds = [...usedHere, ...pinsOn(mine.slice(ti + 1))];
-            const day = planDay({
+            const input: DayInput = {
               date: t.date,
               cityId,
               places,
@@ -1289,14 +1316,19 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
               ...mainSightRule(stayWith(days), {
                 date: t.date, cityId, places, traveller, used: usedPlaceIds, booked: (on) => bookedPlaceIds(bookings, places, on), lastChance: t.date === lastChance,
               }),
-            });
+            };
+            const rain = marked ? planDayUnderCover(input) : null;
+            const day = rain ? rain.plan : planDay(input);
             restoreCustomStops(day, existing, { places, locked, travel, leaveByMin: moveOn(t.date, cityId)?.leaveByMin });
+            if (rain?.littleUnderCover) day.warnings.push(littleUnderCoverLine(facts.get(cityId)!.name, day, byPlace));
             for (const it of day.items) if (!isCustomStop(it.placeId)) usedHere.add(it.placeId);
             // The base is the day as saved, not as the proposed route leaves it:
             // that route drops a day in a city it no longer visits, but the
             // stale check at accept runs before the route is replaced.
             const saved = accepted.days.find((d) => d.date === t.date);
-            days.push(timedBy(computeDayDiff(existing, day, places, saved?.items ?? []), state.trip.ridePicks));
+            const diff = timedBy(computeDayDiff(existing, day, places, saved?.items ?? []), state.trip.ridePicks);
+            if (marked) markUnderCover(diff, byPlace, held, true);
+            days.push(diff);
           }
           return days;
         };
@@ -1315,7 +1347,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       const tiers = targets.flatMap((t) => planned.get(t.date)?.tier ?? []);
       if (!days.length) return failNotProposed(skipped.join("; ") || "nothing to plan");
       ctx.proposal = mergeProposals(ctx.proposal, { summary: `${days.length} day${days.length === 1 ? "" : "s"}`, days });
-      return { result: j({ proposed: true, note: "Shown to the traveller as a proposal with accept and reject. Not applied yet.", days: days.map((d, i) => dayNarration(d, tiers[i])), skipped }) };
+      return { result: j({ proposed: true, note: "Shown to the traveller as a proposal with accept and reject. Not applied yet.", days: days.map((d, i) => dayNarration(d, tiers[i], heldOn.get(d.date))), skipped }) };
     }
 
     case "replan_day": {

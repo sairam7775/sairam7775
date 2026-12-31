@@ -60,3 +60,10 @@ export function shelterOf(p: { category: string; shelter?: Shelter | null }): Sh
 export function readShelter(v: unknown): Shelter | undefined {
   return SHELTER_LEVELS.find((s) => s === v);
 }
+
+/** The place with its own shelter level put on, when it has one: a place
+ *  without keeps the shape it had before 0059. */
+export function withShelter<P extends { shelter?: Shelter }>(p: P, stored: unknown): P {
+  const shelter = readShelter(stored);
+  return shelter ? { ...p, shelter } : p;
+}

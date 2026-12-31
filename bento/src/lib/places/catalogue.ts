@@ -6,7 +6,7 @@
  *  One per request: the cities are read once and shared. */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PLACE_COLUMNS, rowToPlace } from "@/lib/engine/load";
-import { readShelter } from "@/lib/engine/shelter";
+import { withShelter } from "@/lib/engine/shelter";
 import { hubFor, type CityFacts } from "@/lib/engine/route";
 import type { PlaceInput } from "@/lib/engine/types";
 import { loadGraph } from "@/lib/transit/load";
@@ -88,11 +88,7 @@ export class SupabaseCatalogue implements Pick<TripStore, "cities" | "places" | 
         return read(PLACE_COLUMNS);
       }),
     ]);
-    return (data as unknown as ({ shelter?: unknown } & Record<string, unknown>)[]).map((r) => {
-      const p = rowToPlace(r, tier);
-      // Only a place with its own, so every other keeps its shape.
-      const shelter = readShelter(r.shelter);
-      return shelter ? { ...p, shelter } : p;
-    });
+    // Only a place with its own carries it, so every other keeps its shape.
+    return (data as unknown as ({ shelter?: unknown } & Record<string, unknown>)[]).map((r) => withShelter(rowToPlace(r, tier), r.shelter));
   }
 }

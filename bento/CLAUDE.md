@@ -598,14 +598,17 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   and the `fact-background-*` eval scenarios.
 - Rain the traveller mentions is `replan_day`'s `under_cover`
   (`planDayUnderCover`, `engine/under-cover.ts`): open-air places leave
-  unless pinned or booked; a day left under half full takes partly covered
-  and then open-air places, with the `littleUnderCover` warning. The result
+  unless pinned or booked; a day left under half full is filled around what
+  it holds, partly covered places first, then at most two open-air ones,
+  with the `littleUnderCover` warning naming each level. The result
   gives each stop's `shelter`, `partly_open` and `still_outdoors` (never
   "all under cover"); the proposal card shows a small cue
   (`copy.proposal.shelter`). Accepting it marks the day
   (`itinerary_days.under_cover`, 0059, set only by `apply_proposal` from a
-  day that says `under_cover`): later re-plans stay under cover until
-  `under_cover_off` or the day box's Clear (`clearRainDay`). Bento has no
+  day that says `under_cover`, refused as stale when `under_cover_was`
+  no longer matches): later `replan_day` and `plan_days` calls stay under
+  cover until `under_cover_off` or the day box's Clear (`clearRainDay`);
+  hand edits aren't blocked, and the box cues stops in the open. Bento has no
   forecast: no copy, prompt or tool text may claim weather to come
   (`no-forecast.test.ts`). Every other day's plan and result are
   byte-identical (the `shelter` weight is 0 there). Evals:

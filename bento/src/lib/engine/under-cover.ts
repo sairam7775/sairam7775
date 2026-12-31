@@ -2,8 +2,9 @@
  *  has no forecast and never claims rain to come). Places in the open are
  *  left out unless pinned; among the rest the score prefers a place fully
  *  under cover to one partly in the open. A pinned place, or one the
- *  traveller holds a ticket for, stays whatever its shelter. Only when the
- *  day is still well short does it take the best open-air places too, and
+ *  traveller holds a ticket for, stays whatever its shelter. A day left
+ *  well short is filled around what it holds (those stops never traded
+ *  away): partly covered places first, then at most two open-air ones, and
  *  every place in the open it holds is returned, so the traveller is told,
  *  never left to find out. */
 import { copy } from "@/copy";
@@ -45,37 +46,57 @@ export interface UnderCoverPlan {
   coveredStops: number;
 }
 
+/** At most this many unpinned places in the open fill a short rain day:
+ *  enough that the day isn't a stub, few enough that it stays a day under
+ *  cover, each named to the traveller. An assumption. */
+export const MAX_OPEN_FILL = 2;
+
 export function planDayUnderCover(input: DayInput): UnderCoverPlan {
   // A pin or a ticket keeps a place whatever the weather.
   const booked = new Set(input.bookedPlaceIds ?? []);
   const pinned = new Set((input.locked ?? []).map((l) => l.placeId));
   const kept = (id: string) => pinned.has(id) || booked.has(id);
-  const weights = { ...input.weights, shelter: UNDER_COVER_WEIGHT };
   const byId = new Map(input.places.map((p) => [p.id, p]));
   const isOpen = (id: string) => byId.has(id) && shelterOf(byId.get(id)!) === "outdoor";
   const open = input.places.filter((p) => isOpen(p.id) && !kept(p.id));
-  const short = (p: DayPlan) => p.activeMin < p.budgetMin * SHORT_DAY_SHARE;
   const coveredPlaces = input.places.filter((p) => !open.includes(p));
+  const short = (p: DayPlan) => p.activeMin < p.budgetMin * SHORT_DAY_SHARE;
+  const fill = { ...input.weights, shelter: FILL_WEIGHT };
   // Under cover first: the score prefers it to partly.
-  let plan = planDay({ ...input, places: coveredPlaces, weights });
+  let plan = planDay({ ...input, places: coveredPlaces, weights: { ...input.weights, shelter: UNDER_COVER_WEIGHT } });
+  // A short day is filled around what it already holds: those stops are
+  // held, untimed, for the fill only, so a fill never trades them away.
+  const held = new Set<string>();
+  const holding = (p: DayPlan) => {
+    for (const it of p.items) if (!pinned.has(it.placeId)) held.add(it.placeId);
+    return [...(input.locked ?? []), ...[...held].map((placeId) => ({ placeId }))];
+  };
   if (short(plan)) {
-    // Short: partly covered places take the rest more readily.
-    const partly = planDay({ ...input, places: coveredPlaces, weights: { ...input.weights, shelter: FILL_WEIGHT } });
+    // Partly covered places take the rest more readily.
+    const partly = planDay({ ...input, places: coveredPlaces, locked: holding(plan), weights: fill });
     if (partly.activeMin > plan.activeMin) plan = partly;
   }
   let littleUnderCover = false;
   if (open.length && short(plan)) {
-    // Still well short: the best open-air places too, still preferring cover.
-    const filled = planDay({ ...input, weights: { ...input.weights, shelter: FILL_WEIGHT } });
+    // Still well short: the best open-air places too, two at most.
+    const locked = holding(plan);
+    let filled = planDay({ ...input, locked, weights: fill });
+    const added = filled.items.filter((it) => isOpen(it.placeId) && !kept(it.placeId) && !held.has(it.placeId));
+    if (added.length > MAX_OPEN_FILL) {
+      const best = new Set([...added].sort((a, b) => b.score.total - a.score.total).slice(0, MAX_OPEN_FILL).map((it) => it.placeId));
+      filled = planDay({ ...input, places: input.places.filter((p) => !open.includes(p) || best.has(p.id)), locked, weights: fill });
+    }
     if (filled.activeMin > plan.activeMin && filled.items.some((it) => isOpen(it.placeId) && !kept(it.placeId))) {
       plan = filled;
       littleUnderCover = true;
     }
   }
-  if (!littleUnderCover) {
-    const leftOut: Rejected[] = open.map((p) => ({ placeId: p.id, name: p.name, stage: "filter", term: "outdoor", detail: copy.plan.leftOut.outdoors }));
-    plan = { ...plan, considered: [...plan.considered, ...leftOut] };
-  }
+  // The stops held for the fill go back as the planner's own.
+  if (held.size) plan = { ...plan, items: plan.items.map((it) => (held.has(it.placeId) ? { ...it, locked: false } : it)) };
+  // Every place in the open the day doesn't hold, said once.
+  const said = new Set([...plan.considered.map((r) => r.placeId), ...plan.items.map((it) => it.placeId)]);
+  const leftOut: Rejected[] = open.filter((p) => !said.has(p.id)).map((p) => ({ placeId: p.id, name: p.name, stage: "filter", term: "outdoor", detail: copy.plan.leftOut.outdoors }));
+  if (leftOut.length) plan = { ...plan, considered: [...plan.considered, ...leftOut] };
   const stillOutdoors: StillOutdoors[] = plan.items
     .filter((it) => isOpen(it.placeId))
     .map((it) => ({ placeId: it.placeId, name: it.name, why: booked.has(it.placeId) ? "booked" : it.locked ? "pinned" : "nothing-else" }));

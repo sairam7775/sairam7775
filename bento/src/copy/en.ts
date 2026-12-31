@@ -722,8 +722,9 @@ export const en = {
     // A day planned for rain the traveller mentioned (0059). Bento has no
     // forecast: the mark says what the plan is, never the weather.
     rain: {
-      mark: "Planned for rain: places under cover first. Later changes keep it that way.",
+      mark: "Planned for rain. Re-plans keep it under cover; places you add yourself aren't checked.",
       clear: "Clear",
+      clearLabel: "Clear planned for rain",
     },
     about: "About this place",
     budgetEndsLabel: "Day budget ends here",
@@ -1710,8 +1711,9 @@ export const en = {
       liftedStart: (at: string, from: string) => `This day now starts about ${at}, after you could arrive from ${from}. Say a start time to change it`,
       // A day planned for rain the traveller mentioned, in a city with too
       // little under cover to fill it. About the places, never the weather.
-      littleUnderCover: (city: string, covered: number, open: string) =>
-        `${city} has little under cover: ${covered ? `only ${covered} ${covered === 1 ? "stop fits" : "stops fit"} under a roof` : "nothing under cover fits this day"}. The rest of the day is in the open: ${open}`,
+      // Each level by name, so nothing partly in the open is said to be under a roof.
+      littleUnderCover: (city: string, indoor: string, partly: string, open: string) =>
+        `${city} has little under cover. Under a roof: ${indoor || "nothing that fits this day"}${partly ? `. Partly in the open: ${partly}` : ""}. In the open: ${open}`,
       beforeArrival: (start: string, arrive: string) => `This day starts at ${start}, before you could arrive from your last stay (about ${arrive}, after checking out and the train)`,
       /** A local bus on a hop inside the day, after its last of the day. */
       lastBusGone: (from: string, to: string, at: string) => `The last bus from ${from} to ${to} Bento plans on leaves at ${at}, before you get there: take a taxi`,

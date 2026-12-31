@@ -12,7 +12,7 @@ import { DEFAULT_WEIGHTS, scorePlace } from "../score";
 import { copy } from "@/copy";
 import { travelFromGraph } from "../travel";
 import { CATEGORY_SHELTER, readShelter, SHELTER_LEVELS, shelterOf } from "../shelter";
-import { planDayUnderCover } from "../under-cover";
+import { MAX_OPEN_FILL, planDayUnderCover, UNDER_COVER_WEIGHT } from "../under-cover";
 import type { DayInput } from "../types";
 
 /** Shelter: whether a place is under cover, so a day the traveller says
@@ -135,16 +135,36 @@ describe("planDayUnderCover in cities with little under cover", () => {
     ["okayama-city", "2027-03-10"], ["kurashiki", "2027-03-10"], ["onomichi", "2027-03-10"], ["sendai", "2027-03-10"],
   ];
 
-  it.each(cases)("%s on %s is never a stub, and says when it had to go outdoors", (cityId, on) => {
+  it.each([...cases, ["noboribetsu", "2027-03-10"] as [string, string]])("%s on %s keeps every covered pick, adds at most two in the open, and says when it did", (cityId, on) => {
     const input = { date: on, cityId, places: cityPlaces(cityId), traveller: standard, travel };
-    const dry = planDay(input);
+    const coveredOnly = planDay({ ...input, places: input.places.filter((p) => shelterOf(p) !== "outdoor"), weights: { shelter: UNDER_COVER_WEIGHT } });
     const { plan, stillOutdoors, littleUnderCover, coveredStops } = planDayUnderCover(input);
-    // At least half the day's time, or nearly what a dry day holds.
-    expect(plan.activeMin >= plan.budgetMin * 0.5 || plan.activeMin >= dry.activeMin * 0.9, `${plan.activeMin} of ${plan.budgetMin} (dry ${dry.activeMin})`).toBe(true);
+    const ids = plan.items.map((it) => it.placeId);
+    // What fits under cover stays: the fill only adds around it.
+    for (const it of coveredOnly.items) expect(ids, `${it.placeId} kept`).toContain(it.placeId);
+    expect(plan.activeMin).toBeGreaterThanOrEqual(coveredOnly.activeMin);
     const open = plan.items.filter((it) => shelterOf(input.places.find((p) => p.id === it.placeId)!) === "outdoor");
+    expect(open.length).toBeLessThanOrEqual(MAX_OPEN_FILL);
     expect(littleUnderCover).toBe(open.length > 0);
     expect(stillOutdoors.map((s) => s.placeId)).toEqual(open.map((it) => it.placeId));
     expect(coveredStops).toBe(plan.items.length - open.length);
+    // Held for the fill only: nothing comes back pinned or warned of as pinned.
+    expect(plan.items.every((it) => !it.locked)).toBe(true);
+    expect(plan.warnings.filter((w) => /pinned/i.test(w))).toEqual([]);
+  });
+
+  // Days where filling without holding what is under cover traded a
+  // covered pick away (found by running every seeded city).
+  it.each([["iriomote", "2027-03-10", "standard"], ["kyoto-city", "2027-03-15", "packed"], ["miyajima", "2027-03-10", "packed"]] as const)("%s on %s (%s) never trades a covered pick for the fill", (cityId, on, pace) => {
+    const input = { date: on, cityId, places: cityPlaces(cityId), traveller: { ...traveller, pace }, travel };
+    const coveredOnly = planDay({ ...input, places: input.places.filter((p) => shelterOf(p) !== "outdoor"), weights: { shelter: UNDER_COVER_WEIGHT } });
+    const ids = planDayUnderCover(input).plan.items.map((it) => it.placeId);
+    for (const it of coveredOnly.items) expect(ids, `${it.placeId} kept`).toContain(it.placeId);
+  });
+
+  it("keeps Kanazawa's D.T. Suzuki Museum when it fills a short day", () => {
+    const { plan } = planDayUnderCover({ date: "2027-03-10", cityId: "kanazawa", places: cityPlaces("kanazawa"), traveller: standard, travel });
+    expect(plan.items.map((it) => it.placeId)).toContain("kzw-suzuki-museum");
   });
 
   it("fills a short day with places partly under cover before any in the open", () => {

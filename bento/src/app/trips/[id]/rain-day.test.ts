@@ -29,10 +29,13 @@ const { DayBox } = await import("./day-box");
 
 const t = copy.day.rain;
 const TRIP = "11111111-1111-4111-8111-111111111111";
+const stop = (placeId: string, name: string, startMin: number, shelter?: "indoor" | "partly" | "outdoor") =>
+  ({ placeId, name, startMin, durationMin: 60, locked: false, reason: null, reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null, ...(shelter ? { shelter } : {}) });
 const box = (underCover: boolean) =>
   renderToStaticMarkup(createElement(DayBox, {
     tripId: TRIP, date: "2027-03-15", cityId: "kyoto-city", cityName: "Kyoto", tier: copy.coverage.deep,
-    items: [{ placeId: "kyt-sanjusangendo", name: "Sanjusangen-do", startMin: 540, durationMin: 60, locked: false, reason: null, reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null }],
+    // A museum, and a garden the traveller added by hand.
+    items: [stop("kyt-sanjusangendo", "Sanjusangen-do", 540, "indoor"), stop("kyt-okochi-sanso", "Okochi Sanso Villa", 660, "outdoor"), stop("kyt-kiyomizu", "Kiyomizu-dera", 780, "partly")],
     seen: "s", budgetMin: 480, fillPct: 13, activeMin: 60, overBy: 0, overFromIndex: null, lunch: null, editable: true, underCover, bookings: [], tripDays: ["2027-03-15"],
   }));
 const form = (fields: Record<string, string>) => {
@@ -44,15 +47,39 @@ const form = (fields: Record<string, string>) => {
 beforeEach(() => { mocks.updates = []; mocks.user = { id: "u1" }; });
 
 describe("the rain mark in the day box", () => {
-  it("shows on a day planned for rain, with Clear", () => {
+  it("shows on a day planned for rain, with Clear named for what it clears", () => {
     const html = box(true);
-    expect(html).toContain(t.mark);
-    expect(html).toContain(`>${t.clear}</button>`);
+    expect(html).toContain(t.mark.replace(/'/g, "&#x27;"));
+    expect(html).toMatch(new RegExp(`<button[^>]*aria-label="${t.clearLabel}"[^>]*>${t.clear}</button>`));
+  });
+
+  it("says only what is true: re-plans keep it, places added by hand aren't checked", () => {
+    expect(t.mark).toMatch(/Re-plans keep it under cover/);
+    expect(t.mark).toMatch(/places you add yourself aren't checked/);
+    expect(t.mark).not.toMatch(/Later changes keep/);
+  });
+
+  it("cues the stops in the open on a marked day, and nothing on a day without the mark", () => {
+    // Each stop's part of the page runs to the next stop's name.
+    const order = ["Sanjusangen-do", "Okochi Sanso Villa", "Kiyomizu-dera"];
+    const row = (html: string, name: string) => {
+      const from = html.indexOf(`>${name}<`);
+      const next = order[order.indexOf(name) + 1];
+      return html.slice(from, next ? html.indexOf(`>${next}<`) : undefined);
+    };
+    const marked = box(true);
+    expect(row(marked, "Okochi Sanso Villa")).toContain(`>${copy.proposal.shelter.outdoor}<`);
+    expect(row(marked, "Kiyomizu-dera")).toContain(`>${copy.proposal.shelter.partly}<`);
+    // Under cover needs no word: the mark says it.
+    expect(row(marked, "Sanjusangen-do")).not.toContain(copy.proposal.shelter.outdoor);
+    expect(row(marked, "Sanjusangen-do")).not.toContain(`>${copy.proposal.shelter.indoor}<`);
+    const plain = box(false);
+    for (const w of Object.values(copy.proposal.shelter)) expect(plain).not.toContain(`>${w}<`);
   });
 
   it("is absent on any other day", () => {
     const html = box(false);
-    expect(html).not.toContain(t.mark);
+    expect(html).not.toContain(t.mark.replace(/'/g, "&#x27;"));
     expect(html).not.toContain(`>${t.clear}</button>`);
   });
 

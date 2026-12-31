@@ -96,4 +96,25 @@ describe("0059 on a real database", () => {
     await c.query("update itinerary_days set under_cover = false where trip_id = $1 and date = '2027-03-15'", [trip.id]);
     expect((await admin.query("select under_cover from itinerary_days where trip_id = $1", [trip.id])).rows[0].under_cover).toBe(false);
   });
+
+  it("refuses as stale a rain proposal made before the traveller cleared the mark, and changes nothing", async () => {
+    const c = await bench.traveller(USER);
+    const { rows: [trip] } = await admin.query("insert into trips (user_id, start_date, end_date) values ($1, '2027-03-15', '2027-03-17') returning id", [USER]);
+    await admin.query("insert into trip_cities (trip_id, city_id, nights, sort_order, arrive_date, depart_date) values ($1, 'kyoto-city', 2, 0, '2027-03-15', '2027-03-17')", [trip.id]);
+    const item = { place_id: "kyt-sanjusangendo", sort_order: 0, start_time: "10:00", duration_min: 60, locked: false };
+    const offer = async (day: Record<string, unknown>) => {
+      const { rows: [m] } = await admin.query("insert into chat_messages (trip_id, role, content, proposed_diff, diff_status) values ($1, 'assistant', 'Rain', '{}', 'proposed') returning id", [trip.id]);
+      const { rows: [r] } = await c.query("select apply_proposal($1, $2, null, $3::jsonb, null, null) as r", [trip.id, m.id, JSON.stringify([{ date: "2027-03-15", city_id: "kyoto-city", items: [item], ...day }])]);
+      const { rows: [msg] } = await admin.query("select diff_status from chat_messages where id = $1", [m.id]);
+      const { rows: [d] } = await admin.query("select under_cover from itinerary_days where trip_id = $1 and date = '2027-03-15'", [trip.id]);
+      return { outcome: r.r, status: msg.diff_status, mark: d?.under_cover };
+    };
+    // No day yet reads as unmarked.
+    expect(await offer({ under_cover: true, under_cover_was: false })).toEqual({ outcome: "applied", status: "accepted", mark: true });
+    // Cleared meanwhile: a proposal made while marked is stale.
+    await c.query("update itinerary_days set under_cover = false where trip_id = $1", [trip.id]);
+    expect(await offer({ under_cover: true, under_cover_was: true })).toEqual({ outcome: "stale_day", status: "rejected", mark: false });
+    // One made against the mark as it is still applies.
+    expect(await offer({ under_cover: true, under_cover_was: false })).toEqual({ outcome: "applied", status: "accepted", mark: true });
+  });
 });

@@ -74,9 +74,11 @@ alter table itinerary_days add column under_cover boolean not null default false
 comment on column itinerary_days.under_cover is
   'Planned under cover for rain the traveller mentioned (Bento has no forecast). Set by apply_proposal from a day that says under_cover; cleared the same way or by the traveller.';
 
--- apply_proposal is 0036's, plus setting each day's mark when the day says
--- under_cover. A day that doesn't say leaves it, so code from before never
--- changes it. Same signature, return type and security, so its grants stay.
+-- apply_proposal is 0036's, plus two steps for the mark: a day sent with
+-- under_cover_was (the mark it was made against) is refused as stale, like
+-- a changed base, when the mark has changed since (the traveller cleared
+-- it); and a day that says under_cover sets the mark. A day that says
+-- neither leaves it, so code from before never changes it. Same signature, return type and security, so its grants stay.
 create or replace function apply_proposal(
   p_trip         uuid,
   p_message      uuid,
@@ -110,6 +112,16 @@ begin
 
   -- Check every base before the route replacement can delete a day.
   for v_day in select * from jsonb_array_elements(coalesce(p_days, '[]'::jsonb)) loop
+    -- Made against a rain mark the traveller has changed since (0059): stale.
+    if v_day ? 'under_cover_was' then
+      if coalesce((select d.under_cover from itinerary_days d where d.trip_id = p_trip and d.date = (v_day->>'date')::date), false)
+         is distinct from (v_day->>'under_cover_was')::boolean then
+        update chat_messages
+           set diff_status = 'rejected', resolved_at = now()
+         where id = p_message and trip_id = p_trip;
+        return 'stale_day';
+      end if;
+    end if;
     if v_day ? 'base' then
       -- The day as saved now, in day_base's total order (0036).
       v_base := day_base(p_trip, (v_day->>'date')::date);

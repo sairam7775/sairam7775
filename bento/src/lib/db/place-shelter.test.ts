@@ -40,8 +40,15 @@ it("apply_proposal is 0036's, plus setting the mark only when a day says", () =>
   const before = fn(read("0036_custom_stops.sql"));
   const after = fn(read("0059_place_shelter.sql"));
   const call = "perform replace_day_items(p_trip, (v_day->>'date')::date, nullif(v_day->>'city_id', ''), v_day->'items');";
+  const baseCheck = "if v_day ? 'base' then";
   expect(before).toContain(call);
-  expect(after).toBe(before.replace(call, `${call} if v_day ? 'under_cover' then update itinerary_days set under_cover = coalesce((v_day->>'under_cover')::boolean, false) where trip_id = p_trip and date = (v_day->>'date')::date; end if;`));
+  expect(before).toContain(baseCheck);
+  // A day made against a mark the traveller has since changed is stale,
+  // checked with the bases, before anything is written.
+  const markCheck = "if v_day ? 'under_cover_was' then if coalesce((select d.under_cover from itinerary_days d where d.trip_id = p_trip and d.date = (v_day->>'date')::date), false) is distinct from (v_day->>'under_cover_was')::boolean then update chat_messages set diff_status = 'rejected', resolved_at = now() where id = p_message and trip_id = p_trip; return 'stale_day'; end if; end if;";
+  expect(after).toBe(before
+    .replace(baseCheck, `${markCheck} ${baseCheck}`)
+    .replace(call, `${call} if v_day ? 'under_cover' then update itinerary_days set under_cover = coalesce((v_day->>'under_cover')::boolean, false) where trip_id = p_trip and date = (v_day->>'date')::date; end if;`));
   // No later migration redefines it.
   for (const f of readdirSync(dir).filter((f) => f >= "0037" && f < "0059")) expect(read(f), f).not.toMatch(/function apply_proposal\(/);
 });
