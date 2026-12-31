@@ -36,9 +36,35 @@ describe("tap", () => {
 });
 
 describe("small controls on the main paths", () => {
-  it("the header's home logo", () => {
-    const html = renderToStaticMarkup(createElement(AppHeader));
-    expect(tapped(classes(html.match(new RegExp(`<a[^>]*aria-label="${copy.common.tripsHomeLabel}"[^>]*>`))?.[0]))).toBe(true);
+  it("the header's home logo, without reaching over the back link beside it", () => {
+    const html = renderToStaticMarkup(createElement(AppHeader, { back: { href: "/trips", label: "Trips" } }));
+    const logo = classes(html.match(new RegExp(`<a[^>]*aria-label="${copy.common.tripsHomeLabel}"[^>]*>`))?.[0]);
+    expect(tapped(logo)).toBe(true);
+    // On a phone the mark alone is 26 px wide: its 44 px hit area reaches
+    // 9 px past each side, so the gap to the back link must be at least 9.
+    const header = classes(html.match(/<header[^>]*>/)?.[0]);
+    const gap = Number(header.find((c) => /^gap-[\d.]+$/.test(c))?.slice(4)) * 4;
+    const margin = Number(logo.find((c) => /^mr-[\d.]+$/.test(c))?.slice(3) ?? 0) * 4;
+    expect(gap + margin).toBeGreaterThanOrEqual(9);
+  });
+
+  it("the header's back, Guides, Settings and Sign out are 44 px tall (and the icons 44 wide)", () => {
+    const html = renderToStaticMarkup(createElement(AppHeader, { back: { href: "/trips", label: "Trips" } }));
+    const back = (html.match(/<a[^>]*href="\/trips"[^>]*>/g) ?? []).find((a) => !a.includes("aria-label"));
+    expect(classes(back)).toContain("min-h-11");
+    for (const href of ["/guides", "/settings"]) expect(classes(html.match(new RegExp(`<a[^>]*href="${href}"[^>]*>`))?.[0])).toContain("min-h-11");
+    for (const href of ["/guides", "/settings"]) expect(classes(html.match(new RegExp(`<a[^>]*href="${href}"[^>]*>`))?.[0])).toContain("min-w-11");
+    expect(classes(html.match(new RegExp(`<button[^>]*>${copy.common.signOut}`))?.[0])).toContain("min-h-11");
+  });
+
+  it("the analytics banner's Allow and No thanks are 44 px tall", () => {
+    const choice = read("./analytics/analytics.tsx").match(/const choice = "([^"]*)"/)?.[1] ?? "";
+    expect(choice.split(/\s+/)).toContain("min-h-11");
+  });
+
+  it("Bento Man's example prompts", () => {
+    const chip = read("../app/trips/[id]/chat.tsx").match(/track\("bento_man_example_used"[\s\S]*?className="([^"]*)"/)?.[1] ?? "";
+    expect(tapped(chip.split(/\s+/))).toBe(true);
   });
 
   it("Show password fills the field's height, which is at least 44 px", () => {

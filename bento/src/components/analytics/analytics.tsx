@@ -12,7 +12,7 @@ import { isSharedPath } from "@/lib/analytics/url";
 import { loadedOnSharedPlan, webVitalProps } from "@/lib/analytics/web-vitals";
 import { copy } from "@/copy";
 
-const choice = "min-h-10 min-w-28 rounded-full border border-ink/25 bg-surface px-5 text-[0.9rem] font-medium text-ink hover:bg-sunk";
+const choice = "min-h-11 min-w-28 rounded-full border border-ink/25 bg-surface px-5 text-[0.9rem] font-medium text-ink hover:bg-sunk";
 
 /** Starts or stops PostHog to match the stored answer, and asks once when
  *  there is none. Renders nothing when this deployment has no PostHog key
