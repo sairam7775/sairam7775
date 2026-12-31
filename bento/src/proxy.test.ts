@@ -5,6 +5,7 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { config, proxy } from "./proxy";
+import { SIGNED_IN } from "@/lib/account/adult";
 
 const visit = vi.hoisted(() => ({
   user: null as { id: string } | null,
@@ -78,6 +79,14 @@ describe("a signed-in visit before the age question is answered", () => {
     expect(res.headers.get("set-cookie")).toContain("sb-x-auth-token=fresh");
   });
 
+  it("is sent to the question from an address ending like a file, page or posted server action alike", async () => {
+    for (const path of ["/trips/x.json", "/admin/places/x.txt", "/admin/cities/x.xml", "/settings/x.png"]) {
+      expect(at(await go(path)), path).toMatchObject({ pathname: "/auth/age" });
+    }
+    const post = new NextRequest("https://bento.example/trips/x.json", { method: "POST", headers: { "next-action": "0123abcd", "content-type": "text/plain" }, body: "[]" });
+    expect(at(await proxy(post))).toMatchObject({ pathname: "/auth/age" });
+  });
+
   it("can still reach Delete account, and every public page", async () => {
     for (const path of ["/settings/delete", "/", "/guides", "/shared/abc", "/privacy", "/auth/age", "/api/chat"]) {
       expect(at(await go(path)), path).toBeNull();
@@ -114,6 +123,10 @@ describe("a signed-in visit before the age question is answered", () => {
 });
 
 describe("proxy matcher", () => {
+  it("names every signed-in area whole, so no address there is skipped for how it ends", () => {
+    for (const area of SIGNED_IN) expect(config.matcher).toContain(`${area}/:path*`);
+  });
+
   it.each([
     "/",
     "/trips",
@@ -129,6 +142,15 @@ describe("proxy matcher", () => {
     "/api/parse-booking",
     "/shared/0123456789abcdef0123456789abcdef",
     "/privacy",
+    // The signed-in areas take any id, so an address there ending like a
+    // file is still a page (or a posted server action), never a static file.
+    "/trips/x.json",
+    "/trips/x.txt",
+    "/trips/abc/vault.xml",
+    "/settings/x.png",
+    "/admin/places/x.json",
+    "/admin/cities/x.webmanifest",
+    "/admin/review/x.ico",
   ])("runs for the app route %s", (url) => {
     expect(matches(url)).toBe(true);
   });

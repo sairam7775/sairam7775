@@ -76,10 +76,13 @@ Explained in `../docs/bento/40-non-functional/` (security, privacy, costs) and `
   its own now(), only from empty, and never clears or changes (trigger;
   travellers can't delete the row). Email sign-up needs the required box
   and passes `adult_confirmed: true` in the sign-up metadata, which
-  `handle_new_user` turns into the time. Any other account (Google, and
+  `handle_new_user` turns into the time (0057 backfills sign-ups made
+  before it ran from the same metadata, at their created time). Any other account (Google, and
   older ones) meets `/auth/age` once: the proxy sends every signed-in page
   there (`askedAt`: `/trips`, `/settings`, `/admin`, except
-  `/settings/delete`, which "I'm under 18" points to), and the sign-in
+  `/settings/delete`, which "I'm under 18" points to; the matcher names
+  each area whole, since their pages take any id and `/trips/x.json` is
+  still a page), and the sign-in
   actions send their landing there too (`landingFor`), because a server
   action's redirect draws its page past the proxy. Every route that
   reaches an AI provider checks `mayUseAi(adultStatus(…))` itself, right

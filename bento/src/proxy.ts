@@ -80,6 +80,16 @@ export async function proxy(request: NextRequest) {
 // That covers images, the mascot animations (.json), the manifest, robots
 // and sitemaps. No app route ends in one of these extensions; a new one
 // that did would run without the session refresh (proxy.test.ts).
+// The signed-in areas are matched whole, whatever an address ends in: their
+// pages take any id (/trips/x.json is the trip page, and a server action
+// can be posted to it), and nothing static lives under them. Keep this list
+// equal to SIGNED_IN in lib/account/adult.ts (a test checks it). Literals
+// only: Next.js reads this config without running the file.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|ingest/|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|json|webmanifest|txt|xml)$).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|ingest/|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|json|webmanifest|txt|xml)$).*)",
+    "/trips/:path*",
+    "/settings/:path*",
+    "/admin/:path*",
+  ],
 };

@@ -58,8 +58,9 @@ export function mayUseAi(status: AdultStatus): boolean {
   return status === "confirmed" || status === "not-ready";
 }
 
-/** The signed-in areas, the proxy's PROTECTED list. */
-const SIGNED_IN = ["/trips", "/settings", "/admin"];
+/** The signed-in areas, the proxy's PROTECTED list. The proxy's matcher
+ *  names each of them whole (proxy.ts; a test keeps the two equal). */
+export const SIGNED_IN = ["/trips", "/settings", "/admin"];
 /** Open without a confirmation: deleting the account must stay reachable
  *  for someone who said they're under 18. */
 const ALWAYS_OPEN = ["/settings/delete"];

@@ -7,7 +7,9 @@
 // because this bench is the one place every migration runs for real.
 import type { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { startBench, type Bench } from "./harness";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { MIGRATIONS_DIR, startBench, type Bench } from "./harness";
 
 const ME = "00000000-0000-4000-8000-000000000a18";
 const OTHER = "00000000-0000-4000-8000-000000000b18";
@@ -138,5 +140,70 @@ describe("either deploy order", () => {
     const { rows } = await admin.query("select pace, apply_dates_without_asking, adult_confirmed_at from user_preferences where user_id = $1", [OTHER]);
     expect(rows[0]).toMatchObject({ pace: "packed", apply_dates_without_asking: true });
     expect(rows[0].adult_confirmed_at).toBeInstanceOf(Date);
+  });
+});
+
+// Email sign-ups made after the app's deploy but before 0057 is applied
+// ticked the box, and the tick sits in their sign-up metadata: 0057 records
+// it, at the time the account was made (the tick came with the sign-up),
+// so they aren't asked again. Only a JSON true counts.
+describe("0057 applied after sign-ups that ticked the box", () => {
+  it("records their tick at the account's created time, and nothing for anyone else", async () => {
+    const old = await startBench({ before: "0057" });
+    try {
+      const c = await old.admin();
+      const at = "2026-12-31T01:02:03Z";
+      const accounts: [string, unknown][] = [
+        ["00000000-0000-4000-8000-0000000000f1", { adult_confirmed: true }],
+        ["00000000-0000-4000-8000-0000000000f2", { adult_confirmed: "true" }],
+        ["00000000-0000-4000-8000-0000000000f3", { adult_confirmed: false }],
+        ["00000000-0000-4000-8000-0000000000f4", { full_name: "G" }],
+        ["00000000-0000-4000-8000-0000000000f5", {}],
+      ];
+      for (const [id, meta] of accounts) await c.query("insert into auth.users (id, raw_user_meta_data, created_at) values ($1, $2, $3)", [id, meta, at]);
+      const sql = readFileSync(path.join(MIGRATIONS_DIR, "0057_adult_confirmation.sql"), "utf8");
+      await c.query(sql);
+      // Safe to run again, and a second run changes nothing.
+      await c.query(sql);
+      const { rows } = await c.query("select user_id, adult_confirmed_at from user_preferences order by user_id");
+      expect(Object.fromEntries(rows.map((r) => [r.user_id, r.adult_confirmed_at?.toISOString() ?? null]))).toEqual({
+        "00000000-0000-4000-8000-0000000000f1": "2026-12-31T01:02:03.000Z",
+        "00000000-0000-4000-8000-0000000000f2": null,
+        "00000000-0000-4000-8000-0000000000f3": null,
+        "00000000-0000-4000-8000-0000000000f4": null,
+        "00000000-0000-4000-8000-0000000000f5": null,
+      });
+      // And the guard is in place after the backfill.
+      const t = await old.traveller("00000000-0000-4000-8000-0000000000f1");
+      await expect(t.query("update user_preferences set adult_confirmed_at = null where user_id = $1", ["00000000-0000-4000-8000-0000000000f1"])).rejects.toThrow(/set once/);
+    } finally {
+      await old.stop();
+    }
+  });
+});
+
+// The runbook's undo (docs/bento/50-operations/deploying.md), run as written:
+// sign-up still makes a preferences row, and the table is as before 0057.
+describe("undoing 0057 as the runbook says", () => {
+  it("leaves sign-up working and the column, trigger and functions gone", async () => {
+    const doc = readFileSync(path.resolve(MIGRATIONS_DIR, "../../../docs/bento/50-operations/deploying.md"), "utf8");
+    const undo = doc.match(/```sql\n(-- Undo 0057\n[\s\S]*?)```/)?.[1];
+    expect(undo).toBeTruthy();
+    const b = await startBench();
+    try {
+      const c = await b.admin();
+      await c.query(undo!);
+      await c.query("insert into auth.users (id, raw_user_meta_data) values ($1, $2)", [ME, { adult_confirmed: true }]);
+      const { rows } = await c.query("select count(*)::int as n from user_preferences where user_id = $1", [ME]);
+      expect(rows[0].n).toBe(1);
+      const left = await c.query(`select
+        (select count(*)::int from information_schema.columns where table_name = 'user_preferences' and column_name = 'adult_confirmed_at') as col,
+        (select count(*)::int from pg_proc where proname in ('confirm_adult', 'guard_adult_confirmed')) as fns,
+        (select count(*)::int from pg_trigger where tgname = 'user_preferences_adult_guard') as trg,
+        has_table_privilege('authenticated', 'public.user_preferences', 'delete') as can_delete`);
+      expect(left.rows[0]).toEqual({ col: 0, fns: 0, trg: 0, can_delete: true });
+    } finally {
+      await b.stop();
+    }
   });
 });

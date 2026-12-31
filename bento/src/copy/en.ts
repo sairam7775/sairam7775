@@ -2337,7 +2337,7 @@ export const en = {
       },
       children: {
         heading: "Children",
-        body: `Bento is for people aged ${MIN_AGE} and over, because the service Bento Man runs on requires it. Creating an account asks you to confirm you're ${MIN_AGE} or older, and an account made another way is asked once when it signs in. Bento keeps only the time you confirmed and doesn't check it further. It doesn't knowingly keep data about anyone under ${MIN_AGE}: if you think someone under ${MIN_AGE} has an account, write to us and we'll delete it.`,
+        body: `Bento is for people aged ${MIN_AGE} and over and isn't meant for anyone under ${MIN_AGE}, because the service Bento Man runs on requires it. Creating an account asks you to confirm you're ${MIN_AGE} or older, and an account made another way is asked once when it signs in. Bento keeps only the time you confirmed and doesn't check it further.\n\nIf you tell us you're under ${MIN_AGE}, we sign you out and show you how to delete your account. If you think someone under ${MIN_AGE} has an account, write to us and we'll delete it.`,
       },
       rights: {
         heading: "Your rights",
@@ -2367,7 +2367,7 @@ export const en = {
       },
       account: {
         heading: "Your account",
-        body: `You need to be ${MIN_AGE} or older to use Bento, because the service Bento Man runs on requires it. You confirm that you are when you create an account, or the first time you sign in to an account made another way.\n\nAn account is for one person. Keep your password to yourself: you're responsible for what's done with your account. If you think someone else has used it, change your password and write to us.`,
+        body: `You need to be ${MIN_AGE} or older to use Bento, because the service Bento Man runs on requires it: it isn't meant for anyone under ${MIN_AGE}. You confirm that you are when you create an account, or the first time you sign in to an account made another way. If you tell us you're under ${MIN_AGE}, we sign you out and show you how to delete your account.\n\nAn account is for one person. Keep your password to yourself: you're responsible for what's done with your account. If you think someone else has used it, change your password and write to us.`,
       },
       yours: {
         heading: "Your plans stay yours",

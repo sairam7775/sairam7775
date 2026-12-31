@@ -36,6 +36,14 @@ describe("adultStatus", () => {
     log.mockRestore();
   });
 
+  it("calls a missing column other than this one an error, not a reason to let everyone through", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const other = { code: "42703", message: "column user_preferences.onboarded does not exist" };
+    expect(await adultStatus(db({ data: null, error: other }).client, "u1")).toBe("error");
+    expect(await adultStatus(db({ data: null, error: { code: "42703", message: undefined } }).client, "u1")).toBe("error");
+    log.mockRestore();
+  });
+
   it("calls any other failure an error, not a yes", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await adultStatus(db({ data: null, error: { code: "57014", message: "timeout" } }).client, "u1")).toBe("error");
@@ -73,6 +81,16 @@ describe("the age Bento states", () => {
     expect(copy.privacy.sections.children.body).toContain(`aged ${ADULT_AGE} and over`);
     expect(copy.terms.sections.account.body).toContain(`be ${ADULT_AGE} or older`);
   });
+  // "I'm under 18" signs out and keeps the account until it's deleted, so
+  // the pages say that, not that nothing is ever kept.
+  it("says truthfully what happens when someone says they're under 18", () => {
+    for (const body of [copy.privacy.sections.children.body, copy.terms.sections.account.body]) {
+      expect(body).toContain(`isn't meant for anyone under ${ADULT_AGE}`);
+      expect(body).toContain(`If you tell us you're under ${ADULT_AGE}, we sign you out and show you how to delete your account`);
+      expect(body).not.toMatch(/knowingly/);
+    }
+  });
+
   it("never asks for or keeps a date of birth", () => {
     const words = JSON.stringify(copy).toLowerCase();
     expect(words).not.toMatch(/date of birth[^"]*(is asked|enter)/);

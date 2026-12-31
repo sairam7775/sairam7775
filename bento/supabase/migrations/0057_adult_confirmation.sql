@@ -20,7 +20,8 @@
 --
 -- Email sign-up passes { adult_confirmed: true } in the account's metadata
 -- (only after the box is ticked), and handle_new_user sets the time as the
--- account is made. Accounts made any other way, and every account from
+-- account is made. Accounts that signed up that way before this ran are
+-- backfilled from the same metadata, at their created time (below). Accounts made any other way, and every account from
 -- before this, start empty and are asked once after signing in.
 --
 -- Either deploy order is safe: the app from before never reads, writes or
@@ -56,6 +57,22 @@ $$;
 revoke execute on function public.guard_adult_confirmed() from public, anon, authenticated;
 
 drop trigger if exists user_preferences_adult_guard on public.user_preferences;
+
+-- Email sign-ups made after the app's deploy and before this migration
+-- ticked the box, and the tick is in their sign-up metadata (a JSON true;
+-- the app sends nothing else). Record it at the time the account was made,
+-- because that is when the box was ticked, as handle_new_user below does
+-- for new accounts. Done before the guard exists, which would replace the
+-- time with now(); only empty rows, so running this file again changes
+-- nothing. (An account can also write its own metadata through the API:
+-- that is the same self-declaration, dated from its sign-up.)
+update public.user_preferences p
+   set adult_confirmed_at = u.created_at
+  from auth.users u
+ where u.id = p.user_id
+   and p.adult_confirmed_at is null
+   and (u.raw_user_meta_data -> 'adult_confirmed') = 'true'::jsonb;
+
 create trigger user_preferences_adult_guard
   before insert or update on public.user_preferences
   for each row execute function public.guard_adult_confirmed();
@@ -101,7 +118,7 @@ begin
   insert into public.user_preferences (user_id, adult_confirmed_at)
   values (
     new.id,
-    case when (new.raw_user_meta_data ->> 'adult_confirmed') = 'true' then now() end
+    case when (new.raw_user_meta_data -> 'adult_confirmed') = 'true'::jsonb then now() end
   )
   on conflict (user_id) do nothing;
   return new;

@@ -221,6 +221,9 @@ async function journey(page: Page) {
     // A deep link waits for it too.
     await page.goto(`${APP}${vault}`);
     await page.waitForURL((u) => u.pathname === "/auth/age" && u.searchParams.get("next") === vault);
+    // So does the trip's address ending like a file (the proxy skips static files).
+    await page.goto(`${APP}${plan}.json`);
+    await page.waitForURL((u) => u.pathname === "/auth/age" && u.searchParams.get("next") === `${plan}.json`);
     await page.goto(`${APP}/auth/age?next=${encodeURIComponent(plan)}`);
     await page.getByRole("heading", { level: 1, name: copy.auth.adult.title }).waitFor();
     // The first button Tab reaches is the yes (the no comes after it), read
