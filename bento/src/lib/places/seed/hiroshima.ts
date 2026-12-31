@@ -153,9 +153,11 @@ export const hiroshima: PlaceSeed[] = [
     tip: "The only National Treasure building in Hiroshima that survived the bomb — a 1540 hall four kilometres from the hypocentre. Nobody comes. Astram line to Fudoin-mae, two minutes.",
     cost: 0, sources: ["wikivoyage", "dive-hiroshima.com"] }),
 
+  // Gate open 6:10 to 19:00 (開門 6:10 閉門 19:00), the amulet office 9:00 to
+  // 16:00: hiroshima-toshogu.or.jp/info/gokigan.html, read 31 Dec 2026.
   draft({ id: "hir-toshogu", city: c, name: "Hiroshima Toshogu", nameJa: "広島東照宮", category: "shrine", lat: 34.4045, lon: 132.4770,
     station: "hiroshima", walk: 10, tags: ["shrines"], energy: 0.3, crowd: 0.15, discovery: 0.7, signature: 0.4, physical: 0.3,
-    taste: 15, typical: 30, full: 45,
+    taste: 15, typical: 30, full: 45, opens: "06:10", closes: "19:00",
     crowdNote: "Empty apart from local walkers.",
     tip: "Up a long staircase behind the station, with a view back over the city and a shrine that survived 1945 with its gate intact. Ten minutes from the Shinkansen — a good use of a spare half hour.",
     cost: 0, sources: ["wikivoyage"] }),

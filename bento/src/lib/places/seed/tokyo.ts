@@ -88,9 +88,12 @@ export const tokyo: PlaceSeed[] = [
     tip: "The old-Tokyo pocket the war missed: temples, wooden houses, a shopping street of croquettes and cats. Walk from Nippori through Yanaka Cemetery, down Yanaka Ginza and on to Nezu Shrine.",
     cost: 0, pairs: ["tky-nezu-shrine"], sources: ["yanakaginza.com"] }),
 
+  // Its Karamon gate: 6:00 to 17:00 from November to January, the shortest;
+  // as late as 18:00 and from 5:00 in summer; 1 January 0:00 to 19:00
+  // (nedujinja.or.jp/openclose/, read 31 Dec 2026).
   draft({ id: "tky-nezu-shrine", city: c, name: "Nezu Shrine", nameJa: "根津神社", category: "shrine", lat: 35.7202, lon: 139.7607,
     station: "nezu", walk: 5, tags: ["shrines", "nature"], energy: 0.15, crowd: 0.3, discovery: 0.6, signature: 0.4,
-    taste: 15, typical: 30, full: 45,
+    taste: 15, typical: 30, full: 45, opens: "06:00", closes: "17:00", hoursVary: true,
     crowdNote: "Quiet most of the year; packed during the azalea festival in April.",
     tip: "A lacquered 1706 shrine with a small tunnel of red torii — Fushimi Inari in miniature, without the queue. The shrine is free; the azalea garden charges ¥500–1,000 in April, depending on the bloom.",
     cost: 0, pairs: ["tky-yanaka"], sources: ["nedujinja.or.jp"] }),
@@ -322,9 +325,11 @@ export const tokyo: PlaceSeed[] = [
     tip: "Better to look at than from: the classic view is of the lit tower from Zojo-ji or Shiba Park. The Main Deck is enough; the Top Deck is a pricier booked tour.",
     cost: 1500, pairs: ["tky-zojoji"], sources: ["tokyotower.co.jp"] }),
 
+  // The main hall 6:00 to 17:30, Ankokuden 9:00 to 17:00; no hours given for
+  // the grounds (zojoji.or.jp/faq/, read 31 Dec 2026).
   draft({ id: "tky-zojoji", city: c, name: "Zojo-ji", nameJa: "増上寺", category: "temple", lat: 35.6575, lon: 139.7483,
     station: "onarimon", walk: 3, tags: ["shrines", "history"], energy: 0.15, crowd: 0.4, discovery: 0.3, signature: 0.5,
-    taste: 20, typical: 40, full: 60,
+    taste: 20, typical: 40, full: 60, opens: "06:00", closes: "17:30",
     crowdNote: "Calm except at New Year.",
     tip: "The Tokugawa shoguns' family temple, with Tokyo Tower rising behind the main hall — the photograph. In the garden, rows of small stone jizo in knitted red caps hold spinning pinwheels. The great main gate is under a restoration expected to last about ten years from 2025.",
     cost: 0, pairs: ["tky-tokyo-tower"], sources: ["zojoji.or.jp"] }),

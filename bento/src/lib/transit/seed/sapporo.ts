@@ -38,8 +38,18 @@
  *    both ways (NAVITIME's timetable, navitime.co.jp/diagram/depArrTimeList
  *    ?departure=00000068&arrival=00000144 and back): 28 here. 13 stops
  *    (ja.wikipedia 札幌市電).
- *  - Mount Moiwa: about 8 minutes on foot from Ropeway-iriguchi, or a free
- *    shuttle bus every 15 minutes, about 2 minutes (mt-moiwa.jp/faq/). The
+ *  - Mount Moiwa: from the Ropeway-iriguchi streetcar stop, a minute to the
+ *    free shuttle's stop, then about 10 minutes and 0.5 km on foot, uphill,
+ *    to the ropeway's foot (mt-moiwa.jp/access/shuttlebus-tram/; its FAQ
+ *    says about 8): 11 minutes here. The shuttle (2 minutes, every 15)
+ *    runs only from 17:17 on weekdays and from 10:17 at weekends and on
+ *    holidays (10:47 from December to March, its timetable
+ *    R8.12.1_HP_freeshuttlebus_jikokuhyo_winter.pdf), so the walk is the
+ *    leg and the shuttle is in the ropeway's note. The foot station is at
+ *    the centre of the operator's own map of it (mt-moiwa.jp/access/map/,
+ *    43.03152, 141.33189; 5-3-7 Fushimi), about 0.5 km from the stop; the
+ *    stop's name from the streetcar's route map (stsp.or.jp, SC10). All
+ *    read 31 December 2026. The
  *    ropeway to the middle station and the mini cable car to the summit,
  *    ¥1,050 one way, ¥2,100 return (mt-moiwa.jp/guide/), each every 15
  *    minutes; the ride times aren't published, so 20 minutes here is a
@@ -57,8 +67,9 @@
  *    platforms: km and minutes ESTIMATED from the map, with the wait.
  *  - Positions: Wikidata (JR Sapporo, Bus Center-mae, Maruyama-koen,
  *    Miyanosawa, Higashi-kuyakusho-mae, New Chitose Airport station,
- *    Ropeway-iriguchi, the ropeway); the subway platforms at Sapporo, Odori,
- *    Susukino, the Susukino streetcar stop and the summit APPROXIMATE.
+ *    Ropeway-iriguchi); the ropeway's foot from its operator's map
+ *    (above); the subway platforms at Sapporo, Odori, Susukino, the
+ *    Susukino streetcar stop and the summit APPROXIMATE.
  *
  *  - New Chitose – Hakodate: Ekitan, read 18 December 2026. The Rapid
  *    Airport to Minami-Chitose (sf-255/st-500 and back) ¥230, 2.6 km, 3 min;
@@ -109,7 +120,7 @@ export const stations: Station[] = [
   { id: "higashi-kuyakusho-mae", name: "Higashi-kuyakusho-mae", nameJa: "東区役所前", cityId: c, lat: 43.0782, lon: 141.3648, lines: [TOHO] },
   { id: "susukino-tram", name: "Susukino (streetcar)", nameJa: "すすきの（市電）", cityId: c, lat: 43.0553, lon: 141.3527, lines: [TRAM] },
   { id: "ropeway-iriguchi", name: "Ropeway-iriguchi", nameJa: "ロープウェイ入口", cityId: c, lat: 43.0339, lon: 141.3373, lines: [TRAM] },
-  { id: "moiwa-sanroku", name: "Mount Moiwa Ropeway (foot)", nameJa: "もいわ山ロープウェイ山麓駅", cityId: c, lat: 43.0269, lon: 141.3293, lines: [MOIWA] },
+  { id: "moiwa-sanroku", name: "Mount Moiwa Ropeway (foot)", nameJa: "もいわ山ロープウェイ山麓駅", cityId: c, lat: 43.0315, lon: 141.3319, lines: [MOIWA] },
   { id: "moiwa-sancho", name: "Mount Moiwa (summit)", nameJa: "もいわ山山頂駅", cityId: c, lat: 43.0219, lon: 141.3222, lines: [MOIWA] },
 ];
 
@@ -148,9 +159,9 @@ export const edges: Edge[] = [
   ...walk("susukino", "susukino-tram", 0.1, 3),
   ...bothWays(e({ from: "susukino-tram", to: "ropeway-iriguchi", line: TRAM, operator: "sapporo-tram", minutes: 28, stops: 13, fareJpy: 230,
     note: "Pay when you get off; IC cards work. The loop runs both ways: this way is along the Yamahana Line." })),
-  ...walk("ropeway-iriguchi", "moiwa-sanroku", 0.6, 8),
+  ...walk("ropeway-iriguchi", "moiwa-sanroku", 0.55, 11),
   ...bothWays(e({ from: "moiwa-sanroku", to: "moiwa-sancho", line: MOIWA, operator: "moiwa-ropeway", minutes: 20, stops: 2, fareJpy: 1050,
-    note: "The ropeway to the middle station, then the mini cable car, each every 15 minutes; ¥2,100 return. A free shuttle bus runs from Ropeway-iriguchi every 15 minutes. Stops in high wind." })),
+    note: "The ropeway to the middle station, then the mini cable car, each every 15 minutes; ¥2,100 return. From Ropeway-iriguchi it is a 10-minute walk uphill, or the free shuttle bus (2 minutes, every 15 minutes) from 17:17 on weekdays and from 10:17 at weekends and on holidays (10:47 from December to March). Stops in high wind." })),
   e({ from: "haneda-t1-t2", to: "new-chitose-airport", line: HND_OUT, mode: "flight", operator: "air", minutes: 100, fareJpy: 12000, note: FLIGHT_NOTE }),
   e({ from: "new-chitose-airport", to: "haneda-t1-t2", line: HND_BACK, mode: "flight", operator: "air", minutes: 110, fareJpy: 12000, note: FLIGHT_NOTE }),
   e({ from: "fukuoka-airport", to: "new-chitose-airport", line: FUK_OUT, mode: "flight", operator: "air", minutes: 140, fareJpy: 14000, note: FLIGHT_NOTE }),
