@@ -792,9 +792,9 @@ export type ReplanOp = z.infer<typeof ReplanDay>["ops"][number];
  *  traveller's own stops have none on record), the stops held for a ticket
  *  saved unpinned, and the mark with the mark it was made against, so a
  *  proposal made before the traveller cleared it is refused as stale. */
-function markUnderCover(diff: DayDiff, byId: Map<string, PlaceInput>, heldForBooking: readonly string[], wasMarked: boolean) {
+function markUnderCover(diff: DayDiff, byId: Map<string, PlaceInput>, heldAtTime: readonly string[], wasMarked: boolean) {
   diff.after = diff.after.map((it) => (byId.has(it.placeId) && !isCustomStop(it.placeId)
-    ? { ...it, shelter: shelterOf(byId.get(it.placeId)!), ...(heldForBooking.includes(it.placeId) ? { locked: false } : {}) }
+    ? { ...it, shelter: shelterOf(byId.get(it.placeId)!), ...(heldAtTime.includes(it.placeId) ? { locked: false } : {}) }
     : it));
   diff.underCover = true;
   diff.underCoverWas = wasMarked;
@@ -811,6 +811,27 @@ function holdBooked(saved: ItemRow[], ticketed: readonly string[], locked: Map<s
     held.push(it.placeId);
   }
   return held;
+}
+
+/** Of the stops held for a ticket, those saved at a time: held there, and
+ *  saved unpinned (the ticket holds them next time). One saved without a
+ *  time has nothing to clash with: it stays pinned, so it is never dropped
+ *  quietly from a later plan. */
+function heldAtTime(held: readonly string[], saved: ItemRow[]): string[] {
+  return held.filter((id) => saved.find((i) => i.placeId === id)?.startMin != null);
+}
+
+/** A stop held for its ticket that the plan doesn't visit at its saved
+ *  time (a later start, a travel day): the traveller's call, never
+ *  proposed quietly. */
+function bookingClash(held: readonly string[], saved: ItemRow[], plan: DayPlan, byId: Map<string, PlaceInput>): { place: string; time: string; line: string } | null {
+  for (const id of held) {
+    const savedAt = saved.find((i) => i.placeId === id)?.startMin;
+    if (savedAt == null || plan.items.find((it) => it.placeId === id)?.startMin === savedAt) continue;
+    const place = byId.get(id)?.name ?? id;
+    return { place, time: clock(savedAt), line: `${place} has a booking at ${clock(savedAt)}, and this plan can't visit it then (the day would start later or no longer fits it). Ask the traveller whether to keep that time or change the booking.` };
+  }
+  return null;
 }
 
 /** A rain day too little under cover to fill, said with each level by name
@@ -997,21 +1018,13 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
   if (rain?.littleUnderCover) plan.warnings.push(littleUnderCoverLine(f.name, plan, byId));
   // A stop held for its ticket must stay at its saved time: a later start
   // that can't reach it is the traveller's call, never proposed quietly.
-  for (const id of heldForBooking) {
-    const savedAt = existing?.items.find((i) => i.placeId === id)?.startMin;
-    const planned = plan.items.find((it) => it.placeId === id);
-    if (savedAt == null || planned?.startMin === savedAt) continue;
-    const place = byId.get(id)?.name ?? id;
-    return {
-      error: `${place} has a booking at ${clock(savedAt)}, and this plan can't visit it then (the day would start later or no longer fits it). Ask the traveller whether to keep that time or change the booking. ${NOTHING_PROPOSED}`,
-      reason: "booking-clash", place, time: clock(savedAt),
-    };
-  }
+  const clash = bookingClash(heldForBooking, existing?.items ?? [], plan, byId);
+  if (clash) return { error: `${clash.line} ${NOTHING_PROPOSED}`, reason: "booking-clash", place: clash.place, time: clash.time };
   const diff = timedBy(computeDayDiff(existing?.items ?? [], plan, pool), state.trip.ridePicks);
   // Each stop's shelter, on a day planned under cover only: the traveller's
   // own stops have none on record.
   // Whether the day is planned for rain, said only when it is or was.
-  if (sheltered) markUnderCover(diff, byId, heldForBooking, savedMark);
+  if (sheltered) markUnderCover(diff, byId, heldAtTime(heldForBooking, existing?.items ?? []), savedMark);
   else if (savedMark) {
     diff.underCover = false;
     diff.underCoverWas = true;
@@ -1290,8 +1303,10 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       const used = placesOn(ctx.proposal?.route ? daysKept(state) : state.days, ctx.proposal?.days ?? [], targetDates);
       const savedOn = (date: string) => state.days.find((d) => d.date === date)?.items ?? [];
       const planned = new Map<string, { diff: DayDiff; tier: CoverageTier }>();
-      // Stops held for a ticket on a day planned for rain, by date.
+      // Stops held for a ticket on a day planned for rain, by date, and the
+      // days whose plan would miss one (proposed for no day).
       const heldOn = new Map<string, string[]>();
+      const clashes = new Map<string, string>();
       const skipped = targets.filter((t) => facts.get(t.cityId)!.tier === "stub").map((t) => `${t.date}: ${copy.plan.route.notCovered(facts.get(t.cityId)!.name)}`);
       // Every planned city's places at once, not one after another.
       const cityIds = [...new Set(targets.map((t) => t.cityId))].filter((c) => facts.get(c)!.tier !== "stub");
@@ -1345,13 +1360,19 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
             const day = rain ? rain.plan : planDay(input);
             restoreCustomStops(day, existing, { places, locked, travel, leaveByMin: moveOn(t.date, cityId)?.leaveByMin });
             if (rain?.littleUnderCover) day.warnings.push(littleUnderCoverLine(facts.get(cityId)!.name, day, byPlace));
+            const clash = marked ? bookingClash(held, existing, day, byPlace) : null;
+            if (clash) {
+              clashes.set(t.date, clash.line);
+              continue;
+            }
+            clashes.delete(t.date);
             for (const it of day.items) if (!isCustomStop(it.placeId)) usedHere.add(it.placeId);
             // The base is the day as saved, not as the proposed route leaves it:
             // that route drops a day in a city it no longer visits, but the
             // stale check at accept runs before the route is replaced.
             const saved = accepted.days.find((d) => d.date === t.date);
             const diff = timedBy(computeDayDiff(existing, day, places, saved?.items ?? []), state.trip.ridePicks);
-            if (marked) markUnderCover(diff, byPlace, held, savedMark);
+            if (marked) markUnderCover(diff, byPlace, heldAtTime(held, existing), savedMark);
             else if (savedMark) {
               diff.underCover = false;
               diff.underCoverWas = true;
@@ -1371,6 +1392,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         const days = planStay(leftForLater || stay.dates.length === 1 ? [] : top.openOn, plan, (ds) => ds.some((d) => d.after.some((i) => top.ids.includes(i.placeId))));
         for (const diff of days) planned.set(diff.date, { diff, tier });
       }
+      for (const [date, line] of clashes) skipped.push(`${date}: ${line}`);
       const days = targets.flatMap((t) => planned.get(t.date)?.diff ?? []);
       const tiers = targets.flatMap((t) => planned.get(t.date)?.tier ?? []);
       if (!days.length) return failNotProposed(skipped.join("; ") || "nothing to plan");

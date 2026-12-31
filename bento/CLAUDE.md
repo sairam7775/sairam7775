@@ -315,7 +315,9 @@ Explained in `../docs/bento/50-operations/curation.md` and `../docs/bento/30-sof
   the catalogue's read for Bento Man and the trip page's stop-warnings read
   (the day box's cue) name it beside the list, and each reads again
   without it on a database from before 0059 (42703 naming shelter). The
-  rain mark is cleared only through `clear_under_cover` (trip lock first).
+  rain mark is cleared by the day box's Clear (`clear_under_cover`, trip
+  lock first) or by accepting an `under_cover_off` proposal
+  (`apply_proposal`, under the same lock); nothing else writes it.
   It describes the place, never the weather.
 - Evening-only (0033, `eveningOnly`) only where the place's own notes say
   it is dead or closed by day; set by id in a migration for verified rows.

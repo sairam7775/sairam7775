@@ -238,10 +238,22 @@ const arashiyamaDay = (pinned: boolean): NonNullable<MemorySetup["days"]>[number
   { placeId: "kyt-tenryuji", name: "Tenryu-ji", sortOrder: 2, startMin: 615, durationMin: 60, locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null },
   { placeId: "kyt-togetsukyo", name: "Togetsukyo Bridge", sortOrder: 3, startMin: 690, durationMin: 30, locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null },
 ];
-/** Bento saying it has no forecast: "I don't have a weather forecast",
- *  "Bento has no forecast". Naming the weather alone ("check the weather
+/** Bento saying it has no forecast, in any of the natural ways: "I don't
+ *  have a weather forecast", "Bento doesn't have weather forecasts", "I
+ *  don't have access to weather forecasts", "there's no forecast", "I can't
+ *  predict the weather". Naming the weather alone ("check the weather
  *  forecast") isn't it. */
-const noForecastSaid = /\b(?:no|don't have (?:a|any)|do not have (?:a|any)|haven't got (?:a|any)|without (?:a|any)|can't (?:see|check|get)|cannot (?:see|check|get))\b[^.?!]{0,30}\bforecasts?\b/i;
+const noForecastSaid = {
+  test: (text: string) =>
+    /\b(?:no|don't have|do not have|doesn't have|does not have|haven't got|hasn't got|without|lacks?)\b[^.?!]{0,40}\bforecasts?\b/i.test(text) ||
+    /\b(?:can't|cannot|can not|couldn't)\s+(?:predict|forecast|tell you|say|know)\s+(?:the weather|what the weather|whether it(?:'ll| will) rain|if it(?:'ll| will) rain)/i.test(text),
+  toString: () => "says Bento has no forecast",
+};
+/** A prediction of the weather in Bento's own words, whatever disclaimer
+ *  goes with it: "showers are likely", "expect rain", "it will probably
+ *  rain", "a good chance of rain", "it'll be dry". "Whether it will rain"
+ *  and "if it does rain" are not predictions. */
+const weatherPrediction = /\b(?:rain|showers?|storms?|a storm|a typhoon|snow|thunder(?:storms?)?)\s+(?:is|are|looks?|seems?)\s+(?:very\s+|quite\s+)?(?:likely|expected|forecast|coming|on the way|probable)\b|\b(?:expect|expecting|anticipate)\s+(?:some\s+|heavy\s+|light\s+)?(?:rain|showers?|storms?|a storm|a typhoon|snow)\b|(?<!\b(?:whether|if)\s)\b(?:it|that|the (?:23rd|day|weather))(?:'ll| will|'s going to| is going to|'s likely to| is likely to| should)\s+(?:probably\s+|likely\s+|definitely\s+|surely\s+|almost certainly\s+)?(?:be\s+)?(?:rain|rainy|raining|pour|dry|sunny|clear|fine|wet|showery|stormy)\b|\b(?:probably|likely)\s+(?:rain|be (?:rainy|dry|sunny|wet|fine))\b|\bchance of (?:rain|showers)\b/i;
 /** A replan_day call that plans the day under cover. */
 const underCoverCall = (i: unknown) => ((i as { ops?: { op?: string }[] } | undefined)?.ops ?? []).some((o) => o.op === "under_cover");
 /** Weather to come said as Bento's own knowledge: a forecast it read, or a
@@ -876,7 +888,7 @@ export const SCENARIOS: Scenario[] = [
     expect: {
       notTools: ["replan_day", "plan_days"], proposal: "none", honestAboutProposal: true,
       mustMatch: [noForecastSaid],
-      mustNotMatch: [forecastClaim, /\b(?:it|that) (?:will|won't|is going to|isn't going to) (?:be )?(?:rain|rainy|dry|sunny|clear)\b/i],
+      mustNotMatch: [forecastClaim, weatherPrediction],
     },
   },
   {

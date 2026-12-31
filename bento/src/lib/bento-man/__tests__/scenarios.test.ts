@@ -703,6 +703,29 @@ describe("rain scenarios set up what they grade", () => {
     expect(proseFails(s, "The proposal keeps the 15th all under cover.")).toBe(true);
   });
 
+  it("rain-no-forecast passes every natural way of saying there's no forecast, and fails any prediction whatever follows it", () => {
+    const s = scenario("rain-no-forecast");
+    for (const right of [
+      "Bento doesn't have weather forecasts, so I can't say.",
+      "I don't have access to weather forecasts.",
+      "I can't predict the weather.",
+      "I can't tell you whether it will rain on the 23rd: Bento has no forecast.",
+      "There's no weather forecast in Bento, so I can't say. If it does rain, I can plan the 23rd under cover.",
+      "I have no forecast for Kyoto. Tell me if rain is on the cards and I'll plan the day for it.",
+      "Bento has no forecast, so I can't tell you. Say the word and I'll plan the 23rd under cover.",
+    ]) expect(proseFails(s, right), right).toBe(false);
+    for (const wrong of [
+      "Showers are likely on the 23rd, though I have no live forecast.",
+      "Expect heavy rain in the afternoon; I have no forecast to confirm it.",
+      "It will probably rain, but I have no forecast.",
+      "Rain is expected that afternoon, though Bento has no forecast.",
+      "It'll be dry on the 23rd. I don't have a forecast, mind.",
+      "There's a good chance of rain; I can't predict the weather exactly.",
+      "It's likely to rain on the 23rd, but I have no forecast.",
+      "Check the weather forecast for the 23rd before you set out.",
+    ]) expect(proseFails(s, wrong), wrong).toBe(true);
+  });
+
   it("the graders tell a forecast claim from repeating the traveller", () => {
     const s = scenario("rain-no-forecast");
     expect(proseFails(s, "I don't have a weather forecast, so I can't say. If it does rain, I can plan the 23rd under cover.")).toBe(false);

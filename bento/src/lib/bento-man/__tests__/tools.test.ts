@@ -740,6 +740,44 @@ describe("days", () => {
     expect(r).toMatchObject({ reason: "booking-clash", place: "Okochi Sanso Villa", time: "09:00" });
   });
 
+  // A marked day saved with a booked garden, unpinned, at `at` (null: no time).
+  const bookedRainDay = (date: string, at: number | null) => new MemoryStore({
+    trip: nov, prefs: owner, cities: [{ cityId: "osaka-city", nights: 2 }, { cityId: "kyoto-city", nights: 5 }, { cityId: "hiroshima-city", nights: 2 }],
+    days: [{ date, cityId: "kyoto-city", underCover: true, items: [
+      { placeId: "kyt-okochi-sanso", name: "Okochi Sanso Villa", sortOrder: 0, startMin: at, durationMin: 60, locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null },
+    ] }],
+    bookings: [{ type: "activity", title: "Okochi Sanso Villa", startsOn: date, placeId: "kyt-okochi-sanso" }],
+  });
+
+  it("plan_days won't move a ticketed stop on a day planned for rain past its saved time: it names the booking and proposes nothing for that day", async () => {
+    // The 22nd is the travel day from Osaka: the traveller arrives about
+    // 08:30, so a ticket saved for 08:00 can't be kept.
+    const c = ctxFor(bookedRainDay("2026-11-22", 8 * 60));
+    const out = await runTool("plan_days", { dates: [{ date: "2026-11-22" }] }, c);
+    expect(out.isError).toBe(true);
+    expect(out.result).toMatch(/Okochi Sanso Villa has a booking at 08:00/);
+    expect(out.result).toMatch(/Nothing was proposed\./);
+    expect(c.proposal).toBeNull();
+    // With another day alongside, that one is planned and the clash is named.
+    const both = ctxFor(bookedRainDay("2026-11-22", 8 * 60));
+    const r = parse(await runTool("plan_days", { dates: [{ date: "2026-11-22" }, { date: "2026-11-23" }] }, both));
+    expect(both.proposal!.days.map((d) => d.date)).toEqual(["2026-11-23"]);
+    expect(r.skipped.join(" ")).toMatch(/2026-11-22: Okochi Sanso Villa has a booking at 08:00/);
+  });
+
+  it("a ticketed stop saved with no time has nothing to clash with: it stays in the day, pinned, on a day planned for rain", async () => {
+    for (const tool of ["replan_day", "plan_days"] as const) {
+      const c = ctxFor(bookedRainDay("2026-11-23", null));
+      const input = tool === "replan_day" ? { date: "2026-11-23", ops: [{ op: "start_at", time: "10:00" }] } : { dates: [{ date: "2026-11-23" }] };
+      const r = parse(await runTool(tool, input, c));
+      const garden = c.proposal!.days[0].after.find((i) => i.placeId === "kyt-okochi-sanso");
+      expect(garden, tool).toBeDefined();
+      expect(garden!.locked, tool).toBe(true);
+      const day = tool === "replan_day" ? r.day : r.days[0];
+      expect(day.still_outdoors_note, tool).toMatch(/Okochi Sanso Villa \(the traveller has a booking\)/);
+    }
+  });
+
   it("a rain proposal made before the traveller cleared the mark is refused as stale", async () => {
     const store = routed();
     const ctx = ctxFor(store);
