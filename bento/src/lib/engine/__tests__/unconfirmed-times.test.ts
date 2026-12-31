@@ -260,6 +260,16 @@ describe("what is said, once, and only of a journey that is made", () => {
     }
   });
 
+  it("says nothing of a move on that is shut, but still of the ride there", () => {
+    const there: TimedRide = { fromName: "Matsumoto", toName: "Narai", readyMin: 0, leaves: [hm("10:00")], everyRide: true, unconfirmed: true };
+    const on: TimedRide = { fromName: "Narai", toName: "Nakatsugawa", readyMin: 0, leaves: [hm("17:00")], everyRide: true, unconfirmed: true };
+    const move: TravelMove = { fromCityId: "matsumoto", trainMin: 58, minutes: 300, beforeMin: 118, timed: [there], timedAfter: [on] };
+    expect(unconfirmedRides(move)).toEqual([LINE("Matsumoto", "Narai"), LINE("Narai", "Nakatsugawa")]);
+    const shutOn = { ...move, closedAfter: { mode: "bus", fromName: "A", toName: "B", range: "16 Nov – 16 Apr" } };
+    expect(unconfirmedRides(shutOn)).toEqual([LINE("Matsumoto", "Narai")]);
+    expect(unconfirmedRides(shutOn, "after")).toEqual([]);
+  });
+
   it("says each line once", () => {
     const r: TimedRide = { fromName: "Narai", toName: "Matsumoto", readyMin: 0, leaves: [hm("10:00")], everyRide: true, unconfirmed: true };
     const move: TravelMove = { fromCityId: "x", trainMin: 50, minutes: 100, beforeMin: 50, timed: [r], timedAfter: [{ ...r }] };

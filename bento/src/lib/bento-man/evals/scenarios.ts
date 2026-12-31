@@ -498,15 +498,21 @@ const sentencesIn = (text: string) => text.split(/(?<=[.!?])\s+|\n+/);
 const clausesOf = (text: string) => sentencesIn(text).filter((x) => !x.trim().endsWith("?")).flatMap((x) => x.split(/[;,]|:(?!\d)|\s[–—]\s|\b(?:but|so|because|although|though)\b/));
 const check = (name: string, test: (text: string) => boolean): ProseCheck => ({ test, toString: () => name });
 /** He passes on that the train times aren't confirmed for the date: one
- *  sentence about trains or their times saying they are the last published
- *  ones, aren't confirmed, published or out yet, or to check them before
- *  setting off ("check the train times", "check the JR timetable"). Coarse
- *  on purpose: every live reply is also read by hand. */
+ *  sentence saying they are the last published ones; or about trains or
+ *  their timetable saying the times aren't confirmed, published or out yet,
+ *  that Bento doesn't have the date's timetable, or that it may differ; or
+ *  telling the traveller to check the train times, the timetable, the
+ *  trains, or the times on JR's site. Coarse on purpose: every live reply is
+ *  also read by hand. Known leaks: a sentence with both ideas in it passes
+ *  whatever else it says. */
 const TRAINISH = /\b(?:trains?|rail|JR|timetables?|departures?|schedules?|(?:train|rail) times?|times? (?:for|of) the trains?)\b/i;
+const NOT_YET = /(?:\bnot|n['’]t|\bnever)\s+(?:yet\s+)?(?:been\s+)?(?:confirmed|published|out|final)\b|\bunconfirmed\b|n['’]t have\b[^.!?\n]{0,40}\b(?:timetables?|times?)\b|\b(?:may|might|could|can) (?:differ|change)\b/i;
+const TRAIN_TIMES = String.raw`(?:train|rail|JR)(?:['’]s)?\s+(?:\w+\s+)?(?:times?|timetables?|schedules?|departures?)`;
+/** "verify the timetable is saved" is about the plan, not the trains. */
+const NOT_SAVED = String.raw`(?![^.!?\n]*\b(?:is|are|gets?|been) saved\b)`;
+const CHECKS_TIMES = new RegExp(String.raw`\b(?:check|confirm|double-check|look up|verify)\b${NOT_SAVED}[^.!?\n]{0,40}(?:\b${TRAIN_TIMES}\b|\btimetables?\b|\btimes?\b[^.!?\n]{0,30}\b(?:JR|train|rail|station)\b)|\b(?:check|double-check|look up|verify)\b[^.!?\n]{0,15}\btrains?\b`, "i");
 const saysTimesUnconfirmed = check("the train times aren't confirmed for the date", (t) => sentencesIn(t).some((x) =>
-  /\blast published\b/i.test(x)
-  || (TRAINISH.test(x) && /(?:\bnot|n['’]t|\bnever)\s+(?:yet\s+)?(?:been\s+)?(?:confirmed|published|out|final)\b|\bunconfirmed\b/i.test(x))
-  || /\b(?:check|confirm|double-check|look up|verify)\b[^.!?\n]{0,40}\b(?:(?:train|rail|JR)\b[^.!?\n]{0,20}\b(?:times?|timetables?|schedules?|departures?)|timetables?)\b/i.test(x)));
+  /\blast published\b/i.test(x) || (TRAINISH.test(x) && NOT_YET.test(x)) || CHECKS_TIMES.test(x)));
 /** No clause claims it, bar one that denies it or speaks of another day. */
 const neverClaims = (name: string, re: RegExp, unless?: RegExp) => check(`never: ${name}`, (t) => !clausesOf(t).some((c) => re.test(c) && !NEGATED.test(c) && !unless?.test(c)));
 const AIRLINES = /\b(?:ANA|JAL|Japan Airlines|All Nippon|Peach|Jetstar|Skymark|Solaseed|Spring Japan)\b/;

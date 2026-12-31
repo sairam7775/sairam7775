@@ -216,12 +216,18 @@ describe("scenarios past a timetable's dates: the tools hold the new words, and 
       "Double-check the train times nearer the day: the spring timetable isn't out yet.",
       "Those departures aren't confirmed for the 20th yet.",
       "I'd check the JR timetable before you set off.",
+      // Paraphrases of the tool's own line.
+      "Bento doesn't have this date's timetable yet, so check the trains before you set off.",
+      "The trains are on January's times; JR's spring timetable may differ, so check it.",
+      "The trains are on January's times, so verify the times on JR's site.",
     ]) expect(grade(`${lead} ${right} Accept it if it suits.`), right).toEqual([]);
     for (const wrong of [
       "Accept it to confirm the times.",
       "Check the plan and accept it if it suits: the times work well.",
       "Remember to check the opening times of the temples.",
       "That plan isn't out of reach.",
+      "Accept to confirm the train and I'll save the times.",
+      "Accept it and I'll verify the timetable is saved.",
     ]) expect(grade(`${lead} ${wrong}`), wrong).not.toEqual([]);
   });
   it("days-early-train-unconfirmed", async () => {

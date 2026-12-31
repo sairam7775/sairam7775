@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { copy } from "@/copy";
 import type { DayPlan, PlaceInput } from "@/lib/engine/types";
+import { unconfirmedLine } from "@/lib/engine/timed-rides";
 import { restoreCustomStops } from "../custom-restore";
 import type { ItemRow } from "../store";
 
@@ -61,6 +62,24 @@ describe("restoreCustomStops", () => {
       [own("k", 1010, 100)], { ...using({ b: at({}) }), leaveByMin: 1277 });
     expect(pushed.items.at(-1)!.placeId).toBe("b");
     expect(pushed.warnings).toContain(taxi);
+  });
+
+  it("says the way back from the day's last stop as it ends up, by a train past its published dates", () => {
+    // b is by Kiso-Hirasawa, a train from Narai; the date is past the train's dates.
+    const b = { cityId: "narai", nearestStation: "kiso-hirasawa", stationWalkMin: 3, name: "b" };
+    const back = { ...walk, mode: "rail", minutes: 13, timed: [{ fromName: "Kiso-Hirasawa", toName: "Narai", readyMin: 3, leaves: [1387], everyRide: true, dates: ["2026-03-14", "2027-03-12"] }] } as unknown as Leg;
+    const travel = (_: PlaceInput, to: PlaceInput) => (to.id === "hub:narai" ? back : walk);
+    const line = unconfirmedLine({ fromName: "Kiso-Hirasawa", toName: "Narai" });
+    // The planner put b last, and said it; the free-text stop goes back after it.
+    const later = restoreCustomStops(plan([stop("custom:k", 900, 60), stop("b", 1120, 40, { arriveBy: guess })], { date: "2027-04-20", warnings: [line] }),
+      [own("k", 1200, 60)], { ...using({ b }), travel, leaveByMin: 1277 });
+    expect(later.items.at(-1)!.placeId).toBe("custom:k");
+    expect(later.warnings).not.toContain(line);
+    // Pushed after the free-text stop, b is now the last.
+    const pushed = restoreCustomStops(plan([stop("b", 1020, 40), stop("custom:k", 1100, 60, { arriveBy: guess })], { date: "2027-04-20", dayEndMin: 1300 }),
+      [own("k", 1010, 100)], { ...using({ b }), travel, leaveByMin: 1277 });
+    expect(pushed.items.at(-1)!.placeId).toBe("b");
+    expect(pushed.warnings.filter((w) => w === line)).toHaveLength(1);
   });
 
   it("says a stop it moves past the last ride out, in place of the taxi that would have made it", () => {
