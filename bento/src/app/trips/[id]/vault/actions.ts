@@ -163,14 +163,15 @@ export async function restoreGap(formData: FormData) {
 // ------------------------------------------------------------------ inner
 
 /** Ticks a step of the arrival checklist, or takes the tick back. Stays on
- *  the trip page, so the list keeps its place. */
+ *  the trip page, so the list keeps its place, and on a failure goes back to
+ *  the day that was on show. */
 export async function tickArrival(formData: FormData) {
-  const { db, tripId, data } = await guard(formData, z.object({ tripId: z.string().uuid(), step: z.string().refine(isArrivalStep), done: z.enum(["0", "1"]) }));
+  const { db, tripId, data } = await guard(formData, z.object({ tripId: z.string().uuid(), step: z.string().refine(isArrivalStep), done: z.enum(["0", "1"]), day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined) }));
   const key = arrivalKey(data.step);
   const { error } = data.done === "1"
     ? await db.from("gap_dismissals").upsert({ trip_id: tripId, gap_key: key, note: null }, { onConflict: "trip_id,gap_key" })
     : await db.from("gap_dismissals").delete().eq("trip_id", tripId).eq("gap_key", key);
-  if (error) redirect(`/trips/${tripId}?error=${encodeURIComponent(dbErrorMessage(error, e.doingList))}`);
+  if (error) redirect(`/trips/${tripId}?${new URLSearchParams({ ...(data.day ? { day: data.day } : {}), error: dbErrorMessage(error, e.doingList) })}`);
   revalidatePath(`/trips/${tripId}`);
   await clearError(`/trips/${tripId}`);
 }

@@ -1178,11 +1178,24 @@ Explained in `../docs/bento/30-software/transit.md`.
   any test that drops `naha.ts` must drop this file too). Motobu is the
   first city added after the original spine. `seed_transit.sql` holds every
   flight too: none goes live without the owner's OK, so leave the flight
-  edges out until then. Load live in this order:
-  `seed_destinations.sql`, `seed_transit.sql`, `seed_places_draft.sql`; both
-  stations and places refer to the city's row, and the station insert fails
-  whole without it. Its last bus is in `LAST_DEPARTURE_MIN`, and
+  edges out until then. Motobu's last bus is in `LAST_DEPARTURE_MIN`, and
   `LAST_RIDE_LEAD_MIN` says how much sooner that bus leaves an outlying stop.
+- Onto live, seeds go in the order `seed_destinations.sql`,
+  `seed_transit.sql`, `seed_places_draft.sql` (stations and places refer to
+  the city's row, and the station insert fails whole without it), but only
+  the rows of the change being released: first a list, checked by eye, of
+  exactly which rows will be added or changed, with anything not in the
+  release left out (the owner's comparison tool isn't in this repo). A row
+  is the whole bracketed tuple, which can span lines. For each statement
+  the rows belong to, in file order (stations before edges), copy its
+  insert line, the rows and its own closing part from `on conflict` to its
+  `;`, all in one transaction. In the places seed that closing part
+  includes `where places.verification_status = 'draft'`, without which
+  verified rows are overwritten. `seed_destinations.sql` ends
+  `on conflict (id) do nothing`, so a changed city row loaded this way
+  changes nothing: an existing city changes only by an explicit `update`.
+  Both need the owner's OK; a whole seed file never goes onto live without
+  it (`../docs/bento/50-operations/deploying.md`).
 
 ## Walkthrough
 

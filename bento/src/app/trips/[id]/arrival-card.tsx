@@ -7,7 +7,8 @@ const t = copy.trips.arrival;
 
 /** "Arriving in Japan" on the trip page, until the day after they land: a
  *  list to tick, closed to one line so the day plan stays near the top.
- *  `day` is the day on show, to return to when the list is hidden;
+ *  `day` is the day on show, to return to when the list is hidden or a
+ *  tick fails;
  *  Bookings brings it back. */
 export function ArrivalCard({ tripId, day, list }: { tripId: string; day: string | null; list: ArrivalList }) {
   if (list.hidden) return null;
@@ -32,6 +33,7 @@ export function ArrivalCard({ tripId, day, list }: { tripId: string; day: string
                     <input type="hidden" name="tripId" value={tripId} />
                     <input type="hidden" name="step" value={s.id} />
                     <input type="hidden" name="done" value={s.done ? "0" : "1"} />
+                    {day && <input type="hidden" name="day" value={day} />}
                     <button
                       role="checkbox"
                       aria-checked={s.done}
