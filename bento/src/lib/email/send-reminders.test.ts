@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/copy";
 import type { ReminderFacts } from "./trip-reminder";
-import { MAX_PER_RUN, remindersOn, sendTripReminders, type DueReminder } from "./send-reminders";
+import { ITEM_MAX_MS, MAX_PER_RUN, remindersOn, sendTripReminders, TIME_BUDGET_MS, type DueReminder } from "./send-reminders";
 
 const SITE = "https://bentoman.app";
 const TODAY = "2027-03-01";
@@ -14,42 +14,31 @@ const due = (n: number, kind: "week" | "eve" = "week"): DueReminder => ({
 });
 const facts = (d: DueReminder): ReminderFacts => ({
   tripId: d.trip_id, title: "Spring in Kansai", start: d.start_date, daysToGo: 7, day: null,
-  toBook: [], passes: [], closed: [], beforeYouFly: [], whenYouLand: [],
+  toBook: [], bookingsChecked: "all", moved: [], passes: [], closed: [], beforeYouFly: [], whenYouLand: [],
 });
 
-/** The service-role client as the sender uses it: two functions and the
- *  sends table's status. */
-function fakeDb(rows: DueReminder[], claims: (d: { p_trip: string; p_kind: string }) => boolean | "error" = () => true) {
+/** The service-role client as the sender uses it: three functions. A
+ *  claim answers with its token (a time) or null; `marks` records each step. */
+function fakeDb(rows: DueReminder[], claims: (d: { p_trip: string; p_kind: string }) => boolean | "error" = () => true, opts: { posting?: boolean } = {}) {
   const calls: { fn: string; args: Record<string, unknown> }[] = [];
-  const updates: { values: Record<string, unknown>; where: Record<string, unknown> }[] = [];
+  const marks: { trip: unknown; kind: unknown; claim: unknown; status: unknown }[] = [];
   const db = {
     rpc: async (fn: string, args: Record<string, unknown>) => {
       calls.push({ fn, args });
       if (fn === "due_trip_reminders") return { data: rows, error: null };
       if (fn === "claim_trip_reminder") {
         const ok = claims(args as { p_trip: string; p_kind: string });
-        return ok === "error" ? { data: null, error: { message: "down" } } : { data: ok, error: null };
+        return ok === "error" ? { data: null, error: { message: "down" } } : { data: ok ? `2027-03-01 00:00:0${calls.length}+00` : null, error: null };
+      }
+      if (fn === "mark_trip_reminder") {
+        marks.push({ trip: args.p_trip, kind: args.p_kind, claim: args.p_claim, status: args.p_status });
+        return { data: args.p_status === "posting" ? opts.posting !== false : true, error: null };
       }
       throw new Error(`unexpected ${fn}`);
     },
-    from: (table: string) => ({
-      update: (values: Record<string, unknown>) => {
-        const where: Record<string, unknown> = { table };
-        const chain = {
-          eq: (col: string, val: unknown) => {
-            where[col] = val;
-            if ("kind" in where && "trip_id" in where) {
-              updates.push({ values, where });
-              return Promise.resolve({ error: null });
-            }
-            return chain;
-          },
-        };
-        return chain;
-      },
-    }),
+    from: () => { throw new Error("the sender writes only through the functions"); },
   };
-  return { db: db as never, calls, updates };
+  return { db: db as never, calls, marks };
 }
 
 const fetchMock = vi.fn();
@@ -86,9 +75,9 @@ describe("sendTripReminders", () => {
 
   it("claims each one just before sending it, then sends it through Resend and records it sent", async () => {
     const d = due(1);
-    const { db, calls, updates } = fakeDb([d]);
+    const { db, calls, marks } = fakeDb([d]);
     const counts = await run(db);
-    expect(counts).toEqual({ due: 1, sent: 1, skipped: 0, failed: 0, left: 0 });
+    expect(counts).toEqual({ due: 1, sent: 1, skipped: 0, failed: 0, retry: 0, left: 0 });
     expect(calls[1]).toEqual({ fn: "claim_trip_reminder", args: { p_trip: d.trip_id, p_kind: "week", p_start: d.start_date, p_today: TODAY } });
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("https://api.resend.com/emails");
@@ -103,15 +92,26 @@ describe("sendTripReminders", () => {
     // One-click unsubscribe for mail apps (RFC 8058), turning off reminders only.
     expect(body.headers["List-Unsubscribe"]).toMatch(/^<https:\/\/bentoman\.app\/api\/reminders\/stop\?t=[^>]+>$/);
     expect(body.headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
-    expect(updates).toEqual([{ values: { status: "sent", finished_at: expect.any(String) }, where: { table: "trip_reminder_sends", trip_id: d.trip_id, kind: "week" } }]);
+    // Marked as posting before it goes to Resend, with the claim's own token, then sent.
+    expect(marks.map((m) => m.status)).toEqual(["posting", "sent"]);
+    expect(new Set(marks.map((m) => m.claim)).size).toBe(1);
+    expect(marks[0]).toMatchObject({ trip: d.trip_id, kind: "week", claim: expect.stringMatching(/^2027-03-01/) });
   });
 
   it("sends nothing for a reminder another run claimed, or that stopped being due", async () => {
-    const { db, updates } = fakeDb([due(1), due(2)], () => false);
+    const { db, marks } = fakeDb([due(1), due(2)], () => false);
     const counts = await run(db);
     expect(counts).toMatchObject({ due: 2, sent: 0, skipped: 2 });
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(updates).toEqual([]);
+    expect(marks).toEqual([]);
+  });
+
+  it("sends nothing when its claim was taken over before it could post (a run that stalled)", async () => {
+    const { db, marks } = fakeDb([due(1)], () => true, { posting: false });
+    const counts = await run(db);
+    expect(counts).toMatchObject({ sent: 0, skipped: 1 });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(marks.map((m) => m.status)).toEqual(["posting"]);
   });
 
   it("claims nothing for a trip whose plan couldn't be read, so a later run can try again", async () => {
@@ -131,18 +131,23 @@ describe("sendTripReminders", () => {
     expect(calls.some((c) => c.fn === "claim_trip_reminder")).toBe(false);
   });
 
-  it("a refused or failed send is recorded as failed, never retried, and logged without personal data", async () => {
+  it("a send Resend refused for now (429, 5xx) is marked to retry on a later run; a refusal or a lost answer is failed, never sent again; logs hold nothing personal", async () => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     const d = due(1);
-    const { db, updates } = fakeDb([d, due(2, "eve")]);
-    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ message: `bad address ${d.email}` }), { status: 422 })).mockRejectedValueOnce(new TypeError(`fetch failed for ${d.email}`));
+    const { db, marks } = fakeDb([d, due(2, "eve"), due(3), due(4)]);
+    fetchMock
+      .mockResolvedValueOnce(new Response("{}", { status: 429 }))
+      .mockResolvedValueOnce(new Response("{}", { status: 503 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ message: `bad address ${d.email}` }), { status: 422 }))
+      // No answer: the email may have gone, so it is never tried again.
+      .mockRejectedValueOnce(new TypeError(`fetch failed for ${d.email}`));
     const counts = await run(db);
-    expect(counts).toMatchObject({ sent: 0, failed: 2 });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(updates.map((u) => u.values.status)).toEqual(["failed", "failed"]);
+    expect(counts).toMatchObject({ sent: 0, retry: 2, failed: 2 });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(marks.filter((m) => m.status !== "posting").map((m) => m.status)).toEqual(["retry", "retry", "failed", "failed"]);
     const logged = JSON.stringify(errors.mock.calls);
     for (const secret of [d.email, d.trip_id, d.user_id, "traveller2", "Spring in Kansai"]) expect(logged).not.toContain(secret);
-    expect(logged).toContain("422");
+    expect(logged).toContain("429");
   });
 
   it("stops when a claim can't be made: the database may be down", async () => {
@@ -153,12 +158,23 @@ describe("sendTripReminders", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("stops in time, leaving the rest for the next run", async () => {
+  it("starts no reminder it couldn't finish inside the time limit, leaving the rest for the next run", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     let clock = 0;
-    const { db } = fakeDb([due(1), due(2), due(3)]);
-    const counts = await run(db, { now: () => clock, budgetMs: 1000, loadFacts: async (_db, d) => { clock += 600; return facts(d); } });
-    expect(counts).toMatchObject({ sent: 2, left: 1 });
+    const { db } = fakeDb([due(1), due(2), due(3), due(4)]);
+    // Each takes 10 s. One is started only while a whole one (15 s) still fits in the 45 s: the fourth, at 30 s, isn't.
+    const counts = await run(db, { now: () => clock, loadFacts: async (_db, d) => { clock += 10_000; return facts(d); } });
+    expect(counts).toMatchObject({ sent: 3, left: 1 });
+    expect(ITEM_MAX_MS + TIME_BUDGET_MS).toBeLessThanOrEqual(60_000);
+  });
+
+  it("reads the train network once a run, with the service-role client, for every reminder", async () => {
+    const { db } = fakeDb([due(1), due(2)]);
+    const sources: unknown[] = [];
+    await run(db, { loadFacts: async (_db, d, _today, graphSource) => { sources.push(graphSource); return facts(d); } });
+    expect(sources).toHaveLength(2);
+    expect(typeof sources[0]).toBe("function");
+    expect(sources[0]).toBe(sources[1]);
   });
 
   it("sends nothing without a key to sign the stop link: every reminder must have one", async () => {

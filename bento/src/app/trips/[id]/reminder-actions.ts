@@ -6,6 +6,7 @@ import { z } from "zod";
 import { copy } from "@/copy";
 import { createClient } from "@/lib/supabase/server";
 import { withNext } from "@/lib/safe-next";
+import { REMINDER_CONSENT_KEY } from "@/lib/account/trip-reminders";
 
 /** The trip page's offer: turns trip reminders on for the account (all its
  *  trips), recorded as given on a trip page with the words shown
@@ -22,7 +23,7 @@ export async function turnOnTripReminders(formData: FormData) {
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();
   if (!user) redirect(withNext("/sign-in", page));
-  const { error } = await db.rpc("set_trip_reminders", { p_on: true, p_from: "trip", p_wording: copy.tripReminders.consent });
+  const { error } = await db.rpc("set_trip_reminders", { p_on: true, p_from: "trip", p_wording_key: REMINDER_CONSENT_KEY });
   if (error) {
     console.error("Turning trip reminders on from a trip failed:", error.message);
     redirect(`${page}?${new URLSearchParams({ error: copy.tripReminders.failed, ...(day ? { day } : {}) })}`);

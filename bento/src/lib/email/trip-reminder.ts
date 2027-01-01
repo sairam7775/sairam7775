@@ -17,7 +17,7 @@ import { isCustomStop } from "@/lib/bento-man/custom-stop";
 import { arrivalList } from "@/lib/trips/arrival";
 import type { DocDay, DocEntry, PlanDocument } from "@/lib/trips/plan-document";
 import type { PassesView } from "@/lib/trips/passes-view";
-import type { GapReport } from "@/lib/vault/gaps";
+import type { Gap, GapReport } from "@/lib/vault/gaps";
 import { emailHtml, emailText, type Email, type EmailSection } from "./emails";
 
 export type ReminderKind = "week" | "eve";
@@ -32,8 +32,15 @@ export interface ReminderFacts {
   daysToGo: number;
   /** The first day as the download prints it; null when nothing is planned on it. */
   day: DocDay | null;
-  /** The gap cards' headlines, dismissed ones left out. */
+  /** The gap cards' headlines for what has to be booked (a bed, a ticket,
+   *  a flight the plan takes between cities), dismissed ones left out. */
   toBook: string[];
+  /** How much of the plan the booking check could read: all of it, part
+   *  (`incomplete`), or none (the check failed). Only "all" with nothing
+   *  to book may be called covered. */
+  bookingsChecked: "all" | "partly" | "no";
+  /** Bookings whose stop is now planned on another date, in the gap card's words. */
+  moved: string[];
   /** "Kansai Area Pass: Pays for itself on 8–12 Mar", passes that pay only. */
   passes: string[];
   /** Planned stops shut on their date: all day (`parts` null) or in part. */
@@ -50,6 +57,14 @@ const fmt = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(copy.lo
 
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
+/** A gap that is something to book: blocking (a bed, a required ticket) or
+ *  closing (a recommended ticket's window), and a move between cities the
+ *  plan flies (its card says a flight has to be booked). A train between
+ *  cities, "no flights recorded" and a booking whose stop moved are worth
+ *  knowing, as the trip page has them, not things to book. */
+const toBook = (g: Gap) =>
+  !g.key.startsWith("booking-moved:") && (g.severity === "blocking" || g.severity === "closing" || (g.key.startsWith("move:") && g.bookingType === "flight"));
+
 /** What the reminder says, from what the trip page reads and works out
  *  (lib/email/send-reminders.ts reads them as the download does). A null
  *  input is one that couldn't be read: its part is left out. */
@@ -59,7 +74,7 @@ export function reminderFacts(input: {
   firstCity: string | null;
   days: { date: string; items: { placeId: string }[] }[];
   doc: Pick<PlanDocument, "days">;
-  gaps: Pick<GapReport, "gaps"> | null;
+  gaps: Pick<GapReport, "gaps" | "incomplete"> | null;
   passes: PassesView | null;
   /** Each planned day's places, by date then id (`tripStopWarningPlaces`). */
   places: Map<string, Map<string, PlaceInput>> | null;
@@ -91,7 +106,9 @@ export function reminderFacts(input: {
     start: trip.startDate,
     daysToGo: daysBetween(input.today, trip.startDate),
     day: first && first.entries.length ? first : null,
-    toBook: (input.gaps?.gaps ?? []).map((g) => g.title),
+    toBook: (input.gaps?.gaps ?? []).filter(toBook).map((g) => g.title),
+    bookingsChecked: !input.gaps ? "no" : input.gaps.incomplete ? "partly" : "all",
+    moved: (input.gaps?.gaps ?? []).filter((g) => g.key.startsWith("booking-moved:")).map((g) => g.title),
     passes: (input.passes?.rows ?? []).flatMap((row) => (row.kind === "pass" && row.verdict === "pays" ? [`${row.name}: ${row.verdictLine}`] : [])),
     closed,
     beforeYouFly: open("before"),
@@ -128,44 +145,59 @@ function dayPlan(day: DocDay | null): EmailSection[] {
 
 const closedLine = (c: ReminderFacts["closed"][number]) => (c.parts ? r.partsShut(c.parts, c.name, fmt(c.date)) : r.closedOn(c.name, fmt(c.date)));
 
+/** The bookings line: what Bento could check, said as it is. */
+function bookingsLine(f: ReminderFacts): string | null {
+  if (f.bookingsChecked === "no") return r.bookingsUnchecked;
+  if (f.bookingsChecked === "partly") return r.bookingsPartly;
+  return f.toBook.length ? null : r.bookingsCovered;
+}
+
 /** The reminder, in the one design, with its plain text. `stopHref`: the
- *  signed stop link (./reminder-link.ts), in the footer of every reminder. */
+ *  signed stop link (./reminder-link.ts), in the footer of every reminder.
+ *  Each line says only what was read: a part that couldn't be read says so,
+ *  and day one without a plan is said to have none. */
 export function reminderEmail(site: string, kind: ReminderKind, f: ReminderFacts, stopHref: string): { subject: string; html: string; text: string } {
-  const name = f.title?.trim() || r.untitled;
+  const name = f.title?.replace(/\s+/g, " ").trim() || r.untitled;
   const trip = `${site}/trips/${f.tripId}`;
-  const email: Email = kind === "week"
-    ? {
-        subject: r.week.subject(name, f.daysToGo),
-        preview: r.week.preview,
-        title: r.week.title(f.daysToGo),
-        body: [r.week.body(name, fmt(f.start))],
-        sections: [
-          ...list(r.sections.toBook, f.toBook),
-          ...list(r.sections.passes, f.passes),
-          ...list(r.sections.closed, f.closed.map(closedLine)),
-          ...list(r.sections.beforeYouFly, f.beforeYouFly),
-          ...dayPlan(f.day),
-        ],
-        button: { label: r.button, href: trip },
-        notes: [r.asSaved],
-        why: r.why,
-        stop: { label: r.stop, href: stopHref },
-      }
-    : {
-        subject: r.eve.subject(name),
-        preview: r.eve.preview,
-        title: r.eve.title,
-        body: [r.eve.body(name, fmt(f.start))],
-        sections: [
-          ...dayPlan(f.day),
-          ...list(r.sections.closed, f.closed.filter((c) => c.date === f.start).map(closedLine)),
-          ...list(r.sections.whenYouLand, f.whenYouLand),
-        ],
-        button: { label: r.button, href: trip },
-        notes: [r.asSaved],
-        aside: { ...r.offline, href: `${trip}/print` },
-        why: r.why,
-        stop: { label: r.stop, href: stopHref },
-      };
+  const noPlan = f.day ? [] : [r.noDayPlan(fmt(f.start))];
+  let email: Email;
+  if (kind === "week") {
+    const todo = [
+      ...list(r.sections.toBook, f.toBook),
+      ...list(r.sections.moved, f.moved),
+      ...list(r.sections.passes, f.passes),
+      ...list(r.sections.closed, f.closed.map(closedLine)),
+      ...list(r.sections.beforeYouFly, f.beforeYouFly),
+    ];
+    const booked = bookingsLine(f);
+    email = {
+      subject: r.week.subject(name, f.daysToGo),
+      preview: r.week.preview,
+      title: r.week.title(f.daysToGo),
+      body: [r.week.body(name, fmt(f.start)), ...(booked ? [booked] : []), ...(todo.length ? [r.week.todo] : [])],
+      sections: [...todo, ...dayPlan(f.day)],
+      button: { label: r.button, href: trip },
+      notes: [...noPlan, r.asSaved],
+      why: r.why,
+      stop: { label: r.stop, href: stopHref },
+    };
+  } else {
+    email = {
+      subject: r.eve.subject(name),
+      preview: r.eve.preview,
+      title: r.eve.title,
+      body: [r.eve.body(name, fmt(f.start)), ...(f.day ? [r.eve.dayIntro] : noPlan)],
+      sections: [
+        ...dayPlan(f.day),
+        ...list(r.sections.closed, f.closed.filter((c) => c.date === f.start).map(closedLine)),
+        ...list(r.sections.whenYouLand, f.whenYouLand),
+      ],
+      button: { label: r.button, href: trip },
+      notes: [r.asSaved],
+      aside: { ...r.offline, href: `${trip}/print` },
+      why: r.why,
+      stop: { label: r.stop, href: stopHref },
+    };
+  }
   return { subject: email.subject, html: emailHtml(site, email), text: emailText(site, email) };
 }

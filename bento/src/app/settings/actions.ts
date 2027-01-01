@@ -10,8 +10,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { cleanName } from "@/lib/account/name";
 import { newsletterAnswer, wantsNewsletter } from "@/lib/account/newsletter";
+import { REMINDER_CONSENT_KEY } from "@/lib/account/trip-reminders";
 import { SETTINGS } from "./paths";
-import { copy } from "@/copy";
 
 const KEEP = { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 } as const;
 
@@ -104,7 +104,7 @@ export async function setTripReminders(_prev: TripRemindersState, formData: Form
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/sign-in?next=${SETTINGS.privacy}`);
-  const { error } = await supabase.rpc("set_trip_reminders", { p_on: parsed.data === "yes", p_from: "settings", p_wording: copy.tripReminders.consent });
+  const { error } = await supabase.rpc("set_trip_reminders", { p_on: parsed.data === "yes", p_from: "settings", p_wording_key: REMINDER_CONSENT_KEY });
   if (error) {
     console.error("Saving the trip reminders answer failed:", error.message);
     return "failed";

@@ -50,7 +50,7 @@ import { busyNotes } from "@/lib/trips/busy-seasons";
 import { arrivalList } from "@/lib/trips/arrival";
 import { ArrivalCard } from "./arrival-card";
 import { ReminderOffer } from "./reminder-offer";
-import { readTripReminders, reminderOfferShown } from "@/lib/account/trip-reminders";
+import { readTripReminders, reminderOffer } from "@/lib/account/trip-reminders";
 import { BusyCards } from "./busy-cards";
 import { PassesCard } from "./passes-card";
 import { FocusNote } from "./focus-note";
@@ -360,9 +360,10 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
           )}
           <BusyCards tripId={id} day={selected} notes={busy.live} />
           {arrival && <ArrivalCard tripId={id} day={selected} list={arrival} />}
-          {sp.note === "reminders-on"
-            ? <ReminderOffer tripId={id} day={selected} done />
-            : reminderOfferShown({ reminders, start: state.trip.startDate, today, dismissed: new Set((dismissals ?? []).map((d) => d.gap_key)) }) && <ReminderOffer tripId={id} day={selected} done={false} />}
+          {(() => {
+            const offer = reminderOffer({ reminders, start: state.trip.startDate, today, dismissed: new Set((dismissals ?? []).map((d) => d.gap_key)), justTurnedOn: sp.note === "reminders-on" });
+            return offer && <ReminderOffer tripId={id} day={selected} done={offer.show === "done" ? offer.coming : null} />;
+          })()}
 
           {dayList.length > 0 && (
             <DayStrip label={t.daysLabel} selected={selected}>

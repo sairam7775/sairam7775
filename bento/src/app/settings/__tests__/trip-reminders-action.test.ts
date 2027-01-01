@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { copy } from "@/copy";
 
 const mocks = vi.hoisted(() => ({ getUser: vi.fn(), rpc: vi.fn(), revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(`redirect:${path}`); } }));
@@ -20,9 +19,9 @@ describe("Settings → Trip reminders", () => {
 
   it("records the answer with the words shown, through the database's own function", async () => {
     await expect(answer("yes")).resolves.toBe("saved");
-    expect(mocks.rpc).toHaveBeenCalledWith("set_trip_reminders", { p_on: true, p_from: "settings", p_wording: copy.tripReminders.consent });
+    expect(mocks.rpc).toHaveBeenCalledWith("set_trip_reminders", { p_on: true, p_from: "settings", p_wording_key: "consent-v1" });
     await expect(answer("no")).resolves.toBe("saved");
-    expect(mocks.rpc).toHaveBeenLastCalledWith("set_trip_reminders", { p_on: false, p_from: "settings", p_wording: copy.tripReminders.consent });
+    expect(mocks.rpc).toHaveBeenLastCalledWith("set_trip_reminders", { p_on: false, p_from: "settings", p_wording_key: "consent-v1" });
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/settings/privacy");
   });
 

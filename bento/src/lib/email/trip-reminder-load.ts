@@ -7,6 +7,8 @@ import { passesView } from "@/lib/trips/passes-view";
 import { datesBetween } from "@/lib/trips/review";
 import { tripStopWarningPlaces } from "@/lib/trips/stop-warnings";
 import { tripRides } from "@/lib/trips/trip-rides";
+import type { Graph } from "@/lib/transit/graph";
+import { readGraphWith } from "@/lib/transit/load";
 import { bookingRowOf, gapSourceOf, gapsFrom } from "@/lib/vault/store";
 import { reminderFacts, type ReminderFacts } from "./trip-reminder";
 import type { DueReminder } from "./send-reminders";
@@ -17,9 +19,17 @@ import type { DueReminder } from "./send-reminders";
  *  and owner. The plan itself, the bookings and the dismissals must read, or
  *  this throws and the reminder isn't claimed. The gaps, passes and
  *  closures may fail alone: that part is left out, as on the trip page.
- *  Never a booking reference. */
-export async function loadReminderFacts(db: SupabaseClient, due: DueReminder, today: string): Promise<ReminderFacts> {
-  const store = new SupabaseStore(db, due.trip_id, due.user_id);
+ *  Never a booking reference.
+ *
+ *  The train network is read with the same client (`readGraphWith`), never
+ *  through the shared `loadGraph`: that reads with the request's session,
+ *  and the cron has none, so it would get an empty network (no trains, no
+ *  passes, no flights) and cache it for the pages. `graphSource` lets one run
+ *  read it once for every reminder. */
+export async function loadReminderFacts(db: SupabaseClient, due: DueReminder, today: string, graphSource?: () => Promise<Graph>): Promise<ReminderFacts> {
+  let own: Promise<Graph> | null = null;
+  const network = graphSource ?? (() => (own ??= readGraphWith(db)));
+  const store = new SupabaseStore(db, due.trip_id, due.user_id, network);
   const state = await store.state();
   if (!state.trip.startDate) throw new Error("trip has no start date");
 

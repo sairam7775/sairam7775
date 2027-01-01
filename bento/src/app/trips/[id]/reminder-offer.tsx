@@ -7,12 +7,12 @@ import { turnOnTripReminders } from "./reminder-actions";
 const t = copy.tripReminders;
 
 /** "Get a reminder before this trip?" on a dated trip, while trip reminders
- *  are off (`reminderOfferShown`). Nothing is on until the traveller presses
- *  the button; "No thanks" hides it for this trip. `done`: it was just
- *  turned on, said once. */
-export function ReminderOffer({ tripId, day, done }: { tripId: string; day: string | null; done: boolean }) {
+ *  are off (`reminderOffer`). Nothing is on until the traveller presses the
+ *  button; "No thanks" hides it for this trip. `done`: they were just turned
+ *  on (and are), with which reminders will come for this trip, said once. */
+export function ReminderOffer({ tripId, day, done }: { tripId: string; day: string | null; done: "both" | "eve" | null }) {
   if (done) {
-    return <p role="status" className="tile up mt-3 bg-surface px-5 py-4 text-[0.92rem] leading-relaxed text-ink-2">{t.offer.done}</p>;
+    return <p role="status" className="tile up mt-3 bg-surface px-5 py-4 text-[0.92rem] leading-relaxed text-ink-2">{t.offer.done(done)}</p>;
   }
   return (
     <section aria-labelledby="reminder-offer" className="tile up mt-3 bg-surface px-5 py-4">

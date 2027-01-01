@@ -135,7 +135,7 @@ function text(site: string, e: Email): string {
     e.title,
     ...e.body,
     ...(e.steps ? [e.steps.map((s, i) => `${i + 1}. ${s.title}\n   ${s.body}`).join("\n\n")] : []),
-    ...(e.sections ?? []).map((sec) => [sec.heading, ...sec.items.map((it) => `${it.lead ? `${it.lead}  ` : "- "}${it.text}${it.note ? `\n   ${it.note}` : ""}`)].join("\n")),
+    ...(e.sections ?? []).map((sec) => [sec.heading, ...sec.items.map((it) => `- ${it.lead ? `${it.lead}  ` : ""}${it.text}${it.note ? `\n  ${it.lead ? " ".repeat(it.lead.length + 2) : ""}${it.note}` : ""}`)].join("\n")),
     `${e.button.label}:\n${e.button.href}`,
     ...e.notes,
     ...(e.aside ? [`${e.aside.text}\n${e.aside.link}: ${e.aside.href}`] : []),

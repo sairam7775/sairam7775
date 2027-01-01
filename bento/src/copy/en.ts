@@ -2235,22 +2235,33 @@ export const en = {
         subject: (trip: string, days: number) => `${trip} starts in ${days} days`,
         preview: "What your plan still needs, and your first day.",
         title: (days: number) => `${days} days to go`,
-        body: (trip: string, date: string) => `${trip} starts on ${date}. Here's what your plan says to sort out before you go.`,
+        body: (trip: string, date: string) => `${trip} starts on ${date}.`,
+        // Only when there is something listed to sort out.
+        todo: "Here's what your plan says to sort out before you go.",
       },
       eve: {
         subject: (trip: string) => `${trip} starts tomorrow`,
         preview: "Your first day, as it's planned.",
         title: "Day one is tomorrow",
-        body: (trip: string, date: string) => `${trip} starts tomorrow, ${date}. Here's your first day as it's planned.`,
+        body: (trip: string, date: string) => `${trip} starts tomorrow, ${date}.`,
+        // Only when day one has a plan.
+        dayIntro: "Here's your first day as it's planned.",
       },
       sections: {
         toBook: "Still to book",
         passes: "Rail passes that pay for themselves on your plan",
         closed: "Closed on the day you planned",
+        moved: "Bookings that no longer match the plan",
         beforeYouFly: "Before you fly",
         whenYouLand: "When you land",
         day: (date: string, city: string) => `Day 1 · ${date} · ${city}`,
       },
+      // What the email can say about bookings, by how much Bento could check:
+      // everything, part of the plan, or nothing when the check couldn't run.
+      bookingsCovered: "Your bookings cover every night, the flights between cities and the tickets Bento knows your stops need.",
+      bookingsPartly: "Bento couldn't check every stop when this email was made, so your trip page may list more.",
+      bookingsUnchecked: "Your trip page shows what's left to book: Bento couldn't check your bookings when this email was made.",
+      noDayPlan: (date: string) => `Day 1, ${date}, has no plan yet. You can plan it on your trip page.`,
       // A list cut short: the rest is on the trip page.
       more: (n: number) => `And ${n} more on your trip page.`,
       closedOn: (name: string, date: string) => `${name} is closed on ${date}.`,
@@ -2281,7 +2292,9 @@ export const en = {
       turnOn: "Turn on trip reminders",
       noThanks: "No thanks",
       settingsNote: "They're for all your trips. Turn them off any time in Settings or from any reminder.",
-      done: "Trip reminders are on. You'll get one about a week before and one the day before.",
+      // What will really come for this trip: the week reminder only while 4 or more days are left (the next daily run may be tomorrow).
+      done: (coming: "both" | "eve") =>
+        coming === "both" ? "Trip reminders are on. For this trip you'll get one about a week before and one the day before." : "Trip reminders are on. For this trip you'll get one the day before.",
     },
     stop: {
       title: "Turn off trip reminders",
@@ -2308,7 +2321,10 @@ export const en = {
 
   privacy: {
     title: "How Bento uses data",
-    updated: "Last updated 1 January 2027",
+    // The date its words last changed. The trip reminders paragraph shows only
+    // once they can be turned on (BENTO_TRIP_REMINDERS): set its date to the
+    // day they are switched on (docs/bento/50-operations/deploying.md).
+    updated: (reminders: boolean) => (reminders ? "Last updated 1 January 2027" : "Last updated 31 December 2026"),
     intro: "Bento is a trip planner. This page says what it keeps about you, who else handles it, and what you can do about it. In short: your plan stays yours, booking references are encrypted, and usage analytics only run if you say yes.",
     // Links shown under a section, by the section's key.
     links: {
@@ -2347,11 +2363,19 @@ export const en = {
       },
       purposes: {
         heading: "Why Bento uses it",
-        body: "Your account and your plans: to give you the service you signed up for.\n\nKeeping Bento secure, within its spending limit, and fixing what breaks: Bento's legitimate interest in keeping it working for everyone.\n\nUsage analytics: only with your consent, which you can withdraw at any time.\n\nThe newsletter: only with your consent, which you can withdraw at any time.\n\nTrip reminders: only with your consent, which you can withdraw at any time.\n\nBento doesn't sell your data, doesn't use it for advertising, and doesn't use it to make decisions about you that have legal or similarly serious effects.",
+        body: (_chat: "gemini" | "anthropic" | null, _googleSignIn: boolean, _analyticsDeletion: boolean, reminders: boolean) =>
+          "Your account and your plans: to give you the service you signed up for.\n\nKeeping Bento secure, within its spending limit, and fixing what breaks: Bento's legitimate interest in keeping it working for everyone.\n\nUsage analytics: only with your consent, which you can withdraw at any time.\n\nThe newsletter: only with your consent, which you can withdraw at any time." +
+          (reminders ? "\n\nTrip reminders: only with your consent, which you can withdraw at any time." : "") +
+          "\n\nBento doesn't sell your data, doesn't use it for advertising, and doesn't use it to make decisions about you that have legal or similarly serious effects.",
       },
       emails: {
         heading: "Emails",
-        body: "Bento emails you about your account: a link to confirm your address when you sign up, a welcome once your account is ready, and a link to reset your password when you ask for one. These come with having an account, so they have no unsubscribe link.\n\nBento sends trip reminders only if you turn them on, in Settings or on a trip. They come about a week before a trip starts and the day before, to your account's confirmed address, only for trips of your own with dates: what the plan still needs and the first day's plan, as Bento's trip page shows them. Bento keeps your answer with your account, with when and where you turned them on, and the words you agreed to, and which reminders it has sent for each trip, so none is sent twice. Every reminder has a link that turns trip reminders off without signing in, and you can turn them off in Settings. The record of your last yes stays with your account until you delete the account.\n\nBento sends its newsletter only if you say yes, at sign-up or in Settings. It has Japan travel tips and what's new in Bento, about once a month. Bento keeps your answer with your account, with when and where you gave it. You can stop it at any time in Settings. The record of your yes stays with your account after that, to show it was given, until you delete the account. Every newsletter will have a link that stops it in one click.",
+        // `reminders`: whether trip reminders can be turned on here (BENTO_TRIP_REMINDERS);
+        // while they can't, the page doesn't describe them.
+        body: (_chat: "gemini" | "anthropic" | null, _googleSignIn: boolean, _analyticsDeletion: boolean, reminders: boolean) =>
+          reminders
+            ? "Bento emails you about your account: a link to confirm your address when you sign up, a welcome once your account is ready, and a link to reset your password when you ask for one. These come with having an account, so they have no unsubscribe link.\n\nBento sends trip reminders only if you turn them on, in Settings or on a trip. They come about a week before a trip starts and the day before, to your account's confirmed address, only for trips of your own with dates: what the plan still needs and the first day's plan, as Bento's trip page shows them. Bento keeps your answer with your account, with when and where you turned them on, and the words you agreed to, and which reminders it has sent for each trip, so none is sent twice. Every reminder has a link that turns trip reminders off without signing in, and you can turn them off in Settings. The record of your last yes stays with your account until you delete the account.\n\nBento sends its newsletter only if you say yes, at sign-up or in Settings. It has Japan travel tips and what's new in Bento, about once a month. Bento keeps your answer with your account, with when and where you gave it. You can stop it at any time in Settings. The record of your yes stays with your account after that, to show it was given, until you delete the account. Every newsletter will have a link that stops it in one click."
+            : "Bento only emails you about your account: a link to confirm your address when you sign up, a welcome once your account is ready, and a link to reset your password when you ask for one. They come with having an account, so they have no unsubscribe link.\n\nBento sends its newsletter only if you say yes, at sign-up or in Settings. It has Japan travel tips and what's new in Bento, about once a month. Bento keeps your answer with your account, with when and where you gave it. You can stop it at any time in Settings. The record of your yes stays with your account after that, to show it was given, until you delete the account. Every newsletter will have a link that stops it in one click.",
       },
       security: {
         heading: "Keeping accounts safe",
@@ -2411,12 +2435,12 @@ export const en = {
       rights: {
         heading: "Your rights",
         // `analyticsDeletion`: whether deleting an account also deletes its analytics in PostHog here.
-        body: (chat: "gemini" | "anthropic" | null, googleSignIn: boolean, analyticsDeletion: boolean) =>
+        body: (chat: "gemini" | "anthropic" | null, googleSignIn: boolean, analyticsDeletion: boolean, reminders: boolean) =>
           "You can delete a trip from your trips list, or your whole account in Settings, at any time. Deleting your account removes your trips, day plans, bookings, shared links, conversations with Bento Man, trip reviews and preferences straight away. " +
           (analyticsDeletion
             ? "Analytics linked to your account are deleted from PostHog at the same time. If PostHog can't be reached, you're told so when your account is deleted, and Bento tries again once a day for up to ten days, keeping only your account's internal number until it works. If it still can't, they are deleted by hand. "
             : "To have analytics linked to your account deleted too, write to the address below. ") +
-          "Records of what Bento's AI calls cost (Bento Man and the confirmation reader) are kept without any link to you, because they enforce the spending limit.\n\nIf you can't sign in, write to us from the email address on the account and we will delete it within 30 days.\n\nYou can also ask for a copy of your data, ask us to correct it or stop using it, or withdraw consent for analytics, the newsletter or trip reminders at any time. Write to the address below and we will answer within 30 days.\n\nIf you're unhappy with how Bento handles your data, please tell us first. You can also complain to Japan's Personal Information Protection Commission, or to the data protection authority where you live.",
+          "Records of what Bento's AI calls cost (Bento Man and the confirmation reader) are kept without any link to you, because they enforce the spending limit.\n\nIf you can't sign in, write to us from the email address on the account and we will delete it within 30 days.\n\nYou can also ask for a copy of your data, ask us to correct it or stop using it, or withdraw consent for analytics" + (reminders ? ", the newsletter or trip reminders" : " or the newsletter") + " at any time. Write to the address below and we will answer within 30 days.\n\nIf you're unhappy with how Bento handles your data, please tell us first. You can also complain to Japan's Personal Information Protection Commission, or to the data protection authority where you live.",
       },
     },
   },

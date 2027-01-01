@@ -41,6 +41,8 @@ const SAMPLE: ReminderFacts = {
     "You have nowhere to sleep on the night of 10 March. Your Kyoto hotel runs through the 9th and the next booking starts on the 11th.",
     "Nijo Castle's Ninomaru Palace needs a ticket on 10 March, and there isn't one yet.",
   ],
+  bookingsChecked: "all",
+  moved: [],
   passes: ["Kansai Area Pass (3 days): Pays for itself on 9–11 Mar"],
   closed: [{ date: "2027-03-10", name: "Kyoto Railway Museum", parts: null }],
   beforeYouFly: (["visa", "forms", "data"] as const).map((s) => copy.trips.arrival.steps[s].title),
@@ -49,9 +51,18 @@ const SAMPLE: ReminderFacts = {
 
 if (preview) {
   const stop = "https://bentoman.app/reminders/stop?t=preview";
-  for (const kind of ["week", "eve"] as const) {
-    const email = reminderEmail("https://bentoman.app", kind, kind === "week" ? SAMPLE : { ...SAMPLE, daysToGo: 1 }, stop);
-    writeFileSync(join(preview, `trip-reminder-${kind}.html`), email.html);
-    writeFileSync(join(preview, `trip-reminder-${kind}.txt`), `Subject: ${email.subject}\n\n${email.text}`);
+  // The usual two, then the cases where less could be said: the bookings
+  // couldn't be checked, everything is booked, day one has no plan.
+  const cases: [string, "week" | "eve", ReminderFacts][] = [
+    ["week", "week", SAMPLE],
+    ["eve", "eve", { ...SAMPLE, daysToGo: 1 }],
+    ["week-unchecked", "week", { ...SAMPLE, bookingsChecked: "no", toBook: [] }],
+    ["week-all-booked", "week", { ...SAMPLE, toBook: [], passes: [], closed: [], beforeYouFly: [] }],
+    ["eve-no-plan", "eve", { ...SAMPLE, daysToGo: 1, day: null }],
+  ];
+  for (const [file, kind, facts] of cases) {
+    const email = reminderEmail("https://bentoman.app", kind, facts, stop);
+    writeFileSync(join(preview, `trip-reminder-${file}.html`), email.html);
+    writeFileSync(join(preview, `trip-reminder-${file}.txt`), `Subject: ${email.subject}\n\n${email.text}`);
   }
 }

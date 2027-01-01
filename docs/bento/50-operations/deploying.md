@@ -157,26 +157,31 @@ The live graph and places are read from Supabase, so a merged change to the seed
 
 ## Trip reminders: 0062 and turning them on
 
-Merging the code changes nothing for anyone: the Settings switch and the trip page's offer appear only once 0062 is applied, and nothing is sent until `BENTO_TRIP_REMINDERS=on`. **Either release order is safe.** The app without 0062 reads its tables as "not ready" (no switch, no offer; the cron, if on, fails its read and sends nothing); 0062 without the app is two unused tables and four functions. The order that matters is the last step: apply 0062, let travellers turn reminders on, and only then set the flag.
+Merging the code changes nothing for anyone, and neither does applying 0062: while `BENTO_TRIP_REMINDERS` is unset, the Settings switch, the trip page's offer and the privacy page's paragraph about reminders aren't shown, nothing is read, and nothing is sent. So nobody can say yes to emails that never come. **Order: the app, then 0062, then the flag.** The app without 0062 is safe too (with the flag on it shows no switch or offer and says once in the log that the table is missing); 0062 without the app is unused tables and functions.
 
-1. **The owner reads the previews and the privacy page wording** (`npx tsx scripts/export-email-templates.ts <folder>` writes both reminders for a made-up trip) and says yes.
-2. **Apply 0062** to the live project (SQL editor, the whole file; it is additive and safe to run again). Check: `select to_regclass('public.trip_reminder_choices'), to_regclass('public.trip_reminder_sends');` returns both names.
-3. **Check the switch** in Settings → Privacy & data with the test account: On, then Off; a trip with dates more than a day away offers it.
-4. **Set `BENTO_TRIP_REMINDERS=on`** in Vercel (Production only) with `BENTO_RESEND_API_KEY` and `CRON_SECRET` already set, and redeploy. The cron (`vercel.json`, `0 0 * * *`: 09:00 in Japan) then sends what is due each day, at most 30 a run ([email](email-smtp.md#trip-reminders)).
+1. **The owner reads the previews and the privacy wording** (`npx tsx scripts/export-email-templates.ts <folder>` writes both reminders for a made-up trip, and three cases where less can be said) and says yes.
+2. **Merge and deploy the app** (the flag still unset).
+3. **Apply 0062** to the live project (SQL editor, the whole file; additive and safe to run again). Check: `select to_regclass('public.trip_reminder_choices'), to_regclass('public.trip_reminder_sends');` returns both names.
+4. **Set the privacy page's date:** `copy.privacy.updated(true)` in `bento/src/copy/en.ts` says when the reminders paragraph took effect; change it to the day of step 5 and deploy that one-line change first.
+5. **Set `BENTO_TRIP_REMINDERS=on`** in Vercel (Production only), with `BENTO_RESEND_API_KEY` and `CRON_SECRET` already set, and redeploy. The switch, the offer and the privacy paragraph appear with it. The cron (`vercel.json`, `0 0 * * *`: 09:00 in Japan) then sends what is due each day, at most 30 a run ([email](email-smtp.md#trip-reminders)).
+6. **Check the switch** in Settings → Privacy & data with the test account: On, then Off; a trip with dates more than a day away offers it.
 
-**To stop sending,** remove `BENTO_TRIP_REMINDERS` and redeploy. Nothing else changes; the answers and the record of what was sent stay.
+**To stop sending,** remove `BENTO_TRIP_REMINDERS` and redeploy. The switch, the offer and the privacy paragraph go with it; the answers and the record of what was sent stay, and the stop link in emails already sent keeps working.
 
 **To undo 0062** (only with sending off; it deletes every answer and the record of consent):
 
 ```sql
 -- Undo 0062
+drop function if exists public.mark_trip_reminder(uuid, text, timestamptz, text);
 drop function if exists public.claim_trip_reminder(uuid, text, date, date);
 drop function if exists public.due_trip_reminders(date, int);
+drop function if exists public.trip_reminder_reclaimable(text, int, timestamptz);
 drop function if exists public.trip_reminder_window(text, date, date);
-drop function if exists public.stop_trip_reminders(uuid, text);
+drop function if exists public.stop_trip_reminders(uuid);
 drop function if exists public.set_trip_reminders(boolean, text, text);
 drop table if exists public.trip_reminder_sends;
 drop table if exists public.trip_reminder_choices;
+drop function if exists public.trip_reminder_wording(text);
 ```
 
 ## Turning on the stricter script policy

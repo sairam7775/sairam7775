@@ -24,7 +24,7 @@ const day1: DocDay = {
   ],
 };
 
-const gap = (title: string, key = title): Gap => ({ key, severity: "blocking", title, detail: "", date: null, bookingType: null, actions: [] });
+const gap = (title: string, key = title, extra: Partial<Gap> = {}): Gap => ({ key, severity: "blocking", title, detail: "", date: null, bookingType: null, actions: [], ...extra });
 const pass = (verdict: PassRowOf["verdict"], name: string, verdictLine: string): PassRowOf => ({
   kind: "pass", id: name, family: name, name, nameJa: "", days: 7, verdict, verdictLine, arithmetic: "", window: { from: "2027-03-08", to: "2027-03-14" },
   windowLabel: "8–14 Mar", notChecked: [], whereToCheck: null, stale: null, source: "", checkedOn: "2026-12-01", checkedLabel: "1 Dec 2026", eligibility: "",
@@ -37,6 +37,8 @@ const full: ReminderFacts = {
   daysToGo: 7,
   day: day1,
   toBook: ["You have nowhere to sleep on the night of 9 March.", "Nijo Castle needs a ticket."],
+  bookingsChecked: "all",
+  moved: [],
   passes: ["Kansai Area Pass: Pays for itself on 8–12 Mar"],
   closed: [{ date: "2027-03-08", name: "Kyoto Railway Museum", parts: null }, { date: "2027-03-10", name: "Nijo Castle", parts: ["Ninomaru Palace"] }],
   beforeYouFly: ["Check whether you need a visa"],
@@ -120,6 +122,61 @@ describe("the week-before reminder", () => {
   });
 });
 
+describe("truthful whatever was read (the four render cases)", () => {
+  const empty = { ...full, toBook: [], moved: [], passes: [], closed: [], beforeYouFly: [], whenYouLand: [] };
+
+  it("A: bookings couldn't be read: says so and points to the trip page, never 'all booked'", () => {
+    const a = reminderEmail(SITE, "week", { ...empty, bookingsChecked: "no", beforeYouFly: ["Check whether you need a visa"] }, STOP);
+    expect(a.text).toContain(r.bookingsUnchecked);
+    expect(a.text).not.toContain(r.bookingsCovered);
+    expect(a.text).not.toContain(r.sections.toBook);
+  });
+
+  it("B: everything read and booked, nothing to sort out: says it covers them, and no 'here's what to sort out'", () => {
+    const b = reminderEmail(SITE, "week", { ...empty, bookingsChecked: "all" }, STOP);
+    expect(b.text).toContain(r.bookingsCovered);
+    expect(b.text).not.toContain(r.week.todo);
+    expect(b.text).not.toContain(r.bookingsUnchecked);
+    // Read only in part: what it found, and that there may be more.
+    const partly = reminderEmail(SITE, "week", { ...empty, bookingsChecked: "partly", toBook: ["Nijo Castle needs a ticket."] }, STOP);
+    expect(partly.text).toContain(r.bookingsPartly);
+    expect(partly.text).not.toContain(r.bookingsCovered);
+    expect(reminderEmail(SITE, "week", { ...empty, bookingsChecked: "partly" }, STOP).text).not.toContain(r.bookingsCovered);
+  });
+
+  it("F: the day before with nothing else to say still gives day one, and promises only what it has", () => {
+    const f = reminderEmail(SITE, "eve", empty, STOP);
+    expect(f.text).toContain(r.eve.dayIntro);
+    expect(f.text).toContain("Kiyomizu-dera");
+    expect(f.text).not.toContain(r.sections.whenYouLand);
+  });
+
+  it("D: day one has no plan: neither email promises one; both say so and link to the trip", () => {
+    for (const kind of ["week", "eve"] as const) {
+      const d = reminderEmail(SITE, kind, { ...empty, day: null }, STOP);
+      expect(d.text).not.toContain(r.eve.dayIntro);
+      expect(d.text).toContain(r.noDayPlan("Mon 8 Mar"));
+      expect(d.text).toContain(`${SITE}/trips/${TRIP}`);
+    }
+  });
+
+  it("puts a booking whose stop moved under its own heading, never under 'still to book'", () => {
+    const m = reminderEmail(SITE, "week", { ...empty, moved: ["Museum ticket is booked for Tue 9 Mar, but Kyoto Museum is now on Wed 10 Mar."] }, STOP);
+    expect(m.text).toContain(r.sections.moved);
+    expect(m.text).not.toContain(r.sections.toBook);
+  });
+
+  it("keeps a title's line breaks out of the subject", () => {
+    expect(reminderEmail(SITE, "eve", { ...full, title: "Spring\r\nin   Kansai\n" }, STOP).subject).toBe(r.eve.subject("Spring in Kansai"));
+  });
+
+  it("marks every plain-text list line the same way", () => {
+    const lines = reminderEmail(SITE, "week", full, STOP).text.split("\n").filter((l) => /^\S/.test(l) && /^(- |\d\d:\d\d)/.test(l));
+    expect(lines.length).toBeGreaterThan(5);
+    for (const l of lines) expect(l.startsWith("- ")).toBe(true);
+  });
+});
+
 describe("the day-before reminder", () => {
   const email = reminderEmail(SITE, "eve", full, STOP);
 
@@ -151,7 +208,18 @@ describe("reminderFacts: what the reminder says, from what the trip page already
       { date: "2027-03-10", items: [{ placeId: "nijo" }, { placeId: "custom:My cafe" }] },
     ],
     doc: { days: [day1] },
-    gaps: { gaps: [gap("You have nowhere to sleep on the night of 9 March.")] },
+    gaps: {
+      incomplete: false,
+      gaps: [
+        gap("You have nowhere to sleep on the night of 9 March.", "bed:2027-03-09:1"),
+        gap("Nijo Castle needs a ticket.", "ticket:nijo:2027-03-10"),
+        gap("teamLab is worth booking soon.", "ticket-soon:teamlab:2027-03-11", { severity: "closing" }),
+        gap("Nothing booked for Kyoto to Sapporo on the 11th.", "move:kyoto-city:sapporo", { severity: "worth_knowing", bookingType: "flight" }),
+        gap("Nothing booked for Kyoto to Osaka on the 12th.", "move:kyoto-city:osaka-city", { severity: "worth_knowing", bookingType: "transport" }),
+        gap("No flights recorded.", "flight:none", { severity: "worth_knowing", bookingType: "flight" }),
+        gap("Museum ticket is booked for Tue 9 Mar, but Kyoto Museum is now on Wed 10 Mar.", "booking-moved:b1:museum:2027-03-10", { severity: "worth_knowing", bookingType: "activity" }),
+      ],
+    },
     passes,
     // 8 March 2027 is a Monday (1).
     places: new Map([
@@ -165,7 +233,17 @@ describe("reminderFacts: what the reminder says, from what the trip page already
   it("takes the open gaps, the passes that pay, the stops shut on their day and the arrival steps not ticked", () => {
     const f = reminderFacts(input);
     expect(f).toMatchObject({ tripId: TRIP, title: "Spring in Kansai", start: "2027-03-08", daysToGo: 7, day: day1 });
-    expect(f.toBook).toEqual(["You have nowhere to sleep on the night of 9 March."]);
+    // Only what has to be booked: beds, tickets, and a move the plan flies.
+    // A train between cities and "no flights recorded" are worth knowing, not to book.
+    expect(f.toBook).toEqual([
+      "You have nowhere to sleep on the night of 9 March.",
+      "Nijo Castle needs a ticket.",
+      "teamLab is worth booking soon.",
+      "Nothing booked for Kyoto to Sapporo on the 11th.",
+    ]);
+    expect(f.bookingsChecked).toBe("all");
+    // A booking whose stop moved is said under its own heading.
+    expect(f.moved).toEqual(["Museum ticket is booked for Tue 9 Mar, but Kyoto Museum is now on Wed 10 Mar."]);
     expect(f.passes).toEqual(["Kansai Area Pass: Pays for itself on 8–12 Mar"]);
     expect(f.closed).toEqual([{ date: "2027-03-08", name: "Kyoto Railway Museum", parts: null }, { date: "2027-03-10", name: "Nijo Castle", parts: ["Ninomaru Palace"] }]);
     expect(f.beforeYouFly).not.toContain(copy.trips.arrival.steps.visa.title);
@@ -176,6 +254,8 @@ describe("reminderFacts: what the reminder says, from what the trip page already
   it("says nothing it couldn't work out: a failed read leaves its part out", () => {
     const f = reminderFacts({ ...input, gaps: null, passes: null, places: null });
     expect(f.toBook).toEqual([]);
+    expect(f.bookingsChecked).toBe("no");
+    expect(reminderFacts({ ...input, gaps: { ...input.gaps, incomplete: true } }).bookingsChecked).toBe("partly");
     expect(f.passes).toEqual([]);
     expect(f.closed).toEqual([]);
   });

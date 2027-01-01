@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { copy } from "@/copy";
 import { readStopToken } from "@/lib/email/reminder-link";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -12,7 +11,17 @@ import { createAdminClient } from "@/lib/supabase/admin";
  *  - a mail app's one-click unsubscribe (RFC 8058: the token in the
  *    address, the body `List-Unsubscribe=One-Click`), answered in place.
  *  The token is the only key (lib/email/reminder-link.ts); it is never
- *  logged. */
+ *  logged. A GET (a mail app opening the List-Unsubscribe address) only
+ *  goes on to that page, with the same token: it changes nothing. */
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const token = url.searchParams.get("t");
+  const page = new URL("/reminders/stop", url);
+  if (token) page.searchParams.set("t", token);
+  return NextResponse.redirect(page, 303);
+}
+
+/** The button's and the mail app's POST: turns trip reminders off. */
 export async function POST(request: Request) {
   const url = new URL(request.url);
   const form = await request.formData().catch(() => null);
@@ -22,7 +31,7 @@ export async function POST(request: Request) {
 
   let state: "done" | "bad" | "failed" = "bad";
   if (userId) {
-    const { error } = await createAdminClient().rpc("stop_trip_reminders", { p_user: userId, p_wording: copy.tripReminders.stop.recorded });
+    const { error } = await createAdminClient().rpc("stop_trip_reminders", { p_user: userId });
     if (error) console.error("Turning trip reminders off from an email link failed.");
     state = error ? "failed" : "done";
   }

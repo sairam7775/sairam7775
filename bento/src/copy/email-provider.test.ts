@@ -23,9 +23,12 @@ describe("Bento's email", () => {
   });
 
   it("names every email Bento sends", () => {
-    expect(copy.privacy.sections.emails.body).toMatch(/confirm your address/);
-    expect(copy.privacy.sections.emails.body).toMatch(/a welcome once/);
-    expect(copy.privacy.sections.emails.body).toMatch(/reset your password/);
+    for (const reminders of [false, true]) {
+      const emails = copy.privacy.sections.emails.body("gemini", true, true, reminders);
+      expect(emails).toMatch(/confirm your address/);
+      expect(emails).toMatch(/a welcome once/);
+      expect(emails).toMatch(/reset your password/);
+    }
   });
 
   it("asks for the newsletter in plain words, and the privacy page says what a yes does", () => {
@@ -35,23 +38,30 @@ describe("Bento's email", () => {
       expect(asked).toMatch(/once a month/);
       expect(asked).toMatch(/[Ss]top/);
     }
-    expect(copy.privacy.sections.emails.body).toMatch(/newsletter only if you say yes/);
-    expect(copy.privacy.sections.emails.body).toMatch(/when and where you gave it/);
-    expect(copy.privacy.sections.emails.body).toMatch(/one click/);
-    expect(copy.privacy.sections.purposes.body).toMatch(/newsletter: only with your consent/i);
-    expect(copy.privacy.sections.emails.body).toMatch(/record of your yes stays/);
-    expect(copy.privacy.sections.rights.body("gemini", true, true)).toMatch(/newsletter/);
+    const emails = copy.privacy.sections.emails.body("gemini", true, true, false);
+    expect(emails).toMatch(/newsletter only if you say yes/);
+    expect(emails).toMatch(/when and where you gave it/);
+    expect(emails).toMatch(/one click/);
+    expect(copy.privacy.sections.purposes.body("gemini", true, true, false)).toMatch(/newsletter: only with your consent/i);
+    expect(emails).toMatch(/record of your yes stays/);
+    expect(copy.privacy.sections.rights.body("gemini", true, true, false)).toMatch(/newsletter/);
   });
 
-  it("says what trip reminders send, that they are off until asked for, what is kept, and that each can stop them", () => {
-    const emails = copy.privacy.sections.emails.body;
-    expect(emails).toMatch(/trip reminders only if you turn them on/);
-    expect(emails).toMatch(/about a week before a trip starts and the day before/);
-    expect(emails).toMatch(/when and where you turned them on, and the words you agreed to/);
-    expect(emails).toMatch(/link that turns trip reminders off without signing in/);
-    expect(emails).not.toMatch(/They come with having an account, so they have no unsubscribe link/);
-    expect(copy.privacy.sections.purposes.body).toMatch(/Trip reminders: only with your consent/);
-    expect(copy.privacy.sections.rights.body("gemini", true, true)).toMatch(/trip reminders/);
+  it("says what trip reminders send, what is kept and how to stop them, only where they can be turned on", () => {
+    const on = copy.privacy.sections.emails.body("gemini", true, true, true);
+    expect(on).toMatch(/trip reminders only if you turn them on/);
+    expect(on).toMatch(/about a week before a trip starts and the day before/);
+    expect(on).toMatch(/when and where you turned them on, and the words you agreed to/);
+    expect(on).toMatch(/link that turns trip reminders off without signing in/);
+    expect(on).not.toMatch(/They come with having an account, so they have no unsubscribe link/);
+    expect(copy.privacy.sections.purposes.body("gemini", true, true, true)).toMatch(/Trip reminders: only with your consent/);
+    expect(copy.privacy.sections.rights.body("gemini", true, true, true)).toMatch(/trip reminders/);
+    // While sending is off nobody can turn them on, so the policy doesn't describe them.
+    expect(copy.privacy.sections.emails.body("gemini", true, true, false)).not.toMatch(/[Tt]rip reminders/);
+    expect(copy.privacy.sections.purposes.body("gemini", true, true, false)).not.toMatch(/[Tt]rip reminders/);
+    expect(copy.privacy.sections.rights.body("gemini", true, true, false)).not.toMatch(/trip reminders/);
+    expect(copy.privacy.updated(false)).toBe("Last updated 31 December 2026");
+    expect(copy.privacy.updated(true)).not.toBe(copy.privacy.updated(false));
     // The switch's own words say the same.
     expect(copy.tripReminders.consent).toMatch(/a week before/);
     expect(copy.tripReminders.consent).toMatch(/the day before/);

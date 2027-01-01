@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { copy } from "@/copy";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { stopToken } from "@/lib/email/reminder-link";
-import { POST } from "./route";
+import { GET, POST } from "./route";
 
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 
@@ -29,14 +28,14 @@ describe("POST /api/reminders/stop", () => {
   it("from the page's button: turns off that account's trip reminders only, then shows it's done", async () => {
     const res = await POST(post({ t: stopToken(USER)! }));
     expect(rpc).toHaveBeenCalledTimes(1);
-    expect(rpc).toHaveBeenCalledWith("stop_trip_reminders", { p_user: USER, p_wording: copy.tripReminders.stop.recorded });
+    expect(rpc).toHaveBeenCalledWith("stop_trip_reminders", { p_user: USER });
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toBe("https://bentoman.app/reminders/stop?state=done");
   });
 
   it("one-click from a mail app (RFC 8058): the token in the address, answered in place", async () => {
     const res = await POST(post({ "List-Unsubscribe": "One-Click" }, `?t=${encodeURIComponent(stopToken(USER)!)}`));
-    expect(rpc).toHaveBeenCalledWith("stop_trip_reminders", { p_user: USER, p_wording: copy.tripReminders.stop.recorded });
+    expect(rpc).toHaveBeenCalledWith("stop_trip_reminders", { p_user: USER });
     expect(res.status).toBe(200);
   });
 
@@ -64,5 +63,21 @@ describe("POST /api/reminders/stop", () => {
     const oneClick = await POST(post({ "List-Unsubscribe": "One-Click" }, `?t=${encodeURIComponent(stopToken(USER)!)}`));
     expect(oneClick.status).toBe(500);
     expect(JSON.stringify(errors.mock.calls)).not.toContain(USER);
+  });
+});
+
+describe("GET /api/reminders/stop (a mail app showing the List-Unsubscribe address)", () => {
+  it("opens the signed-out page for the same token, changing nothing", async () => {
+    const token = stopToken(USER)!;
+    const res = await GET(new Request(`https://bentoman.app/api/reminders/stop?t=${encodeURIComponent(token)}`));
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe(`https://bentoman.app/reminders/stop?t=${encodeURIComponent(token)}`);
+    expect(createAdminClient).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("opens the page without a token when there is none", async () => {
+    const res = await GET(new Request("https://bentoman.app/api/reminders/stop"));
+    expect(res.headers.get("location")).toBe("https://bentoman.app/reminders/stop");
   });
 });
