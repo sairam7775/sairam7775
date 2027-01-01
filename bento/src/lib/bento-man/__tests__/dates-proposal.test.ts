@@ -236,18 +236,24 @@ describe("a turn that moves the dates itself, then proposes (0054)", () => {
     expect(restamps).toBe(1);
   });
 
-  it("keeps the first stamp when the turn proposed something before the change, and on a refused change", async () => {
+  it("keeps the first stamp (all but its dates) when the turn proposed something before the change, and all of it on a refused change", async () => {
     const store = auto();
     let restamps = 0;
+    let dateRestamps = 0;
     store.restamp = async () => { restamps++; };
+    store.restampDates = async () => { dateRestamps++; };
     const ctx = { ...ctxFor(store), proposal: { summary: "Earlier", days: [] } };
     await runTool("set_trip_dates", { start_date: "2026-11-21", end_date: "2026-11-30" }, ctx);
     expect(restamps).toBe(0);
+    // Only its dates (0061): days planned after this change are on them.
+    expect(dateRestamps).toBe(1);
     const refused = auto();
     refused.restamp = async () => { restamps++; };
+    refused.restampDates = async () => { dateRestamps++; };
     refused.setTripDates = async () => { throw new Error("no"); };
-    await runTool("set_trip_dates", { start_date: "2026-11-21", end_date: "2026-11-30" }, ctxFor(refused));
+    await runTool("set_trip_dates", { start_date: "2026-11-21", end_date: "2026-11-30" }, { ...ctxFor(refused), proposal: { summary: "Earlier", days: [] } });
     expect(restamps).toBe(0);
+    expect(dateRestamps).toBe(1);
   });
 
   it("in memory: the route it proposes after its own date change is accepted, a Kyoto stop with it", async () => {

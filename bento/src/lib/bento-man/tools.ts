@@ -1056,6 +1056,11 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         // read, not from the turn's first (0054). A proposal made before
         // this change keeps the first stamp, as it was worked out on it.
         if (!ctx.proposal) await ctx.store.restamp();
+        // A route proposed before it keeps the first stamp, but days planned
+        // after it are planned on these dates: the stamp takes them, so
+        // accepting doesn't read them as moved elsewhere (0061). No days are
+        // proposed yet: they would have refused this change above.
+        else await ctx.store.restampDates();
         return { result: j({ saved: true, trip, nights: nightsBetween(trip.startDate, trip.endDate) }) };
       }
 

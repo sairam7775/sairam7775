@@ -333,6 +333,11 @@ export class MemoryStore implements TripStore {
     if (this.leftSeen) this.turnSeen = this.leftSeen;
   }
 
+  /** As SupabaseStore's: only the stamp's dates, under the same conditions. */
+  async restampDates(): Promise<void> {
+    if (this.leftSeen && this.turnSeen) this.turnSeen = { ...this.turnSeen, start: this.leftSeen.start, end: this.leftSeen.end };
+  }
+
   async chooseRide(picks: string[], was: string[]): Promise<void> {
     if (JSON.stringify(this.trip.ridePicks ?? []) !== JSON.stringify(was)) throw new StaleDayError(copy.trip.travelDay.choice.changed);
     this.trip.ridePicks = [...picks];
@@ -384,11 +389,15 @@ export class MemoryStore implements TripStore {
       : false;
     const sameRoute = (route: { cityId: string; nights: number }[]) =>
       JSON.stringify(route.map((c) => [c.cityId, c.nights])) === JSON.stringify([...this.tripCities].sort(byRouteOrder).map((c) => [c.cityId, c.nights]));
+    // Days are planned on the dates the turn read: moved since, they are
+    // refused (0061), as setTripDates closes open day proposals.
     const stale = !was
       ? noBase || (p.route != null && !sameRoute(p.route.before)) || orphans()
       : p.dates
         ? JSON.stringify(was) !== JSON.stringify(now)
-        : was.route !== now.route || (JSON.stringify(was) !== JSON.stringify(now) && (noBase || orphans()));
+        : was.route !== now.route
+          || (p.days.length > 0 && ((was.start ?? null) !== (now.start ?? null) || (was.end ?? null) !== (now.end ?? null)))
+          || (JSON.stringify(was) !== JSON.stringify(now) && (noBase || orphans()));
     if (stale || !ridePicksMatch(p, this.trip.ridePicks) || p.days.some((d) => d.base !== undefined &&
       !baseMatches(d.base, this.days.find((x) => x.date === shiftDate(d.date, -shift))?.items ?? []))) {
       if (message) message.status = "rejected";

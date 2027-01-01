@@ -227,6 +227,11 @@ export interface TripStore {
    *  moved the trip (an applied date change) before it proposed anything:
    *  what it proposes next is worked out on that read. */
   restamp(): Promise<void>;
+  /** Only the dates of the stamp become what the request's own date change
+   *  left (0061): for a turn that moved the dates after it proposed a route,
+   *  whose days are planned on the new dates while its route was worked out
+   *  on the first read. Under the same conditions as `restamp`. */
+  restampDates(): Promise<void>;
 }
 
 /** The day a checked hand edit was worked out from (0038), and the route

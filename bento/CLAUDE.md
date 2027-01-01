@@ -474,8 +474,7 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   A date proposal's days are planned on its new dates (`set_trip_dates`
   refuses to move dates after `plan_days` or `replan_day` in a turn, also
   when dates change without asking: saved at once, they would leave the
-  turn's days on another city's nights, and `accept_proposal` doesn't
-  catch that when no stop moved; `checked-writes.test.ts` shows it), so `apply_proposal_with_dates`
+  turn's days on another city's nights), so `apply_proposal_with_dates`
   (0041) compares each base with `day_base` on its date minus `p_shift`,
   before the dates move, and returns `'stale_day'` the same way. Keep that
   ordering rule if tools change. The store calls `accept_proposal` /
@@ -496,7 +495,12 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   proposed nothing yet, re-stamps (`store.restamp()`) with the fingerprint
   that write returned under its trip lock (never a later read, which could
   hold another tab's save), and only when the read that write was checked
-  against equals the turn's first read; a rename never re-stamps.
+  against equals the turn's first read; a rename never re-stamps. After a
+  route proposed earlier in the turn it takes only that fingerprint's
+  dates (`store.restampDates()`, 0061). `accept_proposal` (0061) sets
+  aside a proposal with days whose stamp has other dates than the trip
+  now (the rule prepareDates closes day proposals by, judged by what the
+  turn read, so another tab's date move while a turn runs is caught).
   `MemoryStore` keeps the same rule (the turn's first `state()` after an
   append).
   `TripState.seen` never

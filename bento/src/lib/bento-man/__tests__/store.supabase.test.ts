@@ -903,6 +903,30 @@ describe("writes checked against what the request read (0054)", () => {
     }
   });
 
+  it("restampDates takes only the dates the change returned: the route and days stay as first read (0061)", async () => {
+    const left = { ...SEEN, start: "2026-11-21", end: "2026-11-24", days: "shifted" };
+    {
+      const { store, rpc, inserts } = withSeen();
+      await store.state();
+      rpc.mockImplementation(async () => ({ data: left, error: null }) as never);
+      await store.setTripDates({ startDate: "2026-11-21", endDate: "2026-11-24" });
+      await store.restampDates();
+      await store.append("assistant", "How about", { summary: "Plan", days: [] });
+      expect(inserts.at(-1)).toMatchObject({ proposal_seen: { ...SEEN, start: "2026-11-21", end: "2026-11-24" } });
+    }
+    // Another tab's stop before the write: nothing adopted, as restamp.
+    {
+      const { store, rows, rpc, inserts } = withSeen();
+      await store.state();
+      (rows.trips as Record<string, unknown>).trip_seen = { ...SEEN, days: "other tab's stop" };
+      rpc.mockImplementation(async () => ({ data: left, error: null }) as never);
+      await store.setTripDates({ startDate: "2026-11-21", endDate: "2026-11-24" });
+      await store.restampDates();
+      await store.append("assistant", "How about", { summary: "Plan", days: [] });
+      expect(inserts.at(-1)).toMatchObject({ proposal_seen: SEEN });
+    }
+  });
+
   it("restamp keeps the first stamp when the date change returned nothing (the function from before)", async () => {
     for (const data of [null, ""]) {
       const { store, rpc, inserts } = withSeen();

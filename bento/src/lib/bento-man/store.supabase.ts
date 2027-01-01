@@ -669,6 +669,14 @@ export class SupabaseStore implements TripStore {
     if (this.leftSeen) this.firstSeen = this.leftSeen;
   }
 
+  /** The dates this request's own date change left, under its trip lock
+   *  (0061); the route and days of the first stamp stay, so what was
+   *  proposed before the change is still judged by what it was worked out
+   *  on. Nothing to adopt: the first stamp stays whole. */
+  async restampDates(): Promise<void> {
+    if (this.leftSeen && this.firstSeen) this.firstSeen = { ...this.firstSeen, start: this.leftSeen.start, end: this.leftSeen.end };
+  }
+
   async chooseRide(picks: string[], was: string[]): Promise<void> {
     // The old picks are in the update's own filter, so a pick made in another
     // tab meanwhile matches no row and nothing is written. Their shape (0044)

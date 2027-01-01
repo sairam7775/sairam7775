@@ -130,3 +130,68 @@ describe("a checked day write needs the route and dates it read (0054)", () => {
       .rejects.toBeInstanceOf(StaleDayError);
   });
 });
+
+describe("a day planned before the trip's dates moved (0061)", () => {
+  const kyotoFirst = (): MemoryStore => new MemoryStore({
+    trip: { startDate: "2026-11-23", endDate: "2026-11-28" },
+    cities: [{ cityId: "kyoto-city", nights: 2 }, { cityId: "osaka-city", nights: 3 }],
+  });
+  const dayOn = (date: string, cityId: string) => ({
+    kind: "day", date, cityId, base: [], removed: [], summary: "",
+    after: [{ placeId: "custom:k", name: "Kyoto day", startMin: 600, endMin: 660, durationMin: 60, locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null, costJpy: 0, change: "added" }],
+  });
+  const days = (...d: unknown[]) => ({ summary: "Days", days: d }) as unknown as Proposal;
+
+  it("is refused when another tab moved the dates while the turn ran, and nothing is saved", async () => {
+    const store = kyotoFirst();
+    await store.state(); // the turn reads the trip
+    await store.setTripDates({ startDate: "2026-11-22", endDate: "2026-11-27" }); // another tab: Kyoto 22–24 now
+    const p = days(dayOn("2026-11-24", "kyoto-city"));
+    const { id } = await store.append("assistant", "Days", p);
+    await expect(store.applyProposal(p, id)).rejects.toThrow(copy.trip.proposals.staleDay);
+    expect(store.messages.find((m) => m.id === id)!.status).toBe("rejected");
+    expect(store.days.filter((d) => d.items.length)).toEqual([]);
+  });
+
+  for (const move of [{ startDate: "2026-11-21" }, { endDate: "2026-11-29" }]) {
+    it(`is refused when only ${Object.keys(move)[0]} moved`, async () => {
+      const store = kyotoFirst();
+      await store.state();
+      await store.setTripDates(move);
+      const p = days(dayOn("2026-11-24", "kyoto-city"));
+      const { id } = await store.append("assistant", "Days", p);
+      await expect(store.applyProposal(p, id)).rejects.toThrow(copy.trip.proposals.staleDay);
+    });
+  }
+
+  it("applies when its turn read the trip after the move", async () => {
+    const store = kyotoFirst();
+    await store.setTripDates({ startDate: "2026-11-22", endDate: "2026-11-27" });
+    await store.state();
+    const p = days(dayOn("2026-11-23", "kyoto-city"));
+    const { id } = await store.append("assistant", "Days", p);
+    await expect(store.applyProposal(p, id)).resolves.toBeUndefined();
+    expect(store.days.find((d) => d.date === "2026-11-23")?.items.map((i) => i.name)).toEqual(["Kyoto day"]);
+  });
+
+  it("a route with no days made before the move still applies", async () => {
+    const store = new MemoryStore(setup());
+    await store.state();
+    await store.setTripDates({ startDate: "2026-11-22", endDate: "2026-11-27" });
+    const p = route(OSAKA, KYOTO_FIRST);
+    const { id } = await store.append("assistant", "Route", p);
+    await expect(store.applyProposal(p, id)).resolves.toBeUndefined();
+  });
+
+  it("a date proposal with days, nothing changed since, applies: its own new dates are not a change", async () => {
+    const store = kyotoFirst();
+    const p = {
+      summary: "Dates and a day", days: [dayOn("2026-11-23", "kyoto-city")],
+      dates: { kind: "dates", before: { startDate: "2026-11-23", endDate: "2026-11-28", partySize: 1, title: null }, after: { startDate: "2026-11-22", endDate: "2026-11-27", partySize: 1, title: null }, summary: "" },
+    } as unknown as Proposal;
+    const { id } = await store.append("assistant", "Dates", p);
+    await expect(store.applyProposal(p, id)).resolves.toBeUndefined();
+    expect(store.trip.startDate).toBe("2026-11-22");
+    expect(store.days.find((d) => d.date === "2026-11-23")?.items.map((i) => i.name)).toEqual(["Kyoto day"]);
+  });
+});
