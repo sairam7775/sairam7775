@@ -1,5 +1,6 @@
 "use client";
 
+import { apiErrorMessage } from "@/lib/maintenance/api-error";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { onAsk, onOpenBentoMan, openBentoMan } from "./ask-event";
 import { CutOffError, doneNotice, nextContent, readTurn, withUnfinished, type Unfinished } from "./chat-stream";
@@ -283,7 +284,7 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
       });
       if (!res.ok || !res.body) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? t.noAnswer(res.status));
+        throw new Error(apiErrorMessage(body, t.noAnswer(res.status)));
       }
       await readTurn(res.body, (ev) => {
         content = nextContent(content, ev);

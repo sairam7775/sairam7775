@@ -4,6 +4,8 @@ import { authCookieOptions } from "@/lib/supabase/cookie-options";
 import { supabaseFetch } from "@/lib/supabase/timeout";
 import { ADULT_COOKIE, ADULT_GATE_PATH, adultCookieOptions, adultStatus, askedAt } from "@/lib/account/adult";
 import { makeNonce, parseCspMode, strictCspHeader } from "@/lib/security/csp";
+import { maintenanceLevel } from "@/lib/maintenance/switches";
+import { maintenanceJson, maintenancePageResponse, maintenanceStop } from "@/lib/maintenance/respond";
 
 const PROTECTED = ["/trips", "/settings", "/admin"];
 
@@ -11,7 +13,11 @@ const PROTECTED = ["/trips", "/settings", "/admin"];
  *  visitors out of the signed-in areas, and asks a signed-in account with
  *  no "I'm 18 or older" on record before any signed-in page
  *  (lib/account/adult.ts). With BENTO_CSP_STRICT on, it also gives each
- *  request a nonce and the stricter script policy (lib/security/csp.ts). */
+ *  request a nonce and the stricter script policy (lib/security/csp.ts).
+ *  With BENTO_MAINTENANCE on (lib/maintenance), it answers first, before
+ *  any call to Supabase: `down` serves only the pages that need neither
+ *  the database nor the model and answers the rest with the maintenance
+ *  page or JSON (503); `readonly` refuses API calls that write. */
 export async function proxy(request: NextRequest) {
   // Next.js reads the nonce from the request's policy header and puts it on
   // its own scripts, so it goes on the request before anything is rendered,
@@ -24,7 +30,23 @@ export async function proxy(request: NextRequest) {
   });
   if (strict) request.headers.set("content-security-policy", strict.value);
 
+  // The emergency switch, read from the environment on every request: no
+  // database and no network, since either may be what is down.
+  const level = maintenanceLevel();
+  const stop = maintenanceStop(request, level);
+  if (stop === "json") return maintenanceJson(level, request.nextUrl.pathname);
+  if (stop === "page") return maintenancePageResponse(request, level);
+
   let response = NextResponse.next({ request });
+
+  // Down: what is still served needs no session, and Supabase (the auth
+  // service with it) may be what is down, so nobody is asked who they are.
+  // A server action let through here meets its own guard, which touches
+  // nothing (lib/maintenance/guard.ts).
+  if (level === "down") {
+    if (strict) response.headers.set(strict.name, strict.value);
+    return response;
+  }
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

@@ -1,5 +1,6 @@
 "use server";
 
+import { pausedMessage } from "@/lib/maintenance/guard";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -31,6 +32,8 @@ async function adminClient() {
  *  earlier (never confirmed with a code) is removed first: its key can't be
  *  shown again, so it could never be finished. */
 export async function startTwoFactorSetup(): Promise<TwoFactorState> {
+  const paused = pausedMessage("down");
+  if (paused) return { step: "start", error: paused };
   const { supabase } = await adminClient();
   const { data: factors } = await supabase.auth.mfa.listFactors();
   for (const f of factors?.all ?? []) {
@@ -50,6 +53,8 @@ const Code = z.object({ factorId: z.string().min(1), code: z.string().transform(
  *  session in with the second factor. Either way the session becomes "aal2"
  *  and the admin goes on to Admin. */
 export async function verifyTwoFactor(prev: TwoFactorState, form: FormData): Promise<TwoFactorState> {
+  const paused = pausedMessage("down");
+  if (paused) return { ...(prev ?? { step: "start" as const }), error: paused };
   const { supabase, userId } = await adminClient();
   const keep = prev?.step === "verify" ? prev : { step: "start" as const };
   const parsed = Code.safeParse({ factorId: form.get("factorId"), code: String(form.get("code") ?? "") });

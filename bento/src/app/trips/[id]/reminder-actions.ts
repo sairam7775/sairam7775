@@ -1,5 +1,6 @@
 "use server";
 
+import { refuseWhilePaused } from "@/lib/maintenance/guard";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -13,6 +14,7 @@ import { REMINDER_CONSENT_KEY, remindersOn } from "@/lib/account/trip-reminders"
  *  (set_trip_reminders, 0062). Only ever from the traveller's own press.
  *  "No thanks" is the arrival list's dismissal (`dismissGap`). */
 export async function turnOnTripReminders(formData: FormData) {
+  await refuseWhilePaused();
   const parsed = z.object({
     tripId: z.string().uuid(),
     day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),

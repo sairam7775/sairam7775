@@ -1,5 +1,6 @@
 "use server";
 
+import { refuseWhilePaused } from "@/lib/maintenance/guard";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -36,6 +37,7 @@ const Retime = z.object({
 });
 
 export async function chooseRide(formData: FormData) {
+  await refuseWhilePaused();
   const { store, tripId, date, from, to, way } = await guard(Choice, formData);
   done(tripId, date, await save(store, date, from, to, way));
 }
@@ -43,6 +45,7 @@ export async function chooseRide(formData: FormData) {
 /** Times the day again from when the picked train gets there, as the button
  *  said it would. */
 export async function retimeForRide(formData: FormData) {
+  await refuseWhilePaused();
   const { store, tripId, date, seen, start } = await guard(Retime, formData);
   done(tripId, date, await retime(store, date, seen, Number(start)));
 }

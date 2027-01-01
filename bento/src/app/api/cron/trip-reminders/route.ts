@@ -1,3 +1,4 @@
+import { pausedRoute } from "@/lib/maintenance/guard";
 import { NextResponse } from "next/server";
 import { remindersOn, sendTripReminders } from "@/lib/email/send-reminders";
 import { tokyoToday } from "@/lib/japan-date";
@@ -13,6 +14,11 @@ export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return NextResponse.json({}, { status: 503 });
   if (!bearerMatches(request.headers.get("authorization"), secret)) return NextResponse.json({}, { status: 401 });
+  // Paused by the emergency switch: nothing is read, claimed or sent. A
+  // week-before reminder is sent on a later day (its window is 3 to 7 days
+  // before); a day-before reminder due today is not sent.
+  const paused = pausedRoute("/api/cron/trip-reminders");
+  if (paused) return paused;
   if (!remindersOn()) return NextResponse.json({ off: true });
 
   const apiKey = process.env.BENTO_RESEND_API_KEY;

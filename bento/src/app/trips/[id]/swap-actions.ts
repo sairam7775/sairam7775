@@ -1,5 +1,6 @@
 "use server";
 
+import { pausedMessage } from "@/lib/maintenance/guard";
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -50,6 +51,8 @@ export type CheckSwapResult = { status: "ok"; sheet: SwapSheet; token: string } 
 export type SwapResult = { status: "swapped" } | { status: "error"; error: string };
 
 export async function checkSwap(input: { tripId: string; a: string; b: string }): Promise<CheckSwapResult> {
+  const paused = pausedMessage("down");
+  if (paused) return { status: "error", error: paused };
   const parsed = Pair.safeParse(input);
   if (!parsed.success) return { status: "error", error: e.badInput };
   const signedIn = await signedInStore(parsed.data.tripId);
@@ -69,6 +72,8 @@ export async function checkSwap(input: { tripId: string; a: string; b: string })
 }
 
 export async function swapDays(input: { tripId: string; a: string; b: string; token: string }): Promise<SwapResult> {
+  const paused = pausedMessage();
+  if (paused) return { status: "error", error: paused };
   const parsed = Swap.safeParse(input);
   if (!parsed.success) return { status: "error", error: e.badInput };
   const { tripId, a, b, token } = parsed.data;
