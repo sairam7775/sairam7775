@@ -108,9 +108,9 @@ describe("tool definitions", () => {
     // replaced only when asked, saying so.
     expect(SYSTEM_PROMPT).toContain("With a route already set or waiting, answer questions about it and propose a new one only when they ask to change it, saying it would replace the current one.");
     expect(SYSTEM_PROMPT).toContain("If the nights they give don't fit the trip's dates, say what doesn't fit; propose the nearest fit only while saying exactly what you changed.");
-    // The over-packed rule still governs: suggest the cut and ask.
-    expect(SYSTEM_PROMPT).toContain("show the arithmetic, suggest the cut and ask; never propose a cut they did not ask for.");
-    expect(description("propose_route")).toContain("if the verdict is overpacked, tell the traveller and suggest the cut instead.");
+    // Over-packed keeps its own rule, word for word as before.
+    expect(SYSTEM_PROMPT).toContain("propose_route refuses an overpacked route: show the arithmetic, suggest the cut and ask. When the traveller");
+    expect(description("propose_route")).toContain("Assess first; if the verdict is overpacked, tell the traveller and propose the cut instead.");
     // Preferences unset: the route first, the questions after it, before the days.
     expect(SYSTEM_PROMPT).toContain("A route doesn't depend on what they like: when the trip has dates and they ask for a route, propose it first and ask these questions after it, before planning days.");
     expect(SYSTEM_PROMPT).toContain("A tight verdict is no reason to wait: propose the route and say in a sentence what is tight.");

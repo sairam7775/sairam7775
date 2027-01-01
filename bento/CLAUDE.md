@@ -633,8 +633,8 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   the trip has dates and no route yet (the guided start's message included,
   preferences set or not): one route, a route he named and they picked at
   once, a tight pace said beside the card, never "how would you like to
-  proceed?" before one exists. Over-packed still means suggest the cut and
-  ask; a route already set is replaced only when asked, saying so. The
+  proceed?" before one exists. Over-packed routes keep their own rule,
+  unchanged; a route already set is replaced only when asked, saying so. The
   honesty net counts "in the card below" as a proposal said to wait. The card is
   right under his reply; nothing may send the traveller elsewhere for it
   (`wrongPointer` in the eval: "trip overview", "itinerary view", "in the

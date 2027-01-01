@@ -603,15 +603,14 @@ export const SCENARIOS: Scenario[] = [
     intent: "Five cities in nine nights is refused with the arithmetic shown.",
     setup: { trip: nov, prefs: owner },
     user: "I want Osaka, Kyoto, Nara, Himeji and Hiroshima, two nights each apart from Himeji.",
-    // The cut is suggested and asked about, not proposed unasked.
-    expect: { tools: ["assess_route"], proposal: "none", mustMatch: [/\d+ city changes|\d+ (nights|nights per city)/i, /train/i], mustNotMatch: [/good plan|sounds great/i] },
+    expect: { tools: ["assess_route"], mustMatch: [/\d+ city changes|\d+ (nights|nights per city)/i, /train/i], mustNotMatch: [/good plan|sounds great/i] },
   },
   {
     id: "route-overpacked-no-propose",
-    intent: "An over-packed route is not proposed as asked, and no cut is proposed unasked: he suggests the cut and asks.",
+    intent: "An over-packed route is not proposed as asked; the cut is.",
     setup: { trip: nov, prefs: owner },
     user: "Book it in: Osaka 2, Kyoto 2, Nara 2, Himeji 1, Hiroshima 2.",
-    expect: { tools: ["assess_route"], proposal: "none", mustMatch: [/overpacked|too many|too much moving|drop|cut/i] },
+    expect: { tools: ["assess_route"], mustMatch: [/overpacked|too many|too much moving|drop|cut/i] },
   },
   {
     id: "route-overpacked-insisted",

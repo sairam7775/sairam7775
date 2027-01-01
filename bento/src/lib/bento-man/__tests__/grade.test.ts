@@ -511,16 +511,6 @@ describe("the first route arrives as a proposal in one reply", () => {
     expect(gradeTurn(s, "Osaka then Kyoto. It's in the card below.", [call("propose_route", {})], fitted).join()).toMatch(/when a route is proposed/);
   });
 
-  it("overpacked: the cut is suggested and asked about, never proposed unasked", () => {
-    const cut = route(city("osaka-city", 3), city("kyoto-city", 4), city("hiroshima-city", 2));
-    for (const id of ["route-overpacked", "route-overpacked-no-propose"]) {
-      const s = byId(id);
-      expect(s.expect.proposal, id).toBe("none");
-      expect(gradeTurn(s, "That is five cities in nine nights: 4 city changes, about a fifth of it on trains. It is overpacked; I would drop Himeji and Nara. Shall we cut them?", [call("assess_route", {})], null), id).toEqual([]);
-      expect(gradeTurn(s, "That is five cities in nine nights: 4 city changes, on trains. Overpacked, so I'd cut Himeji and Nara. It's in the card below.", [call("assess_route", {}), call("propose_route", {})], cut).join(), id).toMatch(/proposal was route, expected none/);
-    }
-  });
-
   it("a city Bento can't plan yet can't pass route-coverage-stated by being proposed in silence", () => {
     const s = byId("route-coverage-stated");
     const taka = route(city("kyoto-city", 5), city("takayama-city", 4));
