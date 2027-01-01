@@ -137,6 +137,12 @@ describe("the plan right after a first route (dates, no day planned)", () => {
     const els = await page({ ask: "plan-days" });
     expect(els.find((e) => e.type === Chat)!.props.ask).toBe(copy.chat.examples.days);
   });
+
+  it("tells the chat whether the trip has a route, so its examples fit", async () => {
+    expect((await page()).find((e) => e.type === Chat)!.props.hasRoute).toBe(true);
+    read.state = trip({ cities: [] });
+    expect((await page()).find((e) => e.type === Chat)!.props.hasRoute).toBe(false);
+  });
 });
 
 describe("the plan with a route and no dates", () => {

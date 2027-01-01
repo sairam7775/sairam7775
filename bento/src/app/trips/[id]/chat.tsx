@@ -38,8 +38,9 @@ const TOOL_LABEL: Record<string, string> = t.tools;
  *  Bookings, where an accepted change to the days or route links to the plan.
  *  `afterRoute`: on the plan, what the chat says by itself after the trip's
  *  first route (`lib/trips/after-route.ts`), shown right after that route
- *  while nothing has been said since. */
-export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onBookings = false, afterRoute = null }: { tripId: string; cityNames: Record<string, string>; cityTiers?: Record<string, string>; initial: ChatMessage[]; ask?: string; provider: ProviderName | null; onBookings?: boolean; afterRoute?: AfterRoute | null }) {
+ *  while nothing has been said since. `hasRoute`: the trip has a route, so
+ *  an empty chat offers planning the days instead of starting a route. */
+export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onBookings = false, afterRoute = null, hasRoute = false }: { tripId: string; cityNames: Record<string, string>; cityTiers?: Record<string, string>; initial: ChatMessage[]; ask?: string; provider: ProviderName | null; onBookings?: boolean; afterRoute?: AfterRoute | null; hasRoute?: boolean }) {
   const router = useRouter();
   const [messages, setMessages] = useState<ChatMessage[]>(initial);
   const [input, setInput] = useState(ask ?? "");
@@ -284,7 +285,9 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
     else if (sentOnce.current) field.current?.focus();
   }, [busy]);
 
-  const examples = Object.values(t.examples);
+  // What fits where the trip is: no route yet, the ways to start one; a
+  // route, its days ("Plan my days" before a route only got a refusal).
+  const examples = hasRoute ? [t.examples.days] : [t.examples.trip, t.examples.route];
 
   return (
     <div ref={root} className="flex h-full min-h-0 flex-col">

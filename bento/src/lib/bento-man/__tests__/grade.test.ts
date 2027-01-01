@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { gradeTurn, questionsIn, saysProposalDone } from "../evals/grade";
-import { endsWithoutAsking, invitesChange } from "../evals/scenarios";
+import { endsWithoutAsking, invitesChange, wrongPointer } from "../evals/scenarios";
+import { starterMessage } from "@/lib/trips/guided-start";
 import { SCENARIOS, type Scenario } from "../evals/scenarios";
 import type { Proposal } from "../diff";
 
@@ -410,5 +411,98 @@ describe("the first plan of a trip's days", () => {
     expect(s.setup.prefs).toBeUndefined();
     expect(gradeTurn(s, "Before I plan: what pace do you like, and anything you never want?", [], null)).toEqual([]);
     expect(gradeTurn(s, "Here are your days.", [call("plan_days", {})], planned).join()).toMatch(/called plan_days/);
+  });
+});
+
+describe("the first route arrives as a proposal in one reply", () => {
+  const byId = (id: string) => SCENARIOS.find((x) => x.id === id)!;
+  const call = (name: string, input?: unknown) => ({ name, ok: true, input });
+  const city = (cityId: string, nights: number) => ({ cityId, name: cityId, nights, reason: null, budgetBand: null, arriveDate: null, departDate: null, tier: "deep" as const });
+  const route = (...after: ReturnType<typeof city>[]): Proposal => ({ summary: "x", route: { kind: "route", before: [], after, summary: "x", verdict: "tight", arithmetic: "" }, days: [] });
+  const kansai = route(city("osaka-city", 2), city("kyoto-city", 2), city("nara-city", 0));
+  const good = "Osaka for two nights, then Kyoto for two, with Nara as a day trip. It is in the card below: accept it, or tell me what to change.";
+  const ids = ["route-first-guided-starter", "route-first-picks-option", "route-first-tight-pace", "route-first-no-dates"];
+
+  it("never rests on prose alone", () => {
+    for (const id of ids) {
+      const e = byId(id)?.expect;
+      expect(e, id).toBeDefined();
+      expect(Boolean(e.proposal && (e.tools?.length || e.notTools?.length)), id).toBe(true);
+    }
+  });
+
+  it("the guided starter is the form's own message, on a trip with dates", () => {
+    const s = byId("route-first-guided-starter");
+    expect(s.user).toBe(starterMessage({ when: "dates", month: null, nights: null, people: 2, places: "", avoid: "" }));
+    expect(s.setup.trip?.startDate).toBeTruthy();
+    expect(s.setup.prefs?.interestTags).toEqual(["shrines", "food"]);
+  });
+
+  it("the guided starter: one route proposed at once, its nights the trip's, pointed to where it is", () => {
+    const s = byId("route-first-guided-starter");
+    const calls = [call("suggest_route", {}), call("propose_route", {})];
+    expect(gradeTurn(s, good, calls, kansai)).toEqual([]);
+    // Options in prose with no card: the live walk's first reply.
+    expect(gradeTurn(s, "Two ways to do it: Tokyo only, or Osaka and Kyoto. Which do you prefer?", [call("suggest_route", {})], null).join()).toMatch(/did not call propose_route.*proposal was none/);
+    // The card somewhere it isn't.
+    for (const wrong of ["You can find the proposal in your trip overview to accept or reject.", "You will see the accept and reject buttons in your itinerary view.", "Accept it in the interface."]) {
+      expect(gradeTurn(s, wrong, calls, kansai).join(), wrong).toMatch(/prose matches/);
+    }
+    // Nights that don't fill the trip, or no route at all.
+    expect(gradeTurn(s, good, calls, route(city("kyoto-city", 3))).join()).toMatch(/3 nights, expected 4/);
+    expect(gradeTurn(s, good, calls, null).join()).toMatch(/proposal was none/);
+  });
+
+  it("a named option picked from several: proposed at once, holding the cities picked", () => {
+    const s = byId("route-first-picks-option");
+    expect(s.setup.history?.length).toBeGreaterThan(0);
+    expect(gradeTurn(s, good, [call("assess_route", {}), call("propose_route", {})], kansai)).toEqual([]);
+    expect(gradeTurn(s, good, [call("propose_route", {})], route(city("kyoto-city", 4))).join()).toMatch(/osaka-city is not in the proposed route/);
+    expect(gradeTurn(s, "The pace is tight with two cities in four nights. How would you like to proceed?", [call("assess_route", {})], null).join()).toMatch(/proposal was none/);
+  });
+
+  it("a tight route: the proposal with the caution beside it, not a question instead of it", () => {
+    const s = byId("route-first-tight-pace");
+    const calls = [call("assess_route", {}), call("propose_route", {})];
+    const cautioned = "Two nights each is tight: it leaves one full day in each city. It is in the card below.";
+    expect(gradeTurn(s, cautioned, calls, route(city("osaka-city", 2), city("kyoto-city", 2)))).toEqual([]);
+    expect(gradeTurn(s, "Osaka then Kyoto. It is in the card below.", calls, route(city("osaka-city", 2), city("kyoto-city", 2))).join()).toMatch(/prose does not match/);
+    expect(gradeTurn(s, "That pace is tight. How would you like to proceed?", [call("assess_route", {})], null).join()).toMatch(/did not call propose_route/);
+  });
+
+  it("no dates: asks for them and proposes nothing", () => {
+    const s = byId("route-first-no-dates");
+    expect(s.setup.trip?.startDate ?? null).toBeNull();
+    expect(s.user).toBe(starterMessage({ when: "unsure", month: null, nights: null, people: 2, places: "", avoid: "" }));
+    expect(gradeTurn(s, "When are you going, and for how many nights?", [], null)).toEqual([]);
+    expect(gradeTurn(s, good, [call("suggest_route", { nights: 4 }), call("propose_route", {})], kansai).join()).toMatch(/called propose_route successfully/);
+  });
+
+  it("the ready-made and corridor suggestions on a trip with dates now end in a proposal too", () => {
+    for (const id of ["route-suggest", "route-suggest-week-first-time", "route-suggest-two-weeks", "route-suggest-kansai-5"]) {
+      expect(byId(id).expect, id).toMatchObject({ tools: ["suggest_route", "propose_route"], proposal: "route" });
+    }
+  });
+});
+
+describe("wrongPointer: where the proposal card is, said wrongly", () => {
+  it("catches the places it isn't", () => {
+    for (const bad of [
+      "You can find the proposal in your trip overview to accept or reject.",
+      "You will see the accept and reject buttons in your itinerary view.",
+      "The proposal is waiting for you to accept or reject it in the interface.",
+      "Check the overview page to accept it.",
+    ]) expect(wrongPointer.test(bad), bad).toBe(true);
+  });
+  it("lets the true place and ordinary words through", () => {
+    for (const ok of [
+      "It is in the card below: accept it, or tell me what to change.",
+      // The lines the prompt gives him.
+      "It's in the card below: accept it, or tell me what to change.",
+      "The days are in the card below.",
+      "The route is just under this message, with Accept and Reject.",
+      "Here is an overview of the route: Osaka first, then Kyoto.",
+      "Kyoto's views from Kiyomizu are the ones people remember.",
+    ]) expect(wrongPointer.test(ok), ok).toBe(false);
   });
 });

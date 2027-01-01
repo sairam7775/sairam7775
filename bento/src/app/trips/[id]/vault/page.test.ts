@@ -202,6 +202,10 @@ describe("the chat on Bookings", () => {
     const els = await page();
     expect(els.find((e) => e.type === Chat)!.props.onBookings).toBe(true);
   });
+
+  it("knows the trip has a route, so an empty chat offers planning the days", async () => {
+    expect((await page()).find((e) => e.type === Chat)!.props.hasRoute).toBe(true);
+  });
 });
 
 describe("Bookings on a route Bento can't plan days in", () => {

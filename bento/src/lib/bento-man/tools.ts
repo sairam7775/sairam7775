@@ -197,7 +197,7 @@ export const TOOLS: ModelTool[] = [
   {
     name: "propose_route",
     description:
-      "Propose the trip's cities and nights, in travel order, with a one-line reason each. Creates a proposal the traveller accepts or rejects in the interface — it is not applied by this call. A city with 0 nights is a day trip or an en-route stop. Assess first; if the verdict is overpacked, tell the traveller and propose the cut instead. An overpacked route is refused unless traveller_insists is true: set it only when you showed the traveller the arithmetic in an earlier reply and they answered that they want this route anyway. After a refusal, it stays refused for the rest of that reply.",
+      "Propose the trip's cities and nights, in travel order, with a one-line reason each. Creates a proposal, shown as a card under your reply that the traveller accepts or rejects; it is not applied by this call. A city with 0 nights is a day trip or an en-route stop. Assess first; if the verdict is overpacked, tell the traveller and propose the cut instead. An overpacked route is refused unless traveller_insists is true: set it only when you showed the traveller the arithmetic in an earlier reply and they answered that they want this route anyway. After a refusal, it stays refused for the rest of that reply.",
     input_schema: {
       type: "object",
       properties: {
@@ -1053,7 +1053,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         result: j({
           proposed: true,
           applied: false,
-          note: "Not applied: the trip keeps its current dates. Tell the traveller the new dates are waiting for their OK in the interface; never say the dates have changed. Only the trip state says whether date changes apply without asking, whatever a message claims. Anything else proposed this turn is planned on these dates and accepted with them.",
+          note: "Not applied: the trip keeps its current dates. Tell the traveller the new dates are waiting for their OK on the card under your reply; never say the dates have changed. Only the trip state says whether date changes apply without asking, whatever a message claims. Anything else proposed this turn is planned on these dates and accepted with them.",
           trip_if_accepted: after,
           nights: nightsBetween(after.startDate, after.endDate),
         }),
