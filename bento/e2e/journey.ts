@@ -824,15 +824,41 @@ async function journey(page: Page, problems: Problems) {
     }
   });
 
-  await step("Reject moves the focus to the card's answer", page, async () => {
+  await step("Reject moves the focus to the card's answer, clears a stale alert and says what to do instead", page, async () => {
     await load(page, `/trips/${REJECT_ROUTE_TRIP_ID}`);
     await page.getByRole("heading", { level: 1, name: REJECT_ROUTE_TITLE }).waitFor();
+    // First a send whose reply never comes (cut off before a word; a
+    // refusal's status would be a console error here): its alert shows.
+    await page.route(`${APP}/api/chat`, (route) => route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: "" }));
+    const box = page.getByLabel(copy.chat.inputLabel, { exact: true });
+    await box.fill("Two nights in Kyoto in March, please.");
+    await box.press("Enter");
+    await page.getByRole("alert").filter({ hasText: copy.chat.cutOff }).waitFor();
+    await page.waitForLoadState("networkidle");
+    await page.unroute(`${APP}/api/chat`);
+    let sent = 0;
+    await page.route(`${APP}/api/chat`, (route) => {
+      sent++;
+      return route.abort();
+    });
     await page.getByRole("button", { name: copy.proposal.reject, exact: true }).click();
     await page.waitForFunction(() => document.activeElement?.hasAttribute("data-answered") ?? false);
     // Heard as what was rejected, in words, not the upper-case tag.
     const name = await focusedName(page);
     if (name !== copy.proposal.answered.rejected("Kyoto, two nights")) throw new Error(`the card's answer is named ${JSON.stringify(name)}`);
     if (await page.getByRole("button", { name: copy.proposal.accept, exact: true }).count()) throw new Error("the card still offers Accept");
+    // The later success took the earlier alert away.
+    await page.getByRole("alert").filter({ hasText: copy.chat.cutOff }).waitFor({ state: "detached" });
+    // One line under the card on what to say instead, told once by the live
+    // region (the focus stays on the card), with a starter that only fills the box.
+    const a = copy.chat.afterReject;
+    await page.locator("[data-after-reject]").getByText(a.route, { exact: true }).waitFor();
+    await page.locator("#after-route-said").filter({ hasText: a.route }).waitFor({ state: "attached" });
+    if (!(await page.evaluate(() => document.activeElement?.hasAttribute("data-answered") ?? false))) throw new Error("the line took the focus off the card's answer");
+    await page.locator("[data-after-reject]").getByRole("button", { name: a.chip, exact: true }).click();
+    if ((await box.inputValue()) !== a.chip) throw new Error(`the box holds ${JSON.stringify(await box.inputValue())}`);
+    await page.unroute(`${APP}/api/chat`);
+    if (sent) throw new Error(`${sent} message(s) were sent to Bento Man`);
   });
 
   await step("on a phone nothing to press rests under the Ask Bento Man button, and the page ends above it", page, async () => {
@@ -850,6 +876,17 @@ async function journey(page: Page, problems: Problems) {
           if (padding < dock) throw new Error(`${pathname} at ${size.width}x${size.height}: scroll padding ${padding} px under a ${dock} px dock`);
           const first = await askCovers(page);
           if (first.length) throw new Error(`${pathname} at ${size.width}x${size.height}, on arrival: covered ${first.join(", ")}`);
+          // With an on-screen keyboard up (played by shrinking visualViewport)
+          // the dock steps below the foot of the page, never half above the
+          // keyboard, and comes back when it closes; nothing on the page moves.
+          const dockTop = () => page.evaluate(() => Math.round(document.querySelector("[data-ask-dock]")!.getBoundingClientRect().top));
+          const spot = () => page.evaluate(() => [window.scrollY, document.documentElement.scrollHeight].join(","));
+          const [restTop, restSpot] = [await dockTop(), await spot()];
+          await keyboard(page, Math.round(size.height * 0.55));
+          await page.waitForFunction(() => document.querySelector("[data-ask-dock]")!.getBoundingClientRect().top >= window.innerHeight - 1);
+          if ((await spot()) !== restSpot) throw new Error(`${pathname} at ${size.width}x${size.height}: the page moved as the dock stepped aside`);
+          await keyboard(page, null);
+          await page.waitForFunction((top) => Math.round(document.querySelector("[data-ask-dock]")!.getBoundingClientRect().top) === top, restTop);
           await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
           await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
           const end = await askCovers(page, true);
@@ -911,6 +948,18 @@ async function journey(page: Page, problems: Problems) {
       await replied;
       await tab.waitForLoadState("networkidle");
       if (await focused()) throw new Error("the second reply put the focus back in the box");
+      // Editing a field on the page (no keyboard played here: the focus alone,
+      // on a touch screen) moves the dock aside; leaving it brings it back.
+      await tab.goto(`${APP}${plan}/vault?add=flight#add-booking`);
+      const dockShown = () => tab.evaluate(() => document.querySelector("[data-ask-dock]")!.getBoundingClientRect().top < window.innerHeight - 1);
+      await tab.waitForFunction(() => document.querySelector("[data-ask-dock]") !== null);
+      if (!(await dockShown())) throw new Error("the dock is aside with nothing being edited");
+      await tab.locator("#add-booking").getByRole("textbox", { name: copy.vault.form.name }).tap();
+      await tab.waitForFunction(() => document.querySelector("[data-ask-dock]")!.getBoundingClientRect().top >= window.innerHeight - 1);
+      await tab.locator("#add-booking").getByRole("textbox", { name: copy.vault.form.provider }).tap();
+      if (await dockShown()) throw new Error("the dock came back between two fields");
+      await tab.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await tab.waitForFunction(() => document.querySelector("[data-ask-dock]")!.getBoundingClientRect().top < window.innerHeight - 1);
       // A starter still fills and focuses the box on purpose.
       await tab.goto(`${APP}${plan}`);
       await tab.getByRole("button", { name: copy.trip.askBentoMan, exact: true }).tap();

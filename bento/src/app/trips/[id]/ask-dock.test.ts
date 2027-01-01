@@ -43,6 +43,12 @@ describe("the Ask Bento Man dock", () => {
     expect(classes(button)).toContain("[@media(max-height:500px)]:min-h-10");
   });
 
+  it("steps below the foot of the page while the keyboard is up (dock-aside.ts), still there to take the focus back", () => {
+    expect(classes(dock)).toContain("data-aside:translate-y-full");
+    expect(classes(dock)).toContain("data-aside:pointer-events-none");
+    expect(dock).not.toContain("data-aside=");
+  });
+
   it("comes before the chat, as the button did, so keyboard and screen reader order is unchanged", () => {
     expect(out.indexOf(button)).toBeLessThan(out.indexOf('id="bento-man"'));
   });

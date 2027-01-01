@@ -1187,6 +1187,15 @@ export const en = {
        *  one sentence, in his voice. `cities`: the route's names, joined. */
       uncovered: (cities: string) => `I don't know ${cities} well enough yet to plan days there, but ask me anything else about the trip.`,
     },
+    // Under a proposal just rejected, while it is the last thing in the
+    // chat: what to say instead. Scripted, never stored, never sent to him.
+    afterReject: {
+      route: "Fair enough. Tell me what to change: other cities, more or fewer nights, or a different order.",
+      days: "Fair enough. Tell me what to add, drop or swap, and I'll suggest another.",
+      dates: "Fair enough. Tell me which dates work instead.",
+      // A first route only: goes in the box for the traveller to send or change.
+      chip: "Suggest a different route",
+    },
     inputLabel: "Message Bento Man",
     placeholder: "Ask Bento Man…",
     answering: "Bento Man is answering…",

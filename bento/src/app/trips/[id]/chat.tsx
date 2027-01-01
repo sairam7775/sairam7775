@@ -17,6 +17,7 @@ import { draftHeight } from "./draft-height";
 import { afterRouteMoved, showsAfterRoute, type AfterRoute, type AfterRouteStep } from "@/lib/trips/after-route";
 import { AfterRouteMessage, afterRouteText, sayStepAloud } from "./after-route-message";
 import { letGoAfterSend, typedOnScreen } from "./on-screen-keyboard";
+import { AfterRejectMessage, afterReject, rejectedNoteSaid, rejectedTail } from "./after-reject";
 
 const t = copy.chat;
 
@@ -31,6 +32,18 @@ export interface ChatMessage {
 }
 
 const TOOL_LABEL: Record<string, string> = t.tools;
+
+type Answers = { statuses: ReadonlyMap<string, ProposalStatus | null>; step: AfterRouteStep | null };
+
+/** Something the traveller did has since worked: a proposal turned accepted
+ *  or rejected, or the chat's own step moved on (a scripted answer kept).
+ *  An alert from an earlier failure is stale then. A page refreshed with
+ *  nothing new (the failure refreshes it too) isn't that. */
+export function laterSuccess(prev: Answers, next: Answers): boolean {
+  if (prev.step !== next.step) return true;
+  for (const [id, status] of next.statuses) if (prev.statuses.get(id) === "proposed" && (status === "accepted" || status === "rejected")) return true;
+  return false;
+}
 
 /** A proposal's status as the card shows it: the server's answer as soon as
  *  the page has it, in the same render as the rest of the page's news (the
@@ -148,6 +161,36 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
     // Only when the step itself changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flowStep]);
+
+  // An alert from an earlier failure goes once something later works: an
+  // answered proposal, or the chat's step moving on. A message sent clears
+  // it as it goes (send).
+  const answers = useRef<Answers | null>(null);
+  useEffect(() => {
+    const now: Answers = { statuses: server, step: flowStep };
+    const clear = answers.current !== null && laterSuccess(answers.current, now);
+    answers.current = now;
+    if (!clear) return;
+    const frame = requestAnimationFrame(() => setError(null));
+    return () => cancelAnimationFrame(frame);
+  }, [server, flowStep]);
+
+  // Under a proposal just rejected, while it is the last thing here: one
+  // line on what to say instead (after-reject.tsx), told once to a screen
+  // reader through the same live region, since the focus is on the card.
+  const rejected = rejectedTail(messages, server, busy);
+  const rejectedId = rejected?.id ?? null;
+  const rejectedWas = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    const say = rejectedNoteSaid(rejectedWas.current, rejectedId);
+    rejectedWas.current = rejectedId;
+    if (!say || !rejected) return;
+    const text = afterReject(rejected.proposal).text;
+    const frame = requestAnimationFrame(() => setFlowSaid(text));
+    return () => cancelAnimationFrame(frame);
+    // Only when the rejected card changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rejectedId]);
 
   // "Continue with Bento Man" (the plan's card) or the chat brought back:
   // show its latest message, and on a wide screen the chat itself. Nothing
@@ -385,6 +428,15 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
             step={afterRoute.step}
             chips={afterRoute.chips}
             uncovered={afterRoute.uncovered}
+            onChip={(text) => {
+              setInput(text);
+              field.current?.focus({ preventScroll: true });
+            }}
+          />
+        )}
+        {rejected && (
+          <AfterRejectMessage
+            {...afterReject(rejected.proposal)}
             onChip={(text) => {
               setInput(text);
               field.current?.focus({ preventScroll: true });
