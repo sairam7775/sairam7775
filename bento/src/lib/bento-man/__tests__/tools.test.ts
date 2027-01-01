@@ -103,17 +103,20 @@ describe("tool definitions", () => {
     // Live walk, 2 Jan 2027: the guided starter got two routes in prose, the
     // pick got "How would you like to proceed?" over a tight verdict, and the
     // card came on the third message, said to be "in your trip overview".
-    expect(SYSTEM_PROMPT).toContain("- Route. If the traveller has no route in mind, call suggest_route. When the trip has dates, no route yet, and they ask for one, propose one in that same reply: the best fit for their nights and what they like, with a sentence or two on why, and at most one other route they could ask for instead. When they pick one of the routes you named, propose it. A proposal changes nothing until they accept it, so never ask how they want to proceed before there is one; an over-packed route is the exception, below.");
-    // Only a first route: one already set or waiting is answered about, and
+    // Instructions to him, not lines a reply would hold (first-route-leak.test.ts).
+    expect(SYSTEM_PROMPT).toContain("- Route. If the traveller has no route in mind, call suggest_route. First route (trip dated, no route yet, traveller asking for one): call propose_route in that same turn with the best fit for their nights and interests, give the reason in a sentence or two, and name at most one alternative. After they pick an option you named, call propose_route for it at once. Proposals apply nothing until accepted, so never hold a first proposal back behind a question; over-packed routes follow their own rule below.");
+    // Only a first route: one already set or pending is answered about, and
     // replaced only when asked, saying so.
-    expect(SYSTEM_PROMPT).toContain("With a route already set or waiting, answer questions about it and propose a new one only when they ask to change it, saying it would replace the current one.");
-    expect(SYSTEM_PROMPT).toContain("If the nights they give don't fit the trip's dates, say what doesn't fit; propose the nearest fit only while saying exactly what you changed.");
+    expect(SYSTEM_PROMPT).toContain("Route already set or pending: answer without calling propose_route unless they ask for a change, then state that it replaces the current route.");
+    expect(SYSTEM_PROMPT).toContain("Nights not matching the dates: state the mismatch, and call propose_route with adjusted nights only if the reply names each adjustment.");
+    expect(SYSTEM_PROMPT).toContain("Tight verdict: still call propose_route, and mention the tightness in one sentence.");
     // Over-packed keeps its own rule, word for word as before.
     expect(SYSTEM_PROMPT).toContain("propose_route refuses an overpacked route: show the arithmetic, suggest the cut and ask. When the traveller");
     expect(description("propose_route")).toContain("Assess first; if the verdict is overpacked, tell the traveller and propose the cut instead.");
-    // Preferences unset: the route first, the questions after it, before the days.
-    expect(SYSTEM_PROMPT).toContain("A route doesn't depend on what they like: when the trip has dates and they ask for a route, propose it first and ask these questions after it, before planning days.");
-    expect(SYSTEM_PROMPT).toContain("A tight verdict is no reason to wait: propose the route and say in a sentence what is tight.");
+    // Preferences unset: the route asks none of them; they wait for the days
+    // (a question after the card would become the last message and hold back
+    // the chat's own after-route steps).
+    expect(SYSTEM_PROMPT).toContain("Route requests need no preferences: with dates set, call propose_route without asking these questions, and keep them for when the days are requested.");
     expect(SYSTEM_PROMPT).toContain("To propose a route, call propose_route, and say where it is: \"It's in the card below: accept it, or tell me what to change.\"");
     expect(SYSTEM_PROMPT).toContain("Do not list every item; point to the card instead: \"The days are in the card below.\"");
     expect(SYSTEM_PROMPT).not.toMatch(/\binterface\b/);
