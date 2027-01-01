@@ -50,6 +50,15 @@ describe("VaultCalm", () => {
   });
 });
 
+describe("VaultCalm on a route Bento can't plan days in", () => {
+  it("promises nothing that waits on planned days", () => {
+    const out = renderToStaticMarkup(createElement(VaultCalm, { plannable: false }));
+    expect(out).toContain(t.calm.title);
+    expect(out).toContain(t.calm.bodyNotCovered.replace(/'/g, "&#x27;"));
+    expect(t.calm.bodyNotCovered).not.toMatch(/days are planned/i);
+  });
+});
+
 describe("CoverageRibbon with no dates", () => {
   it("links to adding the dates on the plan", () => {
     const out = renderToStaticMarkup(createElement(CoverageRibbon, { tripId: TRIP, nights: [], covered: 0 }));

@@ -929,11 +929,23 @@ Explained in `../docs/bento/10-product/booking-vault.md`.
   can't be planned). Until a day has a stop, while nothing is booked and
   the trip starts more than `SOON_DAYS` (14) away, the vault and the plan's
   bookings bar are calm (`lib/vault/calm.ts`): no blocking count, no red
-  nights, no gap cards, and never "nothing needs booking".
+  nights, no gap cards, and never "nothing needs booking"; on a route
+  whose every city is "stub", calm words never promise anything that
+  waits on planned days (`plannable: false`).
   That's display only: never change the gap logic or what Bento Man is
   told to get it. Bento Man's card at the top (`bento-man-tip.ts`, pure,
   page words only) and his chat (`load-chat.ts`, shared with the plan
   page) live there too; a question only fills the box.
+- After a first route, the chat's next steps (`lib/trips/after-route.ts`):
+  dates, then ONE bookings question, then starters for the places. Scripted
+  page words, no model call, never stored in `chat_messages` (so never in a
+  turn's history; `after-route-model.test.ts` keeps model-facing files
+  from reading them). The answer is a `gap_dismissals` row under
+  `bookings:asked` (`answerBookingsAsk`, the key fixed on the server; "Add a booking" opens the form already open, `?add=flight#add-booking`), like
+  the arrival ticks: never a gap. Shown only while the accepted first route
+  (`before` empty, no days) is the chat's last message and no day has a
+  stop; the plan's card mirrors it (`cardStepFor`) and never repeats the
+  bookings question. Starters come only from copy words and city names.
 - A gap's `key` is stable across runs, because a dismissal is stored
   against it. Changing how a key is built un-dismisses things.
 - The detector must distinguish *never needed a booking* from *not booked
@@ -1298,7 +1310,8 @@ Explained in `../docs/bento/10-product/walkthrough.md`.
   `data-tour="<name>"` on the page, or is a centred card if that element
   isn't there. If you rename or remove one of those anchors, update the step
   (`steps.test.ts` checks each is marked on its page). The plan's tour ends
-  on planning the days, never on Bookings.
+  on planning the days, never on Bookings. The Bookings tour follows its
+  page's order and its words hold whether the page is calm or not.
 - Seen state is a cookie (`bento_tour`, read on the server so nothing flashes
   in); the tour only points and never changes data. A page puts in
   `<PageTour id="…" />` (`page-tour.tsx`), never `<Tour>`: it holds the tour

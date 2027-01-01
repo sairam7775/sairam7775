@@ -10,6 +10,7 @@ const db = vi.hoisted(() => ({
   trip: { id: "", start_date: "2027-04-10" as string | null, end_date: "2027-04-13" as string | null },
   days: [] as { date: string; itinerary_items: { place_id: string }[] }[],
   bookings: [] as unknown[],
+  tier: "deep",
 }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => { throw new Error(`redirect:${to}`); },
@@ -21,7 +22,7 @@ vi.mock("@/lib/supabase/server", () => ({
     auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) },
     from: (table: string) => {
       const rows = (): unknown[] => table === "trip_cities"
-        ? [{ city_id: "kyoto", nights: 3, sort_order: 0, arrive_date: "2027-04-10", depart_date: "2027-04-13", cities: { name: "Kyoto" } }]
+        ? [{ city_id: "kyoto", nights: 3, sort_order: 0, arrive_date: "2027-04-10", depart_date: "2027-04-13", cities: { name: "Kyoto", coverage_tier: db.tier } }]
         : table === "itinerary_days" ? db.days : [];
       const chain: Record<string, unknown> = {};
       for (const m of ["select", "eq", "order", "in"]) chain[m] = () => chain;
@@ -62,6 +63,7 @@ beforeEach(() => {
   db.trip = { id: TRIP, start_date: "2027-04-10", end_date: "2027-04-13" };
   db.days = [];
   db.bookings = [];
+  db.tier = "deep";
 });
 
 describe("Bookings before any day is planned (a route just accepted)", () => {
@@ -147,5 +149,19 @@ describe("the chat on Bookings", () => {
   it("knows it is on Bookings, so an accepted change links to the plan", async () => {
     const els = await page();
     expect(els.find((e) => e.type === Chat)!.props.onBookings).toBe(true);
+  });
+});
+
+describe("Bookings on a route Bento can't plan days in", () => {
+  it("stays calm but never says a day will be planned", async () => {
+    db.tier = "stub";
+    const els = await page();
+    expect(els.find((e) => e.type === VaultCalm)!.props.plannable).toBe(false);
+    expect(els.find((e) => e.type === BentoManCard)!.props.tip).toEqual({ tip: copy.vault.bentoMan.calmNotCovered, asks: [] });
+  });
+
+  it("a route Bento can plan keeps the usual calm words", async () => {
+    const els = await page();
+    expect(els.find((e) => e.type === VaultCalm)!.props.plannable).toBe(true);
   });
 });

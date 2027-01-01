@@ -83,6 +83,8 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
   // nothing for a trip that isn't theirs. The route and the bookings serve
   // both the page and the gap check. A missing trip is a 404 before any
   // other read's failure counts, as when the trip was read first.
+  // With each city's coverage, so calm words never promise planned days on a
+  // route Bento can't plan anywhere yet.
   const cityRead = Promise.resolve(db.from("trip_cities").select(GAP_CITY_COLUMNS).eq("trip_id", id).order("sort_order"));
   // The luggage cards' trains start now too, but the page waits for them only
   // beside the gap check; a failure leaves the cards off (null).
@@ -145,7 +147,9 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
     bookings: bookings.length,
     incomplete: report.incomplete,
   });
-  const tip = bentoManTip(report, { calm, hasRoute: route.length > 0 });
+  const tiers = (cityRows.data ?? []).map((c) => ((Array.isArray(c.cities) ? c.cities[0] : c.cities) as { coverage_tier?: string | null } | null)?.coverage_tier ?? "stub");
+  const plannable = !tiers.length || tiers.some((tier) => tier !== "stub");
+  const tip = bentoManTip(report, { calm, hasRoute: route.length > 0, plannable });
 
   const spent = totalLine(vaultTotal(
     bookings,
@@ -197,7 +201,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
             )}
           </div>
 
-          {calm && <VaultCalm />}
+          {calm && <VaultCalm plannable={plannable} />}
 
           {/* Calm, the hatched nights stay off; the no-dates line stays, with its link. */}
           {(!calm || report.nights.length === 0) && (

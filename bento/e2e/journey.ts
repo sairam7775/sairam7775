@@ -24,7 +24,10 @@
  * message leaves the chat room on a phone held sideways, the chat box and
  * Add a place's search stay above a phone's keyboard (played by shrinking
  * visualViewport, as phones report one), a booking's dates aren't cut
- * short in a narrow window, and a button held down tints and sinks.
+ * short in a narrow window, and a button held down tints and sinks. On a
+ * second trip it accepts a first route: the chat asks once about bookings,
+ * "Not yet" leads to the places' starters, and "Plan my days" only fills
+ * the box (nothing is sent), asked once across a reload.
  *
  * It then loads Settings, the legal pages, the guides, the print page, a
  * shared trip and the dark theme, and, in a second browser that says Allow,
@@ -63,7 +66,7 @@ import { copy } from "../src/copy";
 import { THEME_COOKIE } from "../src/lib/theme";
 import { parseCspMode } from "../src/lib/security/csp";
 import { startFakeSupabase, type FakeSupabase } from "./fake-supabase";
-import { SHARE_TOKEN, TRAVELLER, TRIP_ID, TRIP_TITLE, journeyData } from "./fixture";
+import { FIRST_ROUTE_TITLE, FIRST_ROUTE_TRIP_ID, SHARE_TOKEN, TRAVELLER, TRIP_ID, TRIP_TITLE, journeyData } from "./fixture";
 
 const ROOT = path.resolve(__dirname, "..");
 const OUT = path.join(ROOT, ".journey");
@@ -619,6 +622,38 @@ async function journey(page: Page) {
     await planShows();
   });
 
+  await step("after a first route the chat asks once about bookings, then offers the places", page, async () => {
+    const first = `/trips/${FIRST_ROUTE_TRIP_ID}`;
+    const w = copy.chat.afterRoute;
+    // Nothing in this step may reach Bento Man: every choice only fills the box.
+    let sent = 0;
+    await page.route(`${APP}/api/chat`, (route) => {
+      sent++;
+      return route.abort();
+    });
+    await load(page, first);
+    await page.getByRole("heading", { level: 1, name: FIRST_ROUTE_TITLE }).waitFor();
+    await page.getByRole("button", { name: copy.proposal.accept, exact: true }).click();
+    await page.getByText(w.bookings.text, { exact: true }).waitFor();
+    // The note under the accepted route offers no second button for the same step.
+    await page.getByRole("group", { name: w.label }).getByRole("button", { name: w.bookings.skip, exact: true }).click();
+    await page.getByText(w.places.text, { exact: true }).waitFor();
+    if (await page.getByText(w.bookings.text, { exact: true }).count()) throw new Error("the bookings question is still there after Not yet");
+    const chips = page.getByRole("group", { name: w.label }).getByRole("button");
+    const names = await chips.allTextContents();
+    const want = [copy.chat.examples.days, w.chips.around(`${w.interestWords.history}${w.chips.and}${w.interestWords.shrines}`), w.chips.mustSees("Kyoto")];
+    if (names.join("|") !== want.join("|")) throw new Error(`the starters are ${JSON.stringify(names)}`);
+    await chips.first().click();
+    const box = page.getByLabel(copy.chat.inputLabel, { exact: true });
+    if ((await box.inputValue()) !== copy.chat.examples.days) throw new Error(`the box holds ${JSON.stringify(await box.inputValue())}`);
+    // Asked once: a reload goes straight to the places.
+    await load(page, first);
+    await page.getByText(w.places.text, { exact: true }).waitFor();
+    if (await page.getByText(w.bookings.text, { exact: true }).count()) throw new Error("the bookings question came back after a reload");
+    await page.unroute(`${APP}/api/chat`);
+    if (sent) throw new Error(`${sent} message(s) were sent to Bento Man`);
+  });
+
   await step("Settings and its pages draw", page, async () => {
     for (const pathname of ["/settings", "/settings/personal", "/settings/appearance", "/settings/privacy"]) {
       await load(page, pathname);
@@ -780,7 +815,7 @@ async function main() {
     if (fake) {
       // Not a failure: a page asked for something the fixture doesn't hold.
       if (fake.unanswered.size) console.log(`the fake had no answer for:\n  ${[...fake.unanswered].join("\n  ")}`);
-      if (fake.writes.length) console.log(`writes asked for (none kept):\n  ${fake.writes.join("\n  ")}`);
+      if (fake.writes.length) console.log(`writes asked for (only gap_dismissals rows are kept):\n  ${fake.writes.join("\n  ")}`);
       await fake.close();
     }
   }

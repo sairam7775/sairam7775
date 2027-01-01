@@ -14,7 +14,8 @@ import { copy } from "@/copy";
 import { reasonOf, track } from "@/lib/analytics/client";
 import { starterKey } from "@/lib/trips/starter-key";
 import { draftHeight } from "./draft-height";
-import type { NextStep } from "@/lib/trips/next-step";
+import type { AfterRoute } from "@/lib/trips/after-route";
+import { AfterRouteMessage } from "./after-route-message";
 
 const t = copy.chat;
 
@@ -35,9 +36,10 @@ const TOOL_LABEL: Record<string, string> = t.tools;
  *  `provider` is the company his words come from, named under the box
  *  (`namedProvider()`); null names none. `onBookings`: the chat beside
  *  Bookings, where an accepted change to the days or route links to the plan.
- *  `nextStep`: the plan's next step (`lib/trips/next-step.ts`), repeated
- *  under a first route just accepted. */
-export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onBookings = false, nextStep = null }: { tripId: string; cityNames: Record<string, string>; cityTiers?: Record<string, string>; initial: ChatMessage[]; ask?: string; provider: ProviderName | null; onBookings?: boolean; nextStep?: NextStep | null }) {
+ *  `afterRoute`: on the plan, what the chat says by itself after the trip's
+ *  first route (`lib/trips/after-route.ts`), shown right after that route
+ *  while nothing has been said since. */
+export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onBookings = false, afterRoute = null }: { tripId: string; cityNames: Record<string, string>; cityTiers?: Record<string, string>; initial: ChatMessage[]; ask?: string; provider: ProviderName | null; onBookings?: boolean; afterRoute?: AfterRoute | null }) {
   const router = useRouter();
   const [messages, setMessages] = useState<ChatMessage[]>(initial);
   const [input, setInput] = useState(ask ?? "");
@@ -320,11 +322,24 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
               {/* Under the bubble, lined up with it (24px head + 12px gap). */}
               {m.proposal && m.status && (
                 <div className="pl-9">
-                  <ProposalCard tripId={tripId} messageId={m.id} proposal={m.proposal} status={m.status} cityNames={cityNames} cityTiers={cityTiers} onBookings={onBookings} nextStep={nextStep} />
+                  <ProposalCard tripId={tripId} messageId={m.id} proposal={m.proposal} status={m.status} cityNames={cityNames} cityTiers={cityTiers} onBookings={onBookings} />
                 </div>
               )}
             </div>
           ),
+        )}
+        {/* Said by the page, not the model: only while the first route is
+            still the last thing here (gone the moment a message is sent). */}
+        {afterRoute && !busy && messages[messages.length - 1]?.id === afterRoute.afterId && (
+          <AfterRouteMessage
+            tripId={tripId}
+            step={afterRoute.step}
+            chips={afterRoute.chips}
+            onChip={(text) => {
+              setInput(text);
+              field.current?.focus({ preventScroll: true });
+            }}
+          />
         )}
         {error && (
           <p role="alert" className="rounded-r-lg border-l-[3px] border-ume bg-ume-soft px-4 py-2.5 text-[0.9rem] text-ink-2">

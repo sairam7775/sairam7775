@@ -15,6 +15,7 @@ The product side is in [Bento Man, the guide](../10-product/bento-man.md).
 
 `chat.ts` runs one turn: the history, a `<trip_state>` block and the message go to the model; the model calls tools; the tools call the engine and the store; the model writes the prose.
 - The system prompt (`prompt.ts`) and the tool list (`tools.ts`) are the cached prefix and must stay byte-stable: no dates, names or state in them.
+- **Not every message in the chat is his.** After a trip's first route is accepted, the chat's next steps (dates, one bookings question, the places' starters; `lib/trips/after-route.ts`, `after-route-message.tsx`) are the page's own scripted words, worked out on render from the trip, its bookings and one stored answer. They are never stored in `chat_messages`, so they are never in the history a turn sends, and no model-facing file reads them (`after-route-model.test.ts`). A starter the traveller sends is their own message. No model call is made for them.
 - **Guards before every model call:** sign-in → the account's "I'm 18 or older" on record (`lib/account/adult.ts`; refused with 403 otherwise, [accounts](../10-product/accounts-and-admins.md)) → a per-user rate limit (`take_rate_token`) → a spend hold (`reserveSpend`) → the model. The hold is settled afterwards with what the call really cost.
 
 ## Scope and injection guards

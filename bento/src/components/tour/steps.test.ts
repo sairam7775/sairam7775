@@ -27,6 +27,21 @@ describe("tours", () => {
     expect(TOURS.vault.at(-1)?.target).toBe("back-to-plan");
   });
 
+  it("the Bookings tour follows the page: every step it points at comes after the one before", () => {
+    const page = read("vault/page.tsx");
+    const at = (target: string) => page.indexOf(target === "back-to-plan" ? "<BackToPlanLink" : `data-tour="${target}"`);
+    const targets = TOURS.vault.flatMap((s) => (s.target ? [s.target] : []));
+    for (let i = 1; i < targets.length; i++) expect(at(targets[i]), targets.join(" → ")).toBeGreaterThan(at(targets[i - 1]));
+    // It never points back up after going down the page to the form.
+    expect(targets).not.toContain("add-booking");
+  });
+
+  it("the Bookings tour's words are true whether the page is calm or not (a trip two weeks away never is)", () => {
+    for (const s of [...TOURS.vault, ...TOURS.trip.filter((x) => x.target === "vault")]) {
+      expect(`${s.title} ${s.body}`).not.toMatch(/\bthen\b|can wait|once your days are planned|cards at the top/i);
+    }
+  });
+
   it("every step's target is marked on its page", () => {
     const pages = {
       trip: read("page.tsx", "trip-chat.tsx", "trip-actions.tsx", "day-box.tsx", "bookings-bar.tsx"),

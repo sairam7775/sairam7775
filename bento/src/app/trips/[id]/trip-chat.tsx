@@ -11,6 +11,18 @@ import { useSheetAboveKeyboard } from "@/components/above-keyboard";
 // width drifts from a rem breakpoint when the browser's font size is larger.
 const PHONE_QUERY = "not all and (min-width: 64rem)";
 
+/** A question asked from elsewhere on the page, or "See the suggestion",
+ *  opens the sheet on a phone; "Add dates" from inside it (the chat's dates
+ *  step) closes it, so the dates panel underneath can be seen. Returns the
+ *  function that stops listening. */
+export function sheetFollowsPage(setOpen: (open: boolean) => void, isPhone: () => boolean, target: EventTarget = window): () => void {
+  const openOnPhone = () => {
+    if (isPhone()) setOpen(true);
+  };
+  const stops = [onAsk(openOnPhone, target), onOpenBentoMan(openOnPhone, target), onOpenTripEdit(() => setOpen(false), target)];
+  return () => stops.forEach((stop) => stop());
+}
+
 /** One chat instance stays mounted while its phone presentation changes. */
 export function TripChat({ children }: { children: ReactNode }) {
   const [phone, setPhone] = useState(false);
@@ -42,16 +54,7 @@ export function TripChat({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // A question asked from elsewhere on the page, or "See the suggestion",
-  // opens the sheet on a phone; "Add dates" from inside it closes it, so the
-  // dates panel underneath can be seen.
-  useEffect(() => {
-    const openOnPhone = () => {
-      if (window.matchMedia(PHONE_QUERY).matches) setOpen(true);
-    };
-    const stops = [onAsk(openOnPhone), onOpenBentoMan(openOnPhone), onOpenTripEdit(() => setOpen(false))];
-    return () => stops.forEach((stop) => stop());
-  }, []);
+  useEffect(() => sheetFollowsPage(setOpen, () => window.matchMedia(PHONE_QUERY).matches), []);
 
   useEffect(() => {
     if (!mobileOpen) return;

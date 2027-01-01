@@ -24,11 +24,3 @@ export function nextStep({ hasRoute, hasDates, plannedDays, daysWaiting, allUnco
   if (allUncovered) return "not-covered";
   return daysWaiting ? "waiting" : "plan-days";
 }
-
-/** The same step inside the chat, under a first route just accepted: on a
- *  phone the chat's sheet covers the card on the page. Only the two steps
- *  with a button; on Bookings the note links to the plan instead. */
-export function nextAfterAccept({ firstRoute, onBookings, step }: { firstRoute: boolean; onBookings: boolean; step: NextStep | null }): "plan-days" | "add-dates" | null {
-  if (!firstRoute || onBookings) return null;
-  return step === "plan-days" || step === "add-dates" ? step : null;
-}

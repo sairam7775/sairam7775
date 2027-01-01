@@ -7,10 +7,7 @@ import { acceptProposal, rejectProposal } from "./actions";
 import { copy } from "@/copy";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { answerEvents, isFirstRoute, recordProposalAnswered, type ProposalAnswered } from "@/lib/analytics/proposal-answered";
-import { nextAfterAccept, type NextStep } from "@/lib/trips/next-step";
-import { askBentoMan } from "./ask-event";
-import { openTripEdit } from "./edit-event";
+import { answerEvents, recordProposalAnswered, type ProposalAnswered } from "@/lib/analytics/proposal-answered";
 import { track } from "@/lib/analytics/client";
 import { planLinkAfterAccept } from "@/lib/trips/plan-link";
 import { BentoManFigure } from "@/components/mascot/figure";
@@ -40,7 +37,7 @@ const fmtDate = (d: string) =>
  *  catalogue, not just today's route), for days a proposal knows by id;
  *  `cityTiers` says how well Bento knows each of them, read when the page
  *  loads, so a day in a main-sights city carries its line. */
-export function ProposalCard({ tripId, messageId, proposal, status, cityNames, cityTiers = {}, onBookings = false, nextStep = null }: { tripId: string; messageId: string; proposal: Proposal; status: ProposalStatus; cityNames: Record<string, string>; cityTiers?: Record<string, string>; onBookings?: boolean; nextStep?: NextStep | null }) {
+export function ProposalCard({ tripId, messageId, proposal, status, cityNames, cityTiers = {}, onBookings = false }: { tripId: string; messageId: string; proposal: Proposal; status: ProposalStatus; cityNames: Record<string, string>; cityTiers?: Record<string, string>; onBookings?: boolean }) {
   // Counted when the card itself turns accepted or rejected (the server
   // applied the answer), not when a button is pressed: a refused accept
   // leaves the card proposed and records nothing.
@@ -245,10 +242,7 @@ export function ProposalCard({ tripId, messageId, proposal, status, cityNames, c
         </div>
       )}
       {cheer && status === "accepted" && (
-        <AcceptedNote
-          planHref={onBookings ? planLinkAfterAccept(tripId, proposal) : null}
-          next={nextAfterAccept({ firstRoute: isFirstRoute(proposal), onBookings, step: nextStep })}
-        />
+        <AcceptedNote planHref={onBookings ? planLinkAfterAccept(tripId, proposal) : null} />
       )}
     </div>
   );
@@ -256,11 +250,10 @@ export function ProposalCard({ tripId, messageId, proposal, status, cityNames, c
 
 /** Bento Man cheering where the buttons were. `planHref`: on Bookings, where
  *  the plan isn't on screen, a link to the change (`planLinkAfterAccept`).
- *  `next`: after a first route on the plan, the page's next step, here too,
- *  since a phone's chat sheet covers the card on the page. Plan my days
- *  fills the box (never sends); Add dates closes the sheet and opens the
- *  dates (`edit-event.ts`). */
-export function AcceptedNote({ planHref, next }: { planHref: string | null; next: "plan-days" | "add-dates" | null }) {
+ *  What comes after a first route is the chat's own next message
+ *  (`after-route-message.tsx`), right under this card, so the note offers no
+ *  second button for the same step. */
+export function AcceptedNote({ planHref }: { planHref: string | null }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-sunk px-4 py-2.5">
       <BentoManFigure figure="head-happy" size={32} />
@@ -269,19 +262,6 @@ export function AcceptedNote({ planHref, next }: { planHref: string | null; next
         <Link href={planHref} className="inline-flex min-h-10 items-center text-[0.9rem] font-medium text-accent-ink hover:underline">
           {t.seeOnPlan}
         </Link>
-      )}
-      {next && (
-        <button
-          type="button"
-          onClick={() => {
-            track("next_step_used", { step: next === "plan-days" ? "plan_days" : "add_dates", where: "chat" });
-            if (next === "plan-days") askBentoMan(copy.chat.examples.days);
-            else openTripEdit();
-          }}
-          className="ml-auto inline-flex min-h-10 items-center rounded-full bg-accent px-4 text-[0.88rem] font-medium text-on-accent hover:bg-accent-deep"
-        >
-          {next === "plan-days" ? copy.chat.examples.days : copy.trip.edit.addDates}
-        </button>
       )}
     </div>
   );

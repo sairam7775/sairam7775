@@ -20,7 +20,7 @@ const primary = "mt-3 inline-flex min-h-11 items-center rounded-full bg-accent p
  *    planner's own words, with no button that couldn't work.
  *  Counted by name only. `cities`: the route's city names. */
 export function NextStepCard({ tripId, step, cities }: { tripId: string; step: NextStep; cities: string[] }) {
-  const words = step === "plan-days" ? t.planDays : step === "add-dates" ? t.addDates : step === "waiting" ? t.waiting : { title: t.notCovered.title, body: t.notCovered.body(copy.plan.route.notCovered(t.notCovered.cities(cities))) };
+  const words = step === "plan-days" ? t.planDays : step === "add-dates" ? t.addDates : step === "waiting" ? t.waiting : { title: t.notCovered.title, body: t.notCovered.body(copy.plan.route.notCovered(t.notCovered.cities(cities)), cities.length) };
   return (
     <section aria-labelledby="next-step" className="tile up mt-4 px-5 py-4" style={{ animationDelay: ".06s" }}>
       <p className="mono text-[0.62rem] uppercase tracking-[0.1em] text-ink-3">{t.label}</p>
