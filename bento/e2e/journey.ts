@@ -402,6 +402,12 @@ async function journey(page: Page) {
     await page.waitForTimeout(300);
     const after = await look();
     if (after.tint !== "none" || after.scale === "0.97") throw new Error(`let go: ${JSON.stringify(after)}`);
+    // The built stylesheet: where color-mix() is unknown, no tint, never the
+    // build's own fallback of currentColor (a solid fill hiding the label).
+    const sheets = await page.evaluate(() => Promise.all([...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].map((l) => fetch(l.href).then((r) => r.text()))));
+    const built = sheets.join("\n");
+    if (!/--press-tint:\s*transparent/.test(built)) throw new Error("the built CSS has no plain fallback for the press tint");
+    if (/--press-tint:\s*currentcolor\b(?!\s*\d)/i.test(built)) throw new Error("the built CSS falls back to a solid press tint");
   });
 
   await step("Bento Man is labelled as AI before the first message", page, async () => {

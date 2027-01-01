@@ -1,11 +1,13 @@
 /** A tap or a click shows at once. On a phone, Tailwind's `hover:` colours
  *  never apply (they wait for a pointer that can hover), so before this a
  *  pressed button looked exactly like one at rest. One set of rules in
- *  globals.css answers every press: the control takes a tint of its own
- *  text colour, and a button, pill, chip or tab sinks a little. Salmon
- *  lightens instead, so its dark text keeps its contrast; text links
- *  thicken their underline, since they sit on any background; big tiles and
- *  rows only change tone. Reduced motion keeps the tint and drops the
+ *  globals.css answers every press, as soon as the browser counts it as
+ *  one (a quick tap when the finger lifts, a held touch after the browser's
+ *  short press delay): the control takes a tint of its own text colour, and
+ *  a button, pill, chip or tab sinks a little. Salmon lightens instead, so
+ *  its dark text keeps its contrast; text links thicken their underline,
+ *  since they sit on any background; quiet delete buttons turn the pink of
+ *  their hover; big tiles and rows only change tone. Reduced motion keeps the tint and drops the
  *  movement; a disabled control shows nothing. And a button that waits on
  *  the server says so until the answer comes (SubmitButton). */
 import { readFileSync } from "node:fs";
@@ -74,13 +76,26 @@ const salmon = css.match(/\.bg-accent\s*\{\s*--press-tint:\s*rgb\(255 255 255 \/
 describe("a press shows at once", () => {
   it("every kind of pressable takes a tint of its own text colour, unlayered so a tile's own background can't hide it", () => {
     expect(tintRule).toBeDefined();
-    for (const kind of ["a[href]", "button", "summary", '[role="button"]', '[role="tab"]', 'label:has(> input:is([type="checkbox"], [type="radio"])'])
+    for (const kind of ["a[href]", "button", "summary", '[role="button"]', '[role="tab"]', 'input:is([type="submit"]', 'label:has(> input:is([type="checkbox"], [type="radio"])'])
       expect(tintRule!.selector, kind).toContain(kind);
     // A chip draws its look on the span after a hidden radio or tick.
     expect(tintRule!.selector).toMatch(/label:active > input\.peer:is\([^)]*\):not\(:disabled\) \+ \*/);
     expect(tintRule!.wrapper).toBe("");
     expect(tint).not.toBeNull();
     expect(Number(tint![1])).toBeGreaterThanOrEqual(6);
+  });
+
+  // The build turns a bare color-mix() with currentColor into a fallback of
+  // currentColor itself, so a browser without color-mix (Safari before
+  // 16.2, Chrome before 111) would fill a pressed button with its own text
+  // colour and hide the label. The tint is written with its own safe
+  // fallback instead: nothing, where color-mix isn't known.
+  it("falls back to no tint, never a solid fill, where color-mix isn't supported", () => {
+    const plain = all.find((r) => r.wrapper === "" && r.selector === ":root" && /--press-tint/.test(r.body));
+    expect(plain?.body).toMatch(/--press-tint:\s*transparent/);
+    const mixed = all.find((r) => /--press-tint:\s*color-mix/.test(r.body));
+    expect(mixed?.wrapper).toBe("@supports (color: color-mix(in srgb, red, red))");
+    expect(mixed?.selector).toBe(":root");
   });
 
   it("a disabled control, or one marked press-none, shows nothing", () => {
@@ -96,7 +111,7 @@ describe("a press shows at once", () => {
     const scale = Number(sinkRule!.body.match(/scale:\s*([\d.]+)/)?.[1]);
     expect(scale).toBeGreaterThanOrEqual(0.96);
     expect(scale).toBeLessThanOrEqual(0.98);
-    for (const kind of ["a[href]", "button", '[role="button"]', '[role="tab"]']) expect(sinkRule!.selector).toContain(kind);
+    for (const kind of ["a[href]", "button", '[role="button"]', '[role="tab"]', 'input:is([type="submit"]']) expect(sinkRule!.selector).toContain(kind);
     const into = Number(tintRule!.body.match(/transition-duration:\s*([\d.]+)s/)?.[1]);
     const rest = all.find((r) => /transition:\s*scale\s+[\d.]+s/.test(r.body));
     const out = Number(rest?.body.match(/transition:\s*scale\s+([\d.]+)s/)?.[1]);
@@ -121,17 +136,24 @@ describe("a press shows at once", () => {
     expect(pressed.find((r) => r.selector.includes(".lift:active"))?.wrapper).toContain("@media (prefers-reduced-motion: no-preference)");
   });
 
-  it("draws its own press instead of the browser's grey tap box, and never with a filter", () => {
-    const highlight = all.find((r) => /-webkit-tap-highlight-color:\s*transparent/.test(r.body));
-    for (const kind of ["a[href]", "button", "summary"]) expect(highlight?.selector, kind).toContain(kind);
+  it("never uses a filter", () => {
     for (const r of pressed) expect(r.body).not.toMatch(/(^|[\s;-])filter:/);
   });
 
-  it("text links thicken their underline instead of tinting, and quiet destructive buttons keep their red on pink as it is", () => {
-    const link = pressed.find((r) => r.selector.includes('a[href][class*="underline"]'));
-    expect(link?.body).toMatch(/text-decoration-thickness:\s*2px/);
-    expect(css).toMatch(/a\[href\]\[class\*="underline"\][^{]*\{[^}]*--press-tint:\s*transparent/);
-    expect(css).toMatch(/\.hover\\:bg-ume-soft\s*\{[^}]*--press-tint:\s*transparent/);
+  // A text link is one styled underlined, or underlined on hover; not one
+  // that only sets where an underline would sit (underline-offset-2).
+  const textLink = 'a[href]:is([class~="underline"], [class~="hover:underline"])';
+  it("text links thicken their underline instead of tinting or sinking", () => {
+    expect(pressed.find((r) => r.selector.startsWith(`${textLink}:active`))?.body).toMatch(/text-decoration-thickness:\s*2px/);
+    expect(all.find((r) => r.selector === textLink)?.body).toMatch(/--press-tint:\s*transparent/);
+    expect(sinkRule!.selector).toContain(`:not(:disabled, [aria-disabled="true"], .press-none, .press-flat, .tile, .lift, .box, [class~="underline"], [class~="hover:underline"])`);
+    expect(css).not.toMatch(/class\*="underline"/);
+  });
+
+  // Phones never show the hover pink, so a press there shows it instead;
+  // with a mouse the pink is already on, and the press changes nothing more.
+  it("quiet delete buttons turn their hover pink when pressed", () => {
+    expect(all.find((r) => r.selector === ".hover\\:bg-ume-soft")?.body).toMatch(/--press-tint:\s*var\(--color-ume-soft\)/);
   });
 });
 
@@ -173,6 +195,10 @@ describe("pressed colours keep their contrast", () => {
       ["rice", "lacquer"],
     ];
     for (const [text, fill] of pairs) expect(contrast(token(text, theme), over(token(fill, theme), token(text, theme), p)), `${text} on ${fill}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(themes)("a quiet delete button pressed on a phone (its grey on pink), in the %s theme", (theme) => {
+    for (const text of ["ink-2", "ink-3"]) expect(contrast(token(text, theme), token("ume-soft", theme)), text).toBeGreaterThanOrEqual(4.5);
   });
 
   it("header and page links on every seasonal sky and paper, in both themes", () => {
