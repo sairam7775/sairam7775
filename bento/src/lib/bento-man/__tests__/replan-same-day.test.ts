@@ -71,3 +71,28 @@ describe("replan_day twice on one day in a turn", () => {
     expect("diff" in other && other.diff.after.map((i) => i.placeId).includes("kyt-kiyomizu")).toBe(false);
   });
 });
+
+describe("replan_day twice on a SAVED day: still measured against the saved day", () => {
+  const row = { locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null };
+  const saved = { date: DATE, cityId: "kyoto-city", items: [
+    { ...row, placeId: "kyt-toji", name: "To-ji", sortOrder: 0, startMin: 540, durationMin: 60 },
+    { ...row, placeId: "kyt-nishi-honganji", name: "Nishi Hongan-ji", sortOrder: 1, startMin: 630, durationMin: 60 },
+  ] };
+  const savedSetup = { ...setup, days: [saved] };
+
+  it("keeps the saved day as the base, and flags and drops against it, after two calls", async () => {
+    const ctx = { store: new MemoryStore(savedSetup), today: "2026-11-01", proposal: null as Proposal | null } as ToolContext & { proposal: Proposal | null };
+    const expectedBase = (await replanDay(new MemoryStore(savedSetup), DATE, [], [], "2026-11-01") as { diff: { base?: unknown } }).diff.base;
+    await replan(ctx, [{ op: "add", place_id: "kyt-ginkakuji" }, { op: "remove", place_id: "kyt-toji" }]);
+    const second = JSON.parse((await replan(ctx, [{ op: "add", place_id: "kyt-ryoanji" }])).result);
+    const d = day(ctx);
+    // The base the accept's stale-day check compares with is the saved day.
+    expect(d.base).toEqual(expectedBase);
+    expect(d.base!.map((b) => b.placeId)).toEqual(["kyt-toji", "kyt-nishi-honganji"]);
+    // The first call's add is still new against the saved day, not "kept".
+    expect(d.after.find((i) => i.placeId === "kyt-ginkakuji")?.change).toBe("added");
+    // To-ji, removed by the first call, is what the proposal drops from the saved day.
+    expect(second.day.would_drop).toContain("To-ji");
+    expect(d.removed.map((r) => r.placeId)).toContain("kyt-toji");
+  });
+});
