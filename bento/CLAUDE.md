@@ -229,8 +229,10 @@ a migration").
   `apiErrorMessage` (`lib/maintenance/api-error.ts`), never the word
   "maintenance".
 - `GET /api/health` (`lib/health.ts`) is the uptime check: 200 `{ok:true}`
-  when `shared_trip` with a 32-zero token answers as the anonymous role
-  within 2 s, else 503 `{ok:false}`; `{ok:false, maintenance:true}` while
+  only when PostgREST answers `shared_trip` with a 32-zero token, as the
+  anonymous role within 2 s, with status 200, a JSON content type and a body
+  of exactly `null`; else 503 `{ok:false}` (it reads, so a database
+  Supabase made read-only still shows 200); `{ok:false, maintenance:true}` while
   down, without the database (it is in `servedWhileDown`). No sign-in,
   nothing about why, `no-store`, one database read per 5 s per instance.
 - **Every new migration ships with its undo** in `supabase/undo/` under the

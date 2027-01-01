@@ -52,7 +52,8 @@ Ready to paste into `BENTO_BANNER` or `BENTO_MAINTENANCE_NOTE` (plain text, up t
 | Bento Man down or over quota | `Bento Man is resting for a bit. Your trips, days and bookings all work as usual.` |
 | A slow or broken page | `Something on Bento is slower than it should be. We're on it.` |
 | Read-only for a fix | `You can still open, print and download your plans. Saving is paused while we fix something.` |
-| Down | `We're fixing a problem. The guides still work, and this page will go away once Bento is back.` |
+| Down (the maintenance page's note) | `We're fixing a problem. The guides still work, and this page will go away once Bento is back.` |
+| Down (the banner, on the pages still served) | `Trips and Bento Man are paused while we fix a problem. The guides still work.` |
 | Email not arriving | `Sign-up and password emails are slow right now. If one hasn't come, try again later.` |
 | After an incident | `Bento is back. Thank you for waiting.` |
 
@@ -117,7 +118,7 @@ Two things follow from a rollback:
 
 **What it is:** Supabase itself can stop writes. A Free project's disk is a fixed 2 GB; "When disk usage reaches 95%, Supabase puts your database into read-only mode", and a full disk shuts Postgres down until the project is upgraded. Separately, an organisation over its database size quota (500 MB on Free) "can be placed under a Fair Use service restriction (requests return a `402` status code)" ([Supabase: database size](https://supabase.com/docs/guides/platform/database-size); [pricing](https://supabase.com/pricing)).
 
-**Detect:** Vercel → Logs show `cannot execute INSERT in a read-only transaction` or answers with status 402; Supabase → the project's usage page shows the disk or database size near its limit.
+**Detect:** Vercel → Logs show `cannot execute INSERT in a read-only transaction` or answers with status 402; Supabase → the project's usage page shows the disk or database size near its limit. `/api/health` stays 200 in disk read-only mode (reads still work) and turns 503 under the 402 restriction.
 
 **What travellers see:** every save fails with Bento's usual "that didn't save" messages, and, because signing in writes too, **signing in fails**: the sign-in limiter refuses when it can't write (it fails closed), and Supabase's session refreshes write. So the `readonly` switch doesn't keep sign-in working here: people already signed in may keep reading until their session needs refreshing.
 
@@ -219,10 +220,11 @@ Last resort only, if a place must go while read-only stays on: a live change wit
 ```sql
 update public.places
    set verification_status = 'draft', verified_by = null, last_verified = null
- where id = 'the-exact-place-id';
+ where id = 'the-exact-place-id'
+returning id, verification_status;
 ```
 
-This is what the Admin save does (`bento/src/app/admin/actions.ts`, `savePlace`). It should say `UPDATE 1`; anything else, stop. It is undone by verifying the place again in Admin (`/admin/review`) once read-only is off.
+This is what the Admin save does (`bento/src/app/admin/actions.ts`, `savePlace`). It should list exactly one row, that id with `draft`; no row or more than one, stop and look. It is undone by verifying the place again in Admin (`/admin/review`) once read-only is off.
 
 Then fix the source: the seed file and a migration for loaded rows, loaded by the runbook in [deploying](deploying.md) (list the rows first, one transaction).
 
@@ -236,11 +238,13 @@ Today nothing pages you; you find out from a traveller or by looking. Free ways 
 - **Supabase** emails before pausing a Free project and once it's paused ([free plan pausing](https://supabase.com/docs/guides/platform/free-plan-pausing)).
 - **An uptime check** from outside: UptimeRobot's free plan checks a web address every 5 minutes, 50 of them ([pricing](https://uptimerobot.com/pricing/)); Better Stack's free tier has 10 monitors with email alerts ([pricing](https://betterstack.com/pricing)). Point it at **`https://bentoman.app/api/health`**, expecting status 200:
   - **200** `{"ok":true}`: the site is up and the database answered one small read within 2 seconds.
-  - **503** `{"ok":false}`: the site is up but the database didn't answer (down, paused, too slow, or refusing). Go to "The database down or paused".
+  - **503** `{"ok":false}`: the site is up but the database didn't answer (down, paused, too slow, or the 402 restriction over the size quota, which answers every request). Go to "The database down or paused", or "The database refusing writes" for the 402.
   - **503** `{"ok":false,"maintenance":true}`: the `down` switch is on (the database isn't asked).
   - No answer at all, or another error: the site itself (Vercel, or the domain) is the problem.
 
-  It needs no sign-in, says nothing about why it failed, is never cached, and asks the database at most once every 5 seconds per server however often it is called, so a check every minute costs nothing that matters (`bento/src/lib/health.ts`). A second check on `https://bentoman.app/` (the home page, no database) tells "the site is down" from "the database is down". Nothing has been signed up for: that's the owner's choice.
+  It reads, so it **doesn't notice "The database refusing writes" when Supabase has made the database read-only** for a full disk: reads still work there, so it stays 200 while saving and signing in fail. Vercel → Logs (`read-only transaction`) and Supabase's usage page are the signs for that.
+
+  It needs no sign-in, says nothing about why it failed, is never cached, and asks the database at most once every 5 seconds per server however often it is called, so a check every minute costs nothing that matters (`bento/src/lib/health.ts`). A second check on `https://bentoman.app/` (the home page, no database) tells "the site is down" from "the database is down". A monitor calling it every few minutes is real database activity, so while it runs the free Supabase project is in practice never paused for inactivity, and the pause warning emails stop: a benefit. Nothing has been signed up for: that's the owner's choice.
 
 ## After the incident
 
