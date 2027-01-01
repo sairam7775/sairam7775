@@ -10,6 +10,7 @@ const db = vi.hoisted(() => ({
   trip: { id: "", start_date: "2027-04-10" as string | null, end_date: "2027-04-13" as string | null },
   days: [] as { date: string; itinerary_items: { place_id: string }[] }[],
   bookings: [] as unknown[],
+  tier: "deep",
 }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => { throw new Error(`redirect:${to}`); },
@@ -21,7 +22,7 @@ vi.mock("@/lib/supabase/server", () => ({
     auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) },
     from: (table: string) => {
       const rows = (): unknown[] => table === "trip_cities"
-        ? [{ city_id: "kyoto", nights: 3, sort_order: 0, arrive_date: "2027-04-10", depart_date: "2027-04-13", cities: { name: "Kyoto" } }]
+        ? [{ city_id: "kyoto", nights: 3, sort_order: 0, arrive_date: "2027-04-10", depart_date: "2027-04-13", cities: { name: "Kyoto", coverage_tier: db.tier } }]
         : table === "itinerary_days" ? db.days : [];
       const chain: Record<string, unknown> = {};
       for (const m of ["select", "eq", "order", "in"]) chain[m] = () => chain;
@@ -37,11 +38,13 @@ vi.mock("../load-chat", () => ({ loadChat: async () => ({ messages: [], cityName
 vi.mock("@/lib/bento-man/store.supabase", () => ({ SupabaseStore: class {} }));
 vi.mock("./actions", () => ({ deleteBooking: async () => {}, dismissGap: async () => {}, restoreGap: async () => {}, saveBooking: async () => {} }));
 
-const { default: VaultPage } = await import("./page");
+const { default: VaultPage, outsideTrip } = await import("./page");
 const { BentoManCard } = await import("./bento-man-card");
 const { GapList, CoverageRibbon } = await import("./gap-cards");
-const { BackToPlanLink, VaultCalm } = await import("./planning-links");
+const { BackToPlanLink, ScrollToForm, VaultCalm } = await import("./planning-links");
 const { Chat } = await import("../chat");
+const { PageTour } = await import("@/components/tour/page-tour");
+const { BookingForm } = await import("./booking-form");
 const { copy } = await import("@/copy");
 
 function elements(node: ReactNode): ReactElement<Record<string, unknown>>[] {
@@ -62,6 +65,7 @@ beforeEach(() => {
   db.trip = { id: TRIP, start_date: "2027-04-10", end_date: "2027-04-13" };
   db.days = [];
   db.bookings = [];
+  db.tier = "deep";
 });
 
 describe("Bookings before any day is planned (a route just accepted)", () => {
@@ -121,11 +125,61 @@ describe("Bookings once a day has a stop", () => {
     expect(text(els)).toContain(copy.vault.empty);
   });
 
-  it("also shows them once something is booked, days or not", async () => {
+});
+
+describe("Bookings with something booked but no day planned (the chat's Add a booking)", () => {
+  it("stays calm, lists what is booked, and never says nothing is booked", async () => {
     db.bookings = [booking];
+    const els = await page();
+    expect(els.find((e) => e.type === VaultCalm)!.props.booked).toBe(true);
+    expect(els.some((e) => e.type === GapList)).toBe(false);
+    expect(els.some((e) => e.type === CoverageRibbon)).toBe(false);
+    expect(els.find((e) => e.type === BentoManCard)!.props.tip).toEqual({ tip: copy.vault.bentoMan.calmBooked, asks: [] });
+    expect(text(els)).toContain("Guesthouse");
+    expect(text(els)).not.toMatch(/nothing (?:recorded|booked)/i);
+    expect(text(els)).not.toMatch(/\d+ blocking/);
+  });
+
+  it("shows the gaps once a day is planned, as before", async () => {
+    db.bookings = [booking];
+    db.days = [{ date: "2027-04-10", itinerary_items: [{ place_id: "kyt-kiyomizu" }] }];
     const els = await page();
     expect(els.some((e) => e.type === VaultCalm)).toBe(false);
     expect(els.some((e) => e.type === GapList)).toBe(true);
+  });
+});
+
+describe("the way back to planning", () => {
+  it("sits beside the confirmation once a booking is saved", async () => {
+    db.bookings = [booking];
+    const els = await page({ saved: "1" });
+    // The tour doesn't open over the confirmation either: this visit is a save, not a plain one.
+    expect(els.find((e) => e.type === PageTour)!.props.hold).toBe(true);
+    // Brought into view once drawn: the address's #add-booking alone didn't
+    // always hold on a phone (the page was still settling).
+    expect(els.some((e) => e.type === ScrollToForm)).toBe(true);
+    // Inside the form's block (the scroll target), above the form, on its own line.
+    const block = els.find((e) => e.props.id === "add-booking")!;
+    const inBlock = elements(block.props.children as never);
+    const said = inBlock.find((e) => e.props.role === "status" && elements(e.props.children as never).some((c) => c.type === BackToPlanLink))!;
+    expect(inBlock.indexOf(said)).toBeLessThan(inBlock.findIndex((e) => e.type === BookingForm));
+    expect(said).toBeDefined();
+    expect(text(elements(said.props.children as never))).toContain(copy.vault.saved);
+  });
+
+  it("is beside the form when arriving from the chat's question, and the first-visit tour waits", async () => {
+    const els = await page({ add: "flight" });
+    const block = els.find((e) => e.props.id === "add-booking")!;
+    expect(elements(block.props.children as never).some((e) => e.type === BackToPlanLink)).toBe(true);
+    const links = els.filter((e) => e.type === BackToPlanLink);
+    expect(links.length).toBe(2);
+    expect(els.find((e) => e.type === PageTour)!.props.hold).toBe(true);
+  });
+
+  it("lets the tour run on a plain visit", async () => {
+    const els = await page();
+    expect(els.some((e) => e.type === ScrollToForm)).toBe(false);
+    expect(els.find((e) => e.type === PageTour)!.props.hold).toBeFalsy();
   });
 });
 
@@ -147,5 +201,66 @@ describe("the chat on Bookings", () => {
   it("knows it is on Bookings, so an accepted change links to the plan", async () => {
     const els = await page();
     expect(els.find((e) => e.type === Chat)!.props.onBookings).toBe(true);
+  });
+});
+
+describe("Bookings on a route Bento can't plan days in", () => {
+  it("stays calm but never says a day will be planned", async () => {
+    db.tier = "stub";
+    const els = await page();
+    expect(els.find((e) => e.type === VaultCalm)!.props.plannable).toBe(false);
+    expect(els.find((e) => e.type === BentoManCard)!.props.tip).toEqual({ tip: copy.vault.bentoMan.calmNotCovered, asks: [] });
+  });
+
+  it("a route Bento can plan keeps the usual calm words", async () => {
+    const els = await page();
+    expect(els.find((e) => e.type === VaultCalm)!.props.plannable).toBe(true);
+  });
+});
+
+describe("a booking outside the trip's dates, while calm", () => {
+  it("says so under it, from the dates the page already has", async () => {
+    db.bookings = [{ ...booking, id: "b2", title: "Early stay", startsAt: "2027-02-02T15:00:00Z", endsAt: "2027-02-04T10:00:00Z" }, booking];
+    const out = text(await page());
+    expect(out.split(copy.vault.outsideTrip).length - 1).toBe(1);
+  });
+});
+
+describe("outsideTrip: only a booking wholly away from the trip", () => {
+  const trip = ["2027-02-12", "2027-02-14"] as const;
+  const at = (type: string, startsAt: string | null, endsAt: string | null = null) => ({ type, startsAt, endsAt });
+  it("flags a stay whose nights are all before or after the trip", () => {
+    expect(outsideTrip(at("accommodation", "2027-02-02T15:00:00Z", "2027-02-04T10:00:00Z"), ...trip)).toBe(true);
+    expect(outsideTrip(at("accommodation", "2027-02-20T15:00:00Z", "2027-02-22T10:00:00Z"), ...trip)).toBe(true);
+  });
+  it("never a booking that overlaps the trip, even in part", () => {
+    expect(outsideTrip(at("accommodation", "2027-02-11T15:00:00Z", "2027-02-13T10:00:00Z"), ...trip)).toBe(false);
+    expect(outsideTrip(at("accommodation", "2027-02-14T15:00:00Z", "2027-02-16T10:00:00Z"), ...trip)).toBe(false);
+  });
+  it("never the flights that bring them or take them home", () => {
+    // Leaves home the day before arrival, no arrival entered.
+    expect(outsideTrip(at("flight", "2027-02-11T22:00:00Z"), ...trip)).toBe(false);
+    // Overnight, landing on the first day.
+    expect(outsideTrip(at("flight", "2027-02-11T22:00:00Z", "2027-02-12T06:00:00Z"), ...trip)).toBe(false);
+    // Leaves on the last day, lands the next.
+    expect(outsideTrip(at("flight", "2027-02-14T21:00:00Z", "2027-02-15T09:00:00Z"), ...trip)).toBe(false);
+    // Only flights and rides get the day's grace: a stay ending the day
+    // before the trip starts, or starting the day after it ends, is outside.
+    expect(outsideTrip(at("accommodation", "2027-02-10T15:00:00Z", "2027-02-11T10:00:00Z"), ...trip)).toBe(true);
+    expect(outsideTrip(at("accommodation", "2027-02-15T15:00:00Z", "2027-02-16T10:00:00Z"), ...trip)).toBe(true);
+    // But a flight a week early is outside.
+    expect(outsideTrip(at("flight", "2027-02-04T10:00:00Z"), ...trip)).toBe(true);
+  });
+  it("never without dates on both sides", () => {
+    expect(outsideTrip(at("flight", null), ...trip)).toBe(false);
+    expect(outsideTrip(at("accommodation", "2027-02-02T15:00:00Z"), null, null)).toBe(false);
+  });
+});
+
+describe("the outside-the-trip note only while calm", () => {
+  it("isn't shown once a day is planned (the gap cards speak then)", async () => {
+    db.bookings = [{ ...booking, id: "b2", title: "Early stay", startsAt: "2027-02-02T15:00:00Z", endsAt: "2027-02-04T10:00:00Z" }];
+    db.days = [{ date: "2027-04-10", itinerary_items: [{ place_id: "kyt-kiyomizu" }] }];
+    expect(text(await page())).not.toContain(copy.vault.outsideTrip);
   });
 });

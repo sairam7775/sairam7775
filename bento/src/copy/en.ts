@@ -575,6 +575,8 @@ export const en = {
       noDates: "Flights, hotels and tickets — keep them here, and see what’s still missing once the trip has dates.",
       // Until a day is planned (lib/vault/calm.ts): a way in, not a to-do list.
       calm: "Nothing recorded yet. Add bookings here as you make them.",
+      // The same, with something booked before the days are planned.
+      calmBooked: (n: number) => `${n} booking${n === 1 ? "" : "s"} kept here. Add more as you make them.`,
       open: "Bookings →",
     },
     // The one prompt at the top of a plan with a route and no planned day
@@ -597,12 +599,24 @@ export const en = {
         body: "Bento Man has suggested your days in the chat. Have a look, then press Accept or Reject.",
         action: "See the suggestion",
       },
+      // The chat is asking its one bookings question (lib/trips/after-route.ts):
+      // the card sends the traveller there, with no prompt of its own.
+      chatBookings: {
+        title: "Your route is set. One quick question first.",
+        body: "Bento Man is asking in the chat whether you've booked anything yet. Skip it if you haven't: your days come next.",
+      },
+      // The chat is offering ways to start planning the days.
+      chatPlaces: {
+        title: "Your route is set. Next, your days.",
+        body: "Bento Man has a few ways to start in the chat, or say what you'd like to see. Nothing changes until you press Accept.",
+      },
+      continueInChat: "Continue with Bento Man",
       // Every city on the route is one Bento can't plan days in yet; the
       // planner's own words (plan.route.notCovered), with no button.
       notCovered: {
         title: "Your route is set.",
-        /** `notCovered`: plan.route.notCovered(cities(names)). */
-        body: (notCovered: string) => `${notCovered}. Keep your bookings here, and ask Bento Man about the trains.`,
+        /** `notCovered`: plan.route.notCovered(cities(names)); `count`: how many cities. */
+        body: (notCovered: string, count: number) => `${notCovered}. Keep your bookings here, and ask Bento Man ${count > 1 ? "about the trains between them" : "anything about the trip"}.`,
         cities: (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0] ?? ""),
       },
     },
@@ -1142,6 +1156,32 @@ export const en = {
       route: "Suggest a route",
       days: "Plan my days",
     },
+    // What the chat says by itself after a first route is accepted
+    // (lib/trips/after-route.ts): scripted, never a model's words, and never
+    // sent back to him. Dates, one bookings question, then the places.
+    afterRoute: {
+      label: "Next steps",
+      dates: {
+        text: "Next, your dates. When do you arrive, and how many days? Days are planned on real dates, so I need them before I can plan yours.",
+        action: "Add dates",
+      },
+      bookings: {
+        text: "Have you booked anything yet, like flights or a hotel? You can add it now, or any time later in Bookings.",
+        add: "Add a booking",
+        skip: "Not yet",
+      },
+      // Finishes copy.db's "couldn't …" when the answer wasn't kept.
+      doingSave: "save your answer",
+      places: {
+        text: "Now your days. Tell me what you want to see, or start from one of these: it goes in the box for you to send or change. Nothing changes until you press Accept.",
+      },
+      chips: {
+        mustSees: (city: string) => `What are the must-sees in ${city}?`,
+      },
+      /** On a route Bento can't plan anywhere, in place of the starters:
+       *  one sentence, in his voice. `cities`: the route's names, joined. */
+      uncovered: (cities: string) => `I don't know ${cities} well enough yet to plan days there, but ask me anything else about the trip.`,
+    },
     inputLabel: "Message Bento Man",
     placeholder: "Ask Bento Man…",
     answering: "Bento Man is answering…",
@@ -1199,6 +1239,8 @@ export const en = {
     back: "Plan",
     // The page's main way out: planning is the main page, Bookings a side one.
     backToPlan: "Back to planning your days",
+    // Under a booking while the page is calm: its dates are all before or after the trip's.
+    outsideTrip: "These dates are outside your trip.",
     blocking: (n: number) => `${n} blocking`,
     title: "What’s still missing",
     intro: "Every night needs a bed, every move between cities needs a way to get there, and anything with a timed ticket needs the ticket. Nothing is fetched from airlines or hotels. This only knows what you put here, which is also why it can hold your reference numbers safely.",
@@ -1214,6 +1256,10 @@ export const en = {
       calm: "Nothing recorded here yet, and there's no rush: planning your days with me first is fine. Whenever you're ready, this page lists what's still missing, like a bed for each night.",
       calmNoRoute: "Nothing recorded here yet, and there's no rush. Let's settle your route first; this page then lists what's still missing, like a bed for each night.",
       calmNoDates: "Nothing recorded here yet, and there's no rush. Dates come first; once the trip has them, this page lists which nights still need a bed.",
+      // Calm on a route where Bento can't plan any city's days yet: nothing here waits on planned days.
+      calmNotCovered: "Nothing recorded here yet, and there's no rush. I can't plan days in these cities yet, so add bookings here as you make them. Two weeks before you go, this page lists what's still missing, like a bed for each night.",
+      // Calm with something already booked (a booking made before the days are planned).
+      calmBooked: "Your bookings are kept here, and there's no rush for the rest. As your trip takes shape, this page lists what's still missing, like a bed for each night.",
       allSet: "Every night has a bed and every move has a way. Ask me anything about the trip.",
       notChecked: "I couldn't check everything on your plan just now, so there may be something missing. Try again in a moment.",
       // Nothing open, but only because the traveller set gaps aside: never "all covered".
@@ -1228,6 +1274,11 @@ export const en = {
       intro: "Keep your flights, hotels and tickets here as you book them. Nothing is fetched from airlines or hotels, which is also why this page can hold your reference numbers safely.",
       title: "Nothing recorded yet.",
       body: "No rush: add bookings here as you make them. Once your days are planned, this page also lists which nights still need a bed and which tickets to book.",
+      // The same, on a route where Bento can't plan any city's days yet.
+      bodyNotCovered: "No rush: add bookings here as you make them. Two weeks before you go, this page also lists which nights still need a bed.",
+      // Calm with something already booked: it is listed below.
+      bookedTitle: "Your bookings so far are below.",
+      bookedBody: "Keep adding them as you book. As your trip takes shape, this page also lists what's still missing, like a bed for each night.",
     },
     coverageLabel: "Coverage",
     gapsLabel: "Gaps",
@@ -2968,7 +3019,7 @@ export const en = {
       },
       vault: {
         title: "Bookings, when you’re ready",
-        body: "Add flights, hotels and tickets as you book them. Once your days are planned, Bento tells you what is missing — a night with no bed, a ticket you still need. Booking references are encrypted.",
+        body: "Add flights, hotels and tickets as you book them. As your trip takes shape, Bento tells you what is missing — a night with no bed, a ticket you still need. Booking references are encrypted.",
       },
       end: {
         title: "That’s the tour",
@@ -2976,17 +3027,14 @@ export const en = {
       },
     },
     vault: {
-      missing: {
-        title: "What’s missing, in plain words",
-        body: "Once your days are planned, the cards at the top say what your trip still needs: a bed for a night, a ticket for a place that requires one. Each has a button to fix it.",
-      },
-      add: {
-        title: "Add a booking",
-        body: "Type it in, or paste a confirmation and Bento fills the form for you. You check every field before it is saved.",
+      // True whether the page is calm or not: a trip starting within two weeks never is.
+      intro: {
+        title: "Your bookings, in one place",
+        body: "Add flights, hotels and tickets in the form below as you book them, or paste a confirmation and Bento fills it in for you to check. As your trip takes shape, this page also says what it still needs, like a bed for each night.",
       },
       back: {
-        title: "Then back to your days",
-        body: "Bookings can wait until you make them. Planning your days happens on the plan, with Bento Man.",
+        title: "Your days are on the plan",
+        body: "Planning your days happens there, with Bento Man. This button takes you back whenever you like.",
       },
     },
   },

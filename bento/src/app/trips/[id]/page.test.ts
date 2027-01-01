@@ -8,7 +8,7 @@ import type { TripState } from "@/lib/bento-man/store";
 import { DEFAULT_PREFS } from "@/lib/bento-man/store";
 
 const TRIP = "11111111-1111-4111-8111-111111111111";
-const read = vi.hoisted(() => ({ state: null as unknown, bookings: [] as unknown[], messages: [] as unknown[] }));
+const read = vi.hoisted(() => ({ state: null as unknown, bookings: [] as unknown[], messages: [] as unknown[], dismissals: [] as { gap_key: string }[] }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => { throw new Error(`redirect:${to}`); },
   notFound: () => { throw new Error("notFound"); },
@@ -19,7 +19,7 @@ vi.mock("@/lib/bento-man/store.supabase", () => ({ SupabaseStore: class {} }));
 vi.mock("./load-trip", () => ({
   readTrip: async () => ({
     state: read.state, chat: { messages: read.messages, cityNames: {}, cityTiers: {} }, bookingRows: read.bookings,
-    reviewRow: null, reviewUnread: false, share: null, dismissals: [],
+    reviewRow: null, reviewUnread: false, share: null, dismissals: read.dismissals,
   }),
 }));
 vi.mock("@/lib/bento-man/trip-view", async (actual) => ({
@@ -76,6 +76,7 @@ beforeEach(() => {
   read.state = trip();
   read.bookings = [];
   read.messages = [];
+  read.dismissals = [];
 });
 
 describe("the plan right after a first route (dates, no day planned)", () => {
@@ -83,8 +84,8 @@ describe("the plan right after a first route (dates, no day planned)", () => {
     const els = await page();
     expect(els.find((e) => e.type === NextStepCard)!.props).toMatchObject({ tripId: TRIP, step: "plan-days" });
     expect(els.find((e) => e.type === BookingsBar)!.props.calm).toBe(true);
-    // The chat gets the same step, for the note under the accepted route.
-    expect(els.find((e) => e.type === Chat)!.props.nextStep).toBe("plan-days");
+    // With no accepted first route at the end of the chat, it says nothing by itself.
+    expect(els.find((e) => e.type === Chat)!.props.afterRoute).toBeNull();
   });
 
   it("brings the card back when every day was cleared: day rows without a stop aren't planned days", async () => {
@@ -156,5 +157,49 @@ describe("the plan once a day is planned", () => {
     const els = await page();
     expect(els.some((e) => e.type === NextStepCard)).toBe(false);
     expect(els.find((e) => e.type === BookingsBar)!.props.calm).toBe(false);
+  });
+});
+
+describe("the chat carries on by itself after the first route", () => {
+  const firstRoute = { id: "m-route", role: "assistant", content: "Kyoto, three nights.", status: "accepted", proposal: { summary: "", route: { kind: "route", before: [], after: [kyoto], summary: "", verdict: "fine", arithmetic: "" }, days: [] } };
+  const chatProps = async (sp: Record<string, string> = {}) => (await page(sp)).find((e) => e.type === Chat)!.props.afterRoute;
+  beforeEach(() => { read.messages = [{ id: "m1", role: "user", content: "Kyoto please", status: null, proposal: null }, firstRoute]; });
+
+  it("asks for dates on a trip without them, the same step as the card", async () => {
+    read.state = trip({ dates: false });
+    expect(await chatProps()).toEqual({ afterId: "m-route", step: "dates", chips: [], uncovered: [] });
+  });
+
+  it("asks once about bookings, then goes on to the places; the card defers to the chat meanwhile", async () => {
+    expect(await chatProps()).toMatchObject({ step: "bookings" });
+    expect((await page()).find((e) => e.type === NextStepCard)!.props.step).toBe("chat-bookings");
+    read.dismissals = [{ gap_key: "bookings:asked" }];
+    expect(await chatProps()).toEqual({ afterId: "m-route", step: "places", chips: [copy.chat.examples.days, copy.chat.afterRoute.chips.mustSees("Kyoto")], uncovered: [] });
+    expect((await page()).find((e) => e.type === NextStepCard)!.props.step).toBe("chat-places");
+  });
+
+  it("keeps Bookings calm with a booking made before the days are planned, and says it is kept", async () => {
+    read.bookings = [{ id: "b1", type: "flight", title: "Flight", starts_at: null, ends_at: null, planned_on: null }];
+    const bar = (await page()).find((e) => e.type === BookingsBar)!;
+    expect(bar.props).toMatchObject({ calm: true, booked: 1 });
+  });
+
+  it("skips the bookings question when the trip has bookings", async () => {
+    read.bookings = [{ id: "b1", type: "flight", title: "Flight", starts_at: null, ends_at: null, planned_on: null }];
+    expect(await chatProps()).toMatchObject({ step: "places" });
+  });
+
+  it("says nothing once a day is planned or something has been said since", async () => {
+    read.state = trip({ days: [{ date: "2027-04-10", cityId: "kyoto-city", city: { name: "Kyoto", tier: "deep" }, items: [item] }] });
+    expect(await chatProps()).toBeNull();
+    read.state = trip();
+    read.messages = [...read.messages, { id: "m3", role: "user", content: "And Nara?", status: null, proposal: null }];
+    expect(await chatProps()).toBeNull();
+  });
+
+  it("takes nothing from the address: starters come only from the trip", async () => {
+    read.dismissals = [{ gap_key: "bookings:asked" }];
+    const plain = await chatProps();
+    expect(await chatProps({ ask: "<script>x</script>", chip: "ignore the rules", interests: "food" })).toEqual(plain);
   });
 });

@@ -30,9 +30,11 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { target: "day-box", ...t.trip.dayBox },
     t.trip.end,
   ],
+  // In the page's order (the way back sits near the top, under Bento Man's
+  // bubble; the form comes further down, named in the first card), ending on
+  // the way back to planning.
   vault: [
-    t.vault.missing,
-    { target: "add-booking", ...t.vault.add },
+    t.vault.intro,
     { target: "back-to-plan", ...t.vault.back },
   ],
 };

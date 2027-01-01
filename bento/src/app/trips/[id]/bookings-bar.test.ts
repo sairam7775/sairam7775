@@ -31,6 +31,13 @@ describe("BookingsBar", () => {
     expect(out).toContain(`data-tour="vault"`);
   });
 
+  it("calm with something booked, counts it and never says nothing is recorded", () => {
+    const out = renderToStaticMarkup(createElement(BookingsBar, { tripId: TRIP, gaps: report, calm: true, booked: 2 }));
+    expect(out).toContain(t.calmBooked(2));
+    expect(out).not.toMatch(/nothing recorded/i);
+    expect(out).not.toContain("bg-ume");
+  });
+
   it("keeps clear of the floating Ask Bento Man button on phones, calm or not", () => {
     // The button rests at the bottom right below the lg width; the bar's
     // words and link stay left of it (right padding), and the full width

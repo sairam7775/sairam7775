@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextAfterAccept, nextStep } from "../next-step";
+import { nextStep } from "../next-step";
 
 const base = { hasRoute: true, hasDates: true, plannedDays: 0, daysWaiting: false, allUncovered: false };
 
@@ -29,17 +29,5 @@ describe("nextStep: the one prompt at the top of a plan with a route and no plan
   it("says nothing before there is a route: the chat's own first steps cover that", () => {
     expect(nextStep({ ...base, hasRoute: false })).toBeNull();
     expect(nextStep({ ...base, hasRoute: false, hasDates: false })).toBeNull();
-  });
-});
-
-describe("nextAfterAccept: the next step inside the chat, under a first route just accepted", () => {
-  it("repeats the card's plan-days or add-dates on the plan", () => {
-    expect(nextAfterAccept({ firstRoute: true, onBookings: false, step: "plan-days" })).toBe("plan-days");
-    expect(nextAfterAccept({ firstRoute: true, onBookings: false, step: "add-dates" })).toBe("add-dates");
-  });
-  it("offers nothing for a later proposal, on Bookings (it links to the plan), or without a step that works", () => {
-    expect(nextAfterAccept({ firstRoute: false, onBookings: false, step: "plan-days" })).toBeNull();
-    expect(nextAfterAccept({ firstRoute: true, onBookings: true, step: "plan-days" })).toBeNull();
-    for (const step of ["waiting", "not-covered", null] as const) expect(nextAfterAccept({ firstRoute: true, onBookings: false, step })).toBeNull();
   });
 });

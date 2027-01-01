@@ -62,6 +62,14 @@ describe("NextStepCard", () => {
     expect(out).not.toContain("<a");
   });
 
+  it("asks about the trains between cities only when there are two or more", () => {
+    const esc = (x: string) => x.replace(/'/g, "&#x27;");
+    expect(html("not-covered", ["Kagoshima", "Ibusuki"])).toContain(esc(copy.trip.nextStep.notCovered.body(copy.plan.route.notCovered("Kagoshima and Ibusuki"), 2)));
+    const one = html("not-covered", ["Kagoshima"]);
+    expect(one).toContain(esc(copy.trip.nextStep.notCovered.body(copy.plan.route.notCovered("Kagoshima"), 1)));
+    expect(one).not.toMatch(/trains/);
+  });
+
   it("counts its use by name only", () => {
     const ask = tree("plan-days").find((e) => e.type === AskLink)!;
     (ask.props.onAsk as () => void)();

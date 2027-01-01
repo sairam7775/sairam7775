@@ -11,6 +11,29 @@ import { useSheetAboveKeyboard } from "@/components/above-keyboard";
 // width drifts from a rem breakpoint when the browser's font size is larger.
 const PHONE_QUERY = "not all and (min-width: 64rem)";
 
+/** A question asked from elsewhere on the page, or "See the suggestion",
+ *  opens the sheet on a phone; "Add dates" from inside it (the chat's dates
+ *  step) closes it, so the dates panel underneath can be seen. Returns the
+ *  function that stops listening. */
+export function sheetFollowsPage(setOpen: (open: boolean) => void, isPhone: () => boolean, target: EventTarget = window): () => void {
+  const openOnPhone = () => {
+    if (isPhone()) setOpen(true);
+  };
+  const stops = [onAsk(openOnPhone, target), onOpenBentoMan(openOnPhone, target), onOpenTripEdit(() => setOpen(false), target)];
+  return () => stops.forEach((stop) => stop());
+}
+
+/** What the phone's sheet focuses as it opens: the chat's own step after a
+ *  first route when it has buttons and the box is empty (focusing the box
+ *  would raise the keyboard over those buttons), else the box, as before,
+ *  ready for a question or a starter that has just filled it. */
+export function sheetFocusTarget(root: ParentNode): HTMLElement | null {
+  const box = root.querySelector<HTMLTextAreaElement>("#chat-input");
+  const step = root.querySelector<HTMLElement>("[data-after-route]");
+  if (step && root.querySelector("[data-after-route] button") && !box?.value) return step;
+  return box;
+}
+
 /** One chat instance stays mounted while its phone presentation changes. */
 export function TripChat({ children }: { children: ReactNode }) {
   const [phone, setPhone] = useState(false);
@@ -42,16 +65,7 @@ export function TripChat({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // A question asked from elsewhere on the page, or "See the suggestion",
-  // opens the sheet on a phone; "Add dates" from inside it closes it, so the
-  // dates panel underneath can be seen.
-  useEffect(() => {
-    const openOnPhone = () => {
-      if (window.matchMedia(PHONE_QUERY).matches) setOpen(true);
-    };
-    const stops = [onAsk(openOnPhone), onOpenBentoMan(openOnPhone), onOpenTripEdit(() => setOpen(false))];
-    return () => stops.forEach((stop) => stop());
-  }, []);
+  useEffect(() => sheetFollowsPage(setOpen, () => window.matchMedia(PHONE_QUERY).matches), []);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -65,7 +79,7 @@ export function TripChat({ children }: { children: ReactNode }) {
     document.documentElement.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
     document.addEventListener("keydown", onKeyDown);
-    document.getElementById("chat-input")?.focus({ preventScroll: true });
+    sheetFocusTarget(panel.current ?? document)?.focus({ preventScroll: true });
 
     return () => {
       document.documentElement.style.overflow = htmlOverflow;

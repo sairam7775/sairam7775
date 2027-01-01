@@ -39,6 +39,7 @@ import type { PlanBooking } from "./bookings-column";
 import { withNext } from "@/lib/safe-next";
 import { bookingsCalm, plannedDays } from "@/lib/vault/calm";
 import { nextStep, PLAN_DAYS_ASK } from "@/lib/trips/next-step";
+import { afterRoute, BOOKINGS_ASKED_KEY } from "@/lib/trips/after-route";
 import { BookingsBar } from "./bookings-bar";
 import { NextStepCard } from "./next-step-card";
 import { copy } from "@/copy";
@@ -252,12 +253,27 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   // quiet until then (lib/trips/next-step.ts, lib/vault/calm.ts).
   const hasDates = Boolean(state.trip.startDate && state.trip.endDate);
   const planned = plannedDays(state.days.map((d) => d.items.length));
+  const allUncovered = state.cities.length > 0 && state.cities.every((c) => c.tier === "stub");
+  // What the chat says by itself after the first route: dates, one bookings
+  // question, then the places (lib/trips/after-route.ts). The card defers to
+  // it while it carries the step, so there is one prompt at a time; neither
+  // is ever sent to the model.
+  const after = afterRoute({
+    messages,
+    hasDates,
+    plannedDays: planned,
+    bookings: (bookingRows ?? []).length,
+    asked: (dismissals ?? []).some((d) => d.gap_key === BOOKINGS_ASKED_KEY),
+    allUncovered,
+    cities: state.cities,
+  });
   const step = nextStep({
     hasRoute: state.cities.length > 0,
     hasDates,
     plannedDays: planned,
     daysWaiting: messages.some((m) => m.status === "proposed" && (m.proposal?.days.length ?? 0) > 0),
-    allUncovered: state.cities.length > 0 && state.cities.every((c) => c.tier === "stub"),
+    allUncovered,
+    flow: after?.step ?? null,
   });
   const stepCard = step ? <NextStepCard tripId={id} step={step} cities={state.cities.map((c) => c.name)} /> : null;
   const calm = bookingsCalm({ startDate: state.trip.startDate, endDate: state.trip.endDate, today, plannedDays: planned, bookings: (bookingRows ?? []).length, incomplete: gaps?.incomplete });
@@ -396,7 +412,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
             </DayStrip>
           )}
           {/* Under the days, still near the top: Bookings is a side page. */}
-          {gaps && <BookingsBar tripId={id} gaps={gaps} calm={calm} />}
+          {gaps && <BookingsBar tripId={id} gaps={gaps} calm={calm} booked={(bookingRows ?? []).length} />}
 
           {selected && selectedMeta ? (
             <div className="mt-4">
@@ -493,7 +509,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
         </section>
 
         <TripChat>
-          <Chat tripId={id} cityNames={cityNames} cityTiers={cityTiers} initial={messages} ask={ask} provider={namedProvider()} nextStep={step} />
+          <Chat tripId={id} cityNames={cityNames} cityTiers={cityTiers} initial={messages} ask={ask} provider={namedProvider()} afterRoute={after} />
         </TripChat>
       </div>
     </main>

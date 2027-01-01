@@ -21,12 +21,13 @@ import { deleteBooking } from "./actions";
 import { withNext } from "@/lib/safe-next";
 import { foundTrip } from "@/lib/trips/found-trip";
 import { copy } from "@/copy";
+import { addDays } from "@/lib/vault/gaps";
 import { AnalyticsUser, TrackOnce } from "@/components/analytics/analytics";
 import { bentoManTip } from "@/lib/vault/bento-man-tip";
 import { BentoManCard } from "./bento-man-card";
 import { tokyoToday } from "@/lib/japan-date";
 import { bookingsCalm, plannedDays } from "@/lib/vault/calm";
-import { BackToPlanLink, VaultCalm } from "./planning-links";
+import { BackToPlanLink, ScrollToForm, VaultCalm } from "./planning-links";
 import { Chat } from "../chat";
 import { namedProvider } from "@/lib/bento-man/provider";
 import { TripChat } from "../trip-chat";
@@ -60,6 +61,20 @@ const totalLine = (v: VaultTotal) => {
   return parts.join(t.total.join);
 };
 
+/** A booking whose dates all fall before the trip starts or after it ends.
+ *  Said only while the page is calm, where no gap card would; a booking
+ *  with no dates, or a trip with none, is never said to be outside. A
+ *  flight or a ride may leave home the day before the trip's first day (an
+ *  overnight flight, or no arrival entered) or land the day after its
+ *  last, so those get a day's grace either side. */
+export function outsideTrip(b: { type: string; startsAt: string | null; endsAt: string | null }, start: string | null, end: string | null): boolean {
+  if (!start || !end || !b.startsAt) return false;
+  const from = b.startsAt.slice(0, 10);
+  const to = (b.endsAt ?? b.startsAt).slice(0, 10);
+  const grace = b.type === "flight" || b.type === "transport" ? 1 : 0;
+  return to < addDays(start, -grace) || from > addDays(end, grace);
+}
+
 /** The vault: everything the traveller has booked, and what is still
  *  missing. Nothing here is fetched from an airline or a hotel — which is
  *  also why it can hold reference numbers safely (§11). */
@@ -83,6 +98,8 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
   // nothing for a trip that isn't theirs. The route and the bookings serve
   // both the page and the gap check. A missing trip is a 404 before any
   // other read's failure counts, as when the trip was read first.
+  // With each city's coverage, so calm words never promise planned days on a
+  // route Bento can't plan anywhere yet.
   const cityRead = Promise.resolve(db.from("trip_cities").select(GAP_CITY_COLUMNS).eq("trip_id", id).order("sort_order"));
   // The luggage cards' trains start now too, but the page waits for them only
   // beside the gap check; a failure leaves the cards off (null).
@@ -145,7 +162,9 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
     bookings: bookings.length,
     incomplete: report.incomplete,
   });
-  const tip = bentoManTip(report, { calm, hasRoute: route.length > 0 });
+  const tiers = (cityRows.data ?? []).map((c) => ((Array.isArray(c.cities) ? c.cities[0] : c.cities) as { coverage_tier?: string | null } | null)?.coverage_tier ?? "stub");
+  const plannable = !tiers.length || tiers.some((tier) => tier !== "stub");
+  const tip = bentoManTip(report, { calm, hasRoute: route.length > 0, plannable, booked: bookings.length > 0 });
 
   const spent = totalLine(vaultTotal(
     bookings,
@@ -154,6 +173,8 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
   const error = typeof sp.error === "string" ? sp.error : null;
   const warning = typeof sp.warning === "string" ? sp.warning : null;
   const saved = sp.saved === "1";
+  // Opened straight onto the form (the chat's "Add a booking", a gap's).
+  const fromQuestion = typeof sp.add === "string";
   // A ticket gap's "Add a booking" sends the place's id; its name comes
   // from the gap, not the address.
   const place = typeof sp.place === "string" ? sp.place : undefined;
@@ -164,7 +185,9 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
   return (
     // Room at the bottom on a phone for the floating Ask Bento Man button.
     <main className="mx-auto w-full max-w-[1680px] px-4 pt-6 pb-24 sm:px-6 lg:px-10 lg:pb-6">
-      <PageTour id="vault" />
+      {/* Opened onto the form (the chat's question) or back from saving:
+          the tour waits for a later plain visit. */}
+      <PageTour id="vault" hold={fromQuestion || saved || Boolean(warning)} />
       <AnalyticsUser id={user.id} />
       <AppHeader back={{ href: `/trips/${id}`, label: t.back }}>
         {!calm && report.blocking > 0 && (
@@ -188,8 +211,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
 
           <div className="mt-5 flex flex-col gap-2">
             <ErrorNote message={error} />
-            {warning && <Notice>{warning}</Notice>}
-            {saved && <Notice>{t.saved}</Notice>}
+
         {(saved || warning) && <TrackOnce event="booking_saved" props={{ type: typeof sp.kind === "string" ? sp.kind : null, from_paste: sp.pasted === "1", reference_kept: !warning }} consume={["saved", "warning", "kind", "pasted"]} />}
             {!canEncrypt() && (
               // The server has no BENTO_BOOKING_REF_KEY (openssl rand -base64 32).
@@ -197,7 +219,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
             )}
           </div>
 
-          {calm && <VaultCalm />}
+          {calm && <VaultCalm plannable={plannable} booked={bookings.length > 0} />}
 
           {/* Calm, the hatched nights stay off; the no-dates line stays, with its link. */}
           {(!calm || report.nights.length === 0) && (
@@ -214,6 +236,17 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
 
           <section aria-label={t.bookingsLabel} className="mt-10">
             <div id="add-booking" data-tour="add-booking" className="scroll-mt-6">
+              {/* At the top of the block both arrivals scroll to (the
+                  chat's question, a save): the confirmation, then the way
+                  back on its own line, at the left, well above where the
+                  floating Ask Bento Man button rests. */}
+              {(saved || warning || fromQuestion) && <ScrollToForm />}
+              {(saved || warning || fromQuestion) && (
+                <div role="status" className="mb-6 flex flex-col items-start gap-3">
+                  {warning ? <Notice>{warning}</Notice> : saved && <Notice>{t.saved}</Notice>}
+                  <BackToPlanLink tripId={id} calm={calm} beside />
+                </div>
+              )}
               <BookingForm
                 heading={
                   <>
@@ -257,6 +290,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
                             {[b.provider, when(b), money(b)].filter(Boolean).join(" · ") || t.noDates}
                           </p>
                           {moved.has(b.id) && <p className="mt-1 text-[0.84rem] font-medium text-ume">{moved.get(b.id)}</p>}
+                          {calm && outsideTrip(b, trip.start_date, trip.end_date) && <p className="mt-1 text-[0.84rem] text-ink-2">{t.outsideTrip}</p>}
                           {b.notes && <p className="mt-1 text-[0.84rem] text-ink-2">{b.notes}</p>}
                           {(b.reference || b.referenceMasked) && (
                             <p className="mt-2 flex flex-wrap items-center gap-2 text-[0.8rem] text-ink-2">
