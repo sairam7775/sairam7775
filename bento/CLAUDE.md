@@ -962,7 +962,7 @@ Explained in `../docs/bento/10-product/booking-vault.md`.
   it away. Starters come only from copy words and city names. Bookings
   opened from the question (`?add=`) or back from a save holds its
   first-visit tour, brings the form's block to the top (`ScrollToForm`,
-  `#add-booking`) and puts the way back at its top, clear of the floating
+  `#add-booking`; never once the traveller has moved) and puts the way back at its top, clear of the floating
   button (the journey checks it by touch point).
 - A gap's `key` is stable across runs, because a dismissal is stored
   against it. Changing how a key is built un-dismisses things.
