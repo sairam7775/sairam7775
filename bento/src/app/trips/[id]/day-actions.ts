@@ -249,6 +249,7 @@ function done(tripId: string, date: string, edited?: { lifted: boolean; error?: 
  *  trip lock (`clear_under_cover`), so an Accept at the same moment can't
  *  write it back. */
 export async function clearRainDay(formData: FormData) {
+  await refuseWhilePaused();
   const { db, tripId, date } = await guard(formData);
   const { error } = await db.rpc("clear_under_cover", { p_trip: tripId, p_date: date });
   if (error) throw error;

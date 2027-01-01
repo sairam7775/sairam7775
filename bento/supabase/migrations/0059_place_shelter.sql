@@ -341,7 +341,7 @@ update places set shelter = 'partly' where id in (
   'kak-odano', 'kns-ropeway', 'ngy-osu', 'ngy-zoo', 'ngy-ghibli-park',
   'ise-pearl-island', 'bep-ropeway');
 
--- 31
+-- 32
 update places set shelter = 'outdoor' where id in (
   'kyt-ginkakuji', 'kyt-honen-in', 'kyt-imperial-palace', 'kyt-kinkakuji',
   'nra-nakatanidou', 'hir-mitaki-dera', 'hir-fudoin', 'tky-gotokuji',
@@ -351,4 +351,4 @@ update places set shelter = 'outdoor' where id in (
   'sen-castle-site', 'mts-godaido', 'mts-entsuin', 'mts-tenrinin',
   'nbt-oyunuma-footbath', 'nah-tamaudun', 'mtb-nakijin-castle',
   'fur-ningle-terrace', 'ngn-nure-botoke', 'yuf-floral-village',
-  'yuf-tsukanoma');
+  'yuf-tsukanoma', 'kus-sainokawara-rotenburo');

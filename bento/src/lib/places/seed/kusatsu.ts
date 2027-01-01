@@ -157,7 +157,7 @@ export const kusatsu: PlaceSeed[] = [
   // ¥400; men's free), except set days. The spot page (kankou/1091.php):
   // 500 m² in all; lit up at night; about 20 minutes from the terminal; its
   // map pin. Short days: SHORT_WEDNESDAYS.
-  draft({ id: "kus-sainokawara-rotenburo", city: c, name: "Sainokawara open-air bath", nameJa: "西の河原露天風呂", category: "onsen", lat: 36.6243, lon: 138.5883,
+  draft({ id: "kus-sainokawara-rotenburo", city: c, name: "Sainokawara open-air bath", nameJa: "西の河原露天風呂", category: "onsen", shelter: "outdoor", lat: 36.6243, lon: 138.5883,
     station: BT, walk: 20, skipIf: ["wheelchair", "step_free"], tags: ["onsen", "nature"], energy: 0.3, crowd: 0.6, discovery: 0.2, signature: 0.9, physical: 0.3,
     taste: 30, typical: 45, full: 75, opens: "09:00", closes: "19:30", hoursVary: true, datedHours: SHORT_WEDNESDAYS,
     crowdNote: "Our guess: busiest on weekend afternoons; in winter, a snowy morning is the quiet time.",
