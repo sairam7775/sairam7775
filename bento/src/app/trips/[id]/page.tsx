@@ -18,6 +18,7 @@ import { loadBackgrounds, withBackgrounds } from "@/lib/places/backgrounds";
 import { savedStopWarnings, stopWarningPlaces } from "@/lib/trips/stop-warnings";
 import { ErrorNote } from "@/app/(auth)/ui";
 import { updateTrip } from "../actions";
+import { writesPaused } from "@/lib/maintenance/switches";
 import { renewShareLink, setDatePermission, shareTrip, stopSharing } from "./actions";
 import { ShareLink } from "./share-link";
 import { ShareExpiryField } from "./share-expiry-field";
@@ -340,7 +341,10 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
                     {state.cities.length > 0 && (
                       <p className="text-[0.84rem] text-ink-3">{t.edit.moveNote}</p>
                     )}
-                    <SubmitButton pending={copy.common.saving} className="self-start rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-on-accent hover:bg-accent-deep">{t.edit.save}</SubmitButton>
+                    {/* Read-only (lib/maintenance): a refusal would come back
+                        without what was typed, so the button is off and says why. */}
+                    {writesPaused() && <p id="edit-trip-paused" className="text-[0.84rem] text-ink-2">{copy.maintenance.formPaused}</p>}
+                    <SubmitButton pending={copy.common.saving} off={writesPaused()} describedBy={writesPaused() ? "edit-trip-paused" : undefined} className="self-start rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-on-accent hover:bg-accent-deep">{t.edit.save}</SubmitButton>
                   </form>
                   <form action={setDatePermission} className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[0.86rem] text-ink-2">
                     <input type="hidden" name="tripId" value={id} />

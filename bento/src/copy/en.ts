@@ -10,8 +10,12 @@
  *  registered this is the trade name alone: the owner's name and postal
  *  address are given to anyone who asks, which Japan's privacy law allows.
  *  Change it here once registered, and the pages follow. */
+import { CONTACT } from "./contact";
+import { maintenance } from "./maintenance";
+
 const OPERATOR = "Bento Man";
-const CONTACT = "hello@bentoman.app";
+// The public contact address lives in ./contact.ts, so the small
+// maintenance module shares it.
 /** Bento is for adults (lib/account/adult.ts ADULT_AGE; a test keeps them equal). */
 const MIN_AGE = 18;
 const nightCount = (n: number) => `${n} night${n === 1 ? "" : "s"}`;
@@ -2601,7 +2605,7 @@ export const en = {
 
   cookies: {
     title: "Cookies",
-    updated: "Last updated 31 December 2026",
+    updated: "Last updated 2 January 2027",
     intro: "Cookies are small files a site keeps in your browser. Bento uses a few, to keep you signed in and to remember your choices. They stay on this device and are never used for advertising.",
     purpose: "What it's for",
     lasts: "How long",
@@ -2620,6 +2624,7 @@ export const en = {
         season: { name: "bento_season", purpose: "The background you chose in Settings.", lasts: "1 year" },
         tour: { name: "bento_tour", purpose: "Which parts of the tour you've seen, so it doesn't start again.", lasts: "1 year" },
         noUndo: { name: "bento_no_undo", purpose: "Remembers that you understood there's no undo for swapping days or moving stops, so the warning isn't shown again.", lasts: "1 year" },
+        banner: { name: "bento_banner", purpose: "Remembers that you closed a notice at the top of the page, so it stays closed while you're here.", lasts: "Until you close your browser" },
       },
     },
     analytics: {
@@ -3038,6 +3043,10 @@ export const en = {
       },
     },
   },
+  /** The emergency switches (lib/maintenance): in their own small module,
+   *  so the proxy, which draws the maintenance page, doesn't load every
+   *  word of the app. */
+  maintenance,
 };
 
 /** The shape every language follows. A new language is a file that

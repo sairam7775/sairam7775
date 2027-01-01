@@ -1,5 +1,6 @@
 "use server";
 
+import { refuseWhilePaused } from "@/lib/maintenance/guard";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { clearError } from "@/lib/clear-error";
@@ -21,6 +22,7 @@ const Ids = z.object({ tripId: z.string().uuid(), messageId: z.string().uuid() }
  *  (`apply_proposal`): a proposal is applied at most once, and a failure
  *  part-way leaves both the trip and the proposal as they were. */
 export async function acceptProposal(formData: FormData) {
+  await refuseWhilePaused();
   const { db, user, tripId, messageId } = await guard(formData);
 
   const { data: msg, error: readError } = await db
@@ -84,6 +86,7 @@ export async function acceptProposal(formData: FormData) {
 /** The traveller's answer to "may Bento Man change dates without asking?".
  *  Only this, and "don't ask again" on an accepted date change, set it. */
 export async function setDatePermission(formData: FormData) {
+  await refuseWhilePaused();
   const parsed = z.object({ tripId: z.string().uuid(), allow: z.enum(["on", "off"]) }).safeParse({ tripId: formData.get("tripId"), allow: formData.get("allow") });
   if (!parsed.success) redirect("/trips");
   const { tripId, allow } = parsed.data;
@@ -112,14 +115,17 @@ const StopShareForm = z.object({ tripId: z.string().uuid(), from: z.enum(["trip"
  *  once and a failure in the database leaves it working. Expiry is derived from a choice and stored trip
  *  dates, never from a timestamp sent by the browser. */
 export async function shareTrip(formData: FormData) {
+  await refuseWhilePaused();
   await changeShare(formData, "on");
 }
 
 export async function renewShareLink(formData: FormData) {
+  await refuseWhilePaused();
   await changeShare(formData, "renew");
 }
 
 export async function stopSharing(formData: FormData) {
+  await refuseWhilePaused();
   await changeShare(formData, "off");
 }
 
@@ -181,6 +187,7 @@ async function changeShare(formData: FormData, how: "on" | "renew" | "off") {
 }
 
 export async function rejectProposal(formData: FormData) {
+  await refuseWhilePaused();
   const { db, tripId, messageId } = await guard(formData);
   const { data, error } = await db
     .from("chat_messages")
@@ -199,6 +206,7 @@ export async function rejectProposal(formData: FormData) {
 /** "How did the plan hold up?" (0019). One answer per trip, changeable;
  *  the database refuses it before the trip's last day too. */
 export async function saveTripReview(formData: FormData) {
+  await refuseWhilePaused();
   const tripId = z.string().uuid().safeParse(formData.get("tripId"));
   if (!tripId.success) redirect("/trips");
   const id = tripId.data;

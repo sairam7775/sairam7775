@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BentoLogo } from "@/components/logo";
 import { readStopToken } from "@/lib/email/reminder-link";
 import { copy } from "@/copy";
+import { maintenanceLevel } from "@/lib/maintenance/switches";
 
 const t = copy.tripReminders.stop;
 
@@ -21,7 +22,11 @@ export default async function StopTripReminders({ searchParams }: PageProps<"/re
   const sp = await searchParams;
   const token = typeof sp.t === "string" ? sp.t : null;
   const state = typeof sp.state === "string" ? sp.state : null;
-  const message = state === "done" ? t.done : state === "failed" ? t.failed : state === "bad" || !readStopToken(token) ? t.bad : null;
+  // Down (lib/maintenance): the button can't work, so say to come back.
+  // Read-only lets it work: stopping reminders withdraws consent.
+  const message = state === "done" ? t.done : state === "failed" ? t.failed
+    : state === "paused" || maintenanceLevel() === "down" ? copy.maintenance.stopPaused
+    : state === "bad" || !readStopToken(token) ? t.bad : null;
 
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-5 py-8 sm:px-8">

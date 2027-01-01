@@ -3,9 +3,12 @@ import { copy } from "@/copy";
 import { AnalyticsSignedOut, AnalyticsUser } from "@/components/analytics/analytics";
 import { createClient } from "@/lib/supabase/server";
 import { requestPasswordReset } from "../actions";
-import { AsidePoint, AuthShell, ErrorNote, Field, Notice, Submit } from "../ui";
+import { AsidePoint, AuthShell, ErrorNote, Field, Notice, PausedAuthPage, Submit } from "../ui";
+import { writesPaused } from "@/lib/maintenance/switches";
 
 export default async function ForgotPassword({ searchParams }: PageProps<"/forgot-password">) {
+  // Read-only or down (lib/maintenance): resets are paused.
+  if (writesPaused()) return <PausedAuthPage title={copy.auth.forgot.title} subtitle={copy.auth.forgot.subtitle} message={copy.maintenance.resetPaused} />;
   const params = await searchParams;
   // Reachable signed in too (Settings → "Forgot your current one?").
   const { data: { user } } = await (await createClient()).auth.getUser();

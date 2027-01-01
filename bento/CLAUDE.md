@@ -195,6 +195,41 @@ Explained in `../docs/bento/40-non-functional/` (security, privacy, costs) and `
   that round and never start another, so a later `settle(null)` can't wipe
   a real cost or push the chat route past its maxDuration.
 
+## Emergency switches
+
+Explained in `../docs/bento/50-operations/deploying.md` ("Emergency switches").
+
+- `BENTO_MAINTENANCE` (unset, `readonly`, `down`; `off`/`false`/`0`/`no`/`none`
+  are off; any other value is `down`),
+  `BENTO_MAINTENANCE_NOTE`, `BENTO_MAINTENANCE_UNTIL`, `BENTO_BANNER`,
+  `BENTO_BANNER_LEVEL`: read from the environment only (`lib/maintenance/switches.ts`),
+  never the database, which may be what is down. `proxy.ts` reads the level
+  first: while `down` it asks Supabase nothing, serves only the pages in
+  `servedWhileDown` (`lib/maintenance/respond.ts`: home, guides, policy
+  pages, sign-in pages, the reminder stop page) and answers the rest with
+  the self-contained maintenance page or 503 JSON (`error: "maintenance"`);
+  while `readonly` it refuses writing `/api` calls. A page added to
+  `servedWhileDown` must need neither the database nor the model (the home
+  page skips `getUser()` while down). Only a POST with `Next-Action` counts
+  as a server action (`isServerAction`): a header alone must never let a
+  GET past. The proxy loads only `copy/maintenance.ts` (re-exported as
+  `copy.maintenance`), never the whole copy; those words promise nothing
+  about saved data (`maintenance-copy.test.ts`).
+- **Every server action and every route handler that writes meets the guard
+  before anything is awaited** (`lib/maintenance/guard.ts`: `refuseWhilePaused`,
+  `pausedMessage`, `pausedRoute`). `guard-coverage.test.ts` fails on a new
+  one without it, or exported any other way than `export async function`;
+  `actions-paused.test.ts` and `routes-paused.test.ts` run them all. A
+  cookie-only action, a sign-in step or the reminder stop link goes in
+  `guard-lists.ts` with its reason. A form whose refusal would lose typed
+  text and can't hand it back gets `SubmitButton off` while paused. A refusal hands back what was typed
+  where the action already does for its other refusals. An API client shows
+  `apiErrorMessage` (`lib/maintenance/api-error.ts`), never the word
+  "maintenance".
+- The maintenance page is made in the proxy without React's renderer
+  (`svgMarkup` draws Bento Man's still); its colours are `TOKENS`, which a
+  test keeps equal to `globals.css`.
+
 ## Engine (P4)
 
 Explained in `../docs/bento/30-software/engine.md`.
@@ -858,8 +893,9 @@ Explained in `../docs/bento/40-non-functional/privacy.md`.
   and share `components/legal/legal-page.tsx`; their words are in
   `copy.privacy`, `copy.terms`, `copy.cookies` and `copy.about`. They are
   linked from the home footer, Settings and each other (`LEGAL_LINKS`).
-- The operator's name and contact are the constants at the top of
-  `copy/en.ts` (`OPERATOR`, `CONTACT`). Until the business is registered
+- The operator's name and contact are constants: `OPERATOR` at the top of
+  `copy/en.ts`, `CONTACT` in `copy/contact.ts` (shared with the maintenance
+  words). Until the business is registered
   the name is "Bento Man" and the full name and address are given on request.
 - Keep them true to the code. A new cookie gets a row in `copy.cookies`; a
   new company that handles data goes in `privacy.who` and `privacy.where`;

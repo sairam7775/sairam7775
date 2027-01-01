@@ -1,5 +1,6 @@
 "use server";
 
+import { refuseWhilePaused } from "@/lib/maintenance/guard";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -48,6 +49,7 @@ function gateMessage(gate: "limited" | "error") {
 }
 
 export async function signInWithPassword(formData: FormData) {
+  await refuseWhilePaused({ strength: "down" });
   const next = safeNext(formData.get("next"));
   const parsed = credentials.safeParse({
     email: formData.get("email"),
@@ -82,6 +84,7 @@ export async function signInWithPassword(formData: FormData) {
 }
 
 export async function signUpWithPassword(formData: FormData) {
+  await refuseWhilePaused({ back: "/sign-up", message: copy.maintenance.signUpPaused });
   // Bento is for adults (lib/account/adult.ts): the box is required, and
   // checked here too, for a form posted straight at this action.
   if (!adultTick.safeParse(formData.get("adult")).success) redirect(backTo("/sign-up", copy.auth.errors.adultFirst));
@@ -125,6 +128,7 @@ export async function signUpWithPassword(formData: FormData) {
 }
 
 export async function signInWithGoogle(formData: FormData) {
+  await refuseWhilePaused({ strength: "down" });
   const next = safeNext(formData.get("next"));
   if (!googleSignInEnabled()) redirect(backTo("/sign-in", copy.auth.errors.googleOff, next));
   // Google sign-in can create an account for a new address. It is asked
@@ -149,6 +153,7 @@ export async function signInWithGoogle(formData: FormData) {
 /** "Forgot password?": always the same answer, whether or not the address
  *  has an account, so the form can't be used to find out who's signed up. */
 export async function requestPasswordReset(formData: FormData) {
+  await refuseWhilePaused({ back: "/forgot-password", message: copy.maintenance.resetPaused });
   const parsed = z.email(copy.auth.errors.badEmail).safeParse(formData.get("email"));
   if (!parsed.success) redirect(backTo("/forgot-password", parsed.error.issues[0].message));
 
@@ -182,6 +187,7 @@ const newPassword = z
 /** Sets a new password for the signed-in user: from Settings, or at the end
  *  of a reset link (which signs them in first, via /auth/callback). */
 export async function updatePassword(formData: FormData) {
+  await refuseWhilePaused();
   const jar = await cookies();
   const back = (message: string) => redirect(`/settings/password?${new URLSearchParams({ error: message })}`);
 
@@ -232,6 +238,7 @@ export async function updatePassword(formData: FormData) {
  *  replaces what's held, and must not ride on a Continue meant for the
  *  first; the page is shown again, with the account now waiting. */
 export async function confirmSignIn(formData: FormData) {
+  await refuseWhilePaused({ strength: "down" });
   const jar = await cookies();
   const pending = openPendingSignIn(jar.get(PENDING_SIGN_IN_COOKIE)?.value);
   if (pending && formData.get("account") !== pending.userId) redirect("/auth/confirm");
@@ -253,6 +260,7 @@ export async function confirmSignIn(formData: FormData) {
 
 /** "That's not me": the held sign-in is dropped, and nothing was signed in. */
 export async function cancelSignIn() {
+  await refuseWhilePaused({ strength: "down" });
   (await cookies()).delete({ name: PENDING_SIGN_IN_COOKIE, path: PENDING_SIGN_IN_PATH });
   redirect("/sign-in");
 }
@@ -261,6 +269,7 @@ export async function cancelSignIn() {
  *  own time (confirm_adult, 0057). This browser then remembers it for this
  *  account, so the proxy stops asking. */
 export async function confirmAdult(formData: FormData) {
+  await refuseWhilePaused({ strength: "down" });
   const next = safeNext(formData.get("next"));
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -277,6 +286,7 @@ export async function confirmAdult(formData: FormData) {
 /** "I'm under 18": signed out, nothing deleted. The home page says how to
  *  delete the account (Settings → Delete account stays open to it). */
 export async function leaveUnderAge() {
+  await refuseWhilePaused({ strength: "down" });
   const jar = await cookies();
   jar.delete(PASSWORD_RESET_COOKIE);
   jar.delete(ADULT_COOKIE);
@@ -286,6 +296,7 @@ export async function leaveUnderAge() {
 }
 
 export async function signOut() {
+  await refuseWhilePaused({ strength: "down" });
   (await cookies()).delete(PASSWORD_RESET_COOKIE);
   const supabase = await createClient();
   await supabase.auth.signOut();
@@ -297,6 +308,7 @@ export async function signOut() {
  *  session left open on someone else's computer can't erase an account.
  *  Admins are refused, so curation is never left without one by accident. */
 export async function deleteAccount(formData: FormData) {
+  await refuseWhilePaused({ message: copy.maintenance.deletePaused });
   const t = copy.settings.deleteAccount;
   const back = (message: string) => redirect(`${SETTINGS.deleteAccount}?${new URLSearchParams({ error: message })}`);
 
