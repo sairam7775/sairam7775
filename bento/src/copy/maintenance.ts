@@ -10,7 +10,7 @@ export const maintenance = {
   // The 503 page (BENTO_MAINTENANCE=down).
   pageTitle: "Bento is resting for a bit",
   downTitle: "Bento is resting for a bit",
-  downBody: "Trips, bookings and Bento Man are paused while we fix something. The guides still work, and this page will say when your trips are back.",
+  downBody: "Trips, bookings and Bento Man are paused while we fix something. The guides still work, and this page will go away once Bento is back.",
   downStill: "The guides and the home page still work.",
   backBy: (when: string) => `Back by: ${when}`,
   noteLabel: "From us:",

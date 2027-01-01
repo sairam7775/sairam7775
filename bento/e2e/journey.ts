@@ -881,7 +881,7 @@ async function maintenanceRuns(page: Page, restart: (extra: Record<string, strin
     await page.setViewportSize(DESKTOP);
     await page.emulateMedia({ colorScheme: null });
   };
-  const banner = "Bento Man is resting for a bit; your trips are fine.";
+  const banner = "Bento Man is resting for a bit. Trips still open as usual.";
 
   await restart({ BENTO_BANNER: banner });
   await step("the banner shows on every page, and stays closed once closed", page, async () => {
