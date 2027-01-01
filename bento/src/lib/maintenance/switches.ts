@@ -6,9 +6,9 @@
  *
  *  - BENTO_MAINTENANCE: unset (off), `readonly` (plans can be opened,
  *    nothing is written) or `down` (only the pages that need neither the
- *    database nor the model are served; the rest answer 503). Any other
- *    value counts as `down`: a switch turned on in a hurry must not quietly
- *    do nothing.
+ *    database nor the model are served; the rest answer 503). `off`,
+ *    `false`, `0`, `no` and `none` are off too; any other value counts as
+ *    `down`: a switch turned on in a hurry must not quietly do nothing.
  *  - BENTO_MAINTENANCE_NOTE, BENTO_MAINTENANCE_UNTIL: an optional line and
  *    "back by" time for the notice, plain text.
  *  - BENTO_BANNER, BENTO_BANNER_LEVEL (info | warn): a thin notice on every
@@ -34,7 +34,7 @@ export const BANNER_MAX = 160;
 
 export function parseMaintenance(value: string | undefined): MaintenanceLevel {
   const v = value?.trim().toLowerCase().replace(/[\s_-]+/g, "");
-  if (!v || v === "off") return "off";
+  if (!v || ["off", "false", "0", "no", "none"].includes(v)) return "off";
   if (v === "readonly") return "readonly";
   return "down";
 }

@@ -15,12 +15,16 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({}
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.createClient }));
 vi.mock("@/components/analytics/analytics", () => ({ AnalyticsSignedOut: () => null, AnalyticsUser: () => null }));
 vi.mock("@/lib/fonts/hero-preload", () => ({ preloadHeroFonts: () => {} }));
+vi.mock("@/app/trips/[id]/actions", () => ({ saveTripReview: async () => {} }));
 
 import Home from "../page";
 import SignIn from "../(auth)/sign-in/page";
 import SignUp from "../(auth)/sign-up/page";
 import ForgotPassword from "../(auth)/forgot-password/page";
 import StopTripReminders from "../reminders/stop/page";
+import ChangePassword from "../settings/password/page";
+import { createElement } from "react";
+import { TripReviewCard } from "../trips/[id]/trip-review";
 
 const props = (sp: Record<string, string> = {}) => ({ params: Promise.resolve({}), searchParams: Promise.resolve(sp) }) as never;
 const esc = (s: string) => s.replace(/'/g, "&#x27;");
@@ -38,6 +42,11 @@ describe("while down", () => {
     const html = renderToStaticMarkup(await Home(props()));
     expect(html).toContain(esc(copy.home.hero.title));
     expect(mocks.createClient).not.toHaveBeenCalled();
+  });
+  it("a reminder's stop page says to come back later, with no button", async () => {
+    const html = renderToStaticMarkup(await StopTripReminders(props({ t: "token" })));
+    expect(html).toContain(esc(copy.maintenance.stopPaused));
+    expect(html).not.toContain("<form");
   });
   it("sign-in shows the notice in place of the form, without asking Supabase", async () => {
     const html = renderToStaticMarkup(await SignIn(props()));
@@ -58,12 +67,30 @@ describe("while read-only", () => {
     expect(reset).toContain(esc(copy.maintenance.resetPaused));
     expect(reset).not.toContain('type="email"');
   });
-  it("a reminder's stop page says to come back later, with no button", async () => {
+  it("a reminder's stop page still offers its button: stopping withdraws consent", async () => {
     const html = renderToStaticMarkup(await StopTripReminders(props({ t: "token" })));
-    expect(html).toContain(esc(copy.maintenance.stopPaused));
-    expect(html).not.toContain("<form");
+    expect(html).not.toContain(esc(copy.maintenance.stopPaused));
+  });
+  it("the new-password page says it can't be saved yet, in place of the form (a reset link still signs in)", async () => {
+    mocks.createClient.mockImplementation(async () => ({ auth: { getUser: async () => ({ data: { user: { id: "u1", factors: [] } } }) } }));
+    const html = renderToStaticMarkup(await ChangePassword(props()));
+    expect(html).toContain(esc(copy.maintenance.passwordPaused));
+    expect(html).not.toContain('name="password"');
+  });
+  it("a form that would lose its note on a refusal has its button off, and says why", () => {
+    const html = renderToStaticMarkup(createElement(TripReviewCard, { tripId: "t", review: null, days: [] }));
+    expect(html).toContain(esc(copy.maintenance.formPaused));
+    expect(html).toMatch(/<button type="submit" disabled=""[^>]*aria-describedby="review-paused"/);
   });
   it("the stop page still says a stop that went through went through", async () => {
     expect(renderToStaticMarkup(await StopTripReminders(props({ state: "done" })))).toContain(esc(copy.tripReminders.stop.done));
+  });
+});
+
+describe("with no switch set", () => {
+  it("the review form's button is on", () => {
+    const html = renderToStaticMarkup(createElement(TripReviewCard, { tripId: "t", review: null, days: [] }));
+    expect(html).not.toContain(esc(copy.maintenance.formPaused));
+    expect(html).not.toMatch(/<button type="submit" disabled=""/);
   });
 });
