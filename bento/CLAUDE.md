@@ -437,10 +437,11 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   calls; a later call that starts from the saved trip silently drops the
   earlier call's change. Checks that the trip hasn't changed underneath
   still compare with the saved trip. Test each pair of plan-changing tools
-  in both orders within one turn. One order is refused on purpose:
-  `set_trip_dates` after `plan_days` or `replan_day` in the same turn
-  (the days would sit on the old dates, and the stale-day check on accept
-  reads each day's base on its date minus the shift). Keep that refusal.
+  in both orders within one turn. One order is refused on purpose when
+  the date move is proposed for the traveller's OK: `set_trip_dates` after
+  `plan_days` or `replan_day` in the same turn (the days would sit on the
+  old dates, and the stale-day check on accept reads each day's base on its
+  date minus the shift). Keep that refusal.
 - An error result says what was not done and names the working call: every
   `plan_days` / `replan_day` error ends "Nothing was proposed.", and
   `replan_day` given another city's place (or a city, by id or name) says
