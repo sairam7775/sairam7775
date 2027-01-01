@@ -49,11 +49,14 @@ export function VaultCalm({ plannable = true, booked = false }: { plannable?: bo
 /** On arriving at the form (the chat's question) or back from a save: the
  *  form's block, with the confirmation and the way back at its top, brought
  *  to the top of the screen once the page has settled (two frames). The
- *  address's #add-booking alone didn't always hold on a phone. Never once
- *  the traveller has touched, scrolled or pressed a key: it would pull the
- *  page back from where they went. Scrolls only; takes no focus. Returns the
- *  function that stops it. */
-export function rescrollForm({ target, scroll, frame }: { target: EventTarget; scroll: () => void; frame: (cb: () => void) => unknown }): () => void {
+ *  address's #add-booking alone didn't always hold on a phone, leaving the
+ *  page at its top. So only from the top: a page that has moved (the hash
+ *  scroll held, or the traveller scrolled before the page was ready to
+ *  listen) stays where it is. Never once the traveller has touched,
+ *  scrolled or pressed a key either: it would pull the page back from where
+ *  they went. Scrolls only; takes no focus. Returns the function that stops
+ *  it. */
+export function rescrollForm({ target, scroll, frame, position }: { target: EventTarget; scroll: () => void; frame: (cb: () => void) => unknown; position: () => number }): () => void {
   let moved = false;
   let stopped = false;
   const onMove = () => {
@@ -66,7 +69,7 @@ export function rescrollForm({ target, scroll, frame }: { target: EventTarget; s
     for (const k of kinds) target.removeEventListener(k, onMove);
   };
   frame(() => frame(() => {
-    if (!moved && !stopped) scroll();
+    if (!moved && !stopped && position() <= 1) scroll();
     stop();
   }));
   return stop;
@@ -77,6 +80,7 @@ export function ScrollToForm() {
     target: window,
     scroll: () => document.getElementById("add-booking")?.scrollIntoView({ block: "start" }),
     frame: (cb) => requestAnimationFrame(cb),
+    position: () => window.scrollY,
   }), []);
   return null;
 }

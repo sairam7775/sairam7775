@@ -91,9 +91,17 @@ describe("rescrollForm: the form's block brought back into view once, unless the
   it("scrolls once the page has settled", () => {
     const f = frames();
     const scroll = vi.fn();
-    rescrollForm({ target: new EventTarget(), scroll, frame: f.frame });
+    rescrollForm({ target: new EventTarget(), scroll, frame: f.frame, position: () => 0 });
     f.flush();
     expect(scroll).toHaveBeenCalledTimes(1);
+  });
+
+  it("only when the page is still at its top: if it has moved (the hash scroll held, or the traveller scrolled before the page was ready), it stays", () => {
+    const f = frames();
+    const scroll = vi.fn();
+    rescrollForm({ target: new EventTarget(), scroll, frame: f.frame, position: () => 352 });
+    f.flush();
+    expect(scroll).not.toHaveBeenCalled();
   });
 
   it("leaves the page alone once the traveller has touched, scrolled or pressed a key", () => {
@@ -101,7 +109,7 @@ describe("rescrollForm: the form's block brought back into view once, unless the
       const f = frames();
       const target = new EventTarget();
       const scroll = vi.fn();
-      rescrollForm({ target, scroll, frame: f.frame });
+      rescrollForm({ target, scroll, frame: f.frame, position: () => 0 });
       target.dispatchEvent(new Event(type));
       f.flush();
       expect(scroll, type).not.toHaveBeenCalled();

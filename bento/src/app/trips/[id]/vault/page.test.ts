@@ -244,6 +244,10 @@ describe("outsideTrip: only a booking wholly away from the trip", () => {
     expect(outsideTrip(at("flight", "2027-02-11T22:00:00Z", "2027-02-12T06:00:00Z"), ...trip)).toBe(false);
     // Leaves on the last day, lands the next.
     expect(outsideTrip(at("flight", "2027-02-14T21:00:00Z", "2027-02-15T09:00:00Z"), ...trip)).toBe(false);
+    // Only flights and rides get the day's grace: a stay ending the day
+    // before the trip starts, or starting the day after it ends, is outside.
+    expect(outsideTrip(at("accommodation", "2027-02-10T15:00:00Z", "2027-02-11T10:00:00Z"), ...trip)).toBe(true);
+    expect(outsideTrip(at("accommodation", "2027-02-15T15:00:00Z", "2027-02-16T10:00:00Z"), ...trip)).toBe(true);
     // But a flight a week early is outside.
     expect(outsideTrip(at("flight", "2027-02-04T10:00:00Z"), ...trip)).toBe(true);
   });
