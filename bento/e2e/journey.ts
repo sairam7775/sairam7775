@@ -960,8 +960,21 @@ async function journey(page: Page, problems: Problems) {
       const dockShown = () => tab.evaluate(() => document.querySelector("[data-ask-dock]")!.getBoundingClientRect().top < window.innerHeight - 1);
       await tab.waitForFunction(() => document.querySelector("[data-ask-dock]") !== null);
       if (!(await dockShown())) throw new Error("the dock is aside with nothing being edited");
-      await tab.locator("#add-booking").getByRole("textbox", { name: copy.vault.form.name }).tap();
-      await tab.waitForFunction(() => document.querySelector("[data-ask-dock]")!.getBoundingClientRect().top >= window.innerHeight - 1);
+      const nameField = tab.locator("#add-booking").getByRole("textbox", { name: copy.vault.form.name });
+      await nameField.tap();
+      const aside = () => tab.waitForFunction(() => document.querySelector("[data-ask-dock]")!.getBoundingClientRect().top >= window.innerHeight - 1);
+      const back = () => tab.waitForFunction(() => document.querySelector("[data-ask-dock]")!.getBoundingClientRect().top < window.innerHeight - 1);
+      await aside();
+      // The keyboard rises (played), then Android's Back closes it while the
+      // field keeps the focus: the dock comes back. Typing again reopens it.
+      await keyboard(tab, 461);
+      await aside();
+      await keyboard(tab, null);
+      await back();
+      if (!(await nameField.evaluate((el) => el === document.activeElement))) throw new Error("the field lost the focus when the keyboard closed");
+      await keyboard(tab, 461);
+      await aside();
+      await keyboard(tab, null);
       await tab.locator("#add-booking").getByRole("textbox", { name: copy.vault.form.provider }).tap();
       if (await dockShown()) throw new Error("the dock came back between two fields");
       await tab.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());

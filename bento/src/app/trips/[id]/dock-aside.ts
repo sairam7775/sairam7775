@@ -14,18 +14,34 @@ export function editsText(el: Element | null): boolean {
   return Boolean((el as HTMLElement).isContentEditable);
 }
 
+/** What the dock knows between readings: whether it is aside, the field
+ *  that had the focus at the last reading, and whether a keyboard has been
+ *  seen covering the page since that field took the focus. */
+export type DockState = { aside: boolean; field: unknown; keyboardSeen: boolean };
+export const DOCK_RESTING: DockState = { aside: false, field: null, keyboardSeen: false };
+
 /** The Ask Bento Man dock steps aside while the on-screen keyboard is up:
- *  fixed to the foot of the page, it would otherwise show half cut off
- *  just above the keyboard once the page is scrolled to its end. Up means
- *  a keyboard-sized part of the page is covered (`sheetAboveKeyboard`, the
- *  sheets' own rule, so a scrollbar or a pinch zoom isn't one), or, on a
- *  touch screen, a text field has the focus (the keyboard is on its way).
- *  It comes back when the keyboard closes. Fixed, so nothing on the page
- *  moves either way. */
-export function dockAside({ coarse, editing, viewport, focusInDock = false }: { coarse: boolean; editing: boolean; viewport: ViewportReading | null; focusInDock?: boolean }): boolean {
-  // A focused control is never off screen: focus back on the dock (the chat
-  // sheet closed with the keyboard still going down) keeps it in sight.
-  if (focusInDock) return false;
-  if (sheetAboveKeyboard(viewport)) return true;
-  return coarse && editing;
+ *  fixed to the foot of the page, it would otherwise show half cut off just
+ *  above the keyboard once the page is scrolled to its end. Fixed, so
+ *  nothing on the page moves either way.
+ *  - A keyboard-sized part of the page covered (`sheetAboveKeyboard`, the
+ *    sheets' own rule, so a scrollbar or a pinch zoom isn't one): aside.
+ *  - A text field just focused on a touch screen (`field`, the focused
+ *    element that raises a keyboard): aside at once, while its keyboard
+ *    rises, so the dock never flickers up half above it.
+ *  - That field still focused, but the page uncovered again after its
+ *    keyboard was seen (Android's Back closes the keyboard and leaves the
+ *    focus): back. Typing again reopens the keyboard, which covers the page:
+ *    aside again. A browser that never reports the keyboard keeps the focus
+ *    rule.
+ *  - The focus in the dock itself (back from the chat sheet, the keyboard
+ *    still going down): in sight, since a focused control is never off
+ *    screen. */
+export function nextDock(prev: DockState, { coarse, field, focusInDock = false, viewport }: { coarse: boolean; field: unknown; focusInDock?: boolean; viewport: ViewportReading | null }): DockState {
+  const covered = Boolean(sheetAboveKeyboard(viewport));
+  const sameField = field !== null && field === prev.field;
+  const keyboardSeen = field !== null && ((sameField && prev.keyboardSeen) || covered);
+  if (focusInDock) return { aside: false, field, keyboardSeen };
+  if (covered) return { aside: true, field, keyboardSeen };
+  return { aside: coarse && field !== null && !keyboardSeen, field, keyboardSeen };
 }

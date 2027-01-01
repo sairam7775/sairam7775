@@ -5,7 +5,7 @@ import { copy } from "@/copy";
 import { onAsk, onOpenBentoMan } from "./ask-event";
 import { onOpenTripEdit } from "./edit-event";
 import { useSheetAboveKeyboard } from "@/components/above-keyboard";
-import { dockAside, editsText } from "./dock-aside";
+import { DOCK_RESTING, editsText, nextDock } from "./dock-aside";
 import { ON_SCREEN_KEYBOARD } from "./on-screen-keyboard";
 
 // The exact opposite of Tailwind's `lg` (min-width: 64rem), so the script and
@@ -45,12 +45,17 @@ function useDockAside(): boolean {
   useEffect(() => {
     const coarse = window.matchMedia(ON_SCREEN_KEYBOARD);
     const vv = window.visualViewport;
-    const read = () => setAside(dockAside({
-      coarse: coarse.matches,
-      editing: editsText(document.activeElement),
-      focusInDock: Boolean(document.activeElement?.closest("[data-ask-dock]")),
-      viewport: vv ? { layoutHeight: window.innerHeight, top: vv.offsetTop, height: vv.height, scale: vv.scale } : null,
-    }));
+    let state = DOCK_RESTING;
+    const read = () => {
+      const active = document.activeElement;
+      state = nextDock(state, {
+        coarse: coarse.matches,
+        field: editsText(active) ? active : null,
+        focusInDock: Boolean(active?.closest("[data-ask-dock]")),
+        viewport: vv ? { layoutHeight: window.innerHeight, top: vv.offsetTop, height: vv.height, scale: vv.scale } : null,
+      });
+      setAside(state.aside);
+    };
     let frame = 0;
     const later = () => {
       cancelAnimationFrame(frame);

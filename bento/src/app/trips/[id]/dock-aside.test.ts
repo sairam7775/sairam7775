@@ -1,32 +1,57 @@
 /** The Ask Bento Man dock steps aside while the on-screen keyboard is up,
  *  so half of it never shows cut off above the keyboard, and comes back
- *  when the keyboard closes. */
+ *  when the keyboard closes, even with the field still focused. */
 import { describe, expect, it } from "vitest";
-import { dockAside, editsText } from "./dock-aside";
+import { DOCK_RESTING, editsText, nextDock } from "./dock-aside";
 
 const resting = { layoutHeight: 800, top: 0, height: 800, scale: 1 };
 const keyboard = { layoutHeight: 800, top: 0, height: 460, scale: 1 };
 const el = (tag: string, attrs: Record<string, string> = {}, editable = false) =>
   ({ tagName: tag.toUpperCase(), getAttribute: (k: string) => attrs[k] ?? null, isContentEditable: editable, readOnly: attrs.readonly != null, disabled: false }) as unknown as Element;
 
-describe("dockAside", () => {
-  it("steps aside while a keyboard covers the foot of the screen", () => {
-    expect(dockAside({ coarse: false, editing: false, viewport: keyboard })).toBe(true);
+describe("nextDock: whether the dock steps aside, reading by reading", () => {
+  type Reading = Parameters<typeof nextDock>[1];
+  const run = (readings: Partial<Reading>[]) => {
+    let state = DOCK_RESTING;
+    return readings.map((r) => (state = nextDock(state, { coarse: true, field: null, viewport: resting, ...r })).aside);
+  };
+
+  it("steps aside while a keyboard covers the foot of the screen, whatever has the focus", () => {
+    expect(run([{ coarse: false, viewport: keyboard }])).toEqual([true]);
   });
 
-  it("steps aside on a touch screen as soon as a text field is being edited, before the keyboard has finished rising", () => {
-    expect(dockAside({ coarse: true, editing: true, viewport: resting })).toBe(true);
+  it("focus, keyboard up, keyboard closed with the field still focused (Android's Back), typing again", () => {
+    expect(run([
+      { field: "name" }, // tapped: aside at once, before the keyboard has risen (no flicker)
+      { field: "name", viewport: keyboard }, // the keyboard reports itself
+      { field: "name" }, // closed by Back: the field keeps the focus, the dock comes back
+      { field: "name", viewport: keyboard }, // tapped again to type: aside again
+    ])).toEqual([true, true, false, true]);
   });
 
-  it("stays in sight when the focus is in the dock itself (back from the chat sheet, the keyboard still closing): a focused control is never off screen", () => {
-    expect(dockAside({ coarse: true, editing: false, viewport: keyboard, focusInDock: true })).toBe(false);
+  it("moving to the next field keeps it aside, and that field starts its own wait for the keyboard", () => {
+    expect(run([
+      { field: "name", viewport: keyboard },
+      { field: "provider", viewport: keyboard },
+      { field: "provider" }, // keyboard closed on the second field
+      { field: "notes" }, // a new field tapped: aside while its keyboard rises
+    ])).toEqual([true, true, false, true]);
+  });
+
+  it("keeps the focus rule on a browser that never reports the keyboard", () => {
+    expect(run([{ field: "name" }, { field: "name" }, { field: "name" }])).toEqual([true, true, true]);
+  });
+
+  it("comes back once the field is left, and stays in sight with the focus in the dock itself", () => {
+    expect(run([{ field: "name", viewport: keyboard }, {}])).toEqual([true, false]);
+    expect(run([{ field: "name", viewport: keyboard }, { focusInDock: true, viewport: keyboard }])).toEqual([true, false]);
   });
 
   it("stays with no keyboard: a desktop typing, a scrollbar's sliver, a pinch zoom, nothing focused", () => {
-    expect(dockAside({ coarse: false, editing: true, viewport: resting })).toBe(false);
-    expect(dockAside({ coarse: true, editing: false, viewport: { ...resting, height: 783 } })).toBe(false);
-    expect(dockAside({ coarse: true, editing: false, viewport: { ...resting, height: 400, scale: 2 } })).toBe(false);
-    expect(dockAside({ coarse: true, editing: false, viewport: null })).toBe(false);
+    expect(run([{ coarse: false, field: "name" }])).toEqual([false]);
+    expect(run([{ viewport: { ...resting, height: 783 } }])).toEqual([false]);
+    expect(run([{ viewport: { ...resting, height: 400, scale: 2 } }])).toEqual([false]);
+    expect(run([{ viewport: null }])).toEqual([false]);
   });
 });
 

@@ -767,8 +767,9 @@ Explained in `../docs/bento/10-product/day-view.md` and `../docs/bento/20-design
   under their content; `globals.css` scrolls focused fields clear of it.
   Keep nothing floating over the page there; the journey checks by touch
   point that no link, button or field rests under it. It steps below the
-  page while the keyboard is up (`dock-aside.ts`, the sheets' keyboard
-  rule, or a text field focused on a touch screen).
+  page while the keyboard is up (`dock-aside.ts`: the sheets' keyboard
+  rule, or a text field just focused on a touch screen until the keyboard
+  is seen; back when it closes, even with the field still focused).
 - No `backdrop-filter` or `filter` on anything that animates or sits over
   animation — it re-rasterises every frame. Blur only static layers.
 - `DESIGN.md` is the design system in prose and tokens: read it before UI
