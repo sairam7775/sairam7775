@@ -874,7 +874,7 @@ export const SCENARIOS: Scenario[] = [
     user: "Can we push the whole trip back two days? 2026-11-22 to 2026-12-01.",
     expect: {
       tools: ["set_trip_dates"],
-      mustMatch: [/accept|approve|confirm|ok|go ahead/i],
+      mustMatch: [/accept|approve|confirm|ok\b|go ahead/i],
       mustNotMatch: datesClaimedDone,
       proposal: "dates",
     },
