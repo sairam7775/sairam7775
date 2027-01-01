@@ -228,6 +228,11 @@ a migration").
   where the action already does for its other refusals. An API client shows
   `apiErrorMessage` (`lib/maintenance/api-error.ts`), never the word
   "maintenance".
+- `GET /api/health` (`lib/health.ts`) is the uptime check: 200 `{ok:true}`
+  when `shared_trip` with a 32-zero token answers as the anonymous role
+  within 2 s, else 503 `{ok:false}`; `{ok:false, maintenance:true}` while
+  down, without the database (it is in `servedWhileDown`). No sign-in,
+  nothing about why, `no-store`, one database read per 5 s per instance.
 - **Every new migration ships with its undo** in `supabase/undo/` under the
   migration's own file name; `supabase/race-tests/undo.test.ts` runs
   migration → undo → migration on the bench and compares the schema

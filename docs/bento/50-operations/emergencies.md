@@ -52,7 +52,7 @@ Ready to paste into `BENTO_BANNER` or `BENTO_MAINTENANCE_NOTE` (plain text, up t
 | Bento Man down or over quota | `Bento Man is resting for a bit. Your trips, days and bookings all work as usual.` |
 | A slow or broken page | `Something on Bento is slower than it should be. We're on it.` |
 | Read-only for a fix | `You can still open, print and download your plans. Saving is paused while we fix something.` |
-| Down | `We're fixing a problem. The guides still work, and this page will say when your trips are back.` |
+| Down | `We're fixing a problem. The guides still work, and this page will go away once Bento is back.` |
 | Email not arriving | `Sign-up and password emails are slow right now. If one hasn't come, try again later.` |
 | After an incident | `Bento is back. Thank you for waiting.` |
 
@@ -109,7 +109,7 @@ Two things follow from a rollback:
 - Paused: Supabase dashboard → the organisation → the `bento-tokyo` project → **Resume project**, and confirm. It can take a few minutes.
 - A Supabase outage: nothing to do but wait and watch their status page.
 
-**Travellers:** "We're fixing a problem. The guides still work, and this page will say when your trips are back."
+**Travellers:** "We're fixing a problem. The guides still work, and this page will go away once Bento is back."
 
 **Recover:** once the dashboard shows the project healthy, sign in with the test account and open a trip; then turn `down` off and redeploy.
 
@@ -126,7 +126,7 @@ Two things follow from a rollback:
 2. Disk full: Supabase → Database → the largest tables (the Reports page) to see what grew. On Free, getting out means deleting data (the page shows the SQL to let one session write again) or upgrading the plan; deleting travellers' data is not something to do without thinking, and without backups it can't be undone. Upgrading costs money: the owner's decision.
 3. The 402 restriction: it is judged on the average size over the billing period, so reducing the size doesn't lift it at once; the way out is the plan, or Supabase's support.
 
-**Travellers:** "We're fixing a problem. The guides still work, and this page will say when your trips are back."
+**Travellers:** "We're fixing a problem. The guides still work, and this page will go away once Bento is back."
 
 ## Data lost or corrupted
 
@@ -210,7 +210,19 @@ Nothing on our side changes it: Bento's pages come only from Vercel. Watch <http
 
 **Detect:** a traveller or a check finds a wrong opening time, fare or a closed place.
 
-**Now:** to hide a place at once, open it in Admin → its city → the place (`/admin/places/<id>`) and press **Save** (with the fix, or as it is): saving a verified place puts it back to draft, and drafts are never shown to travellers or Bento Man, so it leaves new plans straight away. Verify it again once fixed. There is no separate "hide" button, and saving is refused while `readonly` is on: turn it off first (or, if read-only must stay, the owner can set the place's `verification_status` to `draft` in the Supabase table editor, which is a live database change). (From reading the code, not tried on live: stops already saved in a trip stay in that trip.)
+**Now:** to hide a place at once, open it in Admin → its city → the place (`/admin/places/<id>`) and press **Save** (with the fix, or as it is): saving a verified place puts it back to draft, and drafts are never shown to travellers or Bento Man, so it leaves new plans straight away. Verify it again once fixed. There is no separate "hide" button. (From reading the code, not tried on live: stops already saved in a trip stay in that trip.)
+
+**While `readonly` is on**, there's no need to hide a place: Bento Man and new plans are paused. Turn read-only off, then save the place in Admin. Saving is refused while read-only, and **the admin place editor is not protected**: a refused save loses the edits typed into it, so don't start editing while a switch is on.
+
+Last resort only, if a place must go while read-only stays on: a live change with no backup. In Supabase → SQL editor, with the place's exact id:
+
+```sql
+update public.places
+   set verification_status = 'draft', verified_by = null, last_verified = null
+ where id = 'the-exact-place-id';
+```
+
+This is what the Admin save does (`bento/src/app/admin/actions.ts`, `savePlace`). It should say `UPDATE 1`; anything else, stop. It is undone by verifying the place again in Admin (`/admin/review`) once read-only is off.
 
 Then fix the source: the seed file and a migration for loaded rows, loaded by the runbook in [deploying](deploying.md) (list the rows first, one transaction).
 
@@ -222,7 +234,13 @@ Today nothing pages you; you find out from a traveller or by looking. Free ways 
 
 - **Vercel** emails the deployment's creator when a deployment fails, by default, and sends usage warnings; on all plans ([Vercel: notifications](https://vercel.com/docs/notifications)). Check your Vercel notification settings have email on. It has no up-or-down alert.
 - **Supabase** emails before pausing a Free project and once it's paused ([free plan pausing](https://supabase.com/docs/guides/platform/free-plan-pausing)).
-- **An uptime check** from outside: UptimeRobot's free plan checks a web address every 5 minutes, 50 of them ([pricing](https://uptimerobot.com/pricing/)); Better Stack's free tier has 10 monitors with email alerts ([pricing](https://betterstack.com/pricing)). Point one at `https://bentoman.app/` (the home page, which needs no database: it says the site and Vercel are up). For the database, there is no health address yet. The nearest signed-out one is a shared-plan link that doesn't exist, `https://bentoman.app/shared/00000000000000000000000000000000`: it asks the database and answers "not found" (404) when the database answers, and Bento's error page when it doesn't (not tried on live; a check for the words "not found" would tell the two apart). A small `/api/health` route that reads one row and answers 200 or 503 would be better: proposed as a follow-up, not built. Nothing has been signed up for: that's the owner's choice.
+- **An uptime check** from outside: UptimeRobot's free plan checks a web address every 5 minutes, 50 of them ([pricing](https://uptimerobot.com/pricing/)); Better Stack's free tier has 10 monitors with email alerts ([pricing](https://betterstack.com/pricing)). Point it at **`https://bentoman.app/api/health`**, expecting status 200:
+  - **200** `{"ok":true}`: the site is up and the database answered one small read within 2 seconds.
+  - **503** `{"ok":false}`: the site is up but the database didn't answer (down, paused, too slow, or refusing). Go to "The database down or paused".
+  - **503** `{"ok":false,"maintenance":true}`: the `down` switch is on (the database isn't asked).
+  - No answer at all, or another error: the site itself (Vercel, or the domain) is the problem.
+
+  It needs no sign-in, says nothing about why it failed, is never cached, and asks the database at most once every 5 seconds per server however often it is called, so a check every minute costs nothing that matters (`bento/src/lib/health.ts`). A second check on `https://bentoman.app/` (the home page, no database) tells "the site is down" from "the database is down". Nothing has been signed up for: that's the owner's choice.
 
 ## After the incident
 

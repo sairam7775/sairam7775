@@ -26,6 +26,8 @@ const SERVED_EXACT = new Set([
   "/api/reminders/stop",
   // Logs a browser's report and nothing else.
   "/api/csp-report",
+  // Answers the switch itself ({ok:false, maintenance:true}) without the database.
+  "/api/health",
   // Files Next.js serves from src/app; most skip the proxy already.
   "/manifest.webmanifest",
   "/icon.svg",
