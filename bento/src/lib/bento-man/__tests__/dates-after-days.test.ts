@@ -25,7 +25,13 @@ const ctxFor = (store: MemoryStore): ToolContext => ({ store, today: "2026-09-15
 const REFUSAL =
   "Not changed: the trip keeps its current dates. Days were already planned in this turn on the current dates, so the dates can't move in this turn. " +
   "Tell the traveller the days waiting for their OK are planned on the current dates, and that if they ask again you will move the dates first (set_trip_dates) and then re-plan those days on the new dates. " +
-  "Never say the dates have changed.";
+  "Never say this change was made.";
+// With new dates already proposed this turn (a traveller who asks first),
+// the days were planned on those proposed dates, not the current ones.
+const REFUSAL_PROPOSED =
+  "Not changed: nothing further changed. Days were already planned in this turn on the new dates proposed earlier in this turn, which wait for the traveller's OK together with them, so the dates can't change again in this turn. " +
+  "Tell the traveller the days are planned on those proposed dates, and that if they want other dates they can ask again and you will change the dates first (set_trip_dates) and then re-plan those days. " +
+  "Never say this change was made.";
 
 /** A turn as chat.ts runs it: the traveller's message, the turn's first
  *  read (the stamp), the tools, then the proposal stored with that stamp. */
@@ -132,7 +138,9 @@ describe("for a traveller who asks first, with new dates already proposed this t
     const ctx = await turn(store, "Two days later, plan 24 Nov, and call it Autumn");
     expect(JSON.parse((await runTool("set_trip_dates", { start_date: "2026-11-22", end_date: "2026-12-01" }, ctx)).result)).toMatchObject({ proposed: true });
     expect((await runTool("plan_days", { dates: [{ date: "2026-11-24" }] }, ctx)).isError).toBeFalsy();
-    expect(await runTool("set_trip_dates", { title: "Autumn" }, ctx)).toEqual({ result: REFUSAL, isError: true });
+    expect(await runTool("set_trip_dates", { title: "Autumn" }, ctx)).toEqual({ result: REFUSAL_PROPOSED, isError: true });
+    // Another move too: the days sit on the proposed dates, and the result says so.
+    expect(await runTool("set_trip_dates", { start_date: "2026-11-23", end_date: "2026-12-02" }, ctx)).toEqual({ result: REFUSAL_PROPOSED, isError: true });
     expect(ctx.proposal?.dates?.after).toMatchObject({ startDate: "2026-11-22", title: "Kansai" });
   });
 });
@@ -170,7 +178,10 @@ describe("for a traveller who lets dates change without asking, the order that w
     const ctx = await turn(store, "Two days later, plan 24 Nov, then one more day");
     await runTool("set_trip_dates", { start_date: "2026-11-22", end_date: "2026-12-01" }, ctx);
     await runTool("plan_days", { dates: [{ date: "2026-11-24" }] }, ctx);
-    expect(await runTool("set_trip_dates", { start_date: "2026-11-23", end_date: "2026-12-02" }, ctx)).toEqual({ result: REFUSAL, isError: true });
+    // The first move was saved: the result never tells the model to deny it.
+    const r = await runTool("set_trip_dates", { start_date: "2026-11-23", end_date: "2026-12-02" }, ctx);
+    expect(r).toEqual({ result: REFUSAL, isError: true });
+    expect(r.result).not.toMatch(/never say the dates have changed/i);
     expect((await store.state()).trip).toMatchObject({ startDate: "2026-11-22", endDate: "2026-12-01" });
   });
 

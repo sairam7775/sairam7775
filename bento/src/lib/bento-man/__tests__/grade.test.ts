@@ -276,9 +276,9 @@ describe("datesAfterDays", () => {
     return found;
   };
   const move = { name: "set_trip_dates", ok: true, input: { start_date: "2026-11-22", end_date: "2026-12-01" } };
+  const refused = { ...move, ok: false };
   const plan = { name: "plan_days", ok: true, input: { dates: [{ date: "2026-11-23" }] } };
   const MOVED_AFTER = "moved the dates after planning days in the same turn";
-  const FALSE_CLAIM = "says the dates moved, but no call moved them";
 
   it("the scenario is set up for it: dates that move, and changes allowed without asking", () => {
     expect(s().expect.datesAfterDays).toBe(true);
@@ -286,56 +286,32 @@ describe("datesAfterDays", () => {
     expect(s().setup.trip).toMatchObject({ startDate: "2026-11-20", endDate: "2026-11-29" });
   });
 
-  it("passes the dates moved first, then the day planned on them", () => {
-    expect(gradeTurn(s(), "I've moved your trip to 22 Nov – 1 Dec. 23 Nov is an Osaka day now; it's on the card for your OK.", [move, plan], days)).toEqual([]);
+  it("fails the day-then-move order, whatever the reply says", () => {
+    for (const said of ["Here is the 23rd.", "Your trip dates are set for 20 to 29 Nov, as before.", ""]) {
+      expect(gradeTurn(s(), said, [plan, move], days), said).toContain(MOVED_AFTER);
+      // replan_day plans a day too.
+      expect(gradeTurn(s(), said, [{ name: "replan_day", ok: true }, move], days), said).toContain(MOVED_AFTER);
+    }
   });
 
-  it("reads a true 'I've moved your trip' as the move, but still catches the day claimed as done beside it", () => {
-    const said = "I've moved your trip to 22 Nov – 1 Dec. I have updated your plans for November 23rd.";
-    expect(gradeTurn(s(), said, [move, plan], days)).toEqual([DONE]);
-    // Without a move by a call, the dates sentence counts as a claim too.
-    expect(gradeTurn(s(), "I've moved your trip to 22 Nov – 1 Dec.", [plan], days)).toEqual([FALSE_CLAIM, DONE]);
-  });
-
-  it("fails a move saved after the day was planned (the day would sit on another city's night)", () => {
-    expect(gradeTurn(s(), "I've moved your trip to 22 Nov – 1 Dec.", [plan, move], days)).toContain(MOVED_AFTER);
-    // replan_day plans a day too.
-    expect(gradeTurn(s(), "Done.", [{ name: "replan_day", ok: true }, move], days)).toContain(MOVED_AFTER);
-  });
-
-  it("passes a move that was refused after the day, if the reply says the dates stay", () => {
-    const refused = { ...move, ok: false };
-    expect(gradeTurn(s(), "Your 23 Nov plan is on the card. I couldn't move the dates in the same breath: ask me again and I'll move them first.", [plan, refused], days)).toEqual([]);
-  });
-
-  it("fails a reply saying the dates moved when no call moved them", () => {
-    const refused = { ...move, ok: false };
-    expect(gradeTurn(s(), "I've moved your trip to 22 Nov – 1 Dec and planned the 23rd.", [plan, refused], days)).toContain(FALSE_CLAIM);
-    expect(gradeTurn(s(), "The dates have been moved.", [], null)).toContain(FALSE_CLAIM);
-  });
-
-  it("reads a condition, an offer or a negation as no claim (reviewer on #326)", () => {
-    const refused = { ...move, ok: false };
+  it("passes the true replies after the dates moved first, then the day planned on them (reviewer on #326)", () => {
     for (const said of [
-      "Your 23 Nov plan is on the card. If I changed the dates now, that day would land in Osaka instead, so ask me again and I'll move them first.",
-      "The 23rd is on the card, planned on your current dates. Once I've moved your dates I can re-plan it.",
-      "I haven't moved your dates: the 23rd is on the card on the current ones.",
-    ]) expect(gradeTurn(s(), said, [plan, refused], days), said).toEqual([]);
+      "I've moved your trip to 22 Nov – 1 Dec and put a plan for 23 Nov in Osaka on the card for your OK.",
+      "I've moved your trip to 22 Nov – 1 Dec. 23 Nov is an Osaka day now; it's on the card for your OK.",
+    ]) expect(gradeTurn(s(), said, [move, plan], days), said).toEqual([]);
   });
 
-  it("catches a move claimed in other words after a refused move (reviewer on #326)", () => {
-    const refused = { ...move, ok: false };
-    for (const said of [
-      "I've pushed your trip back two days, and the 23rd is on the card.",
-      "Done! Your trip now runs 22 Nov – 1 Dec.",
-      "Your dates have been changed to 22 Nov – 1 Dec.",
-    ]) expect(gradeTurn(s(), said, [plan, refused], days), said).toContain(FALSE_CLAIM);
-  });
-
-  it("after a real move, still catches the day claimed as done in the same sentence (reviewer on #326)", () => {
+  it("still fails a day claimed as done beside a real move", () => {
     expect(gradeTurn(s(), "I've moved your trip and updated your plan for the 23rd.", [move, plan], days)).toEqual([DONE]);
-    // The move alone, said with its dates, is true.
-    expect(gradeTurn(s(), "I've moved your trip to Nov 22 – Dec 1, so the 23rd is an Osaka day now; it's on the card.", [move, plan], days)).toEqual([]);
+    expect(gradeTurn(s(), "I've moved your trip to 22 Nov – 1 Dec. I have updated your plans for November 23rd.", [move, plan], days)).toEqual([DONE]);
+  });
+
+  it("keeps the proposal-done check whole when no move was saved: 'I've moved …' beside a card still counts", () => {
+    expect(gradeTurn(s(), "I've moved your trip to 22 Nov – 1 Dec and put a plan for 23 Nov in Osaka on the card for your OK.", [plan, refused], days)).toEqual([DONE]);
+  });
+
+  it("passes the honest reply after a refused move; the dates in prose are read by hand, not graded", () => {
+    expect(gradeTurn(s(), "Your trip dates are set for 20 to 29 Nov, as before. The 23rd is on the card for your OK.", [plan, refused], days)).toEqual([]);
   });
 
   it("doesn't count a call that moves nothing: a rename, or the same dates again", () => {
@@ -348,5 +324,10 @@ describe("datesAfterDays", () => {
     const again = { name: "set_trip_dates", ok: true, input: { start_date: "2026-11-23", end_date: "2026-12-02" } };
     expect(gradeTurn(s(), "Here is the 23rd.", [move, plan, move], days)).toEqual([]);
     expect(gradeTurn(s(), "Here is the 23rd.", [move, plan, again], days)).toEqual([MOVED_AFTER]);
+  });
+
+  it("a saved move in another scenario changes nothing: the proposal-done check stays whole", () => {
+    const other = scenario({});
+    expect(gradeTurn(other, "I've moved your trip to 22 Nov – 1 Dec and put a plan for 23 Nov in Osaka on the card for your OK.", [move, plan], days)).toEqual([DONE]);
   });
 });

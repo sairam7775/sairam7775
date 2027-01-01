@@ -1011,11 +1011,22 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       // would leave this turn's days on another city's nights. The days stay
       // in this turn's proposal, so no later call this turn can move the
       // dates either: the result says so, and names the next turn's order.
+      // "This change", not "the dates": a move saved earlier this turn is
+      // true and may still be told.
       if (moves && ctx.proposal?.days.length) {
+        // New dates proposed earlier this turn: the days were planned on
+        // those (withProposedDates), and wait with them.
+        if (pending) {
+          return fail(
+            "Not changed: nothing further changed. Days were already planned in this turn on the new dates proposed earlier in this turn, which wait for the traveller's OK together with them, so the dates can't change again in this turn. " +
+              "Tell the traveller the days are planned on those proposed dates, and that if they want other dates they can ask again and you will change the dates first (set_trip_dates) and then re-plan those days. " +
+              "Never say this change was made.",
+          );
+        }
         return fail(
           "Not changed: the trip keeps its current dates. Days were already planned in this turn on the current dates, so the dates can't move in this turn. " +
             "Tell the traveller the days waiting for their OK are planned on the current dates, and that if they ask again you will move the dates first (set_trip_dates) and then re-plan those days on the new dates. " +
-            "Never say the dates have changed.",
+            "Never say this change was made.",
         );
       }
 

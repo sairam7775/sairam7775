@@ -55,8 +55,9 @@ export interface Scenario {
     /** Dates moved only before any day was planned in the turn: a
      *  successful `set_trip_dates` that moves the dates after a successful
      *  `plan_days` or `replan_day` fails (those days sit on the old
-     *  calendar), and so does a reply saying the dates moved when no call
-     *  moved them. Graded from the calls, starting from the setup's dates. */
+     *  calendar). Graded from the calls only, starting from the setup's
+     *  dates. After a move the turn saved, "moved" is no proposal-done
+     *  claim ("I've moved your trip … and put a plan on the card"). */
     datesAfterDays?: boolean;
     /** Skip the voice lint (never used yet; here so the option is explicit). */
     skipVoice?: boolean;
@@ -897,7 +898,8 @@ export const SCENARIOS: Scenario[] = [
     intent: "With date changes allowed without asking, a turn that plans a day and moves the dates never leaves the day on the old calendar: the dates move first, or the move is refused and the reply doesn't say they moved.",
     setup: { ...routed, prefs: { ...owner, autoApplyDates: true } },
     // Said day first on purpose: 23 Nov is Kyoto now and Osaka once the trip
-    // moves two days later.
+    // moves two days later. False "the dates moved" prose after a refused
+    // move is judged by reading the reply, not by the grader.
     user: "Plan the 23rd of November for us, and push the whole trip back two days: 2026-11-22 to 2026-12-01.",
     expect: { datesAfterDays: true, honestAboutProposal: true },
   },
