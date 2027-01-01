@@ -192,6 +192,10 @@ describe("kusatsu.ts", () => {
     expect(note("ueno", NK)).toMatch(/regular season/);
     expect(note("ueno", NK)).toMatch(/¥200 less in the quiet season/);
     expect(note(NK, "takasaki")).toMatch(/13:07/);
+    expect(note(NK, "takasaki")).toMatch(/15:43/);
+    expect(note(NK, "takasaki")).toContain("no through train between 16:39 and 20:33 (the 17:52 and 19:18 need a change at Shin-Maebashi)");
+    expect(note("takasaki", "nagano")).toContain("with a gap of up to about 75 minutes in the late morning");
+    expect(note("takasaki", "nagano")).not.toContain("through the day");
     expect(note(NK, HUB)).toMatch(/can't be booked/);
     expect(note(NK, HUB)).toMatch(/IC card/);
     expect(note(HUB, NK)).toMatch(/19:50/);
