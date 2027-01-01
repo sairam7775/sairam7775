@@ -8,7 +8,7 @@ code:
   - bento/src/lib/supabase/
   - bento/src/proxy.ts
   - bento/supabase/migrations/0029_security_hardening.sql
-last_reviewed: 2026-12-31
+last_reviewed: 2027-01-02
 ---
 
 # Security
@@ -68,6 +68,10 @@ The stricter `script-src` is `'self' 'nonce-…' 'strict-dynamic'`: a script run
 A nonce needs a page rendered per request. Every Bento page already is: the root layout reads cookies (theme, background, analytics answer), so the build's route table shows every page as dynamic, and turning the switch on changes no page's rendering. The only prerendered routes are the icons, the manifest, the social card and `/_global-error`, which is Next's own default error page, not Bento's. When the root layout itself fails, Next answers that request with an empty page shell and draws Bento's whole-app error page (`global-error.tsx`) with scripts; in a production build with the policy enforced, that shell's scripts carried the request's nonce (31 December 2026). Its Try again is a button that reads again in place. Without scripts a root-layout failure shows an empty page: a known limit, since Next draws that page only with scripts. Hashes (Next's experimental `sri`) were not chosen: they cover script files, not Next's inline scripts, which would still need `'unsafe-inline'` or a hash per page.
 
 Its reports go to `/api/csp-report?policy=strict`. The endpoint logs one line per report, `CSP violation` with the policy (`current` or `strict`), the directive, the blocked origin (cut to 200 characters) or a fixed word (`inline`, `eval`, `wasm-eval`, `self`, `data`, `blob`; browsers send a scheme's word alone, and `url` or `other` for anything else) and how often this server has seen that, never an address with its path or query, a script sample or anything from the page; at most five a request and 30 lines a minute per server (then `CSP reports not logged` with how many), counting at most 200 kinds in memory.
+
+## The emergency switch in the proxy
+
+`BENTO_MAINTENANCE` ([deploying → emergency switches](../50-operations/deploying.md#emergency-switches)) is read first in `bento/src/proxy.ts`, before the session check, from the environment only. While `down`, the proxy asks Supabase nothing: the pages it still serves need no session, and everything else gets the maintenance page, which carries its own policy (`default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:`, no script at all) or 503 JSON. The pages it still serves keep the stricter script policy's nonce when `BENTO_CSP_STRICT` is on. While `readonly`, the session check, the sign-in redirect and the age question run as usual; only writing API calls are refused in the proxy, and server actions meet their own guard (`lib/maintenance/guard.ts`), because the proxy's answer to one would be an error on the page. Server actions (a POST with `Next-Action`, nothing else) are let through to that guard while down too, without a session check; the guard answers before anything is read. A GET or HEAD carrying the header is not a server action: until review it let the whole signed-in page through while down, which `proxy.test.ts` now checks for every signed-in area.
 
 ## Known gaps
 

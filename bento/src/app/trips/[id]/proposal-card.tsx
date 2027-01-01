@@ -5,8 +5,11 @@ import { clock, describeDates } from "@/lib/bento-man/diff-text";
 import { SubmitButton } from "@/components/form-controls";
 import { acceptProposal, rejectProposal } from "./actions";
 import { copy } from "@/copy";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { recordProposalAnswered } from "@/lib/analytics/proposal-answered";
+import { answerEvents, recordProposalAnswered, type ProposalAnswered } from "@/lib/analytics/proposal-answered";
+import { track } from "@/lib/analytics/client";
+import { planLinkAfterAccept } from "@/lib/trips/plan-link";
 import { BentoManFigure } from "@/components/mascot/figure";
 import { cheers } from "@/components/mascot/playback";
 import type { CoverageTier } from "@/lib/types";
@@ -34,19 +37,21 @@ const fmtDate = (d: string) =>
  *  catalogue, not just today's route), for days a proposal knows by id;
  *  `cityTiers` says how well Bento knows each of them, read when the page
  *  loads, so a day in a main-sights city carries its line. */
-export function ProposalCard({ tripId, messageId, proposal, status, cityNames, cityTiers = {} }: { tripId: string; messageId: string; proposal: Proposal; status: ProposalStatus; cityNames: Record<string, string>; cityTiers?: Record<string, string> }) {
+export function ProposalCard({ tripId, messageId, proposal, status, cityNames, cityTiers = {}, onBookings = false }: { tripId: string; messageId: string; proposal: Proposal; status: ProposalStatus; cityNames: Record<string, string>; cityTiers?: Record<string, string>; onBookings?: boolean }) {
   // Counted when the card itself turns accepted or rejected (the server
   // applied the answer), not when a button is pressed: a refused accept
   // leaves the card proposed and records nothing.
   const was = useRef(status);
   useEffect(() => {
-    if (was.current === "proposed" && status !== "proposed") {
-      // Once per answer on this page (Bookings may report it too). The
-      // message id lets a dashboard count each answer once across tabs.
-      recordProposalAnswered({ answer: status, proposal_id: messageId, route: Boolean(proposal.route), dates: Boolean(proposal.dates), days: proposal.days.length, verdict: proposal.route?.verdict ?? null });
+    // The answer once per answer on this page, however often the card is
+    // drawn (the message id lets a dashboard count it once across tabs), and
+    // for a first route where it left the traveller.
+    for (const [event, props] of answerEvents(messageId, was.current, status, proposal, onBookings)) {
+      if (event === "proposal_answered") recordProposalAnswered(props as unknown as ProposalAnswered);
+      else track(event, props);
     }
     was.current = status;
-  }, [status, proposal, messageId]);
+  }, [status, proposal, messageId, onBookings]);
   // Accepted while the card was open: Bento Man cheers where the buttons
   // were, which is where the traveller is looking. A reload doesn't replay
   // it. (Compared during render, React's way to respond to a changed prop.)
@@ -237,10 +242,26 @@ export function ProposalCard({ tripId, messageId, proposal, status, cityNames, c
         </div>
       )}
       {cheer && status === "accepted" && (
-        <div className="flex items-center gap-3 bg-sunk px-4 py-2.5">
-          <BentoManFigure figure="head-happy" size={32} />
-          <p className="text-[0.9rem] text-ink-2">{t.inPlan}</p>
-        </div>
+        <AcceptedNote planHref={onBookings ? planLinkAfterAccept(tripId, proposal) : null} />
+      )}
+    </div>
+  );
+}
+
+/** Bento Man cheering where the buttons were. `planHref`: on Bookings, where
+ *  the plan isn't on screen, a link to the change (`planLinkAfterAccept`).
+ *  What comes after a first route is the chat's own next message
+ *  (`after-route-message.tsx`), right under this card, so the note offers no
+ *  second button for the same step. */
+export function AcceptedNote({ planHref }: { planHref: string | null }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-sunk px-4 py-2.5">
+      <BentoManFigure figure="head-happy" size={32} />
+      <p className="text-[0.9rem] text-ink-2">{t.inPlan}</p>
+      {planHref && (
+        <Link href={planHref} className="inline-flex min-h-10 items-center text-[0.9rem] font-medium text-accent-ink hover:underline">
+          {t.seeOnPlan}
+        </Link>
       )}
     </div>
   );

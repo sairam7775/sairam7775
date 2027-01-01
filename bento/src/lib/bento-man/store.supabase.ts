@@ -114,13 +114,22 @@ export class SupabaseStore implements TripStore {
   /** What this request's last date change left the trip as (0054's
    *  update_trip_dates returns it), for restamp. */
   private leftSeen: TripSeen | null = null;
+  /** The whole trip as this request last knows it (0054, 0061): its first
+   *  read, then each fingerprint its own date change left, as long as
+   *  nothing else changed the trip in between; null from the first change
+   *  it didn't make. A date change counts as its own only when it was
+   *  checked against this. Never the stamp, which restampDates leaves part
+   *  old on purpose. */
+  private knownSeen: TripSeen | null | undefined = undefined;
 
   constructor(
     private readonly db: SupabaseClient,
     readonly tripId: string,
     readonly userId: string,
+    /** Where the train network comes from (see `SupabaseCatalogue`). */
+    graph?: () => Promise<Graph>,
   ) {
-    this.catalogue = new SupabaseCatalogue(db);
+    this.catalogue = new SupabaseCatalogue(db, graph);
   }
 
   /** One read per request, but each caller gets its own copy: a trial (a
@@ -161,7 +170,7 @@ export class SupabaseStore implements TripStore {
     }
 
     const seen = (found as { trip_seen?: TripSeen | null }).trip_seen ?? null;
-    if (this.firstSeen === undefined) this.firstSeen = seen;
+    if (this.firstSeen === undefined) this.firstSeen = this.knownSeen = seen;
 
     const p = prefs.data;
     const dayRows: DayRow[] = (days.data ?? []).map((d) => ({
@@ -310,12 +319,16 @@ export class SupabaseStore implements TripStore {
       }
       // The fingerprint the write left, worked out under its trip lock
       // (0054), for restamp: only when the write moved a date and was
-      // checked against a read equal to this request's FIRST one, so
-      // nothing but this write changed the trip since the turn began.
-      // Otherwise something else changed it too (another tab), and the
-      // turn never saw that: the first stamp stays. Only an object counts:
-      // the function from before returns nothing (null, or "" as void).
-      this.leftSeen = moves && left && typeof left === "object" && sameSeen(before.seen, this.firstSeen) ? (left as TripSeen) : null;
+      // checked against a read equal to the trip as this request knows it
+      // (its first read, or what its own earlier change left), so nothing
+      // but this request's own writes changed the trip since the turn
+      // began. Otherwise something else changed it too (another tab), and
+      // the turn never saw that: the stamp stays, and no later change of
+      // this request counts as its own either. Only an object counts: the
+      // function from before returns nothing (null, or "" as void).
+      const own = moves && left && typeof left === "object" && sameSeen(before.seen, this.knownSeen);
+      this.leftSeen = own ? (left as TripSeen) : null;
+      if (moves) this.knownSeen = own ? (left as TripSeen) : null;
       this.stateCache = null;
       return (await this.state()).trip;
     }
@@ -667,6 +680,14 @@ export class SupabaseStore implements TripStore {
    *  written, or a database without 0054): the first stamp stays. */
   async restamp(): Promise<void> {
     if (this.leftSeen) this.firstSeen = this.leftSeen;
+  }
+
+  /** The dates this request's own date change left, under its trip lock
+   *  (0061); the route and days of the first stamp stay, so what was
+   *  proposed before the change is still judged by what it was worked out
+   *  on. Nothing to adopt: the first stamp stays whole. */
+  async restampDates(): Promise<void> {
+    if (this.leftSeen && this.firstSeen) this.firstSeen = { ...this.firstSeen, start: this.leftSeen.start, end: this.leftSeen.end };
   }
 
   async chooseRide(picks: string[], was: string[]): Promise<void> {

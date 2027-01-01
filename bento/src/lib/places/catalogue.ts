@@ -18,10 +18,13 @@ export class SupabaseCatalogue implements Pick<TripStore, "cities" | "places" | 
   private citiesCache: Promise<CityFacts[]> | null = null;
   private tierCache: Map<string, CoverageTier> | null = null;
 
-  constructor(private readonly db: SupabaseClient) {}
+  /** `graph`: where the train network comes from; the shared, cached
+   *  `loadGraph` unless the caller reads it another way (the reminder cron
+   *  reads it with its own client, `readGraphWith`). */
+  constructor(private readonly db: SupabaseClient, private readonly graphSource: () => Promise<Graph> = loadGraph) {}
 
   graph(): Promise<Graph> {
-    return loadGraph();
+    return this.graphSource();
   }
 
   cities(): Promise<CityFacts[]> {

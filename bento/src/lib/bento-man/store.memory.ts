@@ -162,9 +162,13 @@ export class MemoryStore implements TripStore {
   private turnSeen: TripSeen | undefined;
   /** What the turn's own date change left, adopted by restamp. */
   private leftSeen: TripSeen | null = null;
+  /** As SupabaseStore's: the trip as this turn last knows it, its first
+   *  read, then what each of its own date changes left; null from the
+   *  first change it didn't make. */
+  private knownSeen: TripSeen | null | undefined;
 
   async state(): Promise<TripState> {
-    if (this.turnSeen === undefined) this.turnSeen = this.seenNow();
+    if (this.turnSeen === undefined) this.turnSeen = this.knownSeen = this.seenNow();
     const pending = [...this.messages].reverse().find((m) => m.status === "proposed");
     return {
       trip: { ...this.trip },
@@ -235,8 +239,11 @@ export class MemoryStore implements TripStore {
       if (m.proposal.days.length > 0 || misfit) m.status = "rejected";
     }
     // As SupabaseStore: what this write left counts for restamp only if
-    // nothing else changed the trip since the turn first read it.
-    if (this.turnSeen !== undefined && JSON.stringify(before) === JSON.stringify(this.turnSeen)) this.leftSeen = this.seenNow();
+    // nothing else changed the trip since the turn first read it, or since
+    // what its own last change left.
+    const own = this.knownSeen != null && JSON.stringify(before) === JSON.stringify(this.knownSeen);
+    if (own) this.leftSeen = this.seenNow();
+    this.knownSeen = own ? this.seenNow() : null;
     return { ...this.trip };
   }
 
@@ -297,6 +304,7 @@ export class MemoryStore implements TripStore {
   async append(role: "user" | "assistant", content: string, proposal?: Proposal | null, id = `m${++this.seq}`): Promise<{ id: string }> {
     this.messages.push({ id, role, content, proposal: proposal ?? null, status: proposal ? "proposed" : null, ...(proposal ? { seen: this.turnSeen ?? this.seenNow() } : {}) });
     this.turnSeen = undefined;
+    this.knownSeen = undefined;
     this.leftSeen = null;
     return { id };
   }
@@ -331,6 +339,11 @@ export class MemoryStore implements TripStore {
    *  changed the trip since the turn first read it. */
   async restamp(): Promise<void> {
     if (this.leftSeen) this.turnSeen = this.leftSeen;
+  }
+
+  /** As SupabaseStore's: only the stamp's dates, under the same conditions. */
+  async restampDates(): Promise<void> {
+    if (this.leftSeen && this.turnSeen) this.turnSeen = { ...this.turnSeen, start: this.leftSeen.start, end: this.leftSeen.end };
   }
 
   async chooseRide(picks: string[], was: string[]): Promise<void> {
@@ -384,11 +397,15 @@ export class MemoryStore implements TripStore {
       : false;
     const sameRoute = (route: { cityId: string; nights: number }[]) =>
       JSON.stringify(route.map((c) => [c.cityId, c.nights])) === JSON.stringify([...this.tripCities].sort(byRouteOrder).map((c) => [c.cityId, c.nights]));
+    // Days are planned on the dates the turn read: moved since, they are
+    // refused (0061), as setTripDates closes open day proposals.
     const stale = !was
       ? noBase || (p.route != null && !sameRoute(p.route.before)) || orphans()
       : p.dates
         ? JSON.stringify(was) !== JSON.stringify(now)
-        : was.route !== now.route || (JSON.stringify(was) !== JSON.stringify(now) && (noBase || orphans()));
+        : was.route !== now.route
+          || (p.days.length > 0 && ((was.start ?? null) !== (now.start ?? null) || (was.end ?? null) !== (now.end ?? null)))
+          || (JSON.stringify(was) !== JSON.stringify(now) && (noBase || orphans()));
     if (stale || !ridePicksMatch(p, this.trip.ridePicks) || p.days.some((d) => d.base !== undefined &&
       !baseMatches(d.base, this.days.find((x) => x.date === shiftDate(d.date, -shift))?.items ?? []))) {
       if (message) message.status = "rejected";

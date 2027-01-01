@@ -26,7 +26,9 @@ it("starts on a yes, once it is saved, even where the page showed yes already", 
 it("is the only way an answer is saved", () => {
   const src = join(process.cwd(), "src");
   const uses = readdirSync(src, { recursive: true, encoding: "utf8" })
-    .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f) && readFileSync(join(src, f), "utf8").includes("setAnalytics"))
+    // guard-lists.ts names every server action for the emergency guard's
+    // tests; it calls none.
+    .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f) && !f.endsWith("maintenance/guard-lists.ts") && readFileSync(join(src, f), "utf8").includes("setAnalytics"))
     .map((f) => f.replaceAll("\\", "/")).sort();
   expect(uses).toEqual(["app/settings/actions.ts", "components/analytics/answer-form.tsx"]);
 });

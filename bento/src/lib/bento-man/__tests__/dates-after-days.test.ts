@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { MemoryStore, type MemorySetup } from "../store.memory";
 import { runTool, type ToolContext } from "../tools";
+import { copy } from "@/copy";
 
 const nov = { title: "Kansai", startDate: "2026-11-20", endDate: "2026-11-29", partySize: 2 };
 // Osaka 20–22 Nov, Kyoto 22–29 Nov.
@@ -196,5 +197,110 @@ describe("for a traveller who lets dates change without asking, the order that w
       ["kyoto-city", "2026-11-22", "2026-11-26"],
       ["osaka-city", "2026-11-26", "2026-12-01"],
     ]);
+  });
+
+  it("a route proposed this turn, the dates saved at once, then plan_days: accepted, the day on the new calendar", async () => {
+    const store = auto();
+    const ctx = await turn(store, "Kyoto first, two days later, and plan 23 Nov");
+    await runTool("propose_route", { cities: [{ city_id: "kyoto-city", nights: 4, reason: "Temples." }, { city_id: "osaka-city", nights: 5, reason: "Food." }] }, ctx);
+    expect(JSON.parse((await runTool("set_trip_dates", { start_date: "2026-11-22", end_date: "2026-12-01" }, ctx)).result)).toMatchObject({ saved: true });
+    // Kyoto 22–26 Nov on the proposed route and the new dates.
+    expect((await runTool("plan_days", { dates: [{ date: "2026-11-23" }] }, ctx)).isError).toBeFalsy();
+    expect(ctx.proposal?.days.map((d) => [d.date, d.cityId])).toEqual([["2026-11-23", "kyoto-city"]]);
+    const { id } = await store.append("assistant", "Kyoto first?", ctx.proposal!);
+    await store.applyProposal(ctx.proposal!, id);
+    const s = await store.state();
+    expect(s.trip.startDate).toBe("2026-11-22");
+    expect(s.days.filter((d) => d.items.length).map((d) => [d.date, d.cityId])).toEqual([["2026-11-23", "kyoto-city"]]);
+  });
+
+  // A trip with a saved stop: each date move shifts it, so the stop's day
+  // is part of what a move changes. Osaka 20–22 Nov (a stop on 20 Nov),
+  // Kyoto 22–29 Nov.
+  const withStop = () => new MemoryStore({
+    ...routed, prefs: { autoApplyDates: true },
+    days: [{ date: "2026-11-20", cityId: "osaka-city", items: [{ placeId: "custom:k", customName: "Kept", name: "Kept", sortOrder: 0, startMin: 600, durationMin: 60, locked: false, reason: null, reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null }] }],
+  });
+  const OSAKA_LONGER = { cities: [{ city_id: "osaka-city", nights: 3, reason: "Food." }, { city_id: "kyoto-city", nights: 6, reason: "Temples." }] };
+
+  for (const moves of [[["2026-11-22", "2026-12-01"]], [["2026-11-21", "2026-11-30"], ["2026-11-22", "2026-12-01"]]]) {
+    it(`a route, ${moves.length} date move(s) saved at once, then plan_days, on a trip with a saved stop: accepted`, async () => {
+      const store = withStop();
+      const ctx = await turn(store, "Three nights in Osaka, two days later, and plan 24 Nov");
+      await runTool("propose_route", OSAKA_LONGER, ctx);
+      for (const [start, end] of moves) {
+        expect(JSON.parse((await runTool("set_trip_dates", { start_date: start, end_date: end }, ctx)).result)).toMatchObject({ saved: true });
+      }
+      // Osaka 22–25 Nov on the proposed route and the new dates.
+      expect((await runTool("plan_days", { dates: [{ date: "2026-11-24" }] }, ctx)).isError).toBeFalsy();
+      const { id } = await store.append("assistant", "Three nights in Osaka?", ctx.proposal!);
+      await store.applyProposal(ctx.proposal!, id);
+      const s = await store.state();
+      expect(s.days.filter((d) => d.items.length).map((d) => [d.date, d.cityId])).toEqual([["2026-11-22", "osaka-city"], ["2026-11-24", "osaka-city"]]);
+    });
+  }
+
+  it("a route, a rename, then a date move saved at once, then plan_days: accepted", async () => {
+    const store = withStop();
+    const ctx = await turn(store, "Call it Kansai food, three nights in Osaka, two days later, and plan 24 Nov");
+    await runTool("propose_route", OSAKA_LONGER, ctx);
+    expect(JSON.parse((await runTool("set_trip_dates", { title: "Kansai food" }, ctx)).result)).toMatchObject({ saved: true });
+    expect(JSON.parse((await runTool("set_trip_dates", { start_date: "2026-11-22", end_date: "2026-12-01" }, ctx)).result)).toMatchObject({ saved: true });
+    expect((await runTool("plan_days", { dates: [{ date: "2026-11-24" }] }, ctx)).isError).toBeFalsy();
+    const { id } = await store.append("assistant", "Three nights in Osaka?", ctx.proposal!);
+    await store.applyProposal(ctx.proposal!, id);
+    expect((await store.state()).days.filter((d) => d.items.length).map((d) => [d.date, d.cityId])).toEqual([["2026-11-22", "osaka-city"], ["2026-11-24", "osaka-city"]]);
+  });
+
+  // Another tab's change anywhere between the turn's own steps is never
+  // counted as the turn's own: the Accept is refused. The memory store
+  // can't tell its callers apart, so the other tab writes the fields.
+  const otherTab = {
+    dates: (store: MemoryStore) => { store.trip.startDate = "2026-11-19"; store.trip.endDate = "2026-11-28"; },
+    route: (store: MemoryStore) => { store.tripCities = [...store.tripCities].reverse().map((c, i) => ({ ...c, sortOrder: i })); },
+    days: (store: MemoryStore) => { store.days.push({ date: store.trip.endDate!, cityId: "kyoto-city", items: [{ ...store.days[0].items[0], placeId: "custom:o", customName: "Other tab", name: "Other tab" }] }); },
+  } as const;
+  for (const at of ["before the first move", "between the two moves", "after the second move"] as const) {
+    for (const what of ["dates", "route", "days"] as const) {
+      if (at === "after the second move" && what === "days") continue; // judged as 0054 judges a changed day
+      it(`two moves after a route, another tab's ${what} change ${at}: refused`, async () => {
+        const store = withStop();
+        const ctx = await turn(store, "Three nights in Osaka, two days later, and plan 24 Nov");
+        await runTool("propose_route", OSAKA_LONGER, ctx);
+        if (at === "before the first move") otherTab[what](store);
+        await runTool("set_trip_dates", { start_date: "2026-11-21", end_date: "2026-11-30" }, ctx);
+        if (at === "between the two moves") otherTab[what](store);
+        await runTool("set_trip_dates", { start_date: "2026-11-22", end_date: "2026-12-01" }, ctx);
+        if (at === "after the second move") otherTab[what](store);
+        await runTool("plan_days", { dates: [{ date: "2026-11-24" }] }, ctx);
+        expect(ctx.proposal?.days.length).toBeGreaterThan(0);
+        const { id } = await store.append("assistant", "Three nights in Osaka?", ctx.proposal!);
+        await expect(store.applyProposal(ctx.proposal!, id)).rejects.toThrow(copy.trip.proposals.staleDay);
+      });
+    }
+  }
+
+  it("another tab moves the dates before Bento Man's own move, after a route: refused, the day not saved (0061)", async () => {
+    const store = auto();
+    const ctx = await turn(store, "Kyoto first, two days later, and plan 23 Nov");
+    await runTool("propose_route", { cities: [{ city_id: "kyoto-city", nights: 4, reason: "Temples." }, { city_id: "osaka-city", nights: 5, reason: "Food." }] }, ctx);
+    otherTab.dates(store);
+    expect(JSON.parse((await runTool("set_trip_dates", { start_date: "2026-11-22", end_date: "2026-12-01" }, ctx)).result)).toMatchObject({ saved: true });
+    await runTool("plan_days", { dates: [{ date: "2026-11-23" }] }, ctx);
+    const { id } = await store.append("assistant", "Kyoto first?", ctx.proposal!);
+    await expect(store.applyProposal(ctx.proposal!, id)).rejects.toThrow(copy.trip.proposals.staleDay);
+    expect((await store.state()).days.filter((d) => d.items.length)).toEqual([]);
+  });
+
+  it("the same, but another tab moves the dates again before it is accepted: refused, nothing saved (0061)", async () => {
+    const store = auto();
+    const ctx = await turn(store, "Kyoto first, two days later, and plan 23 Nov");
+    await runTool("propose_route", { cities: [{ city_id: "kyoto-city", nights: 4, reason: "Temples." }, { city_id: "osaka-city", nights: 5, reason: "Food." }] }, ctx);
+    await runTool("set_trip_dates", { start_date: "2026-11-22", end_date: "2026-12-01" }, ctx);
+    await runTool("plan_days", { dates: [{ date: "2026-11-23" }] }, ctx);
+    await store.setTripDates({ startDate: "2026-11-25", endDate: "2026-12-04" }); // another tab's Edit trip
+    const { id } = await store.append("assistant", "Kyoto first?", ctx.proposal!);
+    await expect(store.applyProposal(ctx.proposal!, id)).rejects.toThrow(copy.trip.proposals.staleDay);
+    expect((await store.state()).days.filter((d) => d.items.length)).toEqual([]);
   });
 });

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { BentoLogo } from "@/components/logo";
 import { signOut } from "@/app/(auth)/actions";
 import { copy } from "@/copy";
+import { SubmitButton } from "@/components/form-controls";
 
 /** The signed-in header, one row: the logo goes home to the trips list,
  *  the way back sits beside it where people look for it, and Guides,
@@ -48,7 +49,7 @@ export function AppHeader({ back, children }: { back?: { href: string; label: st
           <span className="sr-only sm:not-sr-only">{copy.common.settings}</span>
         </Link>
         <form action={signOut}>
-          <button className="min-h-11 whitespace-nowrap rounded-full px-2 text-[0.85rem] text-ink-2 hover:bg-sunk hover:text-ink sm:px-3">{copy.common.signOut}</button>
+          <SubmitButton pending={copy.common.signingOut} className="min-h-11 whitespace-nowrap rounded-full px-2 text-[0.85rem] text-ink-2 hover:bg-sunk hover:text-ink sm:px-3">{copy.common.signOut}</SubmitButton>
         </form>
       </div>
     </header>

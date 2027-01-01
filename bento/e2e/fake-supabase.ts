@@ -14,8 +14,10 @@ import type { AddressInfo } from "node:net";
  *  recorded, so the journey fails on it. Embedded tables are rows nested in
  *  the fixture, checked the same way. A table with no rows can't be checked.
  *
- *  Writes are answered and recorded but change nothing, except the one
- *  function the journey needs to remember (confirm_adult, below). A table it holds
+ *  Writes are answered and recorded but change nothing, except what the
+ *  journey needs to remember: confirm_adult, accept_proposal and
+ *  update_trip_dates (below), a row upserted into gap_dismissals, a booking
+ *  inserted, and a chat message or trip updated. A table it holds
  *  no rows for answers an empty list, and is recorded too, so the journey
  *  can print what a page asked for that the fixture doesn't have. */
 
@@ -235,7 +237,7 @@ function handleRead(data: FakeData, table: string, url: URL, req: IncomingMessag
   send(res, 200, rows, headers);
 }
 
-const RPCS: Record<string, (data: FakeData) => unknown> = {
+const RPCS: Record<string, (data: FakeData, body: Record<string, unknown>) => unknown> = {
   // The sign-in limiter (lib/guards/auth-limit.ts): always let through.
   take_auth_token: () => [{ allowed: true }],
   // "I'm 18 or older" (0057): the one write this fake keeps, so the pages
@@ -251,6 +253,46 @@ const RPCS: Record<string, (data: FakeData) => unknown> = {
       pace: "standard", cities: [], days: [], places: [], stations: [], bookings: [],
     };
   },
+  // Accepting a route proposal (0054), as far as the journey's first route
+  // needs: the message turns accepted and the route's cities are the trip's.
+  // No stale-day or fingerprint checks: those are the race bench's.
+  accept_proposal: (data, body) => {
+    const msg = data.tables.chat_messages?.find((m) => m.id === body.p_message && m.trip_id === body.p_trip && m.diff_status === "proposed");
+    if (!msg) throw new Error("no proposal waiting with that id");
+    if (Array.isArray(body.p_days) && body.p_days.length) throw new Error("the fake accepts routes only");
+    msg.diff_status = "accepted";
+    msg.resolved_at = new Date().toISOString();
+    const route = (body.p_route ?? []) as Row[];
+    const orNull = (v: unknown) => (v === "" || v == null ? null : v);
+    data.tables.trip_cities = [
+      ...(data.tables.trip_cities ?? []).filter((c) => c.trip_id !== body.p_trip),
+      ...route.map((c, i) => {
+        const city = data.tables.cities?.find((x) => x.id === c.city_id);
+        return {
+          id: `00000000-0000-4000-8000-0000000c27${String(i).padStart(2, "0")}`, trip_id: body.p_trip, city_id: c.city_id, nights: c.nights,
+          sort_order: c.sort_order, budget_band: orNull(c.budget_band), reason: orNull(c.reason), arrive_date: orNull(c.arrive_date),
+          depart_date: orNull(c.depart_date), cities: { name: city?.name ?? c.city_id, coverage_tier: city?.coverage_tier ?? "stub" },
+        };
+      }),
+    ];
+    return "applied";
+  },
+  // A date change (0054), as far as a trip with no planned days needs: the
+  // trip's dates, its route laid on them, and the proposals it closes. No
+  // fingerprint or stale-day checks: those are the race bench's.
+  update_trip_dates: (data, body) => {
+    const trip = data.tables.trips?.find((t) => t.id === body.p_trip);
+    if (!trip) throw new Error("no such trip");
+    if (data.tables.itinerary_days?.some((d) => d.trip_id === body.p_trip)) throw new Error("the fake moves dates only for a trip with no days");
+    Object.assign(trip, body.p_patch as Row);
+    trip.trip_seen = { ...(trip.trip_seen as Row), start: trip.start_date, end: trip.end_date };
+    const route = (data.tables.trip_cities ?? []).filter((c) => c.trip_id === body.p_trip).sort((a, b) => Number(a.sort_order) - Number(b.sort_order));
+    ((body.p_cities ?? []) as Row[]).forEach((c, i) => {
+      if (route[i]?.city_id === c.city_id) Object.assign(route[i], { arrive_date: c.arrive_date || null, depart_date: c.depart_date || null });
+    });
+    for (const m of data.tables.chat_messages ?? []) if (((body.p_reject ?? []) as string[]).includes(String(m.id))) m.diff_status = "rejected";
+    return trip.trip_seen;
+  },
   confirm_adult: (data) => {
     const row = data.tables.user_preferences?.find((r) => r.user_id === data.user.id);
     if (!row) throw new Error("the fixture has no user_preferences row for the traveller");
@@ -263,6 +305,7 @@ export async function startFakeSupabase(data: FakeData, port = 0): Promise<FakeS
   const unanswered = new Set<string>();
   const writes: string[] = [];
   const refused: string[] = [];
+  let bookingsMade = 0;
 
   const server = createServer(async (req, res) => {
     try {
@@ -295,20 +338,49 @@ export async function startFakeSupabase(data: FakeData, port = 0): Promise<FakeS
 
       const rpc = path.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/);
       if (rpc) {
-        await readBody(req);
+        const raw = await readBody(req);
         const answer = RPCS[rpc[1]];
         if (!answer) {
           unanswered.add(`${method} ${path}`);
           return send(res, 404, { code: "PGRST202", details: null, hint: null, message: `Could not find the function public.${rpc[1]}` });
         }
-        return send(res, 200, answer(data));
+        return send(res, 200, answer(data, raw ? (JSON.parse(raw) as Record<string, unknown>) : {}));
       }
 
       const table = path.match(/^\/rest\/v1\/([a-z_]+)$/);
       if (table && (method === "GET" || method === "HEAD")) return handleRead(data, table[1], url, req, res, unanswered, refused);
       if (table) {
-        await readBody(req);
+        const raw = await readBody(req);
         writes.push(`${method} ${path}`);
+        // A hidden card or a kept answer (gap_dismissals, upserted on
+        // trip_id and gap_key), so the page after it sees it.
+        if (table[1] === "gap_dismissals" && method === "POST" && raw) {
+          const rows = ([] as Row[]).concat(JSON.parse(raw) as Row | Row[]);
+          const kept = (data.tables.gap_dismissals ??= []);
+          for (const r of rows) if (!kept.some((k) => k.trip_id === r.trip_id && k.gap_key === r.gap_key)) kept.push({ trip_id: r.trip_id, gap_key: r.gap_key, note: r.note ?? null });
+        }
+        // A new booking, with every column the fixture's bookings have, and a
+        // chat message or trip updated (a proposal closed, a trip renamed).
+        let made: Row[] = [];
+        if (table[1] === "bookings" && method === "POST" && raw) {
+          const columns = Object.keys(data.tables.bookings?.[0] ?? {});
+          for (const r of ([] as Row[]).concat(JSON.parse(raw) as Row | Row[])) {
+            const row: Row = { ...Object.fromEntries(columns.map((k) => [k, null])), ...r, id: `00000000-0000-4000-8000-0000000b${String(++bookingsMade).padStart(4, "0")}` };
+            (data.tables.bookings ??= []).push(row);
+            made.push({ id: row.id });
+          }
+        }
+        if ((table[1] === "chat_messages" || table[1] === "trips") && method === "PATCH" && raw) {
+          let rows = data.tables[table[1]] ?? [];
+          for (const [key, value] of url.searchParams) {
+            if (RESERVED.has(key)) continue;
+            const test = filterOf(value);
+            if (test) rows = rows.filter((r) => test(r[key]));
+          }
+          for (const r of rows) Object.assign(r, JSON.parse(raw) as Row);
+          made = rows.map((r) => ({ id: r.id }));
+        }
+        if (made.length && /return=representation/.test(String(req.headers.prefer ?? ""))) return send(res, 201, made);
         const wantsRows = /return=representation/.test(String(req.headers.prefer ?? ""));
         return wantsRows ? send(res, 201, []) : (res.writeHead(204), res.end());
       }

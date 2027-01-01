@@ -1,5 +1,6 @@
 "use server";
 
+import { pausedMessage, refuseWhilePaused } from "@/lib/maintenance/guard";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -23,6 +24,8 @@ export type GuidedStartState = { ok: true; tripId: string; starter: string } | {
  *  again), and hands back a first message for the chat box. Nothing is sent
  *  to Bento Man here: the traveller presses Send themselves. */
 export async function startGuidedTrip(_prev: GuidedStartState, formData: FormData): Promise<GuidedStartState> {
+  const paused = pausedMessage();
+  if (paused) return { ok: false, error: paused };
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/sign-in");
@@ -66,15 +69,18 @@ export type ReadyMadeStartState = { ok: false; error: string; values: { trip: st
  *  calls the model. Coverage is checked here again from `city_coverage`,
  *  whatever the page offered, and places come from `places_public`. */
 export async function startReadyMadeTrip(_prev: ReadyMadeStartState, formData: FormData): Promise<ReadyMadeStartState> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/sign-in?next=/trips/plan");
-
   const sent = (k: string) => {
     const v = formData.get(k);
     return typeof v === "string" ? v.slice(0, 40) : "";
   };
   const values = { trip: sent("trip"), startDate: sent("startDate"), people: sent("people") };
+  // Refused with the answers kept, like any other refusal.
+  const paused = pausedMessage();
+  if (paused) return { ok: false, error: paused, values };
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/sign-in?next=/trips/plan");
 
   const parsed = parseReadyMadeStart(formData);
   if (!parsed.ok) return { ...parsed, values };
@@ -136,18 +142,21 @@ export type NewTripState = { error: string; values: { title: string; startDate: 
 /** The Blank trip tab of "Plan a Japan trip": a name, dates and the party,
  *  all optional. A refusal stays on that tab with the answers kept. */
 export async function createTrip(_prev: NewTripState, formData: FormData): Promise<NewTripState> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/sign-in");
-
   const sent = (k: string, max: number) => {
     const v = formData.get(k);
     return typeof v === "string" ? v.slice(0, max) : "";
   };
   // A title is echoed past its 120-character limit, so the refused one can be shortened.
   const values = { title: sent("title", 200), startDate: sent("startDate", 40), endDate: sent("endDate", 40), partySize: sent("partySize", 40) };
+  // Refused with what was typed kept, like any other refusal.
+  const paused = pausedMessage();
+  if (paused) return { error: paused, values };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/sign-in");
 
   const parsed = newTrip.safeParse({
     title: formData.get("title") || undefined,
@@ -185,6 +194,7 @@ const tripEdit = newTrip.extend({ id: z.string().uuid() });
  *  the same store method as Bento Man's set_trip_dates, so a date change
  *  closes proposals that no longer fit and re-lays the route the same way. */
 export async function updateTrip(formData: FormData) {
+  await refuseWhilePaused();
   const supabase = await createClient();
   const {
     data: { user },
@@ -229,6 +239,7 @@ export async function updateTrip(formData: FormData) {
 }
 
 export async function deleteTrip(formData: FormData) {
+  await refuseWhilePaused();
   const parsed = z.object({ id: z.string().uuid() }).safeParse({ id: formData.get("id") });
   if (!parsed.success) return;
   const { id } = parsed.data;

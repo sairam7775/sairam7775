@@ -398,23 +398,130 @@ describe("judging a proposal by what changed since it was made", () => {
     expect((await savedStops(trip)).map((s) => s.name)).toEqual(["Known before", "Elsewhere"]);
   });
 
-  // Not judged here: a day proposed before its own turn moved the dates. With
-  // no stop moved and the route unchanged, each base still matches, so the
-  // day is saved on its old date, which the moved dates give to another
-  // city. set_trip_dates (tools.ts) refuses to move dates after plan_days or
-  // replan_day in a turn, asking or not, so the app never stores such a
-  // proposal. If this is ever refused here, say so in tools.ts and the notes.
-  it("a day proposed before the same turn's date move still applies: the tool's refusal is what prevents it", async () => {
+  // A day is planned on dates. When the dates move after the turn read the
+  // trip (another tab's Edit trip, or Bento Man's own move), each base can
+  // still match (an empty date stays empty, and the days move with the
+  // start), so the day would be saved on a date the moved dates give to
+  // another city. The dates the turn read are compared instead (0061), the
+  // rule prepareDates follows when it closes day proposals on a date change.
+  // The proposal may be stored after the move, or before it but after the
+  // Edit trip form read the pending proposals (so it isn't closed): both
+  // are refused, since the move is judged by what the turn read.
+  it("a day proposed on dates that moved since its turn read the trip is refused, stored after the move or before it", async () => {
     const t = await traveller();
-    const trip = await newTrip(t, KYOTO_FIRST); // Kyoto 23–25 Nov, Osaka 25–28 Nov
+    for (const storedFirst of [false, true]) {
+      const trip = await newTrip(t, KYOTO_FIRST); // Kyoto 23–25 Nov, Osaka 25–28 Nov
+      const turn = await read(trip);
+      const day = { date: "2026-11-24", city_id: "kyoto-city", base: [], items: [stop("Kyoto day")] };
+      const early = storedFirst ? await proposal(trip, { summary: "day", days: [] }, turn.seen) : null;
+      // The other tab's save closes none: it read no pending proposal (p_reject is empty).
+      await moveTrip(t.a, trip, KYOTO_FIRST, turn, "2026-11-22", "2026-11-27");
+      const message = early ?? await proposal(trip, { summary: "day", days: [] }, turn.seen);
+      const r = await t.b.query("select accept_proposal($1, $2, null, $3::jsonb, null, null) as r", [trip, message, JSON.stringify([day])]);
+      expect(r.rows[0].r).toBe("stale_day");
+      expect(await messageStatus(message)).toBe("rejected");
+      expect(await ownerOf(trip, "2026-11-24")).toBe("osaka-city");
+      expect(await savedStops(trip)).toEqual([]);
+    }
+  });
+
+  it("the same when only the start or only the end moved: the day proposal is refused, as the Edit trip form closes it", async () => {
+    const t = await traveller();
+    for (const [start, end] of [["2026-11-21", END], [START, "2026-11-29"]]) {
+      const trip = await newTrip(t, KYOTO_FIRST);
+      const turn = await read(trip);
+      await moveTrip(t.a, trip, KYOTO_FIRST, turn, start, end);
+      const message = await proposal(trip, { summary: "day", days: [] }, turn.seen);
+      const day = { date: "2026-11-24", city_id: "kyoto-city", base: [], items: [stop("Kyoto day")] };
+      const r = await t.b.query("select accept_proposal($1, $2, null, $3::jsonb, null, null) as r", [trip, message, JSON.stringify([day])]);
+      expect(r.rows[0].r, `${start}–${end}`).toBe("stale_day");
+      expect(await savedStops(trip)).toEqual([]);
+    }
+  });
+
+  it("a day proposed by a turn that read the trip after the move applies, on the moved calendar", async () => {
+    const t = await traveller();
+    const trip = await newTrip(t, KYOTO_FIRST);
+    await moveTrip(t.a, trip, KYOTO_FIRST, await read(trip), "2026-11-22", "2026-11-27"); // Kyoto 22–24 Nov now
     const turn = await read(trip);
-    const day = { date: "2026-11-24", city_id: "kyoto-city", base: [], items: [stop("Kyoto day")] };
-    await moveTrip(t.a, trip, KYOTO_FIRST, turn, "2026-11-22", "2026-11-27"); // saved without asking
     const message = await proposal(trip, { summary: "day", days: [] }, turn.seen);
+    const day = { date: "2026-11-23", city_id: "kyoto-city", base: [], items: [stop("Kyoto day")] };
     const r = await t.b.query("select accept_proposal($1, $2, null, $3::jsonb, null, null) as r", [trip, message, JSON.stringify([day])]);
     expect(r.rows[0].r).toBe("applied");
-    expect(await ownerOf(trip, "2026-11-24")).toBe("osaka-city");
-    expect(await savedStops(trip)).toEqual([{ date: "2026-11-24", city: "kyoto-city", name: "Kyoto day" }]);
+    expect(await savedStops(trip)).toEqual([{ date: "2026-11-23", city: "kyoto-city", name: "Kyoto day" }]);
+  });
+
+  it("a route proposal (no days) made before the dates moved still applies, laid on the moved dates", async () => {
+    const t = await traveller();
+    const trip = await newTrip(t, OSAKA);
+    const turn = await read(trip);
+    const message = await proposal(trip, routeDiff(OSAKA, KYOTO_FIRST), turn.seen);
+    await moveTrip(t.a, trip, OSAKA, turn, "2026-11-22", "2026-11-27");
+    expect(await acceptRoute(t.b, trip, message, KYOTO_FIRST, [], "2026-11-22", "2026-11-27")).toBe("applied");
+    expect(await ownerOf(trip, "2026-11-23")).toBe("kyoto-city");
+  });
+
+  it("a route with days made before the dates moved is refused: its days are on the old dates", async () => {
+    const t = await traveller();
+    const trip = await newTrip(t, OSAKA);
+    const turn = await read(trip);
+    const message = await proposal(trip, routeDiff(OSAKA, KYOTO_FIRST), turn.seen);
+    await moveTrip(t.a, trip, OSAKA, turn, "2026-11-22", "2026-11-27");
+    const day = { date: "2026-11-24", city_id: "kyoto-city", base: [], items: [stop("Kyoto day")] };
+    expect(await acceptRoute(t.b, trip, message, KYOTO_FIRST, [day], "2026-11-22", "2026-11-27")).toBe("stale_day");
+    expect(await cityOrder(trip)).toEqual([{ city_id: "osaka-city", nights: 5 }]);
+    expect(await savedStops(trip)).toEqual([]);
+  });
+
+  // accept_proposal_with_dates, which 0061 doesn't touch: a guard that the
+  // new rule never reaches a date proposal's own move.
+  it("a date proposal with days, nothing changed since, applies: its own new dates are not a change", async () => {
+    const t = await traveller();
+    const trip = await newTrip(t, KYOTO_FIRST);
+    const turn = await read(trip);
+    const message = await proposal(trip, { summary: "dates and a day", days: [] }, turn.seen);
+    const ch = dateChange(KYOTO_FIRST, turn, "2026-11-22", "2026-11-27");
+    // Planned on the new dates: 23 Nov is Kyoto on them; its base is the day saved on 24 Nov (23 minus the shift).
+    const day = { date: "2026-11-23", city_id: "kyoto-city", base: [], items: [stop("Kyoto day")] };
+    const r = await t.b.query(
+      "select accept_proposal_with_dates($1, $2, $3, $4, $5::jsonb, $6, $7::jsonb, '{}'::uuid[], null, $8::jsonb) as r",
+      [trip, message, turn.start, turn.end, JSON.stringify(ch.patch), ch.shift, JSON.stringify(ch.cities), JSON.stringify([day])],
+    );
+    expect(r.rows[0].r).toBe("applied");
+    expect(await tripDates(trip)).toEqual({ s: "2026-11-22", e: "2026-11-27" });
+    expect(await savedStops(trip)).toEqual([{ date: "2026-11-23", city: "kyoto-city", name: "Kyoto day" }]);
+  });
+
+  // The read-only check run just before 0061 is applied (in its pull
+  // request): the open day proposals it would refuse. Code from before
+  // 0061 keeps the first stamp after its own date move when it proposed a
+  // route first, so such cards can be open when it lands. It can only
+  // overcount: a card whose route also changed is counted, though 0054's
+  // rule already refuses it.
+  it("the check before applying 0061 counts the open cards it would refuse, and no other kind", async () => {
+    const PROBE = `select count(*)::int as n from chat_messages m join trips t on t.id = m.trip_id
+ where m.diff_status = 'proposed' and m.proposal_seen is not null
+   and m.proposed_diff->'dates' is null
+   and jsonb_typeof(m.proposed_diff->'days') = 'array' and jsonb_array_length(m.proposed_diff->'days') > 0
+   and (m.proposal_seen->>'start' is distinct from t.start_date::text
+        or m.proposal_seen->>'end' is distinct from t.end_date::text);`;
+    const count = async () => (await admin.query(PROBE)).rows[0].n as number;
+    const before = await count();
+    const t = await traveller();
+    const trip = await newTrip(t, KYOTO_FIRST);
+    const turn = await read(trip);
+    const dayDiff = { kind: "day", date: "2026-11-24", cityId: "kyoto-city", base: [], after: [], removed: [], summary: "" };
+    const datesDiff = { kind: "dates", before: {}, after: {}, summary: "" };
+    const stale = await proposal(trip, { summary: "day", days: [dayDiff] }, turn.seen);
+    await proposal(trip, routeDiff(KYOTO_FIRST, OSAKA), turn.seen); // a route alone: not refused
+    await proposal(trip, { summary: "dates", dates: datesDiff, days: [dayDiff] }, turn.seen); // a date proposal: its own function
+    await proposal(trip, { summary: "day", days: [dayDiff] }, null); // before 0054: 0054's checks
+    await moveTrip(t.a, trip, KYOTO_FIRST, turn, "2026-11-22", "2026-11-27");
+    await proposal(trip, { summary: "day", days: [dayDiff] }, (await read(trip)).seen); // read after the move
+    expect(await count()).toBe(before + 1);
+    const r = await t.b.query("select accept_proposal($1, $2, null, $3::jsonb, null, null) as r", [trip, stale, JSON.stringify([{ date: "2026-11-24", city_id: "kyoto-city", base: [], items: [stop("Kyoto day")] }])]);
+    expect(r.rows[0].r).toBe("stale_day");
+    expect(await count()).toBe(before);
   });
 
   it("with nothing changed since, a route that removes a day it knew about applies as before", async () => {

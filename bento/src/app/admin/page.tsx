@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
 import { selectAll } from "@/lib/supabase/select-all";
 import { AppHeader } from "@/components/app-header";
+import { SwitchStatus } from "./switch-status";
 
 interface Progress {
   city_id: string;
@@ -52,6 +53,7 @@ export default async function AdminHome() {
       <AppHeader back={{ href: "/trips", label: "Trips" }}>
         <span className="mono rounded-full bg-sunk px-3 py-1 text-[0.68rem] uppercase tracking-[0.1em] text-ink-2">Admin</span>
       </AppHeader>
+      <SwitchStatus />
       <h1 className="mt-8 text-3xl font-bold tracking-tight">Curation</h1>
       <p className="mt-2 max-w-xl text-[0.95rem] leading-relaxed text-ink-2">
         Every city exists from day one. What changes is how much of it we can
