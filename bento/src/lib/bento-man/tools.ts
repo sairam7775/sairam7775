@@ -22,8 +22,8 @@ import { readyMadeForNights, shorterNote } from "@/lib/trips/ready-made/suggest"
 import { closedMustSees } from "@/lib/trips/ready-made/closed";
 import { describeRoute } from "@/lib/transit/describe";
 import { INTEREST_TAGS, type BudgetBand, type CoverageTier } from "@/lib/types";
-import { clock, computeDayDiff, timedBy, datesDiff, mergeProposals, routeDiffFrom, type DatesDiff, type DayDiff, type Proposal, type RouteCity } from "./diff";
-import { byRouteOrder, nightsBetween, OutcomeUnknownError, PlanChangedError, shiftDate, type Prefs, type TripMeta, type TripState, type TripStore } from "./store";
+import { clock, computeDayDiff, timedBy, datesDiff, mergeProposals, routeDiffFrom, type DatesDiff, type DayDiff, type DiffItem, type Proposal, type RouteCity } from "./diff";
+import { byRouteOrder, nightsBetween, OutcomeUnknownError, PlanChangedError, shiftDate, type DayRow, type Prefs, type TripMeta, type TripState, type TripStore } from "./store";
 import { CUSTOM_STOP_PREFIX, customStopKey, isCustomStop } from "./custom-stop";
 import { aroundCustomStops, customStopsForPlan } from "./custom-plan";
 import { restoreCustomStops } from "./custom-restore";
@@ -48,6 +48,9 @@ export interface ToolContext {
    *  true until the next turn. (assess_route doesn't set it: the turn they
    *  insist on, the model assesses again before proposing.) */
   refusedOverpacked?: boolean;
+  /** Places replan_day took off a day earlier in this turn, by date: a later
+   *  call for that day keeps them off unless it adds them back. */
+  removedThisTurn?: Map<string, Set<string>>;
 }
 
 export interface ToolOutcome {
@@ -141,7 +144,7 @@ export const TOOLS: ModelTool[] = [
   {
     name: "set_preferences",
     description:
-      "Save what the traveller has told you about how they like to travel. Call once you have a few answers; every field is optional and later calls merge. energy: 0 sit and look, 1 all-day effort. crowd_tolerance: 0 will get up at 6am to avoid crowds, 1 crowds don't matter. discovery: 0 the famous things, 1 what visitors miss. excludes are hard filters — 'beaches', 'hiking', a category or tag the traveller never wants. mobility: e.g. 'limited_mobility', 'stroller'.",
+      "Save what the traveller has told you about how they like to travel, for all their trips. Call once you have a few answers. Every field is optional: one you leave out keeps its saved value, and a list you send (interest_tags, excludes, mobility, dietary) replaces the saved list, so send the saved items with any new ones. energy: 0 sit and look, 1 all-day effort. crowd_tolerance: 0 will get up at 6am to avoid crowds, 1 crowds don't matter. discovery: 0 the famous things, 1 what visitors miss. excludes are hard filters — 'beaches', 'hiking', a category or tag the traveller never wants. mobility: e.g. 'limited_mobility', 'stroller'.",
     input_schema: {
       type: "object",
       properties: {
@@ -463,7 +466,7 @@ function daysKept(state: TripState): TripState["days"] {
 }
 
 /** A day planned earlier in the turn: its city, and its stops once planned. */
-type TurnDay = { date: string; cityId: string | null; after?: { placeId: string }[] };
+type TurnDay = { date: string; cityId: string | null; after?: ({ placeId: string } & Partial<DiffItem>)[]; removed?: { placeId: string }[] };
 
 /** The places on the trip's days other than `except`, saved or planned earlier
  *  in the turn. A stop the turn took off a saved day still counts, so it
@@ -790,10 +793,16 @@ export function movesFor(state: TripState, graph: Graph, facts: Map<string, City
  *  edit and a spoken one go through the same engine call. `turn` holds the
  *  days already planned this turn; `today`, that day's date, keeps days
  *  already past from counting as ones still to be planned. */
-export async function replanDay(store: TripStore, date: string, ops: ReplanOp[], turn: TurnDay[] = [], today?: string): Promise<{ diff: ReturnType<typeof computeDayDiff>; tier: CoverageTier; liftedLine?: string } | ReplanFailure> {
+export async function replanDay(store: TripStore, date: string, ops: ReplanOp[], turn: TurnDay[] = [], today?: string, removedEarlier: ReadonlySet<string> = new Set()): Promise<{ diff: ReturnType<typeof computeDayDiff>; tier: CoverageTier; liftedLine?: string; droppedFromEarlier?: string[] } | ReplanFailure> {
   const [state, cities, graph, bookings] = await Promise.all([store.state(), store.cities(), store.graph(), store.bookings()]);
-  const existing = state.days.find((d) => d.date === date);
-  const cityId = existing?.cityId ?? plannedDates(state).get(date);
+  const saved = state.days.find((d) => d.date === date);
+  // A day this turn has already proposed (plan_days, or an earlier
+  // replan_day) is the one to change: its pins, added places and removals
+  // stand, as any later call in a turn plans from what the turn proposed.
+  // The proposal is still measured against the saved day.
+  const proposed = turn.find((d) => d.date === date && d.after);
+  const existing = proposed ? proposedAsSaved(proposed, saved) : saved;
+  const cityId = proposed?.cityId ?? existing?.cityId ?? plannedDates(state).get(date);
   if (!cityId) return { error: `${date} is not a day of this trip`, reason: "not-a-day" };
   const f = factsMap(cities).get(cityId);
   if (!f || f.tier === "stub") return { error: copy.plan.route.notCovered(f?.name ?? cityId), reason: "not-covered", city: f?.name ?? cityId };
@@ -805,7 +814,10 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
   // as fixed blocks the planner's stops fit around (custom-plan.ts).
   const customs = customStopsForPlan(existing?.items ?? [], cityId, f.tier);
   for (const c of customs.locked) lockedMap.set(c.placeId, c);
-  const excluded = new Set<string>();
+  // What the turn's proposal already took off the day (against the saved
+  // day, or by an earlier remove this turn) stays off, unless an operation
+  // here brings it back.
+  const excluded = new Set<string>([...(proposed?.removed ?? []).map((r) => r.placeId), ...(proposed ? removedEarlier : [])]);
   const avoidCategories = new Set<string>();
   // The day's start isn't stored, but nothing precedes the first stop, so
   // an unpinned first stop's start IS the day's start. Keep it unless the
@@ -897,7 +909,35 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
   restoreCustomStops(plan, existing?.items ?? [], { places: pool, locked: [...lockedMap.values()], travel, leaveByMin: move?.leaveByMin });
   const liftedLine = lifted ? copy.plan.warnings.liftedStart(clock(toFive(dayStartMin!)), factsMap(cities).get(move!.fromCityId)?.name ?? move!.fromCityId) : undefined;
   if (liftedLine) plan.warnings.push(liftedLine);
-  return { diff: timedBy(computeDayDiff(existing?.items ?? [], plan, pool), state.trip.ridePicks), tier: f.tier, liftedLine };
+  const diff = timedBy(computeDayDiff(saved?.items ?? [], plan, pool), state.trip.ridePicks);
+  // What this call takes away from the turn's earlier proposal of the day,
+  // which the diff (against the saved day) doesn't show.
+  const stays = new Set(diff.after.map((i) => i.placeId));
+  const droppedFromEarlier = (proposed?.after ?? []).filter((i) => !stays.has(i.placeId)).map((i) => i.name ?? i.placeId);
+  return { diff, tier: f.tier, liftedLine, ...(droppedFromEarlier.length ? { droppedFromEarlier } : {}) };
+}
+
+/** A day the turn proposed, in the saved day's shape, so a later call can
+ *  start from it. Free-text stops keep their names. */
+function proposedAsSaved(day: TurnDay, saved: DayRow | undefined): DayRow {
+  return {
+    date: day.date,
+    cityId: day.cityId ?? saved?.cityId ?? null,
+    items: (day.after ?? []).map((i, n) => ({
+      placeId: i.placeId,
+      customName: isCustomStop(i.placeId) ? i.name ?? null : null,
+      name: i.name ?? i.placeId,
+      sortOrder: n,
+      startMin: i.startMin ?? null,
+      durationMin: i.durationMin ?? null,
+      locked: i.locked ?? false,
+      reason: i.reason ?? null,
+      reasonTerms: i.reasonTerms ?? [],
+      arriveMode: i.arriveMode ?? null,
+      arriveMinutes: i.arriveMinutes ?? null,
+      arriveDetail: i.arriveDetail ?? null,
+    })),
+  };
 }
 
 /** How to answer from check_rail_passes, beside the data (lesson
@@ -1243,10 +1283,16 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
     case "replan_day": {
       const p = ReplanDay.safeParse(rawInput);
       if (!p.success) return failNotProposed(`invalid input: ${p.error.issues[0].message}`);
-      const r = await replanDay(store, p.data.date, p.data.ops, ctx.proposal?.days, ctx.today);
+      const taken = ctx.removedThisTurn?.get(p.data.date) ?? new Set<string>();
+      const r = await replanDay(store, p.data.date, p.data.ops, ctx.proposal?.days, ctx.today, taken);
       if ("error" in r) return failNotProposed(r.error);
+      for (const op of p.data.ops) {
+        if (op.op === "remove" && op.place_id) taken.add(op.place_id);
+        if ((op.op === "add" || op.op === "pin") && op.place_id) taken.delete(op.place_id);
+      }
+      (ctx.removedThisTurn ??= new Map()).set(p.data.date, taken);
       ctx.proposal = mergeProposals(ctx.proposal, { summary: `${p.data.date} re-planned`, days: [r.diff] });
-      return { result: j({ proposed: true, note: REPLAN_NOTE, day: { ...dayNarration(r.diff, r.tier), ...(r.liftedLine ? { start_note: startNote(r.liftedLine) } : {}) } }) };
+      return { result: j({ proposed: true, note: REPLAN_NOTE, day: { ...dayNarration(r.diff, r.tier), ...(r.liftedLine ? { start_note: startNote(r.liftedLine) } : {}) }, ...(r.droppedFromEarlier ? { dropped_from_earlier_proposal: r.droppedFromEarlier } : {}) }) };
     }
 
     case "get_place": {

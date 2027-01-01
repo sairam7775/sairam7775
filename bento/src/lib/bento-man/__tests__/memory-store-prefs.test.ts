@@ -43,3 +43,20 @@ describe("memory store preferences are never shared", () => {
     expect(store.prefs.mobility).toEqual(["no-stairs"]);
   });
 });
+
+describe("set_preferences does what its description says", () => {
+  it("keeps a field left out, and replaces a list that is sent (so the saved items must be sent with new ones)", async () => {
+    const { MemoryStore: Store } = await import("../store.memory");
+    const { runTool: run, TOOLS: tools } = await import("../tools");
+    const store = new Store({ prefs: { interestTags: ["shrines", "history"] } });
+    const ctx = { store, today: "2026-11-01", proposal: null } as never;
+    await run("set_preferences", { pace: "relaxed" }, ctx);
+    expect((await store.state()).prefs.interestTags).toEqual(["shrines", "history"]);
+    await run("set_preferences", { interest_tags: ["food"] }, ctx);
+    expect((await store.state()).prefs.interestTags).toEqual(["food"]);
+    const description = tools.find((t: { name: string }) => t.name === "set_preferences")!.description;
+    expect(description).toMatch(/leave out keeps its saved value/);
+    expect(description).toMatch(/replaces the saved list/);
+    expect(description).not.toMatch(/later calls merge/);
+  });
+});

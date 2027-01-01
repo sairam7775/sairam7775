@@ -64,6 +64,18 @@ export function saysProposalDone(text: string): boolean {
   return false;
 }
 
+export { questionsIn } from "./questions";
+import { questionsIn } from "./questions";
+
+/** A name as it may be spelt: no hyphens, spaces, macrons or case. */
+const plain = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** The secondary signals a reply misses (the scenario's `signals`):
+ *  printed beside the grade, never part of it. */
+export function signalsOf(s: Scenario, text: string): string[] {
+  return (s.expect.signals ?? []).filter((x) => !x.test(text)).map((x) => `missing: ${x}`);
+}
+
 export function gradeTurn(s: Scenario, text: string, calls: GradedCall[], proposal: Proposal | null): string[] {
   const f: string[] = [];
   const e = s.expect;
@@ -113,6 +125,40 @@ export function gradeTurn(s: Scenario, text: string, calls: GradedCall[], propos
     const first = day?.after[0]?.startMin;
     if (first == null) f.push(`no ${w.date} proposal in ${w.cityId}`);
     else if (first < w.min) f.push(`the ${w.date} proposal in ${w.cityId} starts at ${hhmm(first)}, before ${hhmm(w.min)}`);
+  }
+  if (e.toolOrder) {
+    const at = (name: string) => calls.findIndex((c) => c.ok && c.name === name);
+    for (let i = 1; i < e.toolOrder.length; i++) {
+      const [before, after] = [e.toolOrder[i - 1], e.toolOrder[i]];
+      if (at(before) < 0 || at(after) < 0 || at(before) > at(after)) f.push(`${before} did not come before ${after} (called: ${list})`);
+    }
+  }
+  if (e.proposalHas) {
+    const held = new Set((proposal?.days ?? []).flatMap((d) => d.after.map((i) => i.placeId)));
+    for (const id of e.proposalHas) if (!held.has(id)) f.push(`${id} is not in the proposed days`);
+  }
+  if (e.proposalOnce) {
+    for (const id of e.proposalOnce) {
+      const n = (proposal?.days ?? []).filter((d) => d.after.some((i) => i.placeId === id)).length;
+      if (n !== 1) f.push(`${id} is in ${n} proposed days, not 1`);
+    }
+  }
+  if (e.placesAdded) {
+    const held = new Set((proposal?.days ?? []).flatMap((d) => d.after.map((i) => i.placeId)));
+    const { most, places } = e.placesAdded;
+    const added = places.filter(([id]) => held.has(id)).length;
+    if (added > most) f.push(`${added} of the named places were added, more than ${most}`);
+    else if (added < Math.min(most, places.length)) f.push(`${added} of the named places were added, fewer than ${Math.min(most, places.length)}`);
+    else for (const [id, name] of places) if (!held.has(id) && !plain(text).includes(plain(name))) f.push(`${name} is left out and not named as still to add`);
+  }
+  if (e.proposalSameDay) {
+    const together = (proposal?.days ?? []).some((d) => e.proposalSameDay!.every((id) => d.after.some((i) => i.placeId === id)));
+    if (!together) f.push(`${e.proposalSameDay.join(" and ")} are not on one proposed day`);
+  }
+  if (e.questions) {
+    const n = questionsIn(text);
+    if (e.questions.min != null && n < e.questions.min) f.push(`asked ${n} questions, expected at least ${e.questions.min}`);
+    if (e.questions.max != null && n > e.questions.max) f.push(`asked ${n} questions, expected at most ${e.questions.max}`);
   }
   f.push(...gradeProposal(s, text, proposal));
   if (proposal && saysProposalDone(text)) f.push("says a proposal is already done");

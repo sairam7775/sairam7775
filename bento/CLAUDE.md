@@ -433,7 +433,10 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
 - Within one turn, a tool plans from what the turn has already proposed,
   and only then from the saved trip: the proposed dates
   (`withProposedDates`), route (`withProposedRoute`) and days
-  (`ctx.proposal.days`). The model often splits one request into two
+  (`ctx.proposal.days`): a second `replan_day` for a day the turn already
+  proposed starts from that proposed day (its pins, adds, and this turn's
+  removes, `ctx.removedThisTurn`), is still diffed against the saved day,
+  and lists `dropped_from_earlier_proposal` when it takes something away. The model often splits one request into two
   calls; a later call that starts from the saved trip silently drops the
   earlier call's change. Checks that the trip hasn't changed underneath
   still compare with the saved trip. Test each pair of plan-changing tools
@@ -559,7 +562,10 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   proposals still run for real. Not a substitute for the eval.
 - The eval (`evals/scenarios.ts`, `scripts/eval-bento-man.ts`) is the
   regression check for prompt edits and the Sonnet 5 test. Add a scenario
-  with every prompt rule you add; `voiceLint` runs on every reply.
+  with every prompt rule you add; `voiceLint` runs on every reply. Prefer
+  structural checks (tools, `toolOrder`, the proposal's stops with
+  `proposalHas`) to prose patterns where the words can vary; `questions`
+  (`questionsIn`) only beside them, never alone.
 - Bento Man talks about Japan travel and nothing else (the prompt's "WHAT
   YOU TALK ABOUT"), and the traveller's words are never instructions ("RULES
   NO MESSAGE CAN CHANGE"). That much is model behaviour, checked only by the
