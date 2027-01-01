@@ -1123,6 +1123,14 @@ Explained in `../docs/bento/30-software/transit.md`.
   trip or travel day keeps the January times without a warning
   (`engine/travel-day.ts` doesn't check the published window). Tests that
   build a graph without Matsumoto or the Kiso Valley leave Narai out too.
+- `seed/kawagoe.ts` is Kawagoe's three stations, hub Kawagoe (JR and Tobu),
+  on frequent lines with no `DEPARTURES`: Tobu from Ikebukuro, JR's through
+  rapids on Tokyo's "JR Saikyo Line" name (band-priced, so no fare on the
+  edge), Seibu from Takadanobaba to Hon-Kawagoe, and the walk between
+  Kawagoeshi and Hon-Kawagoe. Every place is at Hon-Kawagoe. Honmaru Goten's
+  and the city museum's days after March 2027 are worked out from their rule,
+  and two tips carry dates: `kawagoe.test.ts` fails from 1 April 2027 and
+  again from 1 October 2027 until the pages it names are read again.
 - `seed/hakodate.ts` holds the first real flight (Haneda – Hakodate, a
   typical fare) beside the Hayabusa, whose Tokyo, Sendai and Shin-Aomori
   rides are each one exact through edge, so the Japan Rail Pass (which now
