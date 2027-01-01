@@ -14,7 +14,7 @@ import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { MAINLAND, WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
-const before = networks.filter((n) => !["nagano.ts", "yudanaka.ts", "toyama.ts", "kamikochi.ts", "kiso-valley.ts", "narai.ts"].includes(n.file));
+const before = networks.filter((n) => !["nagano.ts", "yudanaka.ts", "toyama.ts", "kamikochi.ts", "kiso-valley.ts", "narai.ts", "kusatsu.ts"].includes(n.file));
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 const KAGAYAKI = "Hokuriku Shinkansen · Kagayaki (Tokyo–Nagano)";
 const WEST = "Hokuriku Shinkansen (Nagano–Kanazawa)";
@@ -102,7 +102,7 @@ describe("nagano.ts", () => {
   });
 
   it("changes only Matsumoto's journeys, to the Tokyo side and to Kanazawa's, which now go via Nagano, quicker", () => {
-    const cities = MAINLAND.filter((id) => id !== "nagano-city" && id !== "yudanaka" && id !== "toyama-city" && id !== "kamikochi" && id !== "kiso-valley" && id !== "narai");
+    const cities = MAINLAND.filter((id) => id !== "nagano-city" && id !== "yudanaka" && id !== "toyama-city" && id !== "kamikochi" && id !== "kiso-valley" && id !== "narai" && id !== "kusatsu-onsen");
     const kanazawaSide = ["kanazawa", "shirakawa-go"];
     const changed: string[] = [];
     for (const a of cities) for (const b of cities) {
@@ -113,8 +113,16 @@ describe("nagano.ts", () => {
       if (same) continue;
       changed.push(`${a}>${b}`);
       expect([a, b], `${a} → ${b}`).toContain("matsumoto");
-      expect(now.legs.map((l) => l.line), `${a} → ${b}`).toEqual(expect.arrayContaining([kanazawaSide.some((c) => c === a || c === b) ? WEST : KAGAYAKI, NORTH]));
       expect(now.minutes, `${a} → ${b}`).toBeLessThan(then.minutes);
+      // Kawagoe keeps the Azusa, but the Kagayaki's quicker way to Matsumoto
+      // from Tokyo shrinks the 20 minutes' slack, so JR's through rapid
+      // (one change, 225 minutes) gives way to Tobu to Ikebukuro (208).
+      if (a === "kawagoe" || b === "kawagoe") {
+        const legs = ["Tobu Tojo Line · Express", "JR Saikyo Line", "JR Chuo Line · Azusa"];
+        expect([now.legs.map((l) => l.line), now.minutes], `${a} → ${b}`).toEqual([a === "kawagoe" ? legs : [...legs].reverse(), 208]);
+        continue;
+      }
+      expect(now.legs.map((l) => l.line), `${a} → ${b}`).toEqual(expect.arrayContaining([kanazawaSide.some((c) => c === a || c === b) ? WEST : KAGAYAKI, NORTH]));
     }
     expect(changed).toContain("tokyo-city>matsumoto");
     expect(changed).toContain("matsumoto>tokyo-city");
@@ -125,7 +133,8 @@ describe("nagano.ts", () => {
     expect(changed.filter((x) => hokkaido.some((h) => x.split(">").includes(h))).sort()).toEqual(hokkaido.flatMap((h) => [`${h}>matsumoto`, `matsumoto>${h}`]).sort());
     // Kanazawa and Shirakawa-go went through Tokyo or Nagoya: four more.
     expect(changed.filter((x) => kanazawaSide.some((c) => x.split(">").includes(c))).sort()).toEqual(["kanazawa>matsumoto", "matsumoto>kanazawa", "matsumoto>shirakawa-go", "shirakawa-go>matsumoto"]);
-    expect(changed).toHaveLength(40);
+    expect(changed.filter((x) => x.split(">").includes("kawagoe")).sort()).toEqual(["kawagoe>matsumoto", "matsumoto>kawagoe"]);
+    expect(changed).toHaveLength(42);
   }, WHOLE_NETWORK_MS);
 });
 

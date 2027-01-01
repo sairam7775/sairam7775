@@ -24,7 +24,7 @@ Travellers sign up with email and password or with Google, must be 18 or over (B
 3. **Settings** is a short list, each row opening its own page:
    - Personal information (email, an optional name, password);
    - Appearance (theme, background);
-   - Privacy & data (analytics consent, the newsletter, Delete account on its own page);
+   - Privacy & data (analytics consent, the newsletter, trip reminders, Delete account on its own page);
    - "Show the tour again";
    - Admin, for admins only.
 4. **Admins** reach curation tools, this month's AI spend (with how many AI calls never recorded their cost, and what they still hold) and the live model, and the admin list. Admin pages need a second factor this session (an authenticator app, set up once).
@@ -35,6 +35,7 @@ Travellers sign up with email and password or with Google, must be 18 or over (B
 - Every password, reset and two-factor attempt is rate-limited per visitor, per email and per account **before** Supabase is asked; when the limiter can't answer, the attempt is refused ([security](../40-non-functional/security.md)).
 - An account with two-factor sign-in also gives a six-digit code to set a new password, from a reset link or from Settings; Supabase refuses the change without it. The code is checked after the current password, because that check starts a session without the second factor.
 - The newsletter is off until the traveller says yes: the box starts empty, and an empty box records nothing. A yes is kept with when and where it was given, and that record stays after they turn it off.
+- Trip reminders are off until the traveller turns them on, in Settings or from the offer on a dated trip; one answer covers all their trips. Neither is shown until the owner switches sending on (`BENTO_TRIP_REMINDERS`). The database keeps when, where and the words shown, and the last yes. Each reminder has a link that turns them off without signing in ([email](../50-operations/email-smtp.md#trip-reminders)).
 - A name is optional, cleaned on the way out, used only for greetings, and never sent to Bento Man, analytics or admin pages. A name saved as empty stays empty, so Google's first name doesn't come back.
 - Every admin page and action calls `requireAdmin()`, which also needs the second factor. Adding or removing an admin goes through two locked database functions: they re-check that the person acting is still an admin, and refuse to remove yourself or the last admin.
 - Each settings action returns the traveller to the page they were on, saying what happened.
@@ -55,6 +56,6 @@ Travellers sign up with email and password or with Google, must be 18 or over (B
 
 - Sign-in and sign-up actions: `bento/src/app/(auth)/actions.ts`; the email confirm page: `bento/src/app/auth/confirm/`; the held sign-in: `bento/src/lib/pending-sign-in.ts`.
 - Rate limiting: `bento/src/lib/guards/auth-limit.ts`.
-- Settings pages: `bento/src/app/settings/`; the name: `bento/src/lib/account/name.ts`; the newsletter answer: `bento/src/lib/account/newsletter.ts`; deletion: `bento/src/lib/account/delete.ts`.
+- Settings pages: `bento/src/app/settings/`; the name: `bento/src/lib/account/name.ts`; the newsletter answer: `bento/src/lib/account/newsletter.ts`; trip reminders: `bento/src/lib/account/trip-reminders.ts`; deletion: `bento/src/lib/account/delete.ts`.
 - Admins: `bento/src/lib/admin.ts`; the age question: `bento/src/lib/account/adult.ts`, `bento/src/app/auth/age/page.tsx`, `bento/src/proxy.ts` and migration `0057_adult_confirmation.sql`. Tests: `lib/account/adult.test.ts`, `proxy.test.ts`, `app/__tests__/adult-*.test.ts`, `app/api/__tests__/adults-only.test.ts`, `supabase/race-tests/adult-confirmation.test.ts`, and the browser journey (`e2e/journey.ts`).
 - Agent rules: [bento/CLAUDE.md](../../../bento/CLAUDE.md), "Invariants" and "Names and admins".

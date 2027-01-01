@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useOptimistic, useRef, useState, useTransiti
 import { moveItem, removeItem, reorderDay, replanDayAction, togglePin } from "./day-actions";
 import { planBooking, unplanBooking } from "./booking-actions";
 import { BOOKING_DRAG, BookingsColumn, KIND_LABEL, shortDate, whenText, type PlanBooking } from "./bookings-column";
-import { ConfirmButton } from "@/components/form-controls";
+import { ConfirmButton, SubmitButton } from "@/components/form-controls";
 import { bookingSlot, canPlanOn, clashingBookings } from "@/lib/vault/plan-day";
 import { copy } from "@/copy";
 import { track } from "@/lib/analytics/client";
@@ -665,7 +665,7 @@ export function DayBox(p: DayBoxProps) {
             {p.editable && (
               <form action={replanDayAction} className="mt-3">
                 {hidden}
-                <button className="w-full rounded-full bg-lacquer px-4 py-2 text-[0.85rem] font-medium text-rice hover:bg-ink-2">{t.replan}</button>
+                <SubmitButton pending={t.replanning} className="w-full rounded-full bg-lacquer px-4 py-2 text-[0.85rem] font-medium text-rice hover:bg-ink-2">{t.replan}</SubmitButton>
                 <p className="mono mt-2 text-[0.64rem] leading-snug text-ink-3">{t.replanNote}</p>
               </form>
             )}

@@ -83,10 +83,11 @@ describe("form fields don't make an iPhone zoom", () => {
   });
 
   it("sits outside Tailwind's layers, so a utility class can't undercut it", () => {
-    const before = css.slice(0, touch);
-    const opened = (before.match(/@layer[^{;]*\{/g) ?? []).length;
+    // At the top level: every block opened before it (a layer included) is closed.
+    const before = css.slice(0, touch).replace(/\/\*[\s\S]*?\*\//g, "");
+    const depth = (before.match(/\{/g) ?? []).length - (before.match(/\}/g) ?? []).length;
     expect(touch).toBeGreaterThan(-1);
-    expect(opened).toBe(0);
+    expect(depth).toBe(0);
   });
 
   it("reads a field's tag whole, past arrows and braces in its props", () => {
