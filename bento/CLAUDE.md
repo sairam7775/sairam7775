@@ -197,7 +197,9 @@ Explained in `../docs/bento/40-non-functional/` (security, privacy, costs) and `
 
 ## Emergency switches
 
-Explained in `../docs/bento/50-operations/deploying.md` ("Emergency switches").
+Explained in `../docs/bento/50-operations/emergencies.md` (when to use them)
+and `../docs/bento/50-operations/deploying.md` ("Emergency switches", "Undoing
+a migration").
 
 - `BENTO_MAINTENANCE` (unset, `readonly`, `down`; any other value is `down`),
   `BENTO_MAINTENANCE_NOTE`, `BENTO_MAINTENANCE_UNTIL`, `BENTO_BANNER`,
@@ -218,6 +220,11 @@ Explained in `../docs/bento/50-operations/deploying.md` ("Emergency switches").
   where the action already does for its other refusals. An API client shows
   `apiErrorMessage` (`lib/maintenance/api-error.ts`), never the word
   "maintenance".
+- **Every new migration ships with its undo** in `supabase/undo/` under the
+  migration's own file name; `supabase/race-tests/undo.test.ts` runs
+  migration → undo → migration on the bench and compares the schema
+  (`undoRoundTrip`), and fails on a migration since the convention without
+  one. Don't write undos for old migrations.
 - The maintenance page is made in the proxy without React's renderer
   (`svgMarkup` draws Bento Man's still); its colours are `TOKENS`, which a
   test keeps equal to `globals.css`.
