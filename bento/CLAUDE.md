@@ -910,9 +910,11 @@ Explained in `../docs/bento/10-product/booking-vault.md`.
   stays on the page it was accepted on (no redirect, so the card cheers
   and counts the answer); the plan's next-step card
   (`lib/trips/next-step.ts`) offers "Plan my days" or, with no dates,
-  "Add dates". Until a day has a stop, while
-  nothing is booked, the vault and the plan's bookings bar are calm
-  (`lib/vault/calm.ts`): no blocking count, no red nights, no gap cards.
+  "Add dates" (or points to days waiting, or says a stub-only route
+  can't be planned). Until a day has a stop, while nothing is booked and
+  the trip starts more than `SOON_DAYS` (14) away, the vault and the plan's
+  bookings bar are calm (`lib/vault/calm.ts`): no blocking count, no red
+  nights, no gap cards, and never "nothing needs booking".
   That's display only: never change the gap logic or what Bento Man is
   told to get it. Bento Man's card at the top (`bento-man-tip.ts`, pure,
   page words only) and his chat (`load-chat.ts`, shared with the plan

@@ -12,11 +12,12 @@ export interface BentoManTip {
 
 /** What Bento Man says at the top of Bookings. The gaps arrive most
  *  serious first, so the tip is about the first one. `calm`: nothing is
- *  booked and no day is planned yet (`calm.ts`), so no gap is named and
- *  nothing reads as the next job. UI words only: none of this reaches the
- *  model. Pure: gaps in, words out. */
-export function bentoManTip(report: Pick<GapReport, "gaps" | "dismissed" | "coveredNights" | "totalNights"> & { incomplete?: boolean }, opts: { calm: boolean }): BentoManTip {
-  if (opts.calm) return { tip: report.totalNights === 0 ? t.calmNoDates : t.calm, asks: [] };
+ *  booked and no day is planned yet (`calm.ts`), so no gap is named: no
+ *  rush, nothing recorded yet, and what comes first (dates, then the route,
+ *  then the days). Never that nothing needs booking. UI words only: none of
+ *  this reaches the model. Pure: gaps in, words out. */
+export function bentoManTip(report: Pick<GapReport, "gaps" | "dismissed" | "coveredNights" | "totalNights"> & { incomplete?: boolean }, opts: { calm: boolean; hasRoute: boolean }): BentoManTip {
+  if (opts.calm) return { tip: report.totalNights === 0 ? t.calmNoDates : opts.hasRoute ? t.calm : t.calmNoRoute, asks: [] };
   const asks = report.gaps.flatMap((g) => {
     const q = g.actions.find((a) => a.kind === "ask_bento_man")?.hint;
     return q ? [{ key: g.key, question: q }] : [];

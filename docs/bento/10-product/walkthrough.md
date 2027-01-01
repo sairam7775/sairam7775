@@ -22,7 +22,7 @@ Each page has a short tour that starts on the first visit and points at the part
 - Seen tours are remembered in a cookie (`bento_tour`), read on the server so nothing flashes in.
 - Settings → "Show the tour again" clears it, so each tour starts again. There's no Tour button in the header.
 - The trips tour's second step points at the "Plan a Japan trip" card (`new-trip`) and says the blank trip is a tab on that page.
-- The plan's tour follows the page and ends on planning: Bento Man (`chat`), dates (`edit-trip`), the bookings bar (`vault`, "Bookings, when you're ready"), then the day box (`day-box`), and a last card that says to ask Bento Man to plan the days. The Bookings tour ends on its way back to the plan (`back-to-plan`). A test checks each step's target is marked on its page.
+- The plan's tour follows the page and ends on planning: Bento Man (`chat`), dates (`edit-trip`), the bookings bar (`vault`, "Bookings, when you're ready"), then the day box (`day-box`), and a last card that is true in every state (ask Bento Man anything, replay from Settings). The Bookings tour ends on its way back to the plan (`back-to-plan`). A test checks each step's target is marked on its page.
 - The tour's words follow [Bento Man's voice](../20-design/voice.md).
 
 ## What it doesn't do

@@ -55,6 +55,9 @@ const page = async (sp: Record<string, string> = {}) =>
   elements(await VaultPage({ params: Promise.resolve({ id: TRIP }), searchParams: Promise.resolve(sp) } as never));
 const booking = { id: "b1", type: "accommodation", title: "Guesthouse", provider: null, startsAt: "2027-04-10T15:00:00Z", endsAt: "2027-04-11T10:00:00Z", startTimeKnown: true, endTimeKnown: true, reference: null, referenceMasked: null, referenceError: null, notes: null, costAmount: null, costCurrency: null, cityId: "kyoto", toCityId: null, placeId: null, plannedOn: null };
 
+vi.useFakeTimers({ toFake: ["Date"] });
+vi.setSystemTime(new Date("2027-01-01T03:00:00Z"));
+
 beforeEach(() => {
   db.trip = { id: TRIP, start_date: "2027-04-10", end_date: "2027-04-13" };
   db.days = [];
@@ -73,6 +76,27 @@ describe("Bookings before any day is planned (a route just accepted)", () => {
     expect(card.props.tip).toEqual({ tip: copy.vault.bentoMan.calm, asks: [] });
     // Said once: not again under the form ("the ribbon above" isn't there).
     expect(text(els)).not.toContain(copy.vault.empty);
+    // A shorter intro: "Every night needs a bed" isn't said while calm.
+    expect(text(els)).toContain(copy.vault.calm.intro);
+    expect(text(els)).not.toContain(copy.vault.intro);
+  });
+
+  it("puts the way back to planning right under Bento Man's bubble, clear of the floating button", async () => {
+    const els = await page();
+    const card = els.findIndex((e) => e.type === BentoManCard);
+    const back = els.findIndex((e) => e.type === BackToPlanLink);
+    const heading = els.findIndex((e) => e.type === "h1");
+    expect(card).toBeGreaterThan(-1);
+    expect(back).toBeGreaterThan(card);
+    expect(back).toBeLessThan(heading);
+    expect(els[back].props).toMatchObject({ tripId: TRIP, calm: true });
+  });
+
+  it("is never calm for a trip that starts within two weeks: its nights are urgent", async () => {
+    db.trip = { id: TRIP, start_date: "2027-01-10", end_date: "2027-01-13" };
+    const els = await page();
+    expect(els.some((e) => e.type === VaultCalm)).toBe(false);
+    expect(els.some((e) => e.type === GapList)).toBe(true);
   });
 
   it("with no dates, keeps the ribbon's line, now with a way to add them", async () => {
@@ -106,9 +130,14 @@ describe("Bookings once a day has a stop", () => {
 });
 
 describe("old addresses", () => {
-  it("still open the page from a first route's welcome link, with no welcome that says bookings come next", async () => {
-    const els = await page({ welcome: "1", accepted: "22222222-2222-4222-8222-222222222222" });
-    const tip = els.find((e) => e.type === BentoManCard)!.props.tip as Record<string, unknown>;
+  it("open the page from a first route's welcome link, tidied to the plain address", async () => {
+    await expect(page({ welcome: "1", accepted: "22222222-2222-4222-8222-222222222222" })).rejects.toThrow(`redirect:/trips/${TRIP}/vault`);
+    // Anything else in the address stays.
+    await expect(page({ welcome: "1", add: "flight" })).rejects.toThrow(`redirect:/trips/${TRIP}/vault?add=flight`);
+  });
+
+  it("the page itself no longer says bookings come next", async () => {
+    const tip = (await page()).find((e) => e.type === BentoManCard)!.props.tip as Record<string, unknown>;
     expect(tip).not.toHaveProperty("lead");
     expect(JSON.stringify(tip)).not.toMatch(/where you.ll sleep/i);
   });

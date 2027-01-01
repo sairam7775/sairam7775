@@ -10,13 +10,29 @@ export function plannedDays(stopsPerDay: readonly number[]): number {
   return stopsPerDay.filter((n) => n > 0).length;
 }
 
+/** A trip starting within this many days (Japan date) is never calm: with
+ *  dates and nothing booked, its nights are urgent, planned days or not. */
+export const SOON_DAYS = 14;
+
+const daysFrom = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+
 /** Calm while nothing is booked and either the trip has no dates or no day
- *  has a stop. Anything booked shows the gaps: "Nothing booked yet" would be
- *  false, and the traveller is booking. Never calm on a guess: days or
+ *  has a stop. Anything booked shows the gaps: "Nothing recorded yet" would
+ *  be false, and the traveller is booking. Never calm on a guess: days or
  *  bookings that couldn't be read (null), or a gap check that couldn't read
- *  everything (`incomplete`), show the page as before, which says so. */
-export function bookingsCalm({ hasDates, plannedDays, bookings, incomplete = false }: { hasDates: boolean; plannedDays: number | null; bookings: number | null; incomplete?: boolean }): boolean {
+ *  everything (`incomplete`), show the page as before, which says so. Never
+ *  calm for a dated trip starting within `SOON_DAYS` (or already started). */
+export function bookingsCalm({ startDate, endDate, today, plannedDays, bookings, incomplete = false }: {
+  startDate: string | null;
+  endDate: string | null;
+  /** "YYYY-MM-DD", the date in Japan. */
+  today: string;
+  plannedDays: number | null;
+  bookings: number | null;
+  incomplete?: boolean;
+}): boolean {
   if (incomplete || bookings == null || bookings > 0) return false;
-  if (!hasDates) return true;
+  if (!startDate || !endDate) return true;
+  if (daysFrom(today, startDate) <= SOON_DAYS) return false;
   return plannedDays === 0;
 }

@@ -8,14 +8,16 @@ const t = copy.trip.bookingsBar;
 /** The plan's way into Bookings, under the day strip: the most serious gap
  *  and a bar per night. `calm` (nothing booked, no day planned yet,
  *  `lib/vault/calm.ts`): a quiet way in, with no blocking count and no red
- *  nights, since planning the days comes first. */
+ *  nights, since planning the days comes first. Below `lg` the floating Ask
+ *  Bento Man button rests at the bottom right, often on this bar when the
+ *  page opens, so its words and link keep left of it (right padding). */
 export function BookingsBar({ tripId, gaps, calm }: { tripId: string; gaps: GapReport; calm: boolean }) {
   const blocking = calm ? 0 : gaps.blocking;
   return (
     <Link
       href={`/trips/${tripId}/vault`}
       data-tour="vault"
-      className={`up lift mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-tile px-4 py-3 shadow-tile ${blocking ? "bg-ume-soft" : "bg-surface"}`}
+      className={`up lift mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-tile py-3 pl-4 pr-[10.5rem] shadow-tile lg:pr-4 ${blocking ? "bg-ume-soft" : "bg-surface"}`}
       style={{ animationDelay: ".08s" }}
     >
       <span className={`mono text-[0.62rem] uppercase tracking-[0.1em] ${blocking ? "text-ume" : "text-ink-3"}`}>
@@ -31,7 +33,7 @@ export function BookingsBar({ tripId, gaps, calm }: { tripId: string; gaps: GapR
           ))}
         </span>
       )}
-      <span className="ml-auto text-[0.85rem] font-medium text-accent-ink sm:ml-0">{t.open}</span>
+      <span className="text-[0.85rem] font-medium text-accent-ink lg:ml-auto">{t.open}</span>
     </Link>
   );
 }

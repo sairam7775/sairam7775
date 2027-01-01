@@ -69,6 +69,13 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();
   if (!user) redirect(withNext("/sign-in", `/trips/${id}/vault`));
+  // An address from when a first route opened this page (`?welcome=1&accepted=`):
+  // the same page, with those two taken out and anything else kept.
+  if (sp.welcome !== undefined || sp.accepted !== undefined) {
+    const rest = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp)) if (k !== "welcome" && k !== "accepted" && typeof v === "string") rest.set(k, v);
+    redirect(`/trips/${id}/vault${rest.size ? `?${rest}` : ""}`);
+  }
 
   const reveal = typeof sp.reveal === "string" ? sp.reveal : undefined;
   const today = tokyoToday();
@@ -127,16 +134,18 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
   const ask = askKey
     ? [...report.gaps, ...report.dismissed].find((g) => g.key === askKey)?.actions.find((a) => a.kind === "ask_bento_man")?.hint
     : undefined;
-  // A side page: until a day has a stop (and while nothing is booked),
-  // unbooked nights aren't shown as blocking (calm.ts). An old first-route
-  // address (`?welcome=1&accepted=`) opens the page like any other.
+  // A side page: until a day has a stop (and while nothing is booked, and
+  // the trip isn't about to start), unbooked nights aren't shown as
+  // blocking (calm.ts).
   const calm = bookingsCalm({
-    hasDates: Boolean(trip.start_date && trip.end_date),
+    startDate: trip.start_date,
+    endDate: trip.end_date,
+    today,
     plannedDays: dayRows.error ? null : plannedDays((dayRows.data ?? []).map((d) => (d.itinerary_items ?? []).length)),
     bookings: bookings.length,
     incomplete: report.incomplete,
   });
-  const tip = bentoManTip(report, { calm });
+  const tip = bentoManTip(report, { calm, hasRoute: route.length > 0 });
 
   const spent = totalLine(vaultTotal(
     bookings,
@@ -166,14 +175,15 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
       <div className="mt-7 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(380px,34%)] lg:items-start">
         <div className="min-w-0">
           <BentoManCard tripId={id} tip={tip} />
+          {/* The main way out, right under his words: near the top on a phone,
+              clear of the floating Ask Bento Man button at the bottom right. */}
+          <div className="mt-4"><BackToPlanLink tripId={id} calm={calm} /></div>
 
           <header className="settle mt-7" style={{ animationDelay: ".05s" }}>
             <h1 className="text-[2.2rem] font-extrabold leading-none sm:text-[2.8rem]">{calm ? t.calm.heading : t.title}</h1>
             <p className="mt-2.5 max-w-[62ch] text-[0.98rem] leading-relaxed text-ink-2">
-              {t.intro}
+              {calm ? t.calm.intro : t.intro}
             </p>
-            {/* Calm, the way back is in the empty state below instead. */}
-            {!calm && <div className="mt-4"><BackToPlanLink tripId={id} calm={false} /></div>}
           </header>
 
           <div className="mt-5 flex flex-col gap-2">
@@ -187,7 +197,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
             )}
           </div>
 
-          {calm && <VaultCalm tripId={id} />}
+          {calm && <VaultCalm />}
 
           {/* Calm, the hatched nights stay off; the no-dates line stays, with its link. */}
           {(!calm || report.nights.length === 0) && (

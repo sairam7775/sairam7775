@@ -574,7 +574,7 @@ export const en = {
       notChecked: "Bento couldn't check everything just now. Open Bookings to try again.",
       noDates: "Flights, hotels and tickets — keep them here, and see what’s still missing once the trip has dates.",
       // Until a day is planned (lib/vault/calm.ts): a way in, not a to-do list.
-      calm: "Nothing booked yet. Add things here as you book them.",
+      calm: "Nothing recorded yet. Add bookings here as you make them.",
       open: "Bookings →",
     },
     // The one prompt at the top of a plan with a route and no planned day
@@ -586,9 +586,24 @@ export const en = {
         title: "Your route is set. Next, your days.",
         body: "Ask Bento Man to plan them: what to see each day, in an order that works. Nothing changes until you press Accept.",
       },
+      // No button of its own: it sits between the "Add dates" pill and the dates panel.
       addDates: {
         title: "Your route is set. Next, your dates.",
-        body: "Days are planned on real dates, so the plan needs to know when you’re going. Add them and each day of the route appears here.",
+        body: "Days are planned on real dates, so the plan needs to know when you’re going. Add them here and each day of the route appears below.",
+      },
+      // A proposal with days is already waiting in the chat.
+      waiting: {
+        title: "Your route is set. Your days are waiting.",
+        body: "Bento Man has suggested your days in the chat. Have a look, then press Accept or Reject.",
+        action: "See the suggestion",
+      },
+      // Every city on the route is one Bento can't plan days in yet; the
+      // planner's own words (plan.route.notCovered), with no button.
+      notCovered: {
+        title: "Your route is set.",
+        /** `notCovered`: plan.route.notCovered(cities(names)). */
+        body: (notCovered: string) => `${notCovered}. Keep your bookings here, and ask Bento Man about the trains.`,
+        cities: (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0] ?? ""),
       },
     },
     dayTab: (n: number, weekday: string) => `Day ${n} · ${weekday}`,
@@ -1194,9 +1209,11 @@ export const en = {
       label: "Bento Man",
       offer: "Want some ideas?",
       // Before any day is planned and with nothing booked (lib/vault/calm.ts):
-      // no gap is named, so nothing here reads as the next job.
-      calm: "Nothing needs booking yet. Plan your days with me first, and add bookings here as you make them. Once your days take shape, I'll say what's still missing.",
-      calmNoDates: "Dates first, then your days. Add bookings here whenever you make them; once the trip has dates, I can say what's still missing.",
+      // no gap is named, and nothing claims no booking is needed; what comes
+      // first is dates, then the route, then the days.
+      calm: "Nothing recorded here yet, and there's no rush: planning your days with me first is fine. Whenever you're ready, this page lists what's still missing, like a bed for each night.",
+      calmNoRoute: "Nothing recorded here yet, and there's no rush. Let's settle your route first; this page then lists what's still missing, like a bed for each night.",
+      calmNoDates: "Nothing recorded here yet, and there's no rush. Dates come first; once the trip has them, this page lists which nights still need a bed.",
       allSet: "Every night has a bed and every move has a way. Ask me anything about the trip.",
       notChecked: "I couldn't check everything on your plan just now, so there may be something missing. Try again in a moment.",
       // Nothing open, but only because the traveller set gaps aside: never "all covered".
@@ -1207,9 +1224,10 @@ export const en = {
     // In place of the ribbon and the gap cards before any day is planned.
     calm: {
       heading: "Bookings",
-      title: "Nothing booked yet.",
-      body: "Add things here as you book them. Once your days are planned, this page also says which nights still need a bed and which tickets to book.",
-      add: "Add a booking",
+      // The intro while calm: shorter, and no list of what every trip needs yet.
+      intro: "Keep your flights, hotels and tickets here as you book them. Nothing is fetched from airlines or hotels, which is also why this page can hold your reference numbers safely.",
+      title: "Nothing recorded yet.",
+      body: "No rush: add bookings here as you make them. Once your days are planned, this page also lists which nights still need a bed and which tickets to book.",
     },
     coverageLabel: "Coverage",
     gapsLabel: "Gaps",
@@ -2858,7 +2876,7 @@ export const en = {
       },
       end: {
         title: "That’s the tour",
-        body: "Next, ask Bento Man to plan your days. Replay the tour any time from Settings, at the top of the page.",
+        body: "Ask Bento Man anything about the trip, whenever you like. Replay the tour any time from Settings, at the top of the page.",
       },
     },
     vault: {

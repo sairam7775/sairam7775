@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { copy } from "@/copy";
-import { onAsk } from "./ask-event";
+import { onAsk, onOpenBentoMan } from "./ask-event";
+import { onOpenTripEdit } from "./edit-event";
 import { useSheetAboveKeyboard } from "@/components/above-keyboard";
 
 // The exact opposite of Tailwind's `lg` (min-width: 64rem), so the script and
@@ -41,10 +42,16 @@ export function TripChat({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // A question asked from elsewhere on the page opens the sheet on a phone.
-  useEffect(() => onAsk(() => {
-    if (window.matchMedia(PHONE_QUERY).matches) setOpen(true);
-  }), []);
+  // A question asked from elsewhere on the page, or "See the suggestion",
+  // opens the sheet on a phone; "Add dates" from inside it closes it, so the
+  // dates panel underneath can be seen.
+  useEffect(() => {
+    const openOnPhone = () => {
+      if (window.matchMedia(PHONE_QUERY).matches) setOpen(true);
+    };
+    const stops = [onAsk(openOnPhone), onOpenBentoMan(openOnPhone), onOpenTripEdit(() => setOpen(false))];
+    return () => stops.forEach((stop) => stop());
+  }, []);
 
   useEffect(() => {
     if (!mobileOpen) return;

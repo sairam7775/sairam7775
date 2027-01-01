@@ -43,6 +43,7 @@ const { NextStepCard } = await import("./next-step-card");
 const { BookingsBar } = await import("./bookings-bar");
 const { DayStrip } = await import("./day-strip");
 const { Chat } = await import("./chat");
+const { TripActions } = await import("./trip-actions");
 const { copy } = await import("@/copy");
 
 function elements(node: ReactNode): ReactElement<Record<string, unknown>>[] {
@@ -68,6 +69,9 @@ const trip = (over: Partial<TripState> & { dates?: boolean } = {}): TripState =>
   };
 };
 
+vi.useFakeTimers({ toFake: ["Date"] });
+vi.setSystemTime(new Date("2027-01-01T03:00:00Z"));
+
 beforeEach(() => {
   read.state = trip();
   read.bookings = [];
@@ -77,8 +81,47 @@ beforeEach(() => {
 describe("the plan right after a first route (dates, no day planned)", () => {
   it("offers to plan the days, and keeps Bookings quiet", async () => {
     const els = await page();
-    expect(els.find((e) => e.type === NextStepCard)!.props).toEqual({ tripId: TRIP, step: "plan-days" });
+    expect(els.find((e) => e.type === NextStepCard)!.props).toMatchObject({ tripId: TRIP, step: "plan-days" });
     expect(els.find((e) => e.type === BookingsBar)!.props.calm).toBe(true);
+    // The chat gets the same step, for the note under the accepted route.
+    expect(els.find((e) => e.type === Chat)!.props.nextStep).toBe("plan-days");
+  });
+
+  it("brings the card back when every day was cleared: day rows without a stop aren't planned days", async () => {
+    const empty = (date: string) => ({ date, cityId: "kyoto-city", city: { name: "Kyoto", tier: "deep" as const }, items: [] });
+    read.state = trip({ days: [empty("2027-04-10"), empty("2027-04-11")] });
+    expect((await page()).find((e) => e.type === NextStepCard)!.props.step).toBe("plan-days");
+  });
+
+  it("counts a traveller's own stop as a planned day", async () => {
+    const own = { ...item, placeId: "custom:ramen", name: "Ramen with Aki" };
+    read.state = trip({ days: [{ date: "2027-04-10", cityId: "kyoto-city", city: { name: "Kyoto", tier: "deep" }, items: [own] }] });
+    expect((await page()).some((e) => e.type === NextStepCard)).toBe(false);
+  });
+
+  it("points to a days proposal waiting for an answer instead of offering Plan my days", async () => {
+    read.messages = [{ id: "m1", role: "assistant", content: "", status: "proposed", proposal: { summary: "", days: [{ date: "2027-04-10" }] } }];
+    expect((await page()).find((e) => e.type === NextStepCard)!.props.step).toBe("waiting");
+  });
+
+  it("offers no button that can't work when Bento can't plan any city on the route", async () => {
+    read.state = trip({ cities: [{ ...kyoto, tier: "stub", name: "Kagoshima" }] });
+    expect((await page()).find((e) => e.type === NextStepCard)!.props).toMatchObject({ step: "not-covered", cities: ["Kagoshima"] });
+  });
+
+  it("still offers Plan my days when at least one city can be planned", async () => {
+    read.state = trip({ cities: [kyoto, { ...kyoto, cityId: "kagoshima", tier: "stub", name: "Kagoshima", sortOrder: 1 }] });
+    expect((await page()).find((e) => e.type === NextStepCard)!.props.step).toBe("plan-days");
+  });
+
+  it("doesn't count a waiting route change as days waiting", async () => {
+    read.messages = [{ id: "m2", role: "assistant", content: "", status: "proposed", proposal: { summary: "", route: { kind: "route", before: [], after: [], summary: "", verdict: "fine", arithmetic: "" }, days: [] } }];
+    expect((await page()).find((e) => e.type === NextStepCard)!.props.step).toBe("plan-days");
+  });
+
+  it("keeps Bookings in its usual state for a trip that starts within two weeks", async () => {
+    read.state = trip({ trip: { id: TRIP, title: "Kyoto", startDate: "2027-01-10", endDate: "2027-01-13", partySize: 1, status: "planning" }, cities: [{ ...kyoto, arriveDate: "2027-01-10", departDate: "2027-01-13" }] });
+    expect((await page()).find((e) => e.type === BookingsBar)!.props.calm).toBe(false);
   });
 
   it("puts the Bookings bar under the day strip", async () => {
@@ -99,7 +142,11 @@ describe("the plan with a route and no dates", () => {
   it("asks for the dates first", async () => {
     read.state = trip({ dates: false });
     const els = await page();
-    expect(els.find((e) => e.type === NextStepCard)!.props).toEqual({ tripId: TRIP, step: "add-dates" });
+    // Above the dates panel, which is open there, not below it at the top of the plan.
+    expect(els.some((e) => e.type === NextStepCard)).toBe(false);
+    const lead = (els.find((e) => e.type === TripActions)!.props.lead ?? null) as ReactElement<Record<string, unknown>> | null;
+    expect(lead?.type).toBe(NextStepCard);
+    expect(lead?.props).toMatchObject({ tripId: TRIP, step: "add-dates" });
   });
 });
 

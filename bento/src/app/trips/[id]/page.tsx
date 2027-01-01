@@ -248,8 +248,15 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   // quiet until then (lib/trips/next-step.ts, lib/vault/calm.ts).
   const hasDates = Boolean(state.trip.startDate && state.trip.endDate);
   const planned = plannedDays(state.days.map((d) => d.items.length));
-  const step = nextStep({ hasRoute: state.cities.length > 0, hasDates, plannedDays: planned });
-  const calm = bookingsCalm({ hasDates, plannedDays: planned, bookings: (bookingRows ?? []).length, incomplete: gaps?.incomplete });
+  const step = nextStep({
+    hasRoute: state.cities.length > 0,
+    hasDates,
+    plannedDays: planned,
+    daysWaiting: messages.some((m) => m.status === "proposed" && (m.proposal?.days.length ?? 0) > 0),
+    allUncovered: state.cities.length > 0 && state.cities.every((c) => c.tier === "stub"),
+  });
+  const stepCard = step ? <NextStepCard tripId={id} step={step} cities={state.cities.map((c) => c.name)} /> : null;
+  const calm = bookingsCalm({ startDate: state.trip.startDate, endDate: state.trip.endDate, today, plannedDays: planned, bookings: (bookingRows ?? []).length, incomplete: gaps?.incomplete });
 
   // Room at the bottom on a phone, so the floating Ask Bento Man button
   // never covers the end of the plan.
@@ -286,6 +293,8 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
               {state.prefs.set && ` ${t.pace[state.prefs.pace]}`}
             </p>
             <TripActions
+              // No dates: the card goes above the dates panel, open there.
+              lead={step === "add-dates" ? stepCard : null}
               editLabel={state.trip.startDate && state.trip.endDate ? t.edit.open : t.edit.addDates}
               initial={!state.trip.startDate || !state.trip.endDate ? "edit" : sp.share === "1" ? "share" : null}
               downloadHref={state.cities.length > 0 ? `/trips/${id}/print` : null}
@@ -331,7 +340,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
           </header>
 
           <div className="mt-4"><ErrorNote message={error} /></div>
-          {step && <NextStepCard tripId={id} step={step} />}
+          {step !== "add-dates" && stepCard}
 
           {reviewing && (
             <TripReviewCard
@@ -476,7 +485,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
         </section>
 
         <TripChat>
-          <Chat tripId={id} cityNames={cityNames} cityTiers={cityTiers} initial={messages} ask={ask} provider={namedProvider()} />
+          <Chat tripId={id} cityNames={cityNames} cityTiers={cityTiers} initial={messages} ask={ask} provider={namedProvider()} nextStep={step} />
         </TripChat>
       </div>
     </main>

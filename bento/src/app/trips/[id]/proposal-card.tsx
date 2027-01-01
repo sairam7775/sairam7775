@@ -7,7 +7,10 @@ import { acceptProposal, rejectProposal } from "./actions";
 import { copy } from "@/copy";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { isFirstRoute, recordProposalAnswered } from "@/lib/analytics/proposal-answered";
+import { answerEvents, isFirstRoute, recordProposalAnswered, type ProposalAnswered } from "@/lib/analytics/proposal-answered";
+import { nextAfterAccept, type NextStep } from "@/lib/trips/next-step";
+import { askBentoMan } from "./ask-event";
+import { openTripEdit } from "./edit-event";
 import { track } from "@/lib/analytics/client";
 import { planLinkAfterAccept } from "@/lib/trips/plan-link";
 import { BentoManFigure } from "@/components/mascot/figure";
@@ -37,18 +40,18 @@ const fmtDate = (d: string) =>
  *  catalogue, not just today's route), for days a proposal knows by id;
  *  `cityTiers` says how well Bento knows each of them, read when the page
  *  loads, so a day in a main-sights city carries its line. */
-export function ProposalCard({ tripId, messageId, proposal, status, cityNames, cityTiers = {}, onBookings = false }: { tripId: string; messageId: string; proposal: Proposal; status: ProposalStatus; cityNames: Record<string, string>; cityTiers?: Record<string, string>; onBookings?: boolean }) {
+export function ProposalCard({ tripId, messageId, proposal, status, cityNames, cityTiers = {}, onBookings = false, nextStep = null }: { tripId: string; messageId: string; proposal: Proposal; status: ProposalStatus; cityNames: Record<string, string>; cityTiers?: Record<string, string>; onBookings?: boolean; nextStep?: NextStep | null }) {
   // Counted when the card itself turns accepted or rejected (the server
   // applied the answer), not when a button is pressed: a refused accept
   // leaves the card proposed and records nothing.
   const was = useRef(status);
   useEffect(() => {
-    if (was.current === "proposed" && status !== "proposed") {
-      // Once per answer on this page, however often the card is drawn. The
-      // message id lets a dashboard count each answer once across tabs.
-      recordProposalAnswered({ answer: status, proposal_id: messageId, route: Boolean(proposal.route), dates: Boolean(proposal.dates), days: proposal.days.length, verdict: proposal.route?.verdict ?? null });
-      // And where a first route left the traveller: no longer sent to Bookings.
-      if (status === "accepted" && isFirstRoute(proposal)) track("first_route_accepted", { page: onBookings ? "bookings" : "plan" });
+    // The answer once per answer on this page, however often the card is
+    // drawn (the message id lets a dashboard count it once across tabs), and
+    // for a first route where it left the traveller.
+    for (const [event, props] of answerEvents(messageId, was.current, status, proposal, onBookings)) {
+      if (event === "proposal_answered") recordProposalAnswered(props as unknown as ProposalAnswered);
+      else track(event, props);
     }
     was.current = status;
   }, [status, proposal, messageId, onBookings]);
@@ -241,14 +244,23 @@ export function ProposalCard({ tripId, messageId, proposal, status, cityNames, c
           </form>
         </div>
       )}
-      {cheer && status === "accepted" && <AcceptedNote planHref={onBookings ? planLinkAfterAccept(tripId, proposal) : null} />}
+      {cheer && status === "accepted" && (
+        <AcceptedNote
+          planHref={onBookings ? planLinkAfterAccept(tripId, proposal) : null}
+          next={nextAfterAccept({ firstRoute: isFirstRoute(proposal), onBookings, step: nextStep })}
+        />
+      )}
     </div>
   );
 }
 
 /** Bento Man cheering where the buttons were. `planHref`: on Bookings, where
- *  the plan isn't on screen, a link to the change (`planLinkAfterAccept`). */
-export function AcceptedNote({ planHref }: { planHref: string | null }) {
+ *  the plan isn't on screen, a link to the change (`planLinkAfterAccept`).
+ *  `next`: after a first route on the plan, the page's next step, here too,
+ *  since a phone's chat sheet covers the card on the page. Plan my days
+ *  fills the box (never sends); Add dates closes the sheet and opens the
+ *  dates (`edit-event.ts`). */
+export function AcceptedNote({ planHref, next }: { planHref: string | null; next: "plan-days" | "add-dates" | null }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-sunk px-4 py-2.5">
       <BentoManFigure figure="head-happy" size={32} />
@@ -257,6 +269,19 @@ export function AcceptedNote({ planHref }: { planHref: string | null }) {
         <Link href={planHref} className="inline-flex min-h-10 items-center text-[0.9rem] font-medium text-accent-ink hover:underline">
           {t.seeOnPlan}
         </Link>
+      )}
+      {next && (
+        <button
+          type="button"
+          onClick={() => {
+            track("next_step_used", { step: next === "plan-days" ? "plan_days" : "add_dates", where: "chat" });
+            if (next === "plan-days") askBentoMan(copy.chat.examples.days);
+            else openTripEdit();
+          }}
+          className="ml-auto inline-flex min-h-10 items-center rounded-full bg-accent px-4 text-[0.88rem] font-medium text-on-accent hover:bg-accent-deep"
+        >
+          {next === "plan-days" ? copy.chat.examples.days : copy.trip.edit.addDates}
+        </button>
       )}
     </div>
   );

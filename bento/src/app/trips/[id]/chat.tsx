@@ -14,6 +14,7 @@ import { copy } from "@/copy";
 import { reasonOf, track } from "@/lib/analytics/client";
 import { starterKey } from "@/lib/trips/starter-key";
 import { draftHeight } from "./draft-height";
+import type { NextStep } from "@/lib/trips/next-step";
 
 const t = copy.chat;
 
@@ -33,8 +34,10 @@ const TOOL_LABEL: Record<string, string> = t.tools;
  *  ready to send or edit — never sent on the traveller's behalf.
  *  `provider` is the company his words come from, named under the box
  *  (`namedProvider()`); null names none. `onBookings`: the chat beside
- *  Bookings, where an accepted change to the days or route links to the plan. */
-export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onBookings = false }: { tripId: string; cityNames: Record<string, string>; cityTiers?: Record<string, string>; initial: ChatMessage[]; ask?: string; provider: ProviderName | null; onBookings?: boolean }) {
+ *  Bookings, where an accepted change to the days or route links to the plan.
+ *  `nextStep`: the plan's next step (`lib/trips/next-step.ts`), repeated
+ *  under a first route just accepted. */
+export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onBookings = false, nextStep = null }: { tripId: string; cityNames: Record<string, string>; cityTiers?: Record<string, string>; initial: ChatMessage[]; ask?: string; provider: ProviderName | null; onBookings?: boolean; nextStep?: NextStep | null }) {
   const router = useRouter();
   const [messages, setMessages] = useState<ChatMessage[]>(initial);
   const [input, setInput] = useState(ask ?? "");
@@ -317,7 +320,7 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
               {/* Under the bubble, lined up with it (24px head + 12px gap). */}
               {m.proposal && m.status && (
                 <div className="pl-9">
-                  <ProposalCard tripId={tripId} messageId={m.id} proposal={m.proposal} status={m.status} cityNames={cityNames} cityTiers={cityTiers} onBookings={onBookings} />
+                  <ProposalCard tripId={tripId} messageId={m.id} proposal={m.proposal} status={m.status} cityNames={cityNames} cityTiers={cityTiers} onBookings={onBookings} nextStep={nextStep} />
                 </div>
               )}
             </div>

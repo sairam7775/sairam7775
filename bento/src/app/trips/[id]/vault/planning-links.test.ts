@@ -40,14 +40,12 @@ describe("BackToPlanLink", () => {
 });
 
 describe("VaultCalm", () => {
-  it("says nothing is booked yet, with Add a booking and the way back to planning", () => {
-    const out = renderToStaticMarkup(createElement(VaultCalm, { tripId: TRIP }));
+  it("says nothing is recorded yet and there's no rush, with no buttons of its own", () => {
+    const out = renderToStaticMarkup(createElement(VaultCalm));
     expect(out).toContain(t.calm.title);
-    expect(out).toContain(t.calm.add);
-    // Opens the form where it is, as a gap card's Add a booking does.
-    expect(out).toContain(`href="/trips/${TRIP}/vault?add=accommodation#add-booking"`);
-    expect(out).toContain(`href="/trips/${TRIP}"`);
-    expect(out).toContain(t.backToPlan);
+    expect(out).toContain(t.calm.body);
+    // The way back sits under Bento Man's bubble; the form has the one Add a booking.
+    expect(out).not.toContain("<a");
     expect(out).not.toContain(t.severity.blocking);
   });
 });

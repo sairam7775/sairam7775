@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { copy } from "@/copy";
-import { onOpenTripEdit } from "./edit-event";
+import { focusTripEdit, onOpenTripEdit } from "./edit-event";
 
 type Panel = "edit" | "share";
 
@@ -14,8 +14,11 @@ const pill = "inline-flex min-h-10 items-center gap-1.5 rounded-full border bord
  *  whole row, one at a time. The panels are the server-rendered forms,
  *  passed in; closed ones stay in the page, hidden, so nothing typed in them
  *  is lost. */
-export function TripActions({ editLabel, edit, downloadHref, share, shared, initial, children }: {
+export function TripActions({ editLabel, edit, downloadHref, share, shared, initial, lead, children }: {
   editLabel: string;
+  /** Between the row and the panels: the next-step card on a trip with no
+   *  dates, so it reads above the dates panel that is open there. */
+  lead?: ReactNode;
   edit: ReactNode;
   downloadHref: string | null;
   share: ReactNode | null;
@@ -29,10 +32,7 @@ export function TripActions({ editLabel, edit, downloadHref, share, shared, init
   // and put the cursor in its first date, every time it's pressed.
   useEffect(() => onOpenTripEdit(() => {
     setOpen("edit");
-    requestAnimationFrame(() => {
-      document.getElementById("trip-edit")?.scrollIntoView({ block: "center" });
-      document.getElementById("startDate")?.focus({ preventScroll: true });
-    });
+    requestAnimationFrame(() => focusTripEdit());
   }), []);
 
   return (
@@ -71,6 +71,7 @@ export function TripActions({ editLabel, edit, downloadHref, share, shared, init
         )}
         {children}
       </div>
+      {lead}
       <div id="trip-edit" hidden={open !== "edit"} className="mt-3 max-w-xl">
         {edit}
       </div>

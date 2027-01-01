@@ -14,3 +14,10 @@ export function onOpenTripEdit(handler: () => void, target: EventTarget = window
   target.addEventListener(EDIT_EVENT, listener);
   return () => target.removeEventListener(EDIT_EVENT, listener);
 }
+
+/** After opening the panel: bring it into view and put the cursor in the
+ *  arrival date (`DateRangeInputs`' first field). */
+export function focusTripEdit(doc: Pick<Document, "getElementById"> = document): void {
+  doc.getElementById("trip-edit")?.scrollIntoView({ block: "center" });
+  doc.getElementById("startDate")?.focus({ preventScroll: true });
+}

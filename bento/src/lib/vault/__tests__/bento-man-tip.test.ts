@@ -15,7 +15,7 @@ const gap = (key: string, title: string, ask?: string): Gap => ({
 
 describe("bentoManTip", () => {
   it("leads with the first gap and offers to help when he can", () => {
-    const tip = bentoManTip({ gaps: [gap("bed:1", "Nowhere to sleep on 12 April.", "Where should we stay on 12 April?")], dismissed: [], coveredNights: 5, totalNights: 5 }, { calm: false });
+    const tip = bentoManTip({ gaps: [gap("bed:1", "Nowhere to sleep on 12 April.", "Where should we stay on 12 April?")], dismissed: [], coveredNights: 5, totalNights: 5 }, { calm: false, hasRoute: true });
     expect(tip.tip).toBe(`Nowhere to sleep on 12 April. ${t.offer}`);
     expect(tip.asks).toEqual([{ key: "bed:1", question: "Where should we stay on 12 April?" }]);
   });
@@ -25,32 +25,33 @@ describe("bentoManTip", () => {
       gap("flight:none", "No flight yet."),
       gap("a", "A", "qa"), gap("b", "B", "qb"), gap("c", "C", "qc"), gap("d", "D", "qd"),
     ];
-    const tip = bentoManTip({ gaps, dismissed: [], coveredNights: 5, totalNights: 5 }, { calm: false });
+    const tip = bentoManTip({ gaps, dismissed: [], coveredNights: 5, totalNights: 5 }, { calm: false, hasRoute: true });
     expect(tip.tip).toBe("No flight yet.");
     expect(tip.asks.map((a) => a.key)).toEqual(["a", "b", "c"]);
   });
 
-  it("before any day is planned, says nothing is needed yet instead of naming the first gap", () => {
+  it("before any day is planned, says there's no rush instead of naming the first gap", () => {
     // A route just accepted: five nights with no bed, all blocking.
     const city = { cityId: "kyoto", name: "Kyoto", nights: 5, sortOrder: 0, arriveDate: "2026-11-20", departDate: "2026-11-25" };
     const report = detectGaps({ startDate: "2026-11-20", endDate: "2026-11-25", cities: [city], bookings: [], places: [], today: "2026-09-16", dismissed: new Set() });
     expect(report.blocking).toBeGreaterThan(0);
-    expect(bentoManTip(report, { calm: true })).toEqual({ tip: t.calm, asks: [] });
+    expect(bentoManTip(report, { calm: true, hasRoute: true })).toEqual({ tip: t.calm, asks: [] });
+    // Dates but no route: the route comes first, never "plan your days".
+    expect(bentoManTip(report, { calm: true, hasRoute: false })).toEqual({ tip: t.calmNoRoute, asks: [] });
     // With no dates there are no nights: dates first.
-    expect(bentoManTip({ gaps: [], dismissed: [], coveredNights: 0, totalNights: 0 }, { calm: true })).toEqual({ tip: t.calmNoDates, asks: [] });
+    expect(bentoManTip({ gaps: [], dismissed: [], coveredNights: 0, totalNights: 0 }, { calm: true, hasRoute: true })).toEqual({ tip: t.calmNoDates, asks: [] });
   });
 
-  it("never tells a traveller that bookings come next", () => {
-    for (const calm of [true, false]) {
-      const tip = bentoManTip({ gaps: [], dismissed: [], coveredNights: 0, totalNights: 0 }, { calm });
-      expect(tip).not.toHaveProperty("lead");
-      expect(tip.tip).not.toMatch(/next: where you/i);
+  it("calm words stay true: nothing recorded yet, no claim that nothing needs booking", () => {
+    for (const words of [t.calm, t.calmNoRoute, t.calmNoDates]) {
+      expect(words).toMatch(/nothing recorded/i);
+      expect(words).not.toMatch(/nothing needs booking|where you.ll sleep/i);
     }
-    expect(t.calm).not.toMatch(/where you.ll sleep/i);
+    expect(t.calmNoRoute).not.toMatch(/plan your days/i);
   });
 
   it("says all is covered when nothing is missing", () => {
-    expect(bentoManTip({ gaps: [], dismissed: [], coveredNights: 5, totalNights: 5 }, { calm: false })).toEqual({ tip: t.allSet, asks: [] });
+    expect(bentoManTip({ gaps: [], dismissed: [], coveredNights: 5, totalNights: 5 }, { calm: false, hasRoute: true })).toEqual({ tip: t.allSet, asks: [] });
   });
 
   it("never says all is covered when the traveller dismissed what was missing", () => {
@@ -59,17 +60,17 @@ describe("bentoManTip", () => {
     const all = detectGaps({ startDate: "2026-11-20", endDate: "2026-11-22", cities: [city], bookings: [], places: [], today: "2026-09-16", dismissed: new Set() });
     const report = detectGaps({ startDate: "2026-11-20", endDate: "2026-11-22", cities: [city], bookings: [], places: [], today: "2026-09-16", dismissed: new Set(all.gaps.map((g) => g.key)) });
     expect(report.gaps).toEqual([]);
-    const tip = bentoManTip(report, { calm: false });
+    const tip = bentoManTip(report, { calm: false, hasRoute: true });
     expect(tip.tip).not.toBe(t.allSet);
     expect(tip.tip).toBe(t.setAside);
   });
 
   it("never says all is covered when something couldn't be checked", () => {
-    expect(bentoManTip({ gaps: [], dismissed: [], coveredNights: 2, totalNights: 2, incomplete: true }, { calm: false }).tip).toBe(t.notChecked);
-    expect(bentoManTip({ gaps: [], dismissed: [], coveredNights: 2, totalNights: 2 }, { calm: false }).tip).toBe(t.allSet);
+    expect(bentoManTip({ gaps: [], dismissed: [], coveredNights: 2, totalNights: 2, incomplete: true }, { calm: false, hasRoute: true }).tip).toBe(t.notChecked);
+    expect(bentoManTip({ gaps: [], dismissed: [], coveredNights: 2, totalNights: 2 }, { calm: false, hasRoute: true }).tip).toBe(t.allSet);
   });
 
   it("asks for dates when there are no nights yet", () => {
-    expect(bentoManTip({ gaps: [], dismissed: [], coveredNights: 0, totalNights: 0 }, { calm: false }).tip).toBe(t.noDates);
+    expect(bentoManTip({ gaps: [], dismissed: [], coveredNights: 0, totalNights: 0 }, { calm: false, hasRoute: true }).tip).toBe(t.noDates);
   });
 });

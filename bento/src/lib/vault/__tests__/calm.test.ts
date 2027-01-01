@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { bookingsCalm, plannedDays } from "../calm";
+import { bookingsCalm, plannedDays, SOON_DAYS } from "../calm";
+
+const TODAY = "2027-01-01";
+const dated = (start = "2027-04-10") => ({ startDate: start, endDate: "2027-04-20", today: TODAY });
+const undated = { startDate: null, endDate: null, today: TODAY };
 
 describe("plannedDays", () => {
   it("counts only days with at least one stop", () => {
@@ -11,27 +15,35 @@ describe("plannedDays", () => {
 
 describe("bookingsCalm: Bookings stays a quiet side page until the days are planned", () => {
   it("is calm with dates, nothing booked and no planned day (a route just accepted)", () => {
-    expect(bookingsCalm({ hasDates: true, plannedDays: 0, bookings: 0 })).toBe(true);
+    expect(bookingsCalm({ ...dated(), plannedDays: 0, bookings: 0 })).toBe(true);
   });
 
   it("is calm with no dates and nothing booked, whatever is known of the days", () => {
-    expect(bookingsCalm({ hasDates: false, plannedDays: 0, bookings: 0 })).toBe(true);
-    expect(bookingsCalm({ hasDates: false, plannedDays: null, bookings: 0 })).toBe(true);
+    expect(bookingsCalm({ ...undated, plannedDays: 0, bookings: 0 })).toBe(true);
+    expect(bookingsCalm({ ...undated, plannedDays: null, bookings: 0 })).toBe(true);
   });
 
   it("shows the gaps once one day has a stop", () => {
-    expect(bookingsCalm({ hasDates: true, plannedDays: 1, bookings: 0 })).toBe(false);
+    expect(bookingsCalm({ ...dated(), plannedDays: 1, bookings: 0 })).toBe(false);
   });
 
-  it("shows the gaps once anything is booked: 'Nothing booked yet' would be false", () => {
-    expect(bookingsCalm({ hasDates: true, plannedDays: 0, bookings: 1 })).toBe(false);
-    expect(bookingsCalm({ hasDates: false, plannedDays: 0, bookings: 2 })).toBe(false);
+  it("shows the gaps once anything is booked: 'Nothing recorded yet' would be false", () => {
+    expect(bookingsCalm({ ...dated(), plannedDays: 0, bookings: 1 })).toBe(false);
+    expect(bookingsCalm({ ...undated, plannedDays: 0, bookings: 2 })).toBe(false);
   });
 
   it("is never calm on a guess: days or bookings that couldn't be read show the page as before", () => {
-    expect(bookingsCalm({ hasDates: true, plannedDays: null, bookings: 0 })).toBe(false);
-    expect(bookingsCalm({ hasDates: true, plannedDays: 0, bookings: null })).toBe(false);
-    expect(bookingsCalm({ hasDates: true, plannedDays: 0, bookings: 0, incomplete: true })).toBe(false);
-    expect(bookingsCalm({ hasDates: false, plannedDays: 0, bookings: 0, incomplete: true })).toBe(false);
+    expect(bookingsCalm({ ...dated(), plannedDays: null, bookings: 0 })).toBe(false);
+    expect(bookingsCalm({ ...dated(), plannedDays: 0, bookings: null })).toBe(false);
+    expect(bookingsCalm({ ...dated(), plannedDays: 0, bookings: 0, incomplete: true })).toBe(false);
+    expect(bookingsCalm({ ...undated, plannedDays: 0, bookings: 0, incomplete: true })).toBe(false);
+  });
+
+  it(`never hides a trip that starts within ${SOON_DAYS} days: its unbooked nights are urgent`, () => {
+    expect(SOON_DAYS).toBe(14);
+    expect(bookingsCalm({ ...dated("2027-01-15"), plannedDays: 0, bookings: 0 })).toBe(false); // 14 days
+    expect(bookingsCalm({ ...dated("2027-01-16"), plannedDays: 0, bookings: 0 })).toBe(true); // 15 days
+    expect(bookingsCalm({ ...dated(TODAY), plannedDays: 0, bookings: 0 })).toBe(false);
+    expect(bookingsCalm({ ...dated("2026-12-28"), plannedDays: 0, bookings: 0 })).toBe(false); // already started
   });
 });

@@ -170,7 +170,7 @@ describe("luggageNotes", () => {
     // Fully booked: nothing missing, before and after the note is dismissed.
     expect(plain).toMatchObject({ gaps: [], dismissed: [], blocking: 0, coveredNights: 7, totalNights: 7 });
     expect(report(key)).toEqual(plain);
-    expect(bentoManTip(report(key), { calm: false })).toEqual(bentoManTip(plain, { calm: false }));
-    expect(bentoManTip(plain, { calm: false }).tip).toBe(copy.vault.bentoMan.allSet);
+    expect(bentoManTip(report(key), { calm: false, hasRoute: true })).toEqual(bentoManTip(plain, { calm: false, hasRoute: true }));
+    expect(bentoManTip(plain, { calm: false, hasRoute: true }).tip).toBe(copy.vault.bentoMan.allSet);
   });
 });
