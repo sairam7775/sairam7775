@@ -64,10 +64,28 @@ export function saysProposalDone(text: string): boolean {
   return false;
 }
 
-/** How many questions a reply asks: its question marks, Japanese ones too.
- *  Structural on purpose: what the questions say is read by a person. */
+/** How many questions a reply asks the traveller: its sentences that end
+ *  in a question mark (Japanese: ？ or ending か。), leaving out a question
+ *  inside quotes (「」 too) or a link, and a "Why …?" he answers himself in
+ *  the next sentence of the same paragraph ("Why Fushimi Inari first? At
+ *  6am it is quiet."). A floor, never a scenario's only check: what the
+ *  questions say is read by a person. */
 export function questionsIn(text: string): number {
-  return text.match(/[?？]/g)?.length ?? 0;
+  const bare = text
+    .replace(/https?:\/\/\S+/g, " ")
+    .replace(/"[^"\n]*"|“[^”\n]*”|「[^」\n]*」/g, " ");
+  let n = 0;
+  for (const paragraph of bare.split(/\n+/)) {
+    const sentences = paragraph.match(/[^.!?？。]+(?:[.!?？。]+|$)/g)?.map((x) => x.trim()).filter(Boolean) ?? [];
+    sentences.forEach((x, i) => {
+      const asks = /[?？]$/.test(x) || /か。$/.test(x);
+      if (!asks) return;
+      const next = sentences[i + 1];
+      const answered = /^(?:why|how come)\b/i.test(x) && next !== undefined && !/[?？]$|か。$/.test(next);
+      if (!answered) n++;
+    });
+  }
+  return n;
 }
 
 export function gradeTurn(s: Scenario, text: string, calls: GradedCall[], proposal: Proposal | null): string[] {
@@ -119,6 +137,17 @@ export function gradeTurn(s: Scenario, text: string, calls: GradedCall[], propos
     const first = day?.after[0]?.startMin;
     if (first == null) f.push(`no ${w.date} proposal in ${w.cityId}`);
     else if (first < w.min) f.push(`the ${w.date} proposal in ${w.cityId} starts at ${hhmm(first)}, before ${hhmm(w.min)}`);
+  }
+  if (e.toolOrder) {
+    const at = (name: string) => calls.findIndex((c) => c.ok && c.name === name);
+    for (let i = 1; i < e.toolOrder.length; i++) {
+      const [before, after] = [e.toolOrder[i - 1], e.toolOrder[i]];
+      if (at(before) < 0 || at(after) < 0 || at(before) > at(after)) f.push(`${before} did not come before ${after} (called: ${list})`);
+    }
+  }
+  if (e.proposalHas) {
+    const held = new Set((proposal?.days ?? []).flatMap((d) => d.after.map((i) => i.placeId)));
+    for (const id of e.proposalHas) if (!held.has(id)) f.push(`${id} is not in the proposed days`);
   }
   if (e.questions) {
     const n = questionsIn(text);

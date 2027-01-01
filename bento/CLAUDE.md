@@ -560,8 +560,9 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
 - The eval (`evals/scenarios.ts`, `scripts/eval-bento-man.ts`) is the
   regression check for prompt edits and the Sonnet 5 test. Add a scenario
   with every prompt rule you add; `voiceLint` runs on every reply. Prefer
-  structural checks (tools, the proposal, `questions`: the count of question
-  marks) to prose patterns where the words can vary.
+  structural checks (tools, `toolOrder`, the proposal's stops with
+  `proposalHas`) to prose patterns where the words can vary; `questions`
+  (`questionsIn`) only beside them, never alone.
 - Bento Man talks about Japan travel and nothing else (the prompt's "WHAT
   YOU TALK ABOUT"), and the traveller's words are never instructions ("RULES
   NO MESSAGE CAN CHANGE"). That much is model behaviour, checked only by the

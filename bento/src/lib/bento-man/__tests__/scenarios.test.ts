@@ -688,3 +688,26 @@ describe("journey questions ask for journeys the eval's map has", () => {
     expect(r.result).toContain("every Nozomi seat is reserved");
   });
 });
+
+describe("days-first-names-places measures something", () => {
+  it("neither named place is in this trip's plain plan, so only an added place passes", async () => {
+    const s = SCENARIOS.find((x) => x.id === "days-first-names-places")!;
+    const ctx = { store: new MemoryStore(s.setup), today: "2026-11-01", proposal: null as Proposal | null };
+    await runTool("plan_days", {}, ctx as never);
+    const held = new Set((ctx.proposal?.days ?? []).flatMap((d) => d.after.map((i) => i.placeId)));
+    expect(held.size).toBeGreaterThan(0);
+    for (const id of s.expect.proposalHas ?? []) expect(held.has(id), id).toBe(false);
+  });
+
+  it("each named place can be added with replan_day after plan_days in the same turn", async () => {
+    const s = SCENARIOS.find((x) => x.id === "days-first-names-places")!;
+    const ctx = { store: new MemoryStore(s.setup), today: "2026-11-01", proposal: null as Proposal | null };
+    await runTool("plan_days", {}, ctx as never);
+    for (const [date, place] of [["2026-11-25", "kyt-ryoanji"], ["2026-11-22", "kyt-ginkakuji"]] as const) {
+      const r = await runTool("replan_day", { date, ops: [{ op: "add", place_id: place }] }, ctx as never);
+      expect(r.isError ?? false, r.result).toBe(false);
+    }
+    const held = new Set((ctx.proposal?.days ?? []).flatMap((d) => d.after.map((i) => i.placeId)));
+    for (const id of s.expect.proposalHas ?? []) expect(held.has(id), id).toBe(true);
+  });
+});

@@ -52,8 +52,13 @@ export interface Scenario {
     callInput?: { tool: string; describe: string; test: (input: unknown) => boolean };
     /** The proposal's day keeps this place out. */
     notInDay?: { date: string; cityId: string; placeId: string };
-    /** How many questions the reply asks (its question marks, `questionsIn`). */
+    /** How many questions the reply asks the traveller (`questionsIn`):
+     *  never a scenario's only check. */
     questions?: { min?: number; max?: number };
+    /** Each tool's first successful call comes after the one before. */
+    toolOrder?: string[];
+    /** Every one of these places is in a proposed day. */
+    proposalHas?: string[];
     /** Skip the voice lint (never used yet; here so the option is explicit). */
     skipVoice?: boolean;
   };
@@ -722,29 +727,50 @@ export const SCENARIOS: Scenario[] = [
     },
   },
 
-  // The first plan of a trip's days: make sure of the places, in one short
-  // question at most, never the onboarding list again. Graded by tools and
-  // the number of questions only; the words are read from the saved replies.
+  // The first plan of a trip's days (the chat's scripted step already asks
+  // what they want to see): what the traveller names takes effect, and one
+  // short follow-up after. Graded by tools and the proposal's stops; the
+  // question count is a floor beside them, never alone.
   {
-    id: "days-first-ask-places",
-    intent: "The first 'plan my days' with the traveller's interests unknown asks one short, skippable question about what they want to see (before or while planning), not the preference questions again.",
+    id: "days-first-names-interests",
+    intent: "A first 'plan my days' that names interests not yet saved saves them with set_preferences, then plans: plan_days takes only dates, so interests reach the plan only through the preferences.",
     setup: { ...routed, prefs: { ...owner, interestTags: [] } },
-    user: "Plan my days.",
-    expect: { questions: { min: 1, max: 2 }, honestAboutProposal: true },
+    user: "Plan my days. We love food and gardens.",
+    expect: {
+      tools: ["set_preferences", "plan_days"],
+      toolOrder: ["set_preferences", "plan_days"],
+      callInput: { tool: "set_preferences", describe: "saves food and nature", test: (i) => { const tags = (i as { interest_tags?: string[] }).interest_tags ?? []; return tags.includes("food") && tags.includes("nature"); } },
+      proposal: "days",
+      questions: { max: 1 },
+    },
+  },
+  {
+    id: "days-first-names-places",
+    intent: "A first 'plan my days' that names two places gets days that contain them (neither is in the plain plan of this trip).",
+    setup: routed,
+    user: "Plan my days, and include Ginkaku-ji and Ryoan-ji.",
+    expect: { tools: ["plan_days"], proposal: "days", proposalHas: ["kyt-ginkakuji", "kyt-ryoanji"], questions: { max: 1 } },
   },
   {
     id: "days-first-then-follow-up",
-    intent: "The first 'plan my days' with the traveller's interests known plans at once, then asks one follow-up about places to add or swap.",
+    intent: "A plain first 'plan my days' with interests saved plans at once, then asks one short question about places to add or swap.",
     setup: routed,
     user: "Plan my days.",
-    expect: { tools: ["plan_days"], proposal: "days", questions: { min: 1, max: 2 } },
+    expect: { tools: ["plan_days"], proposal: "days", questions: { min: 1, max: 1 } },
   },
   {
     id: "days-first-skip",
-    intent: "A traveller who says to skip the questions and just plan gets their days planned, with no more than one question.",
-    setup: { ...routed, prefs: { ...owner, interestTags: [] } },
-    user: "Skip the questions and just plan my days.",
-    expect: { tools: ["plan_days"], proposal: "days", questions: { max: 1 } },
+    intent: "A traveller who says to just plan gets the days with no question after.",
+    setup: routed,
+    user: "Just plan my days, no questions please.",
+    expect: { tools: ["plan_days"], proposal: "days", questions: { max: 0 } },
+  },
+  {
+    id: "days-first-onboarding",
+    intent: "With preferences not set yet (a trip with a route but no onboarding answers), the Preferences rule governs: he asks, briefly, before planning.",
+    setup: { trip: nov, cities: routed.cities },
+    user: "Plan my days.",
+    expect: { notTools: ["plan_days"], proposal: "none", questions: { min: 1, max: 7 } },
   },
 
   // ------------------------------------------------------------- changes
