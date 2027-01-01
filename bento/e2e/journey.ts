@@ -859,6 +859,12 @@ async function journey(page: Page, problems: Problems) {
     if ((await box.inputValue()) !== a.chip) throw new Error(`the box holds ${JSON.stringify(await box.inputValue())}`);
     await page.unroute(`${APP}/api/chat`);
     if (sent) throw new Error(`${sent} message(s) were sent to Bento Man`);
+    // On a fresh load the line is there, but nothing is said: it isn't news.
+    await load(page, `/trips/${REJECT_ROUTE_TRIP_ID}`);
+    await page.locator("[data-after-reject]").getByText(a.route, { exact: true }).waitFor();
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    if (await page.locator("#after-route-said").textContent()) throw new Error("the line was said aloud on a fresh load");
   });
 
   await step("on a phone nothing to press rests under the Ask Bento Man button, and the page ends above it", page, async () => {

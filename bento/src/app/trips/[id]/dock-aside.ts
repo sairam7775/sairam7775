@@ -22,7 +22,10 @@ export function editsText(el: Element | null): boolean {
  *  touch screen, a text field has the focus (the keyboard is on its way).
  *  It comes back when the keyboard closes. Fixed, so nothing on the page
  *  moves either way. */
-export function dockAside({ coarse, editing, viewport }: { coarse: boolean; editing: boolean; viewport: ViewportReading | null }): boolean {
+export function dockAside({ coarse, editing, viewport, focusInDock = false }: { coarse: boolean; editing: boolean; viewport: ViewportReading | null; focusInDock?: boolean }): boolean {
+  // A focused control is never off screen: focus back on the dock (the chat
+  // sheet closed with the keyboard still going down) keeps it in sight.
+  if (focusInDock) return false;
   if (sheetAboveKeyboard(viewport)) return true;
   return coarse && editing;
 }

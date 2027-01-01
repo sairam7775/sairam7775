@@ -33,14 +33,24 @@ export interface ChatMessage {
 
 const TOOL_LABEL: Record<string, string> = t.tools;
 
+/** Puts a line in a live region so it is heard even when it repeats: the
+ *  region is emptied, and the line goes in a frame later (the same words
+ *  set twice are no change, so they wouldn't be read again). */
+export function speak(set: (text: string) => void, text: string, frame: (run: () => void) => number = requestAnimationFrame): number {
+  set("");
+  return frame(() => set(text));
+}
+
 type Answers = { statuses: ReadonlyMap<string, ProposalStatus | null>; step: AfterRouteStep | null };
 
 /** Something the traveller did has since worked: a proposal turned accepted
- *  or rejected, or the chat's own step moved on (a scripted answer kept).
- *  An alert from an earlier failure is stale then. A page refreshed with
- *  nothing new (the failure refreshes it too) isn't that. */
+ *  or rejected, or the chat's own step moved on to another (a scripted
+ *  answer kept). An alert from an earlier failure is stale then. A page
+ *  refreshed with nothing new (the failure refreshes it too) isn't that,
+ *  nor a step ending: a first message stored and then failing ends the
+ *  step in the same refresh that brings its alert. */
 export function laterSuccess(prev: Answers, next: Answers): boolean {
-  if (prev.step !== next.step) return true;
+  if (prev.step !== next.step && next.step !== null) return true;
   for (const [id, status] of next.statuses) if (prev.statuses.get(id) === "proposed" && (status === "accepted" || status === "rejected")) return true;
   return false;
 }
@@ -186,8 +196,9 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
     rejectedWas.current = rejectedId;
     if (!say || !rejected) return;
     const text = afterReject(rejected.proposal).text;
-    const frame = requestAnimationFrame(() => setFlowSaid(text));
-    return () => cancelAnimationFrame(frame);
+    let spoken = 0;
+    const frame = requestAnimationFrame(() => { spoken = speak(setFlowSaid, text); });
+    return () => { cancelAnimationFrame(frame); cancelAnimationFrame(spoken); };
     // Only when the rejected card changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rejectedId]);

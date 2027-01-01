@@ -18,6 +18,10 @@ describe("dockAside", () => {
     expect(dockAside({ coarse: true, editing: true, viewport: resting })).toBe(true);
   });
 
+  it("stays in sight when the focus is in the dock itself (back from the chat sheet, the keyboard still closing): a focused control is never off screen", () => {
+    expect(dockAside({ coarse: true, editing: false, viewport: keyboard, focusInDock: true })).toBe(false);
+  });
+
   it("stays with no keyboard: a desktop typing, a scrollbar's sliver, a pinch zoom, nothing focused", () => {
     expect(dockAside({ coarse: false, editing: true, viewport: resting })).toBe(false);
     expect(dockAside({ coarse: true, editing: false, viewport: { ...resting, height: 783 } })).toBe(false);

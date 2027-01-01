@@ -48,6 +48,7 @@ function useDockAside(): boolean {
     const read = () => setAside(dockAside({
       coarse: coarse.matches,
       editing: editsText(document.activeElement),
+      focusInDock: Boolean(document.activeElement?.closest("[data-ask-dock]")),
       viewport: vv ? { layoutHeight: window.innerHeight, top: vv.offsetTop, height: vv.height, scale: vv.scale } : null,
     }));
     let frame = 0;

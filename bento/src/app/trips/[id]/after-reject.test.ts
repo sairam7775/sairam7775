@@ -12,7 +12,7 @@ vi.mock("./after-route-actions", () => ({ answerBookingsAsk: vi.fn() }));
 vi.mock("@/lib/analytics/client", () => ({ track: vi.fn() }));
 
 const { afterReject, AfterRejectMessage, rejectedTail, rejectedNoteSaid } = await import("./after-reject");
-const { laterSuccess } = await import("./chat");
+const { laterSuccess, speak } = await import("./chat");
 const { copy } = await import("@/copy");
 const t = copy.chat.afterReject;
 
@@ -91,8 +91,24 @@ describe("laterSuccess: a stale alert goes once something later works", () => {
     expect(laterSuccess(s([], null), s([], "dates"))).toBe(true);
   });
 
+  it("not the step ending: a first message stored, then failing, refreshes the page with no step", () => {
+    expect(laterSuccess(s([], "places"), s([], null))).toBe(false);
+    expect(laterSuccess(s([["a", "accepted"]], "bookings"), s([["a", "accepted"]], null))).toBe(false);
+  });
+
   it("not a page refreshed with nothing new (the failure itself refreshes it)", () => {
     expect(laterSuccess(s([["a", "proposed"]], "dates"), s([["a", "proposed"]], "dates"))).toBe(false);
     expect(laterSuccess(s([["a", "accepted"]]), s([["a", "accepted"], ["b", null]]))).toBe(false);
+  });
+});
+
+describe("speak: a line for the live region, heard again when it repeats", () => {
+  it("empties the region, then says the line a frame later, so the same words twice are still a change", () => {
+    const said: string[] = [];
+    const frames: (() => void)[] = [];
+    speak((text) => said.push(text), "Fair enough.", (run) => { frames.push(run); return frames.length; });
+    expect(said).toEqual([""]);
+    frames.forEach((run) => run());
+    expect(said).toEqual(["", "Fair enough."]);
   });
 });
