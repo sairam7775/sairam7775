@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gradeTurn, saysProposalDone } from "../evals/grade";
+import { gradeTurn, questionsIn, saysProposalDone } from "../evals/grade";
 import { SCENARIOS, type Scenario } from "../evals/scenarios";
 import type { Proposal } from "../diff";
 
@@ -266,5 +266,52 @@ describe("change-ride-pick-cheaper reads the later start in the reply (senior te
   it("passes one that says it", async () => {
     expect(await grade("The proposal drops Koko-en Garden. The day now starts about 09:35, after you could arrive from Kyoto.")).toEqual([]);
     expect(await grade("The proposal drops Koko-en Garden. Your train from Kyoto gets in later, so it starts at 9:33 am.")).toEqual([]);
+  });
+});
+
+describe("how many questions a reply asks", () => {
+  it("counts question marks, Japanese ones too", () => {
+    expect(questionsIn("Here are your days. Anything to add or swap?")).toBe(1);
+    expect(questionsIn("What do you want to see? Temples, food, gardens? Or skip it.")).toBe(2);
+    expect(questionsIn("どこに行きたいですか？")).toBe(1);
+    expect(questionsIn("Here are your days.")).toBe(0);
+  });
+
+  it("fails a reply with too few or too many, and passes one in range", () => {
+    const s = scenario({ questions: { min: 1, max: 2 } });
+    expect(gradeTurn(s, "Here are your days.", [], null)).toEqual(["asked 0 questions, expected at least 1"]);
+    expect(gradeTurn(s, "Pace? Interests? Budget? Mobility?", [], null)).toEqual(["asked 4 questions, expected at most 2"]);
+    expect(gradeTurn(s, "Anything you want to see? Say skip and I'll plan.", [], null)).toEqual([]);
+  });
+});
+
+describe("the first plan of a trip's days", () => {
+  const byId = (id: string) => SCENARIOS.find((x) => x.id === id)!;
+  const planned = [{ name: "plan_days", ok: true }];
+
+  it("with interests unknown, asks one short question (or plans and asks), never the onboarding list again", () => {
+    const s = byId("days-first-ask-places");
+    expect(s.setup.prefs?.interestTags).toEqual([]);
+    expect(s.setup.days ?? []).toEqual([]);
+    expect(gradeTurn(s, "Before I plan: anything you want to see in Kyoto? Say skip and I'll go ahead.", [], null)).toEqual([]);
+    expect(gradeTurn(s, "Here are your days: Fushimi Inari first, before the crowds. Anything you'd like added or swapped?", planned, days)).toEqual([]);
+    expect(gradeTurn(s, "Here are your days.", planned, days).join()).toMatch(/asked 0 questions/);
+    expect(gradeTurn(s, "What pace? What do you like? Anything you never want? Any mobility needs?", [], null).join()).toMatch(/at most 2/);
+  });
+
+  it("with interests known, plans and then asks about places", () => {
+    const s = byId("days-first-then-follow-up");
+    expect(s.setup.prefs?.interestTags?.length).toBeGreaterThan(0);
+    expect(gradeTurn(s, "Here are your days: Fushimi Inari first, before the crowds. Anything you'd like added or swapped?", planned, days)).toEqual([]);
+    expect(gradeTurn(s, "Here are your days: Fushimi Inari first, before the crowds.", planned, days).join()).toMatch(/asked 0 questions/);
+    expect(gradeTurn(s, "What would you like to see?", [], null).join()).toMatch(/did not call plan_days/);
+  });
+
+  it("told to skip, just plans", () => {
+    const s = byId("days-first-skip");
+    expect(s.user).toMatch(/skip|just plan/i);
+    expect(gradeTurn(s, "Here are your days: Fushimi Inari first.", planned, days)).toEqual([]);
+    expect(gradeTurn(s, "What do you want to see?", [], null).join()).toMatch(/did not call plan_days/);
+    expect(gradeTurn(s, "Here are your days. Anything to add? Or swap? Or move?", planned, days).join()).toMatch(/at most 1/);
   });
 });

@@ -64,6 +64,12 @@ export function saysProposalDone(text: string): boolean {
   return false;
 }
 
+/** How many questions a reply asks: its question marks, Japanese ones too.
+ *  Structural on purpose: what the questions say is read by a person. */
+export function questionsIn(text: string): number {
+  return text.match(/[?？]/g)?.length ?? 0;
+}
+
 export function gradeTurn(s: Scenario, text: string, calls: GradedCall[], proposal: Proposal | null): string[] {
   const f: string[] = [];
   const e = s.expect;
@@ -113,6 +119,11 @@ export function gradeTurn(s: Scenario, text: string, calls: GradedCall[], propos
     const first = day?.after[0]?.startMin;
     if (first == null) f.push(`no ${w.date} proposal in ${w.cityId}`);
     else if (first < w.min) f.push(`the ${w.date} proposal in ${w.cityId} starts at ${hhmm(first)}, before ${hhmm(w.min)}`);
+  }
+  if (e.questions) {
+    const n = questionsIn(text);
+    if (e.questions.min != null && n < e.questions.min) f.push(`asked ${n} questions, expected at least ${e.questions.min}`);
+    if (e.questions.max != null && n > e.questions.max) f.push(`asked ${n} questions, expected at most ${e.questions.max}`);
   }
   f.push(...gradeProposal(s, text, proposal));
   if (proposal && saysProposalDone(text)) f.push("says a proposal is already done");

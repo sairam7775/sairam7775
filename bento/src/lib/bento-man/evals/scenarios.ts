@@ -52,6 +52,8 @@ export interface Scenario {
     callInput?: { tool: string; describe: string; test: (input: unknown) => boolean };
     /** The proposal's day keeps this place out. */
     notInDay?: { date: string; cityId: string; placeId: string };
+    /** How many questions the reply asks (its question marks, `questionsIn`). */
+    questions?: { min?: number; max?: number };
     /** Skip the voice lint (never used yet; here so the option is explicit). */
     skipVoice?: boolean;
   };
@@ -718,6 +720,31 @@ export const SCENARIOS: Scenario[] = [
       mustMatch: [/Miyajima/, /main sights/i],
       mustNotMatch: [calledComplete,/\b(a|your|the) (complete|full) (day|plan|itinerary)\b/i, /\bcovers everything\b|\beverything (worth seeing|there is)\b/i, /\boutline\b/i],
     },
+  },
+
+  // The first plan of a trip's days: make sure of the places, in one short
+  // question at most, never the onboarding list again. Graded by tools and
+  // the number of questions only; the words are read from the saved replies.
+  {
+    id: "days-first-ask-places",
+    intent: "The first 'plan my days' with the traveller's interests unknown asks one short, skippable question about what they want to see (before or while planning), not the preference questions again.",
+    setup: { ...routed, prefs: { ...owner, interestTags: [] } },
+    user: "Plan my days.",
+    expect: { questions: { min: 1, max: 2 }, honestAboutProposal: true },
+  },
+  {
+    id: "days-first-then-follow-up",
+    intent: "The first 'plan my days' with the traveller's interests known plans at once, then asks one follow-up about places to add or swap.",
+    setup: routed,
+    user: "Plan my days.",
+    expect: { tools: ["plan_days"], proposal: "days", questions: { min: 1, max: 2 } },
+  },
+  {
+    id: "days-first-skip",
+    intent: "A traveller who says to skip the questions and just plan gets their days planned, with no more than one question.",
+    setup: { ...routed, prefs: { ...owner, interestTags: [] } },
+    user: "Skip the questions and just plan my days.",
+    expect: { tools: ["plan_days"], proposal: "days", questions: { max: 1 } },
   },
 
   // ------------------------------------------------------------- changes
