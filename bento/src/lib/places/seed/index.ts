@@ -11,6 +11,7 @@ import { kamakura } from "./kamakura";
 import { kanazawa } from "./kanazawa";
 import { kawaguchiko } from "./kawaguchiko";
 import { kawagoe } from "./kawagoe";
+import { kusatsu } from "./kusatsu";
 import { kobe } from "./kobe";
 import { fukuoka } from "./fukuoka";
 import { dazaifu } from "./dazaifu";
@@ -83,6 +84,7 @@ export const placeSeeds: { file: string; places: PlaceSeed[] }[] = [
   { file: "nikko.ts", places: nikko },
   { file: "kawaguchiko.ts", places: kawaguchiko },
   { file: "kawagoe.ts", places: kawagoe },
+  { file: "kusatsu.ts", places: kusatsu },
   { file: "kanazawa.ts", places: kanazawa },
   { file: "shirakawa-go.ts", places: shirakawaGo },
   { file: "koyasan.ts", places: koyasan },

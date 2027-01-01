@@ -45,6 +45,11 @@ const WINTER_BUSES: [string, string] = ["2026-12-05", "2027-04-05"];
  *  then. */
 const KISO_TRAINS: [string, string] = ["2026-03-14", "2027-03-12"];
 const KISO_BUSES: [string, string] = ["2026-04-01", "2027-03-31"];
+/** Kusatsu Onsen's trains and bus (seed/kusatsu.ts): from JR Bus Kanto's
+ *  timetable of 26 December 2026 to 12 March 2027, the last date the JR
+ *  train pages' calendars show. The bus page gives no end date: it is
+ *  ASSUMED to change with the trains it meets. Recheck both then. */
+const KUSATSU_TIMES: [string, string] = ["2026-12-26", "2027-03-12"];
 export const PUBLISHED_FOR: Record<string, [string, string]> = {
   "yudanaka>snow-monkey-park": WINTER_BUSES,
   "yudanaka>shibu-onsen": WINTER_BUSES,
@@ -75,6 +80,12 @@ export const PUBLISHED_FOR: Record<string, [string, string]> = {
   "yabuhara>narai": KISO_TRAINS,
   "narai>kiso-hirasawa": KISO_TRAINS,
   "kiso-hirasawa>narai": KISO_TRAINS,
+  "takasaki>naganohara-kusatsuguchi": KUSATSU_TIMES,
+  "naganohara-kusatsuguchi>takasaki": KUSATSU_TIMES,
+  "ueno>naganohara-kusatsuguchi": KUSATSU_TIMES,
+  "naganohara-kusatsuguchi>ueno": KUSATSU_TIMES,
+  "naganohara-kusatsuguchi>kusatsu-onsen-bt": KUSATSU_TIMES,
+  "kusatsu-onsen-bt>naganohara-kusatsuguchi": KUSATSU_TIMES,
 };
 /** Assumed: the wait for such a bus on a date with no published times. */
 const UNKNOWN_BUS_WAIT_MIN = 30;
@@ -174,6 +185,23 @@ export const DEPARTURES: Record<string, Departures> = {
   "yabuhara>narai": trains("6:23>6:29", "7:21>7:28", "8:00>8:06", "9:11>9:17", "11:19>11:26", "13:19>13:26", "15:46>15:52", "16:50>16:57", "18:20>18:26", "19:29>19:36", "21:23>21:30", "22:45>22:51"),
   "narai>kiso-hirasawa": trains("6:29>6:33", "7:28>7:32", "8:06>8:10", "9:17>9:21", "11:26>11:30", "13:26>13:30", "15:52>15:56", "16:57>17:01", "18:26>18:30", "19:36>19:40", "21:30>21:34", "22:51>22:55"),
   "kiso-hirasawa>narai": trains("7:11>7:14", "8:38>8:44", "11:10>11:21", "13:02>13:11", "14:06>14:14", "15:32>15:36", "16:42>16:46", "17:27>17:30", "19:10>19:13", "20:05>20:08", "22:11>22:14", "23:07>23:10"),
+  // Kusatsu Onsen (sources in seed/kusatsu.ts, read 1 January 2027). The
+  // Agatsuma Line's locals that run right through, each from its own page
+  // (JR East, January 2027 edition, train/045/048901 … 030/030641), the same
+  // trains on weekdays and at weekends; those ending at Shin-Maebashi aren't
+  // here. The Kusatsu-Shima 1 and 3 down, 2 and 4 up, the only two a day
+  // each way that run every day (train/045/046961, 046971, 046981, 046991).
+  "takasaki>naganohara-kusatsuguchi": trains("7:27>8:49", "8:53>10:19", "10:44>12:05", "11:44>13:19", "13:55>15:25", "17:08>18:35", "18:10>19:32", "19:17>20:43", "20:35>21:58"),
+  "naganohara-kusatsuguchi>takasaki": trains("5:22>6:44", "6:04>7:37", "7:05>8:31", "7:38>9:10", "10:08>11:35", "14:21>15:57", "15:50>17:18", "16:39>18:03", "20:33>21:59"),
+  "ueno>naganohara-kusatsuguchi": trains("10:00>12:18", "12:10>14:34"),
+  "naganohara-kusatsuguchi>ueno": trains("13:07>15:26", "15:43>18:09"),
+  // JR Bus Kanto's buses between the station and the terminal (timetable
+  // from 26 December 2026), only those that run every day: not those marked
+  // to run with extra trains, in set seasons (★, to 31 March) or on school
+  // days. Where a weekday and a weekend bus leave at the same time, the
+  // later arrival; where two daily buses do, the non-stop one.
+  "naganohara-kusatsuguchi>kusatsu-onsen-bt": trains("7:54>8:19", "8:54>9:22", "10:26>10:54", "11:31>11:59", "12:12>12:37", "12:31>12:53", "13:26>13:51", "14:25>14:53", "14:45>15:07", "15:32>15:57", "16:54>17:19", "17:40>18:08", "18:40>19:05", "19:37>20:02", "20:48>21:13"),
+  "kusatsu-onsen-bt>naganohara-kusatsuguchi": trains("6:20>6:45", "6:50>7:15", "8:10>8:38", "9:20>9:48", "10:25>10:53", "11:00>11:28", "12:00>12:22", "13:20>13:45", "14:40>15:02", "15:50>16:15", "17:00>17:25", "18:35>19:00", "19:50>20:15"),
 };
 
 /** Rides shut for part of every year, as `closedYearly` writes it. Only a

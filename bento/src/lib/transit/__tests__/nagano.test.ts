@@ -134,7 +134,10 @@ describe("nagano.ts", () => {
     // Kanazawa and Shirakawa-go went through Tokyo or Nagoya: four more.
     expect(changed.filter((x) => kanazawaSide.some((c) => x.split(">").includes(c))).sort()).toEqual(["kanazawa>matsumoto", "matsumoto>kanazawa", "matsumoto>shirakawa-go", "shirakawa-go>matsumoto"]);
     expect(changed.filter((x) => x.split(">").includes("kawagoe")).sort()).toEqual(["kawagoe>matsumoto", "matsumoto>kawagoe"]);
-    expect(changed).toHaveLength(42);
+    // Kusatsu Onsen reaches Matsumoto through Tokyo as well (Takasaki has no
+    // Hokuriku Shinkansen in the graph), so by the Kagayaki now: two more.
+    expect(changed.filter((x) => x.split(">").includes("kusatsu-onsen")).sort()).toEqual(["kusatsu-onsen>matsumoto", "matsumoto>kusatsu-onsen"]);
+    expect(changed).toHaveLength(44);
   }, WHOLE_NETWORK_MS);
 });
 
