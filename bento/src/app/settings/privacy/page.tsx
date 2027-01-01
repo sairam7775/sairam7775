@@ -3,21 +3,25 @@ import { cookies } from "next/headers";
 import { ChoiceButton } from "@/components/form-controls";
 import { LegalNav } from "@/components/legal/legal-page";
 import { wantsNewsletter } from "@/lib/account/newsletter";
+import { readTripReminders } from "@/lib/account/trip-reminders";
 import { ANALYTICS_COOKIE, parseConsent } from "@/lib/analytics/consent";
 import { copy } from "@/copy";
 import { AnswerForm } from "@/components/analytics/answer-form";
 import { SETTINGS } from "../paths";
 import { LinkRow, RowList, SettingsPage, signedIn } from "../ui";
 import { NewsletterForm } from "./newsletter-form";
+import { TripRemindersForm } from "./trip-reminders-form";
 
 /** Settings → Privacy & data: usage analytics (where it can run), the
- *  newsletter (a welcome email can link to #newsletter), what
+ *  newsletter (a welcome email can link to #newsletter), trip reminders
+ *  (#trip-reminders; hidden when their choice can't be read), what
  *  Bento keeps and its terms, and the way to deleting the account, which
  *  has a page of its own so the form isn't left open here. */
 export default async function PrivacyAndData() {
-  const { user } = await signedIn(SETTINGS.privacy);
+  const { supabase, user } = await signedIn(SETTINGS.privacy);
   const analytics = parseConsent((await cookies()).get(ANALYTICS_COOKIE)?.value) === "yes";
   const t = copy.settings;
+  const reminders = await readTripReminders(supabase, user.id);
 
   return (
     <SettingsPage title={t.privacy.title} userId={user.id}>
@@ -56,6 +60,14 @@ export default async function PrivacyAndData() {
           <p className="mt-2 text-[0.95rem] leading-relaxed text-ink-2">{t.newsletter.body}</p>
           <NewsletterForm on={wantsNewsletter(user)} />
         </section>
+
+        {reminders && (
+          <section className="p-6">
+            <h2 id="trip-reminders" className="scroll-mt-6 text-[1.1rem] font-bold">{copy.tripReminders.heading}</h2>
+            <p className="mt-2 text-[0.95rem] leading-relaxed text-ink-2">{copy.tripReminders.consent}</p>
+            <TripRemindersForm on={reminders.on} />
+          </section>
+        )}
 
         <section className="p-6">
           <h2 className="text-[1.1rem] font-bold">{t.legal.heading}</h2>

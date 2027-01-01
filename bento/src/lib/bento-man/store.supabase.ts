@@ -119,8 +119,10 @@ export class SupabaseStore implements TripStore {
     private readonly db: SupabaseClient,
     readonly tripId: string,
     readonly userId: string,
+    /** Where the train network comes from (see `SupabaseCatalogue`). */
+    graph?: () => Promise<Graph>,
   ) {
-    this.catalogue = new SupabaseCatalogue(db);
+    this.catalogue = new SupabaseCatalogue(db, graph);
   }
 
   /** One read per request, but each caller gets its own copy: a trial (a

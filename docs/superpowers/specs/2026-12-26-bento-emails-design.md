@@ -29,5 +29,5 @@ The privacy page changes with each.
 
 ## Later, each with its own approval
 
-- Trip reminders, on a switch of their own.
+- Trip reminders, on a switch of their own. (Step 3: built for the owner to preview, sending off behind `BENTO_TRIP_REMINDERS`; see `docs/bento/50-operations/email-smtp.md`.)
 - The first newsletter. Japan's rules on promotional email ask for consent and a record of it, the sender's official name in the email, a way to unsubscribe, and a postal address and complaints contact (a linked page will do). It also needs an unsubscribe link that works signed out.

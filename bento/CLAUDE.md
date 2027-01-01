@@ -815,6 +815,21 @@ Explained in `../docs/bento/10-product/accounts-and-admins.md`.
   out too. A saved empty name is an answer, so Google's first name doesn't
   come back. It greets on the trips and home pages and goes nowhere else:
   never to Bento Man, analytics or admin pages.
+- Trip reminder emails (0062, `lib/email/`, `lib/account/trip-reminders.ts`)
+  send, show and read nothing unless `BENTO_TRIP_REMINDERS` is `on` (the
+  switch, the offer and the privacy paragraph appear with it), and go only
+  to owners who turned them on, through `set_trip_reminders()`, which
+  records when, where and the words a key stands for (never client text;
+  its table is the one without write-allowance triggers, so an off is never
+  refused). Each is claimed once per trip and kind and marked `posting`
+  with the claim's token before it goes (`claim_trip_reminder`,
+  `mark_trip_reminder`): at most once, a lost one rather than a second.
+  The cron reads with the service role, the train network included
+  (`readGraphWith`; never `loadGraph`, which reads with the session and
+  would get an empty network; `loadGraph` never caches an empty one).
+  They say only what was read, promote nothing, and every one carries the
+  signed stop link (`reminder-link.ts`), which turns off reminders only.
+  Explained in `../docs/bento/50-operations/email-smtp.md`.
 - Settings → Admin (`settings/admin`) is for admins only (`isAdmin` in
   `lib/admin.ts`; anyone else is sent back to the list): links to the
   curation tools, this month's AI spend
