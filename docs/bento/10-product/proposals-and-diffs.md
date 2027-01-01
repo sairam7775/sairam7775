@@ -31,7 +31,7 @@ The failure of every chat-based planner: the traveller spends an hour refining a
 
 - A proposal changes nothing until the traveller accepts it.
 - An accepted proposal is applied as **one database step** (`apply_proposal`, migration 0015). It succeeds or fails as a whole, with no half-applied plan.
-- Moving dates the trip already has is a proposal too, unless the traveller allowed date changes without asking. Accepting a date change together with the rest is also one step (`apply_proposal_with_dates`, 0016), refused if the trip changed since it was proposed.
+- Moving dates the trip already has is a proposal too, unless the traveller allowed date changes without asking. Accepting a date change together with the rest is also one step (`apply_proposal_with_dates`, 0016), refused if the trip changed since it was proposed. Within one chat turn, Bento Man changes the dates before planning days, never after: once a day is planned in the turn, a date move is refused, even for a traveller who lets dates change without asking, so a planned day never lands on another city's night.
 - A pinned stop survives re-planning.
 - Each stop's reason is built from the engine terms that moved its score ([engine](../30-software/engine.md)), so the sentence is true by construction.
 - An over-packed route is a conversation first: it's refused with the arithmetic. If the traveller insists, the card says it's over-packed and the button reads **Accept anyway**.

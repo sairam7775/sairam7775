@@ -472,7 +472,10 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   `dayBase` (diff.ts) and 0036's `day_base` (which `apply_proposal` now
   calls) share one total order: change both together. `base` never goes to the browser (`proposalForClient`).
   A date proposal's days are planned on its new dates (`set_trip_dates`
-  refuses to follow `plan_days` in a turn), so `apply_proposal_with_dates`
+  refuses to move dates after `plan_days` or `replan_day` in a turn, also
+  when dates change without asking: saved at once, they would leave the
+  turn's days on another city's nights, and `accept_proposal` doesn't
+  catch that when no stop moved; `checked-writes.test.ts` shows it), so `apply_proposal_with_dates`
   (0041) compares each base with `day_base` on its date minus `p_shift`,
   before the dates move, and returns `'stale_day'` the same way. Keep that
   ordering rule if tools change. The store calls `accept_proposal` /

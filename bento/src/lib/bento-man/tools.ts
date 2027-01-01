@@ -1004,6 +1004,13 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         (real.trip.startDate != null && start !== real.trip.startDate) ||
         (real.trip.endDate != null && end !== real.trip.endDate);
 
+      // Days are planned on dates: ones already proposed this turn would sit
+      // on the old calendar. The stale check on accept relies on this: it
+      // reads each day's base on its date minus the shift (0041). Checked
+      // before the dates are saved without asking too: saved at once, they
+      // would leave this turn's days on another city's nights.
+      if (moves && ctx.proposal?.days.length) return fail("change the dates before planning days, then plan them on the new dates");
+
       // A rename or a party size moves nothing, and a traveller who said so
       // lets dates change without asking (#6). Otherwise it's a proposal.
       if (!moves || real.prefs.autoApplyDates) {
@@ -1033,10 +1040,6 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         return { result: j({ saved: true, trip, nights: nightsBetween(trip.startDate, trip.endDate) }) };
       }
 
-      // Days are planned on dates: ones already proposed this turn would sit
-      // on the old calendar. The stale check on accept relies on this: it
-      // reads each day's base on its date minus the shift (0041).
-      if (ctx.proposal?.days.length) return fail("change the dates before planning days, then plan them on the new dates");
       let after;
       try {
         after = await ctx.store.previewTripDates(

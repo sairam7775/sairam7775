@@ -398,6 +398,25 @@ describe("judging a proposal by what changed since it was made", () => {
     expect((await savedStops(trip)).map((s) => s.name)).toEqual(["Known before", "Elsewhere"]);
   });
 
+  // Not judged here: a day proposed before its own turn moved the dates. With
+  // no stop moved and the route unchanged, each base still matches, so the
+  // day is saved on its old date, which the moved dates give to another
+  // city. set_trip_dates (tools.ts) refuses to move dates after plan_days or
+  // replan_day in a turn, asking or not, so the app never stores such a
+  // proposal. If this is ever refused here, say so in tools.ts and the notes.
+  it("a day proposed before the same turn's date move still applies: the tool's refusal is what prevents it", async () => {
+    const t = await traveller();
+    const trip = await newTrip(t, KYOTO_FIRST); // Kyoto 23–25 Nov, Osaka 25–28 Nov
+    const turn = await read(trip);
+    const day = { date: "2026-11-24", city_id: "kyoto-city", base: [], items: [stop("Kyoto day")] };
+    await moveTrip(t.a, trip, KYOTO_FIRST, turn, "2026-11-22", "2026-11-27"); // saved without asking
+    const message = await proposal(trip, { summary: "day", days: [] }, turn.seen);
+    const r = await t.b.query("select accept_proposal($1, $2, null, $3::jsonb, null, null) as r", [trip, message, JSON.stringify([day])]);
+    expect(r.rows[0].r).toBe("applied");
+    expect(await ownerOf(trip, "2026-11-24")).toBe("osaka-city");
+    expect(await savedStops(trip)).toEqual([{ date: "2026-11-24", city: "kyoto-city", name: "Kyoto day" }]);
+  });
+
   it("with nothing changed since, a route that removes a day it knew about applies as before", async () => {
     const t = await traveller();
     const trip = await newTrip(t, OSAKA);

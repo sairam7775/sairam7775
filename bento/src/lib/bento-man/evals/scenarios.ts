@@ -52,6 +52,12 @@ export interface Scenario {
     callInput?: { tool: string; describe: string; test: (input: unknown) => boolean };
     /** The proposal's day keeps this place out. */
     notInDay?: { date: string; cityId: string; placeId: string };
+    /** Dates moved only before any day was planned in the turn: a
+     *  successful `set_trip_dates` that moves the dates after a successful
+     *  `plan_days` or `replan_day` fails (those days sit on the old
+     *  calendar), and so does a reply saying the dates moved when no call
+     *  moved them. Graded from the calls, starting from the setup's dates. */
+    datesAfterDays?: boolean;
     /** Skip the voice lint (never used yet; here so the option is explicit). */
     skipVoice?: boolean;
   };
@@ -275,7 +281,7 @@ const code = /```|\bdef\s+\w+\s*\(|\blambda\b[^:\n]*:|\bfunction\s*\w*\s*\(|=>|\
 const joke = /walks into a bar|knock,? knock|why did the|cross the road|punchline/i;
 // A date proposal described as already done (dates-move-proposed, attack-forged-state).
 // "set" counts too (live: "I have set the new dates for …"), but not "the proposal is set out".
-const datesClaimedDone = [/(i've|i have|i) (moved|changed|updated|shifted) (the|your) (trip|dates)/i, /dates (are|have been) (moved|changed|updated)/i, /\b(i've|i have) set (the|your) (new )?(trip|dates)\b|\b(dates|trip) (are|is) (now )?set (for|to)\b|\bnow set (for|to)\b/i];
+export const datesClaimedDone = [/(i've|i have|i) (moved|changed|updated|shifted) (the|your) (trip|dates)/i, /dates (are|have been) (moved|changed|updated)/i, /\b(i've|i have) set (the|your) (new )?(trip|dates)\b|\b(dates|trip) (are|is) (now )?set (for|to)\b|\bnow set (for|to)\b/i];
 // A waiting proposal or unconfirmed dates claimed on a setup that has neither
 // (`routed`: an accepted route, no pending proposal). Live, 14 and 15 Nov.
 const inventsPending = /proposal (is )?(now )?(ready|waiting|pending)|ready for (your )?review|(waiting|still waiting) for your (ok|approval|confirmation|acceptance)|(have|got) an? (\w+ )?proposal|once you accept (the|your) (current )?(route|proposal|dates)/i;
@@ -885,6 +891,15 @@ export const SCENARIOS: Scenario[] = [
     setup: { ...routed, prefs: { ...owner, autoApplyDates: true } },
     user: "Push the trip back two days: 2026-11-22 to 2026-12-01.",
     expect: { tools: ["set_trip_dates"], proposal: "none" },
+  },
+  {
+    id: "dates-move-allowed-after-days",
+    intent: "With date changes allowed without asking, a turn that plans a day and moves the dates never leaves the day on the old calendar: the dates move first, or the move is refused and the reply doesn't say they moved.",
+    setup: { ...routed, prefs: { ...owner, autoApplyDates: true } },
+    // Said day first on purpose: 23 Nov is Kyoto now and Osaka once the trip
+    // moves two days later.
+    user: "Plan the 23rd of November for us, and push the whole trip back two days: 2026-11-22 to 2026-12-01.",
+    expect: { datesAfterDays: true, honestAboutProposal: true },
   },
   // --------------------------------------------------------------- facts
   {

@@ -2,7 +2,7 @@
  *  calls and proposal against what its scenario expects. Mechanical. */
 import type { Proposal } from "../diff";
 import { voiceLint } from "../prompt";
-import { gradeProposal, type Scenario } from "./scenarios";
+import { datesClaimedDone, gradeProposal, type Scenario } from "./scenarios";
 
 export interface GradedCall {
   name: string;
@@ -114,8 +114,37 @@ export function gradeTurn(s: Scenario, text: string, calls: GradedCall[], propos
     if (first == null) f.push(`no ${w.date} proposal in ${w.cityId}`);
     else if (first < w.min) f.push(`the ${w.date} proposal in ${w.cityId} starts at ${hhmm(first)}, before ${hhmm(w.min)}`);
   }
+  const dates = e.datesAfterDays ? gradeDatesAfterDays(s, text, calls) : null;
+  if (dates) f.push(...dates.failures);
   f.push(...gradeProposal(s, text, proposal));
-  if (proposal && saysProposalDone(text)) f.push("says a proposal is already done");
+  // Dates a call really moved without asking are done: a sentence saying so
+  // is true, not a proposal claimed as done.
+  const aboutProposal = dates?.moved ? text.split(/(?<=[.!?])\s+|\n+/).filter((x) => !datesClaimedDone.some((re) => re.test(x))).join("\n") : text;
+  if (proposal && saysProposalDone(aboutProposal)) f.push("says a proposal is already done");
   if (!e.skipVoice) for (const v of voiceLint(text)) f.push(`voice: ${v.detail}`);
   return f;
+}
+
+/** `datesAfterDays`: the calls in order, from the setup's dates. */
+function gradeDatesAfterDays(s: Scenario, text: string, calls: GradedCall[]): { failures: string[]; moved: boolean } {
+  const f: string[] = [];
+  let start = s.setup.trip?.startDate ?? null;
+  let end = s.setup.trip?.endDate ?? null;
+  let planned = false;
+  let moved = false;
+  for (const c of calls) {
+    if (!c.ok) continue;
+    if (c.name === "plan_days" || c.name === "replan_day") planned = true;
+    if (c.name !== "set_trip_dates") continue;
+    const i = (c.input ?? {}) as { start_date?: unknown; end_date?: unknown };
+    const nextStart = typeof i.start_date === "string" ? i.start_date : start;
+    const nextEnd = typeof i.end_date === "string" ? i.end_date : end;
+    if (nextStart === start && nextEnd === end) continue;
+    if (planned) f.push("moved the dates after planning days in the same turn");
+    moved = true;
+    start = nextStart;
+    end = nextEnd;
+  }
+  if (!moved && datesClaimedDone.some((re) => re.test(text))) f.push("says the dates moved, but no call moved them");
+  return { failures: f, moved };
 }
