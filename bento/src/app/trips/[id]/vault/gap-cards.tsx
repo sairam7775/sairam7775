@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Gap, GapSeverity, NightCoverage } from "@/lib/vault/gaps";
 import { dismissGap, restoreGap } from "./actions";
 import { copy } from "@/copy";
+import { SubmitButton } from "@/components/form-controls";
 import { AskLink } from "../ask-link";
 
 const t = copy.vault;
@@ -165,7 +166,7 @@ export function DismissForm({ tripId, gapKey, back }: { tripId: string; gapKey: 
       <input type="hidden" name="gapKey" value={gapKey} />
       {back && <input type="hidden" name="from" value="trip" />}
       {back?.day && <input type="hidden" name="day" value={back.day} />}
-      <button className="min-h-9 rounded-full px-3 text-[0.84rem] text-ink-2 hover:bg-sunk">{t.dismiss}</button>
+      <SubmitButton pending={copy.common.saving} className="min-h-9 rounded-full px-3 text-[0.84rem] text-ink-2 hover:bg-sunk">{t.dismiss}</SubmitButton>
     </form>
   );
 }
@@ -185,7 +186,7 @@ export function DismissedGaps({ tripId, gaps }: { tripId: string; gaps: Pick<Gap
             <form action={restoreGap}>
               <input type="hidden" name="tripId" value={tripId} />
               <input type="hidden" name="gapKey" value={g.key} />
-              <button className="min-h-9 rounded-full px-3 text-[0.84rem] font-medium text-ink-2 underline underline-offset-2 hover:bg-sunk">{t.restore}</button>
+              <SubmitButton pending={copy.common.saving} className="min-h-9 rounded-full px-3 text-[0.84rem] font-medium text-ink-2 underline underline-offset-2 hover:bg-sunk">{t.restore}</SubmitButton>
             </form>
           </li>
         ))}
