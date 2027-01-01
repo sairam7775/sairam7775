@@ -3,6 +3,7 @@ import { buildGraph, route } from "../graph";
 import { edges, networks, stations } from "../seed";
 import * as kawagoe from "../seed/kawagoe";
 import { transitSeedSql } from "../export-sql";
+import { RAIL_PASSES } from "../passes";
 import { fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { hardFilter } from "@/lib/engine/filter";
 import { planDay } from "@/lib/engine/schedule";
@@ -87,6 +88,23 @@ describe("kawagoe.ts", () => {
     for (const a of cities) for (const b of cities) if (a !== b)
       expect(fastestBetweenCities(a, b, g), `${a} → ${b}`).toEqual(fastestBetweenCities(a, b, without));
   }, WHOLE_NETWORK_MS);
+
+  it("tells each Tobu ride its own paper-ticket fare", () => {
+    const note = (from: string, to: string) => edges.find((e) => e.from === from && e.to === to && e.line === TOBU)!.note;
+    for (const [a, b] of [["kawagoe", "kawagoeshi"], ["kawagoeshi", "kawagoe"]]) expect(note(a, b), `${a} → ${b}`).toBe("One stop. ¥160 by paper ticket.");
+    for (const [a, b] of [["ikebukuro", "kawagoe"], ["kawagoeshi", "ikebukuro"]]) expect(note(a, b), `${a} → ${b}`).toContain("¥490 by paper ticket");
+  });
+
+  it("names its lines at Ikebukuro and Takadanobaba, so a request for Tobu Ikebukuro or Seibu Takadanobaba finds the station", () => {
+    expect(g.stations.get("ikebukuro")!.lines).toEqual(expect.arrayContaining([TOBU, JR]));
+    expect(g.stations.get("takadanobaba")!.lines).toContain(SEIBU);
+  });
+
+  // JR East's pass page refused an automated read and no other official page
+  // confirmed the area: left out, so no saving is claimed (passes.ts).
+  it("keeps Kawagoe out of the Tokyo Wide Pass's stations until its area is confirmed", () => {
+    expect(RAIL_PASSES.find((p) => p.id === "tokyo-wide-3")!.coverage.stations).not.toContain("kawagoe");
+  });
 
   it("is in the transit seed's SQL", () => {
     const sql = transitSeedSql(networks, stations, edges);
@@ -189,6 +207,43 @@ describe("Kawagoe's places", () => {
     }
   });
 
+  it("keeps each place's station, walk and adult price", () => {
+    const got = Object.fromEntries(mine.map((p) => [p.id, [p.station, p.walk, p.cost]]));
+    expect(got).toEqual({
+      "kwe-kurazukuri": ["hon-kawagoe", 15, 0], "kwe-toki-no-kane": ["hon-kawagoe", 15, 0], "kwe-kashiya-yokocho": ["hon-kawagoe", 21, 0],
+      "kwe-kitain": ["hon-kawagoe", 15, 400], "kwe-hikawa": ["hon-kawagoe", 28, 0], "kwe-honmaru-goten": ["hon-kawagoe", 25, 100],
+      "kwe-city-museum": ["hon-kawagoe", 27, 200], "kwe-matsuri-kaikan": ["hon-kawagoe", 20, 300], "kwe-taisho-roman": ["hon-kawagoe", 12, 0],
+    });
+  });
+
+  // Worked out here by hand from the pages' rules and 2027's holidays, not with the seed's helpers.
+  it("holds exactly the closed days the pages give for 2027, and no others", () => {
+    const MUSEUMS = ["2027-01-12", "2027-01-22", "2027-02-26", "2027-03-23", "2027-03-26", "2027-04-23", "2027-05-06", "2027-05-28", "2027-06-25",
+      "2027-07-20", "2027-07-23", "2027-08-27", "2027-09-21", "2027-09-24", "2027-10-12", "2027-10-22", "2027-11-26", "2027-12-24"];
+    const MATSURI = ["2027-01-13", "2027-01-27", "2027-02-10", "2027-02-24", "2027-03-10", "2027-03-24", "2027-04-14", "2027-04-28", "2027-05-12",
+      "2027-05-26", "2027-06-09", "2027-06-23", "2027-07-14", "2027-07-28", "2027-08-12", "2027-08-25", "2027-09-08", "2027-09-22", "2027-10-13",
+      "2027-10-27", "2027-11-10", "2027-11-24", "2027-12-08", "2027-12-22"];
+    const closures = Object.fromEntries(mine.map((p) => [p.id, [p.closedWeekdays ?? [], p.closedDates ?? [], p.closedYearly ?? []]]));
+    expect(closures).toEqual({
+      "kwe-kurazukuri": [[], [], []], "kwe-toki-no-kane": [[], [], []], "kwe-kashiya-yokocho": [[], [], []], "kwe-hikawa": [[], [], []], "kwe-taisho-roman": [[], [], []],
+      "kwe-kitain": [[], [], ["12-25..01-08", "02-02..02-03", "04-02..04-05", "08-16"]],
+      "kwe-honmaru-goten": [[1], MUSEUMS, ["12-29..01-03"]],
+      "kwe-city-museum": [[1], MUSEUMS, ["12-29..01-03"]],
+      "kwe-matsuri-kaikan": [[], MATSURI, ["12-29..01-01"]],
+    });
+  });
+
+  it("says in the tips what Bento does where a page's rule and the plan differ", () => {
+    // Open on a Monday holiday, shut the next day: Bento leaves both out.
+    expect(seed("kwe-honmaru-goten").tip).toContain("When a Monday is a public holiday it opens and closes the next day instead; Bento leaves it out of plans on both days.");
+    expect(seed("kwe-city-museum").tip).toContain("open on a Monday public holiday and closed the next day, though Bento leaves it out of plans on both");
+    for (const id of ["kwe-honmaru-goten", "kwe-city-museum"]) expect(seed(id).tip, id).not.toContain("the next day when Monday");
+    // Kita-in from 1 to 8 January: only the 500 Rakan; no crowd note for a day Bento never plans it.
+    expect(seed("kwe-kitain").tip).toContain("from 1 January the 500 Rakan alone can be seen, 9:00 to 15:30");
+    expect(seed("kwe-kitain").crowdNote).not.toContain("January");
+    expect(seed("kwe-toki-no-kane").tip).toContain("between 1627 and 1634");
+  });
+
   it("is in the places seed's SQL", () => {
     const sql = placesSeedSql(allPlaces);
     expect(sql).toContain("-- kawagoe · 9 records");
@@ -200,6 +255,22 @@ describe("Kawagoe's places", () => {
   it("has the Kurazukuri Museum's works and the city museum's 2027 calendar read again after March 2027", () => {
     expect(seed("kwe-kurazukuri").tip).toContain("March 2027");
     expect(today < "2027-04-01", "The Kurazukuri Museum's works were planned to the end of March 2027, and the city museum's calendar after March 2027 is worked out from its rule: read www.city.kawagoe.saitama.jp/kanko/k-spots/1011557/1011560.html, museum/1014602.html and museum/1014603.html, then update places/seed/kawagoe.ts").toBe(true);
+  });
+
+  it("has Seibu's Tokiiro Express read again before spring 2027", () => {
+    expect(edges.find((e) => e.from === "takadanobaba" && e.to === "hon-kawagoe")!.note).toContain("Koedo limited express");
+    expect(today < "2027-03-01", "Seibu replaces the Koedo limited express with the Tokiiro Express in spring 2027: read seiburailway.jp/railways/tokiiro/ and update SEIBU_NOTE in transit/seed/kawagoe.ts").toBe(true);
+  });
+
+  it("has Tobu's minutes checked again on its timetable of 13 March 2027", () => {
+    expect(today < "2027-03-13", "Tobu's new Tojo Line timetable starts on 13 March 2027: check the Ikebukuro – Kawagoe minutes and the Kawagoe Limited Expresses in transit/seed/kawagoe.ts").toBe(true);
+  });
+
+  // Like Narai's: the rules are written out for 2027 only (holiday-shift.ts).
+  it("has 2028's closing days added before they are needed", () => {
+    const last = (id: string) => seed(id).closedDates!.at(-1)!;
+    for (const id of ["kwe-honmaru-goten", "kwe-city-museum", "kwe-matsuri-kaikan"]) expect(last(id).slice(0, 4), id).toBe("2027");
+    expect(today < "2027-11-01", "Honmaru Goten's, the city museum's and the festival museum's closing days stop at 2027: add 2028's holidays to places/seed/holiday-shift.ts and their dates to places/seed/kawagoe.ts").toBe(true);
   });
 
   it("has Kita-in's gate works read again after September 2027", () => {

@@ -117,7 +117,11 @@ describe("nagano.ts", () => {
       // Kawagoe keeps the Azusa, but the Kagayaki's quicker way to Matsumoto
       // from Tokyo shrinks the 20 minutes' slack, so JR's through rapid
       // (one change, 225 minutes) gives way to Tobu to Ikebukuro (208).
-      if (a === "kawagoe" || b === "kawagoe") continue;
+      if (a === "kawagoe" || b === "kawagoe") {
+        const legs = ["Tobu Tojo Line · Express", "JR Saikyo Line", "JR Chuo Line · Azusa"];
+        expect([now.legs.map((l) => l.line), now.minutes], `${a} → ${b}`).toEqual([a === "kawagoe" ? legs : [...legs].reverse(), 208]);
+        continue;
+      }
       expect(now.legs.map((l) => l.line), `${a} → ${b}`).toEqual(expect.arrayContaining([kanazawaSide.some((c) => c === a || c === b) ? WEST : KAGAYAKI, NORTH]));
     }
     expect(changed).toContain("tokyo-city>matsumoto");
