@@ -162,7 +162,10 @@ export const RAIL_PASSES: RailPass[] = [
   // from /en/multi/pass/purchase.html (no Temporary Visitor requirement for
   // this pass). Stations: every JR East, Tokyo Monorail, Rinkai and Fujikyu station in
   // the seed, all inside the area (Tokyo, Kanagawa, Narita, Utsunomiya, Nikko,
-  // Kawaguchiko).
+  // Kawaguchiko), except Kawagoe (seed/kawagoe.ts): JR East's pass page refused
+  // an automated read on 1 January 2027 and no other official page confirmed
+  // the area, so it is left out and no saving is shown for it. Add it once the
+  // pass's area map is read.
   {
     id: "tokyo-wide-3",
     family: "tokyo-wide",
