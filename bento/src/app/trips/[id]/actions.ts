@@ -39,14 +39,6 @@ export async function acceptProposal(formData: FormData) {
     redirect(`/trips/${tripId}?error=${encodeURIComponent(copy.trip.proposals.unreadable)}`);
   }
 
-  // A trip's first route is the moment to look at what to book: asked
-  // before applying, because applying adds the cities.
-  let firstRoute = false;
-  if (proposal.route) {
-    const { count } = await db.from("trip_cities").select("city_id", { count: "exact", head: true }).eq("trip_id", tripId);
-    firstRoute = count === 0;
-  }
-
   const store = new SupabaseStore(db, tripId, user.id);
   try {
     await store.applyProposal(proposal, messageId);
@@ -81,11 +73,11 @@ export async function acceptProposal(formData: FormData) {
     }
   }
 
-  // The first route goes on to Bookings. `accepted` lets that page count
-  // the answer once (the card that would have counted it is gone).
-  const error = warning ? `error=${encodeURIComponent(warning)}` : null;
-  if (firstRoute) redirect(`/trips/${tripId}/vault?welcome=1&accepted=${messageId}${error ? `&${error}` : ""}`);
-  if (error) redirect(`/trips/${tripId}?${error}`);
+  // Every answer stays where it was given, the first route too: no day is
+  // planned yet, so what comes next is planning them (the plan's next-step
+  // card), not Bookings. Staying also keeps the card on screen, so it cheers
+  // and counts the answer itself.
+  if (warning) redirect(`/trips/${tripId}?error=${encodeURIComponent(warning)}`);
   await clearError(`/trips/${tripId}`);
 }
 

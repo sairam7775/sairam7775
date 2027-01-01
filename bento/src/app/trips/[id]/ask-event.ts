@@ -17,3 +17,17 @@ export function onAsk(handler: (question: string) => void, target: EventTarget =
   target.addEventListener(ASK_EVENT, listener);
   return () => target.removeEventListener(ASK_EVENT, listener);
 }
+
+/** Opens the chat (the phone's sheet) without a question: the next-step
+ *  card's "See the suggestion", pointing at a proposal waiting there. */
+export const OPEN_EVENT = "bento-man:open";
+
+export function openBentoMan(target: EventTarget = window): void {
+  target.dispatchEvent(new Event(OPEN_EVENT));
+}
+
+export function onOpenBentoMan(handler: () => void, target: EventTarget = window): () => void {
+  const listener = () => handler();
+  target.addEventListener(OPEN_EVENT, listener);
+  return () => target.removeEventListener(OPEN_EVENT, listener);
+}

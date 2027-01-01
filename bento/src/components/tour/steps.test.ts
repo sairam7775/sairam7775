@@ -1,5 +1,10 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { TOURS, TOUR_IDS } from "./steps";
+
+const APP = path.resolve(__dirname, "..", "..", "app", "trips", "[id]");
+const read = (...files: string[]) => files.map((f) => readFileSync(path.join(APP, f), "utf8")).join("\n");
 
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 
@@ -13,6 +18,25 @@ describe("tours", () => {
       }
     }
   });
+  it("the plan's tour follows the page and ends on planning the days, not on Bookings", () => {
+    const targets = TOURS.trip.flatMap((s) => (s.target ? [s.target] : []));
+    expect(targets).toEqual(["chat", "edit-trip", "vault", "day-box"]);
+  });
+
+  it("the Bookings tour ends by pointing back to planning", () => {
+    expect(TOURS.vault.at(-1)?.target).toBe("back-to-plan");
+  });
+
+  it("every step's target is marked on its page", () => {
+    const pages = {
+      trip: read("page.tsx", "trip-chat.tsx", "trip-actions.tsx", "day-box.tsx", "bookings-bar.tsx"),
+      vault: read("vault/page.tsx", "vault/planning-links.tsx"),
+    };
+    for (const id of ["trip", "vault"] as const) {
+      for (const s of TOURS[id]) if (s.target) expect(pages[id]).toContain(`data-tour="${s.target}"`);
+    }
+  });
+
   it("covers the three pages", () => {
     expect(TOUR_IDS.sort()).toEqual(["trip", "trips", "vault"]);
   });

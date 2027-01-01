@@ -22,16 +22,18 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { target: "new-trip", ...t.trips.newTrip },
     t.trips.open,
   ],
+  // In the page's order, ending on planning the days: Bookings is a side page.
   trip: [
     { target: "chat", ...t.trip.chat },
     { target: "edit-trip", ...t.trip.edit },
-    { target: "day-box", ...t.trip.dayBox },
     { target: "vault", ...t.trip.vault },
+    { target: "day-box", ...t.trip.dayBox },
     t.trip.end,
   ],
   vault: [
     t.vault.missing,
     { target: "add-booking", ...t.vault.add },
+    { target: "back-to-plan", ...t.vault.back },
   ],
 };
 

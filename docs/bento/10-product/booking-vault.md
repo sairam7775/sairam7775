@@ -6,7 +6,7 @@ code:
   - bento/src/lib/vault/
   - bento/src/app/trips/[id]/vault/
   - bento/src/app/api/parse-booking/
-last_reviewed: 2026-12-10
+last_reviewed: 2027-01-01
 ---
 
 # The booking vault and gaps
@@ -17,13 +17,14 @@ The traveller keeps their bookings in the trip's **vault** (flights, hotels, tra
 
 ## User journey
 
-1. When the traveller accepts a trip's **first route**, Bento opens the vault (`/trips/<id>/vault?welcome=1`), so what to book comes straight after the plan. Later they open it from the bookings bar on the trip page.
-2. **Bento Man sits at the top** (`bento-man-card.tsx`, `lib/vault/bento-man-tip.ts`): a welcome on that first visit, one tip from the most serious gap, and up to three questions for gaps he can help with. A question, or a gap card's **Ask Bento Man**, opens his chat on the same page (beside the vault on a wide screen, as a sheet on a phone) with the question in the box. Nothing is sent until the traveller presses Send.
-3. They add a booking: type it in, or paste a confirmation and let Bento fill the form for them to check.
-4. A ribbon shows one bar per night, solid where covered and hatched where not. Under it, sentences such as: "You have nowhere to sleep on the night of 26 November. Your Kyoto hotel runs through the 25th and the next booking starts on the 27th."
-5. They can drag a booking into one of its days, where it sits as a fixed block at its booked time.
-6. A gap they've seen and chosen to live with can be dismissed. It's kept, not deleted.
-7. Under the gaps, **luggage cards** say what to know about a big case on each change of city ([luggage](luggage.md)). They aren't gaps: they never count as something missing, and they can be dismissed and brought back the same way.
+1. **Bookings is a side page; the plan is the main one.** Accepting a route, the first one included, leaves the traveller on the plan, where the next step is planning their days ([proposals and diffs](proposals-and-diffs.md)). They open the vault from the bookings bar on the trip page, under the day strip, and its main button, **Back to planning your days**, right under Bento Man's bubble (clear of the floating Ask Bento Man button on a phone), takes them back (the header's "← Plan" does too). An old address from when the first route opened the vault (`?welcome=1&accepted=…`) still opens it, tidied to the plain address.
+2. **Bento Man sits at the top** (`bento-man-card.tsx`, `lib/vault/bento-man-tip.ts`): one tip from the most serious gap, and up to three questions for gaps he can help with. A question, or a gap card's **Ask Bento Man**, opens his chat on the same page (beside the vault on a wide screen, as a sheet on a phone) with the question in the box. Nothing is sent until the traveller presses Send. These are page words only: none of them is part of what Bento Man is told. If a proposal accepted in the chat here changes the days or the route, the note under it links to the plan ("See it on your plan →", the earliest day it planned).
+3. **Calm until a day is planned** (`lib/vault/calm.ts`). While nothing is booked and either the trip has no dates or no day has a stop (a traveller's own stop counts), the page shows no unbooked night as blocking: no "N blocking" badge, no hatched nights, no gap cards, and a shorter intro. It says "Nothing recorded yet." and that there's no rush, and Bento Man says the same, with what comes first: dates, then the route, then the days. Neither ever says nothing needs booking: the nights are real as soon as there are dates. The form keeps the one **Add a booking**. The plan's bookings bar is quiet the same way: "Nothing recorded yet. Add bookings here as you make them.", no count, no red nights. **A trip that starts within 14 days** (`SOON_DAYS`, Japan date, or has started) with dates and nothing booked is never calm. Once a day has a stop, or anything is booked, the ribbon and the gap cards are back as below. The gaps are still worked out the same way all along; only how the pages show them waits. If the days or the bookings couldn't be read, or the check couldn't read everything, the page is never calm on a guess and shows as below, saying so.
+4. They add a booking: type it in, or paste a confirmation and let Bento fill the form for them to check.
+5. A ribbon shows one bar per night, solid where covered and hatched where not. Under it, sentences such as: "You have nowhere to sleep on the night of 26 November. Your Kyoto hotel runs through the 25th and the next booking starts on the 27th." With no dates, the ribbon says there are no nights to cover yet, with **Add dates**, which opens the plan's edit panel.
+6. They can drag a booking into one of its days, where it sits as a fixed block at its booked time.
+7. A gap they've seen and chosen to live with can be dismissed. It's kept, not deleted.
+8. Under the gaps, **luggage cards** say what to know about a big case on each change of city ([luggage](luggage.md)). They aren't gaps: they never count as something missing, and they can be dismissed and brought back the same way.
 
 ## Acceptance criteria
 

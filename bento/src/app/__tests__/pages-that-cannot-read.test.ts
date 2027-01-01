@@ -42,6 +42,7 @@ import { TripReviewCard } from "../trips/[id]/trip-review";
 import PrintPlan from "../trips/[id]/print/page";
 import VaultPage from "../trips/[id]/vault/page";
 import { GapList } from "../trips/[id]/vault/gap-cards";
+import { BookingsBar } from "../trips/[id]/bookings-bar";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const down: Answer = { data: null, error: { message: "database down" } };
@@ -86,7 +87,8 @@ describe("the bookings page", () => {
     await expect(VaultPage(props())).rejects.toMatchObject({ message: "database down" });
   });
   it("says it couldn't check when the planned days can't be read", async () => {
-    set({ trips: trip });
+    // A planned day, so the page isn't calm (nothing to book yet) to begin with.
+    set({ trips: trip, itinerary_days: { data: [{ date: "2027-04-01", itinerary_items: [{ place_id: "kyt-kiyomizu" }] }] } });
     expect(find(await VaultPage(props()), GapList)?.props.incomplete).toBe(false);
     set({ trips: trip, itinerary_days: down });
     expect(find(await VaultPage(props()), GapList)?.props.incomplete).toBe(true);
@@ -102,7 +104,9 @@ describe("the plan", () => {
   it("never says every booking is made when it couldn't check", async () => {
     const report = { gaps: [], blocking: 0, incomplete: true };
     set({ trips: trip, trip_cities: { data: route }, report: report as Answer });
-    const words = [...all(await TripPage(props()))].flatMap((e) => [e.props.children].flat()).filter((c) => typeof c === "string");
+    // The bookings bar is its own component: opened here to read its words.
+    const opened = (e: { type: unknown; props: Record<string, unknown> }) => (e.type === BookingsBar ? [e, ...all(BookingsBar(e.props as never))] : [e]);
+    const words = [...all(await TripPage(props()))].flatMap(opened).flatMap((e) => [e.props.children].flat()).filter((c) => typeof c === "string");
     expect(words).toContain(bookingsBarLine({ ...report, coveredNights: 0, totalNights: 2 } as never));
   });
   it("fails, rather than looking unshared, when its link can't be read", async () => {
