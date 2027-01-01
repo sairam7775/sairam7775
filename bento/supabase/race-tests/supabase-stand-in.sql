@@ -5,7 +5,8 @@
 -- Stands in for:
 --   - the API roles anon, authenticated and service_role, and Supabase's
 --     default grants to them on everything new in public;
---   - auth.users (only the columns the migrations touch) and auth.uid(),
+--   - auth.users (only the columns the migrations touch, and
+--     email_confirmed_at, which 0062 reads) and auth.uid(),
 --     read from request.jwt.claim.sub as PostgREST sets it;
 --   - storage.buckets, storage.objects and storage.foldername (0004);
 --   - PostGIS, which the embedded binaries don't include: 0001 makes three
@@ -30,6 +31,7 @@ grant usage on schema auth to anon, authenticated, service_role;
 create table auth.users (
   id                 uuid primary key,
   email              text,
+  email_confirmed_at timestamptz,
   raw_user_meta_data jsonb not null default '{}'::jsonb,
   created_at         timestamptz not null default now()
 );

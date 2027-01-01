@@ -4,6 +4,7 @@ import { LegalPage, LegalSection } from "@/components/legal/legal-page";
 import { namedProvider } from "@/lib/bento-man/provider";
 import { googleSignInEnabled } from "@/lib/auth-config";
 import { analyticsDeletionConfigured } from "@/lib/account/delete";
+import { remindersOn } from "@/lib/account/trip-reminders";
 
 const t = copy.privacy;
 
@@ -28,14 +29,16 @@ export default function Privacy() {
   const chat = namedProvider();
   const google = googleSignInEnabled();
   const analyticsDeletion = analyticsDeletionConfigured();
+  // Trip reminders are described only where they can be turned on.
+  const reminders = remindersOn();
   return (
-    <LegalPage title={t.title} updated={t.updated} intro={t.intro} current="/privacy">
+    <LegalPage title={t.title} updated={t.updated(reminders)} intro={t.intro} current="/privacy">
       {Object.entries(t.sections).map(([id, s]) => (
         <LegalSection
           key={id}
           id={id}
           heading={s.heading}
-          body={typeof s.body === "function" ? s.body(chat, google, analyticsDeletion) : s.body}
+          body={typeof s.body === "function" ? s.body(chat, google, analyticsDeletion, reminders) : s.body}
           link={LINKS[id as keyof typeof t.sections]}
         />
       ))}
