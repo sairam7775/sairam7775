@@ -11,6 +11,7 @@ const db = vi.hoisted(() => ({
   days: [] as { date: string; itinerary_items: { place_id: string }[] }[],
   bookings: [] as unknown[],
   tier: "deep",
+  noRoute: false,
 }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => { throw new Error(`redirect:${to}`); },
@@ -22,7 +23,7 @@ vi.mock("@/lib/supabase/server", () => ({
     auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) },
     from: (table: string) => {
       const rows = (): unknown[] => table === "trip_cities"
-        ? [{ city_id: "kyoto", nights: 3, sort_order: 0, arrive_date: "2027-04-10", depart_date: "2027-04-13", cities: { name: "Kyoto", coverage_tier: db.tier } }]
+        ? db.noRoute ? [] : [{ city_id: "kyoto", nights: 3, sort_order: 0, arrive_date: "2027-04-10", depart_date: "2027-04-13", cities: { name: "Kyoto", coverage_tier: db.tier } }]
         : table === "itinerary_days" ? db.days : [];
       const chain: Record<string, unknown> = {};
       for (const m of ["select", "eq", "order", "in"]) chain[m] = () => chain;
@@ -66,6 +67,7 @@ beforeEach(() => {
   db.days = [];
   db.bookings = [];
   db.tier = "deep";
+  db.noRoute = false;
 });
 
 describe("Bookings before any day is planned (a route just accepted)", () => {
@@ -201,6 +203,15 @@ describe("the chat on Bookings", () => {
   it("knows it is on Bookings, so an accepted change links to the plan", async () => {
     const els = await page();
     expect(els.find((e) => e.type === Chat)!.props.onBookings).toBe(true);
+  });
+
+  it("knows the trip has a route, so an empty chat offers planning the days", async () => {
+    expect((await page()).find((e) => e.type === Chat)!.props.hasRoute).toBe(true);
+  });
+
+  it("knows a trip without a route has none, so an empty chat offers starting one", async () => {
+    db.noRoute = true;
+    expect((await page()).find((e) => e.type === Chat)!.props.hasRoute).toBe(false);
   });
 });
 

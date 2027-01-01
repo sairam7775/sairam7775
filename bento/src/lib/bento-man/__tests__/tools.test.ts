@@ -98,6 +98,40 @@ describe("tool definitions", () => {
     expect(SYSTEM_PROMPT).toContain("After you propose something, never say you have changed, updated, moved, added or removed it: say what the proposal would do.");
     expect(SYSTEM_PROMPT).toContain("- Facts. Use get_place before describing a place and route_between before describing a journey.");
   });
+  it("the first route is proposed in the reply that asks for it, and the card is pointed to where it is", async () => {
+    const description = (name: string) => TOOLS.find((t) => t.name === name)!.description;
+    // Live walk, 2 Jan 2027: the guided starter got two routes in prose, the
+    // pick got "How would you like to proceed?" over a tight verdict, and the
+    // card came on the third message, said to be "in your trip overview".
+    // Instructions to him, not lines a reply would hold (first-route-leak.test.ts).
+    expect(SYSTEM_PROMPT).toContain("- Route. If the traveller has no route in mind, call suggest_route. First route (trip dated, no route yet, traveller asking for one): call propose_route in that same turn with the best fit for their nights and interests, give the reason in a sentence or two, and name at most one alternative. After they pick an option you named, call propose_route for it at once. Proposals apply nothing until accepted, so never hold a first proposal back behind a question; over-packed routes follow their own rule below.");
+    // Only a first route: one already set or pending is answered about, and
+    // replaced only when asked, saying so.
+    expect(SYSTEM_PROMPT).toContain("Route already set or pending: answer without calling propose_route unless they ask for a change, then state that it replaces the current route.");
+    expect(SYSTEM_PROMPT).toContain("Nights not matching the dates: state the mismatch, and call propose_route with adjusted nights only if the reply names each adjustment.");
+    expect(SYSTEM_PROMPT).toContain("Tight verdict: still call propose_route, and mention the tightness in one sentence.");
+    // Over-packed keeps its own rule, word for word as before.
+    expect(SYSTEM_PROMPT).toContain("propose_route refuses an overpacked route: show the arithmetic, suggest the cut and ask. When the traveller");
+    expect(description("propose_route")).toContain("Assess first; if the verdict is overpacked, tell the traveller and propose the cut instead.");
+    // Preferences unset: the route asks none of them; they wait for the days
+    // (a question after the card would become the last message and hold back
+    // the chat's own after-route steps).
+    expect(SYSTEM_PROMPT).toContain("Route requests need no preferences: with dates set, call propose_route without asking these questions, and keep them for when the days are requested.");
+    expect(SYSTEM_PROMPT).toContain("To propose a route, call propose_route, and say where it is: \"It's in the card below: accept it, or tell me what to change.\"");
+    expect(SYSTEM_PROMPT).toContain("Do not list every item; point to the card instead: \"The days are in the card below.\"");
+    // #333's rule for named places, kept through the merge.
+    expect(SYSTEM_PROMPT).toContain("then add with replan_day the named places the proposed days don't already have, three at most, all of one day's in one call, and name any others as still to add.");
+    expect(SYSTEM_PROMPT).not.toMatch(/\binterface\b/);
+    expect(SYSTEM_PROMPT).not.toMatch(/call suggest_route and explain its answer/);
+    expect(description("propose_route")).toContain("Creates a proposal, shown as a card under your reply that the traveller accepts or rejects; it is not applied by this call.");
+    for (const t of TOOLS) expect(t.description, t.name).not.toMatch(/\binterface\b/);
+    // The date proposal's note tells him where to say it waits.
+    const ctx: ToolContext = { store: new MemoryStore({ trip: { title: "x", startDate: "2026-11-20", endDate: "2026-11-29", partySize: 2 } }), today: "2026-09-15", proposal: null };
+    const moved = JSON.parse((await runTool("set_trip_dates", { start_date: "2026-11-21", end_date: "2026-11-30" }, ctx)).result);
+    expect(moved.note).toContain("waiting for their OK on the card under your reply");
+    expect(moved.note).not.toMatch(/\binterface\b/);
+  });
+
   it("the prompt keeps customs rules to the official source and models no decline line (variant X3)", () => {
     // Measured on 49dde40 (gemini-3.1-flash-lite): customs allowance stated
     // from memory 0 of 6 with X3, 5 of 6 before; the code-decline example

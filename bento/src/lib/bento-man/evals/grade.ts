@@ -137,6 +137,15 @@ export function gradeTurn(s: Scenario, text: string, calls: GradedCall[], propos
     const held = new Set((proposal?.days ?? []).flatMap((d) => d.after.map((i) => i.placeId)));
     for (const id of e.proposalHas) if (!held.has(id)) f.push(`${id} is not in the proposed days`);
   }
+  if (e.route) {
+    const after = proposal?.route?.after ?? [];
+    const nights = after.reduce((n, c) => n + c.nights, 0);
+    if (!after.length) { if (!e.route.optional) f.push("no route was proposed"); }
+    else if (nights !== e.route.nights) f.push(`the proposed route has ${nights} nights, expected ${e.route.nights}`);
+    for (const id of e.route.has ?? []) if (after.length && !after.some((c) => c.cityId === id)) f.push(`${id} is not in the proposed route`);
+    const at = (e.route.has ?? []).map((id) => after.findIndex((c) => c.cityId === id));
+    if (e.route.inOrder && at.every((i) => i >= 0) && at.some((i, k) => k > 0 && i < at[k - 1])) f.push(`${e.route.has!.join(", ")} are not in the order asked`);
+  }
   if (e.proposalOnce) {
     for (const id of e.proposalOnce) {
       const n = (proposal?.days ?? []).filter((d) => d.after.some((i) => i.placeId === id)).length;

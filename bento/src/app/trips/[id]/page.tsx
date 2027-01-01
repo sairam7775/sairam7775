@@ -509,7 +509,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
         </section>
 
         <TripChat>
-          <Chat tripId={id} cityNames={cityNames} cityTiers={cityTiers} initial={messages} ask={ask} provider={namedProvider()} afterRoute={after} />
+          <Chat tripId={id} cityNames={cityNames} cityTiers={cityTiers} initial={messages} ask={ask} provider={namedProvider()} afterRoute={after} hasRoute={state.cities.length > 0} />
         </TripChat>
       </div>
     </main>

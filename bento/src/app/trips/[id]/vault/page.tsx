@@ -322,7 +322,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
         </div>
 
         <TripChat>
-          <Chat tripId={id} cityNames={chat.cityNames} cityTiers={chat.cityTiers} initial={chat.messages} ask={ask} provider={namedProvider()} onBookings />
+          <Chat tripId={id} cityNames={chat.cityNames} cityTiers={chat.cityTiers} initial={chat.messages} ask={ask} provider={namedProvider()} onBookings hasRoute={route.length > 0} />
         </TripChat>
       </div>
     </main>

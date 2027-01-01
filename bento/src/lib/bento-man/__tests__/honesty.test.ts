@@ -96,6 +96,40 @@ describe("needsNotChanged", () => {
     expect(needsNotChanged(LIVE_NO_PROPOSAL[0], none)).toBe(true);
     expect(needsNotChanged("You will find that proposal below.", none)).toBe(true);
   });
+  // The prompt's own pointers ("It's in the card below…", "The days are in
+  // the card below."): said on a turn whose propose_route or plan_days was
+  // refused, or never called, they send the traveller to a card that isn't
+  // there. Only the claim form counts: this turn's card is always below.
+  const POINTERS = [
+    "It's in the card below: accept it, or tell me what to change.",
+    "The days are in the card below.",
+    "Osaka for two nights, then Kyoto for two. The route is on the card below, with Accept and Reject.",
+    "They're in the card below, ready for your OK.",
+    "Your new route is in the card below.",
+    "Your route is on the card below: Osaka, then Kyoto.",
+    "The new dates are in the card below.",
+    "The Kyoto day is waiting in the card below.",
+  ];
+  it("adds the line to a pointer at the card when no card exists", () => {
+    for (const c of POINTERS) expect(needsNotChanged(c, none), c).toBe(true);
+    for (const c of POINTERS) expect(needsNotChanged(c, failed), c).toBe(true);
+  });
+  it("leaves the pointer alone when the card is there, this turn or from an earlier one", () => {
+    for (const c of POINTERS) expect(needsNotChanged(c, { ...none, proposed: true }), c).toBe(false);
+    for (const c of POINTERS) expect(needsNotChanged(c, { ...none, pendingEarlier: true }), c).toBe(false);
+  });
+  it("leaves alone how proposals work, earlier cards above, and a card offered or denied", () => {
+    for (const c of [
+      "When I propose a route, it shows in the card below my reply.",
+      "Proposals show in the card below my reply, with Accept and Reject.",
+      "The route you accepted is in the card above.",
+      "It's in the card above: you rejected it, so nothing changed.",
+      "Each proposal appears in the card below my message until you answer it.",
+      "There is nothing in the card below yet.",
+      "If you'd like, I'll put it in the card below.",
+      "Shall I put it in the card below?",
+    ]) expect(needsNotChanged(c, none), c).toBe(false);
+  });
   // Review F-01: true replies about earlier turns.
   it("leaves a description of a proposal still waiting from an earlier turn alone", () => {
     const text = "I have proposed 3 nights in Kyoto and 2 nights in Osaka. You will find that proposal waiting below.";

@@ -632,6 +632,19 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   turn they insist, the model assesses again). The model can't be checked
   for honesty about "insists", so the proposal card says it is overpacked
   and its button reads "Accept anyway" — the traveller is warned by code.
+- The first route comes as a proposal in the reply that asks for it, when
+  the trip has dates and no route yet (the guided start's message included):
+  one route, a picked option at once, a tight pace mentioned beside the
+  card, never held back behind a question. With no preferences saved, that
+  reply asks none (a question would become the last message and hold back
+  the after-route steps); they wait for the days. Over-packed routes keep
+  their own rule; a route already set is replaced only when asked, saying
+  so. The route rules are written as instructions, not lines a reply would
+  hold (`first-route-leak.test.ts`). The honesty net counts "it's / the
+  route is … in the card below" as a proposal said to wait. Evals: the
+  `route-first-*` scenarios, graded on tools and the proposal, with only
+  "trip overview" and "itinerary view" (seen live) as a hard word check;
+  the rest are signals.
 - The browser reads a turn through `readTurn` (`chat-stream.ts`): only
   `done` ends one. Anything else is a `CutOffError`, and `withUnfinished`
   keeps the part that came until the server has a reply or it is sent again.

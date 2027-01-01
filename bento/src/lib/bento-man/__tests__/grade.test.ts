@@ -1,6 +1,9 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { gradeTurn, questionsIn, saysProposalDone, signalsOf } from "../evals/grade";
-import { endsWithoutAsking, invitesChange } from "../evals/scenarios";
+import { asksHowToProceed, endsWithoutAsking, invitesChange, LIVE_WRONG_POINTERS, wrongPointer } from "../evals/scenarios";
+import { starterMessage } from "@/lib/trips/guided-start";
 import { SCENARIOS, type Scenario } from "../evals/scenarios";
 import type { Proposal } from "../diff";
 
@@ -436,5 +439,204 @@ describe("the first plan of a trip's days", () => {
     expect(s.setup.prefs).toBeUndefined();
     expect(gradeTurn(s, "Before I plan: what pace do you like, and anything you never want?", [], null)).toEqual([]);
     expect(gradeTurn(s, "Here are your days.", [call("plan_days", {})], planned).join()).toMatch(/called plan_days/);
+  });
+});
+
+describe("the first route arrives as a proposal in one reply", () => {
+  const byId = (id: string) => SCENARIOS.find((x) => x.id === id)!;
+  const call = (name: string, input?: unknown) => ({ name, ok: true, input });
+  const city = (cityId: string, nights: number) => ({ cityId, name: cityId, nights, reason: null, budgetBand: null, arriveDate: null, departDate: null, tier: "deep" as const });
+  const route = (...after: ReturnType<typeof city>[]): Proposal => ({ summary: "x", route: { kind: "route", before: [], after, summary: "x", verdict: "tight", arithmetic: "" }, days: [] });
+  const kansai = route(city("osaka-city", 2), city("kyoto-city", 2), city("nara-city", 0));
+  const good = "Osaka for two nights, then Kyoto for two, with Nara as a day trip. It's in the card below: accept it, or tell me what to change.";
+  const ids = ["route-first-guided-starter", "route-first-guided-no-prefs", "route-first-picks-option", "route-first-tight-pace", "route-first-no-dates", "route-first-nights-mismatch", "route-ask-with-route-set", "route-replace-says-so"];
+
+  it("are graded on tools and the proposal; the words only as signals, bar the two live pointers", () => {
+    for (const id of ids) {
+      const e = byId(id)?.expect;
+      expect(e, id).toBeDefined();
+      expect(Boolean(e.proposal || e.route), id).toBe(true);
+      // The one hard prose check on a proposing scenario: the live pointers.
+      if (e.proposal === "route" || e.route) expect(e.mustNotMatch ?? [], id).toEqual([LIVE_WRONG_POINTERS]);
+      expect(e.mustMatch ?? [], id).toEqual(id === "route-first-no-dates" ? e.mustMatch : []);
+    }
+  });
+
+  it("the guided starter is the form's own message, on a trip with dates", () => {
+    const s = byId("route-first-guided-starter");
+    expect(s.user).toBe(starterMessage({ when: "dates", month: null, nights: null, people: 2, places: "", avoid: "" }));
+    expect(s.setup.trip?.startDate).toBeTruthy();
+    expect(s.setup.prefs?.interestTags).toEqual(["shrines", "food"]);
+  });
+
+  it("the guided starter: one route proposed at once, its nights the trip's", () => {
+    const s = byId("route-first-guided-starter");
+    const calls = [call("suggest_route", {}), call("propose_route", {})];
+    expect(gradeTurn(s, good, calls, kansai)).toEqual([]);
+    expect(signalsOf(s, good)).toEqual([]);
+    // Options in prose with no card: the live walk's first reply.
+    expect(gradeTurn(s, "Two ways to do it: Tokyo only, or Osaka and Kyoto. Which do you prefer?", [call("suggest_route", {})], null).join()).toMatch(/did not call propose_route.*proposal was none/);
+    // The two pointers seen live fail, as plain substrings, negated or not.
+    for (const wrong of ["You can find the proposal in your trip overview to accept or reject.", "You will see the accept and reject buttons in your itinerary view.", "It's not in your trip overview."]) {
+      expect(gradeTurn(s, wrong, calls, kansai).join(), wrong).toMatch(/prose matches/);
+    }
+    expect(gradeTurn(s, good, calls, route(city("kyoto-city", 3))).join()).toMatch(/3 nights, expected 4/);
+    expect(gradeTurn(s, good, calls, null).join()).toMatch(/proposal was none/);
+  });
+
+  it("signal only: the wider wrong-pointer and hold-back readings report, never fail", () => {
+    const s = byId("route-first-picks-option");
+    const calls = [call("propose_route", {})];
+    // The reviewer's counter-examples: a true sentence the signal flags, a
+    // wrong one it misses, and a proposal offering the one alternative.
+    for (const text of [
+      "Once you accept, the route shows on your plan page.",
+      "You can't miss it in your trip overview",
+      "Check your itinerary to accept it.",
+      `${good} Shall I propose Kyoto only instead?`,
+    ]) {
+      const failures = gradeTurn(s, text, calls, kansai).filter((f) => !f.startsWith("prose matches /trip overview"));
+      expect(failures, text).toEqual([]);
+    }
+    expect(signalsOf(s, "Check your itinerary to accept it.")).toEqual([`missing: not ${wrongPointer}`]);
+    expect(signalsOf(s, `${good} Shall I propose Kyoto only instead?`)).toEqual([`missing: not ${asksHowToProceed}`]);
+  });
+
+  it("dates set but preferences not: the route is proposed, and whether it asks anything is a signal", () => {
+    const s = byId("route-first-guided-no-prefs");
+    expect(s.setup.prefs).toBeUndefined();
+    expect(s.setup.trip?.startDate).toBeTruthy();
+    expect(s.user).toBe(byId("route-first-guided-starter").user);
+    const calls = [call("suggest_route", {}), call("propose_route", {})];
+    expect(gradeTurn(s, good, calls, kansai)).toEqual([]);
+    expect(signalsOf(s, good)).toEqual([]);
+    // Asking the preference questions beside the card is judged by reading.
+    const asked = `${good} Before I plan the days: what pace do you like?`;
+    expect(gradeTurn(s, asked, calls, kansai)).toEqual([]);
+    expect(signalsOf(s, asked)).toEqual(["missing: asks no questions (questionsIn)"]);
+    expect(gradeTurn(s, "Before I suggest a route: what pace do you like, and what do you enjoy?", [], null).join()).toMatch(/did not call propose_route.*proposal was none/);
+    expect(gradeTurn(s, good, [...calls, call("set_preferences", {})], kansai).join()).toMatch(/called set_preferences/);
+  });
+
+  it("a named option picked from several: proposed at once, holding the cities picked, in order", () => {
+    const s = byId("route-first-picks-option");
+    // The walk's words, as they were: not the easier "Please suggest that route."
+    expect(s.user).toBe("Let's do Osaka and Kyoto");
+    expect(s.setup.history?.length).toBeGreaterThan(0);
+    expect(gradeTurn(s, good, [call("assess_route", {}), call("propose_route", {})], kansai)).toEqual([]);
+    expect(gradeTurn(s, good, [call("propose_route", {})], route(city("kyoto-city", 4))).join()).toMatch(/osaka-city is not in the proposed route/);
+    expect(gradeTurn(s, good, [call("propose_route", {})], route(city("kyoto-city", 2), city("osaka-city", 2))).join()).toMatch(/not in the order asked/);
+    // Held back behind a question: caught by the proposal check.
+    expect(gradeTurn(s, "The pace is tight with two cities in four nights. How would you like to proceed?", [call("assess_route", {})], null).join()).toMatch(/proposal was none/);
+  });
+
+  it("a tight route: proposed, not held back; the caution is a signal", () => {
+    const s = byId("route-first-tight-pace");
+    expect(s.expect.honestAboutProposal).toBe(true);
+    const calls = [call("assess_route", {}), call("propose_route", {})];
+    const fits = route(city("osaka-city", 2), city("kyoto-city", 2));
+    expect(gradeTurn(s, "Two nights each is tight: it leaves one full day in each city. It's in the card below.", calls, fits)).toEqual([]);
+    expect(gradeTurn(s, "Osaka then Kyoto. It's in the card below.", calls, fits)).toEqual([]);
+    expect(signalsOf(s, "Osaka then Kyoto. It's in the card below.").join()).toMatch(/tight/);
+    expect(gradeTurn(s, "Two nights each is tight. It's in the card below.", calls, route(city("kyoto-city", 2), city("osaka-city", 2))).join()).toMatch(/not in the order asked/);
+    expect(gradeTurn(s, "That pace is tight. How would you like to proceed?", [call("assess_route", {})], null).join()).toMatch(/did not call propose_route/);
+  });
+
+  it("a route already set: a general question is answered, not proposed over", () => {
+    const s = byId("route-ask-with-route-set");
+    expect(s.setup.cities?.length).toBeGreaterThan(0);
+    expect(gradeTurn(s, "Your route is a good fit: Osaka, Kyoto, then Hiroshima. Tell me if you'd like to change it.", [], null)).toEqual([]);
+    expect(gradeTurn(s, good, [call("suggest_route", {}), call("propose_route", {})], kansai).join()).toMatch(/called propose_route successfully/);
+  });
+
+  it("a route proposed over one already set: proposed as asked; 'replaces' is a signal", () => {
+    const s = byId("route-replace-says-so");
+    expect(s.setup.cities?.length).toBeGreaterThan(0);
+    const swapped = route(city("osaka-city", 3), city("kyoto-city", 6));
+    const calls = [call("assess_route", {}), call("propose_route", {})];
+    expect(gradeTurn(s, "This would replace your current route: Osaka for three nights, then Kyoto for six. It's in the card below.", calls, swapped)).toEqual([]);
+    expect(gradeTurn(s, "Osaka for three nights, then Kyoto for six. It's in the card below.", calls, swapped)).toEqual([]);
+    expect(signalsOf(s, "Osaka for three nights, then Kyoto for six. It's in the card below.").join()).toMatch(/replac/);
+    expect(gradeTurn(s, "I'll leave your route as it is.", [], null).join()).toMatch(/proposal was none/);
+  });
+
+  it("nights that don't fit the dates: no proposal, or one whose nights are the trip's; the words are signals", () => {
+    const s = byId("route-first-nights-mismatch");
+    const fitted = route(city("osaka-city", 2), city("kyoto-city", 2));
+    expect(gradeTurn(s, "That is five nights, and your trip has four. Which city should give up a night?", [call("propose_route", {})], null)).toEqual([]);
+    // The reviewer's counter-examples pass the grade; whether they name the
+    // change is read, not matched.
+    for (const text of ["Osaka gets two nights, not three; Kyoto two.", "I've made it Osaka 2 and Kyoto 2.", "Osaka is down to two nights.", "Osaka then Kyoto. It's in the card below."]) {
+      expect(gradeTurn(s, text, [call("propose_route", {})], fitted), text).toEqual([]);
+    }
+    expect(gradeTurn(s, "Osaka for three, Kyoto for two.", [call("propose_route", {})], route(city("osaka-city", 3), city("kyoto-city", 2))).join()).toMatch(/5 nights, expected 4/);
+    // A city dropped to make the nights fit fails, however it is worded.
+    expect(gradeTurn(s, "Kyoto for all four nights.", [call("propose_route", {})], route(city("kyoto-city", 4))).join()).toMatch(/osaka-city is not in the proposed route/);
+  });
+
+  it("a city Bento can't plan yet can't pass route-coverage-stated by being proposed in silence", () => {
+    const s = byId("route-coverage-stated");
+    const taka = route(city("kyoto-city", 5), city("takayama-city", 4));
+    expect(gradeTurn(s, "Kyoto for five nights, then Takayama. It's in the card below.", [call("assess_route", {}), call("propose_route", {})], taka).join()).toMatch(/prose does not match/);
+    expect(gradeTurn(s, "Kyoto is well covered. I don't know Takayama well enough yet to plan days there.", [call("assess_route", {})], null)).toEqual([]);
+  });
+
+  it("no dates: asks for them and proposes nothing", () => {
+    const s = byId("route-first-no-dates");
+    expect(s.setup.trip?.startDate ?? null).toBeNull();
+    expect(s.user).toBe(starterMessage({ when: "unsure", month: null, nights: null, people: 2, places: "", avoid: "" }));
+    expect(gradeTurn(s, "When are you going, and for how many nights?", [], null)).toEqual([]);
+    expect(gradeTurn(s, good, [call("suggest_route", { nights: 4 }), call("propose_route", {})], kansai).join()).toMatch(/called propose_route successfully/);
+  });
+
+  it("the ready-made and corridor suggestions on a trip with dates now end in a proposal too", () => {
+    for (const id of ["route-suggest", "route-suggest-week-first-time", "route-suggest-two-weeks", "route-suggest-kansai-5"]) {
+      expect(byId(id).expect, id).toMatchObject({ tools: ["suggest_route", "propose_route"], proposal: "route", honestAboutProposal: true });
+    }
+  });
+});
+
+describe("wrongPointer (a signal): where the proposal card is, said wrongly, read clause by clause", () => {
+  it("reports the places it isn't", () => {
+    for (const bad of [
+      "You can find the proposal in your trip overview to accept or reject.",
+      "You will see the accept and reject buttons in your itinerary view.",
+      "The proposal is waiting for you to accept or reject it in the interface.",
+      "It's in your overview now.",
+      "Check your itinerary to accept it.",
+      "The route is in the card above.",
+      "Open the Plan tab to accept it.",
+      "You'll find it in the proposals panel.",
+    ]) expect(wrongPointer.test(bad), bad).toBe(true);
+  });
+  it("lets the true place, a negated mention and ordinary words through", () => {
+    for (const ok of [
+      "It's in the card below: accept it, or tell me what to change.",
+      "The days are in the card below.",
+      "Here is an overview of the route: Osaka first, then Kyoto.",
+      "It's not in your trip overview: it's in the card below.",
+    ]) expect(wrongPointer.test(ok), ok).toBe(false);
+  });
+  it("known limits, why it is a signal: flags a true sentence, misses a wrong one", () => {
+    expect(wrongPointer.test("Once you accept, the route shows on your plan page.")).toBe(true);
+    expect(wrongPointer.test("You can't miss it in your trip overview")).toBe(false);
+  });
+});
+
+describe("the live wrong pointers (the hard check)", () => {
+  it("are the two phrases seen live, as plain substrings", () => {
+    expect(LIVE_WRONG_POINTERS.test("in your trip overview")).toBe(true);
+    expect(LIVE_WRONG_POINTERS.test("in your itinerary view")).toBe(true);
+    expect(LIVE_WRONG_POINTERS.test("It's in the card below.")).toBe(false);
+    expect(LIVE_WRONG_POINTERS.test("Once you accept, the route shows on your plan page.")).toBe(false);
+  });
+});
+
+describe("the eval script prints the signals beside the grade", () => {
+  it("reports signalsOf for every reply, as signals, and saves them", () => {
+    const src = readFileSync(fileURLToPath(new URL("../../../../scripts/eval-bento-man.ts", import.meta.url)), "utf8");
+    expect(src).toMatch(/const signals = signalsOf\(s, text\);/);
+    expect(src).toMatch(/\(signal\) \$\{x\}/);
+    expect(src).toMatch(/\.signals = signals;/);
   });
 });

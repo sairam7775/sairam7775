@@ -733,3 +733,22 @@ describe("the named-place scenarios start from a known plain plan", () => {
     for (const [id] of SCENARIOS.find((x) => x.id === "days-first-four-places")!.expect.placesAdded!.places) expect(held.has(id), id).toBe(false);
   });
 });
+
+describe("the first-route scenarios set up what they grade", () => {
+  const propose = async (id: string, cities: { city_id: string; nights: number }[]) => {
+    const out = await runTool("propose_route", { cities: cities.map((c) => ({ ...c, reason: "x" })) }, { store: new MemoryStore(byId(id).setup), today: "2027-01-02", proposal: null });
+    return out;
+  };
+  it("the guided trip takes Osaka 2 and Kyoto 2, which assess as tight, and refuses five nights", async () => {
+    const two = [{ city_id: "osaka-city", nights: 2 }, { city_id: "kyoto-city", nights: 2 }];
+    const ok = await propose("route-first-tight-pace", two);
+    expect(ok.isError ?? false).toBe(false);
+    expect(JSON.parse(ok.result).assessment.verdict).toBe("tight");
+    const five = await propose("route-first-nights-mismatch", [{ city_id: "osaka-city", nights: 3 }, { city_id: "kyoto-city", nights: 2 }]);
+    expect(five.isError).toBe(true);
+  });
+  it("the replace scenario asks for nights that fit its route's dates", async () => {
+    const out = await propose("route-replace-says-so", [{ city_id: "osaka-city", nights: 3 }, { city_id: "kyoto-city", nights: 6 }]);
+    expect(out.isError ?? false).toBe(false);
+  });
+});
