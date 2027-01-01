@@ -14,7 +14,7 @@ import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { MAINLAND, WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
-const before = networks.filter((n) => !["nagano.ts", "yudanaka.ts", "toyama.ts", "kamikochi.ts", "kiso-valley.ts", "narai.ts"].includes(n.file));
+const before = networks.filter((n) => !["nagano.ts", "yudanaka.ts", "toyama.ts", "kamikochi.ts", "kiso-valley.ts", "narai.ts", "kusatsu.ts"].includes(n.file));
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 const KAGAYAKI = "Hokuriku Shinkansen · Kagayaki (Tokyo–Nagano)";
 const WEST = "Hokuriku Shinkansen (Nagano–Kanazawa)";
@@ -102,7 +102,7 @@ describe("nagano.ts", () => {
   });
 
   it("changes only Matsumoto's journeys, to the Tokyo side and to Kanazawa's, which now go via Nagano, quicker", () => {
-    const cities = MAINLAND.filter((id) => id !== "nagano-city" && id !== "yudanaka" && id !== "toyama-city" && id !== "kamikochi" && id !== "kiso-valley" && id !== "narai");
+    const cities = MAINLAND.filter((id) => id !== "nagano-city" && id !== "yudanaka" && id !== "toyama-city" && id !== "kamikochi" && id !== "kiso-valley" && id !== "narai" && id !== "kusatsu-onsen");
     const kanazawaSide = ["kanazawa", "shirakawa-go"];
     const changed: string[] = [];
     for (const a of cities) for (const b of cities) {

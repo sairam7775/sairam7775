@@ -1174,6 +1174,20 @@ Explained in `../docs/bento/30-software/transit.md`.
   museum calendars, the Kurazukuri Museum), 1 October (Kita-in's gate) and
   1 November 2027 (2028's closing days) until the pages it names are read
   again. Kawagoe isn't in the Tokyo Wide Pass list (area unconfirmed).
+- `seed/kusatsu.ts` is Kusatsu Onsen: Takasaki (no city), Naganohara-Kusatsuguchi
+  (no city) and the hub, Kusatsu Onsen Bus Terminal. The Shinkansen Tokyo –
+  Takasaki and the Asama/Hakutaka Takasaki – Nagano are frequent (untimed;
+  each pair its own line, Tokyo – Nagano stays the Kagayaki's, and tests
+  without Nagano leave Kusatsu out); the Agatsuma Line's through locals, the
+  limited express Kusatsu-Shima from Ueno and JR Bus Kanto's bus are each
+  timed in `DEPARTURES`, only what runs every day, to 12 March 2027 (the
+  bus's end ASSUMED to follow the trains). A day trip leaves by the 19:50
+  bus. Tokyo – Naganohara-Kusatsuguchi through Takasaki is a
+  `TWO_TRAIN_FARES` row. Every place is on foot from the terminal; Mount
+  Shirane is left out (alert level 2, route 292 shut). `kusatsu.test.ts`
+  fails from 1 March 2027 (the timetables), 1 April (Shirane) and 1 November
+  2027 (the open-air bath's short Wednesdays of 2028). Not in the Tokyo Wide
+  Pass list.
 - `seed/hakodate.ts` holds the first real flight (Haneda – Hakodate, a
   typical fare) beside the Hayabusa, whose Tokyo, Sendai and Shin-Aomori
   rides are each one exact through edge, so the Japan Rail Pass (which now
