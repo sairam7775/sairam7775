@@ -39,7 +39,7 @@ vi.mock("../load-chat", () => ({ loadChat: async () => ({ messages: [], cityName
 vi.mock("@/lib/bento-man/store.supabase", () => ({ SupabaseStore: class {} }));
 vi.mock("./actions", () => ({ deleteBooking: async () => {}, dismissGap: async () => {}, restoreGap: async () => {}, saveBooking: async () => {} }));
 
-const { default: VaultPage } = await import("./page");
+const { default: VaultPage, outsideTrip } = await import("./page");
 const { BentoManCard } = await import("./bento-man-card");
 const { GapList, CoverageRibbon } = await import("./gap-cards");
 const { BackToPlanLink, ScrollToForm, VaultCalm } = await import("./planning-links");
@@ -234,5 +234,44 @@ describe("a booking outside the trip's dates, while calm", () => {
     db.bookings = [{ ...booking, id: "b2", title: "Early stay", startsAt: "2027-02-02T15:00:00Z", endsAt: "2027-02-04T10:00:00Z" }, booking];
     const out = text(await page());
     expect(out.split(copy.vault.outsideTrip).length - 1).toBe(1);
+  });
+});
+
+describe("outsideTrip: only a booking wholly away from the trip", () => {
+  const trip = ["2027-02-12", "2027-02-14"] as const;
+  const at = (type: string, startsAt: string | null, endsAt: string | null = null) => ({ type, startsAt, endsAt });
+  it("flags a stay whose nights are all before or after the trip", () => {
+    expect(outsideTrip(at("accommodation", "2027-02-02T15:00:00Z", "2027-02-04T10:00:00Z"), ...trip)).toBe(true);
+    expect(outsideTrip(at("accommodation", "2027-02-20T15:00:00Z", "2027-02-22T10:00:00Z"), ...trip)).toBe(true);
+  });
+  it("never a booking that overlaps the trip, even in part", () => {
+    expect(outsideTrip(at("accommodation", "2027-02-11T15:00:00Z", "2027-02-13T10:00:00Z"), ...trip)).toBe(false);
+    expect(outsideTrip(at("accommodation", "2027-02-14T15:00:00Z", "2027-02-16T10:00:00Z"), ...trip)).toBe(false);
+  });
+  it("never the flights that bring them or take them home", () => {
+    // Leaves home the day before arrival, no arrival entered.
+    expect(outsideTrip(at("flight", "2027-02-11T22:00:00Z"), ...trip)).toBe(false);
+    // Overnight, landing on the first day.
+    expect(outsideTrip(at("flight", "2027-02-11T22:00:00Z", "2027-02-12T06:00:00Z"), ...trip)).toBe(false);
+    // Leaves on the last day, lands the next.
+    expect(outsideTrip(at("flight", "2027-02-14T21:00:00Z", "2027-02-15T09:00:00Z"), ...trip)).toBe(false);
+    // Only flights and rides get the day's grace: a stay ending the day
+    // before the trip starts, or starting the day after it ends, is outside.
+    expect(outsideTrip(at("accommodation", "2027-02-10T15:00:00Z", "2027-02-11T10:00:00Z"), ...trip)).toBe(true);
+    expect(outsideTrip(at("accommodation", "2027-02-15T15:00:00Z", "2027-02-16T10:00:00Z"), ...trip)).toBe(true);
+    // But a flight a week early is outside.
+    expect(outsideTrip(at("flight", "2027-02-04T10:00:00Z"), ...trip)).toBe(true);
+  });
+  it("never without dates on both sides", () => {
+    expect(outsideTrip(at("flight", null), ...trip)).toBe(false);
+    expect(outsideTrip(at("accommodation", "2027-02-02T15:00:00Z"), null, null)).toBe(false);
+  });
+});
+
+describe("the outside-the-trip note only while calm", () => {
+  it("isn't shown once a day is planned (the gap cards speak then)", async () => {
+    db.bookings = [{ ...booking, id: "b2", title: "Early stay", startsAt: "2027-02-02T15:00:00Z", endsAt: "2027-02-04T10:00:00Z" }];
+    db.days = [{ date: "2027-04-10", itinerary_items: [{ place_id: "kyt-kiyomizu" }] }];
+    expect(text(await page())).not.toContain(copy.vault.outsideTrip);
   });
 });

@@ -433,7 +433,10 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
 - Within one turn, a tool plans from what the turn has already proposed,
   and only then from the saved trip: the proposed dates
   (`withProposedDates`), route (`withProposedRoute`) and days
-  (`ctx.proposal.days`). The model often splits one request into two
+  (`ctx.proposal.days`): a second `replan_day` for a day the turn already
+  proposed starts from that proposed day (its pins, adds, and this turn's
+  removes, `ctx.removedThisTurn`), is still diffed against the saved day,
+  and lists `dropped_from_earlier_proposal` when it takes something away. The model often splits one request into two
   calls; a later call that starts from the saved trip silently drops the
   earlier call's change. Checks that the trip hasn't changed underneath
   still compare with the saved trip. Test each pair of plan-changing tools
@@ -969,7 +972,7 @@ Explained in `../docs/bento/10-product/booking-vault.md`.
   it away. Starters come only from copy words and city names. Bookings
   opened from the question (`?add=`) or back from a save holds its
   first-visit tour, brings the form's block to the top (`ScrollToForm`,
-  `#add-booking`) and puts the way back at its top, clear of the floating
+  `#add-booking`; never once the traveller has moved) and puts the way back at its top, clear of the floating
   button (the journey checks it by touch point).
 - A gap's `key` is stable across runs, because a dismissal is stored
   against it. Changing how a key is built un-dismisses things.

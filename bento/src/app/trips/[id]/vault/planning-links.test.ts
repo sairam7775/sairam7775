@@ -8,7 +8,7 @@ const track = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/analytics/client", () => ({ track }));
 vi.mock("./actions", () => ({ dismissGap: async () => {}, restoreGap: async () => {} }));
 
-const { BackToPlanLink, VaultCalm } = await import("./planning-links");
+const { BackToPlanLink, VaultCalm, rescrollForm } = await import("./planning-links");
 const { CoverageRibbon } = await import("./gap-cards");
 const { copy } = await import("@/copy");
 
@@ -79,5 +79,40 @@ describe("CoverageRibbon with no dates", () => {
   it("has no such link once there are nights", () => {
     const out = renderToStaticMarkup(createElement(CoverageRibbon, { tripId: TRIP, nights: [{ date: "2027-04-10", cityId: "kyoto", cityName: "Kyoto", covered: false, bookingTitle: null }], covered: 0 }));
     expect(out).not.toContain("#trip-edit");
+  });
+});
+
+describe("rescrollForm: the form's block brought back into view once, unless the traveller has moved", () => {
+  const frames = () => {
+    const queue: (() => void)[] = [];
+    return { frame: (cb: () => void) => queue.push(cb), flush: () => { while (queue.length) queue.shift()!(); } };
+  };
+
+  it("scrolls once the page has settled", () => {
+    const f = frames();
+    const scroll = vi.fn();
+    rescrollForm({ target: new EventTarget(), scroll, frame: f.frame, position: () => 0 });
+    f.flush();
+    expect(scroll).toHaveBeenCalledTimes(1);
+  });
+
+  it("only when the page is still at its top: if it has moved (the hash scroll held, or the traveller scrolled before the page was ready), it stays", () => {
+    const f = frames();
+    const scroll = vi.fn();
+    rescrollForm({ target: new EventTarget(), scroll, frame: f.frame, position: () => 352 });
+    f.flush();
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it("leaves the page alone once the traveller has touched, scrolled or pressed a key", () => {
+    for (const type of ["touchstart", "wheel", "keydown", "pointerdown"]) {
+      const f = frames();
+      const target = new EventTarget();
+      const scroll = vi.fn();
+      rescrollForm({ target, scroll, frame: f.frame, position: () => 0 });
+      target.dispatchEvent(new Event(type));
+      f.flush();
+      expect(scroll, type).not.toHaveBeenCalled();
+    }
   });
 });

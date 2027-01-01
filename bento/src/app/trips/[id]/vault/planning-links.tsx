@@ -48,19 +48,39 @@ export function VaultCalm({ plannable = true, booked = false }: { plannable?: bo
 
 /** On arriving at the form (the chat's question) or back from a save: the
  *  form's block, with the confirmation and the way back at its top, brought
- *  to the top of the screen once the page has settled. The address's
- *  #add-booking alone didn't always hold on a phone. Scrolls only; takes no
- *  focus. */
+ *  to the top of the screen once the page has settled (two frames). The
+ *  address's #add-booking alone didn't always hold on a phone, leaving the
+ *  page at its top. So only from the top: a page that has moved (the hash
+ *  scroll held, or the traveller scrolled before the page was ready to
+ *  listen) stays where it is. Never once the traveller has touched,
+ *  scrolled or pressed a key either: it would pull the page back from where
+ *  they went. Scrolls only; takes no focus. Returns the function that stops
+ *  it. */
+export function rescrollForm({ target, scroll, frame, position }: { target: EventTarget; scroll: () => void; frame: (cb: () => void) => unknown; position: () => number }): () => void {
+  let moved = false;
+  let stopped = false;
+  const onMove = () => {
+    moved = true;
+  };
+  const kinds = ["touchstart", "wheel", "keydown", "pointerdown"];
+  for (const k of kinds) target.addEventListener(k, onMove, { passive: true, once: true } as AddEventListenerOptions);
+  const stop = () => {
+    stopped = true;
+    for (const k of kinds) target.removeEventListener(k, onMove);
+  };
+  frame(() => frame(() => {
+    if (!moved && !stopped && position() <= 1) scroll();
+    stop();
+  }));
+  return stop;
+}
+
 export function ScrollToForm() {
-  useEffect(() => {
-    let second = 0;
-    const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => document.getElementById("add-booking")?.scrollIntoView({ block: "start" }));
-    });
-    return () => {
-      cancelAnimationFrame(first);
-      cancelAnimationFrame(second);
-    };
-  }, []);
+  useEffect(() => rescrollForm({
+    target: window,
+    scroll: () => document.getElementById("add-booking")?.scrollIntoView({ block: "start" }),
+    frame: (cb) => requestAnimationFrame(cb),
+    position: () => window.scrollY,
+  }), []);
   return null;
 }

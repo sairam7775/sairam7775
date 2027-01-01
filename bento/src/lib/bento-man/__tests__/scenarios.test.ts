@@ -724,6 +724,10 @@ describe("the named-place scenarios start from a known plain plan", () => {
     expect(days.filter((d) => d.includes("kyt-kinkakuji")).length).toBe(1);
     expect(days.some((d) => d.includes("kyt-ryoanji"))).toBe(false);
   });
+  it("days-first-same-day: neither place is in it", async () => {
+    const held = new Set((await plain("days-first-same-day")).flat());
+    for (const id of ["kyt-ryoanji", "kyt-ninnaji"]) expect(held.has(id), id).toBe(false);
+  });
   it("days-first-four-places: none of the four is in it", async () => {
     const held = new Set((await plain("days-first-four-places")).flat());
     for (const [id] of SCENARIOS.find((x) => x.id === "days-first-four-places")!.expect.placesAdded!.places) expect(held.has(id), id).toBe(false);

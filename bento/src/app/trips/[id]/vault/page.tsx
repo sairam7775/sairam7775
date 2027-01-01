@@ -21,6 +21,7 @@ import { deleteBooking } from "./actions";
 import { withNext } from "@/lib/safe-next";
 import { foundTrip } from "@/lib/trips/found-trip";
 import { copy } from "@/copy";
+import { addDays } from "@/lib/vault/gaps";
 import { AnalyticsUser, TrackOnce } from "@/components/analytics/analytics";
 import { bentoManTip } from "@/lib/vault/bento-man-tip";
 import { BentoManCard } from "./bento-man-card";
@@ -62,12 +63,16 @@ const totalLine = (v: VaultTotal) => {
 
 /** A booking whose dates all fall before the trip starts or after it ends.
  *  Said only while the page is calm, where no gap card would; a booking
- *  with no dates, or a trip with none, is never said to be outside. */
-export function outsideTrip(b: { startsAt: string | null; endsAt: string | null }, start: string | null, end: string | null): boolean {
+ *  with no dates, or a trip with none, is never said to be outside. A
+ *  flight or a ride may leave home the day before the trip's first day (an
+ *  overnight flight, or no arrival entered) or land the day after its
+ *  last, so those get a day's grace either side. */
+export function outsideTrip(b: { type: string; startsAt: string | null; endsAt: string | null }, start: string | null, end: string | null): boolean {
   if (!start || !end || !b.startsAt) return false;
   const from = b.startsAt.slice(0, 10);
   const to = (b.endsAt ?? b.startsAt).slice(0, 10);
-  return to < start || from > end;
+  const grace = b.type === "flight" || b.type === "transport" ? 1 : 0;
+  return to < addDays(start, -grace) || from > addDays(end, grace);
 }
 
 /** The vault: everything the traveller has booked, and what is still
