@@ -38,6 +38,18 @@ describe("nextDock: whether the dock steps aside, reading by reading", () => {
     ])).toEqual([true, true, false, true]);
   });
 
+  it("judges the keyboard by how much shorter the visible part is, not where it sits: scrolled to the page's end, the visible part slides down over it", () => {
+    const slid = { layoutHeight: 800, top: 340, height: 460, scale: 1 };
+    expect(run([
+      { field: "name", viewport: slid }, // the first reading already slid: aside
+      { field: "name", viewport: { ...slid, height: 420, top: 380 } }, // a suggestion strip resizes it: still aside
+      { field: "name" }, // closed with the field still focused: back
+      { field: "name", viewport: slid }, // typing again at the page's end: aside
+    ])).toEqual([true, true, false, true]);
+    // A pinch zoom shrinks the visible part too, but covers nothing.
+    expect(run([{ field: "name", viewport: keyboard }, { field: "name", viewport: { ...slid, scale: 1.7 } }])).toEqual([true, false]);
+  });
+
   it("keeps the focus rule on a browser that never reports the keyboard", () => {
     expect(run([{ field: "name" }, { field: "name" }, { field: "name" }])).toEqual([true, true, true]);
   });

@@ -270,16 +270,19 @@ async function focusedName(page: Page): Promise<string> {
 /** Plays an on-screen keyboard leaving `height` px of the window visible
  *  (null: closed), the way phones report one: only visualViewport shrinks,
  *  the layout viewport stays. */
-async function keyboard(page: Page, height: number | null) {
-  await page.evaluate((h) => {
+async function keyboard(page: Page, height: number | null, top = 0) {
+  await page.evaluate(([h, t]) => {
     const vv = window.visualViewport!;
     if (h == null) {
       delete (vv as unknown as Record<string, unknown>).height;
+      delete (vv as unknown as Record<string, unknown>).offsetTop;
     } else {
       Object.defineProperty(vv, "height", { configurable: true, value: h });
+      // `top`: the visible part slid down, as it does at the page's end.
+      if (t) Object.defineProperty(vv, "offsetTop", { configurable: true, value: t });
     }
     vv.dispatchEvent(new Event("resize"));
-  }, height);
+  }, [height, top] as const);
   // Let React draw the moved sheet.
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
@@ -973,6 +976,10 @@ async function journey(page: Page, problems: Problems) {
       await back();
       if (!(await nameField.evaluate((el) => el === document.activeElement))) throw new Error("the field lost the focus when the keyboard closed");
       await keyboard(tab, 461);
+      await aside();
+      // At the page's end the visible part slides down over the foot: the
+      // keyboard is still up, so the dock stays aside.
+      await keyboard(tab, 440, 801 - 440);
       await aside();
       await keyboard(tab, null);
       await tab.locator("#add-booking").getByRole("textbox", { name: copy.vault.form.provider }).tap();
