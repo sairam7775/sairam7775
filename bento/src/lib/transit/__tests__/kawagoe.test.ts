@@ -240,6 +240,9 @@ describe("Kawagoe's places", () => {
     for (const id of ["kwe-honmaru-goten", "kwe-city-museum"]) expect(seed(id).tip, id).not.toContain("the next day when Monday");
     // Kita-in from 1 to 8 January: only the 500 Rakan; no crowd note for a day Bento never plans it.
     expect(seed("kwe-kitain").tip).toContain("from 1 January the 500 Rakan alone can be seen, 9:00 to 15:30");
+    expect(seed("kwe-kitain").tip).toContain("(Bento leaves the temple out of plans until the 9th)");
+    // Shut from the afternoon of 2 February by the temple; all day by Bento.
+    expect(seed("kwe-kitain").tip).toContain("Bento leaves it out of plans all day on both");
     expect(seed("kwe-kitain").crowdNote).not.toContain("January");
     expect(seed("kwe-toki-no-kane").tip).toContain("between 1627 and 1634");
   });
