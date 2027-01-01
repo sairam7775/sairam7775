@@ -41,7 +41,8 @@ Access to the Vercel team `bento-box` and the Supabase project.
 | `BENTO_GOOGLE_SIGN_IN` | `1` to show "Continue with Google" | Only after the Google provider is set up in Supabase |
 | `NEXT_PUBLIC_SITE_URL` | The live address, `https://bentoman.app` | Production. Built in: a change needs a new build |
 | `NEXT_PUBLIC_POSTHOG_KEY`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_ID` | PostHog (EU) | Analytics and its deletion ([privacy](../40-non-functional/privacy.md)) |
-| `CRON_SECRET` | Random | Protects the daily analytics-deletion retry |
+| `CRON_SECRET` | Random | Protects the daily crons: the analytics-deletion retry and trip reminders |
+| `BENTO_TRIP_REMINDERS` | Unset (off) or `on` | Trip reminder emails. Unset, the daily cron reads and sends nothing. `on` only after the owner's OK, with 0062 applied and `BENTO_RESEND_API_KEY` set; see below |
 | `BENTO_CSP_STRICT` | Unset (off), `report-only` or `enforce` | The stricter script policy ([security](../40-non-functional/security.md)); see below. Read on each request, so a change goes live with a redeploy |
 
 Production and Preview each hold their own copy of a variable; change both when switching projects.
@@ -153,6 +154,30 @@ The live graph and places are read from Supabase, so a merged change to the seed
 5. On the site, ask Bento Man for the way from Susukino to Mount Moiwa (or open a Sapporo day with the viewpoint): the walk from Ropeway-iriguchi reads 11 minutes, and the ropeway's line names the shuttle's hours.
 
 **Undo:** not needed for safety (these are facts, read by old and new code alike); to go back, load the same rows (never the whole files) from the commit before this change, copied and run the same way as in step 3 (for each statement, its `insert into … values` line, the rows, and its own closing part through its `;`, the places' `where places.verification_status = 'draft'` line included, all in one transaction), and set the five rows back by hand.
+
+## Trip reminders: 0062 and turning them on
+
+Merging the code changes nothing for anyone: the Settings switch and the trip page's offer appear only once 0062 is applied, and nothing is sent until `BENTO_TRIP_REMINDERS=on`. **Either release order is safe.** The app without 0062 reads its tables as "not ready" (no switch, no offer; the cron, if on, fails its read and sends nothing); 0062 without the app is two unused tables and four functions. The order that matters is the last step: apply 0062, let travellers turn reminders on, and only then set the flag.
+
+1. **The owner reads the previews and the privacy page wording** (`npx tsx scripts/export-email-templates.ts <folder>` writes both reminders for a made-up trip) and says yes.
+2. **Apply 0062** to the live project (SQL editor, the whole file; it is additive and safe to run again). Check: `select to_regclass('public.trip_reminder_choices'), to_regclass('public.trip_reminder_sends');` returns both names.
+3. **Check the switch** in Settings → Privacy & data with the test account: On, then Off; a trip with dates more than a day away offers it.
+4. **Set `BENTO_TRIP_REMINDERS=on`** in Vercel (Production only) with `BENTO_RESEND_API_KEY` and `CRON_SECRET` already set, and redeploy. The cron (`vercel.json`, `0 0 * * *`: 09:00 in Japan) then sends what is due each day, at most 30 a run ([email](email-smtp.md#trip-reminders)).
+
+**To stop sending,** remove `BENTO_TRIP_REMINDERS` and redeploy. Nothing else changes; the answers and the record of what was sent stay.
+
+**To undo 0062** (only with sending off; it deletes every answer and the record of consent):
+
+```sql
+-- Undo 0062
+drop function if exists public.claim_trip_reminder(uuid, text, date, date);
+drop function if exists public.due_trip_reminders(date, int);
+drop function if exists public.trip_reminder_window(text, date, date);
+drop function if exists public.stop_trip_reminders(uuid, text);
+drop function if exists public.set_trip_reminders(boolean, text, text);
+drop table if exists public.trip_reminder_sends;
+drop table if exists public.trip_reminder_choices;
+```
 
 ## Turning on the stricter script policy
 

@@ -9,7 +9,7 @@ last_reviewed: 2026-12-26
 | Direction | Service | What it does |
 |---|---|---|
 | **In** | Cloudflare Email Routing (free) | Forwards mail for `hello@bentoman.app` to the operator's own inbox |
-| **Out** | Resend (free plan: 100 emails a day) | Sends the sign-in emails Supabase Auth writes (confirmations and password resets) and the welcome Bento writes itself |
+| **Out** | Resend (free plan: 100 emails a day) | Sends the sign-in emails Supabase Auth writes (confirmations and password resets), and the welcome and trip reminders Bento writes itself |
 
 The address is on the legal pages (`CONTACT` in `bento/src/copy/en.ts`), and both services are named on the privacy page, with the Gmail inbox mail is forwarded to. That page also lists every email Bento sends: change it first if security notices are switched on in Supabase.
 
@@ -41,19 +41,36 @@ Cloudflare only forwards. **A reply goes out from the operator's own address and
 
 ## The emails themselves
 
-All three share one design, in `bento/src/lib/email/emails.ts`, with their words in `bento/src/copy/en.ts` (`emails`). No tracking pictures or links.
+All of them share one design, in `bento/src/lib/email/emails.ts`, with their words in `bento/src/copy/en.ts` (`emails`). No tracking pictures or links.
 
 | Email | Sent by | When |
 |---|---|---|
 | Confirm your email | Supabase, from `bento/supabase/templates/confirm-sign-up.html` | Email sign-up |
 | Reset your password | Supabase, from `bento/supabase/templates/reset-password.html` | "Forgot password" |
 | Welcome | Bento (`bento/src/lib/email/welcome.ts`) | Once, to a new account: after Continue on "Is this your account?", or on a first Google sign-in |
+| Trip reminders | Bento (`bento/src/lib/email/send-reminders.ts`) | Only to travellers who turned them on: about a week before each trip and the day before. **Off until the owner sets `BENTO_TRIP_REMINDERS=on`** (below) |
 
 **To change confirm or reset:** edit the words, run `npx tsx scripts/export-email-templates.ts`, merge, wait for the deploy (the pictures come from the live site), then paste each file into Supabase → Authentication → Emails, with its subject line from `en.ts`. A test fails if the files and the words differ. Nothing checks what was pasted into Supabase.
 
 **To turn the welcome on:** Resend → API keys: create one named "Bento site", sending access to this domain only. Put it in Vercel as `BENTO_RESEND_API_KEY`, **Production only**, marked sensitive, and redeploy. To turn it off, remove it and redeploy; nothing else changes.
 
 The welcome is a courtesy: it goes out after the page is sent, and a failure is logged by status only and never retried. It is sent only within fifteen minutes of the address being confirmed, and Resend drops a repeat for a day (the idempotency key), so nobody with an older account gets one.
+
+## Trip reminders
+
+**Built for preview; nothing is sent yet.** Two emails per trip, for travellers who switched them on: about a week before the trip starts ("week") and the day before ("eve"). To look at them: `npx tsx scripts/export-email-templates.ts <folder>` writes both, for a made-up trip, beside the welcome.
+
+- **What they say:** only what the trip page already works out (`lib/email/trip-reminder.ts`): the gap cards' sentences (dismissed ones left out), passes whose verdict is "pays", planned stops shut on their date, all day or in part, the arrival list's steps not ticked, and the first day as the download prints it. The week reminder has all of them; the day-before one has the first day, that day's closures, the landing steps and a link to save the plan as a PDF. A part Bento couldn't read is left out, never reported as nothing missing. Lists stop at five with "and N more". The note under the button leads with what is reliable: the plan as saved when it was sent, with the trip page always current.
+- **A service message, not an advertisement:** about the traveller's own trip, which they asked for; no offers, no partner links, no invitation to anything else. Every link is Bento's own. It still carries what Japan's law asks of promotional email in case it is read that way: the record of consent, a way to stop and who it is from. The sender's postal address is not in it (none is given yet); that is only needed for promotional email.
+- **Who gets one:** the trip's owner only (a shared link's readers have no account), with reminders switched on and a confirmed address, for a trip with a start date and at least one city. Deleted trips, trips already started and travellers who turned them off get nothing.
+- **When:** dates are Japan calendar dates, whatever the traveller's own time zone: "week" is due from 7 days before the start down to 3 (so a missed run, or a trip dated late, still gets one), "eve" only on the day before. The cron runs at 00:00 UTC, 09:00 in Japan (the evening before in the Americas). Nothing is scheduled ahead: each run reads the trips' dates as they are then, so a trip moved out of the window gets nothing that day.
+- **Once each:** the cron lists what is due (`due_trip_reminders`, 0062), reads each trip as the download does (service role: the cron has no traveller session, and reads only that trip), then claims it (`claim_trip_reminder`: one row per trip and kind in `trip_reminder_sends`, checked again in the same statement: same start date, still in the window, still on and confirmed) and only then sends. A retry or two runs at once find the row and send nothing (race bench: `supabase/race-tests/trip-reminders.test.ts`). Resend's idempotency key (`trip-reminder/<trip>/<kind>`) is a second net. A trip reminded before its dates moved gets no second one of that kind.
+- **Failures:** a trip whose plan can't be read isn't claimed, so a later run may send it while it's due. A send Resend refuses, or that fails on the way, is marked `failed` and never retried, as the welcome isn't. Logs carry counts and status codes, never an address, trip, account or title.
+- **Limits:** at most 30 a run, a pause between sends, and a 45-second budget; what isn't reached waits for the next run. That leaves most of the free plan's 100 a day for sign-ups and resets. Watch Resend → Emails once it's on.
+- **The switch:** Settings → Privacy & data → Trip reminders, off by default, and an offer on a trip page once the trip has dates more than a day away ("No thanks" hides it for that trip). Both go through `set_trip_reminders()`, which records the database's time, where (`settings` or `trip`) and the words shown (`copy.tripReminders.consent`), and keeps the last yes after it is turned off. Without 0062 neither is shown.
+- **The stop link:** every reminder's footer links to `/reminders/stop?t=<account>.<signature>` (`lib/email/reminder-link.ts`, a key derived from `BENTO_AUTH_SECRET` or the service-role key under its own label; changing either breaks old links, Settings still works). Opening it changes nothing, since mail scanners open links: its button posts to `/api/reminders/stop`, which turns off trip reminders only (`stop_trip_reminders()`, recorded as `email`), never the newsletter or anything else. Mail apps get the same by one click (`List-Unsubscribe` and `List-Unsubscribe-Post`, RFC 8058). No reminder goes without a signed link.
+
+**To turn them on:** see [deploying](deploying.md#trip-reminders-0062-and-turning-them-on). To turn them off, remove `BENTO_TRIP_REMINDERS` and redeploy.
 
 ## The newsletter
 
@@ -62,7 +79,7 @@ The welcome is a courtesy: it goes out after the page is sent, and a failure is 
 Before the first one goes out:
 
 - Send only to confirmed addresses whose `newsletter.on` is true at that moment. A yes given at sign-up (`from: "sign-up"`) counts only if the account has been used since, for example if it has a trip: opening the link confirms the address even when the person then says "That's not me", and nothing records whether they pressed Continue.
-- Every newsletter needs a link that stops it in one click without signing in, which isn't built.
+- Every newsletter needs a link that stops it in one click without signing in. Trip reminders have one (`lib/email/reminder-link.ts`, `/api/reminders/stop`); the newsletter needs its own, stopping only the newsletter.
 - Japan's law on promotional email (特定電子メール法) asks for the sender's **official name in the email itself** (for a sole operator, their own name: "Bento" isn't enough), the way to stop, the sender's postal address, and a phone number, email or link for complaints. The address and the complaints contact may be on a linked page ([guideline](https://www.soumu.go.jp/main_sosiki/joho_tsusin/d_syohi/pdf/m_mail_081114_1.pdf)). The record of consent is kept until a month after the last one sent; deleting an account deletes it too, so decide how to handle that first. This is a reading of the guideline's 2011 edition, not legal advice.
 - An email that asks people to say yes counts as promotional too, so the welcome doesn't invite anyone. It only tells someone whose sign-up ticked the box, and so does "Is this your account?": somebody else can sign up with their address, and Supabase keeps that first sign-up.
 
@@ -84,4 +101,4 @@ Go back to a Gmail account: host `smtp.gmail.com`, port `465`, username and send
 
 ## Limits
 
-An email sign-up uses two (confirm and welcome), a Google one uses one. 100 emails a day (counted from midnight UTC, 09:00 in Japan) and 3,000 a month on the free plan. Past that, sign-ups and resets stop getting their emails until the count starts again, so move to a paid plan before opening sign-ups widely.
+An email sign-up uses two (confirm and welcome), a Google one uses one. Trip reminders, once on, use up to 30 a day. 100 emails a day (counted from midnight UTC, 09:00 in Japan) and 3,000 a month on the free plan. Past that, sign-ups and resets stop getting their emails until the count starts again, so move to a paid plan before opening sign-ups widely.

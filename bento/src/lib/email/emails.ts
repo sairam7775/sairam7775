@@ -17,7 +17,7 @@ const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").rep
 
 const FONT = "'Hiragino Maru Gothic ProN','Hiragino Sans','Yu Gothic',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
-type Email = {
+export type Email = {
   subject: string;
   /** The grey line an inbox shows after the subject. */
   preview: string;
@@ -29,9 +29,16 @@ type Email = {
   notes: readonly string[];
   /** A last line of small print with a link of its own. */
   aside?: { text: string; link: string; href: string };
+  /** Headed lists under the body (trip reminders): each item a line, with
+   *  an optional time before it and a smaller note under it. */
+  sections?: readonly EmailSection[];
   why: string;
+  /** A link in the footer that stops this kind of email (trip reminders). */
+  stop?: { label: string; href: string };
   figure?: boolean;
 };
+
+export type EmailSection = { heading: string; items: readonly { lead?: string; text: string; note?: string }[] };
 
 function html(site: string, e: Email): string {
   const t = copy.emails;
@@ -45,6 +52,20 @@ function html(site: string, e: Email): string {
                   <p class="ink2" style="margin:2px 0 0;font-size:15px;line-height:1.55;color:#5a5256;">${escape(s.body)}</p>
                 </td>
               </tr>`;
+  // A timed list (a day's plan) keeps a column for the times; any other
+  // list is a plain list with a dot.
+  const item = (timed: boolean) => (it: EmailSection["items"][number]) => `
+                    <tr>
+                      <td width="${timed ? 52 : 16}" valign="top" class="ink2" style="padding:0 ${timed ? 10 : 6}px 10px 0;font-size:14px;line-height:1.5;color:#5a5256;">${timed ? (it.lead ? escape(it.lead) : "&nbsp;") : "&bull;"}</td>
+                      <td valign="top" style="padding:0 0 10px;">
+                        <p class="ink" style="margin:0;font-size:15px;line-height:1.5;color:#221c1e;">${escape(it.text)}</p>${it.note ? `
+                        <p class="ink2" style="margin:2px 0 0;font-size:13px;line-height:1.5;color:#5a5256;">${escape(it.note)}</p>` : ""}
+                      </td>
+                    </tr>`;
+  const section = (sec: EmailSection) => `
+                  <h2 class="ink" style="margin:18px 0 10px;font-size:17px;line-height:1.35;font-weight:700;color:#221c1e;">${escape(sec.heading)}</h2>
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 6px;">${sec.items.map(item(sec.items.some((it) => it.lead))).join("")}
+                  </table>`;
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -83,7 +104,7 @@ function html(site: string, e: Email): string {
                   <h1 class="ink title" style="margin:0 0 14px;font-size:27px;line-height:1.25;font-weight:700;color:#221c1e;">${escape(e.title)}</h1>
                   ${e.body.map(p).join("\n                  ")}${e.steps ? `
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 6px;">${e.steps.map(step).join("")}
-                  </table>` : ""}
+                  </table>` : ""}${e.sections ? e.sections.map(section).join("") : ""}
                   <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:10px 0 26px;"><tr>
                     <td align="center" bgcolor="#ff7757" style="border-radius:999px;background:#ff7757;mso-padding-alt:15px 30px;"><a href="${escape(e.button.href)}" style="display:inline-block;padding:15px 30px;font-size:16px;font-weight:700;line-height:1.2;color:#221c1e;text-decoration:none;border-radius:999px;">${escape(e.button.label)}</a></td>
                   </tr></table>
@@ -97,7 +118,7 @@ function html(site: string, e: Email): string {
         <tr>
           <td style="padding:22px 6px 0;">
             <p class="ink2" style="margin:0 0 8px;font-size:13px;line-height:1.6;color:#6f666b;">${escape(e.why)}</p>
-            <p class="ink2" style="margin:0;font-size:13px;line-height:1.6;color:#6f666b;"><a class="link" href="mailto:${copy.legal.contact}" style="color:#b34128;">${copy.legal.contact}</a> &nbsp;·&nbsp; <a class="link" href="${site}/privacy" style="color:#b34128;">${escape(t.privacy)}</a></p>
+            <p class="ink2" style="margin:0;font-size:13px;line-height:1.6;color:#6f666b;"><a class="link" href="mailto:${copy.legal.contact}" style="color:#b34128;">${copy.legal.contact}</a> &nbsp;·&nbsp; <a class="link" href="${site}/privacy" style="color:#b34128;">${escape(t.privacy)}</a>${e.stop ? ` &nbsp;·&nbsp; <a class="link" href="${escape(e.stop.href)}" style="color:#b34128;">${escape(e.stop.label)}</a>` : ""}</p>
           </td>
         </tr>
       </table>
@@ -114,10 +135,11 @@ function text(site: string, e: Email): string {
     e.title,
     ...e.body,
     ...(e.steps ? [e.steps.map((s, i) => `${i + 1}. ${s.title}\n   ${s.body}`).join("\n\n")] : []),
+    ...(e.sections ?? []).map((sec) => [sec.heading, ...sec.items.map((it) => `${it.lead ? `${it.lead}  ` : "- "}${it.text}${it.note ? `\n   ${it.note}` : ""}`)].join("\n")),
     `${e.button.label}:\n${e.button.href}`,
     ...e.notes,
     ...(e.aside ? [`${e.aside.text}\n${e.aside.link}: ${e.aside.href}`] : []),
-    `--\n${e.why}\n${copy.legal.contact}\n${site}/privacy`,
+    `--\n${e.why}\n${copy.legal.contact}\n${site}/privacy${e.stop ? `\n${e.stop.label}: ${e.stop.href}` : ""}`,
   ].join("\n\n") + "\n";
 }
 
@@ -151,3 +173,6 @@ export function welcomeEmail(site: string, { newsletter: asked = false } = {}): 
   };
   return { subject: email.subject, html: html(site, email), text: text(site, email) };
 }
+
+/** The design itself, for emails written elsewhere (./trip-reminder.ts). */
+export { html as emailHtml, text as emailText };

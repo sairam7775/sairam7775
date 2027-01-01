@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { cleanName } from "@/lib/account/name";
 import { newsletterAnswer, wantsNewsletter } from "@/lib/account/newsletter";
 import { SETTINGS } from "./paths";
+import { copy } from "@/copy";
 
 const KEEP = { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 } as const;
 
@@ -85,6 +86,27 @@ export async function setNewsletter(_prev: NewsletterState, formData: FormData):
   const { error } = await supabase.auth.updateUser({ data: { newsletter: newsletterAnswer(on, "settings", new Date(), user) } });
   if (error) {
     console.error("Saving the newsletter answer failed:", error.message);
+    return "failed";
+  }
+  revalidatePath(SETTINGS.privacy);
+  return "saved";
+}
+
+/** How saving the trip reminders answer went; null before the first try. */
+export type TripRemindersState = "saved" | "failed" | null;
+
+/** Settings → Privacy & data → Trip reminders. The database records the
+ *  answer with its own time and the words shown, and an answer equal to the
+ *  saved one changes nothing there (set_trip_reminders, 0062). */
+export async function setTripReminders(_prev: TripRemindersState, formData: FormData): Promise<TripRemindersState> {
+  const parsed = z.enum(["yes", "no"]).safeParse(formData.get("reminders"));
+  if (!parsed.success) return "failed";
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(`/sign-in?next=${SETTINGS.privacy}`);
+  const { error } = await supabase.rpc("set_trip_reminders", { p_on: parsed.data === "yes", p_from: "settings", p_wording: copy.tripReminders.consent });
+  if (error) {
+    console.error("Saving the trip reminders answer failed:", error.message);
     return "failed";
   }
   revalidatePath(SETTINGS.privacy);

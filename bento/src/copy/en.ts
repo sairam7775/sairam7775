@@ -2226,6 +2226,75 @@ export const en = {
       newsletter: { text: "This account asked for Bento's newsletter when it signed up. If you don't want it,", link: "turn it off in Settings" },
       why: "You're getting this once, because you just opened a Bento account.",
     },
+    // Trip reminders (lib/email/trip-reminder.ts): a service message about
+    // the traveller's own trip, which they switched on. Nothing promotional:
+    // no offers, no partner links, no invitation to anything else.
+    reminders: {
+      untitled: "Your Japan trip",
+      week: {
+        subject: (trip: string, days: number) => `${trip} starts in ${days} days`,
+        preview: "What your plan still needs, and your first day.",
+        title: (days: number) => `${days} days to go`,
+        body: (trip: string, date: string) => `${trip} starts on ${date}. Here's what your plan says to sort out before you go.`,
+      },
+      eve: {
+        subject: (trip: string) => `${trip} starts tomorrow`,
+        preview: "Your first day, as it's planned.",
+        title: "Day one is tomorrow",
+        body: (trip: string, date: string) => `${trip} starts tomorrow, ${date}. Here's your first day as it's planned.`,
+      },
+      sections: {
+        toBook: "Still to book",
+        passes: "Rail passes that pay for themselves on your plan",
+        closed: "Closed on the day you planned",
+        beforeYouFly: "Before you fly",
+        whenYouLand: "When you land",
+        day: (date: string, city: string) => `Day 1 · ${date} · ${city}`,
+      },
+      // A list cut short: the rest is on the trip page.
+      more: (n: number) => `And ${n} more on your trip page.`,
+      closedOn: (name: string, date: string) => `${name} is closed on ${date}.`,
+      partsShut: (parts: string[], name: string, date: string) =>
+        `${name} is open on ${date}, but its ${parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0]} ${parts.length > 1 ? "are" : "is"} shut that day.`,
+      bookingNote: (kind: string, part: string | null) => (part ? `${kind} · ${part}` : kind),
+      button: "Open your trip",
+      // Said once, under the button: the plan as saved is what the email
+      // holds; the trip page is the one that stays up to date.
+      asSaved: "This is your plan as it was saved when this email was sent. Your trip page always has the latest.",
+      offline: { text: "Going somewhere without signal?", link: "Save the whole plan as a PDF" },
+      why: "You're getting this because you turned on trip reminders for your Bento account.",
+      stop: "Turn off trip reminders",
+    },
+  },
+  // Trip reminder emails: the switch (Settings → Privacy & data), the offer
+  // on a trip with dates, and the page the stop link in each email opens.
+  tripReminders: {
+    heading: "Trip reminders",
+    // Shown beside the switch and in the offer, and recorded with each
+    // answer (set_trip_reminders, 0062): change it knowingly.
+    consent: "Email me about a week before each of my trips starts, and again the day before, with what the plan still needs and the first day's plan.",
+    on: "On",
+    off: "Off",
+    failed: "That couldn't be saved just now, so nothing changed. Try again in a moment.",
+    offer: {
+      title: "Get a reminder before this trip?",
+      turnOn: "Turn on trip reminders",
+      noThanks: "No thanks",
+      settingsNote: "They're for all your trips. Turn them off any time in Settings or from any reminder.",
+      done: "Trip reminders are on. You'll get one about a week before and one the day before.",
+    },
+    stop: {
+      title: "Turn off trip reminders",
+      pageTitle: "Trip reminders",
+      body: "Bento will stop sending you trip reminders. Nothing else about your account changes.",
+      button: "Turn them off",
+      done: "Trip reminders are off. You can turn them on again in Settings.",
+      bad: "This link doesn't work. You can turn trip reminders off in Settings, or reply to any reminder and we'll do it for you.",
+      failed: "That couldn't be saved just now. Try again in a moment, or reply to any reminder and we'll do it for you.",
+      // Recorded as the wording of the "off" it gives (stop_trip_reminders).
+      recorded: "Turned off with the link in a trip reminder email.",
+      home: "Go to Bento",
+    },
   },
   legal: {
     navLabel: "About Bento and your data",
@@ -2239,7 +2308,7 @@ export const en = {
 
   privacy: {
     title: "How Bento uses data",
-    updated: "Last updated 31 December 2026",
+    updated: "Last updated 1 January 2027",
     intro: "Bento is a trip planner. This page says what it keeps about you, who else handles it, and what you can do about it. In short: your plan stays yours, booking references are encrypted, and usage analytics only run if you say yes.",
     // Links shown under a section, by the section's key.
     links: {
@@ -2278,11 +2347,11 @@ export const en = {
       },
       purposes: {
         heading: "Why Bento uses it",
-        body: "Your account and your plans: to give you the service you signed up for.\n\nKeeping Bento secure, within its spending limit, and fixing what breaks: Bento's legitimate interest in keeping it working for everyone.\n\nUsage analytics: only with your consent, which you can withdraw at any time.\n\nThe newsletter: only with your consent, which you can withdraw at any time.\n\nBento doesn't sell your data, doesn't use it for advertising, and doesn't use it to make decisions about you that have legal or similarly serious effects.",
+        body: "Your account and your plans: to give you the service you signed up for.\n\nKeeping Bento secure, within its spending limit, and fixing what breaks: Bento's legitimate interest in keeping it working for everyone.\n\nUsage analytics: only with your consent, which you can withdraw at any time.\n\nThe newsletter: only with your consent, which you can withdraw at any time.\n\nTrip reminders: only with your consent, which you can withdraw at any time.\n\nBento doesn't sell your data, doesn't use it for advertising, and doesn't use it to make decisions about you that have legal or similarly serious effects.",
       },
       emails: {
         heading: "Emails",
-        body: "Bento only emails you about your account: a link to confirm your address when you sign up, a welcome once your account is ready, and a link to reset your password when you ask for one. They come with having an account, so they have no unsubscribe link.\n\nBento sends its newsletter only if you say yes, at sign-up or in Settings. It has Japan travel tips and what's new in Bento, about once a month. Bento keeps your answer with your account, with when and where you gave it. You can stop it at any time in Settings. The record of your yes stays with your account after that, to show it was given, until you delete the account. Every newsletter will have a link that stops it in one click.",
+        body: "Bento emails you about your account: a link to confirm your address when you sign up, a welcome once your account is ready, and a link to reset your password when you ask for one. These come with having an account, so they have no unsubscribe link.\n\nBento sends trip reminders only if you turn them on, in Settings or on a trip. They come about a week before a trip starts and the day before, to your account's confirmed address, only for trips of your own with dates: what the plan still needs and the first day's plan, as Bento's trip page shows them. Bento keeps your answer with your account, with when and where you turned them on, and the words you agreed to, and which reminders it has sent for each trip, so none is sent twice. Every reminder has a link that turns trip reminders off without signing in, and you can turn them off in Settings. The record of your last yes stays with your account until you delete the account.\n\nBento sends its newsletter only if you say yes, at sign-up or in Settings. It has Japan travel tips and what's new in Bento, about once a month. Bento keeps your answer with your account, with when and where you gave it. You can stop it at any time in Settings. The record of your yes stays with your account after that, to show it was given, until you delete the account. Every newsletter will have a link that stops it in one click.",
       },
       security: {
         heading: "Keeping accounts safe",
@@ -2347,7 +2416,7 @@ export const en = {
           (analyticsDeletion
             ? "Analytics linked to your account are deleted from PostHog at the same time. If PostHog can't be reached, you're told so when your account is deleted, and Bento tries again once a day for up to ten days, keeping only your account's internal number until it works. If it still can't, they are deleted by hand. "
             : "To have analytics linked to your account deleted too, write to the address below. ") +
-          "Records of what Bento's AI calls cost (Bento Man and the confirmation reader) are kept without any link to you, because they enforce the spending limit.\n\nIf you can't sign in, write to us from the email address on the account and we will delete it within 30 days.\n\nYou can also ask for a copy of your data, ask us to correct it or stop using it, or withdraw consent for analytics or the newsletter at any time. Write to the address below and we will answer within 30 days.\n\nIf you're unhappy with how Bento handles your data, please tell us first. You can also complain to Japan's Personal Information Protection Commission, or to the data protection authority where you live.",
+          "Records of what Bento's AI calls cost (Bento Man and the confirmation reader) are kept without any link to you, because they enforce the spending limit.\n\nIf you can't sign in, write to us from the email address on the account and we will delete it within 30 days.\n\nYou can also ask for a copy of your data, ask us to correct it or stop using it, or withdraw consent for analytics, the newsletter or trip reminders at any time. Write to the address below and we will answer within 30 days.\n\nIf you're unhappy with how Bento handles your data, please tell us first. You can also complain to Japan's Personal Information Protection Commission, or to the data protection authority where you live.",
       },
     },
   },

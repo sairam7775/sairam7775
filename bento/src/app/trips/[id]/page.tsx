@@ -49,6 +49,8 @@ import { moneyRows, passesView } from "@/lib/trips/passes-view";
 import { busyNotes } from "@/lib/trips/busy-seasons";
 import { arrivalList } from "@/lib/trips/arrival";
 import { ArrivalCard } from "./arrival-card";
+import { ReminderOffer } from "./reminder-offer";
+import { readTripReminders, reminderOfferShown } from "@/lib/account/trip-reminders";
 import { BusyCards } from "./busy-cards";
 import { PassesCard } from "./passes-card";
 import { FocusNote } from "./focus-note";
@@ -99,7 +101,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   // failure leaves the card off). The travel reads share the store's city and
   // graph reads.
   const travelRead = tripTravelDays(store, state).catch(() => null);
-  const [moves, travel, backgrounds, gaps, warnPlaces, rides, dayTrip] = await Promise.all([
+  const [moves, travel, backgrounds, gaps, warnPlaces, rides, dayTrip, reminders] = await Promise.all([
     tripMoves(store, state).catch(() => null),
     travelRead,
     loadBackgrounds(db, selectedItems.map((i) => i.placeId)),
@@ -107,6 +109,8 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
     stopWarningPlaces(db, state, firstView.selected).catch(() => null),
     tripRides(store, state).catch(() => null),
     dayTripRides(store, state, firstView.selected).catch(() => null),
+    // Whether to offer trip reminders (0062); unreadable, no offer.
+    readTripReminders(db, user.id).catch(() => null),
   ]);
 
   const { dayList, statsByDate, selected, selectedDay, dayItems, selectedMeta, stats } = buildTripView(state, requested, moves);
@@ -356,6 +360,9 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
           )}
           <BusyCards tripId={id} day={selected} notes={busy.live} />
           {arrival && <ArrivalCard tripId={id} day={selected} list={arrival} />}
+          {sp.note === "reminders-on"
+            ? <ReminderOffer tripId={id} day={selected} done />
+            : reminderOfferShown({ reminders, start: state.trip.startDate, today, dismissed: new Set((dismissals ?? []).map((d) => d.gap_key)) }) && <ReminderOffer tripId={id} day={selected} done={false} />}
 
           {dayList.length > 0 && (
             <DayStrip label={t.daysLabel} selected={selected}>

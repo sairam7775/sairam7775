@@ -43,6 +43,20 @@ describe("Bento's email", () => {
     expect(copy.privacy.sections.rights.body("gemini", true, true)).toMatch(/newsletter/);
   });
 
+  it("says what trip reminders send, that they are off until asked for, what is kept, and that each can stop them", () => {
+    const emails = copy.privacy.sections.emails.body;
+    expect(emails).toMatch(/trip reminders only if you turn them on/);
+    expect(emails).toMatch(/about a week before a trip starts and the day before/);
+    expect(emails).toMatch(/when and where you turned them on, and the words you agreed to/);
+    expect(emails).toMatch(/link that turns trip reminders off without signing in/);
+    expect(emails).not.toMatch(/They come with having an account, so they have no unsubscribe link/);
+    expect(copy.privacy.sections.purposes.body).toMatch(/Trip reminders: only with your consent/);
+    expect(copy.privacy.sections.rights.body("gemini", true, true)).toMatch(/trip reminders/);
+    // The switch's own words say the same.
+    expect(copy.tripReminders.consent).toMatch(/a week before/);
+    expect(copy.tripReminders.consent).toMatch(/the day before/);
+  });
+
   it("doesn't promise that signing up again changes the password: Supabase keeps the first one", () => {
     const advice = copy.emails.confirm.notes.join(" ");
     expect(advice).toMatch(/try signing in/);
