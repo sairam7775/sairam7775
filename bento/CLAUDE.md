@@ -195,6 +195,33 @@ Explained in `../docs/bento/40-non-functional/` (security, privacy, costs) and `
   that round and never start another, so a later `settle(null)` can't wipe
   a real cost or push the chat route past its maxDuration.
 
+## Emergency switches
+
+Explained in `../docs/bento/50-operations/deploying.md` ("Emergency switches").
+
+- `BENTO_MAINTENANCE` (unset, `readonly`, `down`; any other value is `down`),
+  `BENTO_MAINTENANCE_NOTE`, `BENTO_MAINTENANCE_UNTIL`, `BENTO_BANNER`,
+  `BENTO_BANNER_LEVEL`: read from the environment only (`lib/maintenance/switches.ts`),
+  never the database, which may be what is down. `proxy.ts` reads the level
+  first: while `down` it asks Supabase nothing, serves only the pages in
+  `servedWhileDown` (`lib/maintenance/respond.ts`: home, guides, policy
+  pages, sign-in pages, the reminder stop page) and answers the rest with
+  the self-contained maintenance page or 503 JSON (`error: "maintenance"`);
+  while `readonly` it refuses writing `/api` calls. A page added to
+  `servedWhileDown` must need neither the database nor the model (the home
+  page skips `getUser()` while down).
+- **Every server action and every route handler that writes meets the guard
+  before anything is awaited** (`lib/maintenance/guard.ts`: `refuseWhilePaused`,
+  `pausedMessage`, `pausedRoute`). `guard-coverage.test.ts` fails on a new
+  one without it; a cookie-only action or a sign-in step goes in
+  `guard-lists.ts` with its reason. A refusal hands back what was typed
+  where the action already does for its other refusals. An API client shows
+  `apiErrorMessage` (`lib/maintenance/api-error.ts`), never the word
+  "maintenance".
+- The maintenance page is made in the proxy without React's renderer
+  (`svgMarkup` draws Bento Man's still); its colours are `TOKENS`, which a
+  test keeps equal to `globals.css`.
+
 ## Engine (P4)
 
 Explained in `../docs/bento/30-software/engine.md`.

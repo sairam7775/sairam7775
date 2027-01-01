@@ -39,6 +39,16 @@
  * shared trip and the dark theme, and, in a second browser that says Allow,
  * starts analytics (its requests to /ingest stopped in the browser).
  *
+ * Last, it serves the same build again three times with the emergency
+ * switches set at start (lib/maintenance): the banner alone (shown on every
+ * page, closed for the rest of the visit), BENTO_MAINTENANCE=readonly (the
+ * home page, a guide and the trip load with the strip; a chat turn and a
+ * blank trip are refused with the message and keep what was typed; Delete
+ * account says how to ask) and =down (the home page and guides load; the
+ * trip answers 503 with the maintenance page, its note and time back, and
+ * /api/chat with 503 JSON; sign-in shows the notice).
+ * JOURNEY_MAINTENANCE_SHOTS=<folder> keeps screenshots of the three.
+ *
  * JOURNEY_CSP=report-only or enforce builds and serves with the stricter
  * script policy (BENTO_CSP_STRICT, lib/security/csp.ts) in that mode; unset,
  * today's policy only, as live. Each mode checks the headers it serves and
@@ -92,7 +102,7 @@ const CSP_MODE = parseCspMode(process.env.JOURNEY_CSP);
  *  `__NEXT_PROCESSED_ENV` tells Next.js the environment is already loaded,
  *  so it skips .env.local and the other .env files (envFilesIgnored checks
  *  that it still does). */
-function appEnv(): NodeJS.ProcessEnv {
+function appEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
   return {
     PATH: process.env.PATH,
     HOME: process.env.HOME,
@@ -114,6 +124,9 @@ function appEnv(): NodeJS.ProcessEnv {
     // even a served build tapped "Allow" on a real phone sends nothing out.
     BENTO_ANALYTICS_PROXY: "off",
     BENTO_CSP_STRICT: CSP_MODE,
+    // The emergency switches are given to `next start` only, never the
+    // build: the maintenance runs check they are read at request time.
+    ...extra,
   };
 }
 
@@ -166,10 +179,10 @@ async function waitForApp(server: ChildProcess, ms = 60_000) {
 
 type App = { server: ChildProcess; log: string[]; errors: string[] };
 
-function startApp(): App {
+function startApp(extra: Record<string, string> = {}): App {
   const log: string[] = [];
   const errors: string[] = [];
-  const server = spawn(NEXT, ["start", "-p", String(APP_PORT), "-H", "127.0.0.1"], { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], env: appEnv() });
+  const server = spawn(NEXT, ["start", "-p", String(APP_PORT), "-H", "127.0.0.1"], { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], env: appEnv(extra) });
   server.stdout?.on("data", (b: Buffer) => log.push(b.toString("utf8")));
   // Anything the server writes to stderr but a warning ("⚠") is an error a
   // page may have caught and drawn around, or a blocked connection.
@@ -840,6 +853,102 @@ async function analyticsPath(browser: Browser, problems: Problems) {
   }
 }
 
+/** The same build served again with the emergency switches set at start,
+ *  not at build (they are read on every request): the banner alone, then
+ *  read-only, then down. The journey's signed-in page carries on through
+ *  each. JOURNEY_MAINTENANCE_SHOTS=<folder> saves screenshots of each at
+ *  390 px and desktop, light and dark. */
+let expecting503 = false;
+
+async function maintenanceRuns(page: Page, restart: (extra: Record<string, string>) => Promise<void>) {
+  const m = copy.maintenance;
+  const plan = `/trips/${TRIP_ID}`;
+  const shots = process.env.JOURNEY_MAINTENANCE_SHOTS;
+  const shoot = async (name: string, pathname: string, status = 200) => {
+    if (!shots) return;
+    mkdirSync(shots, { recursive: true });
+    for (const [size, viewport] of [["390", { width: 390, height: 844 }], ["desktop", DESKTOP]] as const) {
+      for (const scheme of ["light", "dark"] as const) {
+        await page.setViewportSize(viewport);
+        await page.emulateMedia({ colorScheme: scheme });
+        const res = await page.goto(`${APP}${pathname}`);
+        if (res?.status() !== status) throw new Error(`${pathname}: status ${res?.status()} for a screenshot`);
+        await page.waitForLoadState("networkidle");
+        await page.screenshot({ path: path.join(shots, `${name}-${size}-${scheme}.png`) });
+      }
+    }
+    await page.setViewportSize(DESKTOP);
+    await page.emulateMedia({ colorScheme: null });
+  };
+  const banner = "Bento Man is resting for a bit; your trips are fine.";
+
+  await restart({ BENTO_BANNER: banner });
+  await step("the banner shows on every page, and stays closed once closed", page, async () => {
+    for (const p of ["/", plan]) {
+      await load(page, p);
+      await page.getByRole("status").filter({ hasText: banner }).waitFor();
+    }
+    await shoot("banner", plan);
+    await load(page, plan);
+    await page.getByRole("button", { name: m.dismiss }).click();
+    await page.getByText(banner).waitFor({ state: "detached" });
+    await load(page, "/guides");
+    if (await page.getByText(banner).count()) throw new Error("the closed banner came back on the next page");
+  });
+
+  await restart({ BENTO_MAINTENANCE: "readonly", BENTO_BANNER: "Bento is read-only while we fix something." });
+  expecting503 = true;
+  await step("read-only: pages open with the strip, writes are refused with the message and keep what was typed", page, async () => {
+    await load(page, "/");
+    await page.getByRole("heading", { level: 1, name: copy.home.hero.title }).waitFor();
+    await load(page, "/guides");
+    await page.getByText(m.readonlyStrip).waitFor();
+    await load(page, plan);
+    await page.getByRole("heading", { level: 1, name: TRIP_TITLE }).waitFor();
+    await page.getByText(m.readonlyStrip).waitFor();
+    await shoot("readonly-trip", plan);
+    await load(page, plan);
+    // A chat turn: refused with its own line, the words back in the box.
+    const box = page.getByLabel(copy.chat.inputLabel, { exact: true });
+    await box.fill("Can we add Nara?");
+    await box.press("Enter");
+    await page.getByText(m.chatPaused).first().waitFor();
+    if ((await box.inputValue()) !== "Can we add Nara?") throw new Error("the chat lost the words that were refused");
+    // A server action that hands its answers back: the blank trip.
+    await load(page, "/trips/plan?tab=blank");
+    await page.locator("#blank-title").fill("Autumn leaves");
+    await page.getByRole("button", { name: copy.trips.new.submit }).click();
+    await page.getByRole("alert").filter({ hasText: m.paused }).waitFor();
+    if ((await page.locator("#blank-title").inputValue()) !== "Autumn leaves") throw new Error("the refused trip lost its name");
+    // Delete account can't work: it says how to ask instead of a form.
+    await load(page, "/settings/delete");
+    await page.getByText(m.deletePaused).waitFor();
+    if (await page.locator('form input[type="password"]').count()) throw new Error("Delete account still shows its form");
+  });
+
+  await restart({ BENTO_MAINTENANCE: "down", BENTO_MAINTENANCE_NOTE: "We're fixing a problem with saving trips.", BENTO_MAINTENANCE_UNTIL: "about 15:00 Japan time" });
+  await step("down: the home page and guides load; a trip and the API answer 503 with the maintenance page or JSON", page, async () => {
+    await load(page, "/");
+    await page.getByRole("heading", { level: 1, name: copy.home.hero.title }).waitFor();
+    await page.getByText(m.downStrip).waitFor();
+    await load(page, "/guides");
+    const res = await page.goto(`${APP}${plan}`);
+    if (res?.status() !== 503) throw new Error(`the trip answered ${res?.status()}`);
+    const headers = res.headers();
+    if (!headers["cache-control"]?.includes("no-store") || !headers["retry-after"] || headers["x-bento-maintenance"] !== "down") throw new Error(`the maintenance page's headers: ${JSON.stringify(headers)}`);
+    await page.getByRole("heading", { level: 1, name: m.downTitle }).waitFor();
+    await page.getByText("We're fixing a problem with saving trips.").waitFor();
+    await page.getByText(m.backBy("about 15:00 Japan time")).waitFor();
+    await shoot("maintenance", plan, 503);
+    await load(page, "/sign-in");
+    await page.getByText(m.signInPaused).waitFor();
+    if (await page.locator('input[type="password"]').count()) throw new Error("sign-in still shows its form while down");
+    const api = await fetch(`${APP}/api/chat`, { method: "POST", body: "{}" });
+    const body = await api.json();
+    if (api.status !== 503 || body.error !== "maintenance") throw new Error(`/api/chat answered ${api.status} ${JSON.stringify(body)}`);
+  });
+}
+
 async function main() {
   let fake: FakeSupabase | null = null;
   let app: App | null = null;
@@ -887,12 +996,22 @@ async function main() {
     const page = await context.newPage();
     // Hydration errors (React #418, #423, #425…) arrive here too.
     page.on("console", (m) => {
-      if (m.type() === "error") problems.console.push(`${m.text()} (${page.url()})`);
+      // The maintenance runs ask for 503s on purpose; Chrome logs each one.
+      if (m.type() === "error" && !(expecting503 && /status of 503/.test(m.text()))) problems.console.push(`${m.text()} (${page.url()})`);
     });
     page.on("pageerror", (e) => problems.console.push(`uncaught: ${e.message} (${page.url()})`));
 
     await journey(page);
     await analyticsPath(browser, problems);
+    await maintenanceRuns(page, async (extra) => {
+      const old = app!;
+      // What the last server said stays counted.
+      for (const e of old.errors) problems.console.push(`server (before a restart): ${e}`);
+      old.server.kill("SIGTERM");
+      await new Promise<void>((resolve) => (old.server.exitCode != null ? resolve() : old.server.once("exit", () => resolve())));
+      app = startApp(extra);
+      await waitForApp(app.server);
+    });
 
     // Let the last page settle and any content-policy report reach the
     // server before judging.

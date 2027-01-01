@@ -5,7 +5,8 @@ code:
   - bento/vercel.json
   - bento/next.config.ts
   - bento/src/proxy.ts
-last_reviewed: 2026-12-31
+  - bento/src/lib/maintenance/
+last_reviewed: 2027-01-02
 ---
 
 # Deploying
@@ -44,8 +45,33 @@ Access to the Vercel team `bento-box` and the Supabase project.
 | `CRON_SECRET` | Random | Protects the daily crons: the analytics-deletion retry and trip reminders |
 | `BENTO_TRIP_REMINDERS` | Unset (off) or `on` | Trip reminder emails. Unset, the daily cron reads and sends nothing. `on` only after the owner's OK, with 0062 applied and `BENTO_RESEND_API_KEY` set; see below |
 | `BENTO_CSP_STRICT` | Unset (off), `report-only` or `enforce` | The stricter script policy ([security](../40-non-functional/security.md)); see below. Read on each request, so a change goes live with a redeploy |
+| `BENTO_MAINTENANCE`, `BENTO_MAINTENANCE_NOTE`, `BENTO_MAINTENANCE_UNTIL` | Unset (off), `readonly` or `down`; optional plain text | The emergency switch: see "Emergency switches" below |
+| `BENTO_BANNER`, `BENTO_BANNER_LEVEL` | Unset, or plain text; `info` or `warn` | A thin notice on every page: see "Emergency switches" below |
 
 Production and Preview each hold their own copy of a variable; change both when switching projects.
+
+## Emergency switches
+
+Four variables let the owner pause Bento or say something to every visitor without a code change. They are read from the server's environment on every request, never from the database (which may be what is down), and cost nothing to run. Code: `bento/src/lib/maintenance/`, `bento/src/proxy.ts`, `bento/src/components/notices/`.
+
+| Variable | Values | What travellers get | To turn on or off | How long it takes |
+|---|---|---|---|---|
+| `BENTO_MAINTENANCE` | unset (off) | Bento as usual | — | — |
+| | `readonly` | Everything opens, prints, downloads and shares as usual, with a strip at the top: "Changes are paused for a little while…". Every save, Bento Man's chat, "Read it", new accounts, password resets and Delete account are refused with one message (Delete account says to write to hello@bentoman.app: there is no queue for it). Signing in, the one-time age question and an admin's second factor still work. The daily crons do nothing | Vercel → the project → Settings → Environment Variables → Production: add or edit `BENTO_MAINTENANCE`, Save, then Deployments → the current production deployment → ⋯ → Redeploy. To turn off, delete the variable and redeploy the same way | One build (the redeploy): a few minutes. Instant Rollback is quicker but doesn't change variables |
+| | `down` | Only the home page (signed out), the guides, the policy pages, the sign-in pages (with a notice in place of the form) and a reminder's stop page (which says to come back later) are served; Supabase isn't asked anything. Every other page answers 503 with the maintenance page (Bento Man's still drawing, "Bento is resting for a bit", the note and time back if set, links to try again, the guides and the home page); every `/api` route and cron answers 503 JSON `{"error":"maintenance","level":"down","message":…}` | The same | The same |
+| | any other value | Counts as `down`: a switch turned on in a hurry must never quietly do nothing. The admin page names the value it read | — | — |
+| `BENTO_MAINTENANCE_NOTE` | plain text, up to 200 characters | A line under "From us:" on the maintenance page | The same as above | The same |
+| `BENTO_MAINTENANCE_UNTIL` | plain text, up to 80 characters, e.g. `about 15:00 Japan time` | "Back by: …" on the maintenance page | The same | The same |
+| `BENTO_BANNER` | plain text, up to 160 characters | A thin notice at the top of every page, with a close button; closed, it stays closed until the browser closes (the `bento_banner` cookie), and a new text shows again | The same | The same |
+| `BENTO_BANNER_LEVEL` | `info` (default) or `warn` | Grey, or the yellow "worth knowing" tint | The same | The same |
+
+Every answer of the switch carries `Cache-Control: no-store`, `CDN-Cache-Control: no-store`, `Retry-After: 300`, `X-Robots-Tag: noindex, nofollow` and `x-bento-maintenance: readonly|down`, so no cache keeps the maintenance page after the switch is off and search engines don't take it in. Text from the variables is one plain line: control characters are removed, it is cut at its limit on a word, and it is escaped wherever it is drawn.
+
+**Check it took effect:** from a phone on mobile data (not your home network), open `https://bentoman.app/trips`: `down` shows the maintenance page; `readonly` shows your trips with the strip at the top. Or `curl -sI https://bentoman.app/trips | grep -i x-bento-maintenance`. While Bento is up, Admin (`/admin`) has a line saying what the running site reads: "Emergency switches: maintenance read-only · banner on (info)". While down, that page isn't served: the header is the check.
+
+**What a paused write does:** every server action and every route handler that writes meets one guard first, before it reads or writes anything (`lib/maintenance/guard.ts`): a form goes back to its page with the message as `?error`, and a form that hands its answers back (Plan a Japan trip's blank trip and ready-made trips, Bookings' form) keeps what was typed. While down, a form goes to the home page instead, because a server action's redirect draws its page past the proxy. The chat puts the traveller's words back in the box. `guard-coverage.test.ts` fails on a new action or route without the guard, and `actions-paused.test.ts` runs every action under both levels with a database that throws if touched.
+
+**The crons while paused:** Vercel doesn't retry a cron call that fails ([Vercel: managing cron jobs](https://vercel.com/docs/cron-jobs/manage-cron-jobs)), so a paused day's run is simply skipped. The analytics-deletion retry loses nothing: its rows stay queued and no try is counted, so the next day's run picks them up. A week-before trip reminder is sent on a later day (it may go 3 to 7 days before the trip); a day-before reminder that fell due on a paused day is not sent.
 
 ## The domain
 

@@ -13,6 +13,7 @@ import { displayName } from "@/lib/account/name";
 import { BentoManSays } from "@/components/mascot/says";
 import { preloadHeroFonts } from "@/lib/fonts/hero-preload";
 import { SETTINGS } from "@/app/settings/paths";
+import { maintenanceLevel } from "@/lib/maintenance/switches";
 
 const t = copy.home;
 
@@ -75,7 +76,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   // signed-out notice) streamed in when getUser() answers. The cookie only
   // ever picks the signed-out version; being signed in is still getUser()'s
   // word alone.
-  const user = mayHaveSession((await cookies()).getAll()) ? currentUser() : null;
+  // While down (lib/maintenance) nobody is asked: Supabase may be what is
+  // down, so the page is drawn signed out.
+  const user = maintenanceLevel() !== "down" && mayHaveSession((await cookies()).getAll()) ? currentUser() : null;
 
   return (
     <main className="mx-auto w-full max-w-6xl px-5 py-6 sm:px-8">

@@ -8,6 +8,9 @@ import { THEME_COOKIE, parseTheme } from "@/lib/theme";
 import { copy } from "@/copy";
 import { Analytics, WebVitals } from "@/components/analytics/analytics";
 import { ANALYTICS_COOKIE, parseConsent } from "@/lib/analytics/consent";
+import { SiteNotices } from "@/components/notices/site-notices";
+import { maintenanceLevel, siteBanner } from "@/lib/maintenance/switches";
+import { BANNER_COOKIE } from "@/lib/maintenance/banner-cookie";
 
 /* Fonts are self-hosted (fontsource) rather than fetched at build time, so
    a build works offline and a traveller on airport wifi never waits on a
@@ -46,10 +49,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const theme = parseTheme(jar.get(THEME_COOKIE)?.value);
   const background = parseBackground(jar.get(BACKGROUND_COOKIE)?.value);
   const consent = parseConsent(jar.get(ANALYTICS_COOKIE)?.value);
+  // The emergency switches, read from the environment on every request
+  // (the layout is dynamic already: it reads cookies).
+  const notices = <SiteNotices level={maintenanceLevel()} banner={siteBanner()} dismissed={jar.get(BANNER_COOKIE)?.value ?? null} />;
   return (
     <html lang="en" className="h-full antialiased" data-theme={theme === "system" ? undefined : theme}>
       <body className="min-h-full flex flex-col">
-        <SeasonalBackground chosen={background === "auto" ? null : background}>{children}</SeasonalBackground>
+        <SeasonalBackground chosen={background === "auto" ? null : background}>{notices}{children}</SeasonalBackground>
         <Analytics consent={consent} />
         {/* Page speed is measured only for visitors who allowed analytics. */}
         {consent === "yes" && <WebVitals />}

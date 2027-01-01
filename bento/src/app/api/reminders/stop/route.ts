@@ -1,3 +1,5 @@
+import { pausedMessage } from "@/lib/maintenance/guard";
+import { RETRY_AFTER_S } from "@/lib/maintenance/respond";
 import { NextResponse } from "next/server";
 import { readStopToken } from "@/lib/email/reminder-link";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -24,6 +26,14 @@ export async function GET(request: Request) {
 /** The button's and the mail app's POST: turns trip reminders off. */
 export async function POST(request: Request) {
   const url = new URL(request.url);
+  // Paused by the emergency switch: nothing is written, and no reminder is
+  // sent while paused (the cron is paused too). A mail app's one-click
+  // (the token in the address) gets "try later"; the button goes back to the
+  // stop page, which says so.
+  if (pausedMessage()) {
+    if (url.searchParams.has("t")) return new NextResponse(null, { status: 503, headers: { "Retry-After": String(RETRY_AFTER_S), "Cache-Control": "no-store" } });
+    return NextResponse.redirect(new URL("/reminders/stop?state=paused", url), 303);
+  }
   const form = await request.formData().catch(() => null);
   const oneClick = form?.get("List-Unsubscribe") === "One-Click";
   const token = (oneClick ? url.searchParams.get("t") : form?.get("t")) ?? null;

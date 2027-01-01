@@ -1,5 +1,6 @@
 "use client";
 
+import { apiErrorMessage } from "@/lib/maintenance/api-error";
 import { startTransition, useActionState, useReducer, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { BookingKind } from "@/lib/types";
 import { ErrorNote } from "@/app/(auth)/ui";
@@ -105,7 +106,7 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
         body: JSON.stringify({ text: paste }),
       });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error ?? t.readFailed);
+      if (!res.ok) throw new Error(apiErrorMessage(body, t.readFailed));
       change({ do: "read-done", id, values: body.values });
       track("confirmation_read", { ok: true, type: body.values.type, has_time: Boolean(body.values.startsAt?.includes("T")) });
     } catch (err) {

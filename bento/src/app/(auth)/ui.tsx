@@ -173,3 +173,30 @@ export function Notice({ children }: { children: ReactNode }) {
     </p>
   );
 }
+
+/** A sign-in page while the emergency switch pauses it (lib/maintenance):
+ *  the page's own title, the notice in place of the form, and the ways that
+ *  still work. Asks nobody who they are: Supabase may be what is down. */
+export function PausedAuthPage({ title, subtitle, message }: { title: string; subtitle: string; message: string }) {
+  const t = copy.maintenance;
+  return (
+    <AuthShell
+      title={title}
+      subtitle={subtitle}
+      aside={
+        <div>
+          <p className="disp text-[1.2rem] font-bold">{t.downTitle}</p>
+          <p className="mt-2 text-[0.9rem] leading-relaxed text-rice/75">{t.downStill}</p>
+        </div>
+      }
+    >
+      <p role="status" data-paused="" className="mb-6 rounded-r-lg border-l-[3px] border-tamago bg-tamago-soft px-4 py-3 text-[0.9rem] text-ink-2">
+        {message}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Link href="/guides" className="inline-flex min-h-11 items-center rounded-full border border-rule px-5 text-[0.92rem] font-medium hover:bg-sunk">{t.guides}</Link>
+        <Link href="/" className="inline-flex min-h-11 items-center rounded-full border border-rule px-5 text-[0.92rem] font-medium hover:bg-sunk">{t.home}</Link>
+      </div>
+    </AuthShell>
+  );
+}

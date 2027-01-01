@@ -1,5 +1,6 @@
 "use server";
 
+import { refuseWhilePaused } from "@/lib/maintenance/guard";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -18,6 +19,7 @@ const Answer = z.object({ tripId: z.string().uuid(), answer: z.enum(["add", "ski
  *  goes on to the places), and "Not yet" stays on the plan. The key is
  *  fixed here, never taken from the page. */
 export async function answerBookingsAsk(formData: FormData) {
+  await refuseWhilePaused();
   const parsed = Answer.safeParse({ tripId: formData.get("tripId"), answer: formData.get("answer") });
   const raw = formData.get("tripId");
   if (!parsed.success) redirect(typeof raw === "string" && z.string().uuid().safeParse(raw).success ? `/trips/${raw}` : "/trips");

@@ -7,9 +7,12 @@ import { googleSignInEnabled } from "@/lib/auth-config";
 import { copy } from "@/copy";
 import { AnalyticsSignedOut } from "@/components/analytics/analytics";
 import { signUpWithPassword, signInWithGoogle } from "../actions";
-import { AgreeNote, AsidePoint, AuthShell, Divider, ErrorNote, Field, GoogleButton, Notice, Submit } from "../ui";
+import { AgreeNote, AsidePoint, AuthShell, Divider, ErrorNote, Field, GoogleButton, Notice, PausedAuthPage, Submit } from "../ui";
+import { writesPaused } from "@/lib/maintenance/switches";
 
 export default async function SignUp({ searchParams }: PageProps<"/sign-up">) {
+  // Read-only or down (lib/maintenance): no new accounts, so no form to fill in for nothing.
+  if (writesPaused()) return <PausedAuthPage title={copy.auth.signUp.title} subtitle={copy.auth.signUp.subtitle} message={copy.maintenance.signUpPaused} />;
   const supabase = await createClient();
   const {
     data: { user },

@@ -2601,7 +2601,7 @@ export const en = {
 
   cookies: {
     title: "Cookies",
-    updated: "Last updated 31 December 2026",
+    updated: "Last updated 2 January 2027",
     intro: "Cookies are small files a site keeps in your browser. Bento uses a few, to keep you signed in and to remember your choices. They stay on this device and are never used for advertising.",
     purpose: "What it's for",
     lasts: "How long",
@@ -2620,6 +2620,7 @@ export const en = {
         season: { name: "bento_season", purpose: "The background you chose in Settings.", lasts: "1 year" },
         tour: { name: "bento_tour", purpose: "Which parts of the tour you've seen, so it doesn't start again.", lasts: "1 year" },
         noUndo: { name: "bento_no_undo", purpose: "Remembers that you understood there's no undo for swapping days or moving stops, so the warning isn't shown again.", lasts: "1 year" },
+        banner: { name: "bento_banner", purpose: "Remembers that you closed a notice at the top of the page, so it stays closed while you're here.", lasts: "Until you close your browser" },
       },
     },
     analytics: {
@@ -3037,6 +3038,41 @@ export const en = {
         body: "Planning your days happens there, with Bento Man. This button takes you back whenever you like.",
       },
     },
+  },
+  /** The emergency switches (lib/maintenance): words for while Bento is
+   *  paused. They lead with what is safe: saved trips are kept. */
+  maintenance: {
+    // The 503 page (BENTO_MAINTENANCE=down).
+    pageTitle: "Bento is resting for a bit",
+    downTitle: "Bento is resting for a bit",
+    downBody: "Trips, bookings and Bento Man are paused while we fix something. Everything you saved is kept, and it will all be here when we're back.",
+    downStill: "The guides and the home page still work.",
+    backBy: (when: string) => `Back by: ${when}`,
+    noteLabel: "From us:",
+    retry: "Try again",
+    guides: "Read the guides",
+    home: "Home page",
+    contact: `Questions? Write to ${CONTACT}.`,
+    // The strip at the top of pages still served while down.
+    downStrip: "Bento is resting for a bit: trips and Bento Man are paused, and everything you saved is kept.",
+    // The strip at the top of every page while read-only.
+    readonlyStrip: "Changes are paused for a little while. You can open, print, download and share your plans; nothing you saved is lost.",
+    // One sentence for every refused write while read-only or down.
+    paused: "Changes are paused for a little while, so that wasn't saved. Your plan is as you left it; try again later.",
+    // The chat and "Read it" while paused.
+    chatPaused: "Bento Man is resting while changes are paused. Your plan is still here to read; ask again later.",
+    readerPaused: "Reading confirmations is paused for a little while. Try again later.",
+    // Sign-in pages while paused.
+    signInPaused: "Signing in is paused while Bento rests. Your account and trips are kept.",
+    signUpPaused: "New accounts are paused for a little while. Try again later.",
+    resetPaused: "Password resets are paused for a little while. Try again later.",
+    // Delete account while paused: there is no queue, so say how to ask.
+    deletePaused: `Deleting an account is paused for a little while. To have yours deleted now, write to ${CONTACT} from the address you signed up with, and we'll do it by hand.`,
+    // The stop link in a trip reminder while paused.
+    stopPaused: "Stopping reminders is paused for a little while, and no reminder is sent while it is. Open this link again later to stop them.",
+    // The banner (BENTO_BANNER).
+    bannerLabel: "Notice",
+    dismiss: "Dismiss this notice",
   },
 };
 
