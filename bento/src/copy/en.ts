@@ -46,6 +46,7 @@ export const en = {
     guides: "Guides",
     signIn: "Sign in",
     signOut: "Sign out",
+    signingOut: "Signing out…",
     saving: "Saving…",
     tryAgain: "Try again",
     or: "or",
@@ -89,6 +90,7 @@ export const en = {
     password: "Password",
     passwordHint: "At least 8 characters.",
     google: "Continue with Google",
+    googlePending: "Opening Google…",
     orEmail: "or with your email",
 
     signIn: {
@@ -758,6 +760,7 @@ export const en = {
     // True on a phone too: there a stop moves after a press and hold.
     howTo: "Hold and drag a stop to move it, pin what must stay, remove what you don’t want. Times follow.",
     replan: "Re-plan this day",
+    replanning: "Re-planning…",
     replanNote: "Bento chooses again around your pins. It comes back as a proposal you can reject.",
     // "Add a place": the traveller picks one of Bento's places in the day's
     // city; the engine checks it against the day (engine/fit.ts). The praise
