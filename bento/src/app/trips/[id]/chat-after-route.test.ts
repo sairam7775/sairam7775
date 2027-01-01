@@ -2,6 +2,8 @@
  *  only while that route is still the last thing in it. */
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
@@ -22,20 +24,31 @@ const escape = (s: string) => s.replace(/'/g, "&#x27;");
 
 describe("Chat after the first route", () => {
   it("says the step right after the accepted route", () => {
-    const out = draw([said, route], { afterId: "m-route", step: "bookings", chips: [] });
+    const out = draw([said, route], { afterId: "m-route", step: "bookings", chips: [], uncovered: [] });
     expect(out).toContain(escape(t.bookings.text));
     expect(out.indexOf(escape(t.bookings.text))).toBeGreaterThan(out.indexOf("Kyoto, three nights."));
   });
 
   it("shows the places' starters as buttons", () => {
-    const out = draw([said, route], { afterId: "m-route", step: "places", chips: [copy.chat.examples.days, t.chips.mustSees("Kyoto")] });
+    const out = draw([said, route], { afterId: "m-route", step: "places", chips: [copy.chat.examples.days, t.chips.mustSees("Kyoto")], uncovered: [] });
     expect(out).toContain(`>${copy.chat.examples.days}</button>`);
     expect(out).toContain(`>${escape(t.chips.mustSees("Kyoto"))}</button>`);
   });
 
+  it("has its live region on the page before any step is said, empty on arrival", () => {
+    for (const after of [null, { afterId: "m-route", step: "bookings", chips: [], uncovered: [] }]) {
+      expect(draw([said, route], after)).toMatch(/<p id="after-route-said" role="status" aria-live="polite"[^>]*><\/p>/);
+    }
+  });
+
+  it("decides what to show with showsAfterRoute, so it's hidden while Bento Man answers", () => {
+    const src = readFileSync(fileURLToPath(new URL("chat.tsx", import.meta.url)), "utf8");
+    expect(src).toMatch(/showsAfterRoute\(afterRoute, messages, busy\)/);
+  });
+
   it("says nothing of its own once something follows the route, or with no step", () => {
     const later = { id: "m3", role: "user" as const, content: "And Nara?", status: null, proposal: null };
-    expect(draw([said, route, later], { afterId: "m-route", step: "bookings", chips: [] })).not.toContain(escape(t.bookings.text));
+    expect(draw([said, route, later], { afterId: "m-route", step: "bookings", chips: [], uncovered: [] })).not.toContain(escape(t.bookings.text));
     expect(draw([said, route], null)).not.toContain(escape(t.bookings.text));
   });
 });

@@ -70,6 +70,12 @@ describe("answerBookingsAsk", () => {
     expect(m.upsert).not.toHaveBeenCalled();
   });
 
+  it("stays on the plan with a sentence when the trip couldn't be read, instead of leaving for the trips list", async () => {
+    m.tripMaybeSingle.mockResolvedValueOnce({ data: null, error: { code: "57014", message: "timeout" } });
+    await expect(answerBookingsAsk(form({ tripId: TRIP, answer: "skip" }))).rejects.toThrow(new RegExp(`redirect:/trips/${TRIP}\\?error=`));
+    expect(m.upsert).not.toHaveBeenCalled();
+  });
+
   it("says so when the answer couldn't be kept, on the plan", async () => {
     m.upsert.mockResolvedValueOnce({ error: { code: "42501", message: "rls" } });
     await expect(answerBookingsAsk(form({ tripId: TRIP, answer: "add" }))).rejects.toThrow(new RegExp(`redirect:/trips/${TRIP}\\?error=`));

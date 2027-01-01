@@ -25,9 +25,11 @@
  * Add a place's search stay above a phone's keyboard (played by shrinking
  * visualViewport, as phones report one), a booking's dates aren't cut
  * short in a narrow window, and a button held down tints and sinks. On a
- * second trip it accepts a first route: the chat asks once about bookings,
- * "Not yet" leads to the places' starters, and "Plan my days" only fills
- * the box (nothing is sent), asked once across a reload.
+ * second trip it accepts a first route: the chat asks for dates (saved in
+ * the dates panel), then once about bookings ("Add a booking", saved, and
+ * back to planning beside the confirmation, Bookings still calm), then the
+ * places' starters, the first filling the box (nothing is sent), the plan's
+ * card deferring to the chat throughout, asked once across a reload.
  *
  * It then loads Settings, the legal pages, the guides, the print page, a
  * shared trip and the dark theme, and, in a second browser that says Allow,
@@ -66,7 +68,7 @@ import { copy } from "../src/copy";
 import { THEME_COOKIE } from "../src/lib/theme";
 import { parseCspMode } from "../src/lib/security/csp";
 import { startFakeSupabase, type FakeSupabase } from "./fake-supabase";
-import { FIRST_ROUTE_TITLE, FIRST_ROUTE_TRIP_ID, SHARE_TOKEN, TRAVELLER, TRIP_ID, TRIP_TITLE, journeyData } from "./fixture";
+import { FIRST_ROUTE_TITLE, FIRST_ROUTE_TRIP_ID, SHARE_TOKEN, firstRouteDates, TRAVELLER, TRIP_ID, TRIP_TITLE, journeyData } from "./fixture";
 
 const ROOT = path.resolve(__dirname, "..");
 const OUT = path.join(ROOT, ".journey");
@@ -622,9 +624,13 @@ async function journey(page: Page) {
     await planShows();
   });
 
-  await step("after a first route the chat asks once about bookings, then offers the places", page, async () => {
+  await step("after a first route the chat carries on: dates, one bookings question, then the places", page, async () => {
     const first = `/trips/${FIRST_ROUTE_TRIP_ID}`;
     const w = copy.chat.afterRoute;
+    const next = copy.trip.nextStep;
+    const flow = page.getByRole("group", { name: w.label });
+    // The message itself, not the live region that repeats it for a screen reader.
+    const said = (text: string) => page.locator('[tabindex="-1"]').getByText(text, { exact: true });
     // Nothing in this step may reach Bento Man: every choice only fills the box.
     let sent = 0;
     await page.route(`${APP}/api/chat`, (route) => {
@@ -634,22 +640,47 @@ async function journey(page: Page) {
     await load(page, first);
     await page.getByRole("heading", { level: 1, name: FIRST_ROUTE_TITLE }).waitFor();
     await page.getByRole("button", { name: copy.proposal.accept, exact: true }).click();
-    await page.getByText(w.bookings.text, { exact: true }).waitFor();
-    // The note under the accepted route offers no second button for the same step.
-    await page.getByRole("group", { name: w.label }).getByRole("button", { name: w.bookings.skip, exact: true }).click();
-    await page.getByText(w.places.text, { exact: true }).waitFor();
-    if (await page.getByText(w.bookings.text, { exact: true }).count()) throw new Error("the bookings question is still there after Not yet");
-    const chips = page.getByRole("group", { name: w.label }).getByRole("button");
-    const names = await chips.allTextContents();
-    const want = [copy.chat.examples.days, w.chips.around(`${w.interestWords.history}${w.chips.and}${w.interestWords.shrines}`), w.chips.mustSees("Kyoto")];
+    // 1. No dates: the chat asks, and Add dates opens the dates.
+    await said(w.dates.text).waitFor();
+    await flow.getByRole("button", { name: w.dates.action, exact: true }).click();
+    const dates = firstRouteDates();
+    await page.locator("#startDate").fill(dates.start);
+    await page.locator("#endDate").fill(dates.end);
+    await page.getByRole("button", { name: copy.trip.edit.save, exact: true }).click();
+    // 2. Dates saved: the chat carries on with its one question, said to a
+    // screen reader, and the card defers to it (no second prompt).
+    await said(w.bookings.text).waitFor();
+    await page.locator("#after-route-said").filter({ hasText: w.bookings.text }).waitFor();
+    await page.getByRole("heading", { name: next.chatBookings.title }).waitFor();
+    if (await page.getByRole("link", { name: copy.chat.examples.days, exact: true }).count()) throw new Error("the card still offers Plan my days while the chat asks about bookings");
+    // Add a booking opens the form, the way back beside it.
+    await flow.getByRole("button", { name: w.bookings.add, exact: true }).click();
+    await page.waitForURL((u) => u.pathname === `${first}/vault`);
+    const form = page.locator("#add-booking");
+    await form.getByRole("textbox", { name: copy.vault.form.name }).fill("Flight to Kansai");
+    await form.getByRole("button", { name: copy.vault.form.save, exact: true }).click();
+    await page.getByText(copy.vault.saved, { exact: true }).waitFor();
+    // Still calm with one booking and no day planned: no blocking count.
+    if (await page.getByText(/\d+ blocking/).count()) throw new Error("Bookings turned alarming after the first booking");
+    await page.getByText(copy.vault.calm.bookedTitle, { exact: true }).waitFor();
+    const back = page.getByRole("status").getByRole("link", { name: copy.vault.backToPlan, exact: true });
+    await onScreen(page, back);
+    await back.click();
+    await page.waitForURL((u) => u.pathname === first);
+    // 3. The places: the card sends the traveller to the chat, whose first
+    // starter fills the box.
+    await said(w.places.text).waitFor();
+    if (await said(w.bookings.text).count()) throw new Error("the bookings question came back");
+    await page.getByRole("heading", { name: next.chatPlaces.title }).waitFor();
+    const names = await flow.getByRole("button").allTextContents();
+    const want = [copy.chat.examples.days, w.chips.mustSees("Kyoto")];
     if (names.join("|") !== want.join("|")) throw new Error(`the starters are ${JSON.stringify(names)}`);
-    await chips.first().click();
+    await flow.getByRole("button").first().click();
     const box = page.getByLabel(copy.chat.inputLabel, { exact: true });
     if ((await box.inputValue()) !== copy.chat.examples.days) throw new Error(`the box holds ${JSON.stringify(await box.inputValue())}`);
     // Asked once: a reload goes straight to the places.
     await load(page, first);
-    await page.getByText(w.places.text, { exact: true }).waitFor();
-    if (await page.getByText(w.bookings.text, { exact: true }).count()) throw new Error("the bookings question came back after a reload");
+    await said(w.places.text).waitFor();
     await page.unroute(`${APP}/api/chat`);
     if (sent) throw new Error(`${sent} message(s) were sent to Bento Man`);
   });

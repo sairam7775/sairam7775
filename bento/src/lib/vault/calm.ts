@@ -16,9 +16,11 @@ export const SOON_DAYS = 14;
 
 const daysFrom = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
-/** Calm while nothing is booked and either the trip has no dates or no day
- *  has a stop. Anything booked shows the gaps: "Nothing recorded yet" would
- *  be false, and the traveller is booking. Never calm on a guess: days or
+/** Calm while the trip has no dates or no day has a stop, whatever is
+ *  already booked: a first booking made before the days are planned (the
+ *  chat's one question after a first route leads here) must not turn the
+ *  page into a wall of missing beds. Calm words never say nothing is booked
+ *  when something is (the page lists it). Never calm on a guess: days or
  *  bookings that couldn't be read (null), or a gap check that couldn't read
  *  everything (`incomplete`), show the page as before, which says so. Never
  *  calm for a dated trip starting within `SOON_DAYS` (or already started). */
@@ -31,7 +33,7 @@ export function bookingsCalm({ startDate, endDate, today, plannedDays, bookings,
   bookings: number | null;
   incomplete?: boolean;
 }): boolean {
-  if (incomplete || bookings == null || bookings > 0) return false;
+  if (incomplete || bookings == null) return false;
   if (!startDate || !endDate) return true;
   if (daysFrom(today, startDate) <= SOON_DAYS) return false;
   return plannedDays === 0;

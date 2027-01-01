@@ -6,10 +6,22 @@ import { track } from "@/lib/analytics/client";
 
 const t = copy.vault;
 const primary = "inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-[0.9rem] font-medium text-on-accent hover:bg-accent-deep";
+// The same way back beside the form or a saved booking: the page's main
+// one stays at the top, under Bento Man's bubble.
+const quiet = "inline-flex min-h-11 items-center rounded-full border border-rule bg-surface px-5 text-[0.9rem] font-medium text-ink hover:border-ink/30";
 
 /** Bookings' main way out: back to the plan, where the days are planned.
- *  Counted by name, and whether the page was calm, only. */
-export function BackToPlanLink({ tripId, calm }: { tripId: string; calm: boolean }) {
+ *  `beside`: a second, quiet one where the traveller is (by the form when
+ *  they came from the chat's question, beside a saved booking), with no
+ *  tour anchor. Counted by name, and whether the page was calm, only. */
+export function BackToPlanLink({ tripId, calm, beside = false }: { tripId: string; calm: boolean; beside?: boolean }) {
+  if (beside) {
+    return (
+      <Link href={`/trips/${tripId}`} onClick={() => track("back_to_planning", { calm })} className={quiet}>
+        {t.backToPlan}
+      </Link>
+    );
+  }
   return (
     <Link href={`/trips/${tripId}`} data-tour="back-to-plan" onClick={() => track("back_to_planning", { calm })} className={primary}>
       {t.backToPlan}
@@ -22,12 +34,13 @@ export function BackToPlanLink({ tripId, calm }: { tripId: string; calm: boolean
  *  nothing claims no booking is needed. No buttons: the way back sits under
  *  Bento Man's bubble, and the form below has the one Add a booking.
  *  `plannable: false`: no city on the route can be planned yet, so nothing
- *  is said to wait on planned days. */
-export function VaultCalm({ plannable = true }: { plannable?: boolean }) {
+ *  is said to wait on planned days. `booked`: something is already booked
+ *  (listed below), so never "Nothing recorded yet". */
+export function VaultCalm({ plannable = true, booked = false }: { plannable?: boolean; booked?: boolean }) {
   return (
     <section aria-labelledby="vault-calm" className="tile up mt-5 px-5 py-6" style={{ animationDelay: ".1s" }}>
-      <h2 id="vault-calm" className="disp text-[1.15rem] font-bold">{t.calm.title}</h2>
-      <p className="mt-2 max-w-[56ch] text-[0.92rem] leading-relaxed text-ink-2">{plannable ? t.calm.body : t.calm.bodyNotCovered}</p>
+      <h2 id="vault-calm" className="disp text-[1.15rem] font-bold">{booked ? t.calm.bookedTitle : t.calm.title}</h2>
+      <p className="mt-2 max-w-[56ch] text-[0.92rem] leading-relaxed text-ink-2">{booked ? t.calm.bookedBody : plannable ? t.calm.body : t.calm.bodyNotCovered}</p>
     </section>
   );
 }

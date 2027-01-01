@@ -17,12 +17,18 @@ export const TRAVELLER = {
 
 export const TRIP_ID = "00000000-0000-4000-8000-00000000071a";
 export const TRIP_TITLE = "Kyoto, two nights";
-/** A second trip, right after Bento Man suggested its first route: dated,
- *  with the route waiting for Accept and nothing planned or booked, for the
- *  chat's own next steps (lib/trips/after-route.ts). */
+/** A second trip, right after Bento Man suggested its first route: no dates
+ *  yet, the route waiting for Accept and nothing planned or booked, for the
+ *  chat's own next steps (lib/trips/after-route.ts): dates, the bookings
+ *  question, the places. */
 export const FIRST_ROUTE_TRIP_ID = "00000000-0000-4000-8000-00000000072b";
 export const FIRST_ROUTE_TITLE = "Kyoto, first route";
 export const FIRST_ROUTE_MESSAGE = "00000000-0000-4000-8000-0000000c4a02";
+/** The dates the journey gives it: as the first trip's, six weeks out. */
+export function firstRouteDates(today = tokyoToday()): { start: string; end: string } {
+  const start = addDays(today, 42);
+  return { start, end: addDays(start, 2) };
+}
 /** The trip's companions' link (0020): the fake's shared_trip answers it. */
 export const SHARE_TOKEN = "0123456789abcdef0123456789abcdef";
 const CITY = "kyoto-city";
@@ -92,8 +98,8 @@ export function journeyData(today = tokyoToday()): FakeData {
     })),
   }));
 
-  // The second trip: two nights, the same dates, its first route proposed.
-  const routeCity = { cityId: CITY, name: "Kyoto", nights: 2, reason: null, budgetBand: null, arriveDate: start, departDate: end, tier: "deep" };
+  // The second trip: two nights, no dates yet, its first route proposed.
+  const routeCity = { cityId: CITY, name: "Kyoto", nights: 2, reason: null, budgetBand: null, arriveDate: null, departDate: null, tier: "deep" };
   const firstRoute = { summary: "Kyoto, two nights", route: { kind: "route", before: [], after: [routeCity], summary: "Kyoto, two nights", verdict: "fine", arithmetic: "2 nights, no city changes.", legs: [] }, days: [] };
   const message = (id: string, role: string, content: string, proposal: unknown, at: string) => ({
     id, trip_id: FIRST_ROUTE_TRIP_ID, role, content, proposed_diff: proposal, diff_status: proposal ? "proposed" : null,
@@ -111,9 +117,9 @@ export function journeyData(today = tokyoToday()): FakeData {
         // reads it.
         trip_seen: { start, end, route: "journey-route", days: "journey-days" },
       }, {
-        id: FIRST_ROUTE_TRIP_ID, user_id: TRAVELLER.id, title: FIRST_ROUTE_TITLE, start_date: start, end_date: end,
+        id: FIRST_ROUTE_TRIP_ID, user_id: TRAVELLER.id, title: FIRST_ROUTE_TITLE, start_date: null, end_date: null,
         party_size: 2, status: "planning", ride_picks: [], created_at: `${today}T00:00:00Z`, updated_at: `${today}T00:00:00Z`,
-        trip_seen: { start, end, route: "journey-first-route", days: "journey-first-days" },
+        trip_seen: { start: null, end: null, route: "journey-first-route", days: "journey-first-days" },
       }],
       trip_cities: [{
         id: "00000000-0000-4000-8000-0000000c1700", trip_id: TRIP_ID, city_id: CITY, nights: PLAN.length - 1,

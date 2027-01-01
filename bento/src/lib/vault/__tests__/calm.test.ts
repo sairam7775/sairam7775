@@ -27,9 +27,10 @@ describe("bookingsCalm: Bookings stays a quiet side page until the days are plan
     expect(bookingsCalm({ ...dated(), plannedDays: 1, bookings: 0 })).toBe(false);
   });
 
-  it("shows the gaps once anything is booked: 'Nothing recorded yet' would be false", () => {
-    expect(bookingsCalm({ ...dated(), plannedDays: 0, bookings: 1 })).toBe(false);
-    expect(bookingsCalm({ ...undated, plannedDays: 0, bookings: 2 })).toBe(false);
+  it("stays calm after the first booking: calm waits on planned days, not on what is booked", () => {
+    expect(bookingsCalm({ ...dated(), plannedDays: 0, bookings: 1 })).toBe(true);
+    expect(bookingsCalm({ ...undated, plannedDays: 0, bookings: 2 })).toBe(true);
+    expect(bookingsCalm({ ...dated(), plannedDays: 1, bookings: 1 })).toBe(false);
   });
 
   it("is never calm on a guess: days or bookings that couldn't be read show the page as before", () => {

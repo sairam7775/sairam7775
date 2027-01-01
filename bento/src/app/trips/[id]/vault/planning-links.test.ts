@@ -50,12 +50,21 @@ describe("VaultCalm", () => {
   });
 });
 
+describe("VaultCalm with something booked", () => {
+  it("says so, and what the page lists later, never that nothing is recorded", () => {
+    const out = renderToStaticMarkup(createElement(VaultCalm, { booked: true }));
+    expect(out).toContain(t.calm.bookedTitle.replace(/'/g, "&#x27;"));
+    expect(out).toContain(t.calm.bookedBody.replace(/'/g, "&#x27;"));
+    expect(out).not.toMatch(/nothing recorded/i);
+  });
+});
+
 describe("VaultCalm on a route Bento can't plan days in", () => {
   it("promises nothing that waits on planned days", () => {
     const out = renderToStaticMarkup(createElement(VaultCalm, { plannable: false }));
     expect(out).toContain(t.calm.title);
     expect(out).toContain(t.calm.bodyNotCovered.replace(/'/g, "&#x27;"));
-    expect(t.calm.bodyNotCovered).not.toMatch(/days are planned/i);
+    expect(t.calm.bodyNotCovered).not.toMatch(/days are planned|booked something/i);
   });
 });
 

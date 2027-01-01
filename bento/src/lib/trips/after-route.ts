@@ -5,7 +5,8 @@
  *  2. one optional question about bookings ("Add a booking" / "Not yet"),
  *     asked once per trip, and never when the trip already has bookings;
  *  3. the places: a short lead into planning the days, with at most three
- *     starters that fill the chat box for the traveller to send.
+ *     starters that fill the chat box for the traveller to send; on a route
+ *     Bento can't plan anywhere, one closing line that says so instead.
  *
  *  Scripted, in Bento's own words from the copy file: no model call, and
  *  nothing here is stored as a chat message, so the model never reads it as
@@ -17,9 +18,8 @@
  *  offer's "No thanks" are: never a gap, so it changes no count. Pure. */
 import { copy } from "@/copy";
 import type { Proposal } from "@/lib/bento-man/diff";
-import type { NextStep } from "./next-step";
 
-export type AfterRouteStep = "dates" | "bookings" | "places";
+export type AfterRouteStep = "dates" | "bookings" | "places" | "uncovered";
 
 /** Where the bookings question's answer ("Add a booking" or "Not yet") is kept. */
 export const BOOKINGS_ASKED_KEY = "bookings:asked";
@@ -58,37 +58,41 @@ export interface AfterRouteInput {
 /** Which step the chat is on, or null when it says nothing. Dates come
  *  first (days are planned on real dates; a number of days is fixed once
  *  the dates are), then the one bookings question, then the places. With no
- *  city Bento can plan, there is no places step to offer. */
+ *  city Bento can plan, the places step is one line saying so. The plan's
+ *  card defers to it (`nextStep`'s `flow`). */
 export function afterRouteStep(input: AfterRouteInput): AfterRouteStep | null {
   if (!firstRouteAt(input.messages) || input.plannedDays > 0) return null;
   if (!input.hasDates) return "dates";
   if (!input.asked && input.bookings === 0) return "bookings";
-  return input.allUncovered ? null : "places";
+  return input.allUncovered ? "uncovered" : "places";
 }
 
-/** The plan's next-step card for the same trip: it mirrors where the chat
- *  is heading. The card never repeats the bookings question (optional, in
- *  the chat only), so the way on to the days is always there and nobody is
- *  held at Bookings. */
-export function cardStepFor(step: AfterRouteStep, allUncovered: boolean): NextStep {
-  if (step === "dates") return "add-dates";
-  return allUncovered ? "not-covered" : "plan-days";
+/** Whether the chat shows the step: right after the first route, and never
+ *  while Bento Man is answering (the traveller has just sent something). */
+export function showsAfterRoute(after: Pick<AfterRoute, "afterId"> | null, messages: readonly { id: string }[], busy: boolean): boolean {
+  return Boolean(after) && !busy && messages[messages.length - 1]?.id === after!.afterId;
+}
+
+/** What a change of step means while the page is open (`prev` undefined: the
+ *  page has just arrived, so nothing is said). Any new step is told to a
+ *  screen reader; one that follows saved dates also brings the chat back
+ *  into view (the phone's sheet was closed to show the dates). */
+export function afterRouteMoved(prev: AfterRouteStep | null | undefined, next: AfterRouteStep | null): { announce: boolean; reopen: boolean } | null {
+  if (prev === undefined || !next || prev === next) return null;
+  return { announce: true, reopen: prev === "dates" };
 }
 
 const w = copy.chat.afterRoute;
-const isInterest = (tag: string): tag is keyof typeof w.interestWords => Object.hasOwn(w.interestWords, tag);
 
-/** The places step's starters: "Plan my days" first, then the traveller's
- *  first two interests (in Bento's own words; an unknown tag is dropped),
- *  then the must-sees of the first city on the route they sleep in that
- *  Bento can plan. Only those words and a city's name go in, as text. */
-export function afterRouteChips({ interestTags, cities }: { interestTags: readonly string[]; cities: readonly { name: string; tier: string; nights: number }[] }): string[] {
+/** The places step's starters: "Plan my days" first, then the must-sees of
+ *  the first two cities on the route they sleep in that Bento can plan. Each
+ *  asks something different; none restates what the trip already holds
+ *  (plan_days takes only dates, so a starter naming stored interests would
+ *  change nothing). Only those words and a city's name go in, as text. */
+export function afterRouteChips({ cities }: { cities: readonly { name: string; tier: string; nights: number }[] }): string[] {
   const chips = [copy.chat.examples.days];
-  const words = interestTags.filter(isInterest).slice(0, 2).map((tag) => w.interestWords[tag]);
-  if (words.length) chips.push(w.chips.around(words.join(w.chips.and)));
-  const city = cities.find((c) => c.nights > 0 && c.tier !== "stub");
-  if (city) chips.push(w.chips.mustSees(city.name));
-  return chips.slice(0, MAX_CHIPS);
+  for (const city of cities.filter((c) => c.nights > 0 && c.tier !== "stub").slice(0, MAX_CHIPS - 1)) chips.push(w.chips.mustSees(city.name));
+  return chips;
 }
 
 export interface AfterRoute {
@@ -98,6 +102,8 @@ export interface AfterRoute {
   step: AfterRouteStep;
   /** The places step's starters; empty on the other steps. */
   chips: string[];
+  /** The route's cities, for the closing line on a route Bento can't plan. */
+  uncovered: string[];
 }
 
 /** What the plan page hands the chat. */
@@ -105,5 +111,5 @@ export function afterRoute(input: AfterRouteInput & Parameters<typeof afterRoute
   const step = afterRouteStep(input);
   const afterId = firstRouteAt(input.messages);
   if (!step || !afterId) return null;
-  return { afterId, step, chips: step === "places" ? afterRouteChips(input) : [] };
+  return { afterId, step, chips: step === "places" ? afterRouteChips(input) : [], uncovered: step === "uncovered" ? input.cities.map((c) => c.name) : [] };
 }

@@ -3,6 +3,8 @@
  *  and no focus is taken. */
 import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const track = vi.hoisted(() => vi.fn());
@@ -12,7 +14,7 @@ vi.mock("@/lib/analytics/client", () => ({ track }));
 vi.mock("./edit-event", async (real) => ({ ...(await real<typeof import("./edit-event")>()), openTripEdit }));
 vi.mock("./after-route-actions", () => ({ answerBookingsAsk }));
 
-const { AfterRouteMessage } = await import("./after-route-message");
+const { AfterRouteMessage, AfterRouteBody, focusLost } = await import("./after-route-message");
 const { copy } = await import("@/copy");
 
 const t = copy.chat.afterRoute;
@@ -34,7 +36,7 @@ function elements(node: ReactNode): ReactElement<Record<string, unknown>>[] {
   }
   return [el, ...elements(el.props.children as ReactNode)];
 }
-const tree = (over: Partial<Props> = {}) => elements(AfterRouteMessage(props(over)));
+const tree = (over: Partial<Props> = {}) => elements(AfterRouteBody(props(over)));
 const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/'/g, "&#x27;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 beforeEach(() => { track.mockClear(); openTripEdit.mockClear(); });
@@ -62,9 +64,10 @@ describe("AfterRouteMessage", () => {
     expect(form.props.action).toBe(answerBookingsAsk);
   });
 
-  it("leads into the places with starters that only fill the box", () => {
+  it("leads into the places with starters that only fill the box, the first the one primary", () => {
     const onChip = vi.fn();
     const chips = [copy.chat.examples.days, t.chips.mustSees("Kyoto")];
+    expect(tree({ step: "places", chips }).filter((e) => e.type === "button").map((b) => String(b.props.className).includes("bg-accent"))).toEqual([true, false]);
     const out = html({ step: "places", chips, onChip });
     expect(out).toContain(escape(t.places.text));
     const buttons = tree({ step: "places", chips, onChip }).filter((e) => e.type === "button");
@@ -82,11 +85,30 @@ describe("AfterRouteMessage", () => {
     expect(out).toContain("&lt;img");
   });
 
-  it("is his words in his bubble, with the buttons named as a group and nothing focused", () => {
+  it("is his words in his bubble, with the buttons named as a group and nothing focused on arrival", () => {
     const out = html({ step: "bookings" });
     expect(out).toContain('class="says');
     expect(out).toContain(`role="group" aria-label="${t.label}"`);
-    expect(out).not.toContain("autofocus");
-    expect(out).not.toContain("autoFocus");
+    expect(out).not.toMatch(/autofocus/i);
+    // Nor in the code: it never takes focus as it appears.
+    for (const f of ["after-route-message.tsx", "chat.tsx"]) expect(readFileSync(fileURLToPath(new URL(f, import.meta.url)), "utf8")).not.toMatch(/autoFocus/);
+  });
+
+  it("closes an unplannable route with one line in the card's words, and no buttons", () => {
+    const out = html({ step: "uncovered", uncovered: ["Kagoshima"] });
+    expect(out).toContain(escape(t.uncovered(copy.plan.route.notCovered("Kagoshima"))));
+    expect(out).not.toContain("<button");
+  });
+
+  it("uses the chat chips' hit area on every button", () => {
+    for (const step of ["dates", "places"] as const) for (const b of tree({ step, chips: [copy.chat.examples.days] }).filter((e) => e.type === "button")) expect(String(b.props.className)).toMatch(/\btap\b/);
+    for (const b of tree({ step: "bookings" }).filter((e) => e.props.name === "answer")) expect(String(b.props.className)).toMatch(/\btap\b/);
+  });
+
+  it("moves focus to the new step only when the pressed button took it with it", () => {
+    const body = {} as Element;
+    expect(focusLost({ activeElement: body, body } as never)).toBe(true);
+    expect(focusLost({ activeElement: null, body } as never)).toBe(true);
+    expect(focusLost({ activeElement: {} as Element, body } as never)).toBe(false);
   });
 });

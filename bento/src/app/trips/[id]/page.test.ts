@@ -167,18 +167,21 @@ describe("the chat carries on by itself after the first route", () => {
 
   it("asks for dates on a trip without them, the same step as the card", async () => {
     read.state = trip({ dates: false });
-    expect(await chatProps()).toEqual({ afterId: "m-route", step: "dates", chips: [] });
+    expect(await chatProps()).toEqual({ afterId: "m-route", step: "dates", chips: [], uncovered: [] });
   });
 
-  it("asks once about bookings, then goes on to the places with starters from the trip", async () => {
-    read.state = trip({ prefs: { ...DEFAULT_PREFS, interestTags: ["food", "shrines"] } });
+  it("asks once about bookings, then goes on to the places; the card defers to the chat meanwhile", async () => {
     expect(await chatProps()).toMatchObject({ step: "bookings" });
+    expect((await page()).find((e) => e.type === NextStepCard)!.props.step).toBe("chat-bookings");
     read.dismissals = [{ gap_key: "bookings:asked" }];
-    expect(await chatProps()).toEqual({
-      afterId: "m-route",
-      step: "places",
-      chips: [copy.chat.examples.days, copy.chat.afterRoute.chips.around("food and temples"), copy.chat.afterRoute.chips.mustSees("Kyoto")],
-    });
+    expect(await chatProps()).toEqual({ afterId: "m-route", step: "places", chips: [copy.chat.examples.days, copy.chat.afterRoute.chips.mustSees("Kyoto")], uncovered: [] });
+    expect((await page()).find((e) => e.type === NextStepCard)!.props.step).toBe("chat-places");
+  });
+
+  it("keeps Bookings calm with a booking made before the days are planned, and says it is kept", async () => {
+    read.bookings = [{ id: "b1", type: "flight", title: "Flight", starts_at: null, ends_at: null, planned_on: null }];
+    const bar = (await page()).find((e) => e.type === BookingsBar)!;
+    expect(bar.props).toMatchObject({ calm: true, booked: 1 });
   });
 
   it("skips the bookings question when the trip has bookings", async () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { onAsk } from "./ask-event";
+import { onAsk, onOpenBentoMan, openBentoMan } from "./ask-event";
 import { CutOffError, doneNotice, nextContent, readTurn, withUnfinished, type Unfinished } from "./chat-stream";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,8 +14,8 @@ import { copy } from "@/copy";
 import { reasonOf, track } from "@/lib/analytics/client";
 import { starterKey } from "@/lib/trips/starter-key";
 import { draftHeight } from "./draft-height";
-import type { AfterRoute } from "@/lib/trips/after-route";
-import { AfterRouteMessage } from "./after-route-message";
+import { afterRouteMoved, showsAfterRoute, type AfterRoute, type AfterRouteStep } from "@/lib/trips/after-route";
+import { AfterRouteMessage, afterRouteText } from "./after-route-message";
 
 const t = copy.chat;
 
@@ -112,6 +112,37 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
   useEffect(() => onAsk((q) => {
     setInput(q);
     field.current?.focus({ preventScroll: true });
+  }), []);
+
+  // The chat's own next steps after a first route (lib/trips/after-route.ts).
+  // A new step is said in a live region that is always there (one put in
+  // together with its words is often not read); after dates are saved, the
+  // chat is brought back (the phone's sheet reopens, the chat scrolls into
+  // view), since Add dates closed it to show the dates.
+  const [flowSaid, setFlowSaid] = useState("");
+  const flowWas = useRef<AfterRouteStep | null | undefined>(undefined);
+  const flowStep = afterRoute?.step ?? null;
+  useEffect(() => {
+    const moved = afterRouteMoved(flowWas.current, flowStep);
+    flowWas.current = flowStep;
+    if (!moved || !flowStep) return;
+    const frame = requestAnimationFrame(() => {
+      if (moved.announce) setFlowSaid(afterRouteText(flowStep, afterRoute?.uncovered ?? []));
+      if (moved.reopen) openBentoMan();
+    });
+    return () => cancelAnimationFrame(frame);
+    // Only when the step itself changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flowStep]);
+
+  // "Continue with Bento Man" (the plan's card) or the chat brought back:
+  // show its latest message, and on a wide screen the chat itself. Nothing
+  // is focused or filled.
+  useEffect(() => onOpenBentoMan(() => {
+    pinned.current = true;
+    const el = list.current;
+    if (el) el.scrollTop = el.scrollHeight;
+    root.current?.scrollIntoView({ block: "nearest" });
   }), []);
 
   // A conversation mounted out of sight (the phone's closed sheet) has no
@@ -330,11 +361,12 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
         )}
         {/* Said by the page, not the model: only while the first route is
             still the last thing here (gone the moment a message is sent). */}
-        {afterRoute && !busy && messages[messages.length - 1]?.id === afterRoute.afterId && (
+        {afterRoute && showsAfterRoute(afterRoute, messages, busy) && (
           <AfterRouteMessage
             tripId={tripId}
             step={afterRoute.step}
             chips={afterRoute.chips}
+            uncovered={afterRoute.uncovered}
             onChip={(text) => {
               setInput(text);
               field.current?.focus({ preventScroll: true });
@@ -348,6 +380,7 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
         )}
       </div>
 
+      <p id="after-route-said" role="status" aria-live="polite" aria-atomic="true" className="sr-only">{flowSaid}</p>
       <p id="bento-man-replied" role="status" aria-live="polite" aria-atomic="true" className="sr-only">{notice}</p>
 
       <form onSubmit={send} className="border-t border-rule bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">

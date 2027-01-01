@@ -43,6 +43,7 @@ const { BentoManCard } = await import("./bento-man-card");
 const { GapList, CoverageRibbon } = await import("./gap-cards");
 const { BackToPlanLink, VaultCalm } = await import("./planning-links");
 const { Chat } = await import("../chat");
+const { PageTour } = await import("@/components/tour/page-tour");
 const { copy } = await import("@/copy");
 
 function elements(node: ReactNode): ReactElement<Record<string, unknown>>[] {
@@ -123,11 +124,51 @@ describe("Bookings once a day has a stop", () => {
     expect(text(els)).toContain(copy.vault.empty);
   });
 
-  it("also shows them once something is booked, days or not", async () => {
+});
+
+describe("Bookings with something booked but no day planned (the chat's Add a booking)", () => {
+  it("stays calm, lists what is booked, and never says nothing is booked", async () => {
     db.bookings = [booking];
+    const els = await page();
+    expect(els.find((e) => e.type === VaultCalm)!.props.booked).toBe(true);
+    expect(els.some((e) => e.type === GapList)).toBe(false);
+    expect(els.some((e) => e.type === CoverageRibbon)).toBe(false);
+    expect(els.find((e) => e.type === BentoManCard)!.props.tip).toEqual({ tip: copy.vault.bentoMan.calmBooked, asks: [] });
+    expect(text(els)).toContain("Guesthouse");
+    expect(text(els)).not.toMatch(/nothing (?:recorded|booked)/i);
+    expect(text(els)).not.toMatch(/\d+ blocking/);
+  });
+
+  it("shows the gaps once a day is planned, as before", async () => {
+    db.bookings = [booking];
+    db.days = [{ date: "2027-04-10", itinerary_items: [{ place_id: "kyt-kiyomizu" }] }];
     const els = await page();
     expect(els.some((e) => e.type === VaultCalm)).toBe(false);
     expect(els.some((e) => e.type === GapList)).toBe(true);
+  });
+});
+
+describe("the way back to planning", () => {
+  it("sits beside the confirmation once a booking is saved", async () => {
+    db.bookings = [booking];
+    const els = await page({ saved: "1" });
+    // The tour doesn't open over the confirmation either: this visit is a save, not a plain one.
+    expect(els.find((e) => e.type === PageTour)!.props.hold).toBe(true);
+    const said = els.find((e) => e.props.role === "status" && elements(e.props.children as never).some((c) => c.type === BackToPlanLink))!;
+    expect(said).toBeDefined();
+    expect(text(elements(said.props.children as never))).toContain(copy.vault.saved);
+  });
+
+  it("is beside the form when arriving from the chat's question, and the first-visit tour waits", async () => {
+    const els = await page({ add: "flight" });
+    const links = els.filter((e) => e.type === BackToPlanLink);
+    expect(links.length).toBe(2);
+    expect(els.find((e) => e.type === PageTour)!.props.hold).toBe(true);
+  });
+
+  it("lets the tour run on a plain visit", async () => {
+    const els = await page();
+    expect(els.find((e) => e.type === PageTour)!.props.hold).toBeFalsy();
   });
 });
 

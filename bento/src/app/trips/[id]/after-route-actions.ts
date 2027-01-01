@@ -27,7 +27,9 @@ export async function answerBookingsAsk(formData: FormData) {
   const { data: { user } } = await db.auth.getUser();
   if (!user) redirect("/sign-in");
   // RLS would refuse a trip that isn't theirs; this says where to go instead.
-  const { data: trip } = await db.from("trips").select("id").eq("id", tripId).maybeSingle();
+  // A read that failed is said on the plan, never taken for a missing trip.
+  const { data: trip, error: readError } = await db.from("trips").select("id").eq("id", tripId).maybeSingle();
+  if (readError) redirect(`/trips/${tripId}?error=${encodeURIComponent(dbErrorMessage(readError, copy.chat.afterRoute.doingSave))}`);
   if (!trip) redirect("/trips");
 
   const { error } = await db.from("gap_dismissals").upsert({ trip_id: tripId, gap_key: BOOKINGS_ASKED_KEY, note: null }, { onConflict: "trip_id,gap_key" });

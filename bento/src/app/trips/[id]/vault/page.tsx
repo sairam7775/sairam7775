@@ -149,7 +149,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
   });
   const tiers = (cityRows.data ?? []).map((c) => ((Array.isArray(c.cities) ? c.cities[0] : c.cities) as { coverage_tier?: string | null } | null)?.coverage_tier ?? "stub");
   const plannable = !tiers.length || tiers.some((tier) => tier !== "stub");
-  const tip = bentoManTip(report, { calm, hasRoute: route.length > 0, plannable });
+  const tip = bentoManTip(report, { calm, hasRoute: route.length > 0, plannable, booked: bookings.length > 0 });
 
   const spent = totalLine(vaultTotal(
     bookings,
@@ -158,6 +158,8 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
   const error = typeof sp.error === "string" ? sp.error : null;
   const warning = typeof sp.warning === "string" ? sp.warning : null;
   const saved = sp.saved === "1";
+  // Opened straight onto the form (the chat's "Add a booking", a gap's).
+  const fromQuestion = typeof sp.add === "string";
   // A ticket gap's "Add a booking" sends the place's id; its name comes
   // from the gap, not the address.
   const place = typeof sp.place === "string" ? sp.place : undefined;
@@ -168,7 +170,9 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
   return (
     // Room at the bottom on a phone for the floating Ask Bento Man button.
     <main className="mx-auto w-full max-w-[1680px] px-4 pt-6 pb-24 sm:px-6 lg:px-10 lg:pb-6">
-      <PageTour id="vault" />
+      {/* Opened onto the form (the chat's question) or back from saving:
+          the tour waits for a later plain visit. */}
+      <PageTour id="vault" hold={fromQuestion || saved || Boolean(warning)} />
       <AnalyticsUser id={user.id} />
       <AppHeader back={{ href: `/trips/${id}`, label: t.back }}>
         {!calm && report.blocking > 0 && (
@@ -192,8 +196,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
 
           <div className="mt-5 flex flex-col gap-2">
             <ErrorNote message={error} />
-            {warning && <Notice>{warning}</Notice>}
-            {saved && <Notice>{t.saved}</Notice>}
+
         {(saved || warning) && <TrackOnce event="booking_saved" props={{ type: typeof sp.kind === "string" ? sp.kind : null, from_paste: sp.pasted === "1", reference_kept: !warning }} consume={["saved", "warning", "kind", "pasted"]} />}
             {!canEncrypt() && (
               // The server has no BENTO_BOOKING_REF_KEY (openssl rand -base64 32).
@@ -201,7 +204,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
             )}
           </div>
 
-          {calm && <VaultCalm plannable={plannable} />}
+          {calm && <VaultCalm plannable={plannable} booked={bookings.length > 0} />}
 
           {/* Calm, the hatched nights stay off; the no-dates line stays, with its link. */}
           {(!calm || report.nights.length === 0) && (
@@ -217,6 +220,15 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
           <DismissedGaps tripId={id} gaps={[...report.dismissed, ...luggage.dismissed, ...busy.dismissed, ...(arrival?.hidden ? [{ key: ARRIVAL_HIDDEN, title: copy.trips.arrival.label }] : [])]} />
 
           <section aria-label={t.bookingsLabel} className="mt-10">
+            {/* Where the traveller is after saving (the page keeps its place)
+                or on arriving at the form: the confirmation, and the way
+                back beside it. */}
+            {(saved || warning || fromQuestion) && (
+              <div role="status" className="mb-4 flex flex-wrap items-center gap-3">
+                {warning ? <Notice>{warning}</Notice> : saved && <Notice>{t.saved}</Notice>}
+                <BackToPlanLink tripId={id} calm={calm} beside />
+              </div>
+            )}
             <div id="add-booking" data-tour="add-booking" className="scroll-mt-6">
               <BookingForm
                 heading={

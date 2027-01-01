@@ -926,26 +926,34 @@ Explained in `../docs/bento/10-product/booking-vault.md`.
   and counts the answer); the plan's next-step card
   (`lib/trips/next-step.ts`) offers "Plan my days" or, with no dates,
   "Add dates" (or points to days waiting, or says a stub-only route
-  can't be planned). Until a day has a stop, while nothing is booked and
-  the trip starts more than `SOON_DAYS` (14) away, the vault and the plan's
-  bookings bar are calm (`lib/vault/calm.ts`): no blocking count, no red
-  nights, no gap cards, and never "nothing needs booking"; on a route
-  whose every city is "stub", calm words never promise anything that
-  waits on planned days (`plannable: false`).
+  can't be planned). Until a day has a stop, and while the trip starts
+  more than `SOON_DAYS` (14) away, the vault and the plan's bookings bar
+  are calm (`lib/vault/calm.ts`) whatever is already booked: no blocking
+  count, no red nights, no gap cards, never "nothing needs booking", and
+  never "nothing recorded" when something is (`booked`); on a route whose
+  every city is "stub", calm words never promise anything that waits on
+  planned days (`plannable: false`).
   That's display only: never change the gap logic or what Bento Man is
   told to get it. Bento Man's card at the top (`bento-man-tip.ts`, pure,
   page words only) and his chat (`load-chat.ts`, shared with the plan
   page) live there too; a question only fills the box.
 - After a first route, the chat's next steps (`lib/trips/after-route.ts`):
-  dates, then ONE bookings question, then starters for the places. Scripted
+  dates, then ONE bookings question, then starters for the places (or, on
+  a route Bento can't plan anywhere, one closing line). Scripted
   page words, no model call, never stored in `chat_messages` (so never in a
   turn's history; `after-route-model.test.ts` keeps model-facing files
   from reading them). The answer is a `gap_dismissals` row under
   `bookings:asked` (`answerBookingsAsk`, the key fixed on the server; "Add a booking" opens the form already open, `?add=flight#add-booking`), like
   the arrival ticks: never a gap. Shown only while the accepted first route
-  (`before` empty, no days) is the chat's last message and no day has a
-  stop; the plan's card mirrors it (`cardStepFor`) and never repeats the
-  bookings question. Starters come only from copy words and city names.
+  (`before` empty, no days) is the chat's last message, no day has a stop
+  and Bento Man isn't answering (`showsAfterRoute`). The plan's card defers
+  to it (`nextStep`'s `flow`: "Continue with Bento Man", quiet, filling
+  nothing), so there is one primary call to action in every state
+  (`one-prompt.test.ts`). Saved dates bring the chat back (the phone's
+  sheet reopens); a new step is said in a live region that is always on
+  the page. Starters come only from copy words and city names. Bookings
+  opened from the question (`?add=`) holds its first-visit tour and puts
+  the way back beside the form and the saved confirmation.
 - A gap's `key` is stable across runs, because a dismissal is stored
   against it. Changing how a key is built un-dismisses things.
 - The detector must distinguish *never needed a booking* from *not booked

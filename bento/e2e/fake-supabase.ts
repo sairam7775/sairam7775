@@ -15,8 +15,9 @@ import type { AddressInfo } from "node:net";
  *  the fixture, checked the same way. A table with no rows can't be checked.
  *
  *  Writes are answered and recorded but change nothing, except what the
- *  journey needs to remember: confirm_adult and accept_proposal (below), and
- *  a row upserted into gap_dismissals. A table it holds
+ *  journey needs to remember: confirm_adult, accept_proposal and
+ *  update_trip_dates (below), a row upserted into gap_dismissals, a booking
+ *  inserted, and a chat message or trip updated. A table it holds
  *  no rows for answers an empty list, and is recorded too, so the journey
  *  can print what a page asked for that the fixture doesn't have. */
 
@@ -276,6 +277,22 @@ const RPCS: Record<string, (data: FakeData, body: Record<string, unknown>) => un
     ];
     return "applied";
   },
+  // A date change (0054), as far as a trip with no planned days needs: the
+  // trip's dates, its route laid on them, and the proposals it closes. No
+  // fingerprint or stale-day checks: those are the race bench's.
+  update_trip_dates: (data, body) => {
+    const trip = data.tables.trips?.find((t) => t.id === body.p_trip);
+    if (!trip) throw new Error("no such trip");
+    if (data.tables.itinerary_days?.some((d) => d.trip_id === body.p_trip)) throw new Error("the fake moves dates only for a trip with no days");
+    Object.assign(trip, body.p_patch as Row);
+    trip.trip_seen = { ...(trip.trip_seen as Row), start: trip.start_date, end: trip.end_date };
+    const route = (data.tables.trip_cities ?? []).filter((c) => c.trip_id === body.p_trip).sort((a, b) => Number(a.sort_order) - Number(b.sort_order));
+    ((body.p_cities ?? []) as Row[]).forEach((c, i) => {
+      if (route[i]?.city_id === c.city_id) Object.assign(route[i], { arrive_date: c.arrive_date || null, depart_date: c.depart_date || null });
+    });
+    for (const m of data.tables.chat_messages ?? []) if (((body.p_reject ?? []) as string[]).includes(String(m.id))) m.diff_status = "rejected";
+    return trip.trip_seen;
+  },
   confirm_adult: (data) => {
     const row = data.tables.user_preferences?.find((r) => r.user_id === data.user.id);
     if (!row) throw new Error("the fixture has no user_preferences row for the traveller");
@@ -288,6 +305,7 @@ export async function startFakeSupabase(data: FakeData, port = 0): Promise<FakeS
   const unanswered = new Set<string>();
   const writes: string[] = [];
   const refused: string[] = [];
+  let bookingsMade = 0;
 
   const server = createServer(async (req, res) => {
     try {
@@ -341,6 +359,28 @@ export async function startFakeSupabase(data: FakeData, port = 0): Promise<FakeS
           const kept = (data.tables.gap_dismissals ??= []);
           for (const r of rows) if (!kept.some((k) => k.trip_id === r.trip_id && k.gap_key === r.gap_key)) kept.push({ trip_id: r.trip_id, gap_key: r.gap_key, note: r.note ?? null });
         }
+        // A new booking, with every column the fixture's bookings have, and a
+        // chat message or trip updated (a proposal closed, a trip renamed).
+        let made: Row[] = [];
+        if (table[1] === "bookings" && method === "POST" && raw) {
+          const columns = Object.keys(data.tables.bookings?.[0] ?? {});
+          for (const r of ([] as Row[]).concat(JSON.parse(raw) as Row | Row[])) {
+            const row: Row = { ...Object.fromEntries(columns.map((k) => [k, null])), ...r, id: `00000000-0000-4000-8000-0000000b${String(++bookingsMade).padStart(4, "0")}` };
+            (data.tables.bookings ??= []).push(row);
+            made.push({ id: row.id });
+          }
+        }
+        if ((table[1] === "chat_messages" || table[1] === "trips") && method === "PATCH" && raw) {
+          let rows = data.tables[table[1]] ?? [];
+          for (const [key, value] of url.searchParams) {
+            if (RESERVED.has(key)) continue;
+            const test = filterOf(value);
+            if (test) rows = rows.filter((r) => test(r[key]));
+          }
+          for (const r of rows) Object.assign(r, JSON.parse(raw) as Row);
+          made = rows.map((r) => ({ id: r.id }));
+        }
+        if (made.length && /return=representation/.test(String(req.headers.prefer ?? ""))) return send(res, 201, made);
         const wantsRows = /return=representation/.test(String(req.headers.prefer ?? ""));
         return wantsRows ? send(res, 201, []) : (res.writeHead(204), res.end());
       }
