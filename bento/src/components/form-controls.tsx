@@ -141,7 +141,7 @@ export function SubmitButton({ children, pending: pendingLabel, className, descr
   // refusal would send the page back without what was typed; describedBy
   // then names the line that says so.
   return (
-    <button type="submit" disabled={pending || off} aria-busy={pending} aria-describedby={describedBy} className={`${className ?? ""} disabled:cursor-wait disabled:opacity-60`}>
+    <button type="submit" disabled={pending || off} aria-busy={pending} aria-describedby={describedBy} className={`${className ?? ""} ${off ? "cursor-not-allowed opacity-60" : "disabled:cursor-wait disabled:opacity-60"}`}>
       {pending ? pendingLabel : children}
     </button>
   );

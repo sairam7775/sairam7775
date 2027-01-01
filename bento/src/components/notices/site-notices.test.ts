@@ -22,9 +22,9 @@ describe("the notices at the top of every page", () => {
     expect(draw({ level: "down", banner: null, dismissed: null })).toContain("Bento is resting for a bit");
   });
   it("show the banner, escaped, with a labelled close button", () => {
-    const banner = siteBanner({ BENTO_BANNER: "Bento Man is resting <b>for a bit</b>; your trips are fine." })!;
+    const banner = siteBanner({ BENTO_BANNER: "Bento Man is resting <b>for a bit</b>. Trips still open as usual." })!;
     const html = draw({ level: "off", banner, dismissed: null });
-    expect(html).toContain("Bento Man is resting &lt;b&gt;for a bit&lt;/b&gt;; your trips are fine.");
+    expect(html).toContain("Bento Man is resting &lt;b&gt;for a bit&lt;/b&gt;. Trips still open as usual.");
     expect(html).toContain(`aria-label="${copy.maintenance.dismiss}"`);
     expect(html).toContain("bg-sunk");
   });

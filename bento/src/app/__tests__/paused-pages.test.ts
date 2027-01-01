@@ -81,6 +81,10 @@ describe("while read-only", () => {
     const html = renderToStaticMarkup(createElement(TripReviewCard, { tripId: "t", review: null, days: [] }));
     expect(html).toContain(esc(copy.maintenance.formPaused));
     expect(html).toMatch(/<button type="submit" disabled=""[^>]*aria-describedby="review-paused"/);
+    // Off, not busy: a plain not-allowed look, never the waiting one.
+    const button = html.match(/<button type="submit" disabled=""[^>]*>/)![0];
+    expect(button).toContain("cursor-not-allowed");
+    expect(button).not.toContain("cursor-wait");
   });
   it("the stop page still says a stop that went through went through", async () => {
     expect(renderToStaticMarkup(await StopTripReminders(props({ state: "done" })))).toContain(esc(copy.tripReminders.stop.done));
