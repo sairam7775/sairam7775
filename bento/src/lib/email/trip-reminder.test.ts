@@ -38,6 +38,7 @@ const full: ReminderFacts = {
   day: day1,
   toBook: ["You have nowhere to sleep on the night of 9 March.", "Nijo Castle needs a ticket."],
   bookingsChecked: "all",
+  setAside: 0,
   moved: [],
   passes: ["Kansai Area Pass: Pays for itself on 8–12 Mar"],
   closed: [{ date: "2027-03-08", name: "Kyoto Railway Museum", parts: null }, { date: "2027-03-10", name: "Nijo Castle", parts: ["Ninomaru Palace"] }],
@@ -144,6 +145,12 @@ describe("truthful whatever was read (the four render cases)", () => {
     expect(reminderEmail(SITE, "week", { ...empty, bookingsChecked: "partly" }, STOP).text).not.toContain(r.bookingsCovered);
   });
 
+  it("never calls what the traveller set aside 'covered': says nothing is left on their list instead", () => {
+    const b = reminderEmail(SITE, "week", { ...empty, bookingsChecked: "all", setAside: 1 }, STOP);
+    expect(b.text).not.toContain(r.bookingsCovered);
+    expect(b.text).toContain(r.bookingsNothingLeft);
+  });
+
   it("F: the day before with nothing else to say still gives day one, and promises only what it has", () => {
     const f = reminderEmail(SITE, "eve", empty, STOP);
     expect(f.text).toContain(r.eve.dayIntro);
@@ -208,8 +215,10 @@ describe("reminderFacts: what the reminder says, from what the trip page already
       { date: "2027-03-10", items: [{ placeId: "nijo" }, { placeId: "custom:My cafe" }] },
     ],
     doc: { days: [day1] },
+    travelRead: true,
     gaps: {
       incomplete: false,
+      dismissed: [],
       gaps: [
         gap("You have nowhere to sleep on the night of 9 March.", "bed:2027-03-09:1"),
         gap("Nijo Castle needs a ticket.", "ticket:nijo:2027-03-10"),
@@ -258,6 +267,24 @@ describe("reminderFacts: what the reminder says, from what the trip page already
     expect(reminderFacts({ ...input, gaps: { ...input.gaps, incomplete: true } }).bookingsChecked).toBe("partly");
     expect(f.passes).toEqual([]);
     expect(f.closed).toEqual([]);
+  });
+
+  it("calls the check partial when the travel days couldn't be read: it can't know which moves fly", () => {
+    expect(reminderFacts({ ...input, travelRead: false }).bookingsChecked).toBe("partly");
+    expect(reminderFacts({ ...input, travelRead: true }).bookingsChecked).toBe("all");
+  });
+
+  it("counts what the traveller set aside from the list of things to book, and nothing else", () => {
+    const f = reminderFacts({
+      ...input,
+      gaps: {
+        incomplete: false,
+        gaps: [],
+        dismissed: [gap("You have nowhere to sleep on the night of 9 March.", "bed:2027-03-09:1"), gap("No flights recorded.", "flight:none", { severity: "worth_knowing", bookingType: "flight" })],
+      },
+    });
+    expect(f.setAside).toBe(1);
+    expect(reminderFacts({ ...input, gaps: { ...input.gaps, dismissed: [] } }).setAside).toBe(0);
   });
 
   it("leaves the arrival steps out once the traveller hid the list", () => {

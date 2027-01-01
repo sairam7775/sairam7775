@@ -268,6 +268,10 @@ describe("after a claim: posting, retries and stale claims", () => {
     const stuck = await trip(ON, 6);
     await claimToken(c, stuck, "week", plusDays(6));
     expect(await claim(c, stuck, "week", plusDays(6))).toBe(false);
+    // Younger than 30 minutes: the first run may still be working on it.
+    await admin.query("update trip_reminder_sends set claimed_at = now() - interval '29 minutes' where trip_id = $1", [stuck]);
+    expect((await due()).some((r) => r.trip_id === stuck)).toBe(false);
+    expect(await claim(c, stuck, "week", plusDays(6))).toBe(false);
     await admin.query("update trip_reminder_sends set claimed_at = now() - interval '31 minutes' where trip_id = $1", [stuck]);
     expect((await due()).some((r) => r.trip_id === stuck)).toBe(true);
     expect(await claim(c, stuck, "week", plusDays(6))).toBe(true);
@@ -373,6 +377,8 @@ describe("the traveller's switch", () => {
     await expect(me.query("select set_trip_reminders(true, 'email', $1)", [KEY])).rejects.toThrow();
     await expect(me.query("select set_trip_reminders(true, 'settings', '')")).rejects.toThrow();
     await expect(me.query("select set_trip_reminders(true, 'settings', $1)", ["I agreed to nothing of the sort."])).rejects.toThrow(/unknown wording/);
+    // A key Bento has, but not consent: the stop link's words.
+    await expect(me.query("select set_trip_reminders(true, 'settings', 'stop-link-v1')")).rejects.toThrow(/unknown wording/);
     const anon = await bench.admin();
     await anon.query("set role anon");
     await expect(anon.query("select set_trip_reminders(true, 'settings', $1)", [KEY])).rejects.toThrow(/permission denied/);

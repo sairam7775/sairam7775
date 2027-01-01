@@ -2261,6 +2261,9 @@ export const en = {
       bookingsCovered: "Your bookings cover every night, the flights between cities and the tickets Bento knows your stops need.",
       bookingsPartly: "Bento couldn't check every stop when this email was made, so your trip page may list more.",
       bookingsUnchecked: "Your trip page shows what's left to book: Bento couldn't check your bookings when this email was made.",
+      // Everything read, nothing to book, but the traveller set something
+      // aside ("Not a problem"): true of their list, not "covered".
+      bookingsNothingLeft: "Nothing is left on your list of things to book.",
       noDayPlan: (date: string) => `Day 1, ${date}, has no plan yet. You can plan it on your trip page.`,
       // A list cut short: the rest is on the trip page.
       more: (n: number) => `And ${n} more on your trip page.`,

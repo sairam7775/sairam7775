@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ getUser: vi.fn(), rpc: vi.fn(), revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(`redirect:${path}`); } }));
@@ -10,9 +10,12 @@ import { setTripReminders } from "../actions";
 
 const answer = (value: string) => { const f = new FormData(); f.set("reminders", value); return setTripReminders(null, f); };
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe("Settings → Trip reminders", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.stubEnv("BENTO_TRIP_REMINDERS", "on");
     mocks.getUser.mockResolvedValue({ data: { user: { id: "u1", user_metadata: { newsletter: { on: true } } } } });
     mocks.rpc.mockResolvedValue({ data: true, error: null });
   });
@@ -31,6 +34,12 @@ describe("Settings → Trip reminders", () => {
     await expect(answer("yes")).resolves.toBe("failed");
     mocks.rpc.mockClear();
     await expect(answer("maybe")).resolves.toBe("failed");
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("refuses while sending is off: nobody can say yes to emails that never come", async () => {
+    vi.stubEnv("BENTO_TRIP_REMINDERS", "");
+    await expect(answer("yes")).resolves.toBe("failed");
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 

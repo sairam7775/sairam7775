@@ -39,6 +39,9 @@ export interface ReminderFacts {
    *  (`incomplete`), or none (the check failed). Only "all" with nothing
    *  to book may be called covered. */
   bookingsChecked: "all" | "partly" | "no";
+  /** Things to book the traveller set aside ("Not a problem"): with any,
+   *  nothing is called covered. */
+  setAside: number;
   /** Bookings whose stop is now planned on another date, in the gap card's words. */
   moved: string[];
   /** "Kansai Area Pass: Pays for itself on 8–12 Mar", passes that pay only. */
@@ -74,7 +77,10 @@ export function reminderFacts(input: {
   firstCity: string | null;
   days: { date: string; items: { placeId: string }[] }[];
   doc: Pick<PlanDocument, "days">;
-  gaps: Pick<GapReport, "gaps" | "incomplete"> | null;
+  gaps: Pick<GapReport, "gaps" | "incomplete" | "dismissed"> | null;
+  /** False when the travel days couldn't be read: the check then can't
+   *  tell which moves fly, so it is partial. */
+  travelRead: boolean;
   passes: PassesView | null;
   /** Each planned day's places, by date then id (`tripStopWarningPlaces`). */
   places: Map<string, Map<string, PlaceInput>> | null;
@@ -107,7 +113,8 @@ export function reminderFacts(input: {
     daysToGo: daysBetween(input.today, trip.startDate),
     day: first && first.entries.length ? first : null,
     toBook: (input.gaps?.gaps ?? []).filter(toBook).map((g) => g.title),
-    bookingsChecked: !input.gaps ? "no" : input.gaps.incomplete ? "partly" : "all",
+    bookingsChecked: !input.gaps ? "no" : input.gaps.incomplete || !input.travelRead ? "partly" : "all",
+    setAside: (input.gaps?.dismissed ?? []).filter(toBook).length,
     moved: (input.gaps?.gaps ?? []).filter((g) => g.key.startsWith("booking-moved:")).map((g) => g.title),
     passes: (input.passes?.rows ?? []).flatMap((row) => (row.kind === "pass" && row.verdict === "pays" ? [`${row.name}: ${row.verdictLine}`] : [])),
     closed,
@@ -149,7 +156,8 @@ const closedLine = (c: ReminderFacts["closed"][number]) => (c.parts ? r.partsShu
 function bookingsLine(f: ReminderFacts): string | null {
   if (f.bookingsChecked === "no") return r.bookingsUnchecked;
   if (f.bookingsChecked === "partly") return r.bookingsPartly;
-  return f.toBook.length ? null : r.bookingsCovered;
+  if (f.toBook.length) return null;
+  return f.setAside ? r.bookingsNothingLeft : r.bookingsCovered;
 }
 
 /** The reminder, in the one design, with its plain text. `stopHref`: the

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/copy";
 
 const mocks = vi.hoisted(() => ({ getUser: vi.fn(), rpc: vi.fn(), revalidatePath: vi.fn() }));
@@ -12,9 +12,12 @@ import { reminderOffer } from "@/lib/account/trip-reminders";
 const TRIP = "11111111-1111-4111-8111-111111111111";
 const form = (fields: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(fields)) f.set(k, v); return f; };
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe("the offer on a trip page", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.stubEnv("BENTO_TRIP_REMINDERS", "on");
     mocks.getUser.mockResolvedValue({ data: { user: { id: "u1" } } });
     mocks.rpc.mockResolvedValue({ data: true, error: null });
   });
@@ -31,6 +34,12 @@ describe("the offer on a trip page", () => {
     await expect(turnOnTripReminders(form({ tripId: TRIP }))).rejects.toThrow(`redirect:/trips/${TRIP}?${new URLSearchParams({ error: copy.tripReminders.failed })}`);
     mocks.rpc.mockClear();
     await expect(turnOnTripReminders(form({ tripId: "not-a-trip" }))).rejects.toThrow("redirect:/trips");
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("refuses while sending is off", async () => {
+    vi.stubEnv("BENTO_TRIP_REMINDERS", "");
+    await expect(turnOnTripReminders(form({ tripId: TRIP }))).rejects.toThrow(`redirect:/trips/${TRIP}?${new URLSearchParams({ error: copy.tripReminders.failed })}`);
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 

@@ -42,6 +42,7 @@ const SAMPLE: ReminderFacts = {
     "Nijo Castle's Ninomaru Palace needs a ticket on 10 March, and there isn't one yet.",
   ],
   bookingsChecked: "all",
+  setAside: 0,
   moved: [],
   passes: ["Kansai Area Pass (3 days): Pays for itself on 9–11 Mar"],
   closed: [{ date: "2027-03-10", name: "Kyoto Railway Museum", parts: null }],

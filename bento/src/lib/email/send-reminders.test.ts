@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/copy";
 import type { ReminderFacts } from "./trip-reminder";
-import { ITEM_MAX_MS, MAX_PER_RUN, remindersOn, sendTripReminders, TIME_BUDGET_MS, type DueReminder } from "./send-reminders";
+import { CALL_MAX_MS, ITEM_MAX_MS, LOAD_MAX_MS, MAX_PER_RUN, remindersOn, SEND_MAX_MS, sendTripReminders, TIME_BUDGET_MS, type DueReminder } from "./send-reminders";
 
 const SITE = "https://bentoman.app";
 const TODAY = "2027-03-01";
@@ -14,7 +14,7 @@ const due = (n: number, kind: "week" | "eve" = "week"): DueReminder => ({
 });
 const facts = (d: DueReminder): ReminderFacts => ({
   tripId: d.trip_id, title: "Spring in Kansai", start: d.start_date, daysToGo: 7, day: null,
-  toBook: [], bookingsChecked: "all", moved: [], passes: [], closed: [], beforeYouFly: [], whenYouLand: [],
+  toBook: [], bookingsChecked: "all", setAside: 0, moved: [], passes: [], closed: [], beforeYouFly: [], whenYouLand: [],
 });
 
 /** The service-role client as the sender uses it: three functions. A
@@ -131,7 +131,7 @@ describe("sendTripReminders", () => {
     expect(calls.some((c) => c.fn === "claim_trip_reminder")).toBe(false);
   });
 
-  it("a send Resend refused for now (429, 5xx) is marked to retry on a later run; a refusal or a lost answer is failed, never sent again; logs hold nothing personal", async () => {
+  it("only a 429 (Resend took nothing) is retried on a later run; a 5xx, a refusal or a lost answer may have gone, so it is failed and never sent again; logs hold nothing personal", async () => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     const d = due(1);
     const { db, marks } = fakeDb([d, due(2, "eve"), due(3), due(4)]);
@@ -139,15 +139,27 @@ describe("sendTripReminders", () => {
       .mockResolvedValueOnce(new Response("{}", { status: 429 }))
       .mockResolvedValueOnce(new Response("{}", { status: 503 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ message: `bad address ${d.email}` }), { status: 422 }))
-      // No answer: the email may have gone, so it is never tried again.
       .mockRejectedValueOnce(new TypeError(`fetch failed for ${d.email}`));
     const counts = await run(db);
-    expect(counts).toMatchObject({ sent: 0, retry: 2, failed: 2 });
+    expect(counts).toMatchObject({ sent: 0, retry: 1, failed: 3 });
     expect(fetchMock).toHaveBeenCalledTimes(4);
-    expect(marks.filter((m) => m.status !== "posting").map((m) => m.status)).toEqual(["retry", "retry", "failed", "failed"]);
+    expect(marks.filter((m) => m.status !== "posting").map((m) => m.status)).toEqual(["retry", "failed", "failed", "failed"]);
     const logged = JSON.stringify(errors.mock.calls);
     for (const secret of [d.email, d.trip_id, d.user_id, "traveller2", "Spring in Kansai"]) expect(logged).not.toContain(secret);
     expect(logged).toContain("429");
+  });
+
+  it("bounds every database call, so a stalled one can't carry the run past its time limit", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { db } = fakeDb([due(1), due(2)]);
+    const hung = { ...(db as object), rpc: (fn: string, args: Record<string, unknown>) => (fn === "claim_trip_reminder" ? new Promise(() => {}) : (db as { rpc: (f: string, a: Record<string, unknown>) => unknown }).rpc(fn, args)) };
+    const counts = await run(hung as never, { callMaxMs: 20 });
+    // A claim that doesn't answer is a failure: the run stops there, nothing sent.
+    expect(counts).toMatchObject({ sent: 0, failed: 1, left: 1 });
+    expect(fetchMock).not.toHaveBeenCalled();
+    // The most one reminder can take, and the run's cut-off, fit inside the route's 60 seconds.
+    expect(ITEM_MAX_MS).toBe(LOAD_MAX_MS + 3 * CALL_MAX_MS + SEND_MAX_MS);
+    expect(TIME_BUDGET_MS + CALL_MAX_MS).toBeLessThanOrEqual(57_000);
   });
 
   it("stops when a claim can't be made: the database may be down", async () => {
@@ -162,10 +174,11 @@ describe("sendTripReminders", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     let clock = 0;
     const { db } = fakeDb([due(1), due(2), due(3), due(4)]);
-    // Each takes 10 s. One is started only while a whole one (15 s) still fits in the 45 s: the fourth, at 30 s, isn't.
+    // Each takes 10 s. One is started only while a whole one still fits in the budget.
     const counts = await run(db, { now: () => clock, loadFacts: async (_db, d) => { clock += 10_000; return facts(d); } });
-    expect(counts).toMatchObject({ sent: 3, left: 1 });
-    expect(ITEM_MAX_MS + TIME_BUDGET_MS).toBeLessThanOrEqual(60_000);
+    expect(counts.sent + counts.left).toBe(4);
+    expect(counts.sent).toBe(Math.floor((TIME_BUDGET_MS - ITEM_MAX_MS) / 10_000) + 1);
+    expect(counts.left).toBeGreaterThan(0);
   });
 
   it("reads the train network once a run, with the service-role client, for every reminder", async () => {

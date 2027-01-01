@@ -35,7 +35,12 @@ export async function loadReminderFacts(db: SupabaseClient, due: DueReminder, to
 
   const { dayList } = buildTripView(state, null);
   const cityIds = [...new Set(state.days.map((d) => d.cityId).filter((c): c is string => Boolean(c)))];
-  const travel = tripTravelDays(store, state).catch(() => null);
+  // Travel days feed the check's "which moves fly"; failing alone makes it partial.
+  let travelRead = true;
+  const travel = tripTravelDays(store, state).catch(() => {
+    travelRead = false;
+    return null;
+  });
   const [placeLists, graph, { data: bookingRows, error: bookingsError }, { data: dismissals, error: dismissalsError }] = await Promise.all([
     Promise.all(cityIds.map((c) => store.places(c))),
     store.graph(),
@@ -75,6 +80,7 @@ export async function loadReminderFacts(db: SupabaseClient, due: DueReminder, to
     // A gap report that couldn't read everything may miss gaps, but the
     // ones it has are real: listed, never called complete.
     gaps,
+    travelRead,
     passes,
     places,
     dismissed,

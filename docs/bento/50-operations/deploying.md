@@ -161,7 +161,7 @@ Merging the code changes nothing for anyone, and neither does applying 0062: whi
 
 1. **The owner reads the previews and the privacy wording** (`npx tsx scripts/export-email-templates.ts <folder>` writes both reminders for a made-up trip, and three cases where less can be said) and says yes.
 2. **Merge and deploy the app** (the flag still unset).
-3. **Apply 0062** to the live project (SQL editor, the whole file; additive and safe to run again). Check: `select to_regclass('public.trip_reminder_choices'), to_regclass('public.trip_reminder_sends');` returns both names.
+3. **Apply 0062** to the live project (SQL editor, the whole file; additive, and safe to run again on a database that never had an earlier draft of it, which none has). Check: `select to_regclass('public.trip_reminder_choices'), to_regclass('public.trip_reminder_sends');` returns both names.
 4. **Set the privacy page's date:** `copy.privacy.updated(true)` in `bento/src/copy/en.ts` says when the reminders paragraph took effect; change it to the day of step 5 and deploy that one-line change first.
 5. **Set `BENTO_TRIP_REMINDERS=on`** in Vercel (Production only), with `BENTO_RESEND_API_KEY` and `CRON_SECRET` already set, and redeploy. The switch, the offer and the privacy paragraph appear with it. The cron (`vercel.json`, `0 0 * * *`: 09:00 in Japan) then sends what is due each day, at most 30 a run ([email](email-smtp.md#trip-reminders)).
 6. **Check the switch** in Settings → Privacy & data with the test account: On, then Off; a trip with dates more than a day away offers it.

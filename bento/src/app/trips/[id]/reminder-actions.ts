@@ -6,7 +6,7 @@ import { z } from "zod";
 import { copy } from "@/copy";
 import { createClient } from "@/lib/supabase/server";
 import { withNext } from "@/lib/safe-next";
-import { REMINDER_CONSENT_KEY } from "@/lib/account/trip-reminders";
+import { REMINDER_CONSENT_KEY, remindersOn } from "@/lib/account/trip-reminders";
 
 /** The trip page's offer: turns trip reminders on for the account (all its
  *  trips), recorded as given on a trip page with the words shown
@@ -20,6 +20,8 @@ export async function turnOnTripReminders(formData: FormData) {
   if (!parsed.success) redirect("/trips");
   const { tripId, day } = parsed.data;
   const page = `/trips/${tripId}`;
+  // Only while sending is on: nobody can say yes to emails that never come.
+  if (!remindersOn()) redirect(`${page}?${new URLSearchParams({ error: copy.tripReminders.failed, ...(day ? { day } : {}) })}`);
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();
   if (!user) redirect(withNext("/sign-in", page));

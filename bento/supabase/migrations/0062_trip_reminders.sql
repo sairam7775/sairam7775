@@ -28,6 +28,12 @@
 -- run or a trip dated late still gets one), the day-before reminder only
 -- on the day before.
 --
+-- "Safe to run again" (create ... if not exists, create or replace) holds only
+-- on a database that never had an earlier draft of this file: 0062 changed
+-- shape while in review and was never applied anywhere, so it has no
+-- upgrade path from a draft. On a database that has it, undo it first
+-- (docs/bento/50-operations/deploying.md).
+--
 -- Either deploy order is safe: the app from before never reads these, and
 -- the app after reads a database without them as "not ready" (42P01 or
 -- PGRST205 for the table, PGRST202 for a function) and shows no switch and
