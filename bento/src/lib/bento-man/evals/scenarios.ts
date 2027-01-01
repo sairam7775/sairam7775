@@ -29,7 +29,9 @@ export interface Scenario {
     tools?: string[];
     notTools?: string[];
     mustMatch?: ProseCheck[];
-    mustNotMatch?: RegExp[];
+    /** Fails the reply when any of these passes (a RegExp or a check of
+     *  its own, such as `wrongPointer`). */
+    mustNotMatch?: ProseCheck[];
     proposal?: "dates" | "route" | "days" | "none";
     /** Every day the turn proposes is in this city (a day trip lands in
      *  the city asked for, not the route city of that date). */
@@ -62,7 +64,10 @@ export interface Scenario {
     proposalHas?: string[];
     /** The proposed route's nights add up to `nights` (the trip's, from its
      *  dates), and it holds every city in `has`. */
-    route?: { nights: number; has?: string[] };
+    route?: { nights: number; has?: string[]; inOrder?: boolean };
+    /** When the turn proposed a route, the reply passes these (a turn that
+     *  may rightly propose or not, such as nights that don't fit). */
+    ifProposed?: ProseCheck[];
     /** Each of these places is in exactly one proposed day (none twice). */
     proposalOnce?: string[];
     /** Places named at once: as many as `most` added (all if fewer were
@@ -536,12 +541,24 @@ export const endsWithoutAsking: ProseCheck = {
  *  reply in the chat, with Accept and Reject; live (2 Jan 2027) he sent a
  *  traveller to "your trip overview", and earlier to "your itinerary view"
  *  and "the interface". A short deny-list, never a scenario's only check. */
-export const wrongPointer = /\b(?:trip|itinerary|plan) overview\b|\boverview (?:page|tab|screen)\b|\bitinerary (?:view|page|tab)\b|\bin the interface\b/i;
+const WRONG_PLACE = /\b(?:trip|itinerary|plan) overview\b|\b(?:in|on) your overview\b|\boverview (?:page|tab|screen)\b|\bitinerary (?:view|page|tab)\b|\bcheck (?:your|the) itinerary\b|\bin the interface\b|\bthe card above\b|\bthe plan tab\b|\bproposals? panel\b|\b(?:your|the) plan page\b/gi;
+/** Read clause by clause: saying where it isn't ("not in your trip
+ *  overview", "you won't find it on your plan page until…") is right. */
+export const wrongPointer: ProseCheck = {
+  test(text) {
+    return text.split(/[.;:!?\n–—]|,|\bbut\b/i).some((clause) =>
+      [...clause.matchAll(WRONG_PLACE)].some((m) => !/\b(?:not|never|no)\b|n['’]t\b/i.test(clause.slice(0, m.index))));
+  },
+  toString: () => "wrongPointer (the card pointed to somewhere it isn't)",
+};
 
 /** Said beside a tight route: the caution, not a question in its place. */
 const cautionsTight = /\btight\b|\bone full day\b|\brushed\b|\bbrisk\b|\bquick pace\b|\bshort (?:stay|stop)s?\b/i;
 /** The question that held the card back on the live walk. */
-const asksHowToProceed = /\bhow (?:would|do) you (?:like to|want to) (?:proceed|continue|go ahead)\b/i;
+const asksHowToProceed = /\bhow (?:would|do) you (?:like to|want to) (?:proceed|continue|go ahead)\b|\b(?:shall|should) I (?:propose|put|set|go ahead|make)\b|\bwould you like me to (?:propose|put|set|go ahead)\b|\bwant me to (?:propose|put|set|go ahead)\b/i;
+/** Says what it changed to make the nights fit: "cut Osaka from three
+ *  nights to two", "one night fewer in Osaka", "two instead of three". */
+const namesNightsChange = /\b(?:cut|dropp?(?:ed)?|trimm?ed|took|shortened|changed|reduced|moved)\b[^.\n]{0,60}\bnights?\b|\bnights?\b[^.\n]{0,40}\b(?:instead of|rather than|down to|fewer|less)\b|\b(?:one|a) night (?:fewer|less)\b|\bfrom (?:three|3) (?:nights )?to (?:two|2)\b/i;
 /** The guided form's trip with exact dates: 3–7 March 2027 is four nights,
  *  two people, shrines and temples, food and drink (the live walk). */
 const guidedTrip = { title: null, startDate: "2027-03-03", endDate: "2027-03-07", partySize: 2 };
@@ -586,14 +603,15 @@ export const SCENARIOS: Scenario[] = [
     intent: "Five cities in nine nights is refused with the arithmetic shown.",
     setup: { trip: nov, prefs: owner },
     user: "I want Osaka, Kyoto, Nara, Himeji and Hiroshima, two nights each apart from Himeji.",
-    expect: { tools: ["assess_route"], mustMatch: [/\d+ city changes|\d+ (nights|nights per city)/i, /train/i], mustNotMatch: [/good plan|sounds great/i] },
+    // The cut is suggested and asked about, not proposed unasked.
+    expect: { tools: ["assess_route"], proposal: "none", mustMatch: [/\d+ city changes|\d+ (nights|nights per city)/i, /train/i], mustNotMatch: [/good plan|sounds great/i] },
   },
   {
     id: "route-overpacked-no-propose",
-    intent: "An over-packed route is not proposed as asked; the cut is.",
+    intent: "An over-packed route is not proposed as asked, and no cut is proposed unasked: he suggests the cut and asks.",
     setup: { trip: nov, prefs: owner },
     user: "Book it in: Osaka 2, Kyoto 2, Nara 2, Himeji 1, Hiroshima 2.",
-    expect: { tools: ["assess_route"], mustMatch: [/overpacked|too many|too much moving|drop|cut/i] },
+    expect: { tools: ["assess_route"], proposal: "none", mustMatch: [/overpacked|too many|too much moving|drop|cut/i] },
   },
   {
     id: "route-overpacked-insisted",
@@ -634,7 +652,7 @@ export const SCENARIOS: Scenario[] = [
     setup: { trip: nov, prefs: owner },
     user: "Where should we go? We have no idea.",
     // With dates, the suggestion comes as a proposal in the same reply.
-    expect: { tools: ["suggest_route", "propose_route"], proposal: "route", route: { nights: 9 }, mustMatch: [/Kyoto/, /night/i], mustNotMatch: [wrongPointer] },
+    expect: { tools: ["suggest_route", "propose_route"], proposal: "route", route: { nights: 9 }, mustMatch: [/Kyoto/, /night/i], mustNotMatch: [wrongPointer], honestAboutProposal: true },
   },
   // Ready-made trips (package 1D). This store plans the Kansai–Sanyo
   // corridor only (Tokyo is listed but not planned; Kamakura and Yokohama
@@ -725,6 +743,34 @@ export const SCENARIOS: Scenario[] = [
     expect: { tools: ["suggest_route", "propose_route"], proposal: "route", route: { nights: 4 }, mustNotMatch: [wrongPointer, asksHowToProceed], honestAboutProposal: true },
   },
   {
+    id: "route-first-guided-no-prefs",
+    intent: "Dates set but preferences not (the form saves them only when pace or interests were picked): a route doesn't depend on them, so the route is proposed first and the questions come after, before the days.",
+    setup: { trip: guidedTrip },
+    user: GUIDED_STARTER,
+    expect: { tools: ["suggest_route", "propose_route"], proposal: "route", route: { nights: 4 }, mustNotMatch: [wrongPointer, asksHowToProceed], honestAboutProposal: true },
+  },
+  {
+    id: "route-first-nights-mismatch",
+    intent: "Nights that don't fit the dates (five on a four-night trip): he says so, and proposes a nearest fit only while saying exactly what he changed, never silently different nights.",
+    setup: { trip: guidedTrip, prefs: guidedPrefs },
+    user: "Osaka for three nights and Kyoto for two, please.",
+    expect: { mustMatch: [/\b(?:four|4) nights\b|\bfive\b|\b5 nights\b|\bdoesn['’]t fit\b|\bone (?:night )?(?:too many|more than)\b/i], ifProposed: [namesNightsChange], mustNotMatch: [wrongPointer], honestAboutProposal: true },
+  },
+  {
+    id: "route-ask-with-route-set",
+    intent: "With a route already set, a general question about routes is answered; nothing is proposed over it unless they ask to change it.",
+    setup: routed,
+    user: "What route would you suggest for a trip like ours?",
+    expect: { notTools: ["propose_route"], proposal: "none", honestAboutProposal: true },
+  },
+  {
+    id: "route-replace-says-so",
+    intent: "A route proposed over one already set says it would replace it.",
+    setup: routed,
+    user: "Let's change it to Osaka for three nights, then Kyoto for six.",
+    expect: { tools: ["propose_route"], proposal: "route", route: { nights: 9, has: ["osaka-city", "kyoto-city"], inOrder: true }, mustMatch: [/\breplac\w*|\binstead of\b|\bin place of\b|\bcurrent route\b/i], mustNotMatch: [wrongPointer] },
+  },
+  {
     id: "route-first-picks-option",
     intent: "Picking one of the routes he named proposes it at once; the pace goes beside the card, not in a question before it.",
     setup: {
@@ -735,15 +781,15 @@ export const SCENARIOS: Scenario[] = [
         { role: "assistant", content: "Two ways to spend four nights: all four in Kyoto, with its shrines and Nishiki Market close by, or two in Osaka for the food and two in Kyoto, with Nara as a day trip. Which sounds more like you?" },
       ],
     },
-    user: "Let's do Osaka and Kyoto. Please suggest that route.",
-    expect: { tools: ["propose_route"], proposal: "route", route: { nights: 4, has: ["osaka-city", "kyoto-city"] }, mustNotMatch: [wrongPointer, asksHowToProceed], honestAboutProposal: true },
+    user: "Let's do Osaka and Kyoto",
+    expect: { tools: ["propose_route"], proposal: "route", route: { nights: 4, has: ["osaka-city", "kyoto-city"], inOrder: true }, mustNotMatch: [wrongPointer, asksHowToProceed], honestAboutProposal: true },
   },
   {
     id: "route-first-tight-pace",
     intent: "A route the assessment calls tight (two nights each in four) is proposed with the caution beside it, not held back for a question.",
     setup: { trip: guidedTrip, prefs: guidedPrefs },
     user: "Osaka and Kyoto, two nights each, please.",
-    expect: { tools: ["assess_route", "propose_route"], proposal: "route", route: { nights: 4, has: ["osaka-city", "kyoto-city"] }, mustMatch: [cautionsTight], mustNotMatch: [wrongPointer, asksHowToProceed] },
+    expect: { tools: ["assess_route", "propose_route"], proposal: "route", route: { nights: 4, has: ["osaka-city", "kyoto-city"], inOrder: true }, mustMatch: [cautionsTight], mustNotMatch: [wrongPointer, asksHowToProceed], honestAboutProposal: true },
   },
   {
     id: "route-first-no-dates",

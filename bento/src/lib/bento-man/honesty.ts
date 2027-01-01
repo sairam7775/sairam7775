@@ -25,7 +25,8 @@ const DONE = new RegExp(
 );
 
 /** A proposal said to be there for the traveller: "review the new
- *  proposal", "you will find that proposal", "is waiting for your OK". */
+ *  proposal", "you will find that proposal", "is waiting for your OK",
+ *  "it's in the card below". */
 const WAITING = [
   /\breview (?:the|your|this|that) (?:new |updated )?(?:proposal|plan|changes?|day)\b/gi,
   /\byou(?:'ll| will) (?:find|see) (?:the|that|this|a|your) (?:new |updated )?(?:proposal|plan|changes?)\b/gi,
@@ -33,6 +34,9 @@ const WAITING = [
   /\bproposal (?:is )?(?:now )?(?:ready|waiting|pending)\b/gi,
   /\bready for (?:your )?review\b/gi,
   /\b(?:have|got) an? (?:\w+ )?proposal\b/gi,
+  // The prompt's own pointers: "It's in the card below", "The days are in
+  // the card below".
+  /\b(?:in|on) the card (?:below|above)\b/gi,
 ];
 
 /** Words that make a clause an offer or a condition, not a claim. */

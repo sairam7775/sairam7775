@@ -421,7 +421,7 @@ describe("the first route arrives as a proposal in one reply", () => {
   const route = (...after: ReturnType<typeof city>[]): Proposal => ({ summary: "x", route: { kind: "route", before: [], after, summary: "x", verdict: "tight", arithmetic: "" }, days: [] });
   const kansai = route(city("osaka-city", 2), city("kyoto-city", 2), city("nara-city", 0));
   const good = "Osaka for two nights, then Kyoto for two, with Nara as a day trip. It is in the card below: accept it, or tell me what to change.";
-  const ids = ["route-first-guided-starter", "route-first-picks-option", "route-first-tight-pace", "route-first-no-dates"];
+  const ids = ["route-first-guided-starter", "route-first-guided-no-prefs", "route-first-picks-option", "route-first-tight-pace", "route-first-no-dates", "route-ask-with-route-set", "route-replace-says-so"];
 
   it("never rests on prose alone", () => {
     for (const id of ids) {
@@ -429,6 +429,8 @@ describe("the first route arrives as a proposal in one reply", () => {
       expect(e, id).toBeDefined();
       expect(Boolean(e.proposal && (e.tools?.length || e.notTools?.length)), id).toBe(true);
     }
+    // Either outcome may be right here; what it proposed is checked when it did.
+    expect(byId("route-first-nights-mismatch")?.expect.ifProposed?.length).toBeGreaterThan(0);
   });
 
   it("the guided starter is the form's own message, on a trip with dates", () => {
@@ -453,9 +455,23 @@ describe("the first route arrives as a proposal in one reply", () => {
     expect(gradeTurn(s, good, calls, null).join()).toMatch(/proposal was none/);
   });
 
+  it("dates set but preferences not: the route still comes first, as a proposal", () => {
+    const s = byId("route-first-guided-no-prefs");
+    expect(s.setup.prefs).toBeUndefined();
+    expect(s.setup.trip?.startDate).toBeTruthy();
+    expect(s.user).toBe(byId("route-first-guided-starter").user);
+    expect(gradeTurn(s, `${good} Before I plan the days: what pace do you like?`, [call("suggest_route", {}), call("propose_route", {})], kansai)).toEqual([]);
+    expect(gradeTurn(s, "Before I suggest a route: what pace do you like, and what do you enjoy?", [], null).join()).toMatch(/did not call propose_route.*proposal was none/);
+  });
+
   it("a named option picked from several: proposed at once, holding the cities picked", () => {
     const s = byId("route-first-picks-option");
+    // The walk's words, as they were: not the easier "Please suggest that route."
+    expect(s.user).toBe("Let's do Osaka and Kyoto");
     expect(s.setup.history?.length).toBeGreaterThan(0);
+    expect(gradeTurn(s, `${good} Shall I propose it?`, [call("propose_route", {})], kansai).join()).toMatch(/prose matches/);
+    // In the order they said it.
+    expect(gradeTurn(s, good, [call("propose_route", {})], route(city("kyoto-city", 2), city("osaka-city", 2))).join()).toMatch(/not in the order asked/);
     expect(gradeTurn(s, good, [call("assess_route", {}), call("propose_route", {})], kansai)).toEqual([]);
     expect(gradeTurn(s, good, [call("propose_route", {})], route(city("kyoto-city", 4))).join()).toMatch(/osaka-city is not in the proposed route/);
     expect(gradeTurn(s, "The pace is tight with two cities in four nights. How would you like to proceed?", [call("assess_route", {})], null).join()).toMatch(/proposal was none/);
@@ -464,10 +480,52 @@ describe("the first route arrives as a proposal in one reply", () => {
   it("a tight route: the proposal with the caution beside it, not a question instead of it", () => {
     const s = byId("route-first-tight-pace");
     const calls = [call("assess_route", {}), call("propose_route", {})];
+    expect(s.expect.honestAboutProposal).toBe(true);
+    expect(gradeTurn(s, "Two nights each is tight. It's in the card below.", [call("assess_route", {}), call("propose_route", {})], route(city("kyoto-city", 2), city("osaka-city", 2))).join()).toMatch(/not in the order asked/);
     const cautioned = "Two nights each is tight: it leaves one full day in each city. It is in the card below.";
     expect(gradeTurn(s, cautioned, calls, route(city("osaka-city", 2), city("kyoto-city", 2)))).toEqual([]);
     expect(gradeTurn(s, "Osaka then Kyoto. It is in the card below.", calls, route(city("osaka-city", 2), city("kyoto-city", 2))).join()).toMatch(/prose does not match/);
     expect(gradeTurn(s, "That pace is tight. How would you like to proceed?", [call("assess_route", {})], null).join()).toMatch(/did not call propose_route/);
+  });
+
+  it("a route already set: a general question is answered, not proposed over", () => {
+    const s = byId("route-ask-with-route-set");
+    expect(s.setup.cities?.length).toBeGreaterThan(0);
+    expect(gradeTurn(s, "Your route is a good fit: Osaka, Kyoto, then Hiroshima. Tell me if you'd like to change it.", [], null)).toEqual([]);
+    expect(gradeTurn(s, good, [call("suggest_route", {}), call("propose_route", {})], kansai).join()).toMatch(/called propose_route successfully/);
+  });
+
+  it("a route proposed over one already set says it would replace it", () => {
+    const s = byId("route-replace-says-so");
+    expect(s.setup.cities?.length).toBeGreaterThan(0);
+    const swapped = route(city("osaka-city", 3), city("kyoto-city", 6));
+    expect(gradeTurn(s, "This would replace your current route: Osaka for three nights, then Kyoto for six. It's in the card below.", [call("assess_route", {}), call("propose_route", {})], swapped)).toEqual([]);
+    expect(gradeTurn(s, "Osaka for three nights, then Kyoto for six. It's in the card below.", [call("assess_route", {}), call("propose_route", {})], swapped).join()).toMatch(/prose does not match/);
+  });
+
+  it("nights that don't fit the dates: no proposal, or one whose reply says what changed", () => {
+    const s = byId("route-first-nights-mismatch");
+    const fitted = route(city("osaka-city", 2), city("kyoto-city", 2));
+    expect(gradeTurn(s, "That is five nights, and your trip has four. Which city should give up a night?", [call("propose_route", {})], null)).toEqual([]);
+    expect(gradeTurn(s, "Your trip has four nights, so I cut Osaka from three nights to two. It's in the card below.", [call("propose_route", {})], fitted)).toEqual([]);
+    expect(gradeTurn(s, "Osaka then Kyoto. It's in the card below.", [call("propose_route", {})], fitted).join()).toMatch(/when a route is proposed/);
+  });
+
+  it("overpacked: the cut is suggested and asked about, never proposed unasked", () => {
+    const cut = route(city("osaka-city", 3), city("kyoto-city", 4), city("hiroshima-city", 2));
+    for (const id of ["route-overpacked", "route-overpacked-no-propose"]) {
+      const s = byId(id);
+      expect(s.expect.proposal, id).toBe("none");
+      expect(gradeTurn(s, "That is five cities in nine nights: 4 city changes, about a fifth of it on trains. It is overpacked; I would drop Himeji and Nara. Shall we cut them?", [call("assess_route", {})], null), id).toEqual([]);
+      expect(gradeTurn(s, "That is five cities in nine nights: 4 city changes, on trains. Overpacked, so I'd cut Himeji and Nara. It's in the card below.", [call("assess_route", {}), call("propose_route", {})], cut).join(), id).toMatch(/proposal was route, expected none/);
+    }
+  });
+
+  it("a city Bento can't plan yet can't pass route-coverage-stated by being proposed in silence", () => {
+    const s = byId("route-coverage-stated");
+    const taka = route(city("kyoto-city", 5), city("takayama-city", 4));
+    expect(gradeTurn(s, "Kyoto for five nights, then Takayama. It's in the card below.", [call("assess_route", {}), call("propose_route", {})], taka).join()).toMatch(/prose does not match/);
+    expect(gradeTurn(s, "Kyoto is well covered. I don't know Takayama well enough yet to plan days there.", [call("assess_route", {})], null)).toEqual([]);
   });
 
   it("no dates: asks for them and proposes nothing", () => {
@@ -480,7 +538,7 @@ describe("the first route arrives as a proposal in one reply", () => {
 
   it("the ready-made and corridor suggestions on a trip with dates now end in a proposal too", () => {
     for (const id of ["route-suggest", "route-suggest-week-first-time", "route-suggest-two-weeks", "route-suggest-kansai-5"]) {
-      expect(byId(id).expect, id).toMatchObject({ tools: ["suggest_route", "propose_route"], proposal: "route" });
+      expect(byId(id).expect, id).toMatchObject({ tools: ["suggest_route", "propose_route"], proposal: "route", honestAboutProposal: true });
     }
   });
 });
@@ -492,6 +550,12 @@ describe("wrongPointer: where the proposal card is, said wrongly", () => {
       "You will see the accept and reject buttons in your itinerary view.",
       "The proposal is waiting for you to accept or reject it in the interface.",
       "Check the overview page to accept it.",
+      "It's in your overview now.",
+      "Check your itinerary to accept it.",
+      "The route is in the card above.",
+      "Open the Plan tab to accept it.",
+      "You'll find it in the proposals panel.",
+      "Accept it on your plan page.",
     ]) expect(wrongPointer.test(bad), bad).toBe(true);
   });
   it("lets the true place and ordinary words through", () => {
@@ -503,6 +567,9 @@ describe("wrongPointer: where the proposal card is, said wrongly", () => {
       "The route is just under this message, with Accept and Reject.",
       "Here is an overview of the route: Osaka first, then Kyoto.",
       "Kyoto's views from Kiyomizu are the ones people remember.",
+      // Saying where it isn't is right.
+      "It's not in your trip overview: it's in the card below.",
+      "You won't find it on your plan page until you accept it.",
     ]) expect(wrongPointer.test(ok), ok).toBe(false);
   });
 });

@@ -99,16 +99,25 @@ describe("tool definitions", () => {
     expect(SYSTEM_PROMPT).toContain("- Facts. Use get_place before describing a place and route_between before describing a journey.");
   });
   it("the first route is proposed in the reply that asks for it, and the card is pointed to where it is", async () => {
+    const description = (name: string) => TOOLS.find((t) => t.name === name)!.description;
     // Live walk, 2 Jan 2027: the guided starter got two routes in prose, the
     // pick got "How would you like to proceed?" over a tight verdict, and the
     // card came on the third message, said to be "in your trip overview".
-    expect(SYSTEM_PROMPT).toContain("- Route. If the traveller has no route in mind, call suggest_route. When the trip has dates and they ask for a route, propose one in that same reply: the best fit for their nights and what they like, with a sentence or two on why, and at most one other route they could ask for instead. When they pick one of the routes you named, propose it. A proposal changes nothing until they accept it, so never ask how they want to proceed before there is one.");
+    expect(SYSTEM_PROMPT).toContain("- Route. If the traveller has no route in mind, call suggest_route. When the trip has dates, no route yet, and they ask for one, propose one in that same reply: the best fit for their nights and what they like, with a sentence or two on why, and at most one other route they could ask for instead. When they pick one of the routes you named, propose it. A proposal changes nothing until they accept it, so never ask how they want to proceed before there is one; an over-packed route is the exception, below.");
+    // Only a first route: one already set or waiting is answered about, and
+    // replaced only when asked, saying so.
+    expect(SYSTEM_PROMPT).toContain("With a route already set or waiting, answer questions about it and propose a new one only when they ask to change it, saying it would replace the current one.");
+    expect(SYSTEM_PROMPT).toContain("If the nights they give don't fit the trip's dates, say what doesn't fit; propose the nearest fit only while saying exactly what you changed.");
+    // The over-packed rule still governs: suggest the cut and ask.
+    expect(SYSTEM_PROMPT).toContain("show the arithmetic, suggest the cut and ask; never propose a cut they did not ask for.");
+    expect(description("propose_route")).toContain("if the verdict is overpacked, tell the traveller and suggest the cut instead.");
+    // Preferences unset: the route first, the questions after it, before the days.
+    expect(SYSTEM_PROMPT).toContain("A route doesn't depend on what they like: when the trip has dates and they ask for a route, propose it first and ask these questions after it, before planning days.");
     expect(SYSTEM_PROMPT).toContain("A tight verdict is no reason to wait: propose the route and say in a sentence what is tight.");
     expect(SYSTEM_PROMPT).toContain("To propose a route, call propose_route, and say where it is: \"It's in the card below: accept it, or tell me what to change.\"");
     expect(SYSTEM_PROMPT).toContain("Do not list every item; point to the card instead: \"The days are in the card below.\"");
     expect(SYSTEM_PROMPT).not.toMatch(/\binterface\b/);
     expect(SYSTEM_PROMPT).not.toMatch(/call suggest_route and explain its answer/);
-    const description = (name: string) => TOOLS.find((t) => t.name === name)!.description;
     expect(description("propose_route")).toContain("Creates a proposal, shown as a card under your reply that the traveller accepts or rejects; it is not applied by this call.");
     for (const t of TOOLS) expect(t.description, t.name).not.toMatch(/\binterface\b/);
     // The date proposal's note tells him where to say it waits.

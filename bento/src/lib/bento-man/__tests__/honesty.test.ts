@@ -47,7 +47,6 @@ const INNOCENT = [
   "If I added Daisho-in, the day would run past sunset.",
   "Itsukushima Shrine opens at 6:30, so go early, before the ferries fill.",
   "The ferry from Miyajimaguchi takes about ten minutes, and the JR one is covered by the Pass.",
-  "Not yet: that route is still a proposal. Accept it on the card below and it becomes your plan.",
   "Here is what I'd suggest.",
   copy.chat.notChanged,
 ];
@@ -95,6 +94,35 @@ describe("needsNotChanged", () => {
   it("adds the line when a proposal is said to be waiting and none exists anywhere", () => {
     expect(needsNotChanged(LIVE_NO_PROPOSAL[0], none)).toBe(true);
     expect(needsNotChanged("You will find that proposal below.", none)).toBe(true);
+  });
+  // The prompt's own pointers ("It's in the card below…", "The days are in
+  // the card below."): said on a turn whose propose_route or plan_days was
+  // refused, or never called, they send the traveller to a card that isn't
+  // there.
+  const POINTERS = [
+    "It's in the card below: accept it, or tell me what to change.",
+    "The days are in the card below.",
+    "Osaka for two nights, then Kyoto for two. The route is on the card below, with Accept and Reject.",
+    "You'll find it in the card above: accept it when you're ready.",
+  ];
+  it("adds the line to a pointer at the card when no card exists", () => {
+    for (const c of POINTERS) expect(needsNotChanged(c, none), c).toBe(true);
+    for (const c of POINTERS) expect(needsNotChanged(c, failed), c).toBe(true);
+  });
+  it("leaves the pointer alone when the card is there, this turn or from an earlier one", () => {
+    for (const c of POINTERS) expect(needsNotChanged(c, { ...none, proposed: true }), c).toBe(false);
+    for (const c of POINTERS) expect(needsNotChanged(c, { ...none, pendingEarlier: true }), c).toBe(false);
+  });
+  it("reads a pointer to a card from an earlier turn as one, and leaves it alone while that card waits", () => {
+    // Was in the "lets through" list before the card pointer counted; true
+    // only while a proposal waits, so it is judged by what is pending.
+    const text = "Not yet: that route is still a proposal. Accept it on the card below and it becomes your plan.";
+    expect(claimsChange(text)).toBe("waiting");
+    expect(needsNotChanged(text, { ...none, pendingEarlier: true })).toBe(false);
+    expect(needsNotChanged(text, none)).toBe(true);
+  });
+  it("doesn't read a card that isn't there, or one offered, as a pointer", () => {
+    for (const c of ["There is nothing in the card below yet.", "If you'd like, I'll put it in the card below.", "Shall I put it in the card below?"]) expect(needsNotChanged(c, none), c).toBe(false);
   });
   // Review F-01: true replies about earlier turns.
   it("leaves a description of a proposal still waiting from an earlier turn alone", () => {

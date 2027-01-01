@@ -197,7 +197,7 @@ export const TOOLS: ModelTool[] = [
   {
     name: "propose_route",
     description:
-      "Propose the trip's cities and nights, in travel order, with a one-line reason each. Creates a proposal, shown as a card under your reply that the traveller accepts or rejects; it is not applied by this call. A city with 0 nights is a day trip or an en-route stop. Assess first; if the verdict is overpacked, tell the traveller and propose the cut instead. An overpacked route is refused unless traveller_insists is true: set it only when you showed the traveller the arithmetic in an earlier reply and they answered that they want this route anyway. After a refusal, it stays refused for the rest of that reply.",
+      "Propose the trip's cities and nights, in travel order, with a one-line reason each. Creates a proposal, shown as a card under your reply that the traveller accepts or rejects; it is not applied by this call. A city with 0 nights is a day trip or an en-route stop. Assess first; if the verdict is overpacked, tell the traveller and suggest the cut instead. An overpacked route is refused unless traveller_insists is true: set it only when you showed the traveller the arithmetic in an earlier reply and they answered that they want this route anyway. After a refusal, it stays refused for the rest of that reply.",
     input_schema: {
       type: "object",
       properties: {
