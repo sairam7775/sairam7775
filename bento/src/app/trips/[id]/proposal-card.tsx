@@ -15,6 +15,7 @@ import { cheers } from "@/components/mascot/playback";
 import type { CoverageTier } from "@/lib/types";
 import { coverageShown, hasKnownTrains, routeWideCoverage, showsMainSights, trainRows, uncoveredStays } from "@/lib/trips/route-card";
 import { placeMapUrl } from "@/lib/maps/links";
+import { focusLost } from "./focus-lost";
 
 const t = copy.proposal;
 
@@ -42,7 +43,9 @@ export function ProposalCard({ tripId, messageId, proposal, status, cityNames, c
   // applied the answer), not when a button is pressed: a refused accept
   // leaves the card proposed and records nothing.
   const was = useRef(status);
+  const card = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    const answered = was.current === "proposed" && status !== "proposed";
     // The answer once per answer on this page, however often the card is
     // drawn (the message id lets a dashboard count it once across tabs), and
     // for a first route where it left the traveller.
@@ -51,6 +54,9 @@ export function ProposalCard({ tripId, messageId, proposal, status, cityNames, c
       else track(event, props);
     }
     was.current = status;
+    // Accept or Reject went with its answer: if it had the focus, the focus
+    // goes on to what comes next, read once as it lands.
+    if (answered && focusLost(document)) answeredFocusTarget(card.current!, card.current?.closest("[data-conversation]") ?? null)?.focus({ preventScroll: true });
   }, [status, proposal, messageId, onBookings]);
   // Accepted while the card was open: Bento Man cheers where the buttons
   // were, which is where the traveller is looking. A reload doesn't replay
@@ -70,11 +76,11 @@ export function ProposalCard({ tripId, messageId, proposal, status, cityNames, c
   const coverage = proposal.route ? coverageShown(proposal.route.after) : null;
   const routeWide = proposal.route ? routeWideCoverage(proposal.route.after) : null;
   return (
-    <div className="mt-3 overflow-hidden rounded-tile border border-rule bg-paper pop">
+    <div ref={card} className="mt-3 overflow-hidden rounded-tile border border-rule bg-paper pop">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-sunk px-4 py-2.5">
         <span className="text-[0.88rem] leading-snug text-ink-2"><span className="font-semibold text-ink">{t.heading}</span> · {proposal.summary}</span>
         {status !== "proposed" && (
-          <span className={`mono rounded-full px-2 py-0.5 text-[0.76rem] uppercase tracking-[0.1em] ${status === "accepted" ? "bg-edamame-soft text-edamame" : "bg-ume-soft text-ume"}`}>
+          <span data-answered={status === "rejected" ? "" : undefined} tabIndex={status === "rejected" ? -1 : undefined} className={`mono rounded-full px-2 py-0.5 text-[0.76rem] uppercase tracking-[0.1em] outline-none ${status === "accepted" ? "bg-edamame-soft text-edamame" : "bg-ume-soft text-ume"}`}>
             {t.status[status]}
           </span>
         )}
@@ -248,6 +254,13 @@ export function ProposalCard({ tripId, messageId, proposal, status, cityNames, c
   );
 }
 
+/** Where the focus goes once a proposal is answered and its pressed button
+ *  has gone: the chat's next step when a first route brings one, else the
+ *  card's own answer (the accepted note, or "Rejected"). */
+export function answeredFocusTarget(card: ParentNode, chat: ParentNode | null): HTMLElement | null {
+  return chat?.querySelector<HTMLElement>("[data-after-route]") ?? card.querySelector<HTMLElement>("[data-answered]");
+}
+
 /** Bento Man cheering where the buttons were. `planHref`: on Bookings, where
  *  the plan isn't on screen, a link to the change (`planLinkAfterAccept`).
  *  What comes after a first route is the chat's own next message
@@ -257,7 +270,7 @@ export function AcceptedNote({ planHref }: { planHref: string | null }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-sunk px-4 py-2.5">
       <BentoManFigure figure="head-happy" size={32} />
-      <p className="text-[0.9rem] text-ink-2">{t.inPlan}</p>
+      <p data-answered="" tabIndex={-1} className="text-[0.9rem] text-ink-2 outline-none">{t.inPlan}</p>
       {planHref && (
         <Link href={planHref} className="inline-flex min-h-10 items-center text-[0.9rem] font-medium text-accent-ink hover:underline">
           {t.seeOnPlan}

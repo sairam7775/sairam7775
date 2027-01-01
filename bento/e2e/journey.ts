@@ -33,7 +33,11 @@
  * moves to a new step only when the pressed button took it away. On a third
  * trip, phone-sized: saved dates bring the sheet back, focused on the step
  * (not the box), and Bookings' way back is on screen and uncovered on
- * arrival and after saving.
+ * arrival and after saving. Accept moves a lost focus to the chat's next
+ * step (not said twice), and Reject, on a fourth trip, to the card's
+ * answer. At phone sizes nothing to press rests under the Ask Bento Man
+ * dock, on arrival or scrolled to the end; and on a touch-only phone the
+ * chat box lets go of the focus after Send, so the keyboard goes down.
  *
  * It then loads Settings, the legal pages, the guides, the print page, a
  * shared trip and the dark theme, and, in a second browser that says Allow,
@@ -72,7 +76,7 @@ import { copy } from "../src/copy";
 import { THEME_COOKIE } from "../src/lib/theme";
 import { parseCspMode } from "../src/lib/security/csp";
 import { startFakeSupabase, type FakeSupabase } from "./fake-supabase";
-import { FIRST_ROUTE_TITLE, FIRST_ROUTE_TRIP_ID, PHONE_ROUTE_TRIP_ID, SHARE_TOKEN, firstRouteDates, TRAVELLER, TRIP_ID, TRIP_TITLE, journeyData } from "./fixture";
+import { FIRST_ROUTE_TITLE, FIRST_ROUTE_TRIP_ID, PHONE_ROUTE_TRIP_ID, REJECT_ROUTE_TITLE, REJECT_ROUTE_TRIP_ID, SHARE_TOKEN, firstRouteDates, TRAVELLER, TRIP_ID, TRIP_TITLE, journeyData } from "./fixture";
 
 const ROOT = path.resolve(__dirname, "..");
 const OUT = path.join(ROOT, ".journey");
@@ -208,6 +212,47 @@ async function onScreen(page: Page, target: Locator) {
   }, el);
 }
 
+/** What the Ask Bento Man button covers on a phone, where it rests: every
+ *  link, button or field whose centre is on screen must be what a finger
+ *  there touches, not the button or the layer it rests in. A layer that is
+ *  the screen's own edge (fixed to the bottom, as wide as the screen and
+ *  opaque) counts as the end of the screen: what is under it is off screen,
+ *  never half seen beside the button. `bottom`: scrolled to the end, the
+ *  page's last lines end above that layer too. */
+async function askCovers(page: Page, bottom = false): Promise<string[]> {
+  return page.evaluate((atEnd) => {
+    const vw = document.documentElement.clientWidth;
+    const vh = window.innerHeight;
+    const ask = [...document.querySelectorAll<HTMLElement>('button[aria-controls="bento-man"]')].find((b) => b.getClientRects().length);
+    if (!ask) return ["no Ask Bento Man button on screen"];
+    let layer: HTMLElement = ask;
+    while (layer.parentElement && getComputedStyle(layer).position !== "fixed") layer = layer.parentElement;
+    const r = layer.getBoundingClientRect();
+    const edge = r.left <= 0 && r.right >= vw && Math.round(r.bottom) >= vh && /^rgb\(/.test(getComputedStyle(layer).backgroundColor);
+    const floor = edge ? r.top : vh;
+    const covered: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>('a[href], button, input:not([type="hidden"]), select, textarea, summary')) {
+      if (layer.contains(el)) continue;
+      const b = el.getBoundingClientRect();
+      if (!b.width || !b.height || !el.checkVisibility({ visibilityProperty: true })) continue;
+      const x = b.left + b.width / 2;
+      const y = b.top + b.height / 2;
+      if (x < 0 || x > vw || y < 0 || y >= floor) continue;
+      const hit = document.elementFromPoint(x, y);
+      if (hit && layer.contains(hit)) covered.push(`"${(el.getAttribute("aria-label") || el.textContent || el.id || el.tagName).trim().slice(0, 40)}" at ${Math.round(y)} px`);
+    }
+    if (atEnd) {
+      const shown = [...document.querySelectorAll<HTMLElement>("main *")]
+        // Drawn, so not inside a closed <details> (its rows still have boxes).
+        .filter((e) => !layer.contains(e) && e.checkVisibility({ visibilityProperty: true }) && getComputedStyle(e).position !== "fixed");
+      const last = shown.reduce<HTMLElement | null>((a, e) => (!a || e.getBoundingClientRect().bottom > a.getBoundingClientRect().bottom ? e : a), null);
+      const lastBottom = last?.getBoundingClientRect().bottom ?? 0;
+      if (lastBottom > r.top + 0.5) covered.push(`the page's last lines (${last!.tagName.toLowerCase()}.${String(last!.className).slice(0, 60)}) end at ${Math.round(lastBottom)} px, under the button's top at ${Math.round(r.top)} px`);
+    }
+    return covered;
+  }, bottom);
+}
+
 /** Plays an on-screen keyboard leaving `height` px of the window visible
  *  (null: closed), the way phones report one: only visualViewport shrinks,
  *  the layout viewport stays. */
@@ -273,7 +318,7 @@ async function load(page: Page, pathname: string) {
   if (res?.status() !== 200) throw new Error(`status ${res?.status()}`);
 }
 
-async function journey(page: Page) {
+async function journey(page: Page, problems: Problems) {
   const plan = `/trips/${TRIP_ID}`;
   const vault = `${plan}/vault`;
   const planShows = async () => {
@@ -513,6 +558,8 @@ async function journey(page: Page) {
       await page.waitForLoadState("networkidle");
     }
     await page.unroute(`${APP}/api/chat`);
+    // With a real keyboard the box keeps the focus for the next question.
+    if (!(await box.evaluate((el) => el === document.activeElement))) throw new Error("the chat box lost the focus after a reply on a desktop");
     const heard = (await page.evaluate(() => (window as unknown as { __heard: string[] }).__heard)).filter(Boolean);
     if (heard.join("|") !== [copy.chat.replied, copy.chat.replied].join("|")) throw new Error(`the reply status said: ${heard.join(" | ") || "nothing"}`);
     await load(page, plan);
@@ -645,8 +692,13 @@ async function journey(page: Page) {
     await load(page, first);
     await page.getByRole("heading", { level: 1, name: FIRST_ROUTE_TITLE }).waitFor();
     await page.getByRole("button", { name: copy.proposal.accept, exact: true }).click();
-    // 1. No dates: the chat asks, and Add dates opens the dates.
+    // 1. No dates: the chat asks, and Add dates opens the dates. Accept went
+    // with the focus, so the focus moves to the chat's step, which it reads:
+    // not said again in the live region.
     await said(w.dates.text).waitFor();
+    await page.waitForFunction(() => document.activeElement?.getAttribute("data-after-route") === "dates");
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    if (await page.locator("#after-route-said").textContent()) throw new Error("the dates step was said aloud as well as focused");
     await flow.getByRole("button", { name: w.dates.action, exact: true }).click();
     const dates = firstRouteDates();
     await page.locator("#startDate").fill(dates.start);
@@ -752,6 +804,92 @@ async function journey(page: Page) {
       await page.getByRole("heading", { name: copy.trip.nextStep.chatPlaces.title }).waitFor();
     } finally {
       await page.setViewportSize(DESKTOP);
+    }
+  });
+
+  await step("Reject moves the focus to the card's answer", page, async () => {
+    await load(page, `/trips/${REJECT_ROUTE_TRIP_ID}`);
+    await page.getByRole("heading", { level: 1, name: REJECT_ROUTE_TITLE }).waitFor();
+    await page.getByRole("button", { name: copy.proposal.reject, exact: true }).click();
+    await page.waitForFunction((rejected) => {
+      const el = document.activeElement;
+      return el?.hasAttribute("data-answered") && el.textContent === rejected;
+    }, copy.proposal.status.rejected);
+    if (await page.getByRole("button", { name: copy.proposal.accept, exact: true }).count()) throw new Error("the card still offers Accept");
+  });
+
+  await step("on a phone nothing to press rests under the Ask Bento Man button, and the page ends above it", page, async () => {
+    const pages = [`/trips/${TRIP_ID}`, `/trips/${PHONE_ROUTE_TRIP_ID}`, vault, `${vault}?add=flight#add-booking`];
+    try {
+      for (const size of [{ width: 360, height: 740 }, { width: 412, height: 915 }]) {
+        await page.setViewportSize(size);
+        for (const pathname of pages) {
+          await load(page, pathname);
+          await page.waitForLoadState("networkidle");
+          const first = await askCovers(page);
+          if (first.length) throw new Error(`${pathname} at ${size.width}x${size.height}, on arrival: covered ${first.join(", ")}`);
+          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+          await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+          const end = await askCovers(page, true);
+          if (end.length) throw new Error(`${pathname} at ${size.width}x${size.height}, scrolled to the end: ${end.join(", ")}`);
+        }
+      }
+    } finally {
+      await page.setViewportSize(DESKTOP);
+    }
+  });
+
+  await step("on a touch screen the keyboard goes down after Send and stays down for the reply", page, async () => {
+    // A phone of its own: touch only, no mouse, signed in as this page is.
+    const phone = await page.context().browser()!.newContext({ storageState: await page.context().storageState(), viewport: PIXEL, isMobile: true, hasTouch: true });
+    phone.setDefaultTimeout(STEP_MS);
+    await watch(phone, problems);
+    const tab = await phone.newPage();
+    tab.on("console", (m) => { if (m.type() === "error") problems.console.push(`${m.text()} (${tab.url()})`); });
+    tab.on("pageerror", (e) => problems.console.push(`uncaught: ${e.message} (${tab.url()})`));
+    try {
+      await tab.route(`${APP}/api/chat`, (route) => {
+        const ev = (o: unknown) => `data: ${JSON.stringify(o)}\n\n`;
+        return route.fulfill({
+          status: 200,
+          headers: { "content-type": "text/event-stream" },
+          body: ev({ type: "start", messageId: "00000000-0000-4000-8000-0000000ab101", replyId: "00000000-0000-4000-8000-0000000ab102" })
+            + ev({ type: "text", delta: "Gion is best after dark." })
+            + ev({ type: "done", messageId: "00000000-0000-4000-8000-0000000ab102", text: "Gion is best after dark.", proposal: null }),
+        });
+      });
+      const res = await tab.goto(`${APP}${plan}`);
+      if (res?.status() !== 200) throw new Error(`status ${res?.status()}`);
+      await tab.getByRole("button", { name: copy.trip.askBentoMan, exact: true }).tap();
+      const sheet = tab.locator("#bento-man");
+      const box = sheet.getByLabel(copy.chat.inputLabel, { exact: true });
+      await box.tap();
+      await tab.keyboard.type("Is Gion nice at night?");
+      const focused = () => box.evaluate((el) => el === document.activeElement);
+      if (!(await focused())) throw new Error("tapping the box didn't focus it");
+      await sheet.getByRole("button", { name: copy.chat.send, exact: true }).tap();
+      if (await focused()) throw new Error("the box kept the focus after Send: the keyboard stays up over the reply");
+      await tab.locator("#bento-man-replied").filter({ hasText: copy.chat.replied }).waitFor({ state: "attached" });
+      await tab.waitForLoadState("networkidle");
+      if (await focused()) throw new Error("the reply put the focus back in the box: the keyboard comes up over it");
+      // Sent with the keyboard's own Enter key, where nothing else takes the focus.
+      await box.tap();
+      await tab.keyboard.type("And Pontocho?");
+      const replied = tab.waitForResponse(`${APP}/api/chat`);
+      // A failure below closes the page: that must not end the run unhandled.
+      replied.catch(() => {});
+      await tab.keyboard.press("Enter");
+      if (await focused()) throw new Error("the box kept the focus after Enter: the keyboard stays up over the reply");
+      await replied;
+      await tab.waitForLoadState("networkidle");
+      if (await focused()) throw new Error("the second reply put the focus back in the box");
+      // A starter still fills and focuses the box on purpose.
+      await tab.goto(`${APP}${plan}`);
+      await tab.getByRole("button", { name: copy.trip.askBentoMan, exact: true }).tap();
+      await tab.getByRole("button", { name: copy.chat.examples.days, exact: true }).tap();
+      if (!(await focused())) throw new Error("a starter no longer focuses the box");
+    } finally {
+      await phone.close();
     }
   });
 
@@ -891,7 +1029,7 @@ async function main() {
     });
     page.on("pageerror", (e) => problems.console.push(`uncaught: ${e.message} (${page.url()})`));
 
-    await journey(page);
+    await journey(page, problems);
     await analyticsPath(browser, problems);
 
     // Let the last page settle and any content-policy report reach the

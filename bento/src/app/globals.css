@@ -624,6 +624,15 @@ a[href]:is([class~="underline"], [class~="hover:underline"]):active {
   }
 }
 
+/* Below lg a trip's pages have the Ask Bento Man dock along the foot of the
+   screen (trips/[id]/ask-dock.ts): a field focused by Tab, or a link to a
+   part of the page, is scrolled to rest above it, never under it. */
+@media not all and (min-width: 64rem) {
+  html:has([data-ask-dock]) {
+    scroll-padding-bottom: calc(env(safe-area-inset-bottom) + 5rem);
+  }
+}
+
 /* The downloaded plan (trips/[id]/print) prints dark on white whatever the
    theme. :root:root outranks the dark selectors above by coming later at the
    same specificity. The scene behind the page never prints. */

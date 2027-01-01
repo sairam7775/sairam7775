@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { onAsk, onOpenBentoMan, openBentoMan } from "./ask-event";
 import { CutOffError, doneNotice, nextContent, readTurn, withUnfinished, type Unfinished } from "./chat-stream";
 import Link from "next/link";
@@ -15,7 +15,8 @@ import { reasonOf, track } from "@/lib/analytics/client";
 import { starterKey } from "@/lib/trips/starter-key";
 import { draftHeight } from "./draft-height";
 import { afterRouteMoved, showsAfterRoute, type AfterRoute, type AfterRouteStep } from "@/lib/trips/after-route";
-import { AfterRouteMessage, afterRouteText } from "./after-route-message";
+import { AfterRouteMessage, afterRouteText, sayStepAloud } from "./after-route-message";
+import { letGoAfterSend, typedOnScreen } from "./on-screen-keyboard";
 
 const t = copy.chat;
 
@@ -30,6 +31,15 @@ export interface ChatMessage {
 }
 
 const TOOL_LABEL: Record<string, string> = t.tools;
+
+/** A proposal's status as the card shows it: the server's answer as soon as
+ *  the page has it, in the same render as the rest of the page's news (the
+ *  chat's next step after a first route), rather than a render later when
+ *  the list catches up. While Bento Man is answering the list is the
+ *  chat's own, as the sync below keeps it. */
+export function shownStatus(m: Pick<ChatMessage, "id" | "status">, server: ReadonlyMap<string, ProposalStatus | null>, busy: boolean): ProposalStatus | null {
+  return busy ? m.status : (server.get(m.id) ?? m.status);
+}
 
 /** `ask` arrives from a gap card's "Ask Bento Man": it starts in the box,
  *  ready to send or edit — never sent on the traveller's behalf.
@@ -72,6 +82,7 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
     setError(null);
     setInput((current) => (current === cut.user.content ? "" : current));
   }, [initial]);
+  const server = useMemo(() => new Map(initial.map((m) => [m.id, m.status])), [initial]);
   const list = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   // Follow new text only while the traveller is at the bottom; someone
@@ -127,7 +138,10 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
     flowWas.current = flowStep;
     if (!moved || !flowStep) return;
     const frame = requestAnimationFrame(() => {
-      if (moved.announce) setFlowSaid(afterRouteText(flowStep, afterRoute?.uncovered ?? []));
+      // Said once: not in the live region when the focus has just moved onto
+      // the step (the pressed button went), since the focus reads it.
+      const step = list.current?.querySelector("[data-after-route]") ?? null;
+      if (moved.announce && sayStepAloud(step, document.activeElement)) setFlowSaid(afterRouteText(flowStep, afterRoute?.uncovered ?? []));
       if (moved.reopen) openBentoMan();
     });
     return () => cancelAnimationFrame(frame);
@@ -181,6 +195,8 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
     e.preventDefault();
     const text = input.trim();
     if (!text || busy) return;
+    // On a phone the keyboard goes down, so the reply can be seen arriving.
+    letGoAfterSend(field.current, typedOnScreen());
     setInput("");
     setError(null);
     setNotice("");
@@ -277,11 +293,12 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
   }
 
   // Back to the box once a reply lands, so the next question can follow.
-  // Not on first load: that would pop the keyboard up on a phone.
+  // Not on first load, and never on a touch screen: either would raise the
+  // keyboard over the reply and its proposal.
   const sentOnce = useRef(false);
   useEffect(() => {
     if (busy) sentOnce.current = true;
-    else if (sentOnce.current) field.current?.focus();
+    else if (sentOnce.current && !typedOnScreen()) field.current?.focus();
   }, [busy]);
 
   const examples = Object.values(t.examples);
@@ -307,6 +324,7 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
           pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
         }}
         className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4"
+        data-conversation
         aria-busy={busy}
       >
         {messages.length === 0 && (
@@ -353,7 +371,7 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
               {/* Under the bubble, lined up with it (24px head + 12px gap). */}
               {m.proposal && m.status && (
                 <div className="pl-9">
-                  <ProposalCard tripId={tripId} messageId={m.id} proposal={m.proposal} status={m.status} cityNames={cityNames} cityTiers={cityTiers} onBookings={onBookings} />
+                  <ProposalCard tripId={tripId} messageId={m.id} proposal={m.proposal} status={shownStatus(m, server, busy) ?? m.status} cityNames={cityNames} cityTiers={cityTiers} onBookings={onBookings} />
                 </div>
               )}
             </div>

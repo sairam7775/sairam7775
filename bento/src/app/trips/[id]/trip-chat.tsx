@@ -109,18 +109,23 @@ export function TripChat({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <button
-        ref={trigger}
-        type="button"
-        data-tour="chat"
-        aria-expanded={mobileOpen}
-        aria-controls="bento-man"
-        onClick={() => setOpen(true)}
-        className="fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-20 inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-[0.9rem] font-medium text-on-accent shadow-tile hover:bg-accent-deep lg:hidden"
+      <div
+        data-ask-dock
         hidden={mobileOpen}
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-rule bg-paper px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] print:hidden lg:hidden"
       >
-        {copy.trip.askBentoMan}
-      </button>
+        <button
+          ref={trigger}
+          type="button"
+          data-tour="chat"
+          aria-expanded={mobileOpen}
+          aria-controls="bento-man"
+          onClick={() => setOpen(true)}
+          className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-5 text-[0.9rem] font-medium text-on-accent hover:bg-accent-deep"
+        >
+          {copy.trip.askBentoMan}
+        </button>
+      </div>
 
       {mobileOpen && (
         <button

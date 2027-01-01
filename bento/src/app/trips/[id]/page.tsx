@@ -28,6 +28,7 @@ import { SwapDays, SwapWithButton } from "./swap-days";
 import { SwapWarning } from "./swap-warning";
 import { noUndoUnderstood } from "./no-undo";
 import { TripChat } from "./trip-chat";
+import { ROOM_FOR_ASK_DOCK } from "./ask-dock";
 import { UseSeason } from "@/components/seasonal/background";
 import { seasonOf } from "@/components/seasonal/season";
 import { Chat } from "./chat";
@@ -278,10 +279,10 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   const stepCard = step ? <NextStepCard tripId={id} step={step} cities={state.cities.map((c) => c.name)} /> : null;
   const calm = bookingsCalm({ startDate: state.trip.startDate, endDate: state.trip.endDate, today, plannedDays: planned, bookings: (bookingRows ?? []).length, incomplete: gaps?.incomplete });
 
-  // Room at the bottom on a phone, so the floating Ask Bento Man button
-  // never covers the end of the plan.
+  // Room at the bottom on a phone, so the plan's last lines end above the
+  // Ask Bento Man dock.
   return (
-    <main className="mx-auto w-full max-w-[1680px] px-4 pt-6 pb-24 sm:px-6 lg:px-10 lg:pb-6">
+    <main className={`mx-auto w-full max-w-[1680px] px-4 pt-6 sm:px-6 lg:px-10 ${ROOM_FOR_ASK_DOCK}`}>
       {state.trip.startDate && <UseSeason season={seasonOf(state.trip.startDate)} />}
       <PageTour id="trip" />
       <AnalyticsUser id={user.id} />

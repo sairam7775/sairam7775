@@ -85,7 +85,7 @@ describe("Bookings before any day is planned (a route just accepted)", () => {
     expect(text(els)).not.toContain(copy.vault.intro);
   });
 
-  it("puts the way back to planning right under Bento Man's bubble, clear of the floating button", async () => {
+  it("puts the way back to planning right under Bento Man's bubble, well above the Ask Bento Man dock", async () => {
     const els = await page();
     const card = els.findIndex((e) => e.type === BentoManCard);
     const back = els.findIndex((e) => e.type === BackToPlanLink);

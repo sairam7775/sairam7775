@@ -147,7 +147,28 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
           <button onClick={() => { change({ do: "stop-reading" }); setOpen(false); }} className="-mr-2 min-h-9 rounded-full px-3 text-[0.84rem] text-ink-2 hover:bg-sunk">{t.close}</button>
         </div>
 
-        <div className="mt-4 rounded-xl bg-sunk p-3.5">
+        {/* What it is comes first: it is the one choice every booking needs,
+            it names the fields below, and a kind chosen for the traveller
+            (the chat's "Add a booking" opens on a flight) is seen at once. */}
+        <div className="mt-4 flex flex-col gap-1.5">
+          <Label htmlFor="type">{t.kind}</Label>
+          <div className="flex flex-wrap gap-1.5">
+            {KINDS.map((k) => (
+              <button
+                key={k.id}
+                type="button"
+                onClick={() => change({ do: "type", type: k.id })}
+                title={k.hint}
+                aria-pressed={type === k.id}
+                className={`min-h-9 rounded-full px-3.5 text-[0.84rem] font-medium ${type === k.id ? "bg-lacquer text-rice" : "border border-rule bg-paper text-ink-2"}`}
+              >
+                {k.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-5 rounded-xl bg-sunk p-3.5">
           <Label htmlFor="paste">{t.paste}</Label>
           <textarea
             id="paste"
@@ -171,24 +192,7 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
           {fromPaste && <input type="hidden" name="fromPaste" value="1" />}
           {placeId && <input type="hidden" name="placeId" value={placeId} />}
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="type">{t.kind}</Label>
-            <div className="flex flex-wrap gap-1.5">
-              {KINDS.map((k) => (
-                <button
-                  key={k.id}
-                  type="button"
-                  onClick={() => change({ do: "type", type: k.id })}
-                  title={k.hint}
-                  aria-pressed={type === k.id}
-                  className={`min-h-9 rounded-full px-3.5 text-[0.84rem] font-medium ${type === k.id ? "bg-lacquer text-rice" : "border border-rule bg-paper text-ink-2"}`}
-                >
-                  {k.label}
-                </button>
-              ))}
-            </div>
-            <input type="hidden" id="type" name="type" value={type} />
-          </div>
+          <input type="hidden" id="type" name="type" value={type} />
 
           {draft.placeId && defaultTitle && canHoldTicket(type) && (
             <label className="flex min-h-9 items-start gap-2.5 text-[0.88rem] text-ink-2">

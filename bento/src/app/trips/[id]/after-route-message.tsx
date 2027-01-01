@@ -8,6 +8,7 @@ import { track } from "@/lib/analytics/client";
 import type { AfterRouteStep } from "@/lib/trips/after-route";
 import { answerBookingsAsk } from "./after-route-actions";
 import { openTripEdit } from "./edit-event";
+import { focusLost } from "./focus-lost";
 
 const t = copy.chat.afterRoute;
 // The chat's own chips' hit area (`tap`: at least 44 px to touch, whatever
@@ -52,10 +53,7 @@ export function AfterRouteMessage(props: Props) {
   return <AfterRouteBody {...props} boxRef={box} />;
 }
 
-/** The pressed button has gone with its step: focus fell to the page. */
-export function focusLost(doc: Pick<Document, "activeElement" | "body">): boolean {
-  return !doc.activeElement || doc.activeElement === doc.body;
-}
+export { focusLost, sayStepAloud } from "./focus-lost";
 
 /** The message itself, with no state of its own. */
 export function AfterRouteBody({ tripId, step, chips, uncovered = [], onChip, boxRef }: Props & { boxRef?: RefObject<HTMLDivElement | null> }) {

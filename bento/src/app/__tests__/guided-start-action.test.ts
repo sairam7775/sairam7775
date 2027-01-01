@@ -39,9 +39,9 @@ describe("startGuidedTrip", () => {
     expect(r).toEqual({ ok: true, tripId: "t1", starter: "About 10 nights in November 2026, 2 of us. Places in mind: Kyoto. Can you suggest a route?" });
   });
 
-  it("saves known dates on the trip and leaves preferences alone when none were chosen", async () => {
+  it("saves known dates on the trip, named after them, and leaves preferences alone when none were chosen", async () => {
     await startGuidedTrip(null, form({ when: "dates", startDate: "2026-11-20", endDate: "2026-11-29", people: "1" }));
-    expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ start_date: "2026-11-20", end_date: "2026-11-29", title: null }));
+    expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ start_date: "2026-11-20", end_date: "2026-11-29", title: "November 2026, 9 nights" }));
     expect(mocks.savePreferences).not.toHaveBeenCalled();
   });
 

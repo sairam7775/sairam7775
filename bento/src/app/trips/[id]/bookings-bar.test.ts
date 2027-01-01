@@ -38,12 +38,10 @@ describe("BookingsBar", () => {
     expect(out).not.toContain("bg-ume");
   });
 
-  it("keeps clear of the floating Ask Bento Man button on phones, calm or not", () => {
-    // The button rests at the bottom right below the lg width; the bar's
-    // words and link stay left of it (right padding), and the full width
-    // comes back where there is no floating button.
+  it("runs full width on phones too, calm or not: the Ask Bento Man dock sits under the page, not over it", () => {
     for (const calm of [true, false]) {
-      expect(bar(calm)).toMatch(/class="[^"]*\bpr-\[10\.5rem\][^"]*\blg:pr-4\b/);
+      expect(bar(calm)).not.toMatch(/\bpr-\[10\.5rem\]/);
+      expect(bar(calm)).toMatch(/class="[^"]*\bpx-4\b/);
     }
   });
 });
