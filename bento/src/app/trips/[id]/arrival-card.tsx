@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { ARRIVAL_HIDDEN, type ArrivalList } from "@/lib/trips/arrival";
 import { copy } from "@/copy";
+import { SubmitButton } from "@/components/form-controls";
 import { dismissGap, tickArrival } from "./vault/actions";
 
 const t = copy.trips.arrival;
 
 /** "Arriving in Japan" on the trip page, until the day after they land: a
  *  list to tick, closed to one line so the day plan stays near the top.
- *  `day` is the day on show, to return to when the list is hidden;
+ *  `day` is the day on show, to return to when the list is hidden or a
+ *  tick fails;
  *  Bookings brings it back. */
 export function ArrivalCard({ tripId, day, list }: { tripId: string; day: string | null; list: ArrivalList }) {
   if (list.hidden) return null;
@@ -32,6 +34,7 @@ export function ArrivalCard({ tripId, day, list }: { tripId: string; day: string
                     <input type="hidden" name="tripId" value={tripId} />
                     <input type="hidden" name="step" value={s.id} />
                     <input type="hidden" name="done" value={s.done ? "0" : "1"} />
+                    {day && <input type="hidden" name="day" value={day} />}
                     <button
                       role="checkbox"
                       aria-checked={s.done}
@@ -62,7 +65,7 @@ export function ArrivalCard({ tripId, day, list }: { tripId: string; day: string
         <input type="hidden" name="gapKey" value={ARRIVAL_HIDDEN} />
         <input type="hidden" name="from" value="trip" />
         {day && <input type="hidden" name="day" value={day} />}
-        <button className="min-h-9 rounded-full px-3 text-[0.84rem] text-ink-2 hover:bg-sunk">{t.hide}</button>
+        <SubmitButton pending={copy.common.saving} className="min-h-9 rounded-full px-3 text-[0.84rem] text-ink-2 hover:bg-sunk">{t.hide}</SubmitButton>
       </form>
     </details>
   );

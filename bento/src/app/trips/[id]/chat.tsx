@@ -1,7 +1,8 @@
 "use client";
 
+import { apiErrorMessage } from "@/lib/maintenance/api-error";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { onAsk } from "./ask-event";
+import { onAsk, onOpenBentoMan, openBentoMan } from "./ask-event";
 import { CutOffError, doneNotice, nextContent, readTurn, withUnfinished, type Unfinished } from "./chat-stream";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,6 +15,8 @@ import { copy } from "@/copy";
 import { reasonOf, track } from "@/lib/analytics/client";
 import { starterKey } from "@/lib/trips/starter-key";
 import { draftHeight } from "./draft-height";
+import { afterRouteMoved, showsAfterRoute, type AfterRoute, type AfterRouteStep } from "@/lib/trips/after-route";
+import { AfterRouteMessage, afterRouteText } from "./after-route-message";
 
 const t = copy.chat;
 
@@ -32,8 +35,12 @@ const TOOL_LABEL: Record<string, string> = t.tools;
 /** `ask` arrives from a gap card's "Ask Bento Man": it starts in the box,
  *  ready to send or edit — never sent on the traveller's behalf.
  *  `provider` is the company his words come from, named under the box
- *  (`namedProvider()`); null names none. */
-export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider }: { tripId: string; cityNames: Record<string, string>; cityTiers?: Record<string, string>; initial: ChatMessage[]; ask?: string; provider: ProviderName | null }) {
+ *  (`namedProvider()`); null names none. `onBookings`: the chat beside
+ *  Bookings, where an accepted change to the days or route links to the plan.
+ *  `afterRoute`: on the plan, what the chat says by itself after the trip's
+ *  first route (`lib/trips/after-route.ts`), shown right after that route
+ *  while nothing has been said since. */
+export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onBookings = false, afterRoute = null }: { tripId: string; cityNames: Record<string, string>; cityTiers?: Record<string, string>; initial: ChatMessage[]; ask?: string; provider: ProviderName | null; onBookings?: boolean; afterRoute?: AfterRoute | null }) {
   const router = useRouter();
   const [messages, setMessages] = useState<ChatMessage[]>(initial);
   const [input, setInput] = useState(ask ?? "");
@@ -108,6 +115,37 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider }: {
     field.current?.focus({ preventScroll: true });
   }), []);
 
+  // The chat's own next steps after a first route (lib/trips/after-route.ts).
+  // A new step is said in a live region that is always there (one put in
+  // together with its words is often not read); after dates are saved, the
+  // chat is brought back (the phone's sheet reopens, the chat scrolls into
+  // view), since Add dates closed it to show the dates.
+  const [flowSaid, setFlowSaid] = useState("");
+  const flowWas = useRef<AfterRouteStep | null | undefined>(undefined);
+  const flowStep = afterRoute?.step ?? null;
+  useEffect(() => {
+    const moved = afterRouteMoved(flowWas.current, flowStep);
+    flowWas.current = flowStep;
+    if (!moved || !flowStep) return;
+    const frame = requestAnimationFrame(() => {
+      if (moved.announce) setFlowSaid(afterRouteText(flowStep, afterRoute?.uncovered ?? []));
+      if (moved.reopen) openBentoMan();
+    });
+    return () => cancelAnimationFrame(frame);
+    // Only when the step itself changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flowStep]);
+
+  // "Continue with Bento Man" (the plan's card) or the chat brought back:
+  // show its latest message, and on a wide screen the chat itself. Nothing
+  // is focused or filled.
+  useEffect(() => onOpenBentoMan(() => {
+    pinned.current = true;
+    const el = list.current;
+    if (el) el.scrollTop = el.scrollHeight;
+    root.current?.scrollIntoView({ block: "nearest" });
+  }), []);
+
   // A conversation mounted out of sight (the phone's closed sheet) has no
   // height to scroll to the bottom of. When it appears, or its box changes
   // size, show the latest message, unless the traveller had scrolled up.
@@ -176,7 +214,7 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider }: {
       });
       if (!res.ok || !res.body) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? t.noAnswer(res.status));
+        throw new Error(apiErrorMessage(body, t.noAnswer(res.status)));
       }
       await readTurn(res.body, (ev) => {
         content = nextContent(content, ev);
@@ -316,11 +354,25 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider }: {
               {/* Under the bubble, lined up with it (24px head + 12px gap). */}
               {m.proposal && m.status && (
                 <div className="pl-9">
-                  <ProposalCard tripId={tripId} messageId={m.id} proposal={m.proposal} status={m.status} cityNames={cityNames} cityTiers={cityTiers} />
+                  <ProposalCard tripId={tripId} messageId={m.id} proposal={m.proposal} status={m.status} cityNames={cityNames} cityTiers={cityTiers} onBookings={onBookings} />
                 </div>
               )}
             </div>
           ),
+        )}
+        {/* Said by the page, not the model: only while the first route is
+            still the last thing here (gone the moment a message is sent). */}
+        {afterRoute && showsAfterRoute(afterRoute, messages, busy) && (
+          <AfterRouteMessage
+            tripId={tripId}
+            step={afterRoute.step}
+            chips={afterRoute.chips}
+            uncovered={afterRoute.uncovered}
+            onChip={(text) => {
+              setInput(text);
+              field.current?.focus({ preventScroll: true });
+            }}
+          />
         )}
         {error && (
           <p role="alert" className="rounded-r-lg border-l-[3px] border-ume bg-ume-soft px-4 py-2.5 text-[0.9rem] text-ink-2">
@@ -329,6 +381,7 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider }: {
         )}
       </div>
 
+      <p id="after-route-said" role="status" aria-live="polite" aria-atomic="true" className="sr-only">{flowSaid}</p>
       <p id="bento-man-replied" role="status" aria-live="polite" aria-atomic="true" className="sr-only">{notice}</p>
 
       <form onSubmit={send} className="border-t border-rule bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">

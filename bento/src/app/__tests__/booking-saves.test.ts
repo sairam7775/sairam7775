@@ -65,7 +65,8 @@ beforeEach(() => vi.clearAllMocks());
 describe("saveBooking", () => {
   it("saves a cost written with thousands commas", async () => {
     database({});
-    await expect(saveBooking(null, form({ costAmount: "12,500", costCurrency: "jpy" }))).rejects.toThrow("saved=1");
+    // Lands on the form's block, where the confirmation and the way back are.
+    await expect(saveBooking(null, form({ costAmount: "12,500", costCurrency: "jpy" }))).rejects.toThrow(/saved=1.*#add-booking$/);
     expect(writes[0].row).toMatchObject({ cost_amount: 12500, cost_jpy: 12500, cost_currency: "JPY" });
   });
 

@@ -1,5 +1,6 @@
 "use server";
 
+import { pausedMessage, refuseWhilePaused } from "@/lib/maintenance/guard";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -51,6 +52,8 @@ const BookingForm = z.object({
 export type SaveBookingState = { error: string } | null;
 
 export async function saveBooking(_prev: SaveBookingState, formData: FormData): Promise<SaveBookingState> {
+  const paused = pausedMessage();
+  if (paused) return { error: paused };
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();
   if (!user) return { error: copy.bookings.signedOut };
@@ -125,10 +128,13 @@ export async function saveBooking(_prev: SaveBookingState, formData: FormData): 
   // The kind and whether it came from a paste ride along for the analytics
   // event the next page records (TrackOnce), which removes them again.
   const done = new URLSearchParams({ ...(warning ? { warning } : { saved: "1" }), kind: data.type, ...(formData.get("fromPaste") === "1" ? { pasted: "1" } : {}) });
-  redirect(`/trips/${tripId}/vault?${done}`);
+  // Onto the form's block: the confirmation and the way back to planning sit
+  // at its top, clear of the floating Ask Bento Man button.
+  redirect(`/trips/${tripId}/vault?${done}#add-booking`);
 }
 
 export async function deleteBooking(formData: FormData) {
+  await refuseWhilePaused();
   const { db, tripId, data } = await guard(formData, z.object({ tripId: z.string().uuid(), id: z.string().uuid() }));
   const { error } = await db.from("bookings").delete().eq("id", data.id).eq("trip_id", tripId);
   if (error) back(tripId, dbErrorMessage(error, e.doingDelete));
@@ -140,6 +146,7 @@ export async function deleteBooking(formData: FormData) {
 /** "We are taking the night bus." A gap the traveller has seen and chosen
  *  to live with stops being raised, but is never deleted — they can undo. */
 export async function dismissGap(formData: FormData) {
+  await refuseWhilePaused();
   const { db, tripId, data } = await guard(formData, z.object({ tripId: z.string().uuid(), gapKey: z.string().min(1).max(200), note: z.string().trim().max(200).optional(), from: z.literal("trip").optional().catch(undefined), day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined) }));
   const page = `/trips/${tripId}${data.from ? "" : "/vault"}`;
   const { error } = await db.from("gap_dismissals").upsert({ trip_id: tripId, gap_key: data.gapKey, note: data.note || null }, { onConflict: "trip_id,gap_key" });
@@ -152,6 +159,7 @@ export async function dismissGap(formData: FormData) {
 }
 
 export async function restoreGap(formData: FormData) {
+  await refuseWhilePaused();
   const { db, tripId, data } = await guard(formData, z.object({ tripId: z.string().uuid(), gapKey: z.string().min(1).max(200) }));
   const { error } = await db.from("gap_dismissals").delete().eq("trip_id", tripId).eq("gap_key", data.gapKey);
   if (error) back(tripId, dbErrorMessage(error, e.doingList));
@@ -163,14 +171,16 @@ export async function restoreGap(formData: FormData) {
 // ------------------------------------------------------------------ inner
 
 /** Ticks a step of the arrival checklist, or takes the tick back. Stays on
- *  the trip page, so the list keeps its place. */
+ *  the trip page, so the list keeps its place, and on a failure goes back to
+ *  the day that was on show. */
 export async function tickArrival(formData: FormData) {
-  const { db, tripId, data } = await guard(formData, z.object({ tripId: z.string().uuid(), step: z.string().refine(isArrivalStep), done: z.enum(["0", "1"]) }));
+  await refuseWhilePaused();
+  const { db, tripId, data } = await guard(formData, z.object({ tripId: z.string().uuid(), step: z.string().refine(isArrivalStep), done: z.enum(["0", "1"]), day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined) }));
   const key = arrivalKey(data.step);
   const { error } = data.done === "1"
     ? await db.from("gap_dismissals").upsert({ trip_id: tripId, gap_key: key, note: null }, { onConflict: "trip_id,gap_key" })
     : await db.from("gap_dismissals").delete().eq("trip_id", tripId).eq("gap_key", key);
-  if (error) redirect(`/trips/${tripId}?error=${encodeURIComponent(dbErrorMessage(error, e.doingList))}`);
+  if (error) redirect(`/trips/${tripId}?${new URLSearchParams({ ...(data.day ? { day: data.day } : {}), error: dbErrorMessage(error, e.doingList) })}`);
   revalidatePath(`/trips/${tripId}`);
   await clearError(`/trips/${tripId}`);
 }

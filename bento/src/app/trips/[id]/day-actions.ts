@@ -1,5 +1,6 @@
 "use server";
 
+import { pausedMessage, refuseWhilePaused } from "@/lib/maintenance/guard";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { copy } from "@/copy";
@@ -32,6 +33,7 @@ const WithPlace = Base.extend({ placeId: z.string().min(1) });
 const fmt = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(copy.locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
 export async function reorderDay(formData: FormData) {
+  await refuseWhilePaused();
   const { store, tripId, date } = await guard(formData);
   const order = z.array(z.string()).safeParse(JSON.parse(String(formData.get("order") ?? "[]")));
   if (!order.success) redirect(`/trips/${tripId}?day=${date}`);
@@ -45,6 +47,7 @@ export async function reorderDay(formData: FormData) {
 }
 
 export async function moveItem(formData: FormData) {
+  await refuseWhilePaused();
   const { store, tripId, date, placeId } = await guardPlace(formData);
   const dir = formData.get("dir") === "up" ? -1 : 1;
   const edited = await stopEdit(store, formData, date, (items) => {
@@ -57,6 +60,7 @@ export async function moveItem(formData: FormData) {
 }
 
 export async function togglePin(formData: FormData) {
+  await refuseWhilePaused();
   const { store, tripId, date, placeId } = await guardPlace(formData);
   const edited = await stopEdit(store, formData, date, (items) =>
     items.map((it) => (it.placeId === placeId ? { ...it, locked: !it.locked } : it)),
@@ -65,6 +69,7 @@ export async function togglePin(formData: FormData) {
 }
 
 export async function removeItem(formData: FormData) {
+  await refuseWhilePaused();
   const { store, tripId, date, placeId } = await guardPlace(formData);
   const edited = await stopEdit(store, formData, date, (items) => items.filter((it) => it.placeId !== placeId));
   done(tripId, date, edited);
@@ -93,6 +98,7 @@ async function stopEdit(store: TripStore, formData: FormData, date: string, edit
 /** The engine re-plans the day around what is pinned; the result is a
  *  proposal in the conversation, same as if Bento Man had been asked. */
 export async function replanDayAction(formData: FormData) {
+  await refuseWhilePaused();
   const { store, tripId, date } = await guard(formData);
   const state = await store.state();
   const day = state.days.find((d) => d.date === date);
@@ -291,6 +297,8 @@ const ad = copy.day.addPlace;
  *  city, read through `places_public` (never `places`). The traveller's
  *  own trip only: RLS reads no other trip's state. */
 export async function placesForDay(input: { tripId: string; date: string }): Promise<{ places: DayPlaceOption[] } | { error: string }> {
+  const paused = pausedMessage("down");
+  if (paused) return { error: paused };
   const parsed = Base.safeParse(input);
   if (!parsed.success) return { error: ad.errors.badInput };
   const signedIn = await signedInStore(parsed.data.tripId);
@@ -317,6 +325,8 @@ export async function placesForDay(input: { tripId: string; date: string }): Pro
  *  then it goes in at the same spot and the day shows its usual warnings.
  *  Applied at once and re-timed by `retimeDay`, like every hand edit. */
 export async function addPlaceToDay(input: { tripId: string; date: string; placeId: string; anyway?: boolean }): Promise<AddPlaceResult> {
+  const paused = pausedMessage();
+  if (paused) return { status: "error", error: paused };
   const parsed = AddPlace.safeParse(input);
   if (!parsed.success) return { status: "error", error: ad.errors.badInput };
   const { tripId, date, placeId, anyway } = parsed.data;
@@ -398,6 +408,8 @@ const AddCustom = Base.extend({ name: CustomName, durationMin: z.number().int().
  *  guessed, and the clock's own facts (over budget, past the day's end)
  *  said. The box marks it as unchecked. */
 export async function addCustomStop(input: { tripId: string; date: string; name: string; durationMin: number }): Promise<AddCustomResult> {
+  const paused = pausedMessage();
+  if (paused) return { status: "error", error: paused };
   const parsed = AddCustom.safeParse(input);
   if (!parsed.success) return { status: "error", error: ad.errors.badInput };
   const { tripId, date, name, durationMin } = parsed.data;

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createClient } from "@/lib/supabase/server";
-import { invalidateGraphCache, loadGraph } from "../load";
+import { invalidateGraphCache, loadGraph, readGraphWith } from "../load";
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 
@@ -142,6 +142,25 @@ describe("loadGraph", () => {
     db.from.mockClear();
     fakeDb(network(40, 1008));
     expect(edgeCount(await loadGraph())).toBe(1008);
+  });
+
+  // A request with no session reads no stations or edges, and no error
+  // (RLS, 0003): caching that would blank every page's trains.
+  it("never caches an empty graph", async () => {
+    const { from } = fakeDb({ stations: [], station_edges: [] });
+    expect((await loadGraph()).stations.size).toBe(0);
+    const calls = from.mock.calls.length;
+    await loadGraph();
+    expect(from.mock.calls.length).toBeGreaterThan(calls);
+  });
+
+  it("reads with a client it is given without touching the shared cache", async () => {
+    const mine = fakeDb(network(3, 3));
+    const own = await readGraphWith({ from: mine.from } as never);
+    expect(own.stations.size).toBe(3);
+    const shared = fakeDb(network(5, 5));
+    expect((await loadGraph()).stations.size).toBe(5);
+    expect(shared.from).toHaveBeenCalled();
   });
 
   it("serves the cached graph without reading again", async () => {

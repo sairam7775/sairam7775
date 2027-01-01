@@ -65,6 +65,10 @@ describe("ArrivalCard", () => {
     expect(html).toContain('name="from" value="trip"');
     expect(html).toContain('name="day" value="2027-04-12"');
   });
+  it("sends the day on show with each tick, to come back to it", () => {
+    expect(card([], "2027-04-12").match(/name="done" value="[01]"\/><input type="hidden" name="day" value="2027-04-12"/g)).toHaveLength(8);
+    expect(card()).not.toContain('name="day"');
+  });
   it("renders nothing while hidden", () => {
     expect(card(["arrival:hidden"])).toBe("");
   });
@@ -106,6 +110,15 @@ describe("tickArrival after a failure", () => {
     await expect(tickArrival(form({}))).rejects.toThrow(new RegExp(`^to /trips/${TRIP}\\?day=2027-04-12$`));
     await expect(tickArrival(form({ done: "0" }))).rejects.toThrow(new RegExp(`^to /trips/${TRIP}\\?day=2027-04-12$`));
     expect(revalidated).toHaveBeenCalledWith(`/trips/${TRIP}`);
+  });
+  it("stays on the day on show when a tick fails", async () => {
+    db.error = { message: "boom" };
+    await expect(tickArrival(form({ day: "2027-04-12" }))).rejects.toThrow(new RegExp(`^to /trips/${TRIP}\\?day=2027-04-12&error=`));
+    await expect(tickArrival(form({ day: "2027-04-12", done: "0" }))).rejects.toThrow(new RegExp(`^to /trips/${TRIP}\\?day=2027-04-12&error=`));
+  });
+  it("ignores a day that isn't a date, and still says what went wrong", async () => {
+    db.error = { message: "boom" };
+    await expect(tickArrival(form({ day: "x&error=No" }))).rejects.toThrow(new RegExp(`^to /trips/${TRIP}\\?error=(?!No$)`));
   });
   it("keeps the failure's words when the tick fails again", async () => {
     db.from = `https://bento.example/trips/${TRIP}?error=No`;

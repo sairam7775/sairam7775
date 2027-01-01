@@ -10,7 +10,7 @@ code:
   - bento/supabase/migrations/0031_stale_proposals.sql
   - bento/supabase/migrations/0041_stale_date_proposals.sql
   - bento/supabase/migrations/0054_trip_fingerprint.sql
-last_reviewed: 2026-12-02
+last_reviewed: 2027-01-01
 ---
 
 # Proposals and diffs
@@ -25,7 +25,17 @@ The failure of every chat-based planner: the traveller spends an hour refining a
 2. Bento Man calls the engine and shows a proposal card. Each stop is marked **kept**, **new**, **moved** or **out**, with what was left out and why.
 3. The traveller presses **Accept** or **Reject**. Nothing changes before that.
 4. Accepting applies the whole proposal at once. Pinned stops stay where they are.
-5. If it was the trip's **first route** (the trip had no cities before), the traveller is taken to the [booking vault](booking-vault.md) next, where Bento Man suggests what to book. Every later proposal leaves them on the plan.
+5. Every accepted proposal leaves the traveller on the plan, the trip's **first route** (no cities before) included: it has no planned day yet, so what comes next is planning them, not booking. A plan with a route and no planned day shows one prompt (`next-step-card.tsx`, `lib/trips/next-step.ts`), worked out from what the page already read, never by asking the model:
+   - with dates, "Your route is set. Next, your days." and **Plan my days**, which puts "Plan my days" in the chat box (and opens the chat on a phone) for the traveller to send or edit, never sent for them;
+   - with no dates, "Your route is set. Next, your dates.", placed between the **Add dates** pill and the dates panel that is open there, with no button of its own (it would repeat them);
+   - with a proposal of days already waiting, it points to it (**See the suggestion** opens the chat) instead of asking for more;
+   - when every city on the route is one Bento can't plan yet, it says so in the planner's words (`plan.route.notCovered`) and offers no button; it suggests asking Bento Man about the trains only when the route has two or more cities.
+   The prompt goes once a day has a stop. The [booking vault](booking-vault.md) is a side page, reached from the bookings bar under the day strip. Accepting changes nothing about where the traveller is, so the card stays on screen, says "It's in your plan." and counts the answer (and `first_route_accepted` for a first route, with the page it was accepted on); a proposal accepted in the chat on Bookings that changes the days or the route adds "See it on your plan →".
+6. After a first route is accepted, **the chat carries on by itself** (`lib/trips/after-route.ts`, `after-route-message.tsx`), in the page's own scripted words right under the accepted card, with no model call (the site runs on a small daily model quota):
+   - no dates yet: "Next, your dates. When do you arrive, and how many days?" with **Add dates** (which closes a phone's chat sheet and opens the dates). Once the dates are saved, the chat is brought back at its next step (the phone's sheet reopens; on a wide screen the chat scrolls into view). A sheet opening on a step with buttons focuses the step's message, not the box, so a phone's keyboard doesn't cover the buttons (the box is focused when a starter or a question has just filled it). A number of days is fixed once the dates are;
+   - then, once per trip, "Have you booked anything yet, like flights or a hotel?" with **Add a booking** (opens the form on Bookings, open and set to a flight, whose type can be changed, with **Back to planning your days** beside it and beside the saved confirmation; Bookings stays calm with a booking and no planned day) and **Not yet** (goes straight on). Either answer is kept, so it is never asked again; a trip that already has bookings skips it. The answer is a `gap_dismissals` row under `bookings:asked`, like the arrival list's ticks: never a gap, no migration;
+   - then the places: a short lead into the days ("Tell me what you want to see"), with at most three starters that fill the box for the traveller to send or change (never sent for them): **Plan my days** and "What are the must-sees in …?" for the first two cities on the route they sleep in that Bento can plan. Only Bento's own words and a city's name go in. On a route Bento can't plan anywhere, one closing line instead: "I don't know … well enough yet to plan days there, but ask me anything else about the trip."
+   It shows only while the accepted first route is the last thing in the chat, no day has a stop and Bento Man isn't answering: the moment the traveller sends anything, the chat is theirs. A later route (proposed on another) never restarts it, and a ready-made trip (its route arrives with days) or a blank trip never sees it. It is worked out on each render from stored state, so it resumes the same after a reload or on another device. None of it is stored as a chat message, so Bento Man never reads it as something he said. **One prompt at a time:** while the chat asks about bookings or offers the places, the plan's card says so and its one button, **Continue with Bento Man**, opens the chat there and fills nothing; each state has one primary call to action (a test goes through all of them). Each new step is said to a screen reader by a live region that is always on the page; after an answer that removes the pressed button, focus moves to the new step's message. The note under the accepted card offers no second button for the same step.
 
 ## Acceptance criteria
 

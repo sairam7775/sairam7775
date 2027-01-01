@@ -1,3 +1,4 @@
+import { pausedRoute } from "@/lib/maintenance/guard";
 import { NextResponse } from "next/server";
 import { postHogDeleter } from "@/lib/account/delete";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -32,6 +33,10 @@ export async function GET(request: Request) {
   if (!bearerMatches(request.headers.get("authorization"), secret)) {
     return NextResponse.json(counts, { status: 401 });
   }
+  // Paused by the emergency switch: nothing is tried, so no row loses a try,
+  // and every queued row is still there for the next day's run.
+  const paused = pausedRoute("/api/cron/analytics-deletions");
+  if (paused) return paused;
 
   const deleteAnalytics = postHogDeleter();
   if (!deleteAnalytics) return NextResponse.json(counts);

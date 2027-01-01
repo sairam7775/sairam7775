@@ -7,7 +7,8 @@ code:
   - bento/src/lib/bento-man/provider.ts
   - bento/src/app/api/cron/
   - bento/supabase/race-tests/
-last_reviewed: 2026-12-30
+  - bento/src/lib/maintenance/
+last_reviewed: 2027-01-02
 ---
 
 # Reliability
@@ -22,6 +23,7 @@ last_reviewed: 2026-12-30
 | R4 | **Account deletion finishes even if analytics deletion fails:** a queued retry runs daily, up to ten times, and the person is told the truth |
 | R5 | **A sign-in limiter that can't answer refuses the attempt** (fail closed), so a database problem never removes the limits |
 | R6 | A database backup and restore procedure: **not written yet** |
+| R7 | **The owner can pause Bento without a code change:** read-only (plans open, nothing is written) or down (a maintenance page, 503), and a banner on every page, from environment variables alone, so they work when the database is what is down ([deploying → emergency switches](../50-operations/deploying.md#emergency-switches)) |
 
 ## How it's checked
 
@@ -29,6 +31,7 @@ last_reviewed: 2026-12-30
   - 0030 (`renew_trip_share`): all migrations replayed on one PGlite connection, run as the owner, another account, no account and `anon`, including a forced insert failure and the "until the trip ends" re-check. Two renews were run one after another only: PGlite has one connection, so renews really at the same moment, and a renew meeting a trip deletion, were not exercised.
 - Two writes at once: the race bench (`npm run test:races`, [data model](../30-software/data-model.md#two-writes-at-once)) runs them on two connections to a real Postgres with every migration, 20 times each, in CI too.
 - Unit tests for the provider's retry and fallback: `bento/src/lib/bento-man/__tests__/provider.gemini.test.ts`.
+- The switches (R7): `bento/src/lib/maintenance/*.test.ts` (the proxy's answers at each level, every server action run under both levels against a database that throws if touched, every route handler listed against the guard, the crons), `bento/src/components/notices/site-notices.test.ts`, and the journey's runs under `readonly` and `down`.
 - `knowledge/checklists/verification.md` (shared knowledge base) for every change.
 
 ## Evidence

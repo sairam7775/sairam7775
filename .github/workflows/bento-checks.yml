@@ -16,16 +16,18 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  # A third of the tests each (lint and types in the first): those that route every
-  # pair of cities (whole-network.ts) take most of the time, and one runner
-  # hit its 15-minute limit on 24 December 2026 with every test passing.
+  # A fifth of the tests each (lint and types in the first): those that route
+  # every pair of cities (whole-network.ts) take most of the time. With three
+  # shards one runner hit its 15-minute limit on 24 December 2026 and again
+  # on 1 January 2027 (shards of 5.5, 12 and 15+ minutes), every test
+  # passing; five shards and a 25-minute limit leave real headroom.
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     defaults:
       run:
         working-directory: bento
@@ -44,7 +46,7 @@ jobs:
         if: matrix.shard == 1
         run: npm run typecheck
       - name: Test
-        run: npm test -- --shard=${{ matrix.shard }}/3
+        run: npm test -- --shard=${{ matrix.shard }}/5
 
   # Two writes to one trip at once, on a real Postgres with every migration
   # (bento/supabase/race-tests). The bench has its own package.json and lock

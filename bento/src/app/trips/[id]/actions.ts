@@ -1,5 +1,6 @@
 "use server";
 
+import { refuseWhilePaused } from "@/lib/maintenance/guard";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { clearError } from "@/lib/clear-error";
@@ -21,6 +22,7 @@ const Ids = z.object({ tripId: z.string().uuid(), messageId: z.string().uuid() }
  *  (`apply_proposal`): a proposal is applied at most once, and a failure
  *  part-way leaves both the trip and the proposal as they were. */
 export async function acceptProposal(formData: FormData) {
+  await refuseWhilePaused();
   const { db, user, tripId, messageId } = await guard(formData);
 
   const { data: msg, error: readError } = await db
@@ -37,14 +39,6 @@ export async function acceptProposal(formData: FormData) {
   if (!proposal) {
     await db.from("chat_messages").update({ diff_status: "rejected", resolved_at: new Date().toISOString() }).eq("id", messageId).eq("diff_status", "proposed");
     redirect(`/trips/${tripId}?error=${encodeURIComponent(copy.trip.proposals.unreadable)}`);
-  }
-
-  // A trip's first route is the moment to look at what to book: asked
-  // before applying, because applying adds the cities.
-  let firstRoute = false;
-  if (proposal.route) {
-    const { count } = await db.from("trip_cities").select("city_id", { count: "exact", head: true }).eq("trip_id", tripId);
-    firstRoute = count === 0;
   }
 
   const store = new SupabaseStore(db, tripId, user.id);
@@ -81,17 +75,18 @@ export async function acceptProposal(formData: FormData) {
     }
   }
 
-  // The first route goes on to Bookings. `accepted` lets that page count
-  // the answer once (the card that would have counted it is gone).
-  const error = warning ? `error=${encodeURIComponent(warning)}` : null;
-  if (firstRoute) redirect(`/trips/${tripId}/vault?welcome=1&accepted=${messageId}${error ? `&${error}` : ""}`);
-  if (error) redirect(`/trips/${tripId}?${error}`);
+  // Every answer stays where it was given, the first route too: no day is
+  // planned yet, so what comes next is planning them (the plan's next-step
+  // card), not Bookings. Staying also keeps the card on screen, so it cheers
+  // and counts the answer itself.
+  if (warning) redirect(`/trips/${tripId}?error=${encodeURIComponent(warning)}`);
   await clearError(`/trips/${tripId}`);
 }
 
 /** The traveller's answer to "may Bento Man change dates without asking?".
  *  Only this, and "don't ask again" on an accepted date change, set it. */
 export async function setDatePermission(formData: FormData) {
+  await refuseWhilePaused();
   const parsed = z.object({ tripId: z.string().uuid(), allow: z.enum(["on", "off"]) }).safeParse({ tripId: formData.get("tripId"), allow: formData.get("allow") });
   if (!parsed.success) redirect("/trips");
   const { tripId, allow } = parsed.data;
@@ -120,14 +115,17 @@ const StopShareForm = z.object({ tripId: z.string().uuid(), from: z.enum(["trip"
  *  once and a failure in the database leaves it working. Expiry is derived from a choice and stored trip
  *  dates, never from a timestamp sent by the browser. */
 export async function shareTrip(formData: FormData) {
+  await refuseWhilePaused();
   await changeShare(formData, "on");
 }
 
 export async function renewShareLink(formData: FormData) {
+  await refuseWhilePaused();
   await changeShare(formData, "renew");
 }
 
 export async function stopSharing(formData: FormData) {
+  await refuseWhilePaused();
   await changeShare(formData, "off");
 }
 
@@ -189,6 +187,7 @@ async function changeShare(formData: FormData, how: "on" | "renew" | "off") {
 }
 
 export async function rejectProposal(formData: FormData) {
+  await refuseWhilePaused();
   const { db, tripId, messageId } = await guard(formData);
   const { data, error } = await db
     .from("chat_messages")
@@ -207,6 +206,7 @@ export async function rejectProposal(formData: FormData) {
 /** "How did the plan hold up?" (0019). One answer per trip, changeable;
  *  the database refuses it before the trip's last day too. */
 export async function saveTripReview(formData: FormData) {
+  await refuseWhilePaused();
   const tripId = z.string().uuid().safeParse(formData.get("tripId"));
   if (!tripId.success) redirect("/trips");
   const id = tripId.data;

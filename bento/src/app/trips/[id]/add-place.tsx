@@ -170,7 +170,7 @@ export function AddPlace({ tripId, date, cityName, locked, onOpen, edit }: { tri
                           type="button"
                           disabled={p.onDay || pending}
                           onClick={() => add(p, false)}
-                          className="flex min-h-11 w-full items-baseline gap-2 rounded-xl bg-surface px-3 py-2 text-left shadow-tile hover:bg-sunk disabled:opacity-60"
+                          className="press-flat flex min-h-11 w-full items-baseline gap-2 rounded-xl bg-surface px-3 py-2 text-left shadow-tile hover:bg-sunk disabled:opacity-60"
                         >
                           <span className="font-medium">{p.name}</span>
                           {p.nameJa && <span lang="ja" className="text-[0.8rem] text-ink-3">{p.nameJa}</span>}
@@ -184,7 +184,7 @@ export function AddPlace({ tripId, date, cityName, locked, onOpen, edit }: { tri
                       type="button"
                       disabled={pending}
                       onClick={() => setStep({ kind: "custom", name: typed })}
-                      className="flex min-h-11 w-full flex-col items-start rounded-xl border border-dashed border-rule px-3 py-2 text-left hover:bg-sunk disabled:opacity-60"
+                      className="press-flat flex min-h-11 w-full flex-col items-start rounded-xl border border-dashed border-rule px-3 py-2 text-left hover:bg-sunk disabled:opacity-60"
                     >
                       <span className="font-medium">{ad.custom.offer(typed)}</span>
                       <span className="text-[0.78rem] text-ink-3">{ad.custom.offerNote}</span>

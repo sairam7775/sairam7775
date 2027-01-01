@@ -5,7 +5,8 @@ code:
   - bento/vercel.json
   - bento/next.config.ts
   - bento/src/proxy.ts
-last_reviewed: 2026-12-31
+  - bento/src/lib/maintenance/
+last_reviewed: 2027-01-02
 ---
 
 # Deploying
@@ -41,10 +42,41 @@ Access to the Vercel team `bento-box` and the Supabase project.
 | `BENTO_GOOGLE_SIGN_IN` | `1` to show "Continue with Google" | Only after the Google provider is set up in Supabase |
 | `NEXT_PUBLIC_SITE_URL` | The live address, `https://bentoman.app` | Production. Built in: a change needs a new build |
 | `NEXT_PUBLIC_POSTHOG_KEY`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_ID` | PostHog (EU) | Analytics and its deletion ([privacy](../40-non-functional/privacy.md)) |
-| `CRON_SECRET` | Random | Protects the daily analytics-deletion retry |
+| `CRON_SECRET` | Random | Protects the daily crons: the analytics-deletion retry and trip reminders |
+| `BENTO_TRIP_REMINDERS` | Unset (off) or `on` | Trip reminder emails. Unset, the daily cron reads and sends nothing. `on` only after the owner's OK, with 0062 applied and `BENTO_RESEND_API_KEY` set; see below |
 | `BENTO_CSP_STRICT` | Unset (off), `report-only` or `enforce` | The stricter script policy ([security](../40-non-functional/security.md)); see below. Read on each request, so a change goes live with a redeploy |
+| `BENTO_MAINTENANCE`, `BENTO_MAINTENANCE_NOTE`, `BENTO_MAINTENANCE_UNTIL` | Unset (off), `readonly` or `down`; optional plain text | The emergency switch: see "Emergency switches" below |
+| `BENTO_BANNER`, `BENTO_BANNER_LEVEL` | Unset, or plain text; `info` or `warn` | A thin notice on every page: see "Emergency switches" below |
 
 Production and Preview each hold their own copy of a variable; change both when switching projects.
+
+## Emergency switches
+
+Four variables let the owner pause Bento or say something to every visitor without a code change. They are read from the server's environment on every request, never from the database (which may be what is down), and cost nothing to run. Code: `bento/src/lib/maintenance/`, `bento/src/proxy.ts`, `bento/src/components/notices/`.
+
+| Variable | Values | What travellers get | To turn on or off | How long it takes |
+|---|---|---|---|---|
+| `BENTO_MAINTENANCE` | unset (off) | Bento as usual | — | — |
+| | `readonly` | Everything opens, prints and downloads as usual, with a strip at the top: "Changes are paused for a little while…". Every save (a new share link too), Bento Man's chat, "Read it", new accounts, password resets and Delete account are refused with one message (Delete account says to write to hello@bentoman.app: there is no queue for it). Edit trip's and the trip review's Save buttons are off, with a line saying why, because a refusal would lose what was typed. Signing in, the one-time age question, an admin's second factor and a trip reminder's stop link still work (the stop link withdraws consent, so it must never fail quietly). The daily crons do nothing. See "What read-only still writes" below | Vercel → the project → Settings → Environment Variables → Production: add or edit `BENTO_MAINTENANCE`, Save, then Deployments → the current production deployment → ⋯ → Redeploy. To turn off, delete the variable and redeploy the same way | One build (the redeploy): a few minutes. Instant Rollback is quicker but doesn't change variables |
+| | `down` | Only the home page (signed out), the guides, the policy pages, the sign-in pages (with a notice in place of the form) and a reminder's stop page (which says to come back later) are served; Supabase isn't asked anything. Every other page answers 503 with the maintenance page (Bento Man's still drawing, "Bento is resting for a bit", the note and time back if set, links to try again, the guides and the home page); every `/api` route and cron answers 503 JSON `{"error":"maintenance","level":"down","message":…}` | The same | The same |
+| | `off`, `false`, `0`, `no`, `none` | Off, like unset | — | — |
+| | any other value | Counts as `down`: a switch turned on in a hurry must never quietly do nothing (a misspelt `readonly` too). The admin page names the value it read, but it isn't served while down: check the spelling in Vercel | — | — |
+| `BENTO_MAINTENANCE_NOTE` | plain text, up to 200 characters | A line under "From us:" on the maintenance page | The same as above | The same |
+| `BENTO_MAINTENANCE_UNTIL` | plain text, up to 80 characters, e.g. `about 15:00 Japan time` | "Back by: …" on the maintenance page | The same | The same |
+| `BENTO_BANNER` | plain text, up to 160 characters | A thin notice at the top of every page, with a close button; closed, it stays closed until the browser closes (the `bento_banner` cookie), and a new text shows again | The same | The same |
+| `BENTO_BANNER_LEVEL` | `info` (default) or `warn` | Grey, or the yellow "worth knowing" tint | The same | The same |
+
+Every answer of the switch carries `Cache-Control: no-store`, `CDN-Cache-Control: no-store`, `Retry-After: 300`, `X-Robots-Tag: noindex, nofollow` and `x-bento-maintenance: readonly|down`, so no cache keeps the maintenance page after the switch is off and search engines don't take it in. Text from the variables is one plain line: control characters are removed, it is cut at its limit on a word, and it is escaped wherever it is drawn.
+
+**Check it took effect:** from a phone on mobile data (not your home network), open `https://bentoman.app/trips`: `down` shows the maintenance page; `readonly` shows your trips with the strip at the top. Or `curl -sI https://bentoman.app/trips | grep -i x-bento-maintenance`. While Bento is up, Admin (`/admin`) has a line saying what the running site reads: "Emergency switches: maintenance read-only · banner on (info)". While down, that page isn't served: the header is the check.
+
+**What a paused write does:** every server action and every route handler that writes meets one guard first, before it reads or writes anything (`lib/maintenance/guard.ts`): a form goes back to its page with the message as `?error`, and a form that hands its answers back (Plan a Japan trip's blank trip and ready-made trips, Bookings' form) keeps what was typed. While down, a form goes to the home page instead, because a server action's redirect draws its page past the proxy. The chat puts the traveller's words back in the box. `guard-coverage.test.ts` fails on a new action or route without the guard (or exported in any other shape), and `actions-paused.test.ts` and `routes-paused.test.ts` run every action and every route handler under both levels with a database that throws if touched.
+
+**What read-only still writes.** Read-only stops Bento's own writes to travellers' data. It is not write-free: signing in writes a row to the sign-in limiter (`take_auth_token`) and Supabase Auth writes sessions and token refreshes and uses up one-time email-link tokens; the one-time age question writes its answer; a reminder's stop link writes the stop. "Continue with Google" with an address that has no account yet makes one at Google's return, in Supabase, before Bento can tell it is new, so read-only doesn't stop it (the new account then can't save anything). A password-reset link still signs the person in; the new-password page then says a new password can't be saved yet, in place of its form.
+
+**A request is a server action only when it is a POST with Next.js's `Next-Action` header.** Only those pass the proxy while down (to meet their guard): a GET or HEAD with the header is answered like any other page, and no other header or parameter (`RSC`, `Next-Router-*`, `_rsc`, a prefetch) lets anything past. A form posted without script (the action's id in the body, no header) is a plain POST and gets the maintenance page.
+
+**The crons while paused:** Vercel doesn't retry a cron call that fails ([Vercel: managing cron jobs](https://vercel.com/docs/cron-jobs/manage-cron-jobs)), so a paused day's run is simply skipped. The analytics-deletion retry loses nothing: its rows stay queued and no try is counted, so the next day's run picks them up. A week-before trip reminder is sent on a later day (it may go 3 to 7 days before the trip); a day-before reminder that fell due on a paused day is not sent.
 
 ## The domain
 
@@ -122,7 +154,7 @@ alter table public.user_preferences drop column if exists adult_confirmed_at;
 
 ## Applying 0060 and the regenerated seeds (place hours, the Moiwa walk)
 
-The live graph and places are read from Supabase, so a merged change to the seeds does nothing on the site until it is loaded. This one has three parts, in this order, each safe to run twice and with old code: `bento/supabase/seed_transit.sql` (the Moiwa foot station's pin, the 11-minute walk from Ropeway-iriguchi, and each ropeway direction's note with the shuttle's hours), `bento/supabase/seed_places_draft.sql` (draft rows only), then `bento/supabase/migrations/0060_shrine_hours.sql` (the same place facts by id, for rows already verified: Hiroshima Toshogu and Nezu Shrine's hours, Nezu's 1 January hours, Gunkanjima's required booking, the Carp game's 2027 closed days, and the new tips of Zojo-ji, Kato Shrine, Gunkanjima and the Carp game).
+The live graph and places are read from Supabase, so a merged change to the seeds does nothing on the site until it is loaded. This one has three parts, in this order, each safe to run twice and with old code (from the seed files, only this change's rows: step 3): `bento/supabase/seed_transit.sql` (the Moiwa foot station's pin, the 11-minute walk from Ropeway-iriguchi, and each ropeway direction's note with the shuttle's hours), `bento/supabase/seed_places_draft.sql` (draft rows only), then `bento/supabase/migrations/0060_shrine_hours.sql` (the same place facts by id, for rows already verified: Hiroshima Toshogu and Nezu Shrine's hours, Nezu's 1 January hours, Gunkanjima's required booking, the Carp game's 2027 closed days, and the new tips of Zojo-ji, Kato Shrine, Gunkanjima and the Carp game).
 
 1. **Before:** in the Supabase SQL editor, note what the probe says (before: walk `8`, pin `43.0269`, Nezu without hours, Gunkanjima `recommended`, Carp `0`):
 
@@ -134,8 +166,14 @@ The live graph and places are read from Supabase, so a merged change to the seed
           (select cardinality(closed_dates) from places where id = 'hir-carp-game') as carp_closed_days;
    ```
 
-2. Paste and run each file whole, in the order above.
-3. **After:** the probe says `11`, `43.0315`, `06:00:00-17:00:00`, `required`, `293` (2027's 365 days less its 72 home games). Then check the route from the database, the streetcar, the walk and the ropeway adding up to 59 minutes:
+2. **List what will change.** Before loading anything, have a list of exactly which rows will be added or changed on live, checked by eye, with anything that isn't part of this release left out. The seed files also hold networks, flights and fare changes for cities that are in the repo but not yet approved for live, so a whole file would load those too. The owner has a comparison tool for making the list; it is the owner's own and isn't in this repository.
+3. **Load only the listed rows,** in one transaction. A seed file can hold several statements: `seed_transit.sql` has one for `stations`, then one for `station_edges`, and `seed_places_draft.sql` has one per city. For each statement the listed rows belong to, in file order (stations before edges, and the files in the order above), copy:
+   - that statement's `insert into … values` line;
+   - its listed rows, each the whole bracketed tuple (a row can run over more than one line), the last one without its trailing comma;
+   - its own closing part, from `on conflict` through its `;`. In `seed_places_draft.sql` that part runs over two lines and ends with `where places.verification_status = 'draft';`. Keep that line: without it the statement overwrites verified places on live and sets them back to draft.
+
+   Put `begin;` before the first statement and `commit;` after the last, and run it all as one script. If anything fails, nothing is kept: in the SQL editor, run `rollback;` before anything else and check with the probe that nothing changed. With psql, `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 --single-transaction -f change.sql` does the same without the `begin;` and `commit;` lines. Then run `0060` whole; it touches only the rows it names. Never load a whole seed file onto live without the owner's OK.
+4. **After:** the probe says `11`, `43.0315`, `06:00:00-17:00:00`, `required`, `293` (2027's 365 days less its 72 home games). Then check the route from the database, the streetcar, the walk and the ropeway adding up to 59 minutes:
 
    ```sql
    select sum(minutes) from station_edges
@@ -144,9 +182,38 @@ The live graph and places are read from Supabase, so a merged change to the seed
                                                ('moiwa-sanroku', 'moiwa-sancho', 'Mount Moiwa Ropeway and Mini Cable Car'));  -- 59
    ```
 
-4. On the site, ask Bento Man for the way from Susukino to Mount Moiwa (or open a Sapporo day with the viewpoint): the walk from Ropeway-iriguchi reads 11 minutes, and the ropeway's line names the shuttle's hours.
+5. On the site, ask Bento Man for the way from Susukino to Mount Moiwa (or open a Sapporo day with the viewpoint): the walk from Ropeway-iriguchi reads 11 minutes, and the ropeway's line names the shuttle's hours.
 
-**Undo:** not needed for safety (these are facts, read by old and new code alike); to go back, load the two seed files from the commit before this change, and set the five rows back by hand.
+**Undo:** not needed for safety (these are facts, read by old and new code alike); to go back, load the same rows (never the whole files) from the commit before this change, copied and run the same way as in step 3 (for each statement, its `insert into … values` line, the rows, and its own closing part through its `;`, the places' `where places.verification_status = 'draft'` line included, all in one transaction), and set the five rows back by hand.
+
+## Trip reminders: 0062 and turning them on
+
+Merging the code changes nothing for anyone, and neither does applying 0062: while `BENTO_TRIP_REMINDERS` is unset, the Settings switch, the trip page's offer and the privacy page's paragraph about reminders aren't shown, nothing is read, and nothing is sent. So nobody can say yes to emails that never come. **Order: the app, then 0062, then the flag.** The app without 0062 is safe too (with the flag on it shows no switch or offer and says once in the log that the table is missing); 0062 without the app is unused tables and functions.
+
+1. **The owner reads the previews and the privacy wording** (`npx tsx scripts/export-email-templates.ts <folder>` writes both reminders for a made-up trip, and three cases where less can be said) and says yes.
+2. **Merge and deploy the app** (the flag still unset).
+3. **Apply 0062** to the live project (SQL editor, the whole file; additive, and safe to run again on a database that never had an earlier draft of it, which none has). Check: `select to_regclass('public.trip_reminder_choices'), to_regclass('public.trip_reminder_sends');` returns both names.
+4. **Set the privacy page's date:** `copy.privacy.updated(true)` in `bento/src/copy/en.ts` says when the reminders paragraph took effect; change it to the day of step 5 and deploy that one-line change first.
+5. **Set `BENTO_TRIP_REMINDERS=on`** in Vercel (Production only), with `BENTO_RESEND_API_KEY` and `CRON_SECRET` already set, and redeploy. The switch, the offer and the privacy paragraph appear with it. The cron (`vercel.json`, `0 0 * * *`: 09:00 in Japan) then sends what is due each day, at most 30 a run ([email](email-smtp.md#trip-reminders)).
+6. **Check the switch** in Settings → Privacy & data with the test account: On, then Off; a trip with dates more than a day away offers it.
+
+**To stop sending,** remove `BENTO_TRIP_REMINDERS` and redeploy. The switch, the offer and the privacy paragraph go with it; the answers and the record of what was sent stay, and the stop link in emails already sent keeps working.
+
+**To undo 0062** (only with sending off; it deletes every answer and the record of consent):
+
+```sql
+-- Undo 0062
+drop function if exists public.mark_trip_reminder(uuid, text, timestamptz, text);
+drop function if exists public.claim_trip_reminder(uuid, text, date, date);
+drop function if exists public.due_trip_reminders(date, int);
+drop function if exists public.trip_reminder_reclaimable(text, int, timestamptz);
+drop function if exists public.trip_reminder_window(text, date, date);
+drop function if exists public.stop_trip_reminders(uuid);
+drop function if exists public.set_trip_reminders(boolean, text, text);
+drop table if exists public.trip_reminder_sends;
+drop table if exists public.trip_reminder_choices;
+drop function if exists public.trip_reminder_wording(text);
+```
 
 ## Turning on the stricter script policy
 
@@ -154,7 +221,7 @@ Unset, the live site sends today's policy only. Move one step at a time, Preview
 
 1. **Report-only.** Set `BENTO_CSP_STRICT=report-only` and redeploy. Check: `curl -sI https://bentoman.app/ | grep -i content-security` shows today's `Content-Security-Policy` (with `'unsafe-inline'`) and a `Content-Security-Policy-Report-Only` whose `script-src` has a `'nonce-…'`; a second request shows a different nonce. Nothing is blocked that wasn't before.
 2. **Watch for a week of real use.** Vercel → Logs, filter `CSP violation`, and look at the lines with `policy: "strict"`. Expect few or none. Read `blockedKind` like this:
-   - `inline` (no origin) on `script-src-elem`, repeating: an inline script without the nonce, which the stricter policy would break. Find it (sign in, open the page, look in the browser console) and fix it before going on. One exception: a real server error that reached the whole-app error page (`/_global-error`, prerendered, so its scripts have no nonce) gives a short burst of `strict script-src-elem` lines from Bento's own origin. Those come with the error in the logs: fix the error. The page still shows and its Try again works without scripts.
+   - `inline` (no origin) on `script-src-elem`, repeating: an inline script without the nonce, which the stricter policy would break. Find it (sign in, open the page, look in the browser console) and fix it before going on. The whole-app error page is no exception: when the root layout fails, Next answers with an empty page shell and draws Bento's `global-error.tsx` with scripts, and in a production build those scripts carried the request's nonce (31 December 2026). The prerendered `/_global-error` is Next's own default page, not Bento's, and isn't what a root-layout failure serves ([security](../40-non-functional/security.md)). Without scripts a root-layout failure shows an empty page: a known limit.
    - `url` with Bento's own origin: one of its script files loaded without the nonce. Fix it the same way.
    - `url` with another origin, or `other` (a browser extension's address, or a value no browser sends): usually extensions, so look only if one repeats a lot.
    - `eval`, `wasm-eval`, `data`, `blob`, `self`: something on the page used that. Find which page before going on.

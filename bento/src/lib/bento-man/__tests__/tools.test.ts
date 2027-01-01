@@ -260,7 +260,7 @@ describe("suggest_route and the ready-made trips", () => {
     for (const input of [{}, { nights: 7 }]) {
       const r = JSON.parse(await suggest(new MemoryStore({ trip: input.nights ? undefined : days5, prefs: owner }), input));
       const words = JSON.stringify({ ...r, ready_made: undefined });
-      expect(words, words).not.toMatch(/(say|says|name|describe|tell|call|mention|repeat|use)/i);
+      expect(words, words).not.toMatch(/\b(say|says|name|describe|tell|call|mention|repeat|use)\b/i);
       expect(words).not.toMatch(/propose_route/);
     }
   });

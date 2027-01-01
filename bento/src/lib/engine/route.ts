@@ -145,6 +145,12 @@ export const CITY_HUBS: Record<string, string> = {
   nikko: "tobu-nikko",
   // By the lake, as with Hakone: the station is a bus ride short of it.
   kawaguchiko: "kawaguchiko-ropeway",
+  // The JR and Tobu station; the old town is a bus ride or about half an
+  // hour on foot north, nearer Kawagoeshi and Seibu's Hon-Kawagoe.
+  kawagoe: "kawagoe",
+  // The bus terminal in the onsen town, where a stay is: no train goes up
+  // there, and Naganohara-Kusatsuguchi, the station below, is a bus ride off.
+  "kusatsu-onsen": "kusatsu-onsen-bt",
   kanazawa: "kanazawa",
   "shirakawa-go": "shirakawa-go",
   // The middle of the temple town: the station is a cable car's top, a bus
@@ -228,6 +234,9 @@ export const CITY_HUBS: Record<string, string> = {
   kamikochi: "kamikochi-terminal",
   // Trains from Nagoya every half hour, and the bus to Magome from outside.
   "kiso-valley": "nakatsugawa",
+  // The post town's own station: only local trains stop, nine to eleven a
+  // day each way, up to about three and a quarter hours apart.
+  narai: "narai",
   // The JR stations; Beppu's hells are a bus ride up to Kannawa.
   beppu: "beppu",
   yufuin: "yufuin",

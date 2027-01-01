@@ -4,6 +4,8 @@
  *  exported and never tested. */
 import type { Edge, Station } from "../types";
 import * as fuji from "./fuji";
+import * as kawagoe from "./kawagoe";
+import * as kusatsu from "./kusatsu";
 import * as hakone from "./hakone";
 import * as kanagawa from "./kanagawa";
 import * as kanazawa from "./kanazawa";
@@ -48,6 +50,7 @@ import * as ise from "./ise";
 import * as nagano from "./nagano";
 import * as kamikochi from "./kamikochi";
 import * as kisoValley from "./kiso-valley";
+import * as narai from "./narai";
 import * as toyama from "./toyama";
 import * as yudanaka from "./yudanaka";
 import * as beppuYufuin from "./beppu-yufuin";
@@ -72,6 +75,8 @@ export const networks: TransitNetwork[] = [
   { file: "hakone.ts", label: "Hakone", stations: hakone.stations, edges: hakone.edges },
   { file: "nikko.ts", label: "Nikko", stations: nikko.stations, edges: nikko.edges },
   { file: "fuji.ts", label: "Mount Fuji (Kawaguchiko)", stations: fuji.stations, edges: fuji.edges },
+  { file: "kawagoe.ts", label: "Kawagoe", stations: kawagoe.stations, edges: kawagoe.edges },
+  { file: "kusatsu.ts", label: "Kusatsu Onsen", stations: kusatsu.stations, edges: kusatsu.edges },
   { file: "kanazawa.ts", label: "Kanazawa", stations: kanazawa.stations, edges: kanazawa.edges },
   { file: "shirakawa-go.ts", label: "Shirakawa-go", stations: shirakawaGo.stations, edges: shirakawaGo.edges },
   { file: "koyasan.ts", label: "Koyasan", stations: koyasan.stations, edges: koyasan.edges },
@@ -104,6 +109,7 @@ export const networks: TransitNetwork[] = [
   { file: "nagano.ts", label: "Nagano", stations: nagano.stations, edges: nagano.edges },
   { file: "kamikochi.ts", label: "Kamikochi", stations: kamikochi.stations, edges: kamikochi.edges },
   { file: "kiso-valley.ts", label: "Kiso Valley", stations: kisoValley.stations, edges: kisoValley.edges },
+  { file: "narai.ts", label: "Narai", stations: narai.stations, edges: narai.edges },
   { file: "toyama.ts", label: "Toyama", stations: toyama.stations, edges: toyama.edges },
   { file: "yudanaka.ts", label: "Yudanaka", stations: yudanaka.stations, edges: yudanaka.edges },
   { file: "beppu-yufuin.ts", label: "Beppu and Yufuin", stations: beppuYufuin.stations, edges: beppuYufuin.edges },

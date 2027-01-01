@@ -1,3 +1,4 @@
+import { pausedRoute } from "@/lib/maintenance/guard";
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
@@ -23,6 +24,9 @@ const MAX_BODY_BYTES = 80 * 1024;
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
+  // Paused by the emergency switch: nothing is read or spent.
+  const paused = pausedRoute("/api/parse-booking");
+  if (paused) return paused;
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();
   if (!user) return NextResponse.json({ error: copy.server.signInFirst }, { status: 401 });

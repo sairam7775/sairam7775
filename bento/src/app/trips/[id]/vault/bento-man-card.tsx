@@ -11,9 +11,8 @@ const t = copy.vault.bentoMan;
 export function BentoManCard({ tripId, tip }: { tripId: string; tip: BentoManTip }) {
   return (
     <section aria-labelledby="bento-man-tip" className="up" style={{ animationDelay: ".05s" }}>
-      <BentoManSays figure={tip.lead ? "head-hello" : "head-rest"} size={56} bubbleClassName="px-5 py-4">
+      <BentoManSays figure="head-rest" size={56} bubbleClassName="px-5 py-4">
         <p id="bento-man-tip" className="mono text-[0.62rem] uppercase tracking-[0.1em] text-ink-3">{t.label}</p>
-        {tip.lead && <p className="mt-1.5 text-[0.98rem] font-medium leading-snug">{tip.lead}</p>}
         <p className="mt-1.5 text-[0.95rem] leading-relaxed text-ink-2">{tip.tip}</p>
         {tip.asks.length > 0 && (
           <ul aria-label={t.asksLabel} className="mt-3 flex flex-wrap gap-2">

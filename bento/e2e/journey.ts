@@ -13,8 +13,9 @@
  * trip's plan, that the tour there waits until the analytics question is
  * answered (on a phone, where the two met), that Bento Man is labelled as
  * AI before the first message, that
- * its Bookings page lists the booking and that "Read it" says what it
- * sends; the plan and the Bookings page are also loaded whole, so their
+ * its Bookings page lists the booking, that "Read it" says what it
+ * sends and that the page leads back to planning the days; the plan and
+ * the Bookings page are also loaded whole, so their
  * hydration is checked. On the way it checks what only a browser shows:
  * the tour's buttons stay on screen when a phone turns, a mouse drop can
  * move a stop to last place, "Add a place" offers nothing old while it
@@ -22,12 +23,31 @@
  * choosing your own stop in "Add a place" keeps keyboard focus, a long
  * message leaves the chat room on a phone held sideways, the chat box and
  * Add a place's search stay above a phone's keyboard (played by shrinking
- * visualViewport, as phones report one), and a booking's dates aren't cut
- * short in a narrow window.
+ * visualViewport, as phones report one), a booking's dates aren't cut
+ * short in a narrow window, and a button held down tints and sinks. On a
+ * second trip it accepts a first route: the chat asks for dates (saved in
+ * the dates panel), then once about bookings ("Add a booking", saved, and
+ * back to planning beside the confirmation, Bookings still calm), then the
+ * places' starters, the first filling the box (nothing is sent), the plan's
+ * card deferring to the chat throughout, asked once across a reload; focus
+ * moves to a new step only when the pressed button took it away. On a third
+ * trip, phone-sized: saved dates bring the sheet back, focused on the step
+ * (not the box), and Bookings' way back is on screen and uncovered on
+ * arrival and after saving.
  *
  * It then loads Settings, the legal pages, the guides, the print page, a
  * shared trip and the dark theme, and, in a second browser that says Allow,
  * starts analytics (its requests to /ingest stopped in the browser).
+ *
+ * Last, it serves the same build again three times with the emergency
+ * switches set at start (lib/maintenance): the banner alone (shown on every
+ * page, closed for the rest of the visit), BENTO_MAINTENANCE=readonly (the
+ * home page, a guide and the trip load with the strip; a chat turn and a
+ * blank trip are refused with the message and keep what was typed; Delete
+ * account says how to ask) and =down (the home page and guides load; the
+ * trip answers 503 with the maintenance page, its note and time back, and
+ * /api/chat with 503 JSON; sign-in shows the notice).
+ * JOURNEY_MAINTENANCE_SHOTS=<folder> keeps screenshots of the three.
  *
  * JOURNEY_CSP=report-only or enforce builds and serves with the stricter
  * script policy (BENTO_CSP_STRICT, lib/security/csp.ts) in that mode; unset,
@@ -62,7 +82,7 @@ import { copy } from "../src/copy";
 import { THEME_COOKIE } from "../src/lib/theme";
 import { parseCspMode } from "../src/lib/security/csp";
 import { startFakeSupabase, type FakeSupabase } from "./fake-supabase";
-import { SHARE_TOKEN, TRAVELLER, TRIP_ID, TRIP_TITLE, journeyData } from "./fixture";
+import { FIRST_ROUTE_TITLE, FIRST_ROUTE_TRIP_ID, PHONE_ROUTE_TRIP_ID, SHARE_TOKEN, firstRouteDates, TRAVELLER, TRIP_ID, TRIP_TITLE, journeyData } from "./fixture";
 
 const ROOT = path.resolve(__dirname, "..");
 const OUT = path.join(ROOT, ".journey");
@@ -82,7 +102,7 @@ const CSP_MODE = parseCspMode(process.env.JOURNEY_CSP);
  *  `__NEXT_PROCESSED_ENV` tells Next.js the environment is already loaded,
  *  so it skips .env.local and the other .env files (envFilesIgnored checks
  *  that it still does). */
-function appEnv(): NodeJS.ProcessEnv {
+function appEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
   return {
     PATH: process.env.PATH,
     HOME: process.env.HOME,
@@ -104,6 +124,9 @@ function appEnv(): NodeJS.ProcessEnv {
     // even a served build tapped "Allow" on a real phone sends nothing out.
     BENTO_ANALYTICS_PROXY: "off",
     BENTO_CSP_STRICT: CSP_MODE,
+    // The emergency switches are given to `next start` only, never the
+    // build: the maintenance runs check they are read at request time.
+    ...extra,
   };
 }
 
@@ -156,10 +179,10 @@ async function waitForApp(server: ChildProcess, ms = 60_000) {
 
 type App = { server: ChildProcess; log: string[]; errors: string[] };
 
-function startApp(): App {
+function startApp(extra: Record<string, string> = {}): App {
   const log: string[] = [];
   const errors: string[] = [];
-  const server = spawn(NEXT, ["start", "-p", String(APP_PORT), "-H", "127.0.0.1"], { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], env: appEnv() });
+  const server = spawn(NEXT, ["start", "-p", String(APP_PORT), "-H", "127.0.0.1"], { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], env: appEnv(extra) });
   server.stdout?.on("data", (b: Buffer) => log.push(b.toString("utf8")));
   // Anything the server writes to stderr but a warning ("⚠") is an error a
   // page may have caught and drawn around, or a blocked connection.
@@ -360,6 +383,7 @@ async function journey(page: Page) {
     await page.setViewportSize({ width: 568, height: 320 });
     await next.click();
     await next.click();
+    await next.click();
     for (const size of [{ width: 320, height: 568 }, { width: 568, height: 320 }, { width: 568, height: 260 }, { width: 568, height: 300 }]) {
       await page.setViewportSize(size);
       await buttons(copy.tour.next);
@@ -383,6 +407,31 @@ async function journey(page: Page) {
   await step("the plan draws on a full load", page, async () => {
     await load(page, plan);
     await planShows();
+  });
+
+  await step("a pressed button answers at once, and lets go", page, async () => {
+    // Held down with the mouse, then let go off the button, so nothing is
+    // clicked: it tints and sinks while held (globals.css "Press").
+    const edit = page.getByRole("button", { name: copy.trip.edit.open }).first();
+    const box = await edit.boundingBox();
+    if (!box) throw new Error("no Edit trip button");
+    const look = () => edit.evaluate((el) => ({ tint: getComputedStyle(el).backgroundImage, scale: getComputedStyle(el).scale }));
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(250);
+    const held = await look();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height + 200);
+    await page.mouse.up();
+    if (!held.tint.includes("gradient") || held.scale !== "0.97") throw new Error(`held: ${JSON.stringify(held)}`);
+    await page.waitForTimeout(300);
+    const after = await look();
+    if (after.tint !== "none" || after.scale === "0.97") throw new Error(`let go: ${JSON.stringify(after)}`);
+    // The built stylesheet: where color-mix() is unknown, no tint, never the
+    // build's own fallback of currentColor (a solid fill hiding the label).
+    const sheets = await page.evaluate(() => Promise.all([...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].map((l) => fetch(l.href).then((r) => r.text()))));
+    const built = sheets.join("\n");
+    if (!/--press-tint:\s*transparent/.test(built)) throw new Error("the built CSS has no plain fallback for the press tint");
+    if (/--press-tint:\s*currentcolor\b(?!\s*\d)/i.test(built)) throw new Error("the built CSS falls back to a solid press tint");
   });
 
   await step("Bento Man is labelled as AI before the first message", page, async () => {
@@ -586,6 +635,139 @@ async function journey(page: Page) {
     await page.setViewportSize(DESKTOP);
   });
 
+  await step("Bookings leads back to planning the days", page, async () => {
+    await page.getByRole("link", { name: copy.vault.backToPlan, exact: true }).click();
+    await page.waitForURL((u) => u.pathname === plan);
+    await planShows();
+  });
+
+  await step("after a first route the chat carries on: dates, one bookings question, then the places", page, async () => {
+    const first = `/trips/${FIRST_ROUTE_TRIP_ID}`;
+    const w = copy.chat.afterRoute;
+    const next = copy.trip.nextStep;
+    const flow = page.getByRole("group", { name: w.label });
+    // The message itself, not the live region that repeats it for a screen reader.
+    const said = (text: string) => page.locator('[tabindex="-1"]').getByText(text, { exact: true });
+    const focusOnStep = () => page.evaluate(() => document.activeElement?.hasAttribute("data-after-route") ?? false);
+    // Nothing in this step may reach Bento Man: every choice only fills the box.
+    let sent = 0;
+    await page.route(`${APP}/api/chat`, (route) => {
+      sent++;
+      return route.abort();
+    });
+    await load(page, first);
+    await page.getByRole("heading", { level: 1, name: FIRST_ROUTE_TITLE }).waitFor();
+    await page.getByRole("button", { name: copy.proposal.accept, exact: true }).click();
+    // 1. No dates: the chat asks, and Add dates opens the dates.
+    await said(w.dates.text).waitFor();
+    await flow.getByRole("button", { name: w.dates.action, exact: true }).click();
+    const dates = firstRouteDates();
+    await page.locator("#startDate").fill(dates.start);
+    await page.locator("#endDate").fill(dates.end);
+    // Saved, and while the save is on its way the traveller moves on to the
+    // header's link (held back a moment so that happens first): focus is
+    // somewhere that stays, so the chat's next step must not take it.
+    await page.route(`${APP}${first}`, async (route) => {
+      if (route.request().method() === "POST") await new Promise((r) => setTimeout(r, 800));
+      await route.continue();
+    });
+    await page.locator("#endDate").press("Enter");
+    const elsewhere = page.getByRole("link", { name: copy.common.yourTrips }).first();
+    // A moment after the key, once the date field has finished with it.
+    await page.waitForTimeout(250);
+    await elsewhere.focus();
+    // 2. Dates saved: the chat carries on with its one question, said to a
+    // screen reader, and the card defers to it (no second prompt). Focus
+    // stays where the traveller left it: it wasn't lost.
+    await said(w.bookings.text).waitFor();
+    await page.locator("#after-route-said").filter({ hasText: w.bookings.text }).waitFor();
+    await page.unroute(`${APP}${first}`);
+    if (await focusOnStep()) throw new Error("focus moved to the chat's step although it wasn't lost");
+    if (!(await elsewhere.evaluate((el) => el === document.activeElement))) throw new Error("focus left the link the traveller moved to");
+    await page.getByRole("heading", { name: next.chatBookings.title }).waitFor();
+    if (await page.getByRole("link", { name: copy.chat.examples.days, exact: true }).count()) throw new Error("the card still offers Plan my days while the chat asks about bookings");
+    // Not yet: the pressed button goes, so focus moves to the new step.
+    await flow.getByRole("button", { name: w.bookings.skip, exact: true }).click();
+    await said(w.places.text).waitFor();
+    await page.waitForFunction(() => document.activeElement?.getAttribute("data-after-route") === "places");
+    await page.getByRole("heading", { name: next.chatPlaces.title }).waitFor();
+    const names = await flow.getByRole("button").allTextContents();
+    const want = [copy.chat.examples.days, w.chips.mustSees("Kyoto")];
+    if (names.join("|") !== want.join("|")) throw new Error(`the starters are ${JSON.stringify(names)}`);
+    await flow.getByRole("button").first().click();
+    const box = page.getByLabel(copy.chat.inputLabel, { exact: true });
+    if ((await box.inputValue()) !== copy.chat.examples.days) throw new Error(`the box holds ${JSON.stringify(await box.inputValue())}`);
+    // Asked once: a reload goes straight to the places.
+    await load(page, first);
+    await said(w.places.text).waitFor();
+    await page.unroute(`${APP}/api/chat`);
+    if (sent) throw new Error(`${sent} message(s) were sent to Bento Man`);
+  });
+
+  await step("on a phone the chat comes back after the dates, keeps the keyboard down, and Bookings leads back", page, async () => {
+    const trip = `/trips/${PHONE_ROUTE_TRIP_ID}`;
+    const w = copy.chat.afterRoute;
+    const sheet = page.locator("#bento-man");
+    const flow = sheet.getByRole("group", { name: w.label });
+    const said = (text: string) => sheet.locator('[tabindex="-1"]').getByText(text, { exact: true });
+    const focus = () => page.evaluate(() => ({ step: document.activeElement?.getAttribute("data-after-route") ?? null, box: document.activeElement?.id === "chat-input" }));
+    // Visible, and what is under its centre is the link itself: not the
+    // floating Ask Bento Man button or anything else.
+    const tappable = async (link: Locator) => {
+      await onScreen(page, link);
+      const clear = await link.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return hit === el || el.contains(hit);
+      });
+      if (!clear) throw new Error("something covers the way back at its centre");
+    };
+    await page.setViewportSize({ width: 390, height: 844 });
+    try {
+      await load(page, trip);
+      await page.getByRole("button", { name: copy.trip.askBentoMan, exact: true }).click();
+      await sheet.getByRole("button", { name: copy.proposal.accept, exact: true }).click();
+      await said(w.dates.text).waitFor();
+      // Add dates closes the sheet to show the dates.
+      await flow.getByRole("button", { name: w.dates.action, exact: true }).click();
+      await sheet.waitFor({ state: "hidden" });
+      const dates = firstRouteDates();
+      await page.locator("#startDate").fill(dates.start);
+      await page.locator("#endDate").fill(dates.end);
+      await page.getByRole("button", { name: copy.trip.edit.save, exact: true }).click();
+      // Saved: the sheet comes back at the question, its message focused, not
+      // the box (which would raise a phone's keyboard over the buttons).
+      await said(w.bookings.text).waitFor({ state: "visible" });
+      await page.waitForFunction(() => document.activeElement?.getAttribute("data-after-route") === "bookings");
+      // Closed and reopened from the card: the same, the box left empty.
+      await sheet.getByRole("button", { name: copy.trip.closeBentoMan, exact: true }).click();
+      await page.getByRole("link", { name: copy.trip.nextStep.continueInChat, exact: true }).click();
+      await said(w.bookings.text).waitFor({ state: "visible" });
+      await page.waitForFunction(() => document.activeElement?.getAttribute("data-after-route") === "bookings");
+      const now = await focus();
+      if (now.box) throw new Error("the chat box took focus over the chat's question");
+      if (await sheet.getByLabel(copy.chat.inputLabel, { exact: true }).inputValue()) throw new Error("Continue with Bento Man filled the box");
+      // Add a booking: the way back is on screen and clear on arrival...
+      await flow.getByRole("button", { name: w.bookings.add, exact: true }).click();
+      await page.waitForURL((u) => u.pathname === `${trip}/vault`);
+      const back = page.locator("#add-booking").getByRole("status").getByRole("link", { name: copy.vault.backToPlan, exact: true });
+      await tappable(back);
+      const form = page.locator("#add-booking");
+      await form.getByRole("textbox", { name: copy.vault.form.name }).fill("Flight to Kansai");
+      await form.getByRole("button", { name: copy.vault.form.save, exact: true }).click();
+      await page.getByText(copy.vault.saved, { exact: true }).waitFor();
+      // ...and after saving, with Bookings still calm.
+      if (await page.getByText(/\d+ blocking/).count()) throw new Error("Bookings turned alarming after the first booking");
+      await page.getByText(copy.vault.calm.bookedTitle, { exact: true }).waitFor();
+      await tappable(back);
+      await back.click();
+      await page.waitForURL((u) => u.pathname === trip);
+      await page.getByRole("heading", { name: copy.trip.nextStep.chatPlaces.title }).waitFor();
+    } finally {
+      await page.setViewportSize(DESKTOP);
+    }
+  });
+
   await step("Settings and its pages draw", page, async () => {
     for (const pathname of ["/settings", "/settings/personal", "/settings/appearance", "/settings/privacy"]) {
       await load(page, pathname);
@@ -671,6 +853,123 @@ async function analyticsPath(browser: Browser, problems: Problems) {
   }
 }
 
+/** The same build served again with the emergency switches set at start,
+ *  not at build (they are read on every request): the banner alone, then
+ *  read-only, then down. The journey's signed-in page carries on through
+ *  each. JOURNEY_MAINTENANCE_SHOTS=<folder> saves screenshots of each at
+ *  390 px and desktop, light and dark. */
+let expecting503 = false;
+let actionId: string | null = null;
+
+async function maintenanceRuns(page: Page, restart: (extra: Record<string, string>) => Promise<void>) {
+  const m = copy.maintenance;
+  const plan = `/trips/${TRIP_ID}`;
+  const shots = process.env.JOURNEY_MAINTENANCE_SHOTS;
+  const shoot = async (name: string, pathname: string, status = 200) => {
+    if (!shots) return;
+    mkdirSync(shots, { recursive: true });
+    for (const [size, viewport] of [["390", { width: 390, height: 844 }], ["desktop", DESKTOP]] as const) {
+      for (const scheme of ["light", "dark"] as const) {
+        await page.setViewportSize(viewport);
+        await page.emulateMedia({ colorScheme: scheme });
+        const res = await page.goto(`${APP}${pathname}`);
+        if (res?.status() !== status) throw new Error(`${pathname}: status ${res?.status()} for a screenshot`);
+        await page.waitForLoadState("networkidle");
+        await page.screenshot({ path: path.join(shots, `${name}-${size}-${scheme}.png`) });
+      }
+    }
+    await page.setViewportSize(DESKTOP);
+    await page.emulateMedia({ colorScheme: null });
+  };
+  const banner = "Bento Man is resting for a bit. Trips still open as usual.";
+
+  await restart({ BENTO_BANNER: banner });
+  await step("the banner shows on every page, and stays closed once closed", page, async () => {
+    for (const p of ["/", plan]) {
+      await load(page, p);
+      await page.getByRole("status").filter({ hasText: banner }).waitFor();
+    }
+    await shoot("banner", plan);
+    await load(page, plan);
+    await page.getByRole("button", { name: m.dismiss }).click();
+    await page.getByText(banner).waitFor({ state: "detached" });
+    await load(page, "/guides");
+    if (await page.getByText(banner).count()) throw new Error("the closed banner came back on the next page");
+  });
+
+  await restart({ BENTO_MAINTENANCE: "readonly", BENTO_BANNER: "Bento is read-only while we fix something." });
+  expecting503 = true;
+  await step("read-only: pages open with the strip, writes are refused with the message and keep what was typed", page, async () => {
+    await load(page, "/");
+    await page.getByRole("heading", { level: 1, name: copy.home.hero.title }).waitFor();
+    await load(page, "/guides");
+    await page.getByText(m.readonlyStrip).waitFor();
+    await load(page, plan);
+    await page.getByRole("heading", { level: 1, name: TRIP_TITLE }).waitFor();
+    await page.getByText(m.readonlyStrip).waitFor();
+    // A real server action's id from the page, for the down run below.
+    actionId = (await page.content()).match(/\$ACTION_ID_([0-9a-f]+)/)?.[1] ?? null;
+    if (!actionId) throw new Error("no server action id on the trip page");
+    await shoot("readonly-trip", plan);
+    await load(page, plan);
+    // A chat turn: refused with its own line, the words back in the box.
+    const box = page.getByLabel(copy.chat.inputLabel, { exact: true });
+    await box.fill("Can we add Nara?");
+    await box.press("Enter");
+    await page.getByText(m.chatPausedReadonly).first().waitFor();
+    if ((await box.inputValue()) !== "Can we add Nara?") throw new Error("the chat lost the words that were refused");
+    // A server action that hands its answers back: the blank trip.
+    await load(page, "/trips/plan?tab=blank");
+    await page.locator("#blank-title").fill("Autumn leaves");
+    await page.getByRole("button", { name: copy.trips.new.submit }).click();
+    await page.getByRole("alert").filter({ hasText: m.paused }).waitFor();
+    if ((await page.locator("#blank-title").inputValue()) !== "Autumn leaves") throw new Error("the refused trip lost its name");
+    // Delete account can't work: it says how to ask instead of a form.
+    await load(page, "/settings/delete");
+    await page.getByText(m.deletePaused).waitFor();
+    if (await page.locator('form input[type="password"]').count()) throw new Error("Delete account still shows its form");
+  });
+
+  await restart({ BENTO_MAINTENANCE: "down", BENTO_MAINTENANCE_NOTE: "We're fixing a problem with saving trips.", BENTO_MAINTENANCE_UNTIL: "about 15:00 Japan time" });
+  await step("down: the home page and guides load; a trip and the API answer 503 with the maintenance page or JSON", page, async () => {
+    await load(page, "/");
+    await page.getByRole("heading", { level: 1, name: copy.home.hero.title }).waitFor();
+    await page.getByText(m.downStrip).waitFor();
+    await load(page, "/guides");
+    const res = await page.goto(`${APP}${plan}`);
+    if (res?.status() !== 503) throw new Error(`the trip answered ${res?.status()}`);
+    const headers = res.headers();
+    if (!headers["cache-control"]?.includes("no-store") || !headers["retry-after"] || headers["x-bento-maintenance"] !== "down") throw new Error(`the maintenance page's headers: ${JSON.stringify(headers)}`);
+    await page.getByRole("heading", { level: 1, name: m.downTitle }).waitFor();
+    await page.getByText("We're fixing a problem with saving trips.").waitFor();
+    await page.getByText(m.backBy("about 15:00 Japan time")).waitFor();
+    await shoot("maintenance", plan, 503);
+    await load(page, "/sign-in");
+    await page.getByText(m.signInPaused).waitFor();
+    if (await page.locator('input[type="password"]').count()) throw new Error("sign-in still shows its form while down");
+    // Signed in, with the server-action header: a GET or HEAD is still the
+    // maintenance page, never the trip.
+    for (const p of [plan, `${plan}/vault`, "/settings", "/admin", `/shared/${SHARE_TOKEN}`]) {
+      for (const method of ["GET", "HEAD"] as const) {
+        const r = await page.request.fetch(`${APP}${p}`, { method, headers: { "next-action": "x" } });
+        if (r.status() !== 503) throw new Error(`${method} ${p} with Next-Action answered ${r.status()}`);
+      }
+    }
+    // A real action's POST reaches its guard, which sends it home: no trip in the answer.
+    // The body as the browser sends a form action's: its fields under "1_",
+    // and "0" saying the one argument is that form.
+    const posted = await page.request.post(`${APP}${plan}`, { headers: { "next-action": actionId! }, multipart: { "1_tripId": TRIP_ID, "1_id": TRIP_ID, "1_title": "x", "0": '["$K1"]' } });
+    if (posted.status() >= 500) throw new Error(`a server action's POST while down answered ${posted.status()}`);
+    const text = await posted.text();
+    // (The guard sends a form home, and the home page's sample day names
+    // Fushimi Inari too: look for what only this trip has.)
+    if (text.includes(TRIP_TITLE) || text.includes("Guesthouse near Gion")) throw new Error(`a server action's answer while down held the trip (${posted.status()})`);
+    const api = await fetch(`${APP}/api/chat`, { method: "POST", body: "{}" });
+    const body = await api.json();
+    if (api.status !== 503 || body.error !== "maintenance") throw new Error(`/api/chat answered ${api.status} ${JSON.stringify(body)}`);
+  });
+}
+
 async function main() {
   let fake: FakeSupabase | null = null;
   let app: App | null = null;
@@ -718,12 +1017,25 @@ async function main() {
     const page = await context.newPage();
     // Hydration errors (React #418, #423, #425…) arrive here too.
     page.on("console", (m) => {
-      if (m.type() === "error") problems.console.push(`${m.text()} (${page.url()})`);
+      // The maintenance runs ask for 503s on purpose; Chrome logs each one.
+      if (m.type() === "error" && !(expecting503 && /status of 503/.test(m.text()))) problems.console.push(`${m.text()} (${page.url()})`);
     });
     page.on("pageerror", (e) => problems.console.push(`uncaught: ${e.message} (${page.url()})`));
 
     await journey(page);
     await analyticsPath(browser, problems);
+    await maintenanceRuns(page, async (extra) => {
+      const old = app!;
+      // Leave the page first: its background requests to a server being
+      // stopped would fail, and the journey counts failed requests.
+      await page.goto("about:blank");
+      // What the last server said stays counted.
+      for (const e of old.errors) problems.console.push(`server (before a restart): ${e}`);
+      old.server.kill("SIGTERM");
+      await new Promise<void>((resolve) => (old.server.exitCode != null ? resolve() : old.server.once("exit", () => resolve())));
+      app = startApp(extra);
+      await waitForApp(app.server);
+    });
 
     // Let the last page settle and any content-policy report reach the
     // server before judging.
@@ -747,7 +1059,7 @@ async function main() {
     if (fake) {
       // Not a failure: a page asked for something the fixture doesn't hold.
       if (fake.unanswered.size) console.log(`the fake had no answer for:\n  ${[...fake.unanswered].join("\n  ")}`);
-      if (fake.writes.length) console.log(`writes asked for (none kept):\n  ${fake.writes.join("\n  ")}`);
+      if (fake.writes.length) console.log(`writes asked for (only gap_dismissals rows are kept):\n  ${fake.writes.join("\n  ")}`);
       await fake.close();
     }
   }

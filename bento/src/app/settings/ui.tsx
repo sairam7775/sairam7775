@@ -40,7 +40,7 @@ export function RowList({ className = "mt-4", children }: { className?: string; 
   return <ul className={`tile up divide-y divide-rule overflow-hidden ${className}`}>{children}</ul>;
 }
 
-const row = "flex min-h-16 w-full items-center gap-3 px-6 py-3.5 text-left hover:bg-sunk";
+const row = "press-flat flex min-h-16 w-full items-center gap-3 px-6 py-3.5 text-left hover:bg-sunk";
 
 function RowText({ title, summary, danger }: { title: string; summary: string; danger?: boolean }) {
   return (
