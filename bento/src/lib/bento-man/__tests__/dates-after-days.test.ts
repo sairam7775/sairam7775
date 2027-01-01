@@ -240,6 +240,18 @@ describe("for a traveller who lets dates change without asking, the order that w
     });
   }
 
+  it("a route, a rename, then a date move saved at once, then plan_days: accepted", async () => {
+    const store = withStop();
+    const ctx = await turn(store, "Call it Kansai food, three nights in Osaka, two days later, and plan 24 Nov");
+    await runTool("propose_route", OSAKA_LONGER, ctx);
+    expect(JSON.parse((await runTool("set_trip_dates", { title: "Kansai food" }, ctx)).result)).toMatchObject({ saved: true });
+    expect(JSON.parse((await runTool("set_trip_dates", { start_date: "2026-11-22", end_date: "2026-12-01" }, ctx)).result)).toMatchObject({ saved: true });
+    expect((await runTool("plan_days", { dates: [{ date: "2026-11-24" }] }, ctx)).isError).toBeFalsy();
+    const { id } = await store.append("assistant", "Three nights in Osaka?", ctx.proposal!);
+    await store.applyProposal(ctx.proposal!, id);
+    expect((await store.state()).days.filter((d) => d.items.length).map((d) => [d.date, d.cityId])).toEqual([["2026-11-22", "osaka-city"], ["2026-11-24", "osaka-city"]]);
+  });
+
   // Another tab's change anywhere between the turn's own steps is never
   // counted as the turn's own: the Accept is refused. The memory store
   // can't tell its callers apart, so the other tab writes the fields.

@@ -971,6 +971,26 @@ describe("writes checked against what the request read (0054)", () => {
     }
   });
 
+  it("a rename then its own date move: the move still counts as its own (a rename changes nothing it knows)", async () => {
+    // As a turn that proposed a route, renamed the trip, moved the dates
+    // without asking, then planned days: restampDates takes the move's dates.
+    const left = { ...SEEN, start: "2026-11-21", end: "2026-11-24", days: "shifted" };
+    const { store, rows, rpc, inserts } = withSeen();
+    await store.state();
+    rpc.mockImplementation(async (name: string, args: Record<string, unknown>) => {
+      if (name !== "update_trip_dates") return { data: "applied", error: null };
+      const moves = "start_date" in (args.p_patch as object);
+      Object.assign(rows.trips as Record<string, unknown>, args.p_patch, moves ? { trip_seen: left } : {});
+      return { data: moves ? left : SEEN, error: null } as never;
+    });
+    await store.setTripDates({ title: "Renamed" });
+    await store.restampDates();
+    await store.setTripDates({ startDate: "2026-11-21", endDate: "2026-11-24" });
+    await store.restampDates();
+    await store.append("assistant", "How about", { summary: "Plan", days: [] });
+    expect(inserts.at(-1)).toMatchObject({ proposal_seen: { ...SEEN, start: left.start, end: left.end } });
+  });
+
   it("restamp after two moves of its own takes the second; another tab's change between them keeps the first move's", async () => {
     const left1 = { ...SEEN, start: "2026-11-21", end: "2026-11-24", days: "shifted once" };
     const left2 = { ...SEEN, start: "2026-11-22", end: "2026-11-25", days: "shifted twice" };

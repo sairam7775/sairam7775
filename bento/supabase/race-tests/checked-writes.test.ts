@@ -495,8 +495,10 @@ describe("judging a proposal by what changed since it was made", () => {
   // The read-only check run just before 0061 is applied (in its pull
   // request): the open day proposals it would refuse. Code from before
   // 0061 keeps the first stamp after its own date move when it proposed a
-  // route first, so such cards can be open when it lands.
-  it("the check before applying 0061 counts exactly the open cards it would refuse", async () => {
+  // route first, so such cards can be open when it lands. It can only
+  // overcount: a card whose route also changed is counted, though 0054's
+  // rule already refuses it.
+  it("the check before applying 0061 counts the open cards it would refuse, and no other kind", async () => {
     const PROBE = `select count(*)::int as n from chat_messages m join trips t on t.id = m.trip_id
  where m.diff_status = 'proposed' and m.proposal_seen is not null
    and m.proposed_diff->'dates' is null
