@@ -15,8 +15,77 @@ import { MIGRATIONS_DIR, migrationFiles, undoRoundTrip } from "./harness";
 const UNDO_DIR = path.resolve(MIGRATIONS_DIR, "../undo");
 const DEPLOYING = path.resolve(MIGRATIONS_DIR, "../../../docs/bento/50-operations/deploying.md");
 
-/** Migrations made before every migration shipped with an undo file. */
-const BEFORE_THE_CONVENTION = new Set(migrationFiles().filter((f) => f <= "0062_trip_reminders.sql"));
+/** The migrations on main when the convention began (2 January 2027),
+ *  exactly: every other migration file needs an undo file, whatever its
+ *  number (a 0059 or 0061 opened earlier on another branch too). */
+const BEFORE_THE_CONVENTION = new Set([
+  "0001_reference_data.sql",
+  "0002_user_data.sql",
+  "0003_rls.sql",
+  "0004_storage.sql",
+  "0005_lock_down_definer_functions.sql",
+  "0006_curation.sql",
+  "0007_transit_edges_operator_km.sql",
+  "0008_places_seasons.sql",
+  "0009_chat_diffs.sql",
+  "0010_atomic_writes.sql",
+  "0011_vault.sql",
+  "0012_rate_limit.sql",
+  "0013_lock_public_views.sql",
+  "0014_spend_reservations.sql",
+  "0015_atomic_trip_edits.sql",
+  "0016_date_proposals.sql",
+  "0017_booking_planned_on.sql",
+  "0018_booking_time_known.sql",
+  "0019_trip_reviews.sql",
+  "0020_trip_sharing.sql",
+  "0021_admin_roster.sql",
+  "0022_definer_search_path.sql",
+  "0023_analytics_deletions.sql",
+  "0024_share_expiry.sql",
+  "0025_place_review_notes.sql",
+  "0026_hours_vary.sql",
+  "0027_place_backgrounds.sql",
+  "0028_trip_dates_guard.sql",
+  "0029_security_hardening.sql",
+  "0030_renew_trip_share.sql",
+  "0031_stale_proposals.sql",
+  "0032_yearly_closures.sql",
+  "0033_evening_only.sql",
+  "0034_query_indexes.sql",
+  "0035_place_data_1123.sql",
+  "0036_custom_stops.sql",
+  "0037_swap_days.sql",
+  "0038_checked_day_city.sql",
+  "0039_shared_stop_facts.sql",
+  "0040_shared_day_city.sql",
+  "0041_stale_date_proposals.sql",
+  "0042_hakone_data.sql",
+  "0043_place_fixes.sql",
+  "0044_ride_picks.sql",
+  "0045_flight_mode.sql",
+  "0046_dated_hours.sql",
+  "0048_holiday_shifts.sql",
+  "0049_maintenance_closures.sql",
+  "0050_himeji_closures.sql",
+  "0051_travel_news_fixes.sql",
+  "0052_spend_holds.sql",
+  "0053_western_art_closures.sql",
+  "0054_trip_fingerprint.sql",
+  "0055_part_closures.sql",
+  "0056_sagano_train_hours.sql",
+  "0057_adult_confirmation.sql",
+  "0060_shrine_hours.sql",
+  "0062_trip_reminders.sql",
+]);
+
+/** The migrations that need an undo file and have none. */
+function missingUndos(migrations: string[], undos: string[]): string[] {
+  const have = new Set(undos);
+  return migrations.filter((f) => !BEFORE_THE_CONVENTION.has(f) && !have.has(f));
+}
+
+const undoFiles = () => (existsSync(UNDO_DIR) ? readdirSync(UNDO_DIR).filter((f) => f.endsWith(".sql")) : []);
 
 /** The undo scripts: files in supabase/undo/, and the runbook's blocks
  *  ("-- Undo NNNN") for migrations from before the convention. */
@@ -34,13 +103,21 @@ function undoScripts(): { migration: string; undo: string; from: string }[] {
 
 describe("the undo convention", () => {
   it("every migration since the convention has an undo file of the same name", () => {
-    const missing = migrationFiles().filter((f) => !BEFORE_THE_CONVENTION.has(f) && !existsSync(path.join(UNDO_DIR, f)));
-    expect(missing, "add supabase/undo/<the migration's file name> (deploying.md, Undoing a migration)").toEqual([]);
+    expect(missingUndos(migrationFiles(), undoFiles()), "add supabase/undo/<the migration's file name> (deploying.md, Undoing a migration)").toEqual([]);
+  });
+
+  it("asks for one whatever the number: a 0059 or a 0061 added now needs one too", () => {
+    const now = [...BEFORE_THE_CONVENTION];
+    expect(missingUndos([...now, "0059_place_shelter.sql", "0061_accept_days_on_moved_dates.sql", "0063_next.sql"], [])).toEqual(["0059_place_shelter.sql", "0061_accept_days_on_moved_dates.sql", "0063_next.sql"]);
+    expect(missingUndos([...now, "0059_place_shelter.sql"], ["0059_place_shelter.sql"])).toEqual([]);
+  });
+
+  it("the list of older migrations names only files that exist", () => {
+    for (const f of BEFORE_THE_CONVENTION) expect(migrationFiles(), f).toContain(f);
   });
 
   it("every undo file names a migration that exists", () => {
-    const files = existsSync(UNDO_DIR) ? readdirSync(UNDO_DIR).filter((f) => f.endsWith(".sql")) : [];
-    for (const f of files) expect(migrationFiles(), f).toContain(f);
+    for (const f of undoFiles()) expect(migrationFiles(), f).toContain(f);
   });
 
   for (const s of undoScripts()) {

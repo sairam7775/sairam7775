@@ -31,12 +31,13 @@ What to do when something goes wrong on the live site, written so the owner can 
 
    Optional words: `BENTO_MAINTENANCE_NOTE` (a line for the maintenance page, plain text) and `BENTO_MAINTENANCE_UNTIL` (e.g. `about 15:00 Japan time`). Set them in the same visit, before the one redeploy.
 
-   Previews share the live database ([environments](environments.md)): if saving is the danger, set the same variable for **Preview** too.
+   Previews share the live database ([environments](environments.md)): if saving is the danger, set the same variable for **Preview** too. A variable set for Preview reaches only previews deployed after it; previews already running keep what they had.
 
 4. **Check it from a phone on mobile data** (so you see what travellers see, not a cached page): open `https://bentoman.app/trips`.
    - `down`: "Bento is resting for a bit", with your note. The home page and the guides still open.
    - `readonly`: your trips, with "Changes are paused for a little while…" at the top. Admin (`/admin`) says "Emergency switches: maintenance read-only".
    - A banner: the notice at the top of every page.
+   - Seeing the maintenance page when you meant `readonly`? Any value Bento doesn't know counts as `down`: check the spelling in Vercel (`/admin`, which names the value read, isn't served while down).
    - From a computer, `curl -sI https://bentoman.app/trips | grep -i x-bento-maintenance` says `down` or `readonly`.
 5. **Tell people** if it will last more than a few minutes, with the words below (in the banner or the note, and wherever you post updates).
 
@@ -44,14 +45,14 @@ What to do when something goes wrong on the live site, written so the owner can 
 
 ## Words travellers see
 
-Ready to paste into `BENTO_BANNER` or `BENTO_MAINTENANCE_NOTE` (plain text, up to 160 and 200 characters). They lead with what is safe.
+Ready to paste into `BENTO_BANNER` or `BENTO_MAINTENANCE_NOTE` (plain text, up to 160 and 200 characters). They say what works, and promise nothing about saved data: there are no backups, and a switch may be on because data is at risk.
 
 | Case | Words |
 |---|---|
 | Bento Man down or over quota | `Bento Man is resting for a bit. Your trips, days and bookings all work as usual.` |
-| A slow or broken page | `Something on Bento is slower than it should be. Your trips are safe; we're on it.` |
-| Read-only for a fix | `Your plans are all here to open, print and share. Saving is paused while we fix something.` |
-| Down | `We're fixing a problem. Everything you saved is kept and will be here when we're back.` |
+| A slow or broken page | `Something on Bento is slower than it should be. We're on it.` |
+| Read-only for a fix | `You can still open, print and download your plans. Saving is paused while we fix something.` |
+| Down | `We're fixing a problem. The guides still work, and this page will say when your trips are back.` |
 | Email not arriving | `Sign-up and password emails are slow right now. If one hasn't come, try again later.` |
 | After an incident | `Bento is back. Thank you for waiting.` |
 
@@ -59,7 +60,7 @@ Ready to paste into `BENTO_BANNER` or `BENTO_MAINTENANCE_NOTE` (plain text, up t
 
 | Name | Values | Effect | On and off | Takes |
 |---|---|---|---|---|
-| `BENTO_MAINTENANCE` | unset, `readonly`, `down` (anything else counts as `down`) | Read-only: everything opens, nothing is written. Down: only the home page, guides, policy pages and sign-in notices; the rest is the maintenance page (503) | Vercel → Settings → Environment Variables (Production), then Redeploy | One build, a few minutes |
+| `BENTO_MAINTENANCE` | unset, `readonly`, `down`; `off`, `false`, `0`, `no`, `none` are off; anything else counts as `down` (a misspelt `readonly` too) | Read-only: everything opens; Bento writes none of travellers' data (what still is: [deploying](deploying.md#emergency-switches)). Down: only the home page, guides, policy pages and sign-in notices; the rest is the maintenance page (503) | Vercel → Settings → Environment Variables (Production), then Redeploy | One build, a few minutes |
 | `BENTO_MAINTENANCE_NOTE` | plain text, ≤ 200 | "From us: …" on the maintenance page | The same | The same |
 | `BENTO_MAINTENANCE_UNTIL` | plain text, ≤ 80 | "Back by: …" on the maintenance page | The same | The same |
 | `BENTO_BANNER` | plain text, ≤ 160 | A notice at the top of every page, closable for the visit | The same | The same |
@@ -72,7 +73,11 @@ Ready to paste into `BENTO_BANNER` or `BENTO_MAINTENANCE_NOTE` (plain text, up t
 
 **Detect:** it started right after a deployment; pages error or something obvious broke.
 
-**Now:** Vercel → **Deployments** → the deployment before the bad one → **⋯** → **Instant Rollback** (or Promote). It's instant. On the Hobby plan you can roll back to the immediately previous deployment only ([Vercel: Instant Rollback](https://vercel.com/docs/instant-rollback)); an older one means a Redeploy of it (a build). While rolled back, new merges to `main` don't go live by themselves; undo it from the same page when the fix is merged.
+**Now:** Vercel → **Deployments** → the deployment before the bad one → **⋯** → **Instant Rollback** (or Promote). It's instant. On the Hobby plan you can roll back to the immediately previous deployment only ([Vercel: Instant Rollback](https://vercel.com/docs/instant-rollback)); an older one means a Redeploy of it (a build).
+
+Two things follow from a rollback:
+- **It brings back that deployment's variables**, switches included: if a switch was turned on after it was built, the rolled-back site runs without it. Check from the phone, and set the switch again if needed.
+- **Vercel stops giving the production domain to new deployments** until you undo the rollback. A switch turned on by Redeploy while rolled back builds a new deployment that isn't live: open it in Deployments and **Promote** it. New merges to `main` don't go live either; undo the rollback from the same page when the fix is merged.
 
 **Travellers:** usually nothing, it's quick. If it broke saving, a banner: "Something on Bento is slower than it should be…".
 
@@ -104,9 +109,24 @@ Ready to paste into `BENTO_BANNER` or `BENTO_MAINTENANCE_NOTE` (plain text, up t
 - Paused: Supabase dashboard → the organisation → the `bento-tokyo` project → **Resume project**, and confirm. It can take a few minutes.
 - A Supabase outage: nothing to do but wait and watch their status page.
 
-**Travellers:** "We're fixing a problem. Everything you saved is kept and will be here when we're back."
+**Travellers:** "We're fixing a problem. The guides still work, and this page will say when your trips are back."
 
 **Recover:** once the dashboard shows the project healthy, sign in with the test account and open a trip; then turn `down` off and redeploy.
+
+## The database refusing writes
+
+**What it is:** Supabase itself can stop writes. A Free project's disk is a fixed 2 GB; "When disk usage reaches 95%, Supabase puts your database into read-only mode", and a full disk shuts Postgres down until the project is upgraded. Separately, an organisation over its database size quota (500 MB on Free) "can be placed under a Fair Use service restriction (requests return a `402` status code)" ([Supabase: database size](https://supabase.com/docs/guides/platform/database-size); [pricing](https://supabase.com/pricing)).
+
+**Detect:** Vercel → Logs show `cannot execute INSERT in a read-only transaction` or answers with status 402; Supabase → the project's usage page shows the disk or database size near its limit.
+
+**What travellers see:** every save fails with Bento's usual "that didn't save" messages, and, because signing in writes too, **signing in fails**: the sign-in limiter refuses when it can't write (it fails closed), and Supabase's session refreshes write. So the `readonly` switch doesn't keep sign-in working here: people already signed in may keep reading until their session needs refreshing.
+
+**Now:**
+1. `down` if sign-in is failing for everyone; `readonly` plus a banner if only saving fails.
+2. Disk full: Supabase → Database → the largest tables (the Reports page) to see what grew. On Free, getting out means deleting data (the page shows the SQL to let one session write again) or upgrading the plan; deleting travellers' data is not something to do without thinking, and without backups it can't be undone. Upgrading costs money: the owner's decision.
+3. The 402 restriction: it is judged on the average size over the billing period, so reducing the size doesn't lift it at once; the way out is the plan, or Supabase's support.
+
+**Travellers:** "We're fixing a problem. The guides still work, and this page will say when your trips are back."
 
 ## Data lost or corrupted
 
@@ -178,7 +198,7 @@ Ready to paste into `BENTO_BANNER` or `BENTO_MAINTENANCE_NOTE` (plain text, up t
 
 ## Vercel down
 
-Nothing on our side changes it: Bento's pages come only from Vercel. Watch <https://www.vercel-status.com>. If you post updates elsewhere, say the site is down and trips are safe.
+Nothing on our side changes it: Bento's pages come only from Vercel. Watch <https://www.vercel-status.com>. If you post updates elsewhere, say the site is down and that you'll post again when it's back.
 
 ## The domain or DNS
 
@@ -190,7 +210,7 @@ Nothing on our side changes it: Bento's pages come only from Vercel. Watch <http
 
 **Detect:** a traveller or a check finds a wrong opening time, fare or a closed place.
 
-**Now:** to hide a place at once, open it in Admin → its city → the place (`/admin/places/<id>`) and press **Save** (with the fix, or as it is): saving a verified place puts it back to draft, and drafts are never shown to travellers or Bento Man, so it leaves new plans straight away. Verify it again once fixed. There is no separate "hide" button. (From reading the code, not tried on live: stops already saved in a trip stay in that trip.)
+**Now:** to hide a place at once, open it in Admin → its city → the place (`/admin/places/<id>`) and press **Save** (with the fix, or as it is): saving a verified place puts it back to draft, and drafts are never shown to travellers or Bento Man, so it leaves new plans straight away. Verify it again once fixed. There is no separate "hide" button, and saving is refused while `readonly` is on: turn it off first (or, if read-only must stay, the owner can set the place's `verification_status` to `draft` in the Supabase table editor, which is a live database change). (From reading the code, not tried on live: stops already saved in a trip stay in that trip.)
 
 Then fix the source: the seed file and a migration for loaded rows, loaded by the runbook in [deploying](deploying.md) (list the rows first, one transaction).
 
@@ -202,7 +222,7 @@ Today nothing pages you; you find out from a traveller or by looking. Free ways 
 
 - **Vercel** emails the deployment's creator when a deployment fails, by default, and sends usage warnings; on all plans ([Vercel: notifications](https://vercel.com/docs/notifications)). Check your Vercel notification settings have email on. It has no up-or-down alert.
 - **Supabase** emails before pausing a Free project and once it's paused ([free plan pausing](https://supabase.com/docs/guides/platform/free-plan-pausing)).
-- **An uptime check** from outside: UptimeRobot's free plan checks a web address every 5 minutes, 50 of them ([pricing](https://uptimerobot.com/pricing/)); Better Stack's free tier has 10 monitors with email alerts ([pricing](https://betterstack.com/pricing)). Point one at `https://bentoman.app/` (the home page: it needs no database) and one at `https://bentoman.app/sign-in`. Nothing has been signed up for: that's the owner's choice.
+- **An uptime check** from outside: UptimeRobot's free plan checks a web address every 5 minutes, 50 of them ([pricing](https://uptimerobot.com/pricing/)); Better Stack's free tier has 10 monitors with email alerts ([pricing](https://betterstack.com/pricing)). Point one at `https://bentoman.app/` (the home page, which needs no database: it says the site and Vercel are up). For the database, there is no health address yet. The nearest signed-out one is a shared-plan link that doesn't exist, `https://bentoman.app/shared/00000000000000000000000000000000`: it asks the database and answers "not found" (404) when the database answers, and Bento's error page when it doesn't (not tried on live; a check for the words "not found" would tell the two apart). A small `/api/health` route that reads one row and answers 200 or 503 would be better: proposed as a follow-up, not built. Nothing has been signed up for: that's the owner's choice.
 
 ## After the incident
 
