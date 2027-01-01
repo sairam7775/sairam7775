@@ -236,7 +236,7 @@ Text: `{colors.ink}` for headings and body, `{colors.ink-2}` for secondary copy,
 
 ## Elevation
 
-One shadow (`{elevation.tile}`) for tiles and floating pills. The lacquer box has no shadow — it is the ground the tiles sit in. Hover lifts a tile 2px (`.lift`).
+One shadow (`{elevation.tile}`) for tiles and floating pills. The lacquer box has no shadow — it is the ground the tiles sit in. Hover lifts a tile 2px (`.lift`), only where the pointer can hover: a touch screen keeps hover on the last thing tapped, so a tapped tile would stay up.
 
 ## Components
 

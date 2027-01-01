@@ -130,6 +130,19 @@ describe("a press shows at once", () => {
     expect(pressed.find((r) => r.selector.includes(".lift:active"))?.body).toMatch(/transform:\s*none/);
   });
 
+  // A touch screen keeps :hover on the last element tapped, so an unguarded
+  // hover look stays on after the tap (a day tile stayed raised on a Pixel).
+  // Every hover look of our own waits for a pointer that can hover, as
+  // Tailwind's `hover:` does; only reduced motion may switch one off anywhere.
+  it("a hover look of its own never sticks after a tap", () => {
+    const hovers = all.filter((r) => r.selector.includes(":hover"));
+    expect(hovers.map((r) => r.selector)).toContain(".lift:hover");
+    for (const r of hovers) {
+      if (r.wrapper.includes("prefers-reduced-motion: reduce")) continue;
+      expect(r.wrapper, r.selector).toContain("@media (hover: hover)");
+    }
+  });
+
   it("reduced motion keeps the tint and drops the movement", () => {
     expect(sinkRule!.wrapper).toContain("@media (prefers-reduced-motion: no-preference)");
     expect(tintRule!.wrapper).not.toContain("prefers-reduced-motion");

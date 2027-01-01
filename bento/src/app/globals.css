@@ -267,7 +267,11 @@ h1, h2, h3, h4 {
 .pop { animation: pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .ring { animation: ring 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .lift { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s; }
-.lift:hover { transform: translateY(-2px); }
+/* Only where the pointer can hover, as Tailwind's `hover:` does: a touch
+   screen keeps :hover on the last thing tapped, so a tapped tile stayed up. */
+@media (hover: hover) {
+  .lift:hover { transform: translateY(-2px); }
+}
 
 /* ---- Press. Anything pressable answers a press (press-feedback.test.ts),
    as soon as the browser counts one: a quick tap when the finger lifts
