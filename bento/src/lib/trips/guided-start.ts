@@ -104,14 +104,13 @@ export function parseGuidedStart(form: FormData): { ok: true; value: GuidedStart
 
 /** A trip is named after when it is, so the trips list and Edit trip say
  *  something: a rough one after its month and about how many nights, one
- *  with exact dates after the month it starts in and its nights. Only what
- *  was answered, never a place; "not sure yet" keeps no name. */
+ *  with exact dates after the month it starts in only (nights would go
+ *  stale with the first change of dates; the month can too, if the dates
+ *  move to another month, as a rough one's can). Only what was answered,
+ *  never a place; "not sure yet" keeps no name. */
 export function guidedTitle(g: Pick<GuidedStart, "when" | "month" | "nights" | "startDate" | "endDate">): string | null {
   if (g.when === "rough" && g.month) return t.roughTitle(monthLabel(g.month), g.nights);
-  if (g.when === "dates" && g.startDate && g.endDate) {
-    const nights = Math.round((Date.parse(`${g.endDate}T00:00:00Z`) - Date.parse(`${g.startDate}T00:00:00Z`)) / 86_400_000);
-    return t.datesTitle(monthLabel(g.startDate.slice(0, 7)), nights);
-  }
+  if (g.when === "dates" && g.startDate && g.endDate) return monthLabel(g.startDate.slice(0, 7));
   return null;
 }
 

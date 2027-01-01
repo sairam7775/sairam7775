@@ -253,6 +253,20 @@ async function askCovers(page: Page, bottom = false): Promise<string[]> {
   }, bottom);
 }
 
+/** The accessible name of what has the focus, as the browser gives it to a
+ *  screen reader (Chrome's accessibility tree, through DevTools). */
+async function focusedName(page: Page): Promise<string> {
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const { result } = await cdp.send("Runtime.evaluate", { expression: "document.activeElement" });
+    if (!result.objectId) return "";
+    const { nodes } = await cdp.send("Accessibility.getPartialAXTree", { objectId: result.objectId, fetchRelatives: false });
+    return String(nodes[0]?.name?.value ?? "");
+  } finally {
+    await cdp.detach();
+  }
+}
+
 /** Plays an on-screen keyboard leaving `height` px of the window visible
  *  (null: closed), the way phones report one: only visualViewport shrinks,
  *  the layout viewport stays. */
@@ -699,6 +713,8 @@ async function journey(page: Page, problems: Problems) {
     await page.waitForFunction(() => document.activeElement?.getAttribute("data-after-route") === "dates");
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     if (await page.locator("#after-route-said").textContent()) throw new Error("the dates step was said aloud as well as focused");
+    // ...so the focus itself must say it: named by the question, not "Next steps".
+    if (await focusedName(page) !== w.dates.text) throw new Error(`the focused step is named ${JSON.stringify(await focusedName(page))}`);
     await flow.getByRole("button", { name: w.dates.action, exact: true }).click();
     const dates = firstRouteDates();
     await page.locator("#startDate").fill(dates.start);
@@ -729,6 +745,7 @@ async function journey(page: Page, problems: Problems) {
     await flow.getByRole("button", { name: w.bookings.skip, exact: true }).click();
     await said(w.places.text).waitFor();
     await page.waitForFunction(() => document.activeElement?.getAttribute("data-after-route") === "places");
+    if (await focusedName(page) !== w.places.text) throw new Error(`the focused step is named ${JSON.stringify(await focusedName(page))}`);
     await page.getByRole("heading", { name: next.chatPlaces.title }).waitFor();
     const names = await flow.getByRole("button").allTextContents();
     const want = [copy.chat.examples.days, w.chips.mustSees("Kyoto")];
@@ -811,21 +828,26 @@ async function journey(page: Page, problems: Problems) {
     await load(page, `/trips/${REJECT_ROUTE_TRIP_ID}`);
     await page.getByRole("heading", { level: 1, name: REJECT_ROUTE_TITLE }).waitFor();
     await page.getByRole("button", { name: copy.proposal.reject, exact: true }).click();
-    await page.waitForFunction((rejected) => {
-      const el = document.activeElement;
-      return el?.hasAttribute("data-answered") && el.textContent === rejected;
-    }, copy.proposal.status.rejected);
+    await page.waitForFunction(() => document.activeElement?.hasAttribute("data-answered") ?? false);
+    // Heard as what was rejected, in words, not the upper-case tag.
+    const name = await focusedName(page);
+    if (name !== copy.proposal.answered.rejected("Kyoto, two nights")) throw new Error(`the card's answer is named ${JSON.stringify(name)}`);
     if (await page.getByRole("button", { name: copy.proposal.accept, exact: true }).count()) throw new Error("the card still offers Accept");
   });
 
   await step("on a phone nothing to press rests under the Ask Bento Man button, and the page ends above it", page, async () => {
     const pages = [`/trips/${TRIP_ID}`, `/trips/${PHONE_ROUTE_TRIP_ID}`, vault, `${vault}?add=flight#add-booking`];
     try {
-      for (const size of [{ width: 360, height: 740 }, { width: 412, height: 915 }]) {
+      // Upright, and held sideways, where the day strip and the dock share a short screen.
+      for (const size of [{ width: 360, height: 740 }, { width: 412, height: 915 }, { width: 740, height: 360 }, { width: 844, height: 390 }]) {
         await page.setViewportSize(size);
         for (const pathname of pages) {
           await load(page, pathname);
           await page.waitForLoadState("networkidle");
+          // A field reached by Tab, or a link's target, is scrolled to rest above the dock.
+          const padding = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0);
+          const dock = await page.evaluate(() => document.querySelector("[data-ask-dock]")?.getBoundingClientRect().height ?? 0);
+          if (padding < dock) throw new Error(`${pathname} at ${size.width}x${size.height}: scroll padding ${padding} px under a ${dock} px dock`);
           const first = await askCovers(page);
           if (first.length) throw new Error(`${pathname} at ${size.width}x${size.height}, on arrival: covered ${first.join(", ")}`);
           await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -867,12 +889,18 @@ async function journey(page: Page, problems: Problems) {
       await tab.keyboard.type("Is Gion nice at night?");
       const focused = () => box.evaluate((el) => el === document.activeElement);
       if (!(await focused())) throw new Error("tapping the box didn't focus it");
+      // Sent by tapping Send. In Chrome the tap itself moves the focus to the
+      // button, so this path passes without the box letting go; it guards
+      // against the reply taking the focus back. Safari on iPhone doesn't
+      // focus a tapped button, so there the box letting go is what lowers
+      // the keyboard: that path is NOT covered here (only on a real phone).
       await sheet.getByRole("button", { name: copy.chat.send, exact: true }).tap();
       if (await focused()) throw new Error("the box kept the focus after Send: the keyboard stays up over the reply");
       await tab.locator("#bento-man-replied").filter({ hasText: copy.chat.replied }).waitFor({ state: "attached" });
       await tab.waitForLoadState("networkidle");
       if (await focused()) throw new Error("the reply put the focus back in the box: the keyboard comes up over it");
-      // Sent with the keyboard's own Enter key, where nothing else takes the focus.
+      // Sent with the keyboard's own Enter key, where nothing else takes the
+      // focus: this path fails if the box doesn't let go after sending.
       await box.tap();
       await tab.keyboard.type("And Pontocho?");
       const replied = tab.waitForResponse(`${APP}/api/chat`);

@@ -112,7 +112,10 @@ export function TripChat({ children }: { children: ReactNode }) {
       <div
         data-ask-dock
         hidden={mobileOpen}
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-rule bg-paper px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] print:hidden lg:hidden"
+        // Slimmer on a short screen (a phone held sideways), where the day
+        // strip already takes the top; the pill stops at a phone's width,
+        // centred, on a tablet.
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-rule bg-paper px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] print:hidden lg:hidden [@media(max-height:500px)]:pt-1 [@media(max-height:500px)]:pb-[calc(env(safe-area-inset-bottom)+0.25rem)]"
       >
         <button
           ref={trigger}
@@ -121,7 +124,7 @@ export function TripChat({ children }: { children: ReactNode }) {
           aria-expanded={mobileOpen}
           aria-controls="bento-man"
           onClick={() => setOpen(true)}
-          className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-5 text-[0.9rem] font-medium text-on-accent hover:bg-accent-deep"
+          className="mx-auto flex min-h-11 w-full max-w-md items-center justify-center rounded-full bg-accent px-5 text-[0.9rem] font-medium text-on-accent hover:bg-accent-deep [@media(max-height:500px)]:min-h-10"
         >
           {copy.trip.askBentoMan}
         </button>

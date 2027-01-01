@@ -45,7 +45,6 @@ export function ProposalCard({ tripId, messageId, proposal, status, cityNames, c
   const was = useRef(status);
   const card = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const answered = was.current === "proposed" && status !== "proposed";
     // The answer once per answer on this page, however often the card is
     // drawn (the message id lets a dashboard count it once across tabs), and
     // for a first route where it left the traveller.
@@ -53,10 +52,9 @@ export function ProposalCard({ tripId, messageId, proposal, status, cityNames, c
       if (event === "proposal_answered") recordProposalAnswered(props as unknown as ProposalAnswered);
       else track(event, props);
     }
+    const before = was.current;
     was.current = status;
-    // Accept or Reject went with its answer: if it had the focus, the focus
-    // goes on to what comes next, read once as it lands.
-    if (answered && focusLost(document)) answeredFocusTarget(card.current!, card.current?.closest("[data-conversation]") ?? null)?.focus({ preventScroll: true });
+    if (card.current) focusAfterAnswer(before, status, document, card.current);
   }, [status, proposal, messageId, onBookings]);
   // Accepted while the card was open: Bento Man cheers where the buttons
   // were, which is where the traveller is looking. A reload doesn't replay
@@ -77,10 +75,15 @@ export function ProposalCard({ tripId, messageId, proposal, status, cityNames, c
   const routeWide = proposal.route ? routeWideCoverage(proposal.route.after) : null;
   return (
     <div ref={card} className="mt-3 overflow-hidden rounded-tile border border-rule bg-paper pop">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-sunk px-4 py-2.5">
+      <div
+        // Rejected, the buttons are gone: this is where the focus goes, named
+        // in words (the tag is upper case) with what was rejected.
+        {...(status === "rejected" ? { "data-answered": "", tabIndex: -1, role: "group", "aria-label": t.answered.rejected(proposal.summary) } : {})}
+        className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-sunk px-4 py-2.5 outline-none"
+      >
         <span className="text-[0.88rem] leading-snug text-ink-2"><span className="font-semibold text-ink">{t.heading}</span> · {proposal.summary}</span>
         {status !== "proposed" && (
-          <span data-answered={status === "rejected" ? "" : undefined} tabIndex={status === "rejected" ? -1 : undefined} className={`mono rounded-full px-2 py-0.5 text-[0.76rem] uppercase tracking-[0.1em] outline-none ${status === "accepted" ? "bg-edamame-soft text-edamame" : "bg-ume-soft text-ume"}`}>
+          <span className={`mono rounded-full px-2 py-0.5 text-[0.76rem] uppercase tracking-[0.1em] ${status === "accepted" ? "bg-edamame-soft text-edamame" : "bg-ume-soft text-ume"}`}>
             {t.status[status]}
           </span>
         )}
@@ -248,7 +251,7 @@ export function ProposalCard({ tripId, messageId, proposal, status, cityNames, c
         </div>
       )}
       {cheer && status === "accepted" && (
-        <AcceptedNote planHref={onBookings ? planLinkAfterAccept(tripId, proposal) : null} />
+        <AcceptedNote planHref={onBookings ? planLinkAfterAccept(tripId, proposal) : null} label={t.answered.accepted(proposal.summary)} />
       )}
     </div>
   );
@@ -261,16 +264,27 @@ export function answeredFocusTarget(card: ParentNode, chat: ParentNode | null): 
   return chat?.querySelector<HTMLElement>("[data-after-route]") ?? card.querySelector<HTMLElement>("[data-answered]");
 }
 
+/** Once Accept or Reject has gone with its answer (the card was proposed
+ *  and isn't now), a focus it had, now lost to the page, goes on to what
+ *  comes next, read once as it lands. Focus the traveller put elsewhere
+ *  stays. */
+export function focusAfterAnswer(was: ProposalStatus, now: ProposalStatus, doc: Pick<Document, "activeElement" | "body">, card: HTMLElement): void {
+  if (was !== "proposed" || now === "proposed" || !focusLost(doc)) return;
+  answeredFocusTarget(card, card.closest("[data-conversation]"))?.focus({ preventScroll: true });
+}
+
 /** Bento Man cheering where the buttons were. `planHref`: on Bookings, where
  *  the plan isn't on screen, a link to the change (`planLinkAfterAccept`).
  *  What comes after a first route is the chat's own next message
  *  (`after-route-message.tsx`), right under this card, so the note offers no
  *  second button for the same step. */
-export function AcceptedNote({ planHref }: { planHref: string | null }) {
+export function AcceptedNote({ planHref, label }: { planHref: string | null; label?: string }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-sunk px-4 py-2.5">
       <BentoManFigure figure="head-happy" size={32} />
-      <p data-answered="" tabIndex={-1} className="text-[0.9rem] text-ink-2 outline-none">{t.inPlan}</p>
+      {/* Where the focus goes once Accept has gone, named with what was
+          accepted; not a live region, so it is read once, as it lands. */}
+      <p data-answered="" tabIndex={-1} role="group" aria-label={label} className="text-[0.9rem] text-ink-2 outline-none">{t.inPlan}</p>
       {planHref && (
         <Link href={planHref} className="inline-flex min-h-10 items-center text-[0.9rem] font-medium text-accent-ink hover:underline">
           {t.seeOnPlan}

@@ -41,7 +41,7 @@ describe("startGuidedTrip", () => {
 
   it("saves known dates on the trip, named after them, and leaves preferences alone when none were chosen", async () => {
     await startGuidedTrip(null, form({ when: "dates", startDate: "2026-11-20", endDate: "2026-11-29", people: "1" }));
-    expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ start_date: "2026-11-20", end_date: "2026-11-29", title: "November 2026, 9 nights" }));
+    expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ start_date: "2026-11-20", end_date: "2026-11-29", title: "November 2026" }));
     expect(mocks.savePreferences).not.toHaveBeenCalled();
   });
 

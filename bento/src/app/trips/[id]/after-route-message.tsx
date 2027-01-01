@@ -58,9 +58,12 @@ export { focusLost, sayStepAloud } from "./focus-lost";
 /** The message itself, with no state of its own. */
 export function AfterRouteBody({ tripId, step, chips, uncovered = [], onChip, boxRef }: Props & { boxRef?: RefObject<HTMLDivElement | null> }) {
   return (
-    <div ref={boxRef} tabIndex={-1} aria-label={t.label} data-after-route={step} className="outline-none">
+    // Named by its own words: where the focus lands after an answer, a
+    // screen reader hears the question itself (the live region then stays
+    // quiet, so it is heard once). One chat a page, so one id.
+    <div ref={boxRef} tabIndex={-1} role="group" aria-labelledby="after-route-text" data-after-route={step} className="outline-none">
       <BentoManSays figure="head-rest" size={24} tone="panel" bubbleClassName="px-4 py-2.5">
-        <p className="whitespace-pre-wrap break-words text-[0.95rem] leading-relaxed">{afterRouteText(step, uncovered)}</p>
+        <p id="after-route-text" className="whitespace-pre-wrap break-words text-[0.95rem] leading-relaxed">{afterRouteText(step, uncovered)}</p>
       </BentoManSays>
       {step !== "uncovered" && (
         <div role="group" aria-label={t.label} className="mt-2 pl-9">

@@ -30,12 +30,10 @@ describe("guidedTitle", () => {
     expect(guidedTitle({ when: "rough", month: "2026-11", nights: null, startDate: null, endDate: null })).toBe("November 2026");
   });
 
-  it("names a trip with exact dates after its first month and its nights, in the same shape", () => {
-    expect(guidedTitle({ when: "dates", month: null, nights: null, startDate: "2027-03-03", endDate: "2027-03-07" })).toBe("March 2027, 4 nights");
+  it("names a trip with exact dates after the month it starts in, and nothing that goes stale sooner (no nights)", () => {
+    expect(guidedTitle({ when: "dates", month: null, nights: null, startDate: "2027-03-03", endDate: "2027-03-07" })).toBe("March 2027");
     // Across a month's end: the month it starts in.
-    expect(guidedTitle({ when: "dates", month: null, nights: null, startDate: "2027-03-30", endDate: "2027-04-02" })).toBe("March 2027, 3 nights");
-    expect(guidedTitle({ when: "dates", month: null, nights: null, startDate: "2027-03-03", endDate: "2027-03-04" })).toBe("March 2027, 1 night");
-    // In and out the same day: no nights to count.
+    expect(guidedTitle({ when: "dates", month: null, nights: null, startDate: "2027-03-30", endDate: "2027-04-02" })).toBe("March 2027");
     expect(guidedTitle({ when: "dates", month: null, nights: null, startDate: "2027-03-03", endDate: "2027-03-03" })).toBe("March 2027");
   });
 
@@ -47,7 +45,7 @@ describe("guidedTitle", () => {
   it("is what a guided trip is created with", () => {
     const g = parseGuidedStart(form({ when: "dates", startDate: "2027-03-03", endDate: "2027-03-07", places: "Kyoto" }));
     if (!g.ok) throw new Error(g.error);
-    expect(guidedTitle(g.value)).toBe("March 2027, 4 nights");
+    expect(guidedTitle(g.value)).toBe("March 2027");
   });
 });
 

@@ -441,8 +441,6 @@ export const en = {
       pending: "Starting…",
       // A rough trip's name, so the trips list still says when.
       roughTitle: (month: string, nights: number | null) => (nights ? `${month}, about ${nightCount(nights)}` : month),
-      // A trip with exact dates: the month it starts in and its nights.
-      datesTitle: (month: string, nights: number) => (nights > 0 ? `${month}, ${nightCount(nights)}` : month),
       // The first message, put in Bento Man's box for the traveller to send.
       starter: {
         aboutNights: (nights: number, month: string) => `About ${nightCount(nights)} in ${month}`,
@@ -1046,6 +1044,11 @@ export const en = {
       proposed: "Proposed",
       accepted: "Accepted",
       rejected: "Rejected",
+    },
+    // Read out when the focus lands on an answered card (its buttons gone).
+    answered: {
+      accepted: (summary: string) => `It's in your plan: ${summary}`,
+      rejected: (summary: string) => `Rejected: ${summary}`,
     },
     dates: "Dates",
     changesTo: " changes to ",
