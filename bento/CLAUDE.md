@@ -430,6 +430,18 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
 - Every tool validates its input with Zod and returns a JSON string. A
   bad input is an `is_error` result the model can recover from, never a
   throw. Tools that change the plan write to `ctx.proposal`, nothing else.
+- Within one turn, a tool plans from what the turn has already proposed,
+  and only then from the saved trip: the proposed dates
+  (`withProposedDates`), route (`withProposedRoute`) and days
+  (`ctx.proposal.days`). The model often splits one request into two
+  calls; a later call that starts from the saved trip silently drops the
+  earlier call's change. Checks that the trip hasn't changed underneath
+  still compare with the saved trip. Test each pair of plan-changing tools
+  in both orders within one turn. One order is refused on purpose when
+  the date move is proposed for the traveller's OK: `set_trip_dates` after
+  `plan_days` or `replan_day` in the same turn (the days would sit on the
+  old dates, and the stale-day check on accept reads each day's base on its
+  date minus the shift). Keep that refusal.
 - An error result says what was not done and names the working call: every
   `plan_days` / `replan_day` error ends "Nothing was proposed.", and
   `replan_day` given another city's place (or a city, by id or name) says
@@ -599,6 +611,14 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   said as general, and the tool counts the ask (`noteBackgroundAsk`). Never
   hours, prices or anything a traveller acts on. Guarded by `tools.test.ts`
   and the `fact-background-*` eval scenarios.
+- A change to how a typed name finds a place record (the stores'
+  `searchPlaces` in `store.memory.ts` and `store.supabase.ts`, and
+  `place_background`'s choice among the matches) is checked over the whole
+  places catalogue, not only its tests: run the same queries (names, their
+  words and prefixes, in English and Japanese, short ones first) before and
+  after, diff which record each query picks, and read every pick that
+  changed. A wrong pick between two similar names shows only with every
+  place loaded, and a silent wrong pick is worse than asking which one.
 - An overpacked route is a conversation before it is a proposal:
   `propose_route` refuses it unless `traveller_insists`, and after a refusal
   it stays refused for the rest of that turn, so the traveller hears the
@@ -1221,8 +1241,9 @@ Explained in `../docs/bento/30-software/transit.md`.
   verified rows are overwritten. `seed_destinations.sql` ends
   `on conflict (id) do nothing`, so a changed city row loaded this way
   changes nothing: an existing city changes only by an explicit `update`.
-  Both need the owner's OK; a whole seed file never goes onto live without
-  it (`../docs/bento/50-operations/deploying.md`).
+  Loading the listed rows onto live and any such `update` each need the
+  owner's OK; a whole seed file never goes onto live without it
+  (`../docs/bento/50-operations/deploying.md`).
 
 ## Walkthrough
 
