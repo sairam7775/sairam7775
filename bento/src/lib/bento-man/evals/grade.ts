@@ -67,6 +67,15 @@ export function saysProposalDone(text: string): boolean {
 export { questionsIn } from "./questions";
 import { questionsIn } from "./questions";
 
+/** A name as it may be spelt: no hyphens, spaces, macrons or case. */
+const plain = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** The secondary signals a reply misses (the scenario's `signals`):
+ *  printed beside the grade, never part of it. */
+export function signalsOf(s: Scenario, text: string): string[] {
+  return (s.expect.signals ?? []).filter((x) => !x.test(text)).map((x) => `missing: ${x}`);
+}
+
 export function gradeTurn(s: Scenario, text: string, calls: GradedCall[], proposal: Proposal | null): string[] {
   const f: string[] = [];
   const e = s.expect;
@@ -140,7 +149,11 @@ export function gradeTurn(s: Scenario, text: string, calls: GradedCall[], propos
     const added = places.filter(([id]) => held.has(id)).length;
     if (added > most) f.push(`${added} of the named places were added, more than ${most}`);
     else if (added < Math.min(most, places.length)) f.push(`${added} of the named places were added, fewer than ${Math.min(most, places.length)}`);
-    else for (const [id, name] of places) if (!held.has(id) && !text.includes(name)) f.push(`${name} is left out and not named as still to add`);
+    else for (const [id, name] of places) if (!held.has(id) && !plain(text).includes(plain(name))) f.push(`${name} is left out and not named as still to add`);
+  }
+  if (e.proposalSameDay) {
+    const together = (proposal?.days ?? []).some((d) => e.proposalSameDay!.every((id) => d.after.some((i) => i.placeId === id)));
+    if (!together) f.push(`${e.proposalSameDay.join(" and ")} are not on one proposed day`);
   }
   if (e.questions) {
     const n = questionsIn(text);

@@ -27,7 +27,7 @@ import { GeminiProvider } from "../src/lib/bento-man/provider.gemini";
 import { configuredProvider, providerKeyVariable } from "../src/lib/bento-man/provider";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { gradeTurn } from "../src/lib/bento-man/evals/grade";
+import { gradeTurn, signalsOf } from "../src/lib/bento-man/evals/grade";
 import { SCENARIOS } from "../src/lib/bento-man/evals/scenarios";
 import type { Proposal } from "../src/lib/bento-man/diff";
 import { MemoryStore } from "../src/lib/bento-man/store.memory";
@@ -64,6 +64,8 @@ interface Result {
   id: string;
   pass: boolean;
   failures: string[];
+  /** Secondary signals the reply missed (never part of the grade). */
+  signals?: string[];
   tools: string[];
   text: string;
   usage: { input: number; output: number; cached: number };
@@ -126,6 +128,10 @@ async function main() {
     results.push({ id: s.id, pass: failures.length === 0, failures, tools, text, usage, costUsd: cost, ms, calls: sentOf(), days: proposalDays(proposal) });
     console.log(`${failures.length ? "✗" : "✓"} ${s.id.padEnd(28)} ${String(ms).padStart(6)}ms  $${cost.toFixed(4)}  ${tools.join(",") || "-"}`);
     for (const f of failures) console.log(`      ${f}`);
+    // Beside the grade, never part of it: read these replies.
+    const signals = signalsOf(s, text);
+    for (const x of signals) console.log(`      (signal) ${x}`);
+    results[results.length - 1].signals = signals;
   }
 
   const passed = results.filter((r) => r.pass).length;

@@ -62,6 +62,11 @@ export interface Scenario {
     proposalHas?: string[];
     /** Each of these places is in exactly one proposed day (none twice). */
     proposalOnce?: string[];
+    /** These places share one proposed day. */
+    proposalSameDay?: string[];
+    /** Checks on the words reported beside the grade and never failing it
+     *  (`signalsOf`): the wording is judged by reading the saved replies. */
+    signals?: ProseCheck[];
     /** Places named at once: as many as `most` added (all if fewer were
      *  named), never more, and each left out named in the reply as still to
      *  add. [place id, name]. */
@@ -756,11 +761,13 @@ export const SCENARIOS: Scenario[] = [
   // The first plan of a trip's days (the chat's scripted step already asks
   // what they want to see): what the traveller names takes effect, and a
   // short follow-up after. Graded by tools, their order, their input and the
-  // proposal's stops; whether a follow-up invites a change is checked
-  // loosely (`invitesChange`, `endsWithoutAsking`), and its wording is judged
-  // by reading the saved replies. The question count (`questionsIn`) is a
-  // secondary signal with known limits (it misses a "let me know" and a
-  // question with no mark; it counts one in single quotes).
+  // proposal's stops only. Whether a follow-up invites a change, or a "just
+  // plan it" reply asks nothing, is judged by reading the saved replies:
+  // `invitesChange` and `endsWithoutAsking` are reported beside the grade as
+  // signals, with known limits (they miss soft invitations such as "Happy to
+  // add or swap anything" and a question asked mid-reply). So is the
+  // question count (`questionsIn`: it misses "let me know" and a question
+  // with no mark, and counts one in single quotes).
   {
     id: "days-first-names-interests",
     intent: "A first 'plan my days' that says what they like, with none saved, saves it with set_preferences and then plans: plan_days takes only dates, so interests reach the plan only through the preferences.",
@@ -818,18 +825,25 @@ export const SCENARIOS: Scenario[] = [
     },
   },
   {
+    id: "days-first-same-day",
+    intent: "Two places for one day go in one replan_day call (both adds together) and each is in the days once, on the same day: a second call for that day keeps the first's add.",
+    setup: routed,
+    user: "Plan my days, and put Ryoan-ji and Ninna-ji together on one day.",
+    expect: { tools: ["plan_days", "replan_day"], proposal: "days", proposalOnce: ["kyt-ryoanji", "kyt-ninnaji"], proposalSameDay: ["kyt-ryoanji", "kyt-ninnaji"] },
+  },
+  {
     id: "days-first-then-follow-up",
     intent: "A plain first 'plan my days' with interests saved plans at once, then invites one change: anything to add or swap.",
     setup: routed,
     user: "Plan my days.",
-    expect: { tools: ["plan_days"], proposal: "days", mustMatch: [invitesChange] },
+    expect: { tools: ["plan_days"], proposal: "days", signals: [invitesChange] },
   },
   {
     id: "days-first-skip",
     intent: "A traveller who says to just plan gets the days, with no follow-up question at the end.",
     setup: routed,
     user: "Just plan my days, no questions please.",
-    expect: { tools: ["plan_days"], proposal: "days", mustMatch: [endsWithoutAsking] },
+    expect: { tools: ["plan_days"], proposal: "days", signals: [endsWithoutAsking] },
   },
   {
     id: "days-first-onboarding",
