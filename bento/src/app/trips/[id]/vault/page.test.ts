@@ -1,0 +1,122 @@
+/** The Bookings page as a side page: calm with nothing to book yet, the
+ *  gaps once a day is planned, and old welcome links still opening it.
+ *  The page's element tree is read without drawing it (the tour and the
+ *  chat are client pieces), with every read answered from memory. */
+import { isValidElement, type ReactElement, type ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const TRIP = "11111111-1111-4111-8111-111111111111";
+const db = vi.hoisted(() => ({
+  trip: { id: "", start_date: "2027-04-10" as string | null, end_date: "2027-04-13" as string | null },
+  days: [] as { date: string; itinerary_items: { place_id: string }[] }[],
+  bookings: [] as unknown[],
+}));
+vi.mock("next/navigation", () => ({
+  redirect: (to: string) => { throw new Error(`redirect:${to}`); },
+  notFound: () => { throw new Error("notFound"); },
+}));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }), headers: async () => new Headers() }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) },
+    from: (table: string) => {
+      const rows = (): unknown[] => table === "trip_cities"
+        ? [{ city_id: "kyoto", nights: 3, sort_order: 0, arrive_date: "2027-04-10", depart_date: "2027-04-13", cities: { name: "Kyoto" } }]
+        : table === "itinerary_days" ? db.days : [];
+      const chain: Record<string, unknown> = {};
+      for (const m of ["select", "eq", "order", "in"]) chain[m] = () => chain;
+      chain.maybeSingle = async () => ({ data: table === "trips" ? { ...db.trip, id: TRIP } : null, error: null });
+      chain.then = (ok: (v: unknown) => unknown) => ok({ data: rows(), error: null });
+      return chain;
+    },
+  }),
+}));
+vi.mock("@/lib/vault/store", async (actual) => ({ ...(await actual<typeof import("@/lib/vault/store")>()), loadBookings: async () => db.bookings }));
+vi.mock("./load-luggage", () => ({ loadTravelDays: async () => null }));
+vi.mock("../load-chat", () => ({ loadChat: async () => ({ messages: [], cityNames: {}, cityTiers: {} }) }));
+vi.mock("@/lib/bento-man/store.supabase", () => ({ SupabaseStore: class {} }));
+vi.mock("./actions", () => ({ deleteBooking: async () => {}, dismissGap: async () => {}, restoreGap: async () => {}, saveBooking: async () => {} }));
+
+const { default: VaultPage } = await import("./page");
+const { BentoManCard } = await import("./bento-man-card");
+const { GapList, CoverageRibbon } = await import("./gap-cards");
+const { BackToPlanLink, VaultCalm } = await import("./planning-links");
+const { Chat } = await import("../chat");
+const { copy } = await import("@/copy");
+
+function elements(node: ReactNode): ReactElement<Record<string, unknown>>[] {
+  if (Array.isArray(node)) return node.flatMap(elements);
+  if (!isValidElement(node)) return [];
+  const el = node as ReactElement<Record<string, unknown>>;
+  return [el, ...elements(el.props.children as ReactNode), ...elements(el.props.heading as ReactNode)];
+}
+const text = (els: ReactElement<Record<string, unknown>>[]) => els.map((e) => e.props.children).flat().filter((c) => typeof c === "string").join("|");
+const page = async (sp: Record<string, string> = {}) =>
+  elements(await VaultPage({ params: Promise.resolve({ id: TRIP }), searchParams: Promise.resolve(sp) } as never));
+const booking = { id: "b1", type: "accommodation", title: "Guesthouse", provider: null, startsAt: "2027-04-10T15:00:00Z", endsAt: "2027-04-11T10:00:00Z", startTimeKnown: true, endTimeKnown: true, reference: null, referenceMasked: null, referenceError: null, notes: null, costAmount: null, costCurrency: null, cityId: "kyoto", toCityId: null, placeId: null, plannedOn: null };
+
+beforeEach(() => {
+  db.trip = { id: TRIP, start_date: "2027-04-10", end_date: "2027-04-13" };
+  db.days = [];
+  db.bookings = [];
+});
+
+describe("Bookings before any day is planned (a route just accepted)", () => {
+  it("is calm: no blocking count, no wall of gap cards, a friendly empty state", async () => {
+    const els = await page();
+    expect(els.some((e) => e.type === VaultCalm)).toBe(true);
+    expect(els.some((e) => e.type === GapList)).toBe(false);
+    // The red ribbon of unbooked nights is left out too.
+    expect(els.some((e) => e.type === CoverageRibbon)).toBe(false);
+    expect(text(els)).not.toMatch(/\d+ blocking/);
+    const card = els.find((e) => e.type === BentoManCard)!;
+    expect(card.props.tip).toEqual({ tip: copy.vault.bentoMan.calm, asks: [] });
+    // Said once: not again under the form ("the ribbon above" isn't there).
+    expect(text(els)).not.toContain(copy.vault.empty);
+  });
+
+  it("with no dates, keeps the ribbon's line, now with a way to add them", async () => {
+    db.trip = { id: TRIP, start_date: null, end_date: null };
+    const els = await page();
+    expect(els.some((e) => e.type === VaultCalm)).toBe(true);
+    const ribbon = els.find((e) => e.type === CoverageRibbon)!;
+    expect(ribbon.props).toMatchObject({ tripId: TRIP, nights: [] });
+    expect(els.find((e) => e.type === BentoManCard)!.props.tip).toEqual({ tip: copy.vault.bentoMan.calmNoDates, asks: [] });
+  });
+});
+
+describe("Bookings once a day has a stop", () => {
+  it("shows the gaps as before, with the way back to planning at the top", async () => {
+    db.days = [{ date: "2027-04-10", itinerary_items: [{ place_id: "kyt-kiyomizu" }] }];
+    const els = await page();
+    expect(els.some((e) => e.type === VaultCalm)).toBe(false);
+    const gaps = els.find((e) => e.type === GapList)!;
+    expect((gaps.props.gaps as unknown[]).length).toBeGreaterThan(0);
+    expect(text(els)).toContain(copy.vault.blocking(1));
+    expect(els.find((e) => e.type === BackToPlanLink)!.props).toMatchObject({ tripId: TRIP, calm: false });
+    expect(text(els)).toContain(copy.vault.empty);
+  });
+
+  it("also shows them once something is booked, days or not", async () => {
+    db.bookings = [booking];
+    const els = await page();
+    expect(els.some((e) => e.type === VaultCalm)).toBe(false);
+    expect(els.some((e) => e.type === GapList)).toBe(true);
+  });
+});
+
+describe("old addresses", () => {
+  it("still open the page from a first route's welcome link, with no welcome that says bookings come next", async () => {
+    const els = await page({ welcome: "1", accepted: "22222222-2222-4222-8222-222222222222" });
+    const tip = els.find((e) => e.type === BentoManCard)!.props.tip as Record<string, unknown>;
+    expect(tip).not.toHaveProperty("lead");
+    expect(JSON.stringify(tip)).not.toMatch(/where you.ll sleep/i);
+  });
+});
+
+describe("the chat on Bookings", () => {
+  it("knows it is on Bookings, so an accepted change links to the plan", async () => {
+    const els = await page();
+    expect(els.find((e) => e.type === Chat)!.props.onBookings).toBe(true);
+  });
+});

@@ -1,0 +1,67 @@
+/** Bookings as a side page: the way back to planning, the calm empty state
+ *  before any day is planned, and a real way to add dates. */
+import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const track = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/analytics/client", () => ({ track }));
+vi.mock("./actions", () => ({ dismissGap: async () => {}, restoreGap: async () => {} }));
+
+const { BackToPlanLink, VaultCalm } = await import("./planning-links");
+const { CoverageRibbon } = await import("./gap-cards");
+const { copy } = await import("@/copy");
+
+const TRIP = "11111111-1111-4111-8111-111111111111";
+const t = copy.vault;
+
+function elements(node: ReactNode): ReactElement<Record<string, unknown>>[] {
+  if (Array.isArray(node)) return node.flatMap(elements);
+  if (!isValidElement(node)) return [];
+  const el = node as ReactElement<Record<string, unknown>>;
+  return [el, ...elements(el.props.children as ReactNode)];
+}
+
+beforeEach(() => track.mockClear());
+
+describe("BackToPlanLink", () => {
+  it("goes to the plan, marked for the tour", () => {
+    const out = renderToStaticMarkup(createElement(BackToPlanLink, { tripId: TRIP, calm: false }));
+    expect(out).toContain(`href="/trips/${TRIP}"`);
+    expect(out).toContain(`data-tour="back-to-plan"`);
+    expect(out).toContain(t.backToPlan);
+  });
+
+  it("counts its use by name and state only", () => {
+    const link = elements(BackToPlanLink({ tripId: TRIP, calm: true })).find((e) => e.props.href === `/trips/${TRIP}`)!;
+    (link.props.onClick as () => void)();
+    expect(track).toHaveBeenCalledWith("back_to_planning", { calm: true });
+  });
+});
+
+describe("VaultCalm", () => {
+  it("says nothing is booked yet, with Add a booking and the way back to planning", () => {
+    const out = renderToStaticMarkup(createElement(VaultCalm, { tripId: TRIP }));
+    expect(out).toContain(t.calm.title);
+    expect(out).toContain(t.calm.add);
+    // Opens the form where it is, as a gap card's Add a booking does.
+    expect(out).toContain(`href="/trips/${TRIP}/vault?add=accommodation#add-booking"`);
+    expect(out).toContain(`href="/trips/${TRIP}"`);
+    expect(out).toContain(t.backToPlan);
+    expect(out).not.toContain(t.severity.blocking);
+  });
+});
+
+describe("CoverageRibbon with no dates", () => {
+  it("links to adding the dates on the plan", () => {
+    const out = renderToStaticMarkup(createElement(CoverageRibbon, { tripId: TRIP, nights: [], covered: 0 }));
+    expect(out).toContain(t.ribbon.noDates);
+    expect(out).toContain(`href="/trips/${TRIP}#trip-edit"`);
+    expect(out).toContain(t.ribbon.addDates);
+  });
+
+  it("has no such link once there are nights", () => {
+    const out = renderToStaticMarkup(createElement(CoverageRibbon, { tripId: TRIP, nights: [{ date: "2027-04-10", cityId: "kyoto", cityName: "Kyoto", covered: false, bookingTitle: null }], covered: 0 }));
+    expect(out).not.toContain("#trip-edit");
+  });
+});

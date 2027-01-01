@@ -25,7 +25,8 @@ import { AnalyticsUser, TrackOnce } from "@/components/analytics/analytics";
 import { bentoManTip } from "@/lib/vault/bento-man-tip";
 import { BentoManCard } from "./bento-man-card";
 import { tokyoToday } from "@/lib/japan-date";
-import { TrackAccepted } from "./track-accepted";
+import { bookingsCalm, plannedDays } from "@/lib/vault/calm";
+import { BackToPlanLink, VaultCalm } from "./planning-links";
 import { Chat } from "../chat";
 import { namedProvider } from "@/lib/bento-man/provider";
 import { TripChat } from "../trip-chat";
@@ -126,11 +127,16 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
   const ask = askKey
     ? [...report.gaps, ...report.dismissed].find((g) => g.key === askKey)?.actions.find((a) => a.kind === "ask_bento_man")?.hint
     : undefined;
-  const tip = bentoManTip(report, { welcome: sp.welcome === "1" });
-  // A first route accepted on the plan page lands here: count the answer
-  // once, as the proposal card would have (TrackAccepted drops `accepted`).
-  const acceptedId = typeof sp.accepted === "string" ? sp.accepted : null;
-  const accepted = acceptedId ? chat.messages.find((m) => m.id === acceptedId && m.status === "accepted" && m.proposal) : undefined;
+  // A side page: until a day has a stop (and while nothing is booked),
+  // unbooked nights aren't shown as blocking (calm.ts). An old first-route
+  // address (`?welcome=1&accepted=`) opens the page like any other.
+  const calm = bookingsCalm({
+    hasDates: Boolean(trip.start_date && trip.end_date),
+    plannedDays: dayRows.error ? null : plannedDays((dayRows.data ?? []).map((d) => (d.itinerary_items ?? []).length)),
+    bookings: bookings.length,
+    incomplete: report.incomplete,
+  });
+  const tip = bentoManTip(report, { calm });
 
   const spent = totalLine(vaultTotal(
     bookings,
@@ -152,7 +158,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
       <PageTour id="vault" />
       <AnalyticsUser id={user.id} />
       <AppHeader back={{ href: `/trips/${id}`, label: t.back }}>
-        {report.blocking > 0 && (
+        {!calm && report.blocking > 0 && (
           <span className="mono pop rounded-full bg-ume px-2 py-1.5 sm:px-3 text-[0.78rem] text-on-ume">{t.blocking(report.blocking)}</span>
         )}
       </AppHeader>
@@ -162,19 +168,18 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
           <BentoManCard tripId={id} tip={tip} />
 
           <header className="settle mt-7" style={{ animationDelay: ".05s" }}>
-            <h1 className="text-[2.2rem] font-extrabold leading-none sm:text-[2.8rem]">{t.title}</h1>
+            <h1 className="text-[2.2rem] font-extrabold leading-none sm:text-[2.8rem]">{calm ? t.calm.heading : t.title}</h1>
             <p className="mt-2.5 max-w-[62ch] text-[0.98rem] leading-relaxed text-ink-2">
               {t.intro}
             </p>
+            {/* Calm, the way back is in the empty state below instead. */}
+            {!calm && <div className="mt-4"><BackToPlanLink tripId={id} calm={false} /></div>}
           </header>
 
           <div className="mt-5 flex flex-col gap-2">
             <ErrorNote message={error} />
             {warning && <Notice>{warning}</Notice>}
             {saved && <Notice>{t.saved}</Notice>}
-            {accepted?.proposal && (
-          <TrackAccepted answer={{ answer: "accepted", proposal_id: accepted.id, route: Boolean(accepted.proposal.route), dates: Boolean(accepted.proposal.dates), days: accepted.proposal.days.length, verdict: accepted.proposal.route?.verdict ?? null }} />
-        )}
         {(saved || warning) && <TrackOnce event="booking_saved" props={{ type: typeof sp.kind === "string" ? sp.kind : null, from_paste: sp.pasted === "1", reference_kept: !warning }} consume={["saved", "warning", "kind", "pasted"]} />}
             {!canEncrypt() && (
               // The server has no BENTO_BOOKING_REF_KEY (openssl rand -base64 32).
@@ -182,11 +187,16 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
             )}
           </div>
 
-          <section aria-label={t.coverageLabel} className="mt-5">
-            <CoverageRibbon nights={report.nights} covered={report.coveredNights} />
-          </section>
+          {calm && <VaultCalm tripId={id} />}
 
-          <GapList tripId={id} gaps={report.gaps} incomplete={report.incomplete} />
+          {/* Calm, the hatched nights stay off; the no-dates line stays, with its link. */}
+          {(!calm || report.nights.length === 0) && (
+            <section aria-label={t.coverageLabel} className="mt-5">
+              <CoverageRibbon tripId={id} nights={report.nights} covered={report.coveredNights} />
+            </section>
+          )}
+
+          {!calm && <GapList tripId={id} gaps={report.gaps} incomplete={report.incomplete} />}
 
           <LuggageCards tripId={id} notes={luggage.live} />
 
@@ -258,7 +268,8 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
                   </div>
                 ))}
               </div>
-            ) : (
+            ) : !calm && (
+              // Calm, the empty state above already says nothing is booked.
               <p className="tile up mt-4 px-5 py-8 text-center text-[0.92rem] text-ink-2">
                 {t.empty}
               </p>
@@ -267,7 +278,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
         </div>
 
         <TripChat>
-          <Chat tripId={id} cityNames={chat.cityNames} cityTiers={chat.cityTiers} initial={chat.messages} ask={ask} provider={namedProvider()} />
+          <Chat tripId={id} cityNames={chat.cityNames} cityTiers={chat.cityTiers} initial={chat.messages} ask={ask} provider={namedProvider()} onBookings />
         </TripChat>
       </div>
     </main>

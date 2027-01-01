@@ -901,10 +901,17 @@ Explained in `../docs/bento/10-product/booking-vault.md`.
 
 - `src/lib/vault/`. `gaps.ts` is pure and testable: trip dates, route,
   planned places and bookings in, sentences out. No network, no model.
-- Accepting a trip's first route (no `trip_cities` before) lands on the
-  vault with `?welcome=1`; later proposals stay on the plan. Bento Man's
-  card at the top (`bento-man-tip.ts`, pure) and his chat (`load-chat.ts`,
-  shared with the plan page) live there too; a question only fills the box.
+- Bookings is a side page. Accepting any proposal, the first route too,
+  stays on the page it was accepted on (no redirect, so the card cheers
+  and counts the answer); the plan's next-step card
+  (`lib/trips/next-step.ts`) offers "Plan my days" or, with no dates,
+  "Add dates". Until a day has a stop, while
+  nothing is booked, the vault and the plan's bookings bar are calm
+  (`lib/vault/calm.ts`): no blocking count, no red nights, no gap cards.
+  That's display only: never change the gap logic or what Bento Man is
+  told to get it. Bento Man's card at the top (`bento-man-tip.ts`, pure,
+  page words only) and his chat (`load-chat.ts`, shared with the plan
+  page) live there too; a question only fills the box.
 - A gap's `key` is stable across runs, because a dismissal is stored
   against it. Changing how a key is built un-dismisses things.
 - The detector must distinguish *never needed a booking* from *not booked
@@ -1253,7 +1260,9 @@ Explained in `../docs/bento/10-product/walkthrough.md`.
   visit. Settings → "Show the tour again" (`replayTours`) clears the cookie
   so each tour starts again; there is no Tour button in the header. A step points at
   `data-tour="<name>"` on the page, or is a centred card if that element
-  isn't there. If you rename or remove one of those anchors, update the step.
+  isn't there. If you rename or remove one of those anchors, update the step
+  (`steps.test.ts` checks each is marked on its page). The plan's tour ends
+  on planning the days, never on Bookings.
 - Seen state is a cookie (`bento_tour`, read on the server so nothing flashes
   in); the tour only points and never changes data. A page puts in
   `<PageTour id="…" />` (`page-tour.tsx`), never `<Tour>`: it holds the tour

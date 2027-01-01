@@ -571,7 +571,23 @@ export const en = {
       allBeds: (covered: number, total: number) => `Every night has a bed. ${covered} of ${total} covered.`,
       notChecked: "Bento couldn't check everything just now. Open Bookings to try again.",
       noDates: "Flights, hotels and tickets — keep them here, and see what’s still missing once the trip has dates.",
+      // Until a day is planned (lib/vault/calm.ts): a way in, not a to-do list.
+      calm: "Nothing booked yet. Add things here as you book them.",
       open: "Bookings →",
+    },
+    // The one prompt at the top of a plan with a route and no planned day
+    // (lib/trips/next-step.ts). Its buttons are "Plan my days" (chat.examples.days)
+    // and "Add dates" (edit.addDates).
+    nextStep: {
+      label: "Next",
+      planDays: {
+        title: "Your route is set. Next, your days.",
+        body: "Ask Bento Man to plan them: what to see each day, in an order that works. Nothing changes until you press Accept.",
+      },
+      addDates: {
+        title: "Your route is set. Next, your dates.",
+        body: "Days are planned on real dates, so the plan needs to know when you’re going. Add them and each day of the route appears here.",
+      },
     },
     dayTab: (n: number, weekday: string) => `Day ${n} · ${weekday}`,
     dayStats: (stops: number, active: string) => `${stops} stop${stops === 1 ? "" : "s"} · ${active} active`,
@@ -1043,6 +1059,8 @@ export const en = {
     accepting: "Applying…",
     /** Under a proposal the traveller has just accepted, beside Bento Man cheering. */
     inPlan: "It's in your plan.",
+    /** After it on Bookings, where the plan isn't on screen. */
+    seeOnPlan: "See it on your plan →",
     remember: "Change dates without asking next time",
     reject: "Reject",
     rejecting: "Rejecting…",
@@ -1161,6 +1179,8 @@ export const en = {
 
   vault: {
     back: "Plan",
+    // The page's main way out: planning is the main page, Bookings a side one.
+    backToPlan: "Back to planning your days",
     blocking: (n: number) => `${n} blocking`,
     title: "What’s still missing",
     intro: "Every night needs a bed, every move between cities needs a way to get there, and anything with a timed ticket needs the ticket. Nothing is fetched from airlines or hotels. This only knows what you put here, which is also why it can hold your reference numbers safely.",
@@ -1169,14 +1189,24 @@ export const en = {
     // Bento Man's card at the top: one tip from what's missing, and his chat.
     bentoMan: {
       label: "Bento Man",
-      welcome: "Your route is set. Next: where you’ll sleep and how you’ll get between cities. This page keeps track of both.",
       offer: "Want some ideas?",
+      // Before any day is planned and with nothing booked (lib/vault/calm.ts):
+      // no gap is named, so nothing here reads as the next job.
+      calm: "Nothing needs booking yet. Plan your days with me first, and add bookings here as you make them. Once your days take shape, I'll say what's still missing.",
+      calmNoDates: "Dates first, then your days. Add bookings here whenever you make them; once the trip has dates, I can say what's still missing.",
       allSet: "Every night has a bed and every move has a way. Ask me anything about the trip.",
       notChecked: "I couldn't check everything on your plan just now, so there may be something missing. Try again in a moment.",
       // Nothing open, but only because the traveller set gaps aside: never "all covered".
       setAside: "Nothing left on the list. The things you set aside are further down if you want another look.",
       noDates: "Once the trip has dates, I can work out which nights still need a bed.",
       asksLabel: "Ask Bento Man about",
+    },
+    // In place of the ribbon and the gap cards before any day is planned.
+    calm: {
+      heading: "Bookings",
+      title: "Nothing booked yet.",
+      body: "Add things here as you book them. Once your days are planned, this page also says which nights still need a bed and which tickets to book.",
+      add: "Add a booking",
     },
     coverageLabel: "Coverage",
     gapsLabel: "Gaps",
@@ -1221,6 +1251,7 @@ export const en = {
     },
     ribbon: {
       noDates: "No dates on this trip yet, so there are no nights to cover. Tell Bento Man when you are going.",
+      addDates: "Add dates",
       heading: (from: string, to: string) => `Where you sleep · ${from}–${to}`,
       covered: (covered: number, total: number) => `${covered} of ${total} nights covered`,
       night: (date: string, booking: string) => `${date}: ${booking}`,
@@ -1926,7 +1957,7 @@ export const en = {
       today: "today",
       daysAway: (n: number) => `${n} day${n === 1 ? "" : "s"} away`,
       noFlights: "No flights recorded.",
-      noFlightsDetail: "Bento does not book flights or fetch them from anywhere. Adding them here means the arrival day is planned around the time you actually land, rather than from midnight.",
+      noFlightsDetail: "Bento does not book flights or fetch them from anywhere. Add yours here, then put it in its day: it sits there at its booked time, and a stop that clashes with it is flagged.",
       // A booking for a stop that is now planned on another date (two days
       // swapped, say). The booking itself never changes.
       bookingMoved: (title: string, booked: string, name: string, now: string) => `${title} is booked for ${booked}, but ${name} is now on ${now}.`,
@@ -2819,22 +2850,26 @@ export const en = {
         body: "Stops are sized to the time they take. Drag to reorder (on a phone, hold a stop first), pin a stop to keep it, or re-plan the day around your pins. Drag a booking in from the Bookings column — only to its own date.",
       },
       vault: {
-        title: "The vault",
-        body: "Add flights, hotels and tickets. Bento tells you what is missing — a night with no bed, a ticket you still need. Booking references are encrypted.",
+        title: "Bookings, when you’re ready",
+        body: "Add flights, hotels and tickets as you book them. Once your days are planned, Bento tells you what is missing — a night with no bed, a ticket you still need. Booking references are encrypted.",
       },
       end: {
         title: "That’s the tour",
-        body: "Replay it any time from Settings, at the top of the page.",
+        body: "Next, ask Bento Man to plan your days. Replay the tour any time from Settings, at the top of the page.",
       },
     },
     vault: {
       missing: {
         title: "What’s missing, in plain words",
-        body: "The cards at the top say what your trip still needs: a bed for a night, a ticket for a place that requires one. Each has a button to fix it.",
+        body: "Once your days are planned, the cards at the top say what your trip still needs: a bed for a night, a ticket for a place that requires one. Each has a button to fix it.",
       },
       add: {
         title: "Add a booking",
         body: "Type it in, or paste a confirmation and Bento fills the form for you. You check every field before it is saved.",
+      },
+      back: {
+        title: "Then back to your days",
+        body: "Bookings can wait until you make them. Planning your days happens on the plan, with Bento Man.",
       },
     },
   },

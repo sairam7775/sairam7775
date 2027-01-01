@@ -10,7 +10,7 @@ code:
   - bento/supabase/migrations/0031_stale_proposals.sql
   - bento/supabase/migrations/0041_stale_date_proposals.sql
   - bento/supabase/migrations/0054_trip_fingerprint.sql
-last_reviewed: 2026-12-02
+last_reviewed: 2027-01-01
 ---
 
 # Proposals and diffs
@@ -25,7 +25,7 @@ The failure of every chat-based planner: the traveller spends an hour refining a
 2. Bento Man calls the engine and shows a proposal card. Each stop is marked **kept**, **new**, **moved** or **out**, with what was left out and why.
 3. The traveller presses **Accept** or **Reject**. Nothing changes before that.
 4. Accepting applies the whole proposal at once. Pinned stops stay where they are.
-5. If it was the trip's **first route** (the trip had no cities before), the traveller is taken to the [booking vault](booking-vault.md) next, where Bento Man suggests what to book. Every later proposal leaves them on the plan.
+5. Every accepted proposal leaves the traveller on the plan, the trip's **first route** (no cities before) included: it has no planned day yet, so what comes next is planning them, not booking. A plan with a route and no planned day shows one prompt at the top (`next-step-card.tsx`, `lib/trips/next-step.ts`): with dates, "Your route is set. Next, your days." and **Plan my days**, which puts "Plan my days" in the chat box (and opens the chat on a phone) for the traveller to send or edit, never sent for them; with no dates, "Your route is set. Next, your dates." and **Add dates**, which opens the trip's edit panel, since days are planned on dates. The prompt goes once a day has a stop. The [booking vault](booking-vault.md) is a side page, reached from the bookings bar under the day strip. Accepting changes nothing about where the traveller is, so the card stays on screen, says "It's in your plan." and counts the answer (and `first_route_accepted` for a first route, with the page it was accepted on); a proposal accepted in the chat on Bookings that changes the days or the route adds "See it on your plan →".
 
 ## Acceptance criteria
 

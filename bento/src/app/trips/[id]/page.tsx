@@ -37,7 +37,10 @@ import { DayBox } from "./day-box";
 import { daySeen } from "@/lib/trips/day-seen";
 import type { PlanBooking } from "./bookings-column";
 import { withNext } from "@/lib/safe-next";
-import { bookingsBarLine } from "@/lib/vault/bookings-bar";
+import { bookingsCalm, plannedDays } from "@/lib/vault/calm";
+import { nextStep, PLAN_DAYS_ASK } from "@/lib/trips/next-step";
+import { BookingsBar } from "./bookings-bar";
+import { NextStepCard } from "./next-step-card";
 import { copy } from "@/copy";
 import { AnalyticsUser, TrackOnce } from "@/components/analytics/analytics";
 import { datesBetween, reviewFromRow, reviewOpen, snapshotCities, snapshotFromRow } from "@/lib/trips/review";
@@ -234,10 +237,19 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   // A gap card's "Ask Bento Man" sends the gap's key, never text: the
   // question is looked up here, so nothing a traveller reads ends up in an
   // address (or in analytics, which records addresses).
+  // The next-step card's "Plan my days" sends its own key the same way.
   const askKey = typeof sp.ask === "string" ? sp.ask : null;
-  const ask = askKey
-    ? [...(gaps?.gaps ?? []), ...(gaps?.dismissed ?? [])].find((g) => g.key === askKey)?.actions.find((a) => a.kind === "ask_bento_man")?.hint
-    : undefined;
+  const ask = askKey === PLAN_DAYS_ASK
+    ? copy.chat.examples.days
+    : askKey
+      ? [...(gaps?.gaps ?? []), ...(gaps?.dismissed ?? [])].find((g) => g.key === askKey)?.actions.find((a) => a.kind === "ask_bento_man")?.hint
+      : undefined;
+  // A route and no planned day: one prompt on what to do next, and Bookings
+  // quiet until then (lib/trips/next-step.ts, lib/vault/calm.ts).
+  const hasDates = Boolean(state.trip.startDate && state.trip.endDate);
+  const planned = plannedDays(state.days.map((d) => d.items.length));
+  const step = nextStep({ hasRoute: state.cities.length > 0, hasDates, plannedDays: planned });
+  const calm = bookingsCalm({ hasDates, plannedDays: planned, bookings: (bookingRows ?? []).length, incomplete: gaps?.incomplete });
 
   // Room at the bottom on a phone, so the floating Ask Bento Man button
   // never covers the end of the plan.
@@ -319,6 +331,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
           </header>
 
           <div className="mt-4"><ErrorNote message={error} /></div>
+          {step && <NextStepCard tripId={id} step={step} />}
 
           {reviewing && (
             <TripReviewCard
@@ -331,29 +344,6 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
             <TrackOnce event="trip_reviewed" props={{ challenges: Number(sp.rc) || 0, hard_days: Number(sp.rd) || 0, has_note: sp.rn === "1" }} consume={["reviewed", "rc", "rd", "rn"]} />
           )}
 
-          {gaps && (
-            <Link
-              href={`/trips/${id}/vault`}
-              data-tour="vault"
-              className={`up lift mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-tile px-4 py-3 shadow-tile ${gaps.blocking ? "bg-ume-soft" : "bg-surface"}`}
-              style={{ animationDelay: ".08s" }}
-            >
-              <span className={`mono text-[0.62rem] uppercase tracking-[0.1em] ${gaps.blocking ? "text-ume" : "text-ink-3"}`}>
-                {gaps.blocking ? t.bookingsBar.blocking(gaps.blocking) : t.bookingsBar.label}
-              </span>
-              <span className="order-last min-w-0 basis-full text-[0.9rem] leading-snug sm:order-none sm:basis-auto sm:flex-1">
-                {bookingsBarLine(gaps)}
-              </span>
-              {gaps.totalNights > 0 && (
-                <span aria-hidden className="flex shrink-0 gap-[3px]">
-                  {gaps.nights.map((n) => (
-                    <span key={n.date} className={`h-4 w-1.5 rounded-full ${n.covered ? "bg-edamame" : "bg-ume"}`} />
-                  ))}
-                </span>
-              )}
-              <span className="ml-auto text-[0.85rem] font-medium text-accent-ink sm:ml-0">{t.bookingsBar.open}</span>
-            </Link>
-          )}
           <BusyCards tripId={id} day={selected} notes={busy.live} />
           {arrival && <ArrivalCard tripId={id} day={selected} list={arrival} />}
 
@@ -388,6 +378,8 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
               </ol>
             </DayStrip>
           )}
+          {/* Under the days, still near the top: Bookings is a side page. */}
+          {gaps && <BookingsBar tripId={id} gaps={gaps} calm={calm} />}
 
           {selected && selectedMeta ? (
             <div className="mt-4">

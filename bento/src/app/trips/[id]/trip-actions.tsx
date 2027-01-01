@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { copy } from "@/copy";
+import { onOpenTripEdit } from "./edit-event";
 
 type Panel = "edit" | "share";
 
@@ -24,6 +25,15 @@ export function TripActions({ editLabel, edit, downloadHref, share, shared, init
 }) {
   const [open, setOpen] = useState<Panel | null>(initial);
   const toggle = (p: Panel) => setOpen((o) => (o === p ? null : p));
+  // "Add dates" on the next-step card: open the panel, bring it into view
+  // and put the cursor in its first date, every time it's pressed.
+  useEffect(() => onOpenTripEdit(() => {
+    setOpen("edit");
+    requestAnimationFrame(() => {
+      document.getElementById("trip-edit")?.scrollIntoView({ block: "center" });
+      document.getElementById("startDate")?.focus({ preventScroll: true });
+    });
+  }), []);
 
   return (
     <>

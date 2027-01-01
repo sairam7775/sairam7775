@@ -13,8 +13,9 @@
  * trip's plan, that the tour there waits until the analytics question is
  * answered (on a phone, where the two met), that Bento Man is labelled as
  * AI before the first message, that
- * its Bookings page lists the booking and that "Read it" says what it
- * sends; the plan and the Bookings page are also loaded whole, so their
+ * its Bookings page lists the booking, that "Read it" says what it
+ * sends and that the page leads back to planning the days; the plan and
+ * the Bookings page are also loaded whole, so their
  * hydration is checked. On the way it checks what only a browser shows:
  * the tour's buttons stay on screen when a phone turns, a mouse drop can
  * move a stop to last place, "Add a place" offers nothing old while it
@@ -360,6 +361,7 @@ async function journey(page: Page) {
     await page.setViewportSize({ width: 568, height: 320 });
     await next.click();
     await next.click();
+    await next.click();
     for (const size of [{ width: 320, height: 568 }, { width: 568, height: 320 }, { width: 568, height: 260 }, { width: 568, height: 300 }]) {
       await page.setViewportSize(size);
       await buttons(copy.tour.next);
@@ -584,6 +586,12 @@ async function journey(page: Page) {
       if (width < 150) throw new Error(`${id} is ${Math.round(width)} px wide: too narrow for a whole date`);
     }
     await page.setViewportSize(DESKTOP);
+  });
+
+  await step("Bookings leads back to planning the days", page, async () => {
+    await page.getByRole("link", { name: copy.vault.backToPlan, exact: true }).click();
+    await page.waitForURL((u) => u.pathname === plan);
+    await planShows();
   });
 
   await step("Settings and its pages draw", page, async () => {

@@ -50,10 +50,13 @@ beforeEach(() => {
 });
 
 describe("acceptProposal: where the traveller lands", () => {
-  it("opens Bookings after the trip's first route", async () => {
+  it("stays on the plan after the trip's first route, as after any other", async () => {
     mocks.parseProposal.mockReturnValue({ summary: "", route, days: [] });
-    await expect(acceptProposal(form())).rejects.toThrow(`redirect:/trips/${TRIP}/vault?welcome=1&accepted=${MSG}`);
+    // No redirect at all (never Bookings: no day has been planned yet), so
+    // the card stays on screen to cheer and count the answer.
+    await expect(acceptProposal(form())).resolves.toBeUndefined();
     expect(mocks.applyProposal).toHaveBeenCalled();
+    expect(mocks.revalidatePath).toHaveBeenCalledWith(`/trips/${TRIP}`);
     expect(mocks.revalidatePath).toHaveBeenCalledWith(`/trips/${TRIP}/vault`);
   });
 
@@ -68,19 +71,30 @@ describe("acceptProposal: where the traveller lands", () => {
     await expect(acceptProposal(form())).resolves.toBeUndefined();
   });
 
-  it("still opens Bookings, refreshed, when only saving the date preference failed", async () => {
+  it("stays on the plan, refreshed, when only saving the date preference failed", async () => {
     const dates = { kind: "dates", before: {}, after: {}, summary: "" };
     mocks.parseProposal.mockReturnValue({ summary: "", route, dates, days: [] });
     mocks.setAutoApplyDates.mockRejectedValue(new Error("down"));
-    await expect(acceptProposal(form({ remember: "on" }))).rejects.toThrow(`redirect:/trips/${TRIP}/vault?welcome=1&accepted=${MSG}&error=`);
+    const thrown = await acceptProposal(form({ remember: "on" })).then(() => null, (e: Error) => e.message);
+    expect(thrown).toBe(`redirect:/trips/${TRIP}?error=${encodeURIComponent(copy.trip.proposals.rememberFailed)}`);
     expect(mocks.revalidatePath).toHaveBeenCalledWith(`/trips/${TRIP}`);
     expect(mocks.revalidatePath).toHaveBeenCalledWith(`/trips/${TRIP}/vault`);
   });
 
-  it("does not open Bookings when applying failed", async () => {
+  it("never opens Bookings after accepting, whatever was accepted", async () => {
+    for (const [before, proposal] of [[0, { summary: "", route, days: [] }], [2, { summary: "", route, days: [] }], [0, { summary: "", days: [] }]] as const) {
+      mocks.citiesBefore = before;
+      mocks.parseProposal.mockReturnValue(proposal);
+      const thrown = await acceptProposal(form()).then(() => null, (e: Error) => e.message);
+      expect(thrown ?? "").not.toContain("/vault");
+    }
+  });
+
+  it("says why on the plan when applying failed", async () => {
     mocks.parseProposal.mockReturnValue({ summary: "", route, days: [] });
     mocks.applyProposal.mockRejectedValue(new Error("moved"));
-    await expect(acceptProposal(form())).rejects.toThrow(`redirect:/trips/${TRIP}?error=`);
+    const thrown = await acceptProposal(form()).then(() => null, (e: Error) => e.message);
+    expect(thrown).toMatch(new RegExp(`^redirect:/trips/${TRIP}\\?error=`));
   });
 
   for (const [name, sentence] of [["stale", () => copy.trip.proposals.staleDay], ["unknown-outcome", () => copy.trip.proposals.outcomeUnknown]] as const) {

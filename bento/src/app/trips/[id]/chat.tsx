@@ -32,8 +32,9 @@ const TOOL_LABEL: Record<string, string> = t.tools;
 /** `ask` arrives from a gap card's "Ask Bento Man": it starts in the box,
  *  ready to send or edit — never sent on the traveller's behalf.
  *  `provider` is the company his words come from, named under the box
- *  (`namedProvider()`); null names none. */
-export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider }: { tripId: string; cityNames: Record<string, string>; cityTiers?: Record<string, string>; initial: ChatMessage[]; ask?: string; provider: ProviderName | null }) {
+ *  (`namedProvider()`); null names none. `onBookings`: the chat beside
+ *  Bookings, where an accepted change to the days or route links to the plan. */
+export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onBookings = false }: { tripId: string; cityNames: Record<string, string>; cityTiers?: Record<string, string>; initial: ChatMessage[]; ask?: string; provider: ProviderName | null; onBookings?: boolean }) {
   const router = useRouter();
   const [messages, setMessages] = useState<ChatMessage[]>(initial);
   const [input, setInput] = useState(ask ?? "");
@@ -316,7 +317,7 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider }: {
               {/* Under the bubble, lined up with it (24px head + 12px gap). */}
               {m.proposal && m.status && (
                 <div className="pl-9">
-                  <ProposalCard tripId={tripId} messageId={m.id} proposal={m.proposal} status={m.status} cityNames={cityNames} cityTiers={cityTiers} />
+                  <ProposalCard tripId={tripId} messageId={m.id} proposal={m.proposal} status={m.status} cityNames={cityNames} cityTiers={cityTiers} onBookings={onBookings} />
                 </div>
               )}
             </div>
