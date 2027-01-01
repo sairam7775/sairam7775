@@ -183,6 +183,8 @@ describe("a day planned before the trip's dates moved (0061)", () => {
     await expect(store.applyProposal(p, id)).resolves.toBeUndefined();
   });
 
+  // The date-proposal path, which 0061 doesn't touch: a guard that the new
+  // rule never reaches a date proposal's own move.
   it("a date proposal with days, nothing changed since, applies: its own new dates are not a change", async () => {
     const store = kyotoFirst();
     const p = {

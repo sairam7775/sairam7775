@@ -44,8 +44,16 @@
 -- Locks and RLS as in 0054: the trip row FOR UPDATE first, then the
 -- message row; security invoker, so it runs as the traveller.
 --
--- Release order: either. The app calls accept_proposal the same way
--- before and after this, and reads 'stale_day' the same way.
+-- Release order: the app first (the same pull request), then this.
+-- The app calls accept_proposal the same way before and after, but only
+-- the app from this change stamps the dates of its own date move into a
+-- proposal it began with a route (restampDates): a turn that proposes a
+-- route, saves its own date move without asking, then plans days. With
+-- this applied under the app from before, that proposal's stamp keeps the
+-- old dates and Accept refuses it. Cards stored that way by the app from
+-- before and still open when this lands are refused too (the traveller
+-- asks again); the pull request has a read-only count to run just before
+-- applying.
 
 create or replace function accept_proposal(
   p_trip         uuid,

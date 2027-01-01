@@ -162,9 +162,13 @@ export class MemoryStore implements TripStore {
   private turnSeen: TripSeen | undefined;
   /** What the turn's own date change left, adopted by restamp. */
   private leftSeen: TripSeen | null = null;
+  /** As SupabaseStore's: the trip as this turn last knows it, its first
+   *  read, then what each of its own date changes left; null from the
+   *  first change it didn't make. */
+  private knownSeen: TripSeen | null | undefined;
 
   async state(): Promise<TripState> {
-    if (this.turnSeen === undefined) this.turnSeen = this.seenNow();
+    if (this.turnSeen === undefined) this.turnSeen = this.knownSeen = this.seenNow();
     const pending = [...this.messages].reverse().find((m) => m.status === "proposed");
     return {
       trip: { ...this.trip },
@@ -235,8 +239,11 @@ export class MemoryStore implements TripStore {
       if (m.proposal.days.length > 0 || misfit) m.status = "rejected";
     }
     // As SupabaseStore: what this write left counts for restamp only if
-    // nothing else changed the trip since the turn first read it.
-    if (this.turnSeen !== undefined && JSON.stringify(before) === JSON.stringify(this.turnSeen)) this.leftSeen = this.seenNow();
+    // nothing else changed the trip since the turn first read it, or since
+    // what its own last change left.
+    const own = this.knownSeen != null && JSON.stringify(before) === JSON.stringify(this.knownSeen);
+    if (own) this.leftSeen = this.seenNow();
+    this.knownSeen = own ? this.seenNow() : null;
     return { ...this.trip };
   }
 
@@ -297,6 +304,7 @@ export class MemoryStore implements TripStore {
   async append(role: "user" | "assistant", content: string, proposal?: Proposal | null, id = `m${++this.seq}`): Promise<{ id: string }> {
     this.messages.push({ id, role, content, proposal: proposal ?? null, status: proposal ? "proposed" : null, ...(proposal ? { seen: this.turnSeen ?? this.seenNow() } : {}) });
     this.turnSeen = undefined;
+    this.knownSeen = undefined;
     this.leftSeen = null;
     return { id };
   }

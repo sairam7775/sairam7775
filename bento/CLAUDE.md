@@ -501,6 +501,11 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   aside a proposal with days whose stamp has other dates than the trip
   now (the rule prepareDates closes day proposals by, judged by what the
   turn read, so another tab's date move while a turn runs is caught).
+  Release order for 0061: the app first, then the migration (old code
+  doesn't restampDates, so its route-then-own-move-then-days proposals
+  would be refused). Whether a date change counts as the request's own is
+  checked against the last whole fingerprint it knows (`knownSeen`: the
+  first read, then each one its own change left), never the stamp.
   `MemoryStore` keeps the same rule (the turn's first `state()` after an
   append).
   `TripState.seen` never
