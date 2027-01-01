@@ -106,7 +106,7 @@ export function TripChat({ children }: { children: ReactNode }) {
           type="button"
           aria-label={copy.trip.closeBentoMan}
           onClick={close}
-          className="fixed inset-0 z-30 bg-lacquer/50 lg:hidden"
+          className="press-none fixed inset-0 z-30 bg-lacquer/50 lg:hidden"
         />
       )}
 

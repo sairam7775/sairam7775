@@ -269,6 +269,60 @@ h1, h2, h3, h4 {
 .lift { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s; }
 .lift:hover { transform: translateY(-2px); }
 
+/* ---- Press. Anything pressable answers the moment a finger or the mouse
+   goes down (press-feedback.test.ts). Tailwind's `hover:` colours wait for a
+   pointer that can hover, so on a phone they never show: this is the only
+   sign there that a tap landed.
+   - It takes a tint of its own text colour (`--press-tint`), painted over
+     its background: darker on a light fill, lighter on a dark one. Salmon
+     lightens instead, so its dark text keeps its contrast; a text link
+     thickens its underline, since it can sit on any sky; a quiet destructive
+     button keeps its red on pink as it is (already at the contrast limit).
+   - A button, pill, chip or tab sinks to 97%: quick in, a little slower
+     out, with no delay. Tiles, lifted cards, rows and tick rows change tone
+     only (`press-flat` on a wide one); a lifted card comes back down.
+   - Under reduced motion only the tint changes. A disabled control, and one
+     marked `press-none` (the dim layer behind a sheet), shows nothing.
+   - The browser's own grey tap box is off where this draws its own. Safari
+     on iPhone shows :active only with a touch listener on the page: React
+     keeps one on the root.
+   The tint and the underline rule sit outside Tailwind's layers, so a
+   tile's own `background` can't hide them; the resting transition sits in
+   its base layer, so a component's own transition still wins. ---- */
+:root {
+  --press-tint: color-mix(in srgb, currentColor 8%, transparent);
+}
+.bg-accent { --press-tint: rgb(255 255 255 / 0.22); }
+.hover\:bg-ume-soft { --press-tint: transparent; }
+a[href][class*="underline"] { --press-tint: transparent; }
+@layer base {
+  :where(a[href], button, summary, [role="button"], [role="tab"], input:is([type="submit"], [type="button"], [type="reset"]), label:has(> input:is([type="checkbox"], [type="radio"]))) {
+    -webkit-tap-highlight-color: transparent;
+  }
+  :where(a[href], button, [role="button"], [role="tab"], input:is([type="submit"], [type="button"], [type="reset"]), label > input.peer + *) {
+    transition: scale 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+:is(a[href], button, summary, [role="button"], [role="tab"], input:is([type="submit"], [type="button"], [type="reset"]), label:has(> input:is([type="checkbox"], [type="radio"]):not(.peer))):active:not(:disabled, [aria-disabled="true"], .press-none),
+label:active > input.peer:is([type="checkbox"], [type="radio"]):not(:disabled) + * {
+  background-image: linear-gradient(var(--press-tint), var(--press-tint));
+  transition-duration: 0.09s;
+}
+a[href][class*="underline"]:active {
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(a[href], button, [role="button"], [role="tab"], input:is([type="submit"], [type="button"], [type="reset"])):active:not(:disabled, [aria-disabled="true"], .press-none, .press-flat, .tile, .lift, .box),
+  label:active > input.peer:is([type="checkbox"], [type="radio"]):not(:disabled) + :not(.press-flat, .tile) {
+    scale: 0.97;
+  }
+  :is(a[href], button).lift:active:not(:disabled, [aria-disabled="true"]) {
+    transform: none;
+    transition-duration: 0.09s;
+  }
+}
+
 /* ---- Loader: the umeboshi hops compartment to compartment, clockwise.
    Holds in each box, then a quick hop with a little squash on landing. ---- */
 @keyframes bento-hop {

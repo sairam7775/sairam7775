@@ -22,8 +22,8 @@
  * choosing your own stop in "Add a place" keeps keyboard focus, a long
  * message leaves the chat room on a phone held sideways, the chat box and
  * Add a place's search stay above a phone's keyboard (played by shrinking
- * visualViewport, as phones report one), and a booking's dates aren't cut
- * short in a narrow window.
+ * visualViewport, as phones report one), a booking's dates aren't cut
+ * short in a narrow window, and a button held down tints and sinks.
  *
  * It then loads Settings, the legal pages, the guides, the print page, a
  * shared trip and the dark theme, and, in a second browser that says Allow,
@@ -383,6 +383,25 @@ async function journey(page: Page) {
   await step("the plan draws on a full load", page, async () => {
     await load(page, plan);
     await planShows();
+  });
+
+  await step("a pressed button answers at once, and lets go", page, async () => {
+    // Held down with the mouse, then let go off the button, so nothing is
+    // clicked: it tints and sinks while held (globals.css "Press").
+    const edit = page.getByRole("button", { name: copy.trip.edit.open }).first();
+    const box = await edit.boundingBox();
+    if (!box) throw new Error("no Edit trip button");
+    const look = () => edit.evaluate((el) => ({ tint: getComputedStyle(el).backgroundImage, scale: getComputedStyle(el).scale }));
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(250);
+    const held = await look();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height + 200);
+    await page.mouse.up();
+    if (!held.tint.includes("gradient") || held.scale !== "0.97") throw new Error(`held: ${JSON.stringify(held)}`);
+    await page.waitForTimeout(300);
+    const after = await look();
+    if (after.tint !== "none" || after.scale === "0.97") throw new Error(`let go: ${JSON.stringify(after)}`);
   });
 
   await step("Bento Man is labelled as AI before the first message", page, async () => {

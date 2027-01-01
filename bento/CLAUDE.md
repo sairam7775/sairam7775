@@ -728,6 +728,11 @@ Explained in `../docs/bento/10-product/day-view.md` and `../docs/bento/20-design
   The first screen's text (header, heading, first tile) uses `.settle`, which
   moves without fading: text at opacity 0 isn't painted, so `.up` there
   delays the page's LCP (`first-paint.test.ts`).
+- Every press shows from one set of rules in `globals.css` ("Press",
+  `press-feedback.test.ts`): a tint of the control's own text colour and a 3%
+  sink, tone only on tiles and rows (`press-flat`), nothing with `press-none`.
+  Phones never show `hover:` colours, so don't give a control its own press
+  effect; a button that waits on the server is a `SubmitButton`.
 - Fonts are fontsource packages, read into one generated stylesheet,
   `src/app/fonts.css` (`npm run fonts`, `lib/fonts/font-css.ts`), imported
   in `layout.tsx` — no build-time fetch. Never import fontsource's own CSS:
