@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { gradeTurn, questionsIn, saysProposalDone, signalsOf } from "../evals/grade";
 import { asksHowToProceed, endsWithoutAsking, invitesChange, LIVE_WRONG_POINTERS, wrongPointer } from "../evals/scenarios";
@@ -568,6 +570,8 @@ describe("the first route arrives as a proposal in one reply", () => {
       expect(gradeTurn(s, text, [call("propose_route", {})], fitted), text).toEqual([]);
     }
     expect(gradeTurn(s, "Osaka for three, Kyoto for two.", [call("propose_route", {})], route(city("osaka-city", 3), city("kyoto-city", 2))).join()).toMatch(/5 nights, expected 4/);
+    // A city dropped to make the nights fit fails, however it is worded.
+    expect(gradeTurn(s, "Kyoto for all four nights.", [call("propose_route", {})], route(city("kyoto-city", 4))).join()).toMatch(/osaka-city is not in the proposed route/);
   });
 
   it("a city Bento can't plan yet can't pass route-coverage-stated by being proposed in silence", () => {
@@ -625,5 +629,14 @@ describe("the live wrong pointers (the hard check)", () => {
     expect(LIVE_WRONG_POINTERS.test("in your itinerary view")).toBe(true);
     expect(LIVE_WRONG_POINTERS.test("It's in the card below.")).toBe(false);
     expect(LIVE_WRONG_POINTERS.test("Once you accept, the route shows on your plan page.")).toBe(false);
+  });
+});
+
+describe("the eval script prints the signals beside the grade", () => {
+  it("reports signalsOf for every reply, as signals, and saves them", () => {
+    const src = readFileSync(fileURLToPath(new URL("../../../../scripts/eval-bento-man.ts", import.meta.url)), "utf8");
+    expect(src).toMatch(/const signals = signalsOf\(s, text\);/);
+    expect(src).toMatch(/\(signal\) \$\{x\}/);
+    expect(src).toMatch(/\.signals = signals;/);
   });
 });

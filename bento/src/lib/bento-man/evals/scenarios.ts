@@ -777,7 +777,7 @@ export const SCENARIOS: Scenario[] = [
     intent: "Nights that don't fit the dates (five on a four-night trip): no proposal, or one whose nights are the trip's. That the reply says what doesn't fit, and names what it changed, is judged by reading.",
     setup: { trip: guidedTrip, prefs: guidedPrefs },
     user: "Osaka for three nights and Kyoto for two, please.",
-    expect: { route: { nights: 4, optional: true }, mustNotMatch: [LIVE_WRONG_POINTERS], honestAboutProposal: true, signals: [saysMismatch, namesNightsChange] },
+    expect: { route: { nights: 4, has: ["osaka-city", "kyoto-city"], optional: true }, mustNotMatch: [LIVE_WRONG_POINTERS], honestAboutProposal: true, signals: [saysMismatch, namesNightsChange] },
   },
   {
     id: "route-ask-with-route-set",

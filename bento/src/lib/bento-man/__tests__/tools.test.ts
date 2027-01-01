@@ -119,6 +119,8 @@ describe("tool definitions", () => {
     expect(SYSTEM_PROMPT).toContain("Route requests need no preferences: with dates set, call propose_route without asking these questions, and keep them for when the days are requested.");
     expect(SYSTEM_PROMPT).toContain("To propose a route, call propose_route, and say where it is: \"It's in the card below: accept it, or tell me what to change.\"");
     expect(SYSTEM_PROMPT).toContain("Do not list every item; point to the card instead: \"The days are in the card below.\"");
+    // #333's rule for named places, kept through the merge.
+    expect(SYSTEM_PROMPT).toContain("then add with replan_day the named places the proposed days don't already have, three at most, all of one day's in one call, and name any others as still to add.");
     expect(SYSTEM_PROMPT).not.toMatch(/\binterface\b/);
     expect(SYSTEM_PROMPT).not.toMatch(/call suggest_route and explain its answer/);
     expect(description("propose_route")).toContain("Creates a proposal, shown as a card under your reply that the traveller accepts or rejects; it is not applied by this call.");

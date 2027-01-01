@@ -105,6 +105,10 @@ describe("needsNotChanged", () => {
     "The days are in the card below.",
     "Osaka for two nights, then Kyoto for two. The route is on the card below, with Accept and Reject.",
     "They're in the card below, ready for your OK.",
+    "Your new route is in the card below.",
+    "Your route is on the card below: Osaka, then Kyoto.",
+    "The new dates are in the card below.",
+    "The Kyoto day is waiting in the card below.",
   ];
   it("adds the line to a pointer at the card when no card exists", () => {
     for (const c of POINTERS) expect(needsNotChanged(c, none), c).toBe(true);
