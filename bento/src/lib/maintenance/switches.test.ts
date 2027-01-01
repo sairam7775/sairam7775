@@ -13,7 +13,8 @@ import {
 } from "./switches";
 
 describe("the maintenance level", () => {
-  it("is off when unset, empty or off", () => {
+  it("is off when unset, empty or off, and for the ways of saying no", () => {
+    for (const v of ["false", "FALSE", "0", "no", "No", "none", " off "]) expect(parseMaintenance(v)).toBe("off");
     expect(parseMaintenance(undefined)).toBe("off");
     expect(parseMaintenance("")).toBe("off");
     expect(parseMaintenance("   ")).toBe("off");
@@ -24,7 +25,7 @@ describe("the maintenance level", () => {
     for (const v of ["readonly", "ReadOnly", " read-only ", "read_only", "read only"]) expect(parseMaintenance(v)).toBe("readonly");
   });
   it("reads down, and any other value as down: a switch turned on in an emergency must not quietly do nothing", () => {
-    for (const v of ["down", "DOWN", "on", "1", "true", "yes", "maintenance", "donw"]) expect(parseMaintenance(v)).toBe("down");
+    for (const v of ["down", "DOWN", "on", "1", "true", "yes", "maintenance", "donw", "readonyl"]) expect(parseMaintenance(v)).toBe("down");
   });
   it("is read from the environment it is given", () => {
     expect(maintenanceLevel({ BENTO_MAINTENANCE: "readonly" })).toBe("readonly");

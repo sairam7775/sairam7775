@@ -1,4 +1,4 @@
-import { copy } from "@/copy";
+import { maintenance as words } from "@/copy/maintenance";
 import { MascotStill } from "@/components/mascot/still";
 import { BentoMark } from "@/components/logo";
 import { svgMarkup } from "./svg-markup";
@@ -93,7 +93,7 @@ export interface PageInput {
 
 /** The whole document. Every value from outside is escaped. */
 export function maintenancePage({ note, until, theme, path }: PageInput): string {
-  const t = copy.maintenance;
+  const t = words;
   const retry = path.startsWith("/") && !path.startsWith("//") ? path : "/";
   return [
     "<!DOCTYPE html>",
@@ -113,7 +113,6 @@ export function maintenancePage({ note, until, theme, path }: PageInput): string
     `<p>${escapeHtml(t.downBody)}</p>`,
     until ? `<p class="until">${escapeHtml(t.backBy(until))}</p>` : "",
     note ? `<p class="note"><b>${escapeHtml(t.noteLabel)}</b> ${escapeHtml(note)}</p>` : "",
-    `<p>${escapeHtml(t.downStill)}</p>`,
     "<nav>",
     `<a class="go" href="${escapeHtml(retry)}">${escapeHtml(t.retry)}</a>`,
     `<a href="/guides">${escapeHtml(t.guides)}</a>`,

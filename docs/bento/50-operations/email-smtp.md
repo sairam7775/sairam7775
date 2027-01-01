@@ -11,7 +11,7 @@ last_reviewed: 2026-12-26
 | **In** | Cloudflare Email Routing (free) | Forwards mail for `hello@bentoman.app` to the operator's own inbox |
 | **Out** | Resend (free plan: 100 emails a day) | Sends the sign-in emails Supabase Auth writes (confirmations and password resets), and the welcome and trip reminders Bento writes itself |
 
-The address is on the legal pages (`CONTACT` in `bento/src/copy/en.ts`), and both services are named on the privacy page, with the Gmail inbox mail is forwarded to. That page also lists every email Bento sends: change it first if security notices are switched on in Supabase.
+The address is on the legal pages (`CONTACT` in `bento/src/copy/contact.ts`), and both services are named on the privacy page, with the Gmail inbox mail is forwarded to. That page also lists every email Bento sends: change it first if security notices are switched on in Supabase.
 
 ## When to use it
 

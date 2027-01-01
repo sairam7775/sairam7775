@@ -859,6 +859,7 @@ async function analyticsPath(browser: Browser, problems: Problems) {
  *  each. JOURNEY_MAINTENANCE_SHOTS=<folder> saves screenshots of each at
  *  390 px and desktop, light and dark. */
 let expecting503 = false;
+let actionId: string | null = null;
 
 async function maintenanceRuns(page: Page, restart: (extra: Record<string, string>) => Promise<void>) {
   const m = copy.maintenance;
@@ -906,13 +907,16 @@ async function maintenanceRuns(page: Page, restart: (extra: Record<string, strin
     await load(page, plan);
     await page.getByRole("heading", { level: 1, name: TRIP_TITLE }).waitFor();
     await page.getByText(m.readonlyStrip).waitFor();
+    // A real server action's id from the page, for the down run below.
+    actionId = (await page.content()).match(/\$ACTION_ID_([0-9a-f]+)/)?.[1] ?? null;
+    if (!actionId) throw new Error("no server action id on the trip page");
     await shoot("readonly-trip", plan);
     await load(page, plan);
     // A chat turn: refused with its own line, the words back in the box.
     const box = page.getByLabel(copy.chat.inputLabel, { exact: true });
     await box.fill("Can we add Nara?");
     await box.press("Enter");
-    await page.getByText(m.chatPaused).first().waitFor();
+    await page.getByText(m.chatPausedReadonly).first().waitFor();
     if ((await box.inputValue()) !== "Can we add Nara?") throw new Error("the chat lost the words that were refused");
     // A server action that hands its answers back: the blank trip.
     await load(page, "/trips/plan?tab=blank");
@@ -943,6 +947,23 @@ async function maintenanceRuns(page: Page, restart: (extra: Record<string, strin
     await load(page, "/sign-in");
     await page.getByText(m.signInPaused).waitFor();
     if (await page.locator('input[type="password"]').count()) throw new Error("sign-in still shows its form while down");
+    // Signed in, with the server-action header: a GET or HEAD is still the
+    // maintenance page, never the trip.
+    for (const p of [plan, `${plan}/vault`, "/settings", "/admin", `/shared/${SHARE_TOKEN}`]) {
+      for (const method of ["GET", "HEAD"] as const) {
+        const r = await page.request.fetch(`${APP}${p}`, { method, headers: { "next-action": "x" } });
+        if (r.status() !== 503) throw new Error(`${method} ${p} with Next-Action answered ${r.status()}`);
+      }
+    }
+    // A real action's POST reaches its guard, which sends it home: no trip in the answer.
+    // The body as the browser sends a form action's: its fields under "1_",
+    // and "0" saying the one argument is that form.
+    const posted = await page.request.post(`${APP}${plan}`, { headers: { "next-action": actionId! }, multipart: { "1_tripId": TRIP_ID, "1_id": TRIP_ID, "1_title": "x", "0": '["$K1"]' } });
+    if (posted.status() >= 500) throw new Error(`a server action's POST while down answered ${posted.status()}`);
+    const text = await posted.text();
+    // (The guard sends a form home, and the home page's sample day names
+    // Fushimi Inari too: look for what only this trip has.)
+    if (text.includes(TRIP_TITLE) || text.includes("Guesthouse near Gion")) throw new Error(`a server action's answer while down held the trip (${posted.status()})`);
     const api = await fetch(`${APP}/api/chat`, { method: "POST", body: "{}" });
     const body = await api.json();
     if (api.status !== 503 || body.error !== "maintenance") throw new Error(`/api/chat answered ${api.status} ${JSON.stringify(body)}`);
@@ -1005,6 +1026,9 @@ async function main() {
     await analyticsPath(browser, problems);
     await maintenanceRuns(page, async (extra) => {
       const old = app!;
+      // Leave the page first: its background requests to a server being
+      // stopped would fail, and the journey counts failed requests.
+      await page.goto("about:blank");
       // What the last server said stays counted.
       for (const e of old.errors) problems.console.push(`server (before a restart): ${e}`);
       old.server.kill("SIGTERM");

@@ -82,7 +82,7 @@ describe("BENTO_MAINTENANCE=down", () => {
 
   it("says the chat's own line to the chat", async () => {
     const body = await (await go("/api/chat", { method: "POST" })).json();
-    expect(body.message).toBe(copy.maintenance.chatPaused);
+    expect(body.message).toBe(copy.maintenance.chatPausedDown);
   });
 
   it("still serves the home page, the guides, the policy pages and the sign-in pages, without asking Supabase", async () => {
@@ -101,6 +101,26 @@ describe("BENTO_MAINTENANCE=down", () => {
     const res = await go("/trips/x", { method: "POST", headers: { "next-action": "abc" } });
     expect(res.headers.get("x-middleware-next")).toBe("1");
     expect(calls.getUser).toBe(0);
+  });
+
+  it("never lets a GET or HEAD past for carrying the server-action header, whoever is signed in", async () => {
+    calls.user = { id: "00000000-0000-4000-8000-0000000000aa" };
+    for (const p of ["/trips/00000000-0000-4000-8000-000000000001", "/trips/00000000-0000-4000-8000-000000000001/vault", "/trips/x/print", "/shared/abc", "/settings", "/settings/delete", "/admin", "/trips"]) {
+      for (const method of ["GET", "HEAD"]) {
+        const res = await go(p, { method, headers: { "next-action": "x", cookie: "bento_adult=00000000-0000-4000-8000-0000000000aa" } });
+        expect(res.status, `${method} ${p}`).toBe(503);
+      }
+    }
+    expect(calls.getUser).toBe(0);
+  });
+
+  it("gives no way past for Next.js's own navigation headers or parameters", async () => {
+    for (const headers of <Record<string, string>[]>[{ rsc: "1" }, { "next-router-prefetch": "1" }, { "next-router-state-tree": "%5B%22%22%5D" }, { "next-router-segment-prefetch": "/_tree" }, { "next-url": "/" }, { purpose: "prefetch" }]) {
+      expect((await go("/trips/x", { headers })).status, JSON.stringify(headers)).toBe(503);
+    }
+    expect((await go("/trips/x?_rsc=abc")).status).toBe(503);
+    // A form posted without script (no header, the action's id in the body) is a plain POST.
+    expect((await go("/trips/x", { method: "POST" })).status).toBe(503);
   });
 
   it("escapes the note and the time back, and shows them", async () => {
@@ -158,5 +178,9 @@ describe("BENTO_MAINTENANCE=readonly", () => {
   it("lets server actions through to their guard", async () => {
     const res = await go("/trips/x", { method: "POST", headers: { "next-action": "abc" } });
     expect(res.status).not.toBe(503);
+  });
+
+  it("says the chat's read-only line to the chat", async () => {
+    expect((await (await go("/api/chat", { method: "POST" })).json()).message).toBe(copy.maintenance.chatPausedReadonly);
   });
 });

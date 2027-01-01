@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { copy } from "@/copy";
+import { maintenance as words } from "@/copy/maintenance";
 import { THEME_COOKIE, parseTheme } from "@/lib/theme";
 import { maintenanceNote, maintenanceUntil, type MaintenanceLevel } from "./switches";
 
@@ -46,10 +46,12 @@ const WRITE_EXEMPT = new Set(["/api/csp-report", "/api/reminders/stop"]);
 
 export const isWrite = (method: string) => !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase());
 
-/** A server action's request (Next.js marks it with this header). Let
- *  through to the action, whose own guard answers in the shape its page
- *  expects (lib/maintenance/guard.ts); the proxy's answer would be an error. */
-export const isServerAction = (request: NextRequest) => request.headers.has("next-action");
+/** A server action's request: a POST that Next.js marks with this header.
+ *  Let through to the action, whose own guard answers in the shape its page
+ *  expects (lib/maintenance/guard.ts); the proxy's answer would be an error.
+ *  Only a POST: Next.js renders the page for a GET or HEAD whatever headers
+ *  it carries, so the header alone must never let one past. */
+export const isServerAction = (request: NextRequest) => request.method.toUpperCase() === "POST" && request.headers.has("next-action");
 
 /** What the proxy does with a request, by level: null is "carry on". */
 export function maintenanceStop(request: NextRequest, level: MaintenanceLevel): "page" | "json" | null {
@@ -82,9 +84,9 @@ function baseHeaders(level: MaintenanceLevel): Record<string, string> {
 /** The JSON an API call gets while paused: `error: "maintenance"` for code
  *  to tell it apart, and the sentence a page can show. */
 export function maintenanceJson(level: MaintenanceLevel, path = ""): Response {
-  const message = path === "/api/chat" ? copy.maintenance.chatPaused
-    : path === "/api/parse-booking" ? copy.maintenance.readerPaused
-    : copy.maintenance.paused;
+  const message = path === "/api/chat" ? (level === "down" ? words.chatPausedDown : words.chatPausedReadonly)
+    : path === "/api/parse-booking" ? words.readerPaused
+    : words.paused;
   return new Response(JSON.stringify({ error: "maintenance", level, message }), {
     status: 503,
     headers: { ...baseHeaders(level), "content-type": "application/json; charset=utf-8" },

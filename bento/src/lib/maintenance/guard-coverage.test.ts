@@ -10,7 +10,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { COOKIE_ONLY, DOWN_ONLY } from "./guard-lists";
+import { COOKIE_ONLY, DOWN_ONLY, ROUTES_DOWN_ONLY, ROUTES_WITHOUT_GUARD } from "./guard-lists";
 
 const SRC = path.resolve(__dirname, "../..");
 
@@ -23,14 +23,6 @@ function walk(dir: string): string[] {
 }
 
 const rel = (f: string) => path.relative(SRC, f);
-
-/** Route handlers without the guard, and why. */
-const ROUTES_WITHOUT_GUARD: Record<string, string> = {
-  "app/api/csp-report/route.ts POST": "logs a browser's policy report, nothing else; no database",
-  "app/api/reminders/stop/route.ts GET": "only sends the visitor on to the stop page; changes nothing",
-  "app/auth/callback/route.ts GET": "signing in, allowed while read-only; the proxy answers it while down",
-  "app/api/transit/route.ts GET": "reads only; the proxy answers it while down",
-};
 
 interface Fn { file: string; name: string; first: string; strength: "paused" | "down" | null }
 
@@ -107,16 +99,25 @@ describe("route handlers", () => {
     expect(handlers.length).toBeGreaterThan(6);
   });
 
+  it("are all exported as async function declarations (or Next.js's own settings), so none is missed", () => {
+    const allowed = /^export (async function (GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s*\(|const (maxDuration|dynamic|runtime|revalidate|fetchCache|preferredRegion) = )/;
+    for (const f of routeFiles) {
+      for (const line of readFileSync(f, "utf8").split("\n").filter((l) => l.startsWith("export "))) {
+        expect(line, rel(f)).toMatch(allowed);
+      }
+    }
+  });
+
   for (const h of handlers) {
     const key = `${h.file} ${h.name}`;
     it(`${key} meets the guard first, or says why not`, () => {
       if (ROUTES_WITHOUT_GUARD[key]) return expect(h.strength).toBeNull();
-      expect(h.strength, `first statement: ${h.first}`).toBe("paused");
+      expect(h.strength, `first statement: ${h.first}`).toBe(ROUTES_DOWN_ONLY.has(key) ? "down" : "paused");
     });
   }
 
   it("lists no route that no longer exists", () => {
     const keys = new Set(handlers.map((h) => `${h.file} ${h.name}`));
-    for (const k of Object.keys(ROUTES_WITHOUT_GUARD)) expect(keys, k).toContain(k);
+    for (const k of [...Object.keys(ROUTES_WITHOUT_GUARD), ...ROUTES_DOWN_ONLY]) expect(keys, k).toContain(k);
   });
 });

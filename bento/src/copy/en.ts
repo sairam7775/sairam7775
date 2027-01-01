@@ -10,8 +10,12 @@
  *  registered this is the trade name alone: the owner's name and postal
  *  address are given to anyone who asks, which Japan's privacy law allows.
  *  Change it here once registered, and the pages follow. */
+import { CONTACT } from "./contact";
+import { maintenance } from "./maintenance";
+
 const OPERATOR = "Bento Man";
-const CONTACT = "hello@bentoman.app";
+// The public contact address lives in ./contact.ts, so the small
+// maintenance module shares it.
 /** Bento is for adults (lib/account/adult.ts ADULT_AGE; a test keeps them equal). */
 const MIN_AGE = 18;
 const nightCount = (n: number) => `${n} night${n === 1 ? "" : "s"}`;
@@ -3039,41 +3043,10 @@ export const en = {
       },
     },
   },
-  /** The emergency switches (lib/maintenance): words for while Bento is
-   *  paused. They lead with what is safe: saved trips are kept. */
-  maintenance: {
-    // The 503 page (BENTO_MAINTENANCE=down).
-    pageTitle: "Bento is resting for a bit",
-    downTitle: "Bento is resting for a bit",
-    downBody: "Trips, bookings and Bento Man are paused while we fix something. Everything you saved is kept, and it will all be here when we're back.",
-    downStill: "The guides and the home page still work.",
-    backBy: (when: string) => `Back by: ${when}`,
-    noteLabel: "From us:",
-    retry: "Try again",
-    guides: "Read the guides",
-    home: "Home page",
-    contact: `Questions? Write to ${CONTACT}.`,
-    // The strip at the top of pages still served while down.
-    downStrip: "Bento is resting for a bit: trips and Bento Man are paused, and everything you saved is kept.",
-    // The strip at the top of every page while read-only.
-    readonlyStrip: "Changes are paused for a little while. You can open, print, download and share your plans; nothing you saved is lost.",
-    // One sentence for every refused write while read-only or down.
-    paused: "Changes are paused for a little while, so that wasn't saved. Your plan is as you left it; try again later.",
-    // The chat and "Read it" while paused.
-    chatPaused: "Bento Man is resting while changes are paused. Your plan is still here to read; ask again later.",
-    readerPaused: "Reading confirmations is paused for a little while. Try again later.",
-    // Sign-in pages while paused.
-    signInPaused: "Signing in is paused while Bento rests. Your account and trips are kept.",
-    signUpPaused: "New accounts are paused for a little while. Try again later.",
-    resetPaused: "Password resets are paused for a little while. Try again later.",
-    // Delete account while paused: there is no queue, so say how to ask.
-    deletePaused: `Deleting an account is paused for a little while. To have yours deleted now, write to ${CONTACT} from the address you signed up with, and we'll do it by hand.`,
-    // The stop link in a trip reminder while paused.
-    stopPaused: "Stopping reminders is paused for a little while, and no reminder is sent while it is. Open this link again later to stop them.",
-    // The banner (BENTO_BANNER).
-    bannerLabel: "Notice",
-    dismiss: "Dismiss this notice",
-  },
+  /** The emergency switches (lib/maintenance): in their own small module,
+   *  so the proxy, which draws the maintenance page, doesn't load every
+   *  word of the app. */
+  maintenance,
 };
 
 /** The shape every language follows. A new language is a file that
