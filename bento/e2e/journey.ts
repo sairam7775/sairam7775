@@ -900,6 +900,9 @@ async function maintenanceRuns(page: Page, restart: (extra: Record<string, strin
   await restart({ BENTO_MAINTENANCE: "readonly", BENTO_BANNER: "Bento is read-only while we fix something." });
   expecting503 = true;
   await step("read-only: pages open with the strip, writes are refused with the message and keep what was typed", page, async () => {
+    // The health check answers as usual while read-only.
+    const health = await fetch(`${APP}/api/health`);
+    if (health.status !== 200 || JSON.stringify(await health.json()) !== '{"ok":true}' || !health.headers.get("cache-control")?.includes("no-store")) throw new Error(`/api/health answered ${health.status} while read-only`);
     await load(page, "/");
     await page.getByRole("heading", { level: 1, name: copy.home.hero.title }).waitFor();
     await load(page, "/guides");
@@ -964,6 +967,8 @@ async function maintenanceRuns(page: Page, restart: (extra: Record<string, strin
     // (The guard sends a form home, and the home page's sample day names
     // Fushimi Inari too: look for what only this trip has.)
     if (text.includes(TRIP_TITLE) || text.includes("Guesthouse near Gion")) throw new Error(`a server action's answer while down held the trip (${posted.status()})`);
+    const health = await fetch(`${APP}/api/health`);
+    if (health.status !== 503 || JSON.stringify(await health.json()) !== '{"ok":false,"maintenance":true}') throw new Error(`/api/health answered ${health.status} while down`);
     const api = await fetch(`${APP}/api/chat`, { method: "POST", body: "{}" });
     const body = await api.json();
     if (api.status !== 503 || body.error !== "maintenance") throw new Error(`/api/chat answered ${api.status} ${JSON.stringify(body)}`);

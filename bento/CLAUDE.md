@@ -197,7 +197,9 @@ Explained in `../docs/bento/40-non-functional/` (security, privacy, costs) and `
 
 ## Emergency switches
 
-Explained in `../docs/bento/50-operations/deploying.md` ("Emergency switches").
+Explained in `../docs/bento/50-operations/emergencies.md` (when to use them)
+and `../docs/bento/50-operations/deploying.md` ("Emergency switches", "Undoing
+a migration").
 
 - `BENTO_MAINTENANCE` (unset, `readonly`, `down`; `off`/`false`/`0`/`no`/`none`
   are off; any other value is `down`),
@@ -226,6 +228,18 @@ Explained in `../docs/bento/50-operations/deploying.md` ("Emergency switches").
   where the action already does for its other refusals. An API client shows
   `apiErrorMessage` (`lib/maintenance/api-error.ts`), never the word
   "maintenance".
+- `GET /api/health` (`lib/health.ts`) is the uptime check: 200 `{ok:true}`
+  only when PostgREST answers `shared_trip` with a 32-zero token, as the
+  anonymous role within 2 s, with status 200, a JSON content type and a body
+  of exactly `null`; else 503 `{ok:false}` (it reads, so a database
+  Supabase made read-only still shows 200); `{ok:false, maintenance:true}` while
+  down, without the database (it is in `servedWhileDown`). No sign-in,
+  nothing about why, `no-store`, one database read per 5 s per instance.
+- **Every new migration ships with its undo** in `supabase/undo/` under the
+  migration's own file name; `supabase/race-tests/undo.test.ts` runs
+  migration → undo → migration on the bench and compares the schema
+  (`undoRoundTrip`), and fails on a migration since the convention without
+  one. Don't write undos for old migrations.
 - The maintenance page is made in the proxy without React's renderer
   (`svgMarkup` draws Bento Man's still); its colours are `TOKENS`, which a
   test keeps equal to `globals.css`.

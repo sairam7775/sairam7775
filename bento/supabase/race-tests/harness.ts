@@ -137,3 +137,48 @@ export async function waitUntilQueuedOnTrip(admin: Client, trip: string, pid: nu
     throw new Error(`connection ${holder} doesn't hold the trip row for update (holds: ${modes.join(", ") || "nothing"})`);
   }
 }
+
+/** The public schema as rows of text, for comparing two states of the
+ *  database: tables and columns, constraints, indexes, functions (their
+ *  whole definition), triggers, row policies, views and the grants on
+ *  tables and functions. Data isn't compared. */
+export async function schemaDigest(c: Client): Promise<string[]> {
+  const q = async (sql: string) => (await c.query(sql)).rows.map((r) => Object.values(r).join(" | "));
+  // One query at a time: one connection.
+  const parts: string[][] = [];
+  for (const run of [
+    `select 'column', table_name, column_name, data_type, is_nullable, coalesce(column_default, '') from information_schema.columns where table_schema = 'public'`,
+    `select 'constraint', conrelid::regclass::text, conname, pg_get_constraintdef(oid) from pg_constraint where connamespace = 'public'::regnamespace`,
+    `select 'index', tablename, indexname, indexdef from pg_indexes where schemaname = 'public'`,
+    `select 'function', p.oid::regprocedure::text, md5(pg_get_functiondef(p.oid)), coalesce(p.proacl::text, '') from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind in ('f', 'p')`,
+    `select 'trigger', tgrelid::regclass::text, tgname, pg_get_triggerdef(oid) from pg_trigger where not tgisinternal and tgrelid in (select oid from pg_class where relnamespace = 'public'::regnamespace)`,
+    `select 'policy', tablename, policyname, cmd, roles::text, coalesce(qual, ''), coalesce(with_check, '') from pg_policies where schemaname = 'public'`,
+    `select 'view', viewname, md5(definition) from pg_views where schemaname = 'public'`,
+    `select 'grant', grantee, table_name, privilege_type from information_schema.role_table_grants where table_schema = 'public'`,
+    `select 'rls', relname, relrowsecurity::text from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'`,
+  ]) parts.push(await q(run));
+  return parts.flat().sort();
+}
+
+/** What an undo script leaves different from the database before its
+ *  migration: runs the migrations before it, takes the schema, runs the
+ *  migration and then the undo, takes the schema again, and runs the
+ *  migration once more (it must apply cleanly after its undo: `reapply` is
+ *  its error, or null). `before` is
+ *  the migration's file name; `migration` its SQL (the file's by default). */
+export async function undoRoundTrip(opts: { before?: string; migration: string; undo: string }): Promise<{ missing: string[]; extra: string[]; reapply: string | null }> {
+  const b = await startBench({ before: opts.before });
+  try {
+    const c = await b.admin();
+    const start = await schemaDigest(c);
+    await c.query(opts.migration);
+    await c.query(opts.undo);
+    const after = await schemaDigest(c);
+    const had = new Set(start);
+    const has = new Set(after);
+    const reapply = await c.query(opts.migration).then(() => null, (e: Error) => e.message);
+    return { missing: start.filter((r) => !has.has(r)), extra: after.filter((r) => !had.has(r)), reapply };
+  } finally {
+    await b.stop();
+  }
+}
