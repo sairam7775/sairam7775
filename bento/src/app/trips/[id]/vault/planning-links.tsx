@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { copy } from "@/copy";
 import { track } from "@/lib/analytics/client";
 
@@ -43,4 +44,23 @@ export function VaultCalm({ plannable = true, booked = false }: { plannable?: bo
       <p className="mt-2 max-w-[56ch] text-[0.92rem] leading-relaxed text-ink-2">{booked ? t.calm.bookedBody : plannable ? t.calm.body : t.calm.bodyNotCovered}</p>
     </section>
   );
+}
+
+/** On arriving at the form (the chat's question) or back from a save: the
+ *  form's block, with the confirmation and the way back at its top, brought
+ *  to the top of the screen once the page has settled. The address's
+ *  #add-booking alone didn't always hold on a phone. Scrolls only; takes no
+ *  focus. */
+export function ScrollToForm() {
+  useEffect(() => {
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => document.getElementById("add-booking")?.scrollIntoView({ block: "start" }));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, []);
+  return null;
 }

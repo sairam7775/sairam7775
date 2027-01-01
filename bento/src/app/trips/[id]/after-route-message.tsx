@@ -22,7 +22,7 @@ export function afterRouteText(step: AfterRouteStep, uncovered: string[]): strin
   if (step === "dates") return t.dates.text;
   if (step === "bookings") return t.bookings.text;
   if (step === "places") return t.places.text;
-  return t.uncovered(copy.plan.route.notCovered(copy.trip.nextStep.notCovered.cities(uncovered)));
+  return t.uncovered(copy.trip.nextStep.notCovered.cities(uncovered));
 }
 
 /** What the chat says by itself after a trip's first route is accepted
@@ -60,7 +60,7 @@ export function focusLost(doc: Pick<Document, "activeElement" | "body">): boolea
 /** The message itself, with no state of its own. */
 export function AfterRouteBody({ tripId, step, chips, uncovered = [], onChip, boxRef }: Props & { boxRef?: RefObject<HTMLDivElement | null> }) {
   return (
-    <div ref={boxRef} tabIndex={-1} aria-label={t.label} className="outline-none">
+    <div ref={boxRef} tabIndex={-1} aria-label={t.label} data-after-route={step} className="outline-none">
       <BentoManSays figure="head-rest" size={24} tone="panel" bubbleClassName="px-4 py-2.5">
         <p className="whitespace-pre-wrap break-words text-[0.95rem] leading-relaxed">{afterRouteText(step, uncovered)}</p>
       </BentoManSays>

@@ -26,7 +26,7 @@ import { bentoManTip } from "@/lib/vault/bento-man-tip";
 import { BentoManCard } from "./bento-man-card";
 import { tokyoToday } from "@/lib/japan-date";
 import { bookingsCalm, plannedDays } from "@/lib/vault/calm";
-import { BackToPlanLink, VaultCalm } from "./planning-links";
+import { BackToPlanLink, ScrollToForm, VaultCalm } from "./planning-links";
 import { Chat } from "../chat";
 import { namedProvider } from "@/lib/bento-man/provider";
 import { TripChat } from "../trip-chat";
@@ -59,6 +59,16 @@ const totalLine = (v: VaultTotal) => {
   for (const m of v.missing) parts.push(t.total.noRate(m.currency, m.amount.toLocaleString(copy.locale), parts.length === 0));
   return parts.join(t.total.join);
 };
+
+/** A booking whose dates all fall before the trip starts or after it ends.
+ *  Said only while the page is calm, where no gap card would; a booking
+ *  with no dates, or a trip with none, is never said to be outside. */
+export function outsideTrip(b: { startsAt: string | null; endsAt: string | null }, start: string | null, end: string | null): boolean {
+  if (!start || !end || !b.startsAt) return false;
+  const from = b.startsAt.slice(0, 10);
+  const to = (b.endsAt ?? b.startsAt).slice(0, 10);
+  return to < start || from > end;
+}
 
 /** The vault: everything the traveller has booked, and what is still
  *  missing. Nothing here is fetched from an airline or a hotel — which is
@@ -220,16 +230,18 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
           <DismissedGaps tripId={id} gaps={[...report.dismissed, ...luggage.dismissed, ...busy.dismissed, ...(arrival?.hidden ? [{ key: ARRIVAL_HIDDEN, title: copy.trips.arrival.label }] : [])]} />
 
           <section aria-label={t.bookingsLabel} className="mt-10">
-            {/* Where the traveller is after saving (the page keeps its place)
-                or on arriving at the form: the confirmation, and the way
-                back beside it. */}
-            {(saved || warning || fromQuestion) && (
-              <div role="status" className="mb-4 flex flex-wrap items-center gap-3">
-                {warning ? <Notice>{warning}</Notice> : saved && <Notice>{t.saved}</Notice>}
-                <BackToPlanLink tripId={id} calm={calm} beside />
-              </div>
-            )}
             <div id="add-booking" data-tour="add-booking" className="scroll-mt-6">
+              {/* At the top of the block both arrivals scroll to (the
+                  chat's question, a save): the confirmation, then the way
+                  back on its own line, at the left, well above where the
+                  floating Ask Bento Man button rests. */}
+              {(saved || warning || fromQuestion) && <ScrollToForm />}
+              {(saved || warning || fromQuestion) && (
+                <div role="status" className="mb-6 flex flex-col items-start gap-3">
+                  {warning ? <Notice>{warning}</Notice> : saved && <Notice>{t.saved}</Notice>}
+                  <BackToPlanLink tripId={id} calm={calm} beside />
+                </div>
+              )}
               <BookingForm
                 heading={
                   <>
@@ -273,6 +285,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
                             {[b.provider, when(b), money(b)].filter(Boolean).join(" · ") || t.noDates}
                           </p>
                           {moved.has(b.id) && <p className="mt-1 text-[0.84rem] font-medium text-ume">{moved.get(b.id)}</p>}
+                          {calm && outsideTrip(b, trip.start_date, trip.end_date) && <p className="mt-1 text-[0.84rem] text-ink-2">{t.outsideTrip}</p>}
                           {b.notes && <p className="mt-1 text-[0.84rem] text-ink-2">{b.notes}</p>}
                           {(b.reference || b.referenceMasked) && (
                             <p className="mt-2 flex flex-wrap items-center gap-2 text-[0.8rem] text-ink-2">

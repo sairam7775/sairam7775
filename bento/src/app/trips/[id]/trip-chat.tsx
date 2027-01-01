@@ -23,6 +23,17 @@ export function sheetFollowsPage(setOpen: (open: boolean) => void, isPhone: () =
   return () => stops.forEach((stop) => stop());
 }
 
+/** What the phone's sheet focuses as it opens: the chat's own step after a
+ *  first route when it has buttons and the box is empty (focusing the box
+ *  would raise the keyboard over those buttons), else the box, as before,
+ *  ready for a question or a starter that has just filled it. */
+export function sheetFocusTarget(root: ParentNode): HTMLElement | null {
+  const box = root.querySelector<HTMLTextAreaElement>("#chat-input");
+  const step = root.querySelector<HTMLElement>("[data-after-route]");
+  if (step && root.querySelector("[data-after-route] button") && !box?.value) return step;
+  return box;
+}
+
 /** One chat instance stays mounted while its phone presentation changes. */
 export function TripChat({ children }: { children: ReactNode }) {
   const [phone, setPhone] = useState(false);
@@ -68,7 +79,7 @@ export function TripChat({ children }: { children: ReactNode }) {
     document.documentElement.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
     document.addEventListener("keydown", onKeyDown);
-    document.getElementById("chat-input")?.focus({ preventScroll: true });
+    sheetFocusTarget(panel.current ?? document)?.focus({ preventScroll: true });
 
     return () => {
       document.documentElement.style.overflow = htmlOverflow;

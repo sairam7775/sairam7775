@@ -41,9 +41,10 @@ vi.mock("./actions", () => ({ deleteBooking: async () => {}, dismissGap: async (
 const { default: VaultPage } = await import("./page");
 const { BentoManCard } = await import("./bento-man-card");
 const { GapList, CoverageRibbon } = await import("./gap-cards");
-const { BackToPlanLink, VaultCalm } = await import("./planning-links");
+const { BackToPlanLink, ScrollToForm, VaultCalm } = await import("./planning-links");
 const { Chat } = await import("../chat");
 const { PageTour } = await import("@/components/tour/page-tour");
+const { BookingForm } = await import("./booking-form");
 const { copy } = await import("@/copy");
 
 function elements(node: ReactNode): ReactElement<Record<string, unknown>>[] {
@@ -154,13 +155,22 @@ describe("the way back to planning", () => {
     const els = await page({ saved: "1" });
     // The tour doesn't open over the confirmation either: this visit is a save, not a plain one.
     expect(els.find((e) => e.type === PageTour)!.props.hold).toBe(true);
-    const said = els.find((e) => e.props.role === "status" && elements(e.props.children as never).some((c) => c.type === BackToPlanLink))!;
+    // Brought into view once drawn: the address's #add-booking alone didn't
+    // always hold on a phone (the page was still settling).
+    expect(els.some((e) => e.type === ScrollToForm)).toBe(true);
+    // Inside the form's block (the scroll target), above the form, on its own line.
+    const block = els.find((e) => e.props.id === "add-booking")!;
+    const inBlock = elements(block.props.children as never);
+    const said = inBlock.find((e) => e.props.role === "status" && elements(e.props.children as never).some((c) => c.type === BackToPlanLink))!;
+    expect(inBlock.indexOf(said)).toBeLessThan(inBlock.findIndex((e) => e.type === BookingForm));
     expect(said).toBeDefined();
     expect(text(elements(said.props.children as never))).toContain(copy.vault.saved);
   });
 
   it("is beside the form when arriving from the chat's question, and the first-visit tour waits", async () => {
     const els = await page({ add: "flight" });
+    const block = els.find((e) => e.props.id === "add-booking")!;
+    expect(elements(block.props.children as never).some((e) => e.type === BackToPlanLink)).toBe(true);
     const links = els.filter((e) => e.type === BackToPlanLink);
     expect(links.length).toBe(2);
     expect(els.find((e) => e.type === PageTour)!.props.hold).toBe(true);
@@ -168,6 +178,7 @@ describe("the way back to planning", () => {
 
   it("lets the tour run on a plain visit", async () => {
     const els = await page();
+    expect(els.some((e) => e.type === ScrollToForm)).toBe(false);
     expect(els.find((e) => e.type === PageTour)!.props.hold).toBeFalsy();
   });
 });
@@ -204,5 +215,13 @@ describe("Bookings on a route Bento can't plan days in", () => {
   it("a route Bento can plan keeps the usual calm words", async () => {
     const els = await page();
     expect(els.find((e) => e.type === VaultCalm)!.props.plannable).toBe(true);
+  });
+});
+
+describe("a booking outside the trip's dates, while calm", () => {
+  it("says so under it, from the dates the page already has", async () => {
+    db.bookings = [{ ...booking, id: "b2", title: "Early stay", startsAt: "2027-02-02T15:00:00Z", endsAt: "2027-02-04T10:00:00Z" }, booking];
+    const out = text(await page());
+    expect(out.split(copy.vault.outsideTrip).length - 1).toBe(1);
   });
 });

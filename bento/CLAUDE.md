@@ -950,10 +950,14 @@ Explained in `../docs/bento/10-product/booking-vault.md`.
   to it (`nextStep`'s `flow`: "Continue with Bento Man", quiet, filling
   nothing), so there is one primary call to action in every state
   (`one-prompt.test.ts`). Saved dates bring the chat back (the phone's
-  sheet reopens); a new step is said in a live region that is always on
-  the page. Starters come only from copy words and city names. Bookings
-  opened from the question (`?add=`) holds its first-visit tour and puts
-  the way back beside the form and the saved confirmation.
+  sheet reopens, focused on the step, never the box, while the step has
+  buttons: `sheetFocusTarget`); a new step is said in a live region that
+  is always on the page, and takes focus only when the pressed button took
+  it away. Starters come only from copy words and city names. Bookings
+  opened from the question (`?add=`) or back from a save holds its
+  first-visit tour, brings the form's block to the top (`ScrollToForm`,
+  `#add-booking`) and puts the way back at its top, clear of the floating
+  button (the journey checks it by touch point).
 - A gap's `key` is stable across runs, because a dismissal is stored
   against it. Changing how a key is built un-dismisses things.
 - The detector must distinguish *never needed a booking* from *not booked

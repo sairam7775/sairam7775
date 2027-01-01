@@ -96,7 +96,10 @@ describe("AfterRouteMessage", () => {
 
   it("closes an unplannable route with one line in the card's words, and no buttons", () => {
     const out = html({ step: "uncovered", uncovered: ["Kagoshima"] });
-    expect(out).toContain(escape(t.uncovered(copy.plan.route.notCovered("Kagoshima"))));
+    expect(out).toContain(escape(t.uncovered("Kagoshima")));
+    // One sentence, in his own voice.
+    expect(t.uncovered("Kagoshima").match(/[.!?]/g)?.length).toBe(1);
+    expect(t.uncovered("Kagoshima")).not.toMatch(/\bBento\b/);
     expect(out).not.toContain("<button");
   });
 

@@ -1178,9 +1178,9 @@ export const en = {
       chips: {
         mustSees: (city: string) => `What are the must-sees in ${city}?`,
       },
-      /** On a route Bento can't plan anywhere, in place of the starters.
-       *  `notCovered`: plan.route.notCovered(names), the card's own words. */
-      uncovered: (notCovered: string) => `${notCovered}, so I can't plan days there yet. Keep your bookings in Bookings, and ask me anything else about the trip.`,
+      /** On a route Bento can't plan anywhere, in place of the starters:
+       *  one sentence, in his voice. `cities`: the route's names, joined. */
+      uncovered: (cities: string) => `I don't know ${cities} well enough yet to plan days there, but ask me anything else about the trip.`,
     },
     inputLabel: "Message Bento Man",
     placeholder: "Ask Bento Man…",
@@ -1239,6 +1239,8 @@ export const en = {
     back: "Plan",
     // The page's main way out: planning is the main page, Bookings a side one.
     backToPlan: "Back to planning your days",
+    // Under a booking while the page is calm: its dates are all before or after the trip's.
+    outsideTrip: "These dates are outside your trip.",
     blocking: (n: number) => `${n} blocking`,
     title: "What’s still missing",
     intro: "Every night needs a bed, every move between cities needs a way to get there, and anything with a timed ticket needs the ticket. Nothing is fetched from airlines or hotels. This only knows what you put here, which is also why it can hold your reference numbers safely.",
