@@ -32,7 +32,8 @@ const PACES = ["relaxed", "standard", "packed"] as const;
 const own = new Set(kusatsu.stations.map((s) => s.id));
 const hm = (t: string) => Number(t.split(":")[0]) * 60 + Number(t.split(":")[1]);
 const clock = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
-const SHINKANSEN = "Joetsu Shinkansen (Tokyo–Takasaki)";
+const SHINKANSEN = "Joetsu / Hokuriku Shinkansen (Tokyo–Takasaki)";
+const HOKURIKU = "Hokuriku Shinkansen · Asama / Hakutaka (Takasaki–Nagano)";
 const LOCAL = "JR Agatsuma Line · Local (Takasaki–Naganohara-Kusatsuguchi)";
 const EXPRESS = "JR Limited Express Kusatsu-Shima";
 const BUS = "JR Bus Kanto (Naganohara-Kusatsuguchi–Kusatsu Onsen)";
@@ -52,7 +53,8 @@ describe("kusatsu.ts", () => {
   // JR Bus Kanto's fare table of 1 December 2026 (¥900).
   it("costs each ride its own published fare, one train or bus each, both ways", () => {
     const cases: [string, string, number, string, number][] = [
-      ["tokyo", "takasaki", 4600, SHINKANSEN, 49], ["takasaki", "tokyo", 4600, SHINKANSEN, 49],
+      ["tokyo", "takasaki", 4600, SHINKANSEN, 50], ["takasaki", "tokyo", 4600, SHINKANSEN, 50],
+      ["takasaki", "nagano", 4730, HOKURIKU, 51], ["nagano", "takasaki", 4730, HOKURIKU, 51],
       ["takasaki", NK, 1230, LOCAL, 86], [NK, "takasaki", 1230, LOCAL, 87],
       ["ueno", NK, 5480, EXPRESS, 138], [NK, "ueno", 5480, EXPRESS, 139],
       [NK, HUB, 900, BUS, 25], [HUB, NK, 900, BUS, 25],
@@ -61,6 +63,21 @@ describe("kusatsu.ts", () => {
       const r = route(g, a, b)!;
       expect([r.legs.length, r.fareJpy, r.fareKind, r.legs[0].line, r.minutes], `${a} → ${b}`).toEqual([1, yen, "exact", line, min]);
     }
+  });
+
+  // From the train pages: the Asama 623 calls at Ueno, Omiya, Kumagaya and
+  // Takasaki, then Annaka-Haruna, Karuizawa, Sakudaira, Ueda and Nagano; the
+  // local 529M at 18 stations; the Kusatsu-Shima at 9; the bus at 24 stops.
+  it("says how many stops each ride makes, so no ride reads as non-stop", () => {
+    const stops = (from: string, to: string) => kusatsu.edges.find((e) => e.from === from && e.to === to)!.stops;
+    expect([stops("tokyo", "takasaki"), stops("takasaki", "tokyo"), stops("takasaki", "nagano"), stops("nagano", "takasaki")]).toEqual([4, 4, 5, 5]);
+    expect([stops("takasaki", NK), stops(NK, "takasaki"), stops("ueno", NK), stops(NK, "ueno"), stops(NK, HUB), stops(HUB, NK)]).toEqual([18, 18, 9, 9, 24, 24]);
+  });
+
+  it("puts each station where OpenStreetMap does", () => {
+    expect(kusatsu.stations.map((s) => [s.id, s.lat, s.lon])).toEqual([
+      ["takasaki", 36.3224, 139.0125], [NK, 36.5463, 138.6498], [HUB, 36.6209, 138.5964],
+    ]);
   });
 
   // Ekitan's Tokyo – Naganohara-Kusatsuguchi by the Shinkansen and the local,
@@ -77,6 +94,29 @@ describe("kusatsu.ts", () => {
     expect([there.legs.at(-1)!.to.id, there.fareJpy]).toEqual([HUB, 6600]);
     const back = routeBetweenCities(CITY, "tokyo-city", g)!;
     expect(back.legs.map((l) => l.line)).toEqual([BUS, LOCAL, SHINKANSEN]);
+  });
+
+  // The Asama and Hakutaka stop at Takasaki (the Kagayaki doesn't), so Nagano
+  // and beyond are reached from there, not back through Tokyo.
+  it("goes on west and north by the Hokuriku Shinkansen from Takasaki, never back through Tokyo", () => {
+    const lines = (a: string, b: string) => routeBetweenCities(a, b, g)!.legs.map((l) => l.line);
+    expect(lines(CITY, "nagano-city")).toEqual([BUS, LOCAL, HOKURIKU]);
+    expect(lines("nagano-city", CITY)).toEqual([HOKURIKU, LOCAL, BUS]);
+    expect(lines(CITY, "kanazawa")).toEqual([BUS, LOCAL, HOKURIKU, "Hokuriku Shinkansen (Nagano–Kanazawa)"]);
+    expect(lines(CITY, "matsumoto")).toEqual([BUS, LOCAL, HOKURIKU, "JR Shinonoi Line · Shinano (Matsumoto–Nagano)"]);
+    for (const c of ["nagano-city", "kanazawa", "matsumoto"]) expect(routeBetweenCities(CITY, c, g)!.legs.some((l) => l.from.id === "tokyo" || l.to.id === "tokyo"), c).toBe(false);
+    // Two tickets, ¥1,230 and ¥4,730, cost less than JR's one (¥6,160), so no through fare.
+    expect(routeBetweenCities(CITY, "nagano-city", g)!.fareJpy).toBe(900 + 1230 + 4730);
+    expect(twoTrainFareRows().some((r) => r.includes(HOKURIKU))).toBe(false);
+    // Tokyo – Nagano stays on the Kagayaki, straight through.
+    const direct = routeBetweenCities("tokyo-city", "nagano-city", g)!;
+    expect([direct.legs.map((l) => l.line), direct.minutes]).toEqual([["Hokuriku Shinkansen · Kagayaki (Tokyo–Nagano)"], 80]);
+  });
+
+  it("names its lines at Tokyo, Ueno and Nagano, so a request for the train there finds the station", () => {
+    expect(g.stations.get("tokyo")!.lines).toContain(SHINKANSEN);
+    expect(g.stations.get("ueno")!.lines).toContain(EXPRESS);
+    expect(g.stations.get("nagano")!.lines).toContain(HOKURIKU);
   });
 
   it("leaves every other journey as it was", () => {
@@ -130,8 +170,9 @@ describe("kusatsu.ts", () => {
     expect(dep(`${NK}>takasaki`).times.map((t, i) => `${clock(t)}>${clock(dep(`${NK}>takasaki`).inAt[i])}`)).toEqual([
       "5:22>6:44", "6:04>7:37", "7:05>8:31", "7:38>9:10", "10:08>11:35", "14:21>15:57", "15:50>17:18", "16:39>18:03", "20:33>21:59",
     ]);
-    expect(dep(`${NK}>${HUB}`).times.map(clock)).toEqual(["7:54", "8:54", "10:26", "11:31", "12:12", "12:31", "13:26", "14:25", "14:45", "15:32", "16:54", "17:40", "18:40", "19:37", "20:48"]);
-    expect(dep(`${HUB}>${NK}`).times.map(clock)).toEqual(["6:20", "6:50", "8:10", "9:20", "10:25", "11:00", "12:00", "13:20", "14:40", "15:50", "17:00", "18:35", "19:50"]);
+    const rows = (k: string) => dep(k).times.map((t, i) => `${clock(t)}>${clock(dep(k).inAt[i])}`);
+    expect(rows(`${NK}>${HUB}`)).toEqual(["7:54>8:19", "8:54>9:22", "10:26>10:54", "11:31>11:59", "12:12>12:37", "12:31>12:53", "13:26>13:51", "14:25>14:53", "14:45>15:07", "15:32>15:57", "16:54>17:19", "17:40>18:08", "18:40>19:05", "19:37>20:02", "20:48>21:13"]);
+    expect(rows(`${HUB}>${NK}`)).toEqual(["6:20>6:45", "6:50>7:15", "8:10>8:38", "9:20>9:48", "10:25>10:53", "11:00>11:28", "12:00>12:22", "13:20>13:45", "14:40>15:02", "15:50>16:15", "17:00>17:25", "18:35>19:00", "19:50>20:15"]);
   });
 
   it("meets every train in at Naganohara-Kusatsuguchi with a bus, but the last, and the last bus with the last train out", () => {
@@ -148,6 +189,9 @@ describe("kusatsu.ts", () => {
   it("says in the notes what the fares leave out", () => {
     const note = (from: string, to: string) => kusatsu.edges.find((e) => e.from === from && e.to === to)!.note!;
     expect(note("ueno", NK)).toMatch(/Every seat is reserved/);
+    expect(note("ueno", NK)).toMatch(/regular season/);
+    expect(note("ueno", NK)).toMatch(/¥200 less in the quiet season/);
+    expect(note(NK, "takasaki")).toMatch(/13:07/);
     expect(note(NK, HUB)).toMatch(/can't be booked/);
     expect(note(NK, HUB)).toMatch(/IC card/);
     expect(note(HUB, NK)).toMatch(/19:50/);
@@ -230,6 +274,25 @@ describe("Kusatsu's places", () => {
     });
   });
 
+  it("keeps the two baths without a lift from a wheelchair, and no one else from anything", () => {
+    const skips = Object.fromEntries(mine.map((p) => [p.id, p.skipIf ?? []]));
+    expect(skips).toEqual({
+      "kus-yubatake": [], "kus-netsunoyu": [], "kus-shirahata-no-yu": [], "kus-gozanoyu": ["wheelchair", "step_free"],
+      "kus-kosenji": [], "kus-otakinoyu": [], "kus-sainokawara-park": [], "kus-sainokawara-rotenburo": ["wheelchair", "step_free"],
+    });
+  });
+
+  it("opens each tip with the stored adult price, or Free", () => {
+    for (const p of mine) expect(p.tip.startsWith(p.cost === 0 ? "Free" : `¥${p.cost.toLocaleString("en-US")},`), p.id).toBe(true);
+  });
+
+  it("keeps every place inside the onsen town, within 1.5 km of the terminal", () => {
+    for (const p of mine) {
+      expect(Math.abs(p.lat - 36.6209) * 111, p.id).toBeLessThan(1.5);
+      expect(Math.abs(p.lon - 138.5964) * 89, p.id).toBeLessThan(1.5);
+    }
+  });
+
   // Last entry stored as closing; the shortest (winter) hours with hoursVary.
   it("stores the shortest hours, to the last entry, and the show's afternoon times", () => {
     const hours = (id: string) => [seed(id).opens, seed(id).closes, seed(id).hoursVary ?? false];
@@ -237,7 +300,8 @@ describe("Kusatsu's places", () => {
     expect(hours("kus-gozanoyu")).toEqual(["08:00", "20:30", true]);
     expect(hours("kus-sainokawara-rotenburo")).toEqual(["09:00", "19:30", true]);
     expect(hours("kus-shirahata-no-yu")).toEqual(["08:00", "23:00", false]);
-    expect(hours("kus-netsunoyu")).toEqual(["15:30", "16:30", false]);
+    // As Kabuki-za and the Kagura night: the first show's start to the last show's end.
+    expect(hours("kus-netsunoyu")).toEqual(["15:30", "17:00", false]);
     for (const id of ["kus-yubatake", "kus-sainokawara-park", "kus-kosenji"]) expect(hours(id), id).toEqual([undefined, undefined, false]);
   });
 
@@ -254,7 +318,7 @@ describe("Kusatsu's places", () => {
     for (const p of mine) for (const d of ["2027-01-01", "2027-01-13", "2027-08-11", "2027-12-31"]) expect(closedOn(p.id, d), `${p.id} ${d}`).toBe(false);
   });
 
-  it("plans a stay's day around the Yubatake, and the show only at an afternoon performance", () => {
+  it("plans a stay's day around the Yubatake, and the show only inside the afternoon shows' hour and a half", () => {
     for (const date of ["2027-01-20", "2027-01-13", "2027-08-11"]) for (const bed of [CITY, "tokyo-city"]) for (const pace of PACES) {
       const d = day(date, bed, pace);
       const got = ids(d);
@@ -270,14 +334,27 @@ describe("Kusatsu's places", () => {
     }
   });
 
+  it("never says the show closes before a pinned 16:30 show ends", () => {
+    const d = planDay({ date: "2027-01-20", cityId: CITY, places: inputs, travel: travelFromGraph(g), onlyDay: true, locked: [{ placeId: "kus-netsunoyu", startMin: hm("16:30"), durationMin: 30 }],
+      traveller: { ...trav, pace: "standard", interestTags: [] } } as never);
+    expect(d.items.find((i) => i.placeId === "kus-netsunoyu")?.startMin).toBe(hm("16:30"));
+    // Nothing says it closes before the visit ends (it did while 16:30 was stored as closing).
+    expect(d.warnings.join(" ")).not.toMatch(/closes/);
+  });
+
   it("says in the tips what Bento does where a page's rule and the plan differ", () => {
-    expect(seed("kus-netsunoyu").tip).toContain("Bento plans one of the afternoon shows");
+    expect(seed("kus-netsunoyu").tip).toContain("Bento keeps only the afternoon free for it, not a show's time: shows start at 15:30, 16:00 and 16:30, so arrive for one of those.");
+    expect(seed("kus-netsunoyu").tip).not.toContain("Bento plans one of");
+    expect(seed("kus-otakinoyu").tip).toContain("no regular closing day, though it shuts now and then for maintenance");
+    expect(seed("kus-otakinoyu").tip).not.toMatch(/biggest|every day of the year/);
+    expect(seed("kus-sainokawara-rotenburo").tip).toContain("On those days Bento plans from 9:00 all year");
     expect(seed("kus-netsunoyu").tip).toContain("three in the morning, half an hour later from December to February");
     expect(seed("kus-sainokawara-rotenburo").tip).toContain("second Wednesday");
     expect(seed("kus-sainokawara-rotenburo").tip).toContain("Bento plans your visit to end by the last entry");
     for (const id of ["kus-otakinoyu", "kus-gozanoyu", "kus-sainokawara-rotenburo"]) {
       expect(seed(id).tip, id).toContain("Tattoos are allowed");
       expect(seed(id).tip, id).toContain("¥2,100");
+      expect(seed(id).tip, id).toContain("Bento's day totals count each bath at its own price, not the pass.");
     }
     expect(seed("kus-shirahata-no-yu").tip).toContain("cleaning");
     expect(seed("kus-shirahata-no-yu").tip).toContain("locals");

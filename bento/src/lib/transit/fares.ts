@@ -372,7 +372,7 @@ const TWO_TRAIN_FARES: [string, string, string, string, string, number][] = [
   // Tokyo to Naganohara-Kusatsuguchi, for Kusatsu Onsen: the Shinkansen to
   // Takasaki, unreserved, and the Agatsuma Line's local on one base fare
   // (¥3,190 and ¥2,510; Ekitan sf-2590/st-2676, read 1 January 2027).
-  ["Joetsu Shinkansen (Tokyo–Takasaki)", "tokyo", "takasaki", "JR Agatsuma Line · Local (Takasaki–Naganohara-Kusatsuguchi)", "naganohara-kusatsuguchi", 5_700],
+  ["Joetsu / Hokuriku Shinkansen (Tokyo–Takasaki)", "tokyo", "takasaki", "JR Agatsuma Line · Local (Takasaki–Naganohara-Kusatsuguchi)", "naganohara-kusatsuguchi", 5_700],
 ];
 
 /** The published through fare for line A from `from` to `at` then line B

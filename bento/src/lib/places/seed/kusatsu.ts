@@ -30,7 +30,7 @@ const BT = "kusatsu-onsen-bt";
 // のある方の入館、入浴を特にお断りはしておりません」, each FAQ), and the pass
 // for one bath at each, ¥2,100 instead of ¥2,900, children ¥1,050, with no
 // end date (onsen-kusatsu.com/tickets/).
-const THREE_BATHS = "Tattoos are allowed at this and the town's two other big day-use baths, and one pass, ¥2,100 (children ¥1,050), takes you into each of the three once, with no end date; buy it at any of them.";
+const THREE_BATHS = "Tattoos are allowed at this and the town's two other big day-use baths, and one pass, ¥2,100 (children ¥1,050), takes you into each of the three once, with no end date; buy it at any of them. Bento's day totals count each bath at its own price, not the pass.";
 const BATH_SOURCES = ["onsen-kusatsu.com/tickets/", "onsen-kusatsu.com/news/"];
 
 // The open-air bath shuts early, at 17:00 with last entry 16:30, on the
@@ -61,15 +61,17 @@ export const kusatsu: PlaceSeed[] = [
   // show, cash or PayPay; no reservations; shows stop now and then for
   // maintenance or events. Its calendar (netsunoyu/index.html) adds a 15:00
   // show ("15:00～15:30") on some January days. The afternoon shows are the
-  // same all year, so they are stored as its hours, the last show's start as
-  // closing; the show's length isn't given: 30 minutes is ours, from the
-  // half-hour slots. Beside the Yubatake (visit-gunma.jp); walk ESTIMATED as
+  // same all year, so they are stored as its hours, from the first show's
+  // start to the last show's end, as Kabuki-za's and the Kagura night's
+  // are: 15:30 to 17:00. The show's length isn't given: 30 minutes is ours,
+  // from the half-hour slots. The planner has no notion of start times, so
+  // it may begin the visit between shows; the tip says so. Beside the Yubatake (visit-gunma.jp); walk ESTIMATED as
   // the Yubatake's. Position: OpenStreetMap.
   draft({ id: "kus-netsunoyu", city: c, name: "Netsu-no-yu yumomi and dance show", nameJa: "熱乃湯 湯もみと踊りショー", category: "performance", lat: 36.6227, lon: 138.5963,
     station: BT, walk: 5, tags: ["onsen", "history"], energy: 0.1, crowd: 0.7, discovery: 0.2, signature: 0.8, physical: 0.1,
-    taste: 30, typical: 30, full: 30, opens: "15:30", closes: "16:30",
+    taste: 30, typical: 30, full: 30, opens: "15:30", closes: "17:00",
     crowdNote: "Our guess: the seats fill for the afternoon shows at weekends; be at the counter when tickets go on sale.",
-    tip: "¥700, primary school children ¥350. Kusatsu's water comes out too hot to bathe in, and yumomi is the old way of cooling it: a team churns the water with long wooden boards in time to a song. The show, in the hall beside the Yubatake, opens with a short film, then dances and the yumomi itself. Six shows a day, every day: three in the afternoon, at 15:30, 16:00 and 16:30 all year, and three in the morning, half an hour later from December to February than the rest of the year; on some January days an extra show comes half an hour before the afternoon ones. Bento plans one of the afternoon shows, the same all year; check the morning times on the show's page if you'd rather go early. Tickets are sold only at the counter, from 30 minutes before each show, in cash or by PayPay; no bookings. Now and then a show is cancelled for maintenance or an event.",
+    tip: "¥700, primary school children ¥350. Kusatsu's water comes out too hot to bathe in, and yumomi is the old way of cooling it: a team churns the water with long wooden boards in time to a song. The show, in the hall beside the Yubatake, opens with a short film, then dances and the yumomi itself. Six shows a day, every day: three in the afternoon, at 15:30, 16:00 and 16:30 all year, and three in the morning, half an hour later from December to February than the rest of the year; on some January days an extra show comes half an hour before the afternoon ones. Bento keeps only the afternoon free for it, not a show's time: shows start at 15:30, 16:00 and 16:30, so arrive for one of those. Check the morning times on the show's page if you'd rather go early. Tickets are sold only at the counter, from 30 minutes before each show, in cash or by PayPay; no bookings. Now and then a show is cancelled for maintenance or an event.",
     cost: 700, pairs: ["kus-yubatake"], sources: ["www.kusatsu-onsen.ne.jp/netsunoyu/show.html", "www.kusatsu-onsen.ne.jp/netsunoyu/index.html", "www.visit-gunma.jp/en/discover/destinations/kusatsu/"] }),
 
   // ¥900 (children 3 to primary school ¥450). onsen-kusatsu.com/gozanoyu/
@@ -119,7 +121,9 @@ export const kusatsu: PlaceSeed[] = [
 
   // ¥1,200 (children 3 to primary school ¥600). onsen-kusatsu.com/ohtakinoyu/
   // guide/ and faq/: 9:00 to 21:00, last entry 20:00 (stored as closing), the
-  // same all year; a private bath ¥2,000 an hour, booked; towel set ¥250;
+  // same all year; no regular closing day, shut now and then for
+  // maintenance (「定休日 無休（メンテナンスによる休館あり）」, kankou/1092.php);
+  // a private bath ¥2,000 an hour, booked; towel set ¥250;
   // restaurant and lounge; barrier-free but for the basement. The spot page
   // (kankou/1092.php): a big indoor bath, an open-air bath with a hot
   // waterfall, and awase-yu, baths of rising heat, laid out differently for
@@ -129,7 +133,7 @@ export const kusatsu: PlaceSeed[] = [
     station: BT, walk: 12, tags: ["onsen"], energy: 0.2, crowd: 0.5, discovery: 0.3, signature: 0.7, physical: 0.2,
     taste: 45, typical: 75, full: 120, opens: "09:00", closes: "20:00",
     crowdNote: "Our guess: busiest on weekend afternoons; quieter in the morning.",
-    tip: `¥1,200, children ¥600. The biggest of the town's day-use baths: a large indoor bath, an open-air bath with a waterfall of hot water, and awase-yu, baths kept at different heats; the men's and women's sides are laid out differently. On the second and fourth Saturdays the water is left to turn milky. Towels to rent (¥250), a restaurant, and a free rest area downstairs. Open from 9:00 every day of the year, with last entry at 20:00, an hour before closing. ${THREE_BATHS}`,
+    tip: `¥1,200, children ¥600. A day-use bath with a large indoor bath, an open-air bath with a waterfall of hot water, and awase-yu, baths kept at different heats; the men's and women's sides are laid out differently. On the second and fourth Saturdays the water is left to turn milky. Towels to rent (¥250), a restaurant, and a free rest area downstairs. Open from 9:00, with last entry at 20:00, an hour before closing; no regular closing day, though it shuts now and then for maintenance. ${THREE_BATHS}`,
     cost: 1200, pairs: ["kus-yubatake"], sources: ["onsen-kusatsu.com/ohtakinoyu/guide/", "onsen-kusatsu.com/ohtakinoyu/faq/", "www.kusatsu-onsen.ne.jp/kankou/1092.php", ...BATH_SOURCES] }),
 
   // Free: a public park; no fee or hours are published. The tourism
@@ -157,6 +161,6 @@ export const kusatsu: PlaceSeed[] = [
     station: BT, walk: 20, skipIf: ["wheelchair", "step_free"], tags: ["onsen", "nature"], energy: 0.3, crowd: 0.6, discovery: 0.2, signature: 0.9, physical: 0.3,
     taste: 30, typical: 45, full: 75, opens: "09:00", closes: "19:30", hoursVary: true, datedHours: SHORT_WEDNESDAYS,
     crowdNote: "Our guess: busiest on weekend afternoons; in winter, a snowy morning is the quiet time.",
-    tip: `¥800, children ¥400. One of the biggest open-air baths in Japan, 500 m² for men and women together, in the woods at the top of Sainokawara Park, with fresh green, autumn leaves or snow around it by the season. Open-air only, with no place to wash and no hairdryer; bring a towel or buy one, and once out you can't go back in. Open from 9:00 (two hours earlier from April to November), with last entry at 19:30, half an hour before closing, and Bento plans your visit to end by the last entry. On the second Wednesday of each month it closes at 17:00 for cleaning (last entry 16:30). On Fridays from 17:30 the men's side becomes mixed, in bathing wear (women can rent it, ¥400). It isn't barrier-free. ${THREE_BATHS}`,
+    tip: `¥800, children ¥400. One of the biggest open-air baths in Japan, 500 m² for men and women together, in the woods at the top of Sainokawara Park, with fresh green, autumn leaves or snow around it by the season. Open-air only, with no place to wash and no hairdryer; bring a towel or buy one, and once out you can't go back in. Open from 9:00 (two hours earlier from April to November), with last entry at 19:30, half an hour before closing, and Bento plans your visit to end by the last entry. On the second Wednesday of each month it closes at 17:00 for cleaning (last entry 16:30). On those days Bento plans from 9:00 all year, the later of its two openings. On Fridays from 17:30 the men's side becomes mixed, in bathing wear (women can rent it, ¥400). It isn't barrier-free. ${THREE_BATHS}`,
     cost: 800, pairs: ["kus-sainokawara-park"], sources: ["onsen-kusatsu.com/sainokawara/guide/", "onsen-kusatsu.com/sainokawara/faq/", "onsen-kusatsu.com/sainokawara/mixed-bathing/", "www.kusatsu-onsen.ne.jp/kankou/1091.php", ...BATH_SOURCES] }),
 ];

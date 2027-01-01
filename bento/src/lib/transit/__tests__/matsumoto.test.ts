@@ -13,10 +13,10 @@ import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
 // nagano.ts joins at Matsumoto, so it goes too.
-const before = networks.filter((n) => !["matsumoto.ts", "nagano.ts", "yudanaka.ts", "toyama.ts", "kamikochi.ts", "kiso-valley.ts", "narai.ts"].includes(n.file));
+const before = networks.filter((n) => !["matsumoto.ts", "nagano.ts", "yudanaka.ts", "toyama.ts", "kamikochi.ts", "kiso-valley.ts", "narai.ts", "kusatsu.ts"].includes(n.file));
 // Without Nagano: since nagano.ts, journeys from the Tokyo side go by the
 // Kagayaki and the Shinano via Nagano instead (nagano.test.ts).
-const noNagano = networks.filter((n) => !["nagano.ts", "yudanaka.ts", "toyama.ts", "kamikochi.ts", "kiso-valley.ts", "narai.ts"].includes(n.file));
+const noNagano = networks.filter((n) => !["nagano.ts", "yudanaka.ts", "toyama.ts", "kamikochi.ts", "kiso-valley.ts", "narai.ts", "kusatsu.ts"].includes(n.file));
 const gNoNagano = buildGraph(noNagano.flatMap((n) => n.stations), noNagano.flatMap((n) => n.edges));
 const old = buildGraph(before.flatMap((n) => n.stations), before.flatMap((n) => n.edges));
 const AZUSA = "JR Chuo Line · Azusa";
@@ -65,7 +65,7 @@ describe("matsumoto.ts", () => {
   });
 
   it("changes no journey between two other cities", () => {
-    const cities = Object.keys(CITY_HUBS).filter((id) => !["matsumoto", "nagano-city", "yudanaka", "toyama-city", "kamikochi", "kiso-valley", "narai"].includes(id));
+    const cities = Object.keys(CITY_HUBS).filter((id) => !["matsumoto", "nagano-city", "yudanaka", "toyama-city", "kamikochi", "kiso-valley", "narai", "kusatsu-onsen"].includes(id));
     for (const a of cities) for (const b of cities) {
       if (a === b) continue;
       const now = fastestBetweenCities(a, b, g);

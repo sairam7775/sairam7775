@@ -1156,7 +1156,9 @@ Explained in `../docs/bento/30-software/transit.md`.
   again. Kawagoe isn't in the Tokyo Wide Pass list (area unconfirmed).
 - `seed/kusatsu.ts` is Kusatsu Onsen: Takasaki (no city), Naganohara-Kusatsuguchi
   (no city) and the hub, Kusatsu Onsen Bus Terminal. The Shinkansen Tokyo –
-  Takasaki is frequent (untimed); the Agatsuma Line's through locals, the
+  Takasaki and the Asama/Hakutaka Takasaki – Nagano are frequent (untimed;
+  each pair its own line, Tokyo – Nagano stays the Kagayaki's, and tests
+  without Nagano leave Kusatsu out); the Agatsuma Line's through locals, the
   limited express Kusatsu-Shima from Ueno and JR Bus Kanto's bus are each
   timed in `DEPARTURES`, only what runs every day, to 12 March 2027 (the
   bus's end ASSUMED to follow the trains). A day trip leaves by the 19:50
