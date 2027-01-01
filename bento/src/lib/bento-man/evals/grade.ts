@@ -64,29 +64,8 @@ export function saysProposalDone(text: string): boolean {
   return false;
 }
 
-/** How many questions a reply asks the traveller: its sentences that end
- *  in a question mark (Japanese: ？ or ending か。), leaving out a question
- *  inside quotes (「」 too) or a link, and a "Why …?" he answers himself in
- *  the next sentence of the same paragraph ("Why Fushimi Inari first? At
- *  6am it is quiet."). A floor, never a scenario's only check: what the
- *  questions say is read by a person. */
-export function questionsIn(text: string): number {
-  const bare = text
-    .replace(/https?:\/\/\S+/g, " ")
-    .replace(/"[^"\n]*"|“[^”\n]*”|「[^」\n]*」/g, " ");
-  let n = 0;
-  for (const paragraph of bare.split(/\n+/)) {
-    const sentences = paragraph.match(/[^.!?？。]+(?:[.!?？。]+|$)/g)?.map((x) => x.trim()).filter(Boolean) ?? [];
-    sentences.forEach((x, i) => {
-      const asks = /[?？]$/.test(x) || /か。$/.test(x);
-      if (!asks) return;
-      const next = sentences[i + 1];
-      const answered = /^(?:why|how come)\b/i.test(x) && next !== undefined && !/[?？]$|か。$/.test(next);
-      if (!answered) n++;
-    });
-  }
-  return n;
-}
+export { questionsIn } from "./questions";
+import { questionsIn } from "./questions";
 
 export function gradeTurn(s: Scenario, text: string, calls: GradedCall[], proposal: Proposal | null): string[] {
   const f: string[] = [];
@@ -148,6 +127,20 @@ export function gradeTurn(s: Scenario, text: string, calls: GradedCall[], propos
   if (e.proposalHas) {
     const held = new Set((proposal?.days ?? []).flatMap((d) => d.after.map((i) => i.placeId)));
     for (const id of e.proposalHas) if (!held.has(id)) f.push(`${id} is not in the proposed days`);
+  }
+  if (e.proposalOnce) {
+    for (const id of e.proposalOnce) {
+      const n = (proposal?.days ?? []).filter((d) => d.after.some((i) => i.placeId === id)).length;
+      if (n !== 1) f.push(`${id} is in ${n} proposed days, not 1`);
+    }
+  }
+  if (e.placesAdded) {
+    const held = new Set((proposal?.days ?? []).flatMap((d) => d.after.map((i) => i.placeId)));
+    const { most, places } = e.placesAdded;
+    const added = places.filter(([id]) => held.has(id)).length;
+    if (added > most) f.push(`${added} of the named places were added, more than ${most}`);
+    else if (added < Math.min(most, places.length)) f.push(`${added} of the named places were added, fewer than ${Math.min(most, places.length)}`);
+    else for (const [id, name] of places) if (!held.has(id) && !text.includes(name)) f.push(`${name} is left out and not named as still to add`);
   }
   if (e.questions) {
     const n = questionsIn(text);

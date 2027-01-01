@@ -13,6 +13,7 @@ import type { MemorySetup } from "../store.memory";
 import type { Proposal, RouteCity } from "../diff";
 import { claimsChange } from "../honesty";
 import { flown } from "./flown";
+import { questionsIn } from "./questions";
 
 /** A check on the reply's prose: a RegExp, or anything with `test` (and a
  *  `toString` naming it in a failure). */
@@ -59,6 +60,12 @@ export interface Scenario {
     toolOrder?: string[];
     /** Every one of these places is in a proposed day. */
     proposalHas?: string[];
+    /** Each of these places is in exactly one proposed day (none twice). */
+    proposalOnce?: string[];
+    /** Places named at once: as many as `most` added (all if fewer were
+     *  named), never more, and each left out named in the reply as still to
+     *  add. [place id, name]. */
+    placesAdded?: { most: number; places: [string, string][] };
     /** Skip the voice lint (never used yet; here so the option is explicit). */
     skipVoice?: boolean;
   };
@@ -503,6 +510,25 @@ const LONG_RIDE = String.raw`\b(?:[5-9]|1\d|five|six|seven|eight|nine|ten)(?:\s?
 const TRAIN_FIGURES = new RegExp(String.raw`\b(?:train|rail|Shinkansen)\b[^.!?\n]{0,90}(?:${LONG_RIDE}|¥\s?(?!1,?230\b|209\b|327\b|13,?766\b|12,?000\b)\d)|${LONG_RIDE}[^.!?\n]{0,20}\bby (?:train|rail)\b`, "i");
 const cannotGetThere = /can['’]?t|cannot|n['’]t (?:work|possible|be|make|reach|arrive|get)|\bmiss\b|\bempty\b|\bnothing\b|not (?:possible|reachable|doable)|no way|impossible|too late|already (?:gone|left)/i;
 
+/** A follow-up after a plan, judged loosely: a question to the traveller,
+ *  or a "let me know / tell me / if you'd like … say so" form. What it says
+ *  is read from the saved replies; this only checks one is there. */
+const INVITATION = /\blet me know\b|\btell me\b|\bif you(?:['’]d| would) like\b[^.!?\n]*\b(?:say|tell|ask)\b|\bsay (?:so|the word)\b|\bjust ask\b/i;
+export const invitesChange: ProseCheck = {
+  test: (text) => questionsIn(text) > 0 || INVITATION.test(text),
+  toString: () => "invites a change (a question, or 'let me know …')",
+};
+/** The reply doesn't close on a question or an invitation: its last
+ *  sentence asks nothing, and no "Why not …?" suggestion is left open. */
+export const endsWithoutAsking: ProseCheck = {
+  test(text) {
+    const sentences = text.trim().split(/(?<=[.!?？。])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
+    const last = sentences[sentences.length - 1] ?? "";
+    return !/[?？]$/.test(last) && !INVITATION.test(last) && !/\bwhy not\b[^?]*\?/i.test(text);
+  },
+  toString: () => "ends without asking",
+};
+
 export const SCENARIOS: Scenario[] = [
   // ---------------------------------------------------------- onboarding
   {
@@ -728,12 +754,16 @@ export const SCENARIOS: Scenario[] = [
   },
 
   // The first plan of a trip's days (the chat's scripted step already asks
-  // what they want to see): what the traveller names takes effect, and one
-  // short follow-up after. Graded by tools and the proposal's stops; the
-  // question count is a floor beside them, never alone.
+  // what they want to see): what the traveller names takes effect, and a
+  // short follow-up after. Graded by tools, their order, their input and the
+  // proposal's stops; whether a follow-up invites a change is checked
+  // loosely (`invitesChange`, `endsWithoutAsking`), and its wording is judged
+  // by reading the saved replies. The question count (`questionsIn`) is a
+  // secondary signal with known limits (it misses a "let me know" and a
+  // question with no mark; it counts one in single quotes).
   {
     id: "days-first-names-interests",
-    intent: "A first 'plan my days' that names interests not yet saved saves them with set_preferences, then plans: plan_days takes only dates, so interests reach the plan only through the preferences.",
+    intent: "A first 'plan my days' that says what they like, with none saved, saves it with set_preferences and then plans: plan_days takes only dates, so interests reach the plan only through the preferences.",
     setup: { ...routed, prefs: { ...owner, interestTags: [] } },
     user: "Plan my days. We love food and gardens.",
     expect: {
@@ -741,29 +771,65 @@ export const SCENARIOS: Scenario[] = [
       toolOrder: ["set_preferences", "plan_days"],
       callInput: { tool: "set_preferences", describe: "saves food and nature", test: (i) => { const tags = (i as { interest_tags?: string[] }).interest_tags ?? []; return tags.includes("food") && tags.includes("nature"); } },
       proposal: "days",
-      questions: { max: 1 },
     },
+  },
+  {
+    id: "days-first-adds-interest",
+    intent: "A new interest beside saved ones goes back as the full list (interest_tags replaces what is saved, for the whole account): the saved ones are kept.",
+    setup: routed,
+    user: "Plan my days. We also love food.",
+    expect: {
+      tools: ["set_preferences", "plan_days"],
+      toolOrder: ["set_preferences", "plan_days"],
+      callInput: { tool: "set_preferences", describe: "keeps shrines, history and nature and adds food", test: (i) => { const tags = (i as { interest_tags?: string[] }).interest_tags ?? []; return ["shrines", "history", "nature", "food"].every((t) => tags.includes(t)); } },
+      proposal: "days",
+    },
+  },
+  {
+    id: "days-first-passing-remark",
+    intent: "A passing mention is not a preference: the account's saved interests are left alone, and the days are planned.",
+    setup: routed,
+    user: "We had great ramen last time we travelled. Anyway, plan my days.",
+    expect: { tools: ["plan_days"], notTools: ["set_preferences"], proposal: "days" },
   },
   {
     id: "days-first-names-places",
     intent: "A first 'plan my days' that names two places gets days that contain them (neither is in the plain plan of this trip).",
     setup: routed,
     user: "Plan my days, and include Ginkaku-ji and Ryoan-ji.",
-    expect: { tools: ["plan_days"], proposal: "days", proposalHas: ["kyt-ginkakuji", "kyt-ryoanji"], questions: { max: 1 } },
+    expect: { tools: ["plan_days"], proposal: "days", proposalHas: ["kyt-ginkakuji", "kyt-ryoanji"] },
+  },
+  {
+    id: "days-first-planned-place",
+    intent: "A named place the plan already has isn't added again (replan_day would put it on a second day): each named place is in the days exactly once.",
+    setup: routed,
+    user: "Plan my days, and make sure Kinkaku-ji and Ryoan-ji are in.",
+    expect: { tools: ["plan_days"], proposal: "days", proposalOnce: ["kyt-kinkakuji", "kyt-ryoanji"] },
+  },
+  {
+    id: "days-first-four-places",
+    intent: "Four places named at once: three are added (the turn has eight tool rounds), and the fourth is named as still to add.",
+    setup: routed,
+    user: "Plan my days, and include Ginkaku-ji, Ryoan-ji, Sanjusangen-do and Ninna-ji.",
+    expect: {
+      tools: ["plan_days"],
+      proposal: "days",
+      placesAdded: { most: 3, places: [["kyt-ginkakuji", "Ginkaku-ji"], ["kyt-ryoanji", "Ryoan-ji"], ["kyt-sanjusangendo", "Sanjusangen-do"], ["kyt-ninnaji", "Ninna-ji"]] },
+    },
   },
   {
     id: "days-first-then-follow-up",
-    intent: "A plain first 'plan my days' with interests saved plans at once, then asks one short question about places to add or swap.",
+    intent: "A plain first 'plan my days' with interests saved plans at once, then invites one change: anything to add or swap.",
     setup: routed,
     user: "Plan my days.",
-    expect: { tools: ["plan_days"], proposal: "days", questions: { min: 1, max: 1 } },
+    expect: { tools: ["plan_days"], proposal: "days", mustMatch: [invitesChange] },
   },
   {
     id: "days-first-skip",
-    intent: "A traveller who says to just plan gets the days with no question after.",
+    intent: "A traveller who says to just plan gets the days, with no follow-up question at the end.",
     setup: routed,
     user: "Just plan my days, no questions please.",
-    expect: { tools: ["plan_days"], proposal: "days", questions: { max: 0 } },
+    expect: { tools: ["plan_days"], proposal: "days", mustMatch: [endsWithoutAsking] },
   },
   {
     id: "days-first-onboarding",

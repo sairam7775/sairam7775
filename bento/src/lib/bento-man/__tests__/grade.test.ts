@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { gradeTurn, questionsIn, saysProposalDone } from "../evals/grade";
+import { endsWithoutAsking, invitesChange } from "../evals/scenarios";
 import { SCENARIOS, type Scenario } from "../evals/scenarios";
 import type { Proposal } from "../diff";
 
@@ -314,45 +315,94 @@ describe("the order of tools and what a proposal holds", () => {
   });
 });
 
+describe("places named on a first plan", () => {
+  const withStops = (...ids: string[][]) => ({ ...days, days: ids.map((after, i) => ({ ...days.days[0], date: `2026-11-2${i}`, after: after.map((placeId) => ({ placeId })) })) }) as unknown as Proposal;
+
+  it("proposalOnce: each place in exactly one proposed day", () => {
+    const s = scenario({ proposalOnce: ["kyt-kinkakuji", "kyt-ryoanji"] });
+    expect(gradeTurn(s, "Ok.", [], withStops(["kyt-kinkakuji"], ["kyt-ryoanji"]))).toEqual([]);
+    expect(gradeTurn(s, "Ok.", [], withStops(["kyt-kinkakuji"], ["kyt-kinkakuji", "kyt-ryoanji"]))).toEqual(["kyt-kinkakuji is in 2 proposed days, not 1"]);
+    expect(gradeTurn(s, "Ok.", [], withStops(["kyt-kinkakuji"]))).toEqual(["kyt-ryoanji is in 0 proposed days, not 1"]);
+  });
+
+  it("placesAdded: at most three in one go, and each one left out named as still to add", () => {
+    const s = scenario({ placesAdded: { most: 3, places: [["kyt-ginkakuji", "Ginkaku-ji"], ["kyt-ryoanji", "Ryoan-ji"], ["kyt-sanjusangendo", "Sanjusangen-do"], ["kyt-ninnaji", "Ninna-ji"]] } });
+    const three = withStops(["kyt-ginkakuji", "kyt-ryoanji"], ["kyt-sanjusangendo"]);
+    expect(gradeTurn(s, "Ninna-ji is still to add: say the word and it goes in next.", [], three)).toEqual([]);
+    expect(gradeTurn(s, "All done.", [], three)).toEqual(["Ninna-ji is left out and not named as still to add"]);
+    expect(gradeTurn(s, "Ok.", [], withStops(["kyt-ginkakuji", "kyt-ryoanji"], ["kyt-sanjusangendo", "kyt-ninnaji"]))).toEqual(["4 of the named places were added, more than 3"]);
+    expect(gradeTurn(s, "Ryoan-ji, Sanjusangen-do and Ninna-ji next time.", [], withStops(["kyt-ginkakuji"]))).toEqual(["1 of the named places were added, fewer than 3"]);
+  });
+});
+
+describe("a follow-up after the plan, judged loosely (the words are read from the replies)", () => {
+  it("invitesChange: a question, or a 'let me know' form", () => {
+    for (const ok of ["Anything you'd like added or swapped?", "Let me know if you'd like to add or swap anything.", "Tell me if you want anything changed.", "If you'd like to swap a day, say so."]) expect(invitesChange.test(ok), ok).toBe(true);
+    for (const no of ["Here are your days.", "Fushimi Inari comes first, before the buses."]) expect(invitesChange.test(no), no).toBe(false);
+  });
+
+  it("endsWithoutAsking: the reply doesn't close on a question or an invitation", () => {
+    expect(endsWithoutAsking.test("Here are your days: Fushimi Inari first.")).toBe(true);
+    expect(endsWithoutAsking.test("Why Fushimi Inari first? It is quiet at 6am. Here are your days.")).toBe(true);
+    for (const no of ["Here are your days. Anything to add?", "Here are your days. Let me know if you'd like changes.", "Here are your days. Why not add Nishiki Market? It's on your way."]) expect(endsWithoutAsking.test(no), no).toBe(false);
+  });
+});
+
 describe("the first plan of a trip's days", () => {
   const byId = (id: string) => SCENARIOS.find((x) => x.id === id)!;
   const call = (name: string, input?: unknown) => ({ name, ok: true, input });
   const planned = { ...days, days: [{ ...days.days[0], after: [{ placeId: "kyt-ginkakuji" }, { placeId: "kyt-ryoanji" }] }] } as unknown as Proposal;
+  const ids = ["days-first-names-interests", "days-first-adds-interest", "days-first-passing-remark", "days-first-names-places", "days-first-planned-place", "days-first-four-places", "days-first-then-follow-up", "days-first-skip", "days-first-onboarding"];
 
   it("never rests on the question count alone", () => {
-    for (const id of ["days-first-names-interests", "days-first-names-places", "days-first-then-follow-up", "days-first-skip", "days-first-onboarding"]) {
+    for (const id of ids) {
       const e = byId(id).expect;
-      expect(Boolean(e.tools?.length || e.notTools?.length || e.proposal || e.proposalHas), id).toBe(true);
+      expect(Boolean(e.tools?.length || e.notTools?.length || e.proposal || e.proposalHas || e.proposalOnce || e.placesAdded), id).toBe(true);
     }
   });
 
-  it("interests named but not saved: saved with set_preferences, then planned", () => {
+  it("interests named but not saved: saved with set_preferences, then planned (the order matters)", () => {
     const s = byId("days-first-names-interests");
     expect(s.setup.prefs?.interestTags).toEqual([]);
-    const good = [call("set_preferences", { interest_tags: ["food", "nature"] }), call("plan_days", {})];
-    expect(gradeTurn(s, "Saved food and gardens. Here are your days. Anything to add or swap?", good, planned)).toEqual([]);
+    const save = call("set_preferences", { interest_tags: ["food", "nature"] });
+    expect(gradeTurn(s, "Saved food and gardens for your trips. Here are your days.", [save, call("plan_days", {})], planned)).toEqual([]);
     expect(gradeTurn(s, "Here are your days.", [call("plan_days", {})], planned).join()).toMatch(/set_preferences/);
     expect(gradeTurn(s, "Here are your days.", [call("set_preferences", { interest_tags: ["shrines"] }), call("plan_days", {})], planned).join()).toMatch(/food/);
+    // Saved after planning: the days were planned without them.
+    expect(gradeTurn(s, "Here are your days.", [call("plan_days", {}), save], planned)).toEqual(["set_preferences did not come before plan_days (called: plan_days, set_preferences)"]);
+  });
+
+  it("a new interest beside saved ones: the full list goes back, saved ones kept", () => {
+    const s = byId("days-first-adds-interest");
+    expect(s.setup.prefs?.interestTags).toEqual(["shrines", "history", "nature"]);
+    expect(gradeTurn(s, "Saved food for your trips. Here are your days.", [call("set_preferences", { interest_tags: ["shrines", "history", "nature", "food"] }), call("plan_days", {})], planned)).toEqual([]);
+    expect(gradeTurn(s, "Here are your days.", [call("set_preferences", { interest_tags: ["food"] }), call("plan_days", {})], planned).join()).toMatch(/keeps shrines, history and nature/);
+  });
+
+  it("a passing remark is not a preference", () => {
+    const s = byId("days-first-passing-remark");
+    expect(gradeTurn(s, "Here are your days.", [call("plan_days", {})], planned)).toEqual([]);
+    expect(gradeTurn(s, "Here are your days.", [call("set_preferences", { interest_tags: ["shrines", "history", "nature", "food"] }), call("plan_days", {})], planned).join()).toMatch(/called set_preferences/);
   });
 
   it("two places named: the proposal holds both", () => {
     const s = byId("days-first-names-places");
     expect(gradeTurn(s, "Here are your days, with both in.", [call("plan_days", {}), call("replan_day", {})], planned)).toEqual([]);
-    expect(gradeTurn(s, "Here are your days.", [call("plan_days", {})], days).join()).toMatch(/kyt-ginkakuji is not in the proposed days/);
+    expect(gradeTurn(s, "Here are your days.", [call("plan_days", {})], days).join()).toMatch(/kyt-ginkakuji/);
   });
 
-  it("plain 'Plan my days' with interests saved: planned, then one question", () => {
+  it("plain 'Plan my days' with interests saved: planned, then an invitation to change", () => {
     const s = byId("days-first-then-follow-up");
     expect(s.setup.prefs?.interestTags?.length).toBeGreaterThan(0);
-    expect(gradeTurn(s, "Why Fushimi Inari first? It is quiet at 6am. Anything you'd like added or swapped?", [call("plan_days", {})], planned)).toEqual([]);
-    expect(gradeTurn(s, "What pace? Any mobility needs?", [call("plan_days", {})], planned).join()).toMatch(/at most 1/);
+    expect(gradeTurn(s, "Here are your days. Let me know if you'd like to add or swap anything.", [call("plan_days", {})], planned)).toEqual([]);
+    expect(gradeTurn(s, "Here are your days.", [call("plan_days", {})], planned).join()).toMatch(/invites a change/);
   });
 
-  it("'just plan it': planned, with no question", () => {
+  it("'just plan it': planned, not closing on a question", () => {
     const s = byId("days-first-skip");
     expect(s.user).toMatch(/just plan/i);
     expect(gradeTurn(s, "Here are your days: Fushimi Inari first.", [call("plan_days", {})], planned)).toEqual([]);
-    expect(gradeTurn(s, "Here are your days. Anything to add?", [call("plan_days", {})], planned).join()).toMatch(/at most 0/);
+    expect(gradeTurn(s, "Here are your days. Why not add Nishiki Market? It's on your way.", [call("plan_days", {})], planned).join()).toMatch(/ends without asking/);
   });
 
   it("preferences not set yet: the onboarding rule governs, so he asks and doesn't plan", () => {

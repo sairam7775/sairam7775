@@ -141,7 +141,7 @@ export const TOOLS: ModelTool[] = [
   {
     name: "set_preferences",
     description:
-      "Save what the traveller has told you about how they like to travel. Call once you have a few answers; every field is optional and later calls merge. energy: 0 sit and look, 1 all-day effort. crowd_tolerance: 0 will get up at 6am to avoid crowds, 1 crowds don't matter. discovery: 0 the famous things, 1 what visitors miss. excludes are hard filters — 'beaches', 'hiking', a category or tag the traveller never wants. mobility: e.g. 'limited_mobility', 'stroller'.",
+      "Save what the traveller has told you about how they like to travel, for all their trips. Call once you have a few answers. Every field is optional: one you leave out keeps its saved value, and a list you send (interest_tags, excludes, mobility, dietary) replaces the saved list, so send the saved items with any new ones. energy: 0 sit and look, 1 all-day effort. crowd_tolerance: 0 will get up at 6am to avoid crowds, 1 crowds don't matter. discovery: 0 the famous things, 1 what visitors miss. excludes are hard filters — 'beaches', 'hiking', a category or tag the traveller never wants. mobility: e.g. 'limited_mobility', 'stroller'.",
     input_schema: {
       type: "object",
       properties: {

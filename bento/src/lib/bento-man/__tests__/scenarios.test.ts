@@ -711,3 +711,21 @@ describe("days-first-names-places measures something", () => {
     for (const id of s.expect.proposalHas ?? []) expect(held.has(id), id).toBe(true);
   });
 });
+
+describe("the named-place scenarios start from a known plain plan", () => {
+  const plain = async (id: string) => {
+    const s = SCENARIOS.find((x) => x.id === id)!;
+    const ctx = { store: new MemoryStore(s.setup), today: "2026-11-01", proposal: null as Proposal | null };
+    await runTool("plan_days", {}, ctx as never);
+    return (ctx.proposal?.days ?? []).map((d) => d.after.map((i) => i.placeId));
+  };
+  it("days-first-planned-place: Kinkaku-ji is already in one day, Ryoan-ji in none", async () => {
+    const days = await plain("days-first-planned-place");
+    expect(days.filter((d) => d.includes("kyt-kinkakuji")).length).toBe(1);
+    expect(days.some((d) => d.includes("kyt-ryoanji"))).toBe(false);
+  });
+  it("days-first-four-places: none of the four is in it", async () => {
+    const held = new Set((await plain("days-first-four-places")).flat());
+    for (const [id] of SCENARIOS.find((x) => x.id === "days-first-four-places")!.expect.placesAdded!.places) expect(held.has(id), id).toBe(false);
+  });
+});
