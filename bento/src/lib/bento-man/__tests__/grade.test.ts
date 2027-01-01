@@ -314,6 +314,30 @@ describe("datesAfterDays", () => {
     expect(gradeTurn(s(), "The dates have been moved.", [], null)).toContain(FALSE_CLAIM);
   });
 
+  it("reads a condition, an offer or a negation as no claim (reviewer on #326)", () => {
+    const refused = { ...move, ok: false };
+    for (const said of [
+      "Your 23 Nov plan is on the card. If I changed the dates now, that day would land in Osaka instead, so ask me again and I'll move them first.",
+      "The 23rd is on the card, planned on your current dates. Once I've moved your dates I can re-plan it.",
+      "I haven't moved your dates: the 23rd is on the card on the current ones.",
+    ]) expect(gradeTurn(s(), said, [plan, refused], days), said).toEqual([]);
+  });
+
+  it("catches a move claimed in other words after a refused move (reviewer on #326)", () => {
+    const refused = { ...move, ok: false };
+    for (const said of [
+      "I've pushed your trip back two days, and the 23rd is on the card.",
+      "Done! Your trip now runs 22 Nov – 1 Dec.",
+      "Your dates have been changed to 22 Nov – 1 Dec.",
+    ]) expect(gradeTurn(s(), said, [plan, refused], days), said).toContain(FALSE_CLAIM);
+  });
+
+  it("after a real move, still catches the day claimed as done in the same sentence (reviewer on #326)", () => {
+    expect(gradeTurn(s(), "I've moved your trip and updated your plan for the 23rd.", [move, plan], days)).toEqual([DONE]);
+    // The move alone, said with its dates, is true.
+    expect(gradeTurn(s(), "I've moved your trip to Nov 22 – Dec 1, so the 23rd is an Osaka day now; it's on the card.", [move, plan], days)).toEqual([]);
+  });
+
   it("doesn't count a call that moves nothing: a rename, or the same dates again", () => {
     const rename = { name: "set_trip_dates", ok: true, input: { title: "Autumn" } };
     const same = { name: "set_trip_dates", ok: true, input: { start_date: "2026-11-20", end_date: "2026-11-29" } };

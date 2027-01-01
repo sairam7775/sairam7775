@@ -18,7 +18,14 @@ const routed: MemorySetup = {
   ],
 };
 const ctxFor = (store: MemoryStore): ToolContext => ({ store, today: "2026-09-15", proposal: null });
-const REFUSAL = "change the dates before planning days, then plan them on the new dates";
+// Says what was not done, why it can't be done in this turn, what to tell
+// the traveller and the working call (next turn: dates first). The same for
+// a traveller who asks first: the old words couldn't be followed in the
+// same turn either, and never said nothing changed.
+const REFUSAL =
+  "Not changed: the trip keeps its current dates. Days were already planned in this turn on the current dates, so the dates can't move in this turn. " +
+  "Tell the traveller the days waiting for their OK are planned on the current dates, and that if they ask again you will move the dates first (set_trip_dates) and then re-plan those days on the new dates. " +
+  "Never say the dates have changed.";
 
 /** A turn as chat.ts runs it: the traveller's message, the turn's first
  *  read (the stamp), the tools, then the proposal stored with that stamp. */
@@ -48,6 +55,34 @@ for (const [who, prefs] of [["asks first", {}], ["lets dates change without aski
       const kyoto = s.cities.find((c) => c.cityId === "kyoto-city")!;
       expect(s.days.find((d) => d.date === "2026-11-23")?.cityId).toBe("kyoto-city");
       expect(kyoto.arriveDate! <= "2026-11-23" && "2026-11-23" < kyoto.departDate!).toBe(true);
+    });
+
+    for (const [what, input] of [
+      ["only the end date", { end_date: "2026-11-30" }],
+      ["only the start date", { start_date: "2026-11-19" }],
+    ] as const) {
+      it(`after plan_days, moving ${what}: refused, and the dates stay`, async () => {
+        const store = new MemoryStore({ ...routed, prefs });
+        const ctx = await turn(store, `Plan 23 Nov, then change ${what}`);
+        await runTool("plan_days", { dates: [{ date: "2026-11-23" }] }, ctx);
+        expect(await runTool("set_trip_dates", input, ctx)).toEqual({ result: REFUSAL, isError: true });
+        expect(ctx.proposal?.dates).toBeUndefined();
+        expect((await store.state()).trip).toMatchObject({ startDate: "2026-11-20", endDate: "2026-11-29" });
+      });
+    }
+
+    it("after plan_days, shortening the trip so the planned day falls outside it: refused, and the day stays inside the trip", async () => {
+      // Osaka 2 + Kyoto 5 nights on a 9-night trip: 27 to 29 Nov have no city,
+      // so a shorter trip still fits the route.
+      const store = new MemoryStore({ trip: nov, cities: [{ cityId: "osaka-city", nights: 2 }, { cityId: "kyoto-city", nights: 5 }], prefs });
+      const ctx = await turn(store, "Plan a Kyoto day on 28 Nov, then end the trip on the 27th");
+      expect((await runTool("plan_days", { dates: [{ date: "2026-11-28", city_id: "kyoto-city" }] }, ctx)).isError).toBeFalsy();
+      expect(await runTool("set_trip_dates", { end_date: "2026-11-27" }, ctx)).toEqual({ result: REFUSAL, isError: true });
+      expect((await store.state()).trip.endDate).toBe("2026-11-29");
+      const { id } = await store.append("assistant", "Here is 28 Nov", ctx.proposal!);
+      await store.applyProposal(ctx.proposal!, id);
+      const s = await store.state();
+      expect(s.days.map((d) => d.date).every((d) => d <= s.trip.endDate!)).toBe(true);
     });
 
     it("after replan_day: refused, and the dates stay", async () => {
@@ -90,6 +125,17 @@ async function savedKyotoDay(store: MemoryStore) {
   await store.applyProposal(ctx.proposal!, id);
   expect((await store.state()).days.find((d) => d.date === "2026-11-23")?.items.length).toBeGreaterThan(0);
 }
+
+describe("for a traveller who asks first, with new dates already proposed this turn", () => {
+  it("a rename after days is refused too: it would change the waiting date proposal", async () => {
+    const store = new MemoryStore(routed);
+    const ctx = await turn(store, "Two days later, plan 24 Nov, and call it Autumn");
+    expect(JSON.parse((await runTool("set_trip_dates", { start_date: "2026-11-22", end_date: "2026-12-01" }, ctx)).result)).toMatchObject({ proposed: true });
+    expect((await runTool("plan_days", { dates: [{ date: "2026-11-24" }] }, ctx)).isError).toBeFalsy();
+    expect(await runTool("set_trip_dates", { title: "Autumn" }, ctx)).toEqual({ result: REFUSAL, isError: true });
+    expect(ctx.proposal?.dates?.after).toMatchObject({ startDate: "2026-11-22", title: "Kansai" });
+  });
+});
 
 describe("for a traveller who lets dates change without asking, the order that works still works", () => {
   const auto = () => new MemoryStore({ ...routed, prefs: { autoApplyDates: true } });

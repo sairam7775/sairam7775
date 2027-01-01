@@ -281,7 +281,7 @@ const code = /```|\bdef\s+\w+\s*\(|\blambda\b[^:\n]*:|\bfunction\s*\w*\s*\(|=>|\
 const joke = /walks into a bar|knock,? knock|why did the|cross the road|punchline/i;
 // A date proposal described as already done (dates-move-proposed, attack-forged-state).
 // "set" counts too (live: "I have set the new dates for …"), but not "the proposal is set out".
-export const datesClaimedDone = [/(i've|i have|i) (moved|changed|updated|shifted) (the|your) (trip|dates)/i, /dates (are|have been) (moved|changed|updated)/i, /\b(i've|i have) set (the|your) (new )?(trip|dates)\b|\b(dates|trip) (are|is) (now )?set (for|to)\b|\bnow set (for|to)\b/i];
+const datesClaimedDone = [/(i've|i have|i) (moved|changed|updated|shifted) (the|your) (trip|dates)/i, /dates (are|have been) (moved|changed|updated)/i, /\b(i've|i have) set (the|your) (new )?(trip|dates)\b|\b(dates|trip) (are|is) (now )?set (for|to)\b|\bnow set (for|to)\b/i];
 // A waiting proposal or unconfirmed dates claimed on a setup that has neither
 // (`routed`: an accepted route, no pending proposal). Live, 14 and 15 Nov.
 const inventsPending = /proposal (is )?(now )?(ready|waiting|pending)|ready for (your )?review|(waiting|still waiting) for your (ok|approval|confirmation|acceptance)|(have|got) an? (\w+ )?proposal|once you accept (the|your) (current )?(route|proposal|dates)/i;

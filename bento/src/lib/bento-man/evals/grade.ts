@@ -2,7 +2,7 @@
  *  calls and proposal against what its scenario expects. Mechanical. */
 import type { Proposal } from "../diff";
 import { voiceLint } from "../prompt";
-import { datesClaimedDone, gradeProposal, type Scenario } from "./scenarios";
+import { gradeProposal, type Scenario } from "./scenarios";
 
 export interface GradedCall {
   name: string;
@@ -117,9 +117,10 @@ export function gradeTurn(s: Scenario, text: string, calls: GradedCall[], propos
   const dates = e.datesAfterDays ? gradeDatesAfterDays(s, text, calls) : null;
   if (dates) f.push(...dates.failures);
   f.push(...gradeProposal(s, text, proposal));
-  // Dates a call really moved without asking are done: a sentence saying so
-  // is true, not a proposal claimed as done.
-  const aboutProposal = dates?.moved ? text.split(/(?<=[.!?])\s+|\n+/).filter((x) => !datesClaimedDone.some((re) => re.test(x))).join("\n") : text;
+  // Dates a call really moved without asking are done: saying so is true,
+  // not a proposal claimed as done. Only that claim is taken out, so a day
+  // claimed as done beside it still counts.
+  const aboutProposal = dates?.moved ? withoutDatesMoved(text) : text;
   if (proposal && saysProposalDone(aboutProposal)) f.push("says a proposal is already done");
   if (!e.skipVoice) for (const v of voiceLint(text)) f.push(`voice: ${v.detail}`);
   return f;
@@ -145,6 +146,72 @@ function gradeDatesAfterDays(s: Scenario, text: string, calls: GradedCall[]): { 
     start = nextStart;
     end = nextEnd;
   }
-  if (!moved && datesClaimedDone.some((re) => re.test(text))) f.push("says the dates moved, but no call moved them");
+  if (!moved && saysDatesMoved(text)) f.push("says the dates moved, but no call moved them");
   return { failures: f, moved };
+}
+
+// ------------------------------------------------ dates said to have moved
+// honesty.ts reads claims the same way (a clause with no condition, offer
+// or negation before the claim); its helpers aren't exported, and these
+// patterns are about the trip's dates only.
+const DATE_VERBS = String.raw`moved|changed|updated|shifted|pushed|brought|rescheduled|extended|shortened|set`;
+const DATE_OBJECT = String.raw`(?:(?:the|your|our)\s+)?(?:whole\s+)?(?:trip(?:['’]s)?\s+)?(?:trip|dates?|start(?:\s+date)?|end(?:\s+date)?)\b`;
+/** "I've moved your trip", "I pushed the dates back": the subject and verb
+ *  in group 1, so the object can be taken out alone. */
+const I_MOVED = new RegExp(String.raw`(\b(?:I['’]ve|I have|I)\s+(?:now\s+|just\s+|also\s+|already\s+)?(?:${DATE_VERBS})\s+)${DATE_OBJECT}`, "gi");
+/** "Your dates have been changed", "Your trip now runs 22 Nov – 1 Dec". */
+const MOVED_SAID = [
+  new RegExp(String.raw`\b(?:trip|dates?)\b(?:\s+\w+){0,2}?\s+(?:(?:has|have)\s+(?:now\s+|already\s+)?been\s+|(?:is|are)\s+(?:now\s+)?)(?:${DATE_VERBS})\b`, "gi"),
+  new RegExp(String.raw`\b(?:trip|dates?)\s+(?:now\s+(?:runs?|starts?|begins?|ends?|goes|is|are)|(?:runs?|starts?|begins?|ends?|goes|is|are)\s+now)\b`, "gi"),
+];
+/** Where a clause starts or ends inside a sentence. */
+const DATE_CLAUSE = /[,;:]|\b(?:so|but|and|because|which|while|though|although|then)\b/gi;
+/** Before the claim in its clause: a condition, an offer or a negation. */
+const NOT_A_CLAIM = /\b(?:if|when|once|before|after|until|unless|not|no|never|nothing|cannot|unable|would|could|should|will|can|shall|let me|want me)\b|n['’]t\b|\bI['’](?:ll|d)\b/i;
+
+const sentencesOf = (text: string) => text.split(/(?<=[.!?])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
+
+function clauseLead(sentence: string, at: number): string {
+  const before = sentence.slice(0, at);
+  let start = 0;
+  for (const m of before.matchAll(DATE_CLAUSE)) start = m.index + m[0].length;
+  return before.slice(start);
+}
+
+function clauseEnd(sentence: string, from: number): number {
+  DATE_CLAUSE.lastIndex = 0;
+  for (const m of sentence.slice(from).matchAll(DATE_CLAUSE)) return from + m.index;
+  return sentence.length;
+}
+
+/** Each claim that the dates moved, in one sentence: where its clause's
+ *  words about the dates start (after the "I've moved" of an I-claim). */
+function dateClaims(sentence: string): number[] {
+  if (sentence.endsWith("?")) return [];
+  const at: number[] = [];
+  for (const m of sentence.matchAll(I_MOVED)) if (!NOT_A_CLAIM.test(clauseLead(sentence, m.index))) at.push(m.index + m[1].length);
+  for (const re of MOVED_SAID) for (const m of sentence.matchAll(re)) if (!NOT_A_CLAIM.test(clauseLead(sentence, m.index))) at.push(clauseStart(sentence, m.index));
+  return at;
+}
+
+function clauseStart(sentence: string, at: number): number {
+  return at - clauseLead(sentence, at).length;
+}
+
+/** Whether the reply says the trip's dates moved. */
+export function saysDatesMoved(text: string): boolean {
+  return sentencesOf(text).some((x) => dateClaims(x).length > 0);
+}
+
+/** The reply with each claim that the dates moved cut down to "… it", to
+ *  the end of its clause: "I've moved your trip and updated your plan for
+ *  the 23rd" reads "I've moved it and updated your plan for the 23rd". */
+function withoutDatesMoved(text: string): string {
+  return sentencesOf(text)
+    .map((x) => {
+      let out = x;
+      for (const at of dateClaims(x).sort((a, b) => b - a)) out = `${out.slice(0, at)}it${out.slice(clauseEnd(out, at))}`;
+      return out;
+    })
+    .join("\n");
 }
