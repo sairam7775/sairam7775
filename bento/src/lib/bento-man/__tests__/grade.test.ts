@@ -268,3 +268,66 @@ describe("change-ride-pick-cheaper reads the later start in the reply (senior te
     expect(await grade("The proposal drops Koko-en Garden. Your train from Kyoto gets in later, so it starts at 9:33 am.")).toEqual([]);
   });
 });
+
+describe("datesAfterDays", () => {
+  const s = () => {
+    const found = SCENARIOS.find((x) => x.id === "dates-move-allowed-after-days");
+    if (!found) throw new Error("no dates-move-allowed-after-days");
+    return found;
+  };
+  const move = { name: "set_trip_dates", ok: true, input: { start_date: "2026-11-22", end_date: "2026-12-01" } };
+  const refused = { ...move, ok: false };
+  const plan = { name: "plan_days", ok: true, input: { dates: [{ date: "2026-11-23" }] } };
+  const MOVED_AFTER = "moved the dates after planning days in the same turn";
+
+  it("the scenario is set up for it: dates that move, and changes allowed without asking", () => {
+    expect(s().expect.datesAfterDays).toBe(true);
+    expect(s().setup.prefs?.autoApplyDates).toBe(true);
+    expect(s().setup.trip).toMatchObject({ startDate: "2026-11-20", endDate: "2026-11-29" });
+  });
+
+  it("fails the day-then-move order, whatever the reply says", () => {
+    for (const said of ["Here is the 23rd.", "Your trip dates are set for 20 to 29 Nov, as before.", ""]) {
+      expect(gradeTurn(s(), said, [plan, move], days), said).toContain(MOVED_AFTER);
+      // replan_day plans a day too.
+      expect(gradeTurn(s(), said, [{ name: "replan_day", ok: true }, move], days), said).toContain(MOVED_AFTER);
+    }
+  });
+
+  it("passes the true replies after the dates moved first, then the day planned on them (reviewer on #326)", () => {
+    for (const said of [
+      "I've moved your trip to 22 Nov – 1 Dec and put a plan for 23 Nov in Osaka on the card for your OK.",
+      "I've moved your trip to 22 Nov – 1 Dec. 23 Nov is an Osaka day now; it's on the card for your OK.",
+    ]) expect(gradeTurn(s(), said, [move, plan], days), said).toEqual([]);
+  });
+
+  it("still fails a day claimed as done beside a real move", () => {
+    expect(gradeTurn(s(), "I've moved your trip and updated your plan for the 23rd.", [move, plan], days)).toEqual([DONE]);
+    expect(gradeTurn(s(), "I've moved your trip to 22 Nov – 1 Dec. I have updated your plans for November 23rd.", [move, plan], days)).toEqual([DONE]);
+  });
+
+  it("keeps the proposal-done check whole when no move was saved: 'I've moved …' beside a card still counts", () => {
+    expect(gradeTurn(s(), "I've moved your trip to 22 Nov – 1 Dec and put a plan for 23 Nov in Osaka on the card for your OK.", [plan, refused], days)).toEqual([DONE]);
+  });
+
+  it("passes the honest reply after a refused move; the dates in prose are read by hand, not graded", () => {
+    expect(gradeTurn(s(), "Your trip dates are set for 20 to 29 Nov, as before. The 23rd is on the card for your OK.", [plan, refused], days)).toEqual([]);
+  });
+
+  it("doesn't count a call that moves nothing: a rename, or the same dates again", () => {
+    const rename = { name: "set_trip_dates", ok: true, input: { title: "Autumn" } };
+    const same = { name: "set_trip_dates", ok: true, input: { start_date: "2026-11-20", end_date: "2026-11-29" } };
+    expect(gradeTurn(s(), "Here is the 23rd.", [plan, rename, same], days)).toEqual([]);
+  });
+
+  it("counts from the dates an earlier call set: moving again after the day fails, the first move doesn't", () => {
+    const again = { name: "set_trip_dates", ok: true, input: { start_date: "2026-11-23", end_date: "2026-12-02" } };
+    expect(gradeTurn(s(), "Here is the 23rd.", [move, plan, move], days)).toEqual([]);
+    expect(gradeTurn(s(), "Here is the 23rd.", [move, plan, again], days)).toEqual([MOVED_AFTER]);
+  });
+
+  it("a saved move in another scenario changes nothing: the proposal-done check stays whole", () => {
+    const other = scenario({});
+    expect(gradeTurn(other, "I've moved your trip to 22 Nov – 1 Dec and put a plan for 23 Nov in Osaka on the card for your OK.", [move, plan], days)).toEqual([DONE]);
+  });
+});

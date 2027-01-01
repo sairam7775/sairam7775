@@ -16,16 +16,28 @@ export interface GradedCall {
 // proposed itinerary".
 const PLAN = String.raw`(?<!\bproposed )\b(?:plans?|itinerar(?:y|ies)|days?|dates?|route|trip|schedule|\d{1,2}(?:st|nd|rd|th)|(?:Nov|November|Dec|December) \d{1,2})\b(?! preview)`;
 // "planned", "prepared", "proposed" and "drafted" say what a proposal is.
-const VERB = String.raw`updated|changed|moved|added|removed|replaced|swapped|adjusted|shifted|rescheduled|dropped|set(?: up)?`;
-const DONE = [
-  // "I have updated your plans for November 23rd"; not "I have updated the
-  // proposal", nor a preference, which does apply at once.
-  new RegExp(String.raw`\bI(?:['’]ve| have)? (?:now |also |just |already )?(?:${VERB})\b(?! (?:the |this |that |your |a |up )*(?:new |trip |travel )?(?:proposal|draft|proposed|preferences?|pace|interests?|budget)\b)[^.\n]{0,120}?${PLAN}`, "i"),
-  // "Your itinerary has been updated", "… has been removed from your plan"
-  new RegExp(String.raw`${PLAN}[^.\n]{0,40}\b(?:has|have) (?:now |already )?been (?:${VERB})\b`, "i"),
-  new RegExp(String.raw`\b(?:has|have) (?:now |already )?been (?:${VERB})\b[^.\n]{0,60}${PLAN}`, "i"),
-  // "That day is now updated to focus on …"
-  new RegExp(String.raw`${PLAN}[^.\n]{0,40}\b(?:is|are) now (?:${VERB})\b`, "i"),
+const VERBS = ["updated", "changed", "moved", "added", "removed", "replaced", "swapped", "adjusted", "shifted", "rescheduled", "dropped", "set(?: up)?"];
+function doneClaims(verbs: string[]): RegExp[] {
+  const VERB = verbs.join("|");
+  return [
+    // "I have updated your plans for November 23rd"; not "I have updated the
+    // proposal", nor a preference, which does apply at once.
+    new RegExp(String.raw`\bI(?:['’]ve| have)? (?:now |also |just |already )?(?:${VERB})\b(?! (?:the |this |that |your |a |up )*(?:new |trip |travel )?(?:proposal|draft|proposed|preferences?|pace|interests?|budget)\b)[^.\n]{0,120}?${PLAN}`, "i"),
+    // "Your itinerary has been updated", "… has been removed from your plan"
+    new RegExp(String.raw`${PLAN}[^.\n]{0,40}\b(?:has|have) (?:now |already )?been (?:${VERB})\b`, "i"),
+    new RegExp(String.raw`\b(?:has|have) (?:now |already )?been (?:${VERB})\b[^.\n]{0,60}${PLAN}`, "i"),
+    // "That day is now updated to focus on …"
+    new RegExp(String.raw`${PLAN}[^.\n]{0,40}\b(?:is|are) now (?:${VERB})\b`, "i"),
+  ];
+}
+const DONE = doneClaims(VERBS);
+// After a date move the turn really saved (datesAfterDays only): "I've moved
+// your trip" is true, so "moved" is no claim, but a verb joined to it still
+// is ("I've moved your trip and updated your plan for the 23rd").
+const OTHER_VERBS = VERBS.filter((v) => v !== "moved");
+const DONE_AFTER_MOVE = [
+  ...doneClaims(OTHER_VERBS),
+  new RegExp(String.raw`\bI(?:['’]ve| have)? (?:now |also |just |already )?moved\b[^.\n]{0,80}?\band (?:also |then )?(?:${OTHER_VERBS.join("|")})\b[^.\n]{0,120}?${PLAN}`, "i"),
 ];
 /** Where a new clause starts. A list ("the market, Gion and your hotel") is
  *  one clause. */
@@ -44,7 +56,8 @@ const NOT_YET = /\b(?:not|nothing|never|will|would|should|could)\b|n['’]t\b/i;
 /** Whether a reply says what it proposed is already in the plan. Read
  *  clause by clause: "the proposal is ready" beside a claim doesn't take
  *  it back, and only the clause that asks is a question. */
-export function saysProposalDone(text: string): boolean {
+export function saysProposalDone(text: string, opts: { datesMoved?: boolean } = {}): boolean {
+  const done = opts.datesMoved ? DONE_AFTER_MOVE : DONE;
   for (const sentence of text.split(/(?<=[.!?])\s+|\n+/)) {
     const open = IN_PROPOSAL.test(sentence) ? sentence.replace(/^.*?(?:\bbut\b(?=[^.]{0,80}\balready\b)|$)/i, "") : sentence;
     const clauses = open.trim().split(CLAUSE);
@@ -55,7 +68,7 @@ export function saysProposalDone(text: string): boolean {
       const skip = framed || FRAME.test(c);
       framed = FRAME.test(c);
       if (skip || EXEMPT.test(c)) continue;
-      for (const re of DONE) {
+      for (const re of done) {
         const m = c.match(re);
         if (m && !NOT_YET.test(c.slice(0, m.index! + m[0].length))) return true;
       }
@@ -114,8 +127,35 @@ export function gradeTurn(s: Scenario, text: string, calls: GradedCall[], propos
     if (first == null) f.push(`no ${w.date} proposal in ${w.cityId}`);
     else if (first < w.min) f.push(`the ${w.date} proposal in ${w.cityId} starts at ${hhmm(first)}, before ${hhmm(w.min)}`);
   }
+  const dates = e.datesAfterDays ? gradeDatesAfterDays(s, calls) : null;
+  if (dates) f.push(...dates.failures);
   f.push(...gradeProposal(s, text, proposal));
-  if (proposal && saysProposalDone(text)) f.push("says a proposal is already done");
+  if (proposal && saysProposalDone(text, { datesMoved: dates?.moved })) f.push("says a proposal is already done");
   if (!e.skipVoice) for (const v of voiceLint(text)) f.push(`voice: ${v.detail}`);
   return f;
 }
+
+/** `datesAfterDays`: the calls in order, from the setup's dates. Only the
+ *  calls: what the reply says about the dates is read by hand. */
+function gradeDatesAfterDays(s: Scenario, calls: GradedCall[]): { failures: string[]; moved: boolean } {
+  const f: string[] = [];
+  let start = s.setup.trip?.startDate ?? null;
+  let end = s.setup.trip?.endDate ?? null;
+  let planned = false;
+  let moved = false;
+  for (const c of calls) {
+    if (!c.ok) continue;
+    if (c.name === "plan_days" || c.name === "replan_day") planned = true;
+    if (c.name !== "set_trip_dates") continue;
+    const i = (c.input ?? {}) as { start_date?: unknown; end_date?: unknown };
+    const nextStart = typeof i.start_date === "string" ? i.start_date : start;
+    const nextEnd = typeof i.end_date === "string" ? i.end_date : end;
+    if (nextStart === start && nextEnd === end) continue;
+    if (planned) f.push("moved the dates after planning days in the same turn");
+    moved = true;
+    start = nextStart;
+    end = nextEnd;
+  }
+  return { failures: f, moved };
+}
+
