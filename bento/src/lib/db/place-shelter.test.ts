@@ -106,12 +106,13 @@ it("Clear takes the trip lock first, as Accept does, through the traveller's own
 });
 
 // Every migration up to 0057 ran before 0059 everywhere (live took 0057 on
-// 31 Dec 2026 and 0059 on 2 Jan 2027). Any other, 0058 if it is ever used and
-// 0060 on, may run after it, whichever number is higher: live took 0060 before
-// 0059. One that redefines what 0059 changed, without what 0059 added, would
-// take that away when it runs after it, so it must carry it.
+// 31 Dec 2026 and 0059 on 2 Jan 2027). Any other, 0058 if it is ever used, a
+// second 0059_ file from another branch, and 0060 on, may run after it,
+// whichever number is higher: live took 0060 before 0059. One that
+// redefines what 0059 changed, without what 0059 added, would take that
+// away when it runs after it, so it must carry it.
 describe("a migration that may run after 0059 keeps what 0059 added", () => {
-  const mayRunAfter = readdirSync(dir).filter((f) => /^\d{4}_.*\.sql$/.test(f) && f >= "0058" && !f.startsWith("0059_"));
+  const mayRunAfter = readdirSync(dir).filter((f) => /^\d{4}_.*\.sql$/.test(f) && f >= "0058" && f !== "0059_place_shelter.sql");
   const flatOf = (f: string) => read(f).replace(/--[^\n]*/g, "").replace(/\s+/g, " ");
   // Each body the file gives the object, from its create to its end.
   const bodies = (sql: string, create: RegExp, end: (sql: string, from: number) => number) =>
@@ -144,8 +145,9 @@ describe("a migration that may run after 0059 keeps what 0059 added", () => {
     }
   });
 
-  it("looks at 0060 on, and never at 0059 or anything before 0058", () => {
+  it("looks at 0060 on, and never at 0059_place_shelter.sql itself or anything before 0058", () => {
     expect(mayRunAfter).toContain("0060_shrine_hours.sql");
-    expect(mayRunAfter.some((f) => f < "0058" || f.startsWith("0059_"))).toBe(false);
+    expect(mayRunAfter).not.toContain("0059_place_shelter.sql");
+    expect(mayRunAfter.some((f) => f < "0058")).toBe(false);
   });
 });
