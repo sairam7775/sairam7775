@@ -85,6 +85,9 @@ describe("tateyama.ts", () => {
     expect(note("tateyama-station", "bijodaira")).toMatch(/boarding time/);
     expect(note("ogizawa", "kurobe-dam")).toMatch(/boarding time/);
     expect(note("bijodaira", "tateyama-station")).not.toMatch(/boarding time/);
+    // Only the ways up or in say to check the way back before going up.
+    for (const [a, b] of [["tateyama-station", "bijodaira"], ["ogizawa", "kurobe-dam"]]) expect(note(a, b)).toMatch(/before you go up/);
+    for (const [a, b] of [["bijodaira", "tateyama-station"], ["kurobe-dam", "ogizawa"]]) expect(note(a, b)).not.toMatch(/go up/);
     // Said once each way in and out, on the rides at the two ends and Alpico's bus, not on every ride between.
     const ENDS = ["tateyama-station>bijodaira", "bijodaira>tateyama-station", "ogizawa>kurobe-dam", "kurobe-dam>ogizawa", "ogizawa>nagano", "nagano>ogizawa"];
     for (const e of tateyama.edges.filter((x) => NOT_RUNNING[`${x.from}>${x.to}`])) {

@@ -36,8 +36,8 @@
  *  - Boarding times: only the cable car from Tateyama Station and the
  *    Kanden bus from Ogizawa need one (en/faq/, en/same-day-tickets/);
  *    busiest from the first departure to about 8:00 (information/calendar/).
- *    No buying or exchanging the day before, same-day tickets that day only,
- *    through tickets 5 days, no ATMs (en/faq/, en/same-day-tickets/).
+ *    The ticket rules and the lack of ATMs are in Mikurigaike's tip
+ *    (places/seed/tateyama.ts), not on a ride.
  *  - Positions: OpenStreetMap (© OpenStreetMap contributors, ODbL).
  *    Kurobe Dam station APPROXIMATE, at the east end of the dam (way
  *    57033637). The walk from Toyama to Dentetsu-Toyama ESTIMATED by
@@ -84,10 +84,11 @@ export const stations: Station[] = [
  *  crossing, not on every ride between. */
 const SEASON = "The route is shut in winter: its 2027 season is planned from 15 April to 30 November 2027.";
 const FARES = "Fares are 2026's: 2027's aren't published yet.";
-const NO_TIMES = "The 2027 timetable isn't published yet, so check the last departure before you go up.";
-const TICKETS = "Tickets can't be bought or exchanged the day before; a same-day ticket is good for that day only, a through ticket for 5 days from its first use. There are no ATMs along the route.";
-const END = `${SEASON} ${FARES} ${NO_TIMES} ${TICKETS}`;
-const BOOK = "You need a boarding time for this ride: book it with a web ticket (2027's are planned to go on sale around early March) or at the ticket window on the day. Busiest from the first departure to about 8:00.";
+/** Going up or in: the way back is what must be checked. */
+const IN = `${SEASON} ${FARES} The 2027 timetable isn't published yet, so check the last departure back before you go up.`;
+/** Going down or out. */
+const OUT = `${SEASON} ${FARES} The 2027 timetable isn't published yet, so check this ride's last departure.`;
+const BOOK = "You need a boarding time for this ride: book it with a web ticket (2027's are planned to go on sale around early March) or at the ticket window on the day. The ride is at its busiest from the first departure to about 8:00.";
 const ALPICO = "Alpico's bus, no booking: seats are first come, first served. The times are the 2026 season's; check 2027's before you go.";
 const ALPICO_SEASON = "It runs only in the route's season, 15 April to 30 November in 2026; the route's 2027 season is planned from 15 April to 30 November 2027.";
 
@@ -102,7 +103,7 @@ export const edges: Edge[] = [
   // (chitetsu.co.jp/?p=85712). The ticket window: en/same-day-tickets/.
   ...bothWays({ from: "dentetsu-toyama", to: "tateyama-station", line: CHITETSU, mode: "rail", operator: "toyama-chiho", km: 34, minutes: 65, fareJpy: 1420,
     note: "From Dentetsu-Toyama, beside JR Toyama station; it runs all year. Some trains are limited expresses with a charge on top. In the season the Alpine Route ticket window here opens from 7:30 (some days 5:00) to 11:00." }),
-  ...both("tateyama-station", "bijodaira", CABLE, "rail", 1.3, 7, 1090, "tateyama-kurobe", `${BOOK} ${END}`, END),
+  ...both("tateyama-station", "bijodaira", CABLE, "rail", 1.3, 7, 1090, "tateyama-kurobe", `${BOOK} ${IN}`, OUT),
   // The bends: information/required_help.html.
   ...both("bijodaira", "murodo", HIGHLAND, "bus", 23, 50, 3000, "tateyama-kurobe", "The longest ride, on a road with many bends."),
   ...both("murodo", "daikanbo", TUNNEL, "bus", 3.7, 10, 2200, "tateyama-kurobe"),
@@ -113,7 +114,7 @@ export const edges: Edge[] = [
   // stop ("Kurobeko / Kurobe Dam"), so putting it all on the Kanden bus is
   // our reading of that table, not a figure it gives for the bus alone.
   ...bothWays({ from: "kurobeko", to: "kurobe-dam", line: "walk", mode: "walk", km: 0.6, minutes: 15 }),
-  ...both("kurobe-dam", "ogizawa", KANDEN, "bus", 6.1, 16, 1800, "kanden", END, `${BOOK} ${END}`),
+  ...both("kurobe-dam", "ogizawa", KANDEN, "bus", 6.1, 16, 1800, "kanden", OUT, `${BOOK} ${IN}`),
   // Timed in DEPARTURES; 105 minutes up and 110 down, as most of its buses.
   { from: "nagano", to: "ogizawa", line: EXPRESS, mode: "bus", operator: "alpico", km: 61, minutes: 105, fareJpy: 4300, note: `From Nagano Station's East Exit. ${ALPICO} ${ALPICO_SEASON}` },
   { from: "ogizawa", to: "nagano", line: EXPRESS, mode: "bus", operator: "alpico", km: 61, minutes: 110, fareJpy: 4300, note: `To Nagano Station's East Exit; the last bus left Ogizawa at 17:00 in 2026. ${ALPICO} ${ALPICO_SEASON}` },

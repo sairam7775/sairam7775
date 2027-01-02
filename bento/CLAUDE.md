@@ -1240,8 +1240,9 @@ Explained in `../docs/bento/30-software/transit.md`.
   to Ogizawa, and Alpico's bus to Nagano. Every ride from Tateyama Station
   to Nagano is in `NOT_RUNNING` (`alpineRoute()`, 1 December to 14 April,
   keyed by these station ids: don't rename them). Fares and Alpico's times
-  are 2026's. Its terraces and the dam have `physical` 0.5 so no straight
-  walk replaces a ride between them. Known blockers, to fix before it is
+  are 2026's. Kurobedaira's terrace and the dam have `physical` 0.5 only to
+  block a straight walk in place of the Kurobe Cable Car, not as effort
+  (a stand-in for a proper no-straight-walk flag). Known blockers, to fix before it is
   loaded live (transit.md): no mountain ride's departure times (2027's
   unpublished, 2026's only in PDFs the operator's robots.txt excludes), so a
   day trip from Toyama has no last ride down; the hub in the middle of a
