@@ -112,6 +112,34 @@ describe("travelFromGraph", () => {
     expect(real(nearby, terrace)).toBeNull();
   });
 
+  it("walks straight only to a listed station's foot in the valley, never up to another listed station", () => {
+    const graph = buildGraph(seedStations, seedEdges);
+    const listed = (id: string) => NO_STRAIGHT_WALK_STATIONS.has(id);
+    // The stations one ride from a listed station that aren't listed
+    // themselves: each is a station a walk on the flat reaches. A new
+    // station here needs that check before it's added.
+    const feet = Object.fromEntries([...NO_STRAIGHT_WALK_STATIONS].map((s) => [s, (graph.out.get(s) ?? []).filter((e) => e.mode !== "walk" && !listed(e.to)).map((e) => e.to).sort()]).filter(([, f]) => f.length));
+    expect(feet).toEqual({ bijodaira: ["tateyama-station"], "kurobe-dam": ["ogizawa"], "hakodateyama-sancho": ["hakodateyama-sanroku"] });
+    // A place 400 m from Tateyama Station, filed at another station, walks
+    // there (an estimate) and takes the cable car up to Bijodaira: never a
+    // straight walk up, never a shortcut to a station above.
+    const travel = travelFromGraph(graph);
+    const base = { category: "viewpoint", physicalDemand: 0.1, stationWalkMin: 2 };
+    const valley = { ...base, id: "valley", nearestStation: "dentetsu-toyama", stationWalkMin: 30, lat: 36.5834 + 400 / 111_195, lon: 137.4455 } as unknown as PlaceInput;
+    const above = { ...base, id: "above", nearestStation: "bijodaira", lat: 36.5833, lon: 137.4586 } as unknown as PlaceInput;
+    for (const [a, b] of [[valley, above], [above, valley]]) {
+      const leg = travel(a, b)!;
+      expect(leg.lines, `${a.id} → ${b.id}`).toHaveLength(1);
+      expect(leg.lines[0], `${a.id} → ${b.id}`).toContain("Tateyama Cable Car");
+      expect(leg.detail, `${a.id} → ${b.id}`).toContain("about 7 min");
+    }
+    // Places at two listed stations never take it: the way is the graph's.
+    const terrace = { ...base, id: "terrace", nearestStation: "kurobedaira", lat: 36.5671, lon: 137.6501 } as unknown as PlaceInput;
+    const dam = { ...base, id: "dam", nearestStation: "kurobe-dam", lat: 36.5667, lon: 137.6636 } as unknown as PlaceInput;
+    expect(travel(terrace, dam)!.detail).not.toContain("about");
+    expect(travel(terrace, dam)!.lines.join(" ")).toContain("Kurobe Cable Car");
+  });
+
   it("names only real stations as reached by rides alone, so a renamed one can't drop out quietly", () => {
     const ids = new Set(seedStations.map((s) => s.id));
     expect(NO_STRAIGHT_WALK_STATIONS.size).toBeGreaterThan(0);

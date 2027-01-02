@@ -194,6 +194,35 @@ describe("Hakodate's places", () => {
     }
   });
 
+  it("walks from the Motomachi slopes straight to the ropeway's foot, an estimate, with no tram there and back", () => {
+    // The places are 365 to 653 m from the foot station by position: a walk
+    // of 6 to 11 minutes, then the ropeway (10) and a minute to the
+    // viewpoint. Through Jujigai they took a tram or walked down and back up.
+    const inputs = allPlaces.filter((x) => x.city === "hakodate").map((x) => seedToPlaceInput(x, { tier: "deep", status: "verified" }));
+    const get = (id: string) => inputs.find((x) => x.id === id)!;
+    const summit = get("hkd-mount-hakodate");
+    const hop = travelFromGraph(g);
+    for (const [id, minutes, walk] of [["hkd-hachimanzaka", 22, 11], ["hkd-old-public-hall", 20, 9], ["hkd-orthodox-church", 17, 6], ["hkd-british-consulate", 22, 11]] as const) {
+      const up = hop(get(id), summit)!;
+      const down = hop(summit, get(id))!;
+      for (const [leg, name] of [[up, `${id} → summit`], [down, `summit → ${id}`]] as const) {
+        expect(leg, name).toMatchObject({ mode: "rail", minutes, fareJpy: 1200, fareKind: "exact" });
+        expect(leg.lines, name).toHaveLength(1);
+        expect(leg.lines[0], name).toContain("Mount Hakodate Ropeway");
+        expect(leg.detail, name).not.toContain("Tram");
+      }
+      expect(up.detail, id).toMatch(new RegExp(`^Walk about ${walk} min to Mount Hakodate Ropeway \\(foot\\), `));
+      expect(down.detail, id).toMatch(new RegExp(`, walk about ${walk} min$`));
+    }
+    // A hard mobility need keeps its five minutes: the way by the stations, as before.
+    const wheel = travelFromGraph(g, { mobility: ["wheelchair"] });
+    expect(wheel(get("hkd-orthodox-church"), summit)).toMatchObject({ minutes: 31 });
+    expect(wheel(get("hkd-orthodox-church"), summit)!.detail).not.toContain("about");
+    // Nor does a steep place, which never walks straight in place of a ride.
+    const steep = { ...get("hkd-orthodox-church"), id: "steep-church", physicalDemand: 0.6 };
+    expect(hop(steep, summit)).toMatchObject({ minutes: 31 });
+  });
+
   it("no place's shortest visit can start after its last entry", () => {
     for (const [id, lastEntryBefore] of [["hkd-bugyosho", 15], ["hkd-old-public-hall", 30], ["hkd-british-consulate", 30], ["hkd-goryokaku-tower", 10]] as const) {
       expect(p(id).taste, id).toBeGreaterThanOrEqual(lastEntryBefore);

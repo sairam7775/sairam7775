@@ -1,5 +1,5 @@
 import { ridesOf, route, type Graph } from "@/lib/transit/graph";
-import type { Route } from "@/lib/transit/types";
+import type { Route, Station } from "@/lib/transit/types";
 import { describeLeg, twoTrainFareLines } from "@/lib/transit/describe";
 import { HARD_MOBILITY } from "./score";
 import { timedRidesOf } from "./timed-rides";
@@ -159,10 +159,10 @@ export function travelFromGraph(graph: Graph, opts: { mobility?: readonly string
     mode: "walk", minutes, fareJpy: 0, fareKind: "exact", lines: [], rides: [],
     detail: straight ? copy.plan.transit.walkStraight(minutes) : copy.plan.transit.walkOnly(minutes),
   });
-  return (from: PlaceInput, b: PlaceInput) => {
-    const a = leavesFrom(from);
-    const k = `${a.id}>${b.id}`;
-    if (memo.has(k)) return memo.get(k)!;
+  /** One hop by the usual rule; `straight` names the end whose walk to its
+   *  station is a straight line from positions (a foot station's), so the
+   *  words say it is an estimate. */
+  const hopOf = (a: PlaceInput, b: PlaceInput, straight?: "to" | "from"): TravelLeg | null => {
     let leg: TravelLeg | null = null;
     let direct = directWalkMin(a, b);
     if (direct != null && hardNeed && direct > MOBILITY_WALK_MAX_MIN) direct = null;
@@ -194,7 +194,7 @@ export function travelFromGraph(graph: Graph, opts: { mobility?: readonly string
             unpricedRides: r.unpricedRides,
             rides: ridesOf(r),
             ...(timed.length ? { timed } : {}),
-            detail: copy.plan.transit.door(wa, r.from.name, lines.join(copy.plan.transit.legJoin), wb),
+            detail: (straight === "to" ? copy.plan.transit.doorStraightTo : straight === "from" ? copy.plan.transit.doorStraightFrom : copy.plan.transit.door)(wa, r.from.name, lines.join(copy.plan.transit.legJoin), wb),
             lines,
           };
         }
@@ -205,6 +205,46 @@ export function travelFromGraph(graph: Graph, opts: { mobility?: readonly string
     // route at all, only a short walk, and never to or from a steep place
     // that has a station.
     if (direct != null && direct <= DIRECT_WALK_MAX_MIN && !steepByTrain(a) && !steepByTrain(b) && (!leg || direct < leg.minutes)) leg = onFoot(direct, true);
+    return leg;
+  };
+  // A listed station's foot: an unlisted station one ride from it (the
+  // ropeway's foot below Mount Hakodate; Tateyama Station and Ogizawa below
+  // the Alpine Route), in the direction of travel.
+  const feet = new Map<string, Station[]>();
+  const feetOf = (listed: string, up: boolean): Station[] => {
+    const k = `${listed}>${up}`;
+    if (!feet.has(k)) feet.set(k, up
+      ? [...graph.stations.values()].filter((s) => !rideOnly(s.id) && (graph.out.get(s.id) ?? []).some((e) => e.to === listed && e.mode !== "walk"))
+      : (graph.out.get(listed) ?? []).filter((e) => e.mode !== "walk" && !rideOnly(e.to)).map((e) => graph.stations.get(e.to)!));
+    return feet.get(k)!;
+  };
+  /** The place `p`, not at a listed station, taken to walk straight to each
+   *  foot of `listed` instead of to its own station, within the usual caps. */
+  const viaFeet = (p: PlaceInput, listed: string, up: boolean): PlaceInput[] => {
+    if (p.nearestStation == null || rideOnly(p.nearestStation) || steepByTrain(p)) return [];
+    const out: PlaceInput[] = [];
+    for (const f of feetOf(listed, up)) {
+      if (f.id === p.nearestStation || f.lat == null || f.lon == null) continue;
+      const min = directWalkMin(p, { ...p, id: `station:${f.id}`, category: "station", nearestStation: f.id, lat: f.lat, lon: f.lon });
+      if (min == null || min > DIRECT_WALK_MAX_MIN || (hardNeed && min > MOBILITY_WALK_MAX_MIN)) continue;
+      out.push({ ...p, nearestStation: f.id, stationWalkMin: min });
+    }
+    return out;
+  };
+  return (from: PlaceInput, b: PlaceInput) => {
+    const a = leavesFrom(from);
+    const k = `${a.id}>${b.id}`;
+    if (memo.has(k)) return memo.get(k)!;
+    let leg = hopOf(a, b);
+    // No straight walk reaches a listed station, but a place near its foot
+    // may walk straight to the foot, not round by its own station: the
+    // Motomachi slopes to the ropeway, not by tram to Jujigai and back.
+    if (a.nearestStation !== b.nearestStation) {
+      const tries: TravelLeg[] = [];
+      if (rideOnly(a.nearestStation)) for (const q of viaFeet(b, a.nearestStation!, false)) { const l = hopOf(a, q, "from"); if (l) tries.push(l); }
+      if (rideOnly(b.nearestStation)) for (const q of viaFeet(a, b.nearestStation!, true)) { const l = hopOf(q, b, "to"); if (l) tries.push(l); }
+      for (const l of tries) if (!leg || l.minutes < leg.minutes) leg = l;
+    }
     memo.set(k, leg);
     return leg;
   };

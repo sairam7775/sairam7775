@@ -301,7 +301,10 @@ Explained in `../docs/bento/30-software/engine.md`.
   never between a place at a station in `NO_STRAIGHT_WALK_STATIONS` (the
   Alpine Route above its valley ends and Mount Hakodate's summit, by
   station id: only the graph's edges join them) and one at another station
-  or none (no route, so the flat estimate), whatever its effort;
+  or none (no route, so the flat estimate), whatever its effort; the
+  other place may walk straight (an estimate, "about") to an unlisted
+  station one ride from the listed one (the ropeway's foot) within the
+  same caps;
   a hard mobility need gets 5 minutes at most, so `travelFromGraph` takes
   the traveller's mobility.
   Ordering also charges a whole day for a stop finished after closing.

@@ -2047,6 +2047,9 @@ export const en = {
       /** In place of a local bus that has gone. */
       taxiFor: (from: string, to: string, at: string) => `a taxi from ${from} to ${to} (the last bus leaves at ${at}; Bento doesn't know the taxi fare)`,
       door: (walkTo: number, station: string, legs: string, walkFrom: number) => `Walk ${walkTo} min to ${station}, ${legs}, walk ${walkFrom} min`,
+      /** As `door`, with one end's walk a straight line from positions, an estimate. */
+      doorStraightTo: (walkTo: number, station: string, legs: string, walkFrom: number) => `Walk about ${walkTo} min to ${station}, ${legs}, walk ${walkFrom} min`,
+      doorStraightFrom: (walkTo: number, station: string, legs: string, walkFrom: number) => `Walk ${walkTo} min to ${station}, ${legs}, walk about ${walkFrom} min`,
       legJoin: ", then ",
     },
     // What a rail-pass check couldn't settle, one line per ride or fare.
