@@ -48,4 +48,4 @@ bento/
     seed*.sql             reference data and generated seeds
 ```
 
-The repo root also holds `docs/` (this vault), `design/` (mock-ups), `tools/docs-check/` and the campaign CLI.
+The repo root also holds `docs/` (this vault), `design/` (mock-ups) and `tools/docs-check/`.
