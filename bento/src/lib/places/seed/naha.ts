@@ -24,7 +24,7 @@ export const naha: PlaceSeed[] = [
 
   // ¥300, daily 09:00–18:00, last admission 17:30 (city.naha.okinawa.jp
   // cultural sites page); about 15 minutes' walk from Shuri Station.
-  draft({ id: "nah-tamaudun", city: c, name: "Tamaudun", nameJa: "玉陵", category: "history", lat: 26.2183, lon: 127.7147,
+  draft({ id: "nah-tamaudun", city: c, name: "Tamaudun", nameJa: "玉陵", category: "history", shelter: "outdoor", lat: 26.2183, lon: 127.7147,
     station: "shuri", walk: 15, tags: ["history"], energy: 0.3, crowd: 0.2, discovery: 0.5, signature: 0.6, physical: 0.2,
     taste: 15, typical: 25, full: 40, opens: "09:00", closes: "18:00",
     crowdNote: "Quiet; a few minutes' walk from the castle.",
@@ -47,7 +47,7 @@ export const naha: PlaceSeed[] = [
   // guide). The 2027 fourth Sundays are below, with Obon's 17–18 August
   // 2027 (lunar 16–17 July, the Okinawa Meteorological Observatory's 2027
   // calendar, as Codex read it). Pin: Naha City's own map link.
-  draft({ id: "nah-makishi-market", city: c, name: "First Makishi Public Market", nameJa: "第一牧志公設市場", category: "market", lat: 26.2146, lon: 127.6883,
+  draft({ id: "nah-makishi-market", city: c, name: "First Makishi Public Market", nameJa: "第一牧志公設市場", category: "market", shelter: "indoor", lat: 26.2146, lon: 127.6883,
     station: "makishi", walk: 9, tags: ["food", "shopping"], energy: 0.3, crowd: 0.6, discovery: 0.3, signature: 0.7, physical: 0.1,
     taste: 20, typical: 45, full: 75, opens: "08:00", closes: "22:00",
     closedYearly: ["01-01..01-03"],

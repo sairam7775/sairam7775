@@ -14,7 +14,14 @@ const BANDS: Record<string, [number, number][]> = {
     [3, 180], [6, 240], [10, 300], [14, 360], [18, 430], [22, 490], [26, 560],
     [30, 620], [35, 690], [40, 760], [45, 830], [50, 910],
   ],
-  keihan: [[3, 170], [7, 220], [11, 280], [15, 340], [19, 400], [25, 430], [31, 480]],
+  /** Keihan Line, from 1 October 2025 (keihan.co.jp, traffic/unchinkaitei_2025/
+   *  pdf/sinsei_untin_2503.pdf, read 30 December 2026). A part km counts as a
+   *  whole one. IC fares are the same. A ride that uses Sanjo – Demachiyanagi
+   *  costs ¥60 more: see THROUGH_FARES. */
+  keihan: [
+    [3, 180], [7, 240], [12, 320], [17, 360], [22, 400], [28, 420], [34, 440],
+    [40, 460], [46, 480], [52, 490], [54, 500],
+  ],
   "kyoto-subway": [[3, 220], [7, 260], [11, 290], [15, 330], [20, 360]],
   // By the shortest way, whatever way is ridden: see THROUGH_FARES. ¥340 is
   // the top fare, with no upper limit; 60 km is past any ride on it.
@@ -188,6 +195,16 @@ const THROUGH_FARES: Record<string, [string, string, number][]> = {
     ["shin-osaka", "motomachi", 660],
     ["shin-osaka", "kobe", 660],
   ],
+  // Sanjo – Demachiyanagi (the Oto Line) adds ¥60 to the band fare. Ekitan
+  // agrees for Sanjo and Gion-Shijo (¥240), Shichijo and Tofukuji (¥300),
+  // read 30 December 2026; Kiyomizu-Gojo (3.9 km) is worked out from the table.
+  keihan: [
+    ["sanjo", "demachiyanagi", 240],
+    ["gion-shijo", "demachiyanagi", 240],
+    ["kiyomizu-gojo", "demachiyanagi", 300],
+    ["shichijo", "demachiyanagi", 300],
+    ["tofukuji", "demachiyanagi", 300],
+  ],
   "hakone-tozan": [["odawara", "gora", 770]],
   // Where Bento's ride is longer than the shortest way, which sets the fare.
   "nagoya-subway": [
@@ -352,6 +369,10 @@ const TWO_TRAIN_FARES: [string, string, string, string, string, number][] = [
   ["Thunderbird", "osaka", "tsuruga", "Hokuriku Shinkansen", "kanazawa", 9_410],
   ["Thunderbird", "kyoto", "tsuruga", "Hokuriku Shinkansen (Toyama–Tsuruga)", "toyama", 8_820],
   ["Thunderbird", "osaka", "tsuruga", "Hokuriku Shinkansen (Toyama–Tsuruga)", "toyama", 10_290],
+  // Tokyo to Naganohara-Kusatsuguchi, for Kusatsu Onsen: the Shinkansen to
+  // Takasaki, unreserved, and the Agatsuma Line's local on one base fare
+  // (¥3,190 and ¥2,510; Ekitan sf-2590/st-2676, read 1 January 2027).
+  ["Joetsu / Hokuriku Shinkansen (Tokyo–Takasaki)", "tokyo", "takasaki", "JR Agatsuma Line · Local (Takasaki–Naganohara-Kusatsuguchi)", "naganohara-kusatsuguchi", 5_700],
 ];
 
 /** The published through fare for line A from `from` to `at` then line B

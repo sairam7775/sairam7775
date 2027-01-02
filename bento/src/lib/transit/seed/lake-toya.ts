@@ -27,7 +27,6 @@
  *  APPROXIMATE.
  *
  *  Every number here is a SEED VALUE. */
-import { bothWays } from "../graph";
 import type { Edge, Station } from "../types";
 
 const SAPPORO = "JR Limited Express Hokuto (Sapporo–Toya)";

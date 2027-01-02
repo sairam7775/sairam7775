@@ -5,7 +5,7 @@
  *
  *  Two parts, so the page reads as little as it can: `stopWarningPlaces`
  *  reads only the places the day's stops refer to (through `places_public`,
- *  in the page's first round of reads), and `savedStopWarnings` works the
+ *  in the page's first round of reads, with their part closures, 0055), and `savedStopWarnings` works the
  *  lines out from those, the booking rows the page already has (tickets by
  *  `match.ts`) and the day's move. Server only.
  *
@@ -15,7 +15,8 @@
  *  itself (`sharedStopWarnings`), from the facts `shared_trip()` sends. */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { savedDayProblems } from "@/lib/engine/fit";
-import { PLACE_COLUMNS, rowToPlace } from "@/lib/engine/load";
+import { PLACE_COLUMNS, rowToPlace, withPartClosures } from "@/lib/engine/load";
+import { withShelter } from "@/lib/engine/shelter";
 import { selectAll } from "@/lib/supabase/select-all";
 import type { PlaceInput } from "@/lib/engine/types";
 import { bookedPlaceIds, type TicketLike } from "@/lib/vault/match";
@@ -35,6 +36,32 @@ function dayTier(state: TripState, day: DayRow) {
   return day.city?.tier ?? state.cities.find((c) => c.cityId === day.cityId)?.tier ?? "outline";
 }
 
+/** The places' columns, and their part closures (0055), which only these
+ *  warnings read: never in PLACE_COLUMNS, so Bento Man's places never
+ *  carry them. */
+export const STOP_PLACE_COLUMNS = `${PLACE_COLUMNS}, part_closures`;
+
+/** The same and each place's own shelter level (0059), for the cue on a day
+ *  planned for rain. */
+export const STOP_PLACE_COLUMNS_SHELTER = `${STOP_PLACE_COLUMNS}, shelter`;
+
+/** The same undefined column, for shelter: the database is from before
+ *  0059. Read again with the part closures, without it. */
+const lacksShelter = (e: unknown) => e != null && typeof e === "object" &&
+  (e as { code?: unknown }).code === "42703" && /\bshelter\b/.test(String((e as { message?: unknown }).message ?? ""));
+let saidNoShelter = false;
+
+/** Postgres's undefined column (42703), as PostgREST passes it on, for
+ *  part_closures: the database is from before 0055. Any other failure is
+ *  thrown as it was. */
+const lacksPartClosures = (e: unknown) => e != null && typeof e === "object" &&
+  (e as { code?: unknown }).code === "42703" && String((e as { message?: unknown }).message ?? "").includes("part_closures");
+
+/** Said once per server process, as a warning: expected while 0055 waits
+ *  to be applied, and nothing a traveller sees breaks (they get no part
+ *  lines), so not an error. */
+let saidNoPartClosures = false;
+
 /** Ids asked for per request: a whole trip's list in one address could
  *  pass the URL's limit. */
 export const STOP_PLACE_BATCH = 100;
@@ -46,13 +73,29 @@ async function readStopPlaces(db: SupabaseClient, state: TripState, days: DayRow
   const ids = [...new Set(days.flatMap((d) => d.items.map((i) => i.placeId)).filter((id) => !isCustomStop(id)))];
   if (!ids.length) return new Map();
   const batches = Array.from({ length: Math.ceil(ids.length / STOP_PLACE_BATCH) }, (_, n) => ids.slice(n * STOP_PLACE_BATCH, (n + 1) * STOP_PLACE_BATCH));
-  const rows = (await Promise.all(batches.map((batch) => selectAll((from, to) =>
-    db.from("places_public").select(PLACE_COLUMNS, { count: "exact" }).in("id", batch).order("id").range(from, to))))).flat();
+  const read = (columns: string) => Promise.all(batches.map((batch) => selectAll((from, to) =>
+    db.from("places_public").select(columns, { count: "exact" }).in("id", batch).order("id").range(from, to))));
+  const rows = (await read(STOP_PLACE_COLUMNS_SHELTER).catch((e: unknown) => {
+    // A database from before 0059 has no shelter: the part closures still.
+    if (!lacksShelter(e)) throw e;
+    if (!saidNoShelter) console.warn("places_public has no shelter yet (migration 0059): a day planned for rain cues each stop by its category.");
+    saidNoShelter = true;
+    return read(STOP_PLACE_COLUMNS);
+  }).catch((e: unknown) => {
+    // A database from before 0055 has no part_closures: read the places
+    // without it, so the warnings work either way round.
+    if (lacksPartClosures(e)) {
+      if (!saidNoPartClosures) console.warn("places_public has no part_closures yet (migration 0055): stop warnings leave out parts shut that day.");
+      saidNoPartClosures = true;
+      return read(PLACE_COLUMNS);
+    }
+    throw e;
+  })).flat() as unknown as ({ id: string; part_closures?: unknown; shelter?: unknown } & Record<string, unknown>)[];
   return new Map(days.map((day) => {
     const tier = dayTier(state, day);
     const mine = new Set(day.items.map((i) => i.placeId));
     return [day.date, new Map(rows.filter((r) => mine.has(r.id)).map((r) => {
-      const p = rowToPlace(r, tier);
+      const p = withShelter(withPartClosures(rowToPlace(r, tier), r.part_closures), r.shelter);
       return [p.id, p] as const;
     }))] as const;
   }));

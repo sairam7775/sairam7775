@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Gap, GapSeverity, NightCoverage } from "@/lib/vault/gaps";
 import { dismissGap, restoreGap } from "./actions";
 import { copy } from "@/copy";
+import { SubmitButton } from "@/components/form-controls";
 import { AskLink } from "../ask-link";
 
 const t = copy.vault;
@@ -41,12 +42,26 @@ export function GapList({ tripId, gaps, incomplete }: { tripId: string; gaps: Ga
 }
 
 /** One bar per night, solid where covered and hatched where not, so the
- *  gap is visible before a word is read (§11). */
-export function CoverageRibbon({ nights, covered }: { nights: NightCoverage[]; covered: number }) {
+ *  gap is visible before a word is read (§11). With no dates, a way to add
+ *  them: the plan's edit panel, open there while a trip has none. A same-day
+ *  trip (`sameDay`: dates set, same day) has dates and no nights: it says
+ *  so, with nothing to add. An arrival date with no leaving date
+ *  (`arrivalOnly`) says that is what's missing, with the same way to add it. */
+export function CoverageRibbon({ tripId, nights, covered, sameDay, arrivalOnly = false }: { tripId: string; nights: NightCoverage[]; covered: number; sameDay: boolean; arrivalOnly?: boolean }) {
+  if (!nights.length && sameDay) {
+    return (
+      <div className="box up px-5 py-6">
+        <p className="text-[0.92rem] text-rice/80">{t.ribbon.sameDay}</p>
+      </div>
+    );
+  }
   if (!nights.length) {
     return (
       <div className="box up px-5 py-6">
-        <p className="text-[0.92rem] text-rice/80">{t.ribbon.noDates}</p>
+        <p className="text-[0.92rem] text-rice/80">{arrivalOnly ? t.ribbon.arrivalOnly : t.ribbon.noDates}</p>
+        <Link href={`/trips/${tripId}#trip-edit`} className="mt-3 inline-flex min-h-10 items-center rounded-full border border-rice/40 px-4 text-[0.86rem] font-medium text-rice hover:bg-rice/10">
+          {t.ribbon.addDates}
+        </Link>
       </div>
     );
   }
@@ -161,7 +176,7 @@ export function DismissForm({ tripId, gapKey, back }: { tripId: string; gapKey: 
       <input type="hidden" name="gapKey" value={gapKey} />
       {back && <input type="hidden" name="from" value="trip" />}
       {back?.day && <input type="hidden" name="day" value={back.day} />}
-      <button className="min-h-9 rounded-full px-3 text-[0.84rem] text-ink-2 hover:bg-sunk">{t.dismiss}</button>
+      <SubmitButton pending={copy.common.saving} className="min-h-9 rounded-full px-3 text-[0.84rem] text-ink-2 hover:bg-sunk">{t.dismiss}</SubmitButton>
     </form>
   );
 }
@@ -181,7 +196,7 @@ export function DismissedGaps({ tripId, gaps }: { tripId: string; gaps: Pick<Gap
             <form action={restoreGap}>
               <input type="hidden" name="tripId" value={tripId} />
               <input type="hidden" name="gapKey" value={g.key} />
-              <button className="min-h-9 rounded-full px-3 text-[0.84rem] font-medium text-ink-2 underline underline-offset-2 hover:bg-sunk">{t.restore}</button>
+              <SubmitButton pending={copy.common.saving} className="min-h-9 rounded-full px-3 text-[0.84rem] font-medium text-ink-2 underline underline-offset-2 hover:bg-sunk">{t.restore}</SubmitButton>
             </form>
           </li>
         ))}

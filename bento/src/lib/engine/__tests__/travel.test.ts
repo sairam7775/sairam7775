@@ -6,7 +6,7 @@ import { copy } from "@/copy";
 import { stations as seedStations, edges as seedEdges } from "@/lib/transit/seed";
 import { placeSeeds } from "@/lib/places/seed";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
-import { CASTLE_DETOUR, DIRECT_WALK_MAX_MIN, MOBILITY_WALK_MAX_MIN, metresBetween, travelFromGraph } from "../travel";
+import { CASTLE_DETOUR, DIRECT_WALK_MAX_MIN, MOBILITY_WALK_MAX_MIN, metresBetween, NO_STRAIGHT_WALK_STATIONS, travelFromGraph } from "../travel";
 
 // Stations with no city: route() would open the fewer-changes window here.
 const stations: Station[] = ["a", "b", "c", "d", "h"].map((id) => ({ id, name: id, lines: [], cityId: null }));
@@ -74,6 +74,37 @@ describe("travelFromGraph", () => {
     const steepNear = { ...at("hill2", "a", north(400), 135, 15), physicalDemand: 0.6 } as PlaceInput;
     expect(travel(at("v", "a", 35, 135, 15), hikeNear)!.minutes).toBe(24);
     expect(travel(at("v", "a", 35, 135, 15), steepNear)!.minutes).toBe(7);
+  });
+
+  it("never walks straight between stations that only a ride reaches, whatever the places' effort", () => {
+    // Kurobedaira and Kurobeko are 0.8 km apart by the Kurobe Cable Car,
+    // which runs underground. Two easy places 400 m apart at them (a
+    // 7-minute straight walk by position) still go by the cable car.
+    const real = travelFromGraph(buildGraph(seedStations, seedEdges));
+    const base = { category: "viewpoint", physicalDemand: 0.1, stationWalkMin: 2, lon: 137.65 };
+    const up = { ...base, id: "up", nearestStation: "kurobedaira", lat: 36.5671 } as unknown as PlaceInput;
+    const down = { ...base, id: "down", nearestStation: "kurobeko", lat: 36.5671 + 400 / 111_195 } as unknown as PlaceInput;
+    for (const [a, b] of [[up, down], [down, up]]) {
+      const leg = real(a, b)!;
+      expect(leg.mode, `${a.id} → ${b.id}`).not.toBe("walk");
+      expect(leg.lines.join(" "), `${a.id} → ${b.id}`).toContain("Kurobe Cable Car");
+    }
+    // From a station a road reaches, too: places at Tateyama Station and
+    // Bijodaira are 1.2 km apart, a 20-minute walk by position, up a cliff
+    // the Tateyama Cable Car climbs; 10 minutes from each station, the cable
+    // car is the slower way (27), and still the only one.
+    const valley = { ...base, id: "valley", nearestStation: "tateyama-station", stationWalkMin: 10, lat: 36.5834, lon: 137.4455 } as unknown as PlaceInput;
+    const above = { ...base, id: "above", nearestStation: "bijodaira", stationWalkMin: 10, lat: 36.5833, lon: 137.4586 } as unknown as PlaceInput;
+    for (const [a, b] of [[valley, above], [above, valley]]) expect(real(a, b)!.lines.join(" "), `${a.id} → ${b.id}`).toContain("Tateyama Cable Car");
+    // By one such station the places keep the shorter walk, as anywhere.
+    const beside = { ...up, id: "beside", lat: 36.5671 + 400 / 111_195, stationWalkMin: 15 } as PlaceInput;
+    expect(real({ ...up, stationWalkMin: 15 } as PlaceInput, beside)).toMatchObject({ mode: "walk", minutes: 7 });
+  });
+
+  it("names only real stations as reached by rides alone, so a renamed one can't drop out quietly", () => {
+    const ids = new Set(seedStations.map((s) => s.id));
+    expect(NO_STRAIGHT_WALK_STATIONS.size).toBeGreaterThan(0);
+    for (const id of NO_STRAIGHT_WALK_STATIONS) expect(ids.has(id), id).toBe(true);
   });
 
   it("walks to and from a castle the long way round its moat", () => {

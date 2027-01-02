@@ -4,8 +4,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const TRIP = "11111111-1111-4111-8111-111111111111";
-const db = vi.hoisted(() => ({ error: null as { message: string } | null, upsert: vi.fn(), remove: vi.fn(), trip: true }));
+const db = vi.hoisted(() => ({ error: null as { message: string } | null, upsert: vi.fn(), remove: vi.fn(), trip: true, from: "" }));
 const revalidated = vi.hoisted(() => vi.fn());
+vi.mock("next/headers", () => ({ headers: async () => new Headers(db.from ? { referer: db.from } : {}) }));
 vi.mock("next/cache", () => ({ revalidatePath: revalidated }));
 vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Error(`to ${to}`); } }));
 vi.mock("@/lib/supabase/server", () => ({
@@ -33,7 +34,7 @@ const form = (fields: Record<string, string>) => {
   return f;
 };
 
-beforeEach(() => { db.error = null; db.trip = true; db.upsert.mockClear(); db.remove.mockClear(); revalidated.mockClear(); });
+beforeEach(() => { db.error = null; db.trip = true; db.from = ""; db.upsert.mockClear(); db.remove.mockClear(); revalidated.mockClear(); });
 
 describe("ArrivalCard", () => {
   it("lists every step as a checkbox, ticked or not, saving the opposite", () => {
@@ -63,6 +64,10 @@ describe("ArrivalCard", () => {
     expect(html).toContain('name="gapKey" value="arrival:hidden"');
     expect(html).toContain('name="from" value="trip"');
     expect(html).toContain('name="day" value="2027-04-12"');
+  });
+  it("sends the day on show with each tick, to come back to it", () => {
+    expect(card([], "2027-04-12").match(/name="done" value="[01]"\/><input type="hidden" name="day" value="2027-04-12"/g)).toHaveLength(8);
+    expect(card()).not.toContain('name="day"');
   });
   it("renders nothing while hidden", () => {
     expect(card(["arrival:hidden"])).toBe("");
@@ -96,5 +101,28 @@ describe("tickArrival", () => {
     db.error = { message: "boom" };
     await expect(tickArrival(form({}))).rejects.toThrow(new RegExp(`^to /trips/${TRIP}\\?error=`));
     await expect(tickArrival(form({ done: "0" }))).rejects.toThrow(new RegExp(`^to /trips/${TRIP}\\?error=`));
+  });
+});
+
+describe("tickArrival after a failure", () => {
+  it("takes away the last failure's words once a tick saves, and stays on the day", async () => {
+    db.from = `https://bento.example/trips/${TRIP}?day=2027-04-12&error=No`;
+    await expect(tickArrival(form({}))).rejects.toThrow(new RegExp(`^to /trips/${TRIP}\\?day=2027-04-12$`));
+    await expect(tickArrival(form({ done: "0" }))).rejects.toThrow(new RegExp(`^to /trips/${TRIP}\\?day=2027-04-12$`));
+    expect(revalidated).toHaveBeenCalledWith(`/trips/${TRIP}`);
+  });
+  it("stays on the day on show when a tick fails", async () => {
+    db.error = { message: "boom" };
+    await expect(tickArrival(form({ day: "2027-04-12" }))).rejects.toThrow(new RegExp(`^to /trips/${TRIP}\\?day=2027-04-12&error=`));
+    await expect(tickArrival(form({ day: "2027-04-12", done: "0" }))).rejects.toThrow(new RegExp(`^to /trips/${TRIP}\\?day=2027-04-12&error=`));
+  });
+  it("ignores a day that isn't a date, and still says what went wrong", async () => {
+    db.error = { message: "boom" };
+    await expect(tickArrival(form({ day: "x&error=No" }))).rejects.toThrow(new RegExp(`^to /trips/${TRIP}\\?error=(?!No$)`));
+  });
+  it("keeps the failure's words when the tick fails again", async () => {
+    db.from = `https://bento.example/trips/${TRIP}?error=No`;
+    db.error = { message: "boom" };
+    await expect(tickArrival(form({}))).rejects.toThrow(new RegExp(`^to /trips/${TRIP}\\?error=(?!No$)`));
   });
 });

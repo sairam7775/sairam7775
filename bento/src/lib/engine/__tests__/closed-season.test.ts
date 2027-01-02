@@ -7,6 +7,7 @@ import type { Station } from "@/lib/transit/types";
 import { CITY_HUBS } from "../route";
 import { planDay } from "../schedule";
 import { NOT_RUNNING, timedRidesOf } from "../timed-rides";
+import { closedYearlyOn } from "../closures";
 import { arrivalMin, cityTrainMinutes, earlyMove, lateMove, leaveByMin, longWait, travelAround, travelAsMove, type TrainMinutes } from "../travel-day";
 import { travelFromGraph } from "../travel";
 import { onwardNote, rideNotes } from "@/lib/trips/ride-choice";
@@ -37,7 +38,8 @@ const plan = (date: string, cityId: string, m: ReturnType<typeof move>, more: ob
 
 describe("a ride shut for part of every year", () => {
   it("is shut from its first day to its last, both ways", () => {
-    expect(Object.keys(NOT_RUNNING).sort()).toEqual([`${UP}>shin-shimashima`, `shin-shimashima>${UP}`].sort());
+    // The Alpine Route's rides are there too (tateyama.test.ts).
+    expect(Object.keys(NOT_RUNNING).filter((k) => k.includes(UP)).sort()).toEqual([`${UP}>shin-shimashima`, `shin-shimashima>${UP}`].sort());
     for (const d of ["2026-11-16", "2026-12-31", "2027-01-20", "2027-04-16"]) expect(lateMove(NINE, trip(d)), d).toBe(SAYS);
     for (const d of ["2026-11-15", "2027-04-17", "2027-08-01"]) expect(lateMove(NINE, trip(d)), d).not.toBe(SAYS);
   });
@@ -91,12 +93,26 @@ describe("a ride shut for part of every year", () => {
   it("changes nothing with no date", () => {
     expect(lateMove(NINE, travelAsMove(travelAround("matsumoto", null, "kamikochi", trains), "kamikochi", trains))).toBeNull();
   });
-  it("is only ever a dead end in the seeds, and never a hop inside a city", () => {
+  it("cuts off no other city from Matsumoto or Takayama, and is a hop inside a city only while all that city is shut", () => {
     const whole = buildGraph(seed.stations, seed.edges);
     const cityOf = new Map(seed.stations.map((s) => [s.id, s.cityId]));
     const open = buildGraph(seed.stations, seed.edges.filter((e) => !NOT_RUNNING[`${e.from}>${e.to}`]));
-    for (const e of seed.edges.filter((x) => NOT_RUNNING[`${x.from}>${x.to}`])) expect(cityOf.get(e.from) != null && cityOf.get(e.from) === cityOf.get(e.to), `${e.from}>${e.to}`).toBe(false);
-    // Take those rides away, and only the cities at their far end are lost.
+    // Day timings take no date, so a hop between two of a city's places may
+    // go by such a ride only when every place of that city is shut on every
+    // date the ride is (the Alpine Route's, from Murodo to Kurobe Dam).
+    const year = Array.from({ length: 366 }, (_, i) => new Date(Date.UTC(2028, 0, 1 + i)).toISOString().slice(0, 10));
+    for (const e of seed.edges.filter((x) => NOT_RUNNING[`${x.from}>${x.to}`])) {
+      const city = cityOf.get(e.from);
+      if (city == null || city !== cityOf.get(e.to)) continue;
+      const mine = allPlaces.filter((p) => p.city === city);
+      expect(mine.length, `${e.from}>${e.to}`).toBeGreaterThan(0);
+      for (const date of year) if (closedYearlyOn({ closedYearly: [NOT_RUNNING[`${e.from}>${e.to}`]] }, date))
+        for (const p of mine) expect(closedYearlyOn(p, date), `${e.from}>${e.to} ${p.id} ${date}`).not.toBeNull();
+    }
+    // Take those rides away, and only the cities at either end of them change:
+    // Kamikochi, Tateyama and Nagano (Alpico's bus to Ogizawa) are left out
+    // here. That the Alpine Route, a crossing, changes no journey between two
+    // other cities is checked over every pair in tateyama.test.ts.
     const ends = new Set(Object.keys(NOT_RUNNING).flatMap((k) => k.split(">")).map((id) => cityOf.get(id)).filter(Boolean));
     for (const c of ["matsumoto", "takayama"]) for (const d of Object.keys(CITY_HUBS)) {
       if (c === d || ends.has(d)) continue;

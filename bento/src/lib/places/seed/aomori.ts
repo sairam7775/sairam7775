@@ -17,7 +17,7 @@ export const aomori: PlaceSeed[] = [
   // and 30 December to 1 January (sannaimaruyama.pref.aomori.jp,
   // information/museum and the home page's notice). Nebutan bus stop at
   // the gate (information/access).
-  draft({ id: "aom-sannai-maruyama", city: c, name: "Sannai-Maruyama Jomon site", nameJa: "三内丸山遺跡", category: "museum", lat: 40.8110, lon: 140.6976,
+  draft({ id: "aom-sannai-maruyama", city: c, name: "Sannai-Maruyama Jomon site", nameJa: "三内丸山遺跡", category: "museum", shelter: "partly", lat: 40.8110, lon: 140.6976,
     station: "sannai-maruyama-iseki-mae", walk: 2, tags: ["history"], energy: 0.4, crowd: 0.3, discovery: 0.4, signature: 0.75, physical: 0.3,
     taste: 30, typical: 75, full: 120, opens: "09:00", closes: "17:00", hoursVary: true,
     crowdNote: "School groups on weekday mornings; quiet otherwise.",
@@ -94,7 +94,7 @@ export const aomori: PlaceSeed[] = [
   // 31 December 2026 and 14 to 15 January 2027 for maintenance
   // (aomori-kanko.or.jp/aspam, winter-hours sheet img/hours/20261101.pdf).
   // Longer hours the rest of the year. Walk ESTIMATED.
-  draft({ id: "aom-aspam", city: c, name: "ASPAM tourist centre", nameJa: "青森県観光物産館アスパム", category: "viewpoint", lat: 40.8297, lon: 140.7410,
+  draft({ id: "aom-aspam", city: c, name: "ASPAM tourist centre", nameJa: "青森県観光物産館アスパム", category: "viewpoint", shelter: "indoor", lat: 40.8297, lon: 140.7410,
     station: "aomori", walk: 9, tags: ["shopping"], energy: 0.1, crowd: 0.2, discovery: 0.4, signature: 0.25, physical: 0.1,
     taste: 15, typical: 30, full: 45, opens: "09:00", closes: "18:00", hoursVary: true,
     crowdNote: "Quiet.",

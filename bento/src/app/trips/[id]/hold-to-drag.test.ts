@@ -9,6 +9,7 @@ import {
   holdComplete,
   layoutMoved,
   lift,
+  dropOnto,
   moveTo,
   nativeScroll,
   owns,
@@ -206,6 +207,38 @@ describe("moveTo", () => {
 
   it("moves a pinned stop like any other: the ↑ ↓ buttons and reorderDay allow it", () => {
     expect(moveTo(["pinned", "b"], 0, 1)).toEqual(["b", "pinned"]);
+  });
+});
+
+describe("dropOnto", () => {
+  // A mouse drop on another stop: the dragged stop takes that stop's place,
+  // as a held stop does (moveTo), so every position can be reached.
+  const order = ["a", "b", "c"];
+
+  it("moves the first stop to last place, and the last to first", () => {
+    expect(dropOnto(order, "a", "c")).toEqual(["b", "c", "a"]);
+    expect(dropOnto(order, "c", "a")).toEqual(["c", "a", "b"]);
+  });
+
+  it("swaps next-door stops either way", () => {
+    expect(dropOnto(order, "a", "b")).toEqual(["b", "a", "c"]);
+    expect(dropOnto(order, "b", "a")).toEqual(["b", "a", "c"]);
+    expect(dropOnto(order, "b", "c")).toEqual(["a", "c", "b"]);
+  });
+
+  it("lands where a hold to the same place lands", () => {
+    for (const from of order) {
+      for (const to of order) {
+        if (from === to) continue;
+        expect(dropOnto(order, from, to)).toEqual(moveTo(order, order.indexOf(from), order.indexOf(to)));
+      }
+    }
+  });
+
+  it("has nothing to save for a drop on itself or an id the day doesn't have", () => {
+    expect(dropOnto(order, "b", "b")).toBeNull();
+    expect(dropOnto(order, "x", "b")).toBeNull();
+    expect(dropOnto(order, "b", "x")).toBeNull();
   });
 });
 

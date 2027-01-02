@@ -20,14 +20,14 @@ export const nagasaki: PlaceSeed[] = [
   // Hours: the shortest of the year (September to April); to 18:30 from
   // May to August. Last entry 30 minutes before closing. Closed 29 to 31
   // December (japan-guide.com, e4400, read December 2026).
-  draft({ id: "ngs-atomic-bomb-museum", city: c, name: "Atomic Bomb Museum and Hypocenter Park", nameJa: "長崎原爆資料館", category: "museum", lat: 32.7728, lon: 129.8650,
+  draft({ id: "ngs-atomic-bomb-museum", city: c, name: "Atomic Bomb Museum and Hypocenter Park", nameJa: "長崎原爆資料館", category: "museum", shelter: "partly", lat: 32.7728, lon: 129.8650,
     station: "genbaku-shiryokan", walk: 5, tags: ["history"], energy: 0.3, crowd: 0.5, discovery: 0.1, signature: 0.85, physical: 0.2,
     taste: 45, typical: 75, full: 120, opens: "08:30", closes: "17:30", hoursVary: true, closedYearly: ["12-29..12-31"],
     crowdNote: "School groups on weekday mornings; afternoons are calmer.",
     tip: "¥200. The museum of the bombing of 9 August 1945: harrowing, careful and essential. Below it, a black monolith in Hypocenter Park marks the point of the explosion, beside a pillar of the old cathedral. The memorial hall next door is free. Last entry 30 minutes before closing.",
     cost: 200, closedWeekdays: [], pairs: ["ngs-peace-park"], sources: ["nabmuseum.jp", "japan-guide.com/e/e4400.html"] }),
 
-  draft({ id: "ngs-dejima", city: c, name: "Dejima", nameJa: "出島", category: "museum", lat: 32.7435, lon: 129.8730,
+  draft({ id: "ngs-dejima", city: c, name: "Dejima", nameJa: "出島", category: "museum", shelter: "partly", lat: 32.7435, lon: 129.8730,
     station: "dejima-tram", walk: 1, tags: ["history"], energy: 0.3, crowd: 0.4, discovery: 0.2, signature: 0.65, physical: 0.3,
     taste: 30, typical: 60, full: 90, opens: "08:00", closes: "21:00",
     crowdNote: "Busiest late morning; evenings are quiet.",
@@ -36,7 +36,7 @@ export const nagasaki: PlaceSeed[] = [
 
   // Hours: the shortest of the year (November to February); to 18:00 from
   // March to October. Last entry 30 minutes before closing.
-  draft({ id: "ngs-oura", city: c, name: "Oura Church", nameJa: "大浦天主堂", category: "memorial", lat: 32.7341, lon: 129.8702,
+  draft({ id: "ngs-oura", city: c, name: "Oura Church", nameJa: "大浦天主堂", category: "memorial", shelter: "indoor", lat: 32.7341, lon: 129.8702,
     station: "oura-tenshudo", walk: 5, tags: ["history", "art"], energy: 0.2, crowd: 0.5, discovery: 0.2, signature: 0.6, physical: 0.5,
     taste: 15, typical: 30, full: 45, opens: "08:30", closes: "17:30", hoursVary: true, skipIf: ["limited_mobility", "wheelchair", "step_free"],
     crowdNote: "Busy with tour groups in the middle of the day.",
@@ -45,7 +45,7 @@ export const nagasaki: PlaceSeed[] = [
 
   // Hours: 8:00 to 18:00, later on many days; last entry 20 minutes before
   // closing.
-  draft({ id: "ngs-glover", city: c, name: "Glover Garden", nameJa: "グラバー園", category: "garden", lat: 32.7336, lon: 129.8692,
+  draft({ id: "ngs-glover", city: c, name: "Glover Garden", nameJa: "グラバー園", category: "garden", shelter: "partly", lat: 32.7336, lon: 129.8692,
     station: "oura-tenshudo", walk: 7, tags: ["history", "nature"], energy: 0.4, crowd: 0.5, discovery: 0.1, signature: 0.7, physical: 0.5,
     taste: 40, typical: 75, full: 120, opens: "08:00", closes: "18:00", hoursVary: true,
     crowdNote: "Busy at midday with tour groups; quietest early and at its late openings.",
@@ -79,7 +79,7 @@ export const nagasaki: PlaceSeed[] = [
   // No station: the lower ropeway station is a 5-minute bus ride from
   // Nagasaki Station (¥160), or a 15-minute walk from the Takaramachi tram
   // stop; a free evening shuttle runs from some hotels (japan-guide.com).
-  draft({ id: "ngs-inasa", city: c, name: "Mount Inasa night view", nameJa: "稲佐山", category: "viewpoint", lat: 32.7578, lon: 129.8594,
+  draft({ id: "ngs-inasa", city: c, name: "Mount Inasa night view", nameJa: "稲佐山", category: "viewpoint", shelter: "partly", lat: 32.7578, lon: 129.8594,
     station: null, walk: null, tags: ["nature"], energy: 0.3, crowd: 0.5, discovery: 0.2, signature: 0.7, physical: 0.2,
     taste: 45, typical: 75, full: 100, window: ["after 17:30"], opens: "09:00", closes: "22:00",
     crowdNote: "Queues for the ropeway at sunset and on weekend evenings.",
@@ -89,16 +89,26 @@ export const nagasaki: PlaceSeed[] = [
   // A tour from the port: position and station at Nagasaki Port Terminal
   // by Ohato (ja.wikipedia), where several tours leave. The island fee rose
   // to ¥650 on 1 April 2026 (Nagasaki City), often paid separately.
+  // A booked boat at a set time, not a place with opening hours: booking
+  // required, so the planner leaves it out on a day no booking holds it
+  // (`bookingHoldsPlace`, vault/match.ts: one linked to it, dated that day
+  // or undated, or an activity that day naming it). A booking doesn't set
+  // the time it is planned at, so the boat times are in the tip, from
+  // Gunkanjima Concierge, one of several companies
+  // (gunkanjima-concierge.com, read 31 Dec 2026): check-in at its museum
+  // from 9:00 (10:30 for the afternoon), boats from Tokiwa at 10:30 (back
+  // 13:15) and 13:40 (back 16:30). Other companies' times weren't
+  // readable as text.
   draft({ id: "ngs-gunkanjima", city: c, name: "Gunkanjima (Battleship Island) boat tour", nameJa: "軍艦島", category: "island", lat: 32.7456, lon: 129.8685,
     station: "ohato", walk: 5, tags: ["history", "offbeat"], energy: 0.4, crowd: 0.4, discovery: 0.3, signature: 0.6, physical: 0.5,
-    taste: 180, typical: 180, full: 180, booking: "recommended", lead: 3, skipIf: ["limited_mobility", "wheelchair", "step_free"],
+    taste: 180, typical: 180, full: 180, booking: "required", lead: 3, skipIf: ["limited_mobility", "wheelchair", "step_free"],
     crowdNote: "Boats fill up at weekends and in holidays.",
-    tip: "About ¥4,500 to ¥6,700 by company, with the ¥650 island fee, often paid separately in cash. A three-hour boat tour to the abandoned coal-mining island, with about an hour on a guided path among its ruined concrete blocks; it was also a site of wartime forced labour. Landing means stepping off the boat onto a pier and climbing stairs unaided. Boats are cancelled or can't land in rough seas: plan a spare day if it matters to you. Some tours leave from the Tokiwa Terminal instead. Book ahead.",
-    cost: 4500, closedWeekdays: [], sources: ["japan-guide.com/e/e4414.html"] }),
+    tip: "About ¥4,500 to ¥6,700 by company, with the ¥650 island fee, often paid separately in cash. A three-hour boat tour to the abandoned coal-mining island, with about an hour on a guided path among its ruined concrete blocks; it was also a site of wartime forced labour. Landing means stepping off the boat onto a pier and climbing stairs unaided. Boats are cancelled or can't land in rough seas: plan a spare day if it matters to you. Some tours leave from the Tokiwa Terminal instead. Boats leave at set times and need a reservation: with Gunkanjima Concierge, one of several companies, at 10:30 (back about 13:15) or 13:40 (back about 16:30), checking in first at its museum near Tokiwa pier.",
+    cost: 4500, closedWeekdays: [], sources: ["gunkanjima-concierge.com", "japan-guide.com/e/e4414.html"] }),
 
   // Hours and the New Year closure are the museum's (31 December to 2
   // January: japan-guide.com, e4417, read December 2026).
-  draft({ id: "ngs-26-martyrs", city: c, name: "Twenty-Six Martyrs Monument", nameJa: "日本二十六聖人殉教地", category: "memorial", lat: 32.7543, lon: 129.8722,
+  draft({ id: "ngs-26-martyrs", city: c, name: "Twenty-Six Martyrs Monument", nameJa: "日本二十六聖人殉教地", category: "memorial", shelter: "partly", lat: 32.7543, lon: 129.8722,
     station: "nagasaki", walk: 10, tags: ["history"], energy: 0.2, crowd: 0.1, discovery: 0.5, signature: 0.3, physical: 0.4,
     taste: 15, typical: 25, full: 40, opens: "09:00", closes: "17:00", closedYearly: ["12-31..01-02"],
     crowdNote: "Quiet.",

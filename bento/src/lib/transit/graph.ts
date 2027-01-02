@@ -536,7 +536,9 @@ function assemble(g: Graph, from: Station, to: Station, searched: Edge[], minute
   // on the stretch's first ride, 0 on the rest, all in one new run, so a
   // rail-pass check sees one ticket. Exact, as a published fare is.
   for (const tk of tickets) {
-    if (tk.edges < 2 || tk.rides.some((r) => r.unpriced)) continue;
+    // A single edge with its own exact fare has nothing to replace; one
+    // priced by its band does (Keihan's Sanjo – Demachiyanagi costs more).
+    if ((tk.edges < 2 && tk.rides.every((r) => r.fareExact)) || tk.rides.some((r) => r.unpriced)) continue;
     const fare = throughFare(tk.operator, tk.from, tk.to);
     if (fare == null) continue;
     const id = ++runs;

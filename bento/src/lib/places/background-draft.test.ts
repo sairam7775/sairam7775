@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { callBoundUsd, DRAFT_MAX_OUTPUT_TOKENS } from "@/lib/bento-man/cost";
 import { askWindowStart, draftPrompt, draftRequest, notToDraft, officialUrls, parseDraft, pickPlaces, requestDraft, requestDraftWithin } from "./background-draft";
+import { SpendCapExceeded } from "@/lib/guards/spend";
+import { copy } from "@/copy";
 
 const OK = "Built in 1397 as a retirement villa for the shogun Ashikaga Yoshimitsu, it became a Zen temple after his death. A monk burned it down in 1950; what stands now is the 1955 rebuild.";
 const PAGE = "https://www.shokoku-ji.jp/kinkakuji/";
@@ -141,6 +143,15 @@ describe("requestDraftWithin (Codex review on #50: every model call is held agai
     const reply = await requestDraftWithin(refuse, async () => { asked = true; return Response.json({}); }, "gemini-3.8-flash");
     expect(reply).toEqual({ kind: "budget", reason: "Bento's AI budget for this month is used up." });
     expect(asked).toBe(false);
+  });
+});
+
+describe("the drafting script's own budget line", () => {
+  it("tells the owner the project's sum, never the traveller's words", async () => {
+    const refuse = async () => { throw new SpendCapExceeded("global", { spentUsd: 50, capUsd: 50 }); };
+    const reply = await requestDraftWithin(refuse, async () => Response.json({}), "gemini-3.8-flash");
+    expect(reply).toEqual({ kind: "budget", reason: "Bento's AI budget for this month is used up: $50.00 of $50.00, held or spent." });
+    expect(JSON.stringify(reply)).not.toContain(copy.server.capGlobal);
   });
 });
 

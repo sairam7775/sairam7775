@@ -55,7 +55,8 @@ export default async function Admin({ searchParams }: PageProps<"/settings/admin
               </div>
             </>
           )}
-          <p className="mt-2">{t.spend.perUser(o.perUserCapUsd.toFixed(2))}</p>
+          <p className="mt-2">{o.unsettled == null ? t.spend.unsettledUnavailable : t.spend.unsettled(o.unsettled.holds, o.unsettled.heldUsd.toFixed(2))}</p>
+          <p>{t.spend.perUser(o.perUserCapUsd.toFixed(2))}</p>
           <p>{t.spend.model(t.spend.providers[o.provider], o.model)}</p>
           {o.fallbacks.length > 0 && <p>{t.spend.fallbacks(o.fallbacks.join(", "))}</p>}
           <p className="mt-1 text-[0.85rem] text-ink-3">{t.spend.changeNote}</p>

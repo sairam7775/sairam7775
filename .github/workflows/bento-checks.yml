@@ -16,16 +16,18 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  # A third of the tests each (lint and types in the first): those that route every
-  # pair of cities (whole-network.ts) take most of the time, and one runner
-  # hit its 15-minute limit on 24 December 2026 with every test passing.
+  # A fifth of the tests each (lint and types in the first): those that route
+  # every pair of cities (whole-network.ts) take most of the time. With three
+  # shards one runner hit its 15-minute limit on 24 December 2026 and again
+  # on 1 January 2027 (shards of 5.5, 12 and 15+ minutes), every test
+  # passing; five shards and a 25-minute limit leave real headroom.
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     defaults:
       run:
         working-directory: bento
@@ -44,17 +46,89 @@ jobs:
         if: matrix.shard == 1
         run: npm run typecheck
       - name: Test
-        run: npm test -- --shard=${{ matrix.shard }}/3
+        run: npm test -- --shard=${{ matrix.shard }}/5
+
+  # Two writes to one trip at once, on a real Postgres with every migration
+  # (bento/supabase/race-tests). The bench has its own package.json and lock
+  # file, installed only here and by `npm run test:races`, never with the
+  # app: Postgres comes from npm (embedded-postgres). The app's install
+  # gives it vitest and the app code it imports. A failed run fails the
+  # required "bento" check below, on purpose.
+  races:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: bento
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            bento/package-lock.json
+            bento/supabase/race-tests/package-lock.json
+      - run: npm ci
+      - name: Race bench
+        run: npm run test:races
+      - name: Typecheck the bench
+        run: npx tsc -p supabase/race-tests/tsconfig.json --noEmit
+
+  # A production build, and one traveller's way through it in the runner's
+  # Chrome: the home page signed out, sign-in, a trip's plan and its Bookings
+  # page, with nothing in the browser console. Supabase is a fake on this
+  # runner (bento/e2e/), so it needs no secrets; the build and the server can't
+  # connect beyond the runner. In this file, not its own, so the "bento" check
+  # below can wait for it: `needs` only reaches jobs in the same workflow.
+  # Twice, side by side: with today's content policy, as live, and with the
+  # stricter script policy enforced (JOURNEY_CSP, lib/security/csp.ts), so a
+  # script without the nonce fails before the switch is turned on. Its
+  # result is both runs': the "bento" check needs each to pass.
+  journey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        csp: [off, enforce]
+    defaults:
+      run:
+        working-directory: bento
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: bento/package-lock.json
+      - run: npm ci
+      # Builds the app itself, with made-up values only and no network
+      # beyond the runner (bento/e2e/journey.ts).
+      - name: Build and journey
+        run: npm run journey
+        env:
+          JOURNEY_CSP: ${{ matrix.csp }}
+      - name: Keep the screenshot and server log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: journey-failure-${{ matrix.csp }}
+          path: bento/.journey/
+          include-hidden-files: true
+          if-no-files-found: ignore
 
   # Main's ruleset requires a check with exactly this name. always(): when a
   # part fails this must run and fail, not be skipped, which counts as a pass.
   bento:
-    needs: tests
+    needs: [tests, races, journey]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Every part passed
-        run: test "$RESULT" = success
+        run: test "$TESTS" = success && test "$RACES" = success && test "$JOURNEY" = success
         env:
-          RESULT: ${{ needs.tests.result }}
+          TESTS: ${{ needs.tests.result }}
+          RACES: ${{ needs.races.result }}
+          JOURNEY: ${{ needs.journey.result }}

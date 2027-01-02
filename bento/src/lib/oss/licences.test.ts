@@ -53,8 +53,16 @@ describe("open source licences", () => {
     expect(file).toMatch(/^whatwg-fetch \(inside Next\.js[^\n]*\n\nCopyright \(c\) 2014-2023 GitHub, Inc\./m);
   });
 
+  // Two icons in the page header are adapted from Feather, not installed.
+  it("credits the Feather icons drawn in the page header, with their licence", () => {
+    const file = readFileSync(path.join(ROOT, NOTICES_FILE), "utf8");
+    expect(file).toMatch(/^feather-icons: the book-open and settings icons, adapted in the page header \(MIT\)\n\nThe MIT License \(MIT\)\n\nCopyright \(c\) 2013-2023 Cole Bemis\n/m);
+    const header = readFileSync(path.join(ROOT, "src/components/app-header.tsx"), "utf8");
+    expect(header.match(/Feather/g)).toHaveLength(2);
+  });
+
   it("a package that loses its licence text is noticed", () => {
-    expect(withoutText(ROOT, lock)).toEqual(["@next/env", "@posthog/browser-common", "client-only", "standardwebhooks"]);
+    expect(withoutText(ROOT, lock)).toEqual(["@posthog/browser-common", "client-only", "standardwebhooks"]);
   });
 
   it("sees every way a file can load a package", () => {

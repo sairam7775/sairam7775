@@ -1,8 +1,10 @@
+import { pausedRoute } from "@/lib/maintenance/guard";
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit } from "@/lib/guards/rate-limit";
+import { adultStatus, mayUseAi } from "@/lib/account/adult";
 import { readJsonLimited } from "@/lib/guards/read-json";
 import { reserveSpend, SpendCapExceeded } from "@/lib/guards/spend";
 import { callBoundUsd, costUsd, type Usage } from "@/lib/bento-man/cost";
@@ -22,9 +24,16 @@ const MAX_BODY_BYTES = 80 * 1024;
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
+  // Paused by the emergency switch: nothing is read or spent.
+  const paused = pausedRoute("/api/parse-booking");
+  if (paused) return paused;
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();
   if (!user) return NextResponse.json({ error: copy.server.signInFirst }, { status: 401 });
+
+  // Bento is for adults: no AI call for an account that hasn't said it is
+  // 18 or older (lib/account/adult.ts), checked before anything is spent.
+  if (!mayUseAi(await adultStatus(db, user.id))) return NextResponse.json({ error: copy.server.adultsOnly }, { status: 403 });
 
   const limit = await rateLimit(db, "parse");
   if (!limit.allowed) {
@@ -48,7 +57,8 @@ export async function POST(req: NextRequest) {
   try {
     reservation = await reserveSpend(user.id, "parse", callBoundUsd(PARSE_MODEL, "parse"));
   } catch (e) {
-    if (e instanceof SpendCapExceeded) return NextResponse.json({ error: e.message }, { status: 402 });
+    // The reader's own words: the form stays to fill in by hand.
+    if (e instanceof SpendCapExceeded) return NextResponse.json({ error: copy.server.readerCapped }, { status: 402 });
     throw e;
   }
 

@@ -1,7 +1,10 @@
 import { draft, type PlaceSeed } from "./types";
-import { afterHoliday } from "./holiday-shift";
+import { afterHoliday, andDayAfter, exceptHolidays, holidaysToNextDay, nthWeekdayIn2027, weekdaysIn2027 } from "./holiday-shift";
+import { datesFrom } from "./dates-from";
 
 const c = "kyoto-city";
+/** Both Nijo palaces' New Year pause in 2027, 1–3 Jan and 26–28 Dec (guide/annai/). */
+const NIJO_NEW_YEAR = [...datesFrom("2027-01-01", "2027-01-03"), ...datesFrom("2027-12-26", "2027-12-28")];
 
 /** Kyoto — 42 drafts. Seed values throughout; verify hours and prices. */
 export const kyoto: PlaceSeed[] = [
@@ -99,14 +102,17 @@ export const kyoto: PlaceSeed[] = [
     tip: "Walk it north from Nanzen-ji to Ginkaku-ji so you finish at a temple, not a bus stop. Two kilometres, flat, canal-side.",
     cost: 0, seasons: ["sakura", "koyo"], pairs: ["kyt-nanzenji", "kyt-ginkakuji"], sources: ["wikivoyage"] }),
 
-  draft({ id: "kyt-ginkakuji", city: c, name: "Ginkaku-ji", nameJa: "銀閣寺", category: "temple", lat: 35.0270, lon: 135.7982,
+  // Adults ¥1,000 since 1 April 2026 (the temple's own notice). Hours 8:30–17:00
+  // March to November, 9:00–16:30 December to February: shokoku-ji.jp/ginkakuji/,
+  // read 30 Dec 2026. The shortest of the year is stored.
+  draft({ id: "kyt-ginkakuji", city: c, name: "Ginkaku-ji", nameJa: "銀閣寺", category: "temple", shelter: "outdoor", lat: 35.0270, lon: 135.7982,
     station: "ginkakuji-michi", walk: 8, tags: ["shrines", "nature"], energy: 0.35, crowd: 0.6, discovery: 0.3, signature: 0.7,
-    taste: 30, typical: 60, full: 80, opens: "09:00", closes: "16:50", hoursVary: true,
+    taste: 30, typical: 60, full: 80, opens: "09:00", closes: "16:30", hoursVary: true,
     crowdNote: "A one-way path, so it moves. Mid-afternoon it slows to a shuffle at the sand garden.",
     tip: "Not silver, never was. The moss garden and the hill path above it are the reason it is better than Kinkaku-ji, whatever the postcards say.",
-    cost: 500, seasons: ["koyo"], pairs: ["kyt-philosophers-path", "kyt-honen-in"], sources: ["shokoku-ji.jp"] }),
+    cost: 1000, seasons: ["koyo"], pairs: ["kyt-philosophers-path", "kyt-honen-in"], sources: ["shokoku-ji.jp"] }),
 
-  draft({ id: "kyt-honen-in", city: c, name: "Honen-in", nameJa: "法然院", category: "temple", lat: 35.0235, lon: 135.7970,
+  draft({ id: "kyt-honen-in", city: c, name: "Honen-in", nameJa: "法然院", category: "temple", shelter: "outdoor", lat: 35.0235, lon: 135.7970,
     station: "ginkakuji-michi", walk: 10, tags: ["shrines", "nature"], energy: 0.25, crowd: 0.1, discovery: 0.85, signature: 0.4,
     taste: 15, typical: 30, full: 45, opens: "06:00", closes: "16:00",
     crowdNote: "Often nobody at all. A thatched gate, two raked sand mounds, moss.",
@@ -120,7 +126,7 @@ export const kyoto: PlaceSeed[] = [
     tip: "One stop from Kyoto Station on the way to Fushimi Inari — do them together. The Hojo garden's checkerboard moss is modern and better than it sounds.",
     cost: 600, seasons: ["koyo"], pairs: ["kyt-fushimi-inari"], sources: ["tofukuji.jp"] }),
 
-  draft({ id: "kyt-sanjusangendo", city: c, name: "Sanjusangen-do", nameJa: "三十三間堂", category: "temple", lat: 34.9878, lon: 135.7717,
+  draft({ id: "kyt-sanjusangendo", city: c, name: "Sanjusangen-do", nameJa: "三十三間堂", category: "temple", shelter: "indoor", lat: 34.9878, lon: 135.7717,
     station: "shichijo", walk: 7, tags: ["shrines", "history", "art"], energy: 0.1, crowd: 0.4, discovery: 0.3, signature: 0.7,
     taste: 30, typical: 50, full: 70, opens: "09:00", closes: "16:00", hoursVary: true,
     crowdNote: "Steady but never packed — the hall is 120 metres long and people spread out.",
@@ -149,14 +155,14 @@ export const kyoto: PlaceSeed[] = [
     tip: "Free, vast, and ten minutes from the station. Take your shoes off and sit at the back of the main hall for ten minutes — that is the whole visit.",
     cost: 0, sources: ["hongwanji.kyoto"] }),
 
-  draft({ id: "kyt-nishiki-market", city: c, name: "Nishiki Market", nameJa: "錦市場", category: "market", lat: 35.0050, lon: 135.7640,
+  draft({ id: "kyt-nishiki-market", city: c, name: "Nishiki Market", nameJa: "錦市場", category: "market", shelter: "indoor", lat: 35.0050, lon: 135.7640,
     station: "shijo", walk: 5, tags: ["food", "shopping"], energy: 0.2, crowd: 0.85, discovery: 0.2, signature: 0.6,
     taste: 30, typical: 60, full: 90, window: ["before 11:00"], opens: "10:00", closes: "18:00",
     crowdNote: "One narrow street, five blocks, and by noon you move at the pace of the slowest person in it.",
     tip: "Eat as you go; most stalls now ask you not to walk while eating, so step to the side. Many close by five and some are shut on Wednesdays.",
     cost: 0, pairs: ["kyt-pontocho"], sources: ["kyoto-nishiki.or.jp"] }),
 
-  draft({ id: "kyt-pontocho", city: c, name: "Pontocho", nameJa: "先斗町", category: "street", lat: 35.0060, lon: 135.7710,
+  draft({ id: "kyt-pontocho", city: c, name: "Pontocho", nameJa: "先斗町", category: "street", shelter: "partly", lat: 35.0060, lon: 135.7710,
     station: "sanjo", walk: 4, tags: ["food", "nightlife"], energy: 0.15, crowd: 0.7, discovery: 0.3, signature: 0.6,
     taste: 15, typical: 45, full: 120, window: ["after 17:30"], eveningOnly: true,
     crowdNote: "Dead by day. From dusk it is the prettiest lane in the city and every restaurant is full by eight.",
@@ -171,15 +177,31 @@ export const kyoto: PlaceSeed[] = [
     cost: 0, pairs: ["kyt-pontocho"], sources: ["wikivoyage"] }),
 
   // Closed 26 Dec – 3 Jan for the visit that matters: the castle grounds close 29–31 Dec (休城日 「12月29日～12月31日」), and the Ninomaru and Honmaru palaces pause 26–28 Dec and 1–3 Jan as well (観覧休止日 「12月26日～28日、1月1日～3日」): nijo-jocastle.city.kyoto.lg.jp, read 20 Nov 2026.
+  // Read again 30 December 2026 (guide/annai/, 休城日、二の丸御殿及び本丸御殿観覧休止日):
+  // the Ninomaru Palace is also shut every Tuesday in January, July, August and
+  // December (the day after instead, when that Tuesday is a holiday), and the
+  // Honmaru Palace on each third Monday and the day after (open when either is
+  // a holiday); the grounds stay open. Those are `partClosures`, turned into
+  // 2027's dates with 2027's holidays, and both palaces' 26–28 Dec and 1–3 Jan
+  // too (inside `closedYearly` for now, which wins). Look again when 2028's
+  // holidays are added to holiday-shift.ts (February 2027), and add 2028's
+  // dates then. From 1 June 2027 the castle and Ninomaru ticket is ¥2,000 for
+  // visitors from outside Kyoto (nijo-jocastle.city.kyoto.lg.jp/news/ryokin-kaitei/,
+  // notice of 24 December 2026): change `cost` to 2000 on 1 June 2027, a new band.
   draft({ id: "kyt-nijo-castle", city: c, name: "Nijo Castle", nameJa: "二条城", category: "castle", lat: 35.0142, lon: 135.7481,
     station: "nijojo-mae", walk: 3, tags: ["history"], energy: 0.3, crowd: 0.6, discovery: 0.2, signature: 0.7,
     taste: 45, typical: 90, full: 120, opens: "08:45", closes: "17:00",
     crowdNote: "The Ninomaru palace is a one-way corridor and moves at the group in front. Mornings are noticeably better.",
     tip: "The nightingale floors squeak on purpose. Ninomaru is the point; the gardens are pleasant and the outer grounds can be skipped if time is short. The Honmaru Palace needs a separate ¥1,000 timed ticket, released 30 days ahead.",
-    cost: 1300, seasons: ["sakura"], closedYearly: ["12-26..01-03"], sources: ["nijo-jocastle.city.kyoto.lg.jp"] }),
+    cost: 1300, seasons: ["sakura"], closedYearly: ["12-26..01-03"],
+    partClosures: [
+      { part: "Ninomaru Palace", dates: [...new Set([...NIJO_NEW_YEAR, ...holidaysToNextDay(weekdaysIn2027(2, [1, 7, 8, 12]))])].sort() },
+      { part: "Honmaru Palace", dates: [...new Set([...NIJO_NEW_YEAR, ...exceptHolidays(andDayAfter(nthWeekdayIn2027(3, 1)))])].sort() },
+    ],
+    sources: ["nijo-jocastle.city.kyoto.lg.jp"] }),
 
   // Closed 28 Dec – 4 Jan (休止日 「年末年始（１２月２８日から１月４日）」): kyoto-gosho.kunaicho.go.jp/visit, read 20 Nov 2026.
-  draft({ id: "kyt-imperial-palace", city: c, name: "Kyoto Imperial Palace", nameJa: "京都御所", category: "palace", lat: 35.0254, lon: 135.7621,
+  draft({ id: "kyt-imperial-palace", city: c, name: "Kyoto Imperial Palace", nameJa: "京都御所", category: "palace", shelter: "outdoor", lat: 35.0254, lon: 135.7621,
     station: "imadegawa", walk: 8, tags: ["history"], energy: 0.3, crowd: 0.3, discovery: 0.4, signature: 0.5,
     taste: 30, typical: 60, full: 90, opens: "09:00", closes: "16:00", hoursVary: true, closedWeekdays: [1], closedDates: afterHoliday([1]),
     crowdNote: "Free entry since 2016 and still uncrowded — the park around it is enormous.",
@@ -200,7 +222,7 @@ export const kyoto: PlaceSeed[] = [
     tip: "Daisen-in and Koto-in are the ones to pay for — dry gardens with nobody in them. This is the Kyoto that the tour buses miss entirely.",
     cost: 500, seasons: ["koyo"], sources: ["wikivoyage"] }),
 
-  draft({ id: "kyt-kinkakuji", city: c, name: "Kinkaku-ji", nameJa: "金閣寺", category: "temple", lat: 35.0394, lon: 135.7292,
+  draft({ id: "kyt-kinkakuji", city: c, name: "Kinkaku-ji", nameJa: "金閣寺", category: "temple", shelter: "outdoor", lat: 35.0394, lon: 135.7292,
     station: "kinkakuji-michi", walk: 5, tags: ["shrines", "history"], energy: 0.2, crowd: 0.9, discovery: 0.05, signature: 0.85,
     taste: 30, typical: 45, full: 60, window: ["before 09:30"], opens: "09:00", closes: "17:00",
     crowdNote: "The most visited building in Kyoto. A one-way path past the pavilion, and by eleven it is a queue for the one photograph.",
@@ -256,9 +278,17 @@ export const kyoto: PlaceSeed[] = [
     tip: "A twenty-minute uphill walk to reach the monkeys — genuinely steep. The view over the city from the top is the reward for people who came for the monkeys and got bored.",
     cost: 800, skipIf: ["limited_mobility"], conflicts: ["kyt-fushimi-inari"], pairs: ["kyt-togetsukyo"], sources: ["monkeypark.jp"] }),
 
-  draft({ id: "kyt-sagano-train", city: c, name: "Sagano Romantic Train", nameJa: "嵯峨野トロッコ列車", category: "nature", lat: 35.0180, lon: 135.6790,
+  // Hours are the regular trains: first from Torokko Saga 9:02, last back
+  // there 17:04 (2026 timetable, revised 14 March 2026:
+  // sagano-kanko.co.jp/cms/wp-content/uploads/2026/03/2026年列車運転時刻表日-4.pdf);
+  // extra evening trains run on some days only, hence hoursVary. The 2026
+  // runs ended on 29 December and restart on 1 March 2027 with new cars
+  // (sagano-kanko.co.jp, top page). Both read 31 December 2026: recheck the
+  // 2027 timetable once it is published. 0056 sets all this by id.
+  draft({ id: "kyt-sagano-train", city: c, name: "Sagano Romantic Train", nameJa: "嵯峨野トロッコ列車", category: "nature", shelter: "partly", lat: 35.0180, lon: 135.6790,
     station: "saga-arashiyama", walk: 5, tags: ["nature"], energy: 0.1, crowd: 0.7, discovery: 0.3, signature: 0.5,
-    taste: 30, typical: 60, full: 120, booking: "recommended", lead: 30, closedWeekdays: [3],
+    taste: 30, typical: 60, full: 120, booking: "recommended", lead: 30, opens: "09:02", closes: "17:04", hoursVary: true, closedWeekdays: [3],
+    closedDates: datesFrom("2026-12-30", "2027-02-28"),
     crowdNote: "Sells out weeks ahead in November. Off-season you can walk up and buy a ticket.",
     tip: "Twenty-five minutes along the gorge in an open carriage. Sit on the right heading out. Closed Wednesdays and all winter — check before you plan around it.",
     cost: 880, conflicts: ["kyt-fushimi-inari"], seasons: ["koyo", "sakura"], sources: ["sagano-kanko.co.jp"] }),
@@ -292,7 +322,7 @@ export const kyoto: PlaceSeed[] = [
     tip: "Closed Wednesdays. Fifty-odd real locomotives, a working turntable, and a rooftop deck where the actual Shinkansen passes below. The best rainy-day option with children in Kyoto.",
     cost: 1500, closedYearly: ["12-30..01-01"], sources: ["kyotorailwaymuseum.jp"] }),
 
-  draft({ id: "kyt-kyoto-tower", city: c, name: "Kyoto Tower", nameJa: "京都タワー", category: "viewpoint", lat: 34.9875, lon: 135.7593,
+  draft({ id: "kyt-kyoto-tower", city: c, name: "Kyoto Tower", nameJa: "京都タワー", category: "viewpoint", shelter: "indoor", lat: 34.9875, lon: 135.7593,
     station: "kyoto", walk: 3, tags: ["popculture"], energy: 0.1, crowd: 0.5, discovery: 0.05, signature: 0.3,
     taste: 20, typical: 30, full: 45, opens: "10:00", closes: "21:00",
     crowdNote: "Never a long wait; never especially memorable.",

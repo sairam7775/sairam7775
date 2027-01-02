@@ -2,7 +2,15 @@ import { expect, it } from "vitest";
 import { CITY_HUBS, fastestBetweenCities, routeBetweenCities } from "../route";
 import { buildGraph } from "@/lib/transit/graph";
 import { edges, stations } from "@/lib/transit/seed";
-import { WHOLE_NETWORK_MS } from "@/lib/transit/__tests__/whole-network";
+
+/** Its own limit, above WHOLE_NETWORK_MS: it asks for both the fastest and
+ *  the cheaper way for every ordered pair of cities, about three times the
+ *  work of a "changes no journey" test, and it can't be narrowed to one
+ *  seed's pairs, because it checks the whole catalogue, not a change. On CI
+ *  it took 121 seconds on main and 190 on the branch adding Kawagoe (the new
+ *  city adds about a tenth of the pairs, and runners vary), past the old 180.
+ *  300 leaves real headroom; the lasting fix is a cheaper search. */
+const ALL_PAIRS_BOTH_WAYS_MS = 300_000;
 
 /** Every journey between two cities where Bento goes the much cheaper way by
  *  itself, nearly as fast as the fastest. The seeds' own "changes no journey"
@@ -91,4 +99,4 @@ it("goes the much cheaper way by itself on these journeys only", () => {
     "yudanaka > kinosaki-onsen: 434 min ¥18750, not 429 min ¥28900",
     "yudanaka > uji: 314 min ¥13620, not 309 min ¥23770",
   ]);
-}, WHOLE_NETWORK_MS);
+}, ALL_PAIRS_BOTH_WAYS_MS);

@@ -2,10 +2,9 @@
 
 # Repository guidelines
 
-This repo holds two projects:
+This repo holds one project:
 
 - `bento/`: the Bento Next.js app. Its working notes, invariants and commands are in `bento/CLAUDE.md`. Read that before changing Bento.
-- `firebase-campaign-tool/`: a Node.js campaign CLI.
 
 Design references are in `design/` and project documents are in `docs/`.
 

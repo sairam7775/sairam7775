@@ -30,7 +30,7 @@ export const lakeToya: PlaceSeed[] = [
   // tip says so. Bento has no "last ride back" for a place, so the planner
   // can end a visit at 16:00 for a traveller who then has no bus; known gap
   // (PR #219), as for Tenguyama's last bus.
-  draft({ id: "toy-usuzan-ropeway", city: c, name: "Usuzan Ropeway", nameJa: "有珠山ロープウェイ", category: "viewpoint", lat: 42.5397, lon: 140.853,
+  draft({ id: "toy-usuzan-ropeway", city: c, name: "Usuzan Ropeway", nameJa: "有珠山ロープウェイ", category: "viewpoint", shelter: "partly", lat: 42.5397, lon: 140.853,
     station: "showa-shinzan-bus", walk: 2, tags: ["nature"], energy: 0.3, crowd: 0.4, discovery: 0.2, signature: 0.8, physical: 0.2,
     taste: 45, typical: 75, full: 105, opens: "09:00", closes: "16:00", hoursVary: true,
     closedDates: datesFrom("2027-01-12", "2027-03-07"),
@@ -53,7 +53,7 @@ export const lakeToya: PlaceSeed[] = [
   // (toyakokisen.com/price/). Pier behind Hotel Grand Toya. Stored as
   // winter's hours: the last sailing leaves at 16:00 and is back about
   // 16:45, so a visit ending by 16:00 has caught one.
-  draft({ id: "toy-cruise", city: c, name: "Lake Toya Nakajima cruise", nameJa: "洞爺湖中島巡り遊覧船", category: "nature", lat: 42.5655, lon: 140.8192,
+  draft({ id: "toy-cruise", city: c, name: "Lake Toya Nakajima cruise", nameJa: "洞爺湖中島巡り遊覧船", category: "nature", shelter: "partly", lat: 42.5655, lon: 140.8192,
     station: "toyako-onsen-bus", walk: 5, tags: ["nature"], energy: 0.1, crowd: 0.4, discovery: 0.2, signature: 0.7, physical: 0.1,
     taste: 45, typical: 50, full: 80, opens: "09:00", closes: "16:00", hoursVary: true,
     crowdNote: "Rarely full outside midsummer.",

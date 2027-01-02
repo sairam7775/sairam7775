@@ -1,8 +1,10 @@
+import { pausedRoute } from "@/lib/maintenance/guard";
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit } from "@/lib/guards/rate-limit";
+import { adultStatus, mayUseAi } from "@/lib/account/adult";
 import { readJsonLimited } from "@/lib/guards/read-json";
 import { reserveSpend, SpendCapExceeded } from "@/lib/guards/spend";
 import { firstHoldThen, runBentoMan, TURN_DEADLINE_MS } from "@/lib/bento-man/chat";
@@ -19,7 +21,7 @@ import { copy } from "@/copy";
 
 /** POST /api/chat — one turn with Bento Man, streamed as server-sent events.
  *
- *  Order of the guards matters: auth, then the per-user throttle, then the
+ *  Order of the guards matters: auth, then the age confirmation, then the per-user throttle, then the
  *  spend cap, and only then a model call. Usage is recorded after the turn
  *  whatever happened to it, so a failed turn still counts what it cost. */
 const Body = z.object({
@@ -32,12 +34,19 @@ const MAX_BODY_BYTES = 16 * 1024;
 export const maxDuration = 120;
 
 export async function POST(req: NextRequest) {
+  // Paused by the emergency switch: refused before anything is read or spent.
+  const paused = pausedRoute("/api/chat");
+  if (paused) return paused;
   // The turn's model calls end by TURN_DEADLINE_MS from here, so the
   // platform never stops a turn before its reply is saved.
   const deadline = Date.now() + TURN_DEADLINE_MS;
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();
   if (!user) return NextResponse.json({ error: copy.server.signInFirst }, { status: 401 });
+
+  // Bento is for adults: no AI call for an account that hasn't said it is
+  // 18 or older (lib/account/adult.ts), checked before anything is spent.
+  if (!mayUseAi(await adultStatus(db, user.id))) return NextResponse.json({ error: copy.server.adultsOnly }, { status: 403 });
 
   const limit = await rateLimit(db, "chat");
   if (!limit.allowed) {
@@ -117,7 +126,8 @@ export async function POST(req: NextRequest) {
         send({ type: "error", message: friendly(e, keyVariable) });
       } finally {
         // Each model call settled its own hold. If no call ever started,
-        // the first hold is still ours to give back.
+        // the first hold is still ours to give back. If one used it, this
+        // waits on that settlement and sends nothing (spend.ts).
         await first?.settle(null);
         open = false;
         try {
@@ -135,6 +145,9 @@ export async function POST(req: NextRequest) {
 }
 
 function friendly(e: unknown, keyVariable: string): string {
+  // A long conversation needs a bigger hold for its first call than the one
+  // taken above, and that one can be refused inside the turn: say why.
+  if (e instanceof SpendCapExceeded) return e.message;
   if (e instanceof ProviderCallError) {
     if (e.timedOut) return copy.server.tooSlow;
     if (e.status === 401 || e.status === 403) {

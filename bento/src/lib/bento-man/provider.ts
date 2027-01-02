@@ -77,6 +77,16 @@ export function configuredProvider(): ProviderName {
   return name;
 }
 
+/** The provider a page names to travellers (the chat's AI line): an unknown
+ *  value names none rather than failing the whole page. */
+export function namedProvider(): ProviderName | null {
+  try {
+    return configuredProvider();
+  } catch {
+    return null;
+  }
+}
+
 export function providerKeyVariable(provider: ProviderName): "ANTHROPIC_API_KEY" | "GEMINI_API_KEY" {
   return provider === "gemini" ? "GEMINI_API_KEY" : "ANTHROPIC_API_KEY";
 }

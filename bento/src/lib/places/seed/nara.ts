@@ -19,18 +19,19 @@ export const nara: PlaceSeed[] = [
     tip: "Buy the crackers, hold them up, and the deer bow — then they push. Keep paper and maps out of reach; they eat those too. The park connects everything: Todai-ji, Kasuga, Kofuku-ji are all inside it.",
     cost: 0, pairs: ["nra-todaiji", "nra-kasuga-taisha", "nra-kofukuji"], seasons: ["koyo", "sakura"], sources: ["wikivoyage"] }),
 
-  draft({ id: "nra-kasuga-taisha", city: c, name: "Kasuga Taisha", nameJa: "春日大社", category: "shrine", lat: 34.6815, lon: 135.8483,
+  draft({ id: "nra-kasuga-taisha", city: c, name: "Kasuga Taisha", nameJa: "春日大社", category: "shrine", shelter: "partly", lat: 34.6815, lon: 135.8483,
     station: "kintetsu-nara", walk: 25, tags: ["shrines", "nature"], energy: 0.35, crowd: 0.5, discovery: 0.3, signature: 0.8,
     taste: 30, typical: 60, full: 90, opens: "07:00", closes: "17:00", hoursVary: true,
     crowdNote: "The approach through the forest thins the crowd; the inner shrine is busy but moves.",
     tip: "Three thousand lanterns — stone ones lining the forest path, bronze ones hanging in the shrine. The dark room where they are all lit is the thing to pay for. The walk in from the park is part of it.",
     cost: 500, pairs: ["nra-nara-park"], sources: ["kasugataisha.or.jp"] }),
 
+  // The pagoda is inside a full cover, repairs to March 2034: pref.nara.lg.jp/n037/62140.html, read 30 Dec 2026.
   draft({ id: "nra-kofukuji", city: c, name: "Kofuku-ji", nameJa: "興福寺", category: "temple", lat: 34.6830, lon: 135.8320,
     station: "kintetsu-nara", walk: 5, tags: ["shrines", "history", "art"], energy: 0.2, crowd: 0.5, discovery: 0.3, signature: 0.7,
     taste: 20, typical: 45, full: 75, opens: "09:00", closes: "17:00",
     crowdNote: "Grounds are open and roomy. The treasure hall has a short queue on weekends.",
-    tip: "The five-storey pagoda is wrapped for restoration until about 2031, so don't come for the view of it. Pay for the National Treasure Hall (¥900): the Ashura statue inside is the most famous sculpture in Japan for a reason. The grounds are free.",
+    tip: "The five-storey pagoda is wrapped for restoration until March 2034, so don't come for the view of it. Pay for the National Treasure Hall (¥900): the Ashura statue inside is the most famous sculpture in Japan for a reason. The grounds are free.",
     cost: 700, pairs: ["nra-nara-park", "nra-sarusawa-pond"], sources: ["kohfukuji.com"] }),
 
   draft({ id: "nra-isuien", city: c, name: "Isuien Garden", nameJa: "依水園", category: "garden", lat: 34.6880, lon: 135.8375,
@@ -54,7 +55,7 @@ export const nara: PlaceSeed[] = [
     tip: "The old merchant quarter south of the park: lattice-fronted houses, small cafés, a free machiya you can walk through. The red cloth monkeys hanging outside doors are charms. A good late afternoon.",
     cost: 0, pairs: ["nra-sarusawa-pond"], sources: ["wikivoyage"] }),
 
-  draft({ id: "nra-nigatsudo", city: c, name: "Nigatsu-do", nameJa: "二月堂", category: "viewpoint", lat: 34.6905, lon: 135.8445,
+  draft({ id: "nra-nigatsudo", city: c, name: "Nigatsu-do", nameJa: "二月堂", category: "viewpoint", shelter: "partly", lat: 34.6905, lon: 135.8445,
     station: "kintetsu-nara", walk: 30, tags: ["shrines", "nature"], energy: 0.4, crowd: 0.3, discovery: 0.55, signature: 0.6, physical: 0.4,
     taste: 15, typical: 30, full: 45,
     crowdNote: "A few people on the balcony at any time; empty at dusk, which is when to be there.",
@@ -113,7 +114,7 @@ export const nara: PlaceSeed[] = [
     tip: "A forest untouched since 841, when hunting and logging were banned. A 10 km loop on forest roads behind Kasuga Taisha. A real half-day walk; not for a tight schedule.",
     cost: 0, skipIf: ["limited_mobility"], seasons: ["koyo"], sources: ["wikivoyage"] }),
 
-  draft({ id: "nra-nakatanidou", city: c, name: "Nakatanidou mochi", nameJa: "中谷堂", category: "food", lat: 34.6815, lon: 135.8290,
+  draft({ id: "nra-nakatanidou", city: c, name: "Nakatanidou mochi", nameJa: "中谷堂", category: "food", shelter: "outdoor", lat: 34.6815, lon: 135.8290,
     station: "kintetsu-nara", walk: 3, tags: ["food"], energy: 0.05, crowd: 0.6, discovery: 0.3, signature: 0.5,
     taste: 10, typical: 15, full: 25, opens: "10:00", closes: "19:00",
     crowdNote: "A crowd gathers whenever the pounding starts, which is every half hour or so.",
@@ -148,7 +149,7 @@ export const nara: PlaceSeed[] = [
     tip: "The statues that used to live in the temple's older halls, lit properly for once — the Nikko and Gakko bodhisattvas are the reason. The combined ticket with the Great Buddha Hall saves a few hundred yen.",
     cost: 600, pairs: ["nra-todaiji"], sources: ["todaiji.or.jp"] }),
 
-  draft({ id: "nra-ukimido", city: c, name: "Ukimido Pavilion", nameJa: "浮見堂", category: "viewpoint", lat: 34.6805, lon: 135.8405,
+  draft({ id: "nra-ukimido", city: c, name: "Ukimido Pavilion", nameJa: "浮見堂", category: "viewpoint", shelter: "partly", lat: 34.6805, lon: 135.8405,
     station: "kintetsu-nara", walk: 12, tags: ["nature"], energy: 0.05, crowd: 0.2, discovery: 0.6, signature: 0.3,
     taste: 10, typical: 20, full: 30,
     crowdNote: "A few people on the bridge; deer at the water's edge.",

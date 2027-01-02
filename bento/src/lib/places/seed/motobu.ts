@@ -46,7 +46,7 @@ export const motobu: PlaceSeed[] = [
   // walls; cherry blossom festival 30 January–7 February 2027
   // (nakijinjoseki-osi.jp news). In Nakijin village, next to Motobu. From
   // the entrance stop about 1 km uphill: 15 minutes.
-  draft({ id: "mtb-nakijin-castle", city: c, name: "Nakijin Castle ruins", nameJa: "今帰仁城跡", category: "castle", lat: 26.6908, lon: 127.9303,
+  draft({ id: "mtb-nakijin-castle", city: c, name: "Nakijin Castle ruins", nameJa: "今帰仁城跡", category: "castle", shelter: "outdoor", lat: 26.6908, lon: 127.9303,
     station: "nakijin-castle-entrance", walk: 15, tags: ["history"], energy: 0.4, crowd: 0.3, discovery: 0.4, signature: 0.7, physical: 0.4,
     taste: 30, typical: 60, full: 90, opens: "08:00", closes: "18:00", hoursVary: true,
     crowdNote: "Our guess: quiet most of the year. Busy at the cherry blossom festival (late January to early February).",
@@ -55,7 +55,7 @@ export const motobu: PlaceSeed[] = [
 
   // 8:30–17:30, last entry 17:00; ¥760, under 16 free (oki-park.jp
   // inst/38/39 and info/32). Closed Wednesdays (above).
-  draft({ id: "mtb-dream-center", city: c, name: "Tropical Dream Center", nameJa: "美ら島植物園（熱帯ドリームセンター）", category: "garden", lat: 26.6857, lon: 127.8765,
+  draft({ id: "mtb-dream-center", city: c, name: "Tropical Dream Center", nameJa: "美ら島植物園（熱帯ドリームセンター）", category: "garden", shelter: "partly", lat: 26.6857, lon: 127.8765,
     station: "kinen-koen-mae", walk: 12, tags: ["nature"], energy: 0.2, crowd: 0.2, discovery: 0.4, signature: 0.4, physical: 0.2,
     taste: 30, typical: 60, full: 90, opens: "08:30", closes: "17:30",
     closedWeekdays: [3], closedDates: afterHoliday([3]),
@@ -79,7 +79,7 @@ export const motobu: PlaceSeed[] = [
   // dolphin lagoon and turtles beside it are open. Shows 10:30, 11:30, 13:00, 15:00,
   // 17:00 (info/33). No dolphin show 4–9 January 2027, for repairs
   // (inst/77): stored closed, though the turtles and manatees stay open.
-  draft({ id: "mtb-okichan-theater", city: c, name: "Okichan Theater dolphin show", nameJa: "オキちゃん劇場", category: "aquarium", lat: 26.6928, lon: 127.8759,
+  draft({ id: "mtb-okichan-theater", city: c, name: "Okichan Theater dolphin show", nameJa: "オキちゃん劇場", category: "aquarium", shelter: "partly", lat: 26.6928, lon: 127.8759,
     station: "kinen-koen-mae", walk: 10, tags: ["nature"], energy: 0.3, crowd: 0.7, discovery: 0.1, signature: 0.6, physical: 0.2,
     taste: 30, typical: 45, full: 75, opens: "08:30", closes: "17:30", hoursVary: true, closedDates: ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09"],
     crowdNote: "Our guess: seats fill before the late-morning and early-afternoon shows.",
@@ -88,7 +88,7 @@ export const motobu: PlaceSeed[] = [
 
   // 10:00–18:00, last entry 17:30; ¥1,000 from 16 up; open all year, storms
   // apart (kouri-oceantower.com/facility.html).
-  draft({ id: "mtb-kouri-ocean-tower", city: c, name: "Kouri Ocean Tower", nameJa: "古宇利オーシャンタワー", category: "viewpoint", lat: 26.7001, lon: 128.0242,
+  draft({ id: "mtb-kouri-ocean-tower", city: c, name: "Kouri Ocean Tower", nameJa: "古宇利オーシャンタワー", category: "viewpoint", shelter: "partly", lat: 26.7001, lon: 128.0242,
     station: "kouri-ocean-tower-stop", walk: 2, tags: ["nature"], energy: 0.2, crowd: 0.5, discovery: 0.2, signature: 0.6, physical: 0.1,
     taste: 30, typical: 60, full: 90, opens: "10:00", closes: "18:00",
     crowdNote: "Our guess: busiest around midday.",

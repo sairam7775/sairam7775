@@ -45,6 +45,11 @@ const WINTER_BUSES: [string, string] = ["2026-12-05", "2027-04-05"];
  *  then. */
 const KISO_TRAINS: [string, string] = ["2026-03-14", "2027-03-12"];
 const KISO_BUSES: [string, string] = ["2026-04-01", "2027-03-31"];
+/** Kusatsu Onsen's trains and bus (seed/kusatsu.ts): from JR Bus Kanto's
+ *  timetable of 26 December 2026 to 12 March 2027, the last date the JR
+ *  train pages' calendars show. The bus page gives no end date: it is
+ *  ASSUMED to change with the trains it meets. Recheck both then. */
+const KUSATSU_TIMES: [string, string] = ["2026-12-26", "2027-03-12"];
 export const PUBLISHED_FOR: Record<string, [string, string]> = {
   "yudanaka>snow-monkey-park": WINTER_BUSES,
   "yudanaka>shibu-onsen": WINTER_BUSES,
@@ -62,6 +67,25 @@ export const PUBLISHED_FOR: Record<string, [string, string]> = {
   "magome-bus>tsumago-bus": KISO_BUSES,
   "nagiso>magome-bus": KISO_BUSES,
   "magome-bus>nagiso": KISO_BUSES,
+  // Narai's local trains: the same JR timetable (seed/narai.ts). JR East's
+  // pages name only the edition they follow (the JR timetable of January
+  // 2027), no dates: the end, 12 March 2027, is an assumption tied to JR's
+  // usual mid-March revision, carried over from the Kiso Valley's. Recheck
+  // in February 2027.
+  "matsumoto>narai": KISO_TRAINS,
+  "narai>matsumoto": KISO_TRAINS,
+  "nakatsugawa>narai": KISO_TRAINS,
+  "narai>nakatsugawa": KISO_TRAINS,
+  "narai>yabuhara": KISO_TRAINS,
+  "yabuhara>narai": KISO_TRAINS,
+  "narai>kiso-hirasawa": KISO_TRAINS,
+  "kiso-hirasawa>narai": KISO_TRAINS,
+  "takasaki>naganohara-kusatsuguchi": KUSATSU_TIMES,
+  "naganohara-kusatsuguchi>takasaki": KUSATSU_TIMES,
+  "ueno>naganohara-kusatsuguchi": KUSATSU_TIMES,
+  "naganohara-kusatsuguchi>ueno": KUSATSU_TIMES,
+  "naganohara-kusatsuguchi>kusatsu-onsen-bt": KUSATSU_TIMES,
+  "kusatsu-onsen-bt>naganohara-kusatsuguchi": KUSATSU_TIMES,
 };
 /** Assumed: the wait for such a bus on a date with no published times. */
 const UNKNOWN_BUS_WAIT_MIN = 30;
@@ -144,16 +168,71 @@ export const DEPARTURES: Record<string, Departures> = {
   "magome-bus>tsumago-bus": few("10:55", "13:25", "15:00", "17:15"),
   "nagiso>magome-bus": few("10:10", "12:40", "14:15", "16:35"),
   "magome-bus>nagiso": few("10:55", "13:25", "15:00", "17:15"),
+  // Narai's local trains (JR East's line timetables, January 2027 edition,
+  // read 31 December 2026; sources in seed/narai.ts), the same every day.
+  // Only trains that run all the way, with no change: those ending at
+  // Shiojiri, Kiso-Fukushima or Agematsu are left out. JR's page gives
+  // departures only at these small stations, so a train is timed to when it
+  // leaves Narai, Yabuhara or Kiso-Hirasawa. Where it waits there (Narai to
+  // Yabuhara at 13:11 and 14:14, Kiso-Hirasawa to Narai at 11:10), the wait
+  // is in its time: those arrivals err late on purpose. On 26, 27 and 29 to 31 December
+  // the 13:26 reaches Matsumoto at 14:20, not 14:14.
+  "narai>matsumoto": trains("6:29>7:19", "7:28>8:15", "8:06>8:54", "9:17>10:48", "11:26>12:23", "13:26>14:14", "15:52>16:48", "16:57>17:47", "18:26>19:11", "19:36>20:24", "22:51>23:34"),
+  "matsumoto>narai": trains("6:32>7:14", "7:42>8:44", "10:20>11:21", "12:13>13:11", "13:26>14:14", "14:28>15:36", "15:33>16:46", "16:17>17:30", "18:25>19:13", "19:19>20:08", "21:30>22:14"),
+  "nakatsugawa>narai": trains("6:03>7:28", "6:43>8:06", "7:41>9:17", "10:00>11:26", "12:00>13:26", "14:14>15:52", "16:56>18:26", "17:56>19:36", "20:00>21:30", "21:30>22:51"),
+  "narai>nakatsugawa": trains("7:14>8:46", "8:44>10:28", "11:21>12:54", "13:11>14:45", "15:36>17:18", "16:46>18:25", "17:30>18:51", "19:13>20:50", "22:14>23:35"),
+  "narai>yabuhara": trains("7:14>7:20", "8:44>8:50", "11:21>11:27", "13:11>13:23", "14:14>14:27", "15:36>15:42", "16:46>16:52", "17:30>17:36", "19:13>19:19", "20:08>20:14", "22:14>22:20", "23:10>23:16"),
+  "yabuhara>narai": trains("6:23>6:29", "7:21>7:28", "8:00>8:06", "9:11>9:17", "11:19>11:26", "13:19>13:26", "15:46>15:52", "16:50>16:57", "18:20>18:26", "19:29>19:36", "21:23>21:30", "22:45>22:51"),
+  "narai>kiso-hirasawa": trains("6:29>6:33", "7:28>7:32", "8:06>8:10", "9:17>9:21", "11:26>11:30", "13:26>13:30", "15:52>15:56", "16:57>17:01", "18:26>18:30", "19:36>19:40", "21:30>21:34", "22:51>22:55"),
+  "kiso-hirasawa>narai": trains("7:11>7:14", "8:38>8:44", "11:10>11:21", "13:02>13:11", "14:06>14:14", "15:32>15:36", "16:42>16:46", "17:27>17:30", "19:10>19:13", "20:05>20:08", "22:11>22:14", "23:07>23:10"),
+  // Kusatsu Onsen (sources in seed/kusatsu.ts, read 1 January 2027). The
+  // Agatsuma Line's locals that run right through, each from its own page
+  // (JR East, January 2027 edition, train/045/048901 … 030/030641), the same
+  // trains on weekdays and at weekends; those ending at Shin-Maebashi aren't
+  // here. The Kusatsu-Shima 1 and 3 down, 2 and 4 up, the only two a day
+  // each way that run every day (train/045/046961, 046971, 046981, 046991).
+  "takasaki>naganohara-kusatsuguchi": trains("7:27>8:49", "8:53>10:19", "10:44>12:05", "11:44>13:19", "13:55>15:25", "17:08>18:35", "18:10>19:32", "19:17>20:43", "20:35>21:58"),
+  "naganohara-kusatsuguchi>takasaki": trains("5:22>6:44", "6:04>7:37", "7:05>8:31", "7:38>9:10", "10:08>11:35", "14:21>15:57", "15:50>17:18", "16:39>18:03", "20:33>21:59"),
+  "ueno>naganohara-kusatsuguchi": trains("10:00>12:18", "12:10>14:34"),
+  "naganohara-kusatsuguchi>ueno": trains("13:07>15:26", "15:43>18:09"),
+  // JR Bus Kanto's buses between the station and the terminal (timetable
+  // from 26 December 2026), only those that run every day: not those marked
+  // to run with extra trains, in set seasons (★, to 31 March) or on school
+  // days. Where a weekday and a weekend bus leave at the same time, the
+  // later arrival; where two daily buses do, the non-stop one.
+  "naganohara-kusatsuguchi>kusatsu-onsen-bt": trains("7:54>8:19", "8:54>9:22", "10:26>10:54", "11:31>11:59", "12:12>12:37", "12:31>12:53", "13:26>13:51", "14:25>14:53", "14:45>15:07", "15:32>15:57", "16:54>17:19", "17:40>18:08", "18:40>19:05", "19:37>20:02", "20:48>21:13"),
+  "kusatsu-onsen-bt>naganohara-kusatsuguchi": trains("6:20>6:45", "6:50>7:15", "8:10>8:38", "9:20>9:48", "10:25>10:53", "11:00>11:28", "12:00>12:22", "13:20>13:45", "14:40>15:02", "15:50>16:15", "17:00>17:25", "18:35>19:00", "19:50>20:15"),
+  // Alpico's express bus between Nagano Station's East Exit and Ogizawa, for
+  // the Alpine Route (seed/tateyama.ts): every bus of its 2026 season
+  // timetable, 15 April to 30 November 2026, all daily
+  // (alpico.co.jp/traffic/express/nagano_omachi/, read 2 January 2027).
+  // 2027's aren't out: the rides' notes say so. Recheck in March.
+  "nagano>ogizawa": trains("7:50>9:25", "8:15>10:00", "8:50>10:35", "10:30>12:15", "13:00>14:45", "14:30>16:15"),
+  "ogizawa>nagano": trains("10:30>12:20", "12:00>13:50", "13:40>15:30", "14:40>16:30", "15:40>17:30", "17:00>18:50"),
 };
 
+/** The Tateyama Kurobe Alpine Route's rides, each way, from Tateyama
+ *  Station to Ogizawa and on to Nagano by Alpico's bus (seed/tateyama.ts):
+ *  shut from 1 December to 14 April. Its operator plans the 2027 season
+ *  from 15 April to 30 November, the same dates as 2026's
+ *  (alpen-route.com/_wp/information/154483, read 2 January 2027). The
+ *  Chitetsu train to Tateyama Station runs all year and isn't here. */
+function alpineRoute(): Record<string, string> {
+  const stops = ["tateyama-station", "bijodaira", "murodo", "daikanbo", "kurobedaira", "kurobeko"];
+  const pairs: [string, string][] = [...stops.slice(1).map((s, i) => [stops[i], s] as [string, string]), ["kurobe-dam", "ogizawa"], ["ogizawa", "nagano"]];
+  return Object.fromEntries(pairs.flatMap(([a, b]) => [[`${a}>${b}`, "12-01..04-14"], [`${b}>${a}`, "12-01..04-14"]]));
+}
+
 /** Rides shut for part of every year, as `closedYearly` writes it. Only a
- *  dead end's: the router takes no date, so a ride that other cities'
- *  journeys go by would still be routed over. The bus to Kamikochi runs from
- *  17 April to 15 November "every year" (visit-nagano.alpico.co.jp, read 27
- *  December 2026); no car or taxi may go up instead. */
+ *  dead end's, or a crossing no other journey takes (the Alpine Route,
+ *  whose test keeps it so): the router takes no date, so a ride that other
+ *  cities' journeys go by would still be routed over. The bus to Kamikochi
+ *  runs from 17 April to 15 November "every year" (visit-nagano.alpico.co.jp,
+ *  read 27 December 2026); no car or taxi may go up instead. */
 export const NOT_RUNNING: Record<string, string> = {
   "shin-shimashima>kamikochi-terminal": "11-16..04-16",
   "kamikochi-terminal>shin-shimashima": "11-16..04-16",
+  ...alpineRoute(),
 };
 
 /** A ride of a journey that is shut on its date. It has no departures, so it

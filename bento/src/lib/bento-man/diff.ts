@@ -12,6 +12,7 @@ import type { RouteAssessment } from "@/lib/engine/route";
 import { copy } from "@/copy";
 import { clock, describeDates } from "./diff-text";
 import { isCustomStop } from "./custom-stop";
+import { SHELTER_LEVELS } from "@/lib/engine/shelter";
 
 export const DiffItemSchema = z.object({
   placeId: z.string(),
@@ -29,6 +30,9 @@ export const DiffItemSchema = z.object({
   arriveDetail: z.string().nullable(),
   costJpy: z.number().int(),
   change: z.enum(["kept", "added", "moved", "removed"]),
+  /** How much of the place is under cover (engine/shelter.ts), only on a
+   *  day planned under cover for rain the traveller mentioned. */
+  shelter: z.enum(SHELTER_LEVELS).optional(),
 });
 export type DiffItem = z.infer<typeof DiffItemSchema>;
 
@@ -64,6 +68,14 @@ export const DayDiffSchema = z.object({
   fareKind: z.enum(["exact", "estimate"]),
   /** Left out, with the term that removed it. The most convincing part. */
   considered: z.array(z.object({ name: z.string(), term: z.string(), detail: z.string() })),
+  /** Planned under cover for rain the traveller mentioned: true sets the
+   *  day's mark when accepted, false clears it (the rain is off). Absent
+   *  on every other proposal. */
+  underCover: z.boolean().optional(),
+  /** The day's mark when the proposal was made, sent with `underCover`:
+   *  apply_proposal refuses the day as stale if the mark has changed since
+   *  (the traveller cleared it meanwhile). */
+  underCoverWas: z.boolean().optional(),
 });
 export type DayDiff = z.infer<typeof DayDiffSchema>;
 
@@ -238,6 +250,22 @@ export function baseMatches(base: DayBaseItem[], saved: ExistingItem[]): boolean
   return base.length === now.length && base.every((b, i) => keys.every((k) => (b[k] ?? null) === (now[i][k] ?? null)));
 }
 
+/** What a proposal says it left out, eight at most. A day planned for rain
+ *  leaves out every place in the open: those are one line, first, so the
+ *  other reasons still fit and the model reads it. Any other day's list is
+ *  as it was. */
+const OPEN_NAMES = 6;
+function leftOutLines(considered: DayPlan["considered"]): DayDiff["considered"] {
+  const open = considered.filter((c) => c.term === "outdoor");
+  const rest = considered.filter((c) => c.term !== "outdoor").map((c) => ({ name: c.name, term: c.term, detail: c.detail }));
+  if (!open.length) return rest.slice(0, 8);
+  const names = open.map((c) => c.name);
+  return [
+    { name: copy.plan.leftOut.outdoorsAll, term: "outdoor", detail: copy.plan.leftOut.outdoorsMany(names.slice(0, OPEN_NAMES).join(", "), Math.max(0, names.length - OPEN_NAMES)) },
+    ...rest.slice(0, 7),
+  ];
+}
+
 /** `existing` is the day the plan is compared with (change flags, removed
  *  stops). `saved` is the day as stored for that date, recorded as `base`
  *  for the stale check at accept. They differ only when the caller plans
@@ -306,7 +334,7 @@ export function computeDayDiff(existing: ExistingItem[], plan: DayPlan, places: 
     budgetMin: plan.budgetMin,
     costJpy: plan.costJpy,
     fareKind: plan.fareKind,
-    considered: plan.considered.slice(0, 8).map((c) => ({ name: c.name, term: c.term, detail: c.detail })),
+    considered: leftOutLines(plan.considered),
   };
 }
 

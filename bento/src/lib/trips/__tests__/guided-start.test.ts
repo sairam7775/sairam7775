@@ -26,9 +26,26 @@ describe("starterMessage", () => {
 
 describe("guidedTitle", () => {
   it("names a rough trip after its month, so the trips list still says when", () => {
-    expect(guidedTitle({ when: "rough", month: "2026-11", nights: 10 })).toBe("November 2026, about 10 nights");
-    expect(guidedTitle({ when: "rough", month: "2026-11", nights: null })).toBe("November 2026");
-    expect(guidedTitle({ when: "dates", month: null, nights: null })).toBeNull();
+    expect(guidedTitle({ when: "rough", month: "2026-11", nights: 10, startDate: null, endDate: null })).toBe("November 2026, about 10 nights");
+    expect(guidedTitle({ when: "rough", month: "2026-11", nights: null, startDate: null, endDate: null })).toBe("November 2026");
+  });
+
+  it("names a trip with exact dates after the month it starts in, and nothing that goes stale sooner (no nights)", () => {
+    expect(guidedTitle({ when: "dates", month: null, nights: null, startDate: "2027-03-03", endDate: "2027-03-07" })).toBe("March 2027");
+    // Across a month's end: the month it starts in.
+    expect(guidedTitle({ when: "dates", month: null, nights: null, startDate: "2027-03-30", endDate: "2027-04-02" })).toBe("March 2027");
+    expect(guidedTitle({ when: "dates", month: null, nights: null, startDate: "2027-03-03", endDate: "2027-03-03" })).toBe("March 2027");
+  });
+
+  it("keeps no name when nothing says when: never a made-up place", () => {
+    expect(guidedTitle({ when: "unsure", month: null, nights: null, startDate: null, endDate: null })).toBeNull();
+    expect(guidedTitle({ when: "dates", month: null, nights: null, startDate: null, endDate: null })).toBeNull();
+  });
+
+  it("is what a guided trip is created with", () => {
+    const g = parseGuidedStart(form({ when: "dates", startDate: "2027-03-03", endDate: "2027-03-07", places: "Kyoto" }));
+    if (!g.ok) throw new Error(g.error);
+    expect(guidedTitle(g.value)).toBe("March 2027");
   });
 });
 

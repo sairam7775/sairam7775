@@ -6,9 +6,12 @@ import { safeNext, withNext } from "@/lib/safe-next";
 import { copy } from "@/copy";
 import { AnalyticsSignedOut } from "@/components/analytics/analytics";
 import { signInWithPassword, signInWithGoogle } from "../actions";
-import { AgreeNote, AsidePoint, AuthShell, Divider, ErrorNote, Field, GoogleButton, Submit } from "../ui";
+import { AgreeNote, AsidePoint, AuthShell, Divider, ErrorNote, Field, GoogleButton, PausedAuthPage, Submit } from "../ui";
+import { maintenanceLevel } from "@/lib/maintenance/switches";
 
 export default async function SignIn({ searchParams }: PageProps<"/sign-in">) {
+  // Down (lib/maintenance): the notice in place of the form, and nobody asked who they are.
+  if (maintenanceLevel() === "down") return <PausedAuthPage title={copy.auth.signIn.title} subtitle={copy.auth.signIn.subtitle} message={copy.maintenance.signInPaused} />;
   const supabase = await createClient();
   const {
     data: { user },

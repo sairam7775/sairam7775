@@ -12,6 +12,10 @@ export interface AdminOverview {
   /** This calendar month, everyone together, as the spending cap counts it.
    *  null when it couldn't be read: never shown as $0.00. */
   spentUsd: number | null;
+  /** Holds this month that were never settled (over ten minutes old): each
+   *  counts at its full estimate until the month ends (0052). null when it
+   *  couldn't be read, including before 0052 is applied: never shown as none. */
+  unsettled: { holds: number; heldUsd: number } | null;
   capUsd: number;
   perUserCapUsd: number;
   provider: ProviderName;
@@ -21,11 +25,12 @@ export interface AdminOverview {
 }
 
 export async function adminOverview(db: SupabaseClient): Promise<AdminOverview> {
-  const [drafts, reviews, spend, roster] = await Promise.all([
+  const [drafts, reviews, spend, holds, roster] = await Promise.all([
     db.from("places").select("id", { count: "exact", head: true }).eq("verification_status", "draft"),
     db.from("trip_reviews").select("trip_id", { count: "exact", head: true }),
-    // The same sum reserve_spend checks against (0014).
+    // The same sum reserve_spend checks against (0014, 0052).
     db.rpc("spend_since_month_start", { p_user: null }),
+    db.rpc("unsettled_spend_holds"),
     db.from("app_admins").select("user_id, created_at").order("created_at"),
   ]);
   const rows = (roster.data ?? []) as { user_id: string; created_at: string }[];
@@ -39,6 +44,7 @@ export async function adminOverview(db: SupabaseClient): Promise<AdminOverview> 
     toCheck: drafts.error ? null : (drafts.count ?? 0),
     tripReviews: reviews.error ? null : (reviews.count ?? 0),
     spentUsd: spend.error || spend.data == null ? null : Number(spend.data),
+    unsettled: holds.error ? null : readHolds(holds.data),
     capUsd: globalMonthlyCapUsd(),
     perUserCapUsd: monthlyCapUsd(),
     provider: configuredProvider(),
@@ -46,6 +52,14 @@ export async function adminOverview(db: SupabaseClient): Promise<AdminOverview> 
     fallbacks: configuredFallbacks(),
     admins,
   };
+}
+
+function readHolds(data: unknown): AdminOverview["unsettled"] {
+  const row = (Array.isArray(data) ? data[0] : data) as { holds?: number | string; held_usd?: number | string } | null | undefined;
+  if (row?.holds == null || row.held_usd == null) return null;
+  const holds = Number(row.holds);
+  const heldUsd = Number(row.held_usd);
+  return Number.isFinite(holds) && Number.isFinite(heldUsd) ? { holds, heldUsd } : null;
 }
 
 /** The account with this email address, if there is one. The admin API has

@@ -9,12 +9,13 @@ export const osaka: PlaceSeed[] = [
   // Hours 9:00–18:00, last entry 17:30 (「9:00～18:00（入館は17:30まで）」, changed
   // 1 Apr 2025): osakacastle.net/guide/, read 23 Nov 2026. The planner ends a visit
   // by closing, so a 90-min visit starts by 16:30, well before last entry.
+  // Adults ¥1,200 since 1 April 2025: osakacastle.net/guide/, read 30 Dec 2026.
   draft({ id: "osk-osaka-castle", city: c, name: "Osaka Castle", nameJa: "大阪城", category: "castle", lat: 34.6873, lon: 135.5262,
     station: "osakajokoen", walk: 15, tags: ["history"], energy: 0.35, crowd: 0.75, discovery: 0.1, signature: 0.8, physical: 0.4,
     taste: 45, typical: 90, full: 150, window: ["before 09:30"], opens: "09:00", closes: "18:00",
     crowdNote: "The keep is a museum with a lift queue. Weekend afternoons the wait for the lift is longer than the visit.",
     tip: "The keep is a 1931 concrete reconstruction with a museum inside; the view from the top and the walls and moats outside are the real castle. Walk the outer wall before going in. Last entry is 17:30, and the ticket queue can be closed earlier on busy days.",
-    cost: 600, pairs: ["osk-castle-park"], seasons: ["sakura"], closedYearly: ["12-28..01-01"], sources: ["osakacastle.net"] }),
+    cost: 1200, pairs: ["osk-castle-park"], seasons: ["sakura"], closedYearly: ["12-28..01-01"], sources: ["osakacastle.net"] }),
 
   draft({ id: "osk-castle-park", city: c, name: "Osaka Castle Park", nameJa: "大阪城公園", category: "park", lat: 34.6900, lon: 135.5300,
     station: "osakajokoen", walk: 5, tags: ["nature"], energy: 0.3, crowd: 0.4, discovery: 0.2, signature: 0.4,
@@ -37,7 +38,7 @@ export const osaka: PlaceSeed[] = [
     tip: "Throw water on the moss-covered Fudo statue at the tiny temple; that is the ritual. Then eat at any of the counters — it is the calm alternative to the canal.",
     cost: 0, pairs: ["osk-dotonbori"], sources: ["wikivoyage"] }),
 
-  draft({ id: "osk-kuromon", city: c, name: "Kuromon Market", nameJa: "黒門市場", category: "market", lat: 34.6640, lon: 135.5060,
+  draft({ id: "osk-kuromon", city: c, name: "Kuromon Market", nameJa: "黒門市場", category: "market", shelter: "indoor", lat: 34.6640, lon: 135.5060,
     station: "nippombashi", walk: 3, tags: ["food"], energy: 0.2, crowd: 0.8, discovery: 0.2, signature: 0.6,
     taste: 30, typical: 60, full: 90, window: ["before 11:00"], opens: "09:00", closes: "17:00",
     crowdNote: "Tourist-heavy by late morning and priced accordingly. Early it is still a market.",
@@ -51,7 +52,7 @@ export const osaka: PlaceSeed[] = [
     tip: "Retro Osaka — kushikatsu (skewers) is the dish, and the rule is no double-dipping in the sauce. Rougher-edged than Dotonbori and better for it.",
     cost: 0, pairs: ["osk-tsutenkaku", "osk-spa-world"], sources: ["wikivoyage"] }),
 
-  draft({ id: "osk-tsutenkaku", city: c, name: "Tsutenkaku Tower", nameJa: "通天閣", category: "viewpoint", lat: 34.6525, lon: 135.5063,
+  draft({ id: "osk-tsutenkaku", city: c, name: "Tsutenkaku Tower", nameJa: "通天閣", category: "viewpoint", shelter: "indoor", lat: 34.6525, lon: 135.5063,
     station: "dobutsuen-mae", walk: 7, tags: ["popculture"], energy: 0.1, crowd: 0.5, discovery: 0.2, signature: 0.4,
     taste: 20, typical: 40, full: 60, opens: "09:00", closes: "21:45",
     crowdNote: "Short waits; the observation deck is small.",
@@ -72,7 +73,7 @@ export const osaka: PlaceSeed[] = [
     tip: "Japan's oldest official temple, founded 593 — and rebuilt in concrete after the war, so it is the layout and the ritual that are old. The garden is the calm part.",
     cost: 500, sources: ["shitennoji.or.jp"] }),
 
-  draft({ id: "osk-abeno-harukas", city: c, name: "Abeno Harukas 300", nameJa: "あべのハルカス", category: "viewpoint", lat: 34.6459, lon: 135.5137,
+  draft({ id: "osk-abeno-harukas", city: c, name: "Abeno Harukas 300", nameJa: "あべのハルカス", category: "viewpoint", shelter: "indoor", lat: 34.6459, lon: 135.5137,
     station: "tennoji", walk: 3, tags: ["popculture"], energy: 0.1, crowd: 0.6, discovery: 0.1, signature: 0.6,
     taste: 30, typical: 45, full: 75, window: ["after 17:30"], opens: "09:00", closes: "22:00",
     crowdNote: "Sunset slots are busiest; late evening is calm and the view is better anyway.",
@@ -86,7 +87,7 @@ export const osaka: PlaceSeed[] = [
     tip: "The lawn is a good place to sit; Keitakuen is a small formal garden that costs almost nothing and has nobody in it. The zoo is fine for children, skippable otherwise.",
     cost: 150, sources: ["wikivoyage"] }),
 
-  draft({ id: "osk-umeda-sky", city: c, name: "Umeda Sky Building", nameJa: "梅田スカイビル", category: "viewpoint", lat: 34.7053, lon: 135.4900,
+  draft({ id: "osk-umeda-sky", city: c, name: "Umeda Sky Building", nameJa: "梅田スカイビル", category: "viewpoint", shelter: "partly", lat: 34.7053, lon: 135.4900,
     station: "osaka", walk: 10, tags: ["popculture"], energy: 0.1, crowd: 0.6, discovery: 0.2, signature: 0.6,
     taste: 30, typical: 45, full: 75, window: ["after 17:30"], opens: "09:30", closes: "22:30",
     crowdNote: "Sunset draws a queue for the escalator; an hour after dark it moves freely.",
@@ -100,7 +101,7 @@ export const osaka: PlaceSeed[] = [
     tip: "One of the best aquariums in the world, built as a spiral around a whale shark tank. Buy a timed ticket online to skip the queue. Forty minutes from the centre — it is a half-day with the ferris wheel next door.",
     cost: 2700, pairs: ["osk-tempozan-wheel"], sources: ["kaiyukan.com"] }),
 
-  draft({ id: "osk-tempozan-wheel", city: c, name: "Tempozan Ferris Wheel", nameJa: "天保山大観覧車", category: "viewpoint", lat: 34.6560, lon: 135.4315,
+  draft({ id: "osk-tempozan-wheel", city: c, name: "Tempozan Ferris Wheel", nameJa: "天保山大観覧車", category: "viewpoint", shelter: "indoor", lat: 34.6560, lon: 135.4315,
     station: "osakako", walk: 5, tags: ["popculture"], energy: 0.05, crowd: 0.4, discovery: 0.2, signature: 0.3,
     taste: 15, typical: 25, full: 35, opens: "10:00", closes: "21:00",
     crowdNote: "Short waits outside holidays.",
@@ -159,7 +160,7 @@ export const osaka: PlaceSeed[] = [
     tip: "Osaka's Harajuku, more or less — vintage clothes, street food, a small triangle park where everyone sits. Better in the evening.",
     cost: 0, pairs: ["osk-shinsaibashi-suji"], sources: ["wikivoyage"] }),
 
-  draft({ id: "osk-den-den-town", city: c, name: "Den Den Town", nameJa: "でんでんタウン", category: "shopping", lat: 34.6615, lon: 135.5060,
+  draft({ id: "osk-den-den-town", city: c, name: "Den Den Town", nameJa: "でんでんタウン", category: "shopping", shelter: "partly", lat: 34.6615, lon: 135.5060,
     station: "nippombashi", walk: 3, tags: ["popculture", "shopping"], energy: 0.2, crowd: 0.5, discovery: 0.4, signature: 0.4,
     taste: 30, typical: 60, full: 150, opens: "11:00", closes: "20:00",
     crowdNote: "Busy at weekends, easy on weekdays.",

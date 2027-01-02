@@ -19,7 +19,7 @@ export const ishigaki: PlaceSeed[] = [
 
   // ¥1,200; 09:00–17:30, last entry 17:00; seven minutes from its bus stop
   // (yaimamura.com/aboutus/).
-  draft({ id: "ish-yaima-village", city: c, name: "Ishigaki Yaima Village", nameJa: "石垣やいま村", category: "museum", lat: 24.4043, lon: 124.1444,
+  draft({ id: "ish-yaima-village", city: c, name: "Ishigaki Yaima Village", nameJa: "石垣やいま村", category: "museum", shelter: "partly", lat: 24.4043, lon: 124.1444,
     station: "yaima-village-bus", walk: 7, tags: ["history", "nature"], energy: 0.3, crowd: 0.4, discovery: 0.4, signature: 0.5, physical: 0.2,
     taste: 30, typical: 60, full: 90, opens: "09:00", closes: "17:30",
     crowdNote: "Tour groups at midday.",
@@ -46,7 +46,7 @@ export const ishigaki: PlaceSeed[] = [
   // second and fourth Sundays; nine minutes from the port
   // (ishigaki-kousetsu-ichiba.com/access). Those Sundays to the end of 2028
   // are below.
-  draft({ id: "ish-public-market", city: c, name: "Ishigaki Public Market", nameJa: "石垣市公設市場", category: "market", lat: 24.3398, lon: 124.158,
+  draft({ id: "ish-public-market", city: c, name: "Ishigaki Public Market", nameJa: "石垣市公設市場", category: "market", shelter: "indoor", lat: 24.3398, lon: 124.158,
     station: "ishigaki-port", walk: 9, tags: ["food", "shopping"], energy: 0.2, crowd: 0.5, discovery: 0.3, signature: 0.5, physical: 0.1,
     taste: 20, typical: 40, full: 60, opens: "09:00", closes: "20:00",
     // New Year: the ground-floor food market closed 1–3 January 2026 and the

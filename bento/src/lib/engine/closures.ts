@@ -3,6 +3,7 @@
  *  `places.closed_yearly`; a range whose end is before its start wraps the
  *  year ("12-28..01-01" is 28 Dec to 1 Jan). Pure: no clock, no network. */
 import { copy } from "@/copy";
+import type { PlaceInput } from "./types";
 
 const MD = "(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])";
 const SHAPE = new RegExp(`^${MD}(\\.\\.${MD})?$`);
@@ -41,4 +42,10 @@ const dayWords = (md: string) =>
 export function yearlyRangeWords(range: string): string {
   const [from, to] = ends(range);
   return from === to ? dayWords(from) : copy.plan.dates.range(dayWords(from), dayWords(to));
+}
+
+/** The parts of the place shut on this "YYYY-MM-DD" date
+ *  (`partClosures`), in the order the place lists them. */
+export function partsShutOn(p: PlaceInput, date: string): string[] {
+  return (p.partClosures ?? []).filter((c) => c.dates.includes(date)).map((c) => c.part);
 }

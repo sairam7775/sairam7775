@@ -234,7 +234,7 @@ export function Scene({ season }: { season: Background }) {
             return (
               <pattern key={i} id={`paper-${season}-${i}`} width={m.w} height={m.h} patternUnits="userSpaceOnUse">
                 <rect width={m.w} height={m.h} fill={`var(--bg-paper${i})`} />
-                <g stroke={`var(--bg-line${i})`} strokeWidth="1.4" strokeLinejoin="round">{m.lines}</g>
+                <g stroke={`var(--bg-line${i})`} strokeWidth="1.4" strokeLinejoin="round" style={{ opacity: "var(--bg-pattern)" }}>{m.lines}</g>
               </pattern>
             );
           })}

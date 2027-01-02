@@ -1,5 +1,6 @@
 "use server";
 
+import { refuseWhilePaused } from "@/lib/maintenance/guard";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -7,7 +8,7 @@ import { copy } from "@/copy";
 import { createClient } from "@/lib/supabase/server";
 import { SupabaseStore } from "@/lib/bento-man/store.supabase";
 import { dayBase } from "@/lib/bento-man/diff";
-import { OutcomeUnknownError, StaleDayError, type TripStore } from "@/lib/bento-man/store";
+import { OutcomeUnknownError, StaleDayError, swapRouteOf, type TripStore } from "@/lib/bento-man/store";
 import { tripTravelDays } from "@/lib/bento-man/trip-view";
 import { ridePick, type WayName } from "@/lib/engine/cheaper";
 import { daySeen } from "@/lib/trips/day-seen";
@@ -36,6 +37,7 @@ const Retime = z.object({
 });
 
 export async function chooseRide(formData: FormData) {
+  await refuseWhilePaused();
   const { store, tripId, date, from, to, way } = await guard(Choice, formData);
   done(tripId, date, await save(store, date, from, to, way));
 }
@@ -43,6 +45,7 @@ export async function chooseRide(formData: FormData) {
 /** Times the day again from when the picked train gets there, as the button
  *  said it would. */
 export async function retimeForRide(formData: FormData) {
+  await refuseWhilePaused();
   const { store, tripId, date, seen, start } = await guard(Retime, formData);
   done(tripId, date, await retime(store, date, seen, Number(start)));
 }
@@ -89,7 +92,7 @@ async function retime(store: TripStore, date: string, seen: string, start: numbe
     const day = state.days.find((d) => d.date === date);
     const plan = await rideRetime(store, state, date);
     if (!day || !plan || plan.pastMidnight || daySeen(day) !== seen || plan.startMin !== start) return { error: copy.day.editChanged };
-    if (plan.changes) await store.saveDay({ ...day, items: plan.rows }, { base: dayBase(day.items), wasCity: day.cityId });
+    if (plan.changes) await store.saveDay({ ...day, items: plan.rows }, { base: dayBase(day.items), wasCity: day.cityId, route: swapRouteOf(state) });
     return { note: "ride-retimed" };
   } catch (err) {
     return { error: failed(err, copy.day.editChanged) };

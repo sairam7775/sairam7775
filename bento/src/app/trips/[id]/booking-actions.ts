@@ -1,5 +1,6 @@
 "use server";
 
+import { pausedMessage } from "@/lib/maintenance/guard";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -24,6 +25,8 @@ const Remove = z.object({ tripId: z.string().uuid(), bookingId: z.string().uuid(
 const fmt = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(copy.locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 export async function planBooking(input: { tripId: string; bookingId: string; date: string }): Promise<{ error?: string }> {
+  const paused = pausedMessage();
+  if (paused) return { error: paused };
   const parsed = Place.safeParse(input);
   if (!parsed.success) return { error: t.badInput };
   const { tripId, bookingId, date } = parsed.data;
@@ -63,6 +66,8 @@ export async function planBooking(input: { tripId: string; bookingId: string; da
 }
 
 export async function unplanBooking(input: { tripId: string; bookingId: string }): Promise<{ error?: string }> {
+  const paused = pausedMessage();
+  if (paused) return { error: paused };
   const parsed = Remove.safeParse(input);
   if (!parsed.success) return { error: t.badBooking };
   const db = await createClient();
