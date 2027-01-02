@@ -8,16 +8,15 @@ const t = copy.trip.bookingsBar;
 /** The plan's way into Bookings, under the day strip: the most serious gap
  *  and a bar per night. `calm` (no day planned yet, `lib/vault/calm.ts`;
  *  `booked` counts what is already kept): a quiet way in, with no blocking count and no red
- *  nights, since planning the days comes first. Below `lg` the floating Ask
- *  Bento Man button rests at the bottom right, often on this bar when the
- *  page opens, so its words and link keep left of it (right padding). */
+ *  nights, since planning the days comes first. It runs full width: on a
+ *  phone the Ask Bento Man dock sits under the page, not over it. */
 export function BookingsBar({ tripId, gaps, calm, booked = 0 }: { tripId: string; gaps: GapReport; calm: boolean; booked?: number }) {
   const blocking = calm ? 0 : gaps.blocking;
   return (
     <Link
       href={`/trips/${tripId}/vault`}
       data-tour="vault"
-      className={`up lift mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-tile py-3 pl-4 pr-[10.5rem] shadow-tile lg:pr-4 ${blocking ? "bg-ume-soft" : "bg-surface"}`}
+      className={`up lift mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-tile py-3 px-4 shadow-tile ${blocking ? "bg-ume-soft" : "bg-surface"}`}
       style={{ animationDelay: ".08s" }}
     >
       <span className={`mono text-[0.62rem] uppercase tracking-[0.1em] ${blocking ? "text-ume" : "text-ink-3"}`}>

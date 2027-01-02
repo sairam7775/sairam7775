@@ -27,6 +27,10 @@ export const FIRST_ROUTE_MESSAGE = "00000000-0000-4000-8000-0000000c4a02";
 /** The same trip again, walked through on a phone-sized screen. */
 export const PHONE_ROUTE_TRIP_ID = "00000000-0000-4000-8000-00000000073c";
 export const PHONE_ROUTE_TITLE = "Kyoto, on a phone";
+/** A fourth trip with the same first route waiting, which the journey
+ *  rejects. */
+export const REJECT_ROUTE_TRIP_ID = "00000000-0000-4000-8000-00000000074d";
+export const REJECT_ROUTE_TITLE = "Kyoto, second thoughts";
 /** The dates the journey gives it: as the first trip's, six weeks out. */
 export function firstRouteDates(today = tokyoToday()): { start: string; end: string } {
   const start = addDays(today, 42);
@@ -127,6 +131,10 @@ export function journeyData(today = tokyoToday()): FakeData {
         id: PHONE_ROUTE_TRIP_ID, user_id: TRAVELLER.id, title: PHONE_ROUTE_TITLE, start_date: null, end_date: null,
         party_size: 2, status: "planning", ride_picks: [], created_at: `${today}T00:00:00Z`, updated_at: `${today}T00:00:00Z`,
         trip_seen: { start: null, end: null, route: "journey-phone-route", days: "journey-phone-days" },
+      }, {
+        id: REJECT_ROUTE_TRIP_ID, user_id: TRAVELLER.id, title: REJECT_ROUTE_TITLE, start_date: null, end_date: null,
+        party_size: 2, status: "planning", ride_picks: [], created_at: `${today}T00:00:00Z`, updated_at: `${today}T00:00:00Z`,
+        trip_seen: { start: null, end: null, route: "journey-reject-route", days: "journey-reject-days" },
       }],
       trip_cities: [{
         id: "00000000-0000-4000-8000-0000000c1700", trip_id: TRIP_ID, city_id: CITY, nights: PLAN.length - 1,
@@ -161,6 +169,8 @@ export function journeyData(today = tokyoToday()): FakeData {
         message(FIRST_ROUTE_MESSAGE, "assistant", "Kyoto for both nights: no packing in between.", firstRoute, `${today}T01:00:05Z`),
         message("00000000-0000-4000-8000-0000000c4b01", "user", "Two nights in Kyoto, please.", null, `${today}T01:00:00Z`, PHONE_ROUTE_TRIP_ID),
         message("00000000-0000-4000-8000-0000000c4b02", "assistant", "Kyoto for both nights: no packing in between.", firstRoute, `${today}T01:00:05Z`, PHONE_ROUTE_TRIP_ID),
+        message("00000000-0000-4000-8000-0000000c4c01", "user", "Two nights in Kyoto, please.", null, `${today}T01:00:00Z`, REJECT_ROUTE_TRIP_ID),
+        message("00000000-0000-4000-8000-0000000c4c02", "assistant", "Kyoto for both nights: no packing in between.", firstRoute, `${today}T01:00:05Z`, REJECT_ROUTE_TRIP_ID),
       ],
       trip_shares: [],
       trip_reviews: [],

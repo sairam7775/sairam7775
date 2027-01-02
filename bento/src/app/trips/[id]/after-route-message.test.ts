@@ -115,3 +115,19 @@ describe("AfterRouteMessage", () => {
     expect(focusLost({ activeElement: {} as Element, body } as never)).toBe(false);
   });
 });
+
+describe("the step's message as a focus target", () => {
+  it("is named by its own words, so a screen reader landing on it hears the question, not a heading", () => {
+    for (const step of ["dates", "bookings", "places"] as const) {
+      const out = html({ step, chips: ["Plan my days"] });
+      const box = out.match(/<div[^>]*data-after-route[^>]*>/)?.[0] ?? "";
+      expect(box).toContain('tabindex="-1"');
+      expect(box).toContain('role="group"');
+      expect(box).not.toContain(`aria-label="${t.label}"`);
+      const id = box.match(/aria-labelledby="([^"]+)"/)?.[1];
+      expect(id).toBeTruthy();
+      const said = out.match(new RegExp(`<p[^>]*id="${id}"[^>]*>([^<]*)</p>`))?.[1];
+      expect(said).toBe(escape({ dates: t.dates.text, bookings: t.bookings.text, places: t.places.text }[step]));
+    }
+  });
+});

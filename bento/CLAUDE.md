@@ -811,6 +811,16 @@ Explained in `../docs/bento/10-product/day-view.md` and `../docs/bento/20-design
   inline `bottom` (a `<dialog>`: `margin-bottom`) and `max-height`: phones
   shrink only the visual viewport for the keyboard, so a fixed sheet sits
   under it. A new one does the same; the journey plays the keyboard.
+- On a phone "Ask Bento Man" rests in a dock (`trip-chat.tsx`, `ask-dock.ts`):
+  opaque, edge to edge, at the foot of the screen, so the page ends above
+  it and nothing rests half under it. Pages with it keep `ROOM_FOR_ASK_DOCK`
+  under their content; `globals.css` scrolls focused fields clear of it.
+  Keep nothing floating over the page there; the journey checks by touch
+  point that no link, button or field rests under it. It steps below the
+  page while the keyboard is up (`dock-aside.ts`: `keyboardUp`, by the visible
+  part's height, not the sheets' hidden-foot measure, which reads nothing
+  at the page's end; or a text field just focused on a touch screen until the keyboard
+  is seen; back when it closes, even with the field still focused).
 - No `backdrop-filter` or `filter` on anything that animates or sits over
   animation — it re-rasterises every frame. Blur only static layers.
 - `DESIGN.md` is the design system in prose and tokens: read it before UI
@@ -1007,8 +1017,8 @@ Explained in `../docs/bento/10-product/booking-vault.md`.
   it away. Starters come only from copy words and city names. Bookings
   opened from the question (`?add=`) or back from a save holds its
   first-visit tour, brings the form's block to the top (`ScrollToForm`,
-  `#add-booking`; never once the traveller has moved) and puts the way back at its top, clear of the floating
-  button (the journey checks it by touch point).
+  `#add-booking`; never once the traveller has moved) and puts the way back at its top, well above the Ask Bento
+  Man dock (the journey checks it by touch point).
 - A gap's `key` is stable across runs, because a dismissal is stored
   against it. Changing how a key is built un-dismisses things.
 - The detector must distinguish *never needed a booking* from *not booked

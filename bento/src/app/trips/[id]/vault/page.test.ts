@@ -85,7 +85,7 @@ describe("Bookings before any day is planned (a route just accepted)", () => {
     expect(text(els)).not.toContain(copy.vault.intro);
   });
 
-  it("puts the way back to planning right under Bento Man's bubble, clear of the floating button", async () => {
+  it("puts the way back to planning right under Bento Man's bubble, well above the Ask Bento Man dock", async () => {
     const els = await page();
     const card = els.findIndex((e) => e.type === BentoManCard);
     const back = els.findIndex((e) => e.type === BackToPlanLink);
@@ -262,5 +262,13 @@ describe("the outside-the-trip note only while calm", () => {
     db.bookings = [{ ...booking, id: "b2", title: "Early stay", startsAt: "2027-02-02T15:00:00Z", endsAt: "2027-02-04T10:00:00Z" }];
     db.days = [{ date: "2027-04-10", itinerary_items: [{ place_id: "kyt-kiyomizu" }] }];
     expect(text(await page())).not.toContain(copy.vault.outsideTrip);
+  });
+});
+
+describe("room for the Ask Bento Man dock", () => {
+  it("keeps it under the page's last lines on a phone", async () => {
+    const { ROOM_FOR_ASK_DOCK } = await import("../ask-dock");
+    const main = (await page()).find((e) => e.type === "main");
+    expect(String(main?.props.className).split(/\s+/)).toEqual(expect.arrayContaining(ROOM_FOR_ASK_DOCK.split(" ")));
   });
 });

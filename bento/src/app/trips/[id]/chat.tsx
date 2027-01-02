@@ -1,7 +1,7 @@
 "use client";
 
 import { apiErrorMessage } from "@/lib/maintenance/api-error";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { onAsk, onOpenBentoMan, openBentoMan } from "./ask-event";
 import { CutOffError, doneNotice, nextContent, readTurn, withUnfinished, type Unfinished } from "./chat-stream";
 import Link from "next/link";
@@ -17,7 +17,9 @@ import { reasonOf, track } from "@/lib/analytics/client";
 import { starterKey } from "@/lib/trips/starter-key";
 import { draftHeight } from "./draft-height";
 import { afterRouteMoved, showsAfterRoute, type AfterRoute, type AfterRouteStep } from "@/lib/trips/after-route";
-import { AfterRouteMessage, afterRouteText } from "./after-route-message";
+import { AfterRouteMessage, afterRouteText, sayStepAloud } from "./after-route-message";
+import { letGoAfterSend, typedOnScreen } from "./on-screen-keyboard";
+import { AfterRejectMessage, afterReject, rejectedNoteSaid, rejectedTail } from "./after-reject";
 
 const t = copy.chat;
 
@@ -32,6 +34,37 @@ export interface ChatMessage {
 }
 
 const TOOL_LABEL: Record<string, string> = t.tools;
+
+/** Puts a line in a live region so it is heard even when it repeats: the
+ *  region is emptied, and the line goes in a frame later (the same words
+ *  set twice are no change, so they wouldn't be read again). */
+export function speak(set: (text: string) => void, text: string, frame: (run: () => void) => number = requestAnimationFrame): number {
+  set("");
+  return frame(() => set(text));
+}
+
+type Answers = { statuses: ReadonlyMap<string, ProposalStatus | null>; step: AfterRouteStep | null };
+
+/** Something the traveller did has since worked: a proposal turned accepted
+ *  or rejected, or the chat's own step moved on to another (a scripted
+ *  answer kept). An alert from an earlier failure is stale then. A page
+ *  refreshed with nothing new (the failure refreshes it too) isn't that,
+ *  nor a step ending: a first message stored and then failing ends the
+ *  step in the same refresh that brings its alert. */
+export function laterSuccess(prev: Answers, next: Answers): boolean {
+  if (prev.step !== next.step && next.step !== null) return true;
+  for (const [id, status] of next.statuses) if (prev.statuses.get(id) === "proposed" && (status === "accepted" || status === "rejected")) return true;
+  return false;
+}
+
+/** A proposal's status as the card shows it: the server's answer as soon as
+ *  the page has it, in the same render as the rest of the page's news (the
+ *  chat's next step after a first route), rather than a render later when
+ *  the list catches up. While Bento Man is answering the list is the
+ *  chat's own, as the sync below keeps it. */
+export function shownStatus(m: Pick<ChatMessage, "id" | "status">, server: ReadonlyMap<string, ProposalStatus | null>, busy: boolean): ProposalStatus | null {
+  return busy ? m.status : (server.get(m.id) ?? m.status);
+}
 
 /** `ask` arrives from a gap card's "Ask Bento Man": it starts in the box,
  *  ready to send or edit — never sent on the traveller's behalf.
@@ -74,6 +107,7 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
     setError(null);
     setInput((current) => (current === cut.user.content ? "" : current));
   }, [initial]);
+  const server = useMemo(() => new Map(initial.map((m) => [m.id, m.status])), [initial]);
   const list = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   // Follow new text only while the traveller is at the bottom; someone
@@ -129,13 +163,47 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
     flowWas.current = flowStep;
     if (!moved || !flowStep) return;
     const frame = requestAnimationFrame(() => {
-      if (moved.announce) setFlowSaid(afterRouteText(flowStep, afterRoute?.uncovered ?? []));
+      // Said once: not in the live region when the focus has just moved onto
+      // the step (the pressed button went), since the focus reads it.
+      const step = list.current?.querySelector("[data-after-route]") ?? null;
+      if (moved.announce && sayStepAloud(step, document.activeElement)) setFlowSaid(afterRouteText(flowStep, afterRoute?.uncovered ?? []));
       if (moved.reopen) openBentoMan();
     });
     return () => cancelAnimationFrame(frame);
     // Only when the step itself changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flowStep]);
+
+  // An alert from an earlier failure goes once something later works: an
+  // answered proposal, or the chat's step moving on. A message sent clears
+  // it as it goes (send).
+  const answers = useRef<Answers | null>(null);
+  useEffect(() => {
+    const now: Answers = { statuses: server, step: flowStep };
+    const clear = answers.current !== null && laterSuccess(answers.current, now);
+    answers.current = now;
+    if (!clear) return;
+    const frame = requestAnimationFrame(() => setError(null));
+    return () => cancelAnimationFrame(frame);
+  }, [server, flowStep]);
+
+  // Under a proposal just rejected, while it is the last thing here: one
+  // line on what to say instead (after-reject.tsx), told once to a screen
+  // reader through the same live region, since the focus is on the card.
+  const rejected = rejectedTail(messages, server, busy);
+  const rejectedId = rejected?.id ?? null;
+  const rejectedWas = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    const say = rejectedNoteSaid(rejectedWas.current, rejectedId);
+    rejectedWas.current = rejectedId;
+    if (!say || !rejected) return;
+    const text = afterReject(rejected.proposal).text;
+    let spoken = 0;
+    const frame = requestAnimationFrame(() => { spoken = speak(setFlowSaid, text); });
+    return () => { cancelAnimationFrame(frame); cancelAnimationFrame(spoken); };
+    // Only when the rejected card changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rejectedId]);
 
   // "Continue with Bento Man" (the plan's card) or the chat brought back:
   // show its latest message, and on a wide screen the chat itself. Nothing
@@ -183,6 +251,8 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
     e.preventDefault();
     const text = input.trim();
     if (!text || busy) return;
+    // On a phone the keyboard goes down, so the reply can be seen arriving.
+    letGoAfterSend(field.current, typedOnScreen());
     setInput("");
     setError(null);
     setNotice("");
@@ -279,11 +349,12 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
   }
 
   // Back to the box once a reply lands, so the next question can follow.
-  // Not on first load: that would pop the keyboard up on a phone.
+  // Not on first load, and never on a touch screen: either would raise the
+  // keyboard over the reply and its proposal.
   const sentOnce = useRef(false);
   useEffect(() => {
     if (busy) sentOnce.current = true;
-    else if (sentOnce.current) field.current?.focus();
+    else if (sentOnce.current && !typedOnScreen()) field.current?.focus();
   }, [busy]);
 
   const examples = Object.values(t.examples);
@@ -309,6 +380,7 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
           pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
         }}
         className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4"
+        data-conversation
         aria-busy={busy}
       >
         {messages.length === 0 && (
@@ -355,7 +427,7 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
               {/* Under the bubble, lined up with it (24px head + 12px gap). */}
               {m.proposal && m.status && (
                 <div className="pl-9">
-                  <ProposalCard tripId={tripId} messageId={m.id} proposal={m.proposal} status={m.status} cityNames={cityNames} cityTiers={cityTiers} onBookings={onBookings} />
+                  <ProposalCard tripId={tripId} messageId={m.id} proposal={m.proposal} status={shownStatus(m, server, busy) ?? m.status} cityNames={cityNames} cityTiers={cityTiers} onBookings={onBookings} />
                 </div>
               )}
             </div>
@@ -369,6 +441,15 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
             step={afterRoute.step}
             chips={afterRoute.chips}
             uncovered={afterRoute.uncovered}
+            onChip={(text) => {
+              setInput(text);
+              field.current?.focus({ preventScroll: true });
+            }}
+          />
+        )}
+        {rejected && (
+          <AfterRejectMessage
+            {...afterReject(rejected.proposal)}
             onChip={(text) => {
               setInput(text);
               field.current?.focus({ preventScroll: true });

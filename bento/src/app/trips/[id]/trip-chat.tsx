@@ -5,6 +5,8 @@ import { copy } from "@/copy";
 import { onAsk, onOpenBentoMan } from "./ask-event";
 import { onOpenTripEdit } from "./edit-event";
 import { useSheetAboveKeyboard } from "@/components/above-keyboard";
+import { DOCK_RESTING, editsText, nextDock } from "./dock-aside";
+import { ON_SCREEN_KEYBOARD } from "./on-screen-keyboard";
 
 // The exact opposite of Tailwind's `lg` (min-width: 64rem), so the script and
 // the classes always agree on whether this is the phone layout: a fixed pixel
@@ -34,6 +36,44 @@ export function sheetFocusTarget(root: ParentNode): HTMLElement | null {
   return box;
 }
 
+/** Whether the Ask Bento Man dock steps aside for the on-screen keyboard
+ *  (`dock-aside.ts`), read again as the focus moves and the visible part of
+ *  the page changes size. A focus moving from one field to the next passes
+ *  through the page, so a lost focus is read a frame later. */
+function useDockAside(): boolean {
+  const [aside, setAside] = useState(false);
+  useEffect(() => {
+    const coarse = window.matchMedia(ON_SCREEN_KEYBOARD);
+    const vv = window.visualViewport;
+    let state = DOCK_RESTING;
+    const read = () => {
+      const active = document.activeElement;
+      state = nextDock(state, {
+        coarse: coarse.matches,
+        field: editsText(active) ? active : null,
+        focusInDock: Boolean(active?.closest("[data-ask-dock]")),
+        viewport: vv ? { layoutHeight: window.innerHeight, top: vv.offsetTop, height: vv.height, scale: vv.scale } : null,
+      });
+      setAside(state.aside);
+    };
+    let frame = 0;
+    const later = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(read);
+    };
+    document.addEventListener("focusin", read);
+    document.addEventListener("focusout", later);
+    vv?.addEventListener("resize", read);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("focusin", read);
+      document.removeEventListener("focusout", later);
+      vv?.removeEventListener("resize", read);
+    };
+  }, []);
+  return aside;
+}
+
 /** One chat instance stays mounted while its phone presentation changes. */
 export function TripChat({ children }: { children: ReactNode }) {
   const [phone, setPhone] = useState(false);
@@ -45,6 +85,7 @@ export function TripChat({ children }: { children: ReactNode }) {
   // The sheet's foot follows the top of the on-screen keyboard, so the box
   // and Send stay in sight while typing (phones shrink only what's visible).
   const lifted = useSheetAboveKeyboard(mobileOpen);
+  const aside = useDockAside();
 
   useEffect(() => {
     const media = window.matchMedia(PHONE_QUERY);
@@ -109,18 +150,30 @@ export function TripChat({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <button
-        ref={trigger}
-        type="button"
-        data-tour="chat"
-        aria-expanded={mobileOpen}
-        aria-controls="bento-man"
-        onClick={() => setOpen(true)}
-        className="fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-20 inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-[0.9rem] font-medium text-on-accent shadow-tile hover:bg-accent-deep lg:hidden"
+      <div
+        data-ask-dock
+        // Aside for the keyboard it moves below the foot of the page rather
+        // than going: still there for the focus to come back to when the
+        // chat sheet closes with the keyboard still up.
+        data-aside={aside || undefined}
         hidden={mobileOpen}
+        // Slimmer on a short screen (a phone held sideways), where the day
+        // strip already takes the top; the pill stops at a phone's width,
+        // centred, on a tablet.
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-rule bg-paper px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] print:hidden lg:hidden data-aside:pointer-events-none data-aside:translate-y-full [@media(max-height:500px)]:pt-1 [@media(max-height:500px)]:pb-[calc(env(safe-area-inset-bottom)+0.25rem)]"
       >
-        {copy.trip.askBentoMan}
-      </button>
+        <button
+          ref={trigger}
+          type="button"
+          data-tour="chat"
+          aria-expanded={mobileOpen}
+          aria-controls="bento-man"
+          onClick={() => setOpen(true)}
+          className="mx-auto flex min-h-11 w-full max-w-md items-center justify-center rounded-full bg-accent px-5 text-[0.9rem] font-medium text-on-accent hover:bg-accent-deep [@media(max-height:500px)]:min-h-10"
+        >
+          {copy.trip.askBentoMan}
+        </button>
+      </div>
 
       {mobileOpen && (
         <button

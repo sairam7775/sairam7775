@@ -129,7 +129,7 @@ export async function saveBooking(_prev: SaveBookingState, formData: FormData): 
   // event the next page records (TrackOnce), which removes them again.
   const done = new URLSearchParams({ ...(warning ? { warning } : { saved: "1" }), kind: data.type, ...(formData.get("fromPaste") === "1" ? { pasted: "1" } : {}) });
   // Onto the form's block: the confirmation and the way back to planning sit
-  // at its top, clear of the floating Ask Bento Man button.
+  // at its top, well above the Ask Bento Man dock on a phone.
   redirect(`/trips/${tripId}/vault?${done}#add-booking`);
 }
 
