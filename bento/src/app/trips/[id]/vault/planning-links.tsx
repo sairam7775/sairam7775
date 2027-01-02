@@ -36,12 +36,17 @@ export function BackToPlanLink({ tripId, calm, beside = false }: { tripId: strin
  *  Bento Man's bubble, and the form below has the one Add a booking.
  *  `plannable: false`: no city on the route can be planned yet, so nothing
  *  is said to wait on planned days. `booked`: something is already booked
- *  (listed below), so never "Nothing recorded yet". */
-export function VaultCalm({ plannable = true, booked = false }: { plannable?: boolean; booked?: boolean }) {
+ *  (listed below), so never "Nothing recorded yet". `sameDay`: arriving and
+ *  leaving the same day, so no night or bed is mentioned (the ribbon says
+ *  there are none). */
+export function VaultCalm({ plannable = true, booked = false, sameDay = false }: { plannable?: boolean; booked?: boolean; sameDay?: boolean }) {
+  const body = sameDay
+    ? booked ? t.calm.bookedBodySameDay : t.calm.bodySameDay
+    : booked ? t.calm.bookedBody : plannable ? t.calm.body : t.calm.bodyNotCovered;
   return (
     <section aria-labelledby="vault-calm" className="tile up mt-5 px-5 py-6" style={{ animationDelay: ".1s" }}>
       <h2 id="vault-calm" className="disp text-[1.15rem] font-bold">{booked ? t.calm.bookedTitle : t.calm.title}</h2>
-      <p className="mt-2 max-w-[56ch] text-[0.92rem] leading-relaxed text-ink-2">{booked ? t.calm.bookedBody : plannable ? t.calm.body : t.calm.bodyNotCovered}</p>
+      <p className="mt-2 max-w-[56ch] text-[0.92rem] leading-relaxed text-ink-2">{body}</p>
     </section>
   );
 }
