@@ -6,11 +6,11 @@ import { createClient } from "@/lib/supabase/server";
 import { siteOrigin } from "@/lib/site-origin";
 import { SupabaseStore } from "@/lib/bento-man/store.supabase";
 import type { TripState } from "@/lib/bento-man/store";
-import { buildTripView, tripMoves } from "@/lib/bento-man/trip-view";
+import { buildTripView, tripArrival, tripMoves } from "@/lib/bento-man/trip-view";
 import { planDocument, type DocBooking } from "@/lib/trips/plan-document";
 import { shareIsActive } from "@/lib/trips/share-expiry";
 import { tripStopWarningPlaces, tripStopWarnings } from "@/lib/trips/stop-warnings";
-import { bookingRowOf } from "@/lib/vault/store";
+import { bookingRowOf, ticketOfRow } from "@/lib/vault/store";
 import { AnalyticsUser } from "@/components/analytics/analytics";
 import { SubmitButton } from "@/components/form-controls";
 import { PlanSheet } from "@/components/plan/plan-sheet";
@@ -70,7 +70,8 @@ export default async function PrintPlan({ params }: PageProps<"/trips/[id]/print
     id: b.id, type: b.type, title: b.title, startsAt: b.starts_at, endsAt: b.ends_at, plannedOn: b.planned_on,
     startTimeKnown: b.starts_time_known !== false, endTimeKnown: b.ends_time_known !== false,
   }));
-  const warnings = tripStopWarnings({ state, places: warnPlaces, bookings: bookingRows.map(bookingRowOf), moves });
+  const arrival = await tripArrival(store, state, bookingRows.map(ticketOfRow));
+  const warnings = tripStopWarnings({ state, places: warnPlaces, bookings: bookingRows.map(bookingRowOf), moves, arrival });
   const doc = planDocument(state, dayList, bookings, places, graph.stations, warnings);
   const today = tokyoToday();
   // Shared: the companions' link, so the copy they're sent opens for them.

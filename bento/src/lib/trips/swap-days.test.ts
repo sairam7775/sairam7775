@@ -383,3 +383,19 @@ describe("planSwap: onto a travel day whose flight goes once a day", () => {
     expect(side.after.join(" ")).not.toContain("Miyako Airport");
   });
 });
+
+describe("planSwap onto the first day after a booked flight", () => {
+  it("says a plan moved before the landing and the time to get into the city, and isn't free", () => {
+    const days = [
+      { date: "2026-11-23", cityId: "osaka-city", items: [stop("osk-aquarium", { startMin: 18 * 60 + 30 })] },
+      { date: "2026-11-24", cityId: "osaka-city", items: [stop("osk-castle", { startMin: 9 * 60 })] },
+    ];
+    const arrival = (d: string) => (d === "2026-11-23" ? { kind: "flight" as const, atMin: 16 * 60 } : undefined);
+    const swapped = plan(input(days, { a: "2026-11-23", b: "2026-11-24", arrival }));
+    expect(swapped.free).toBe(false);
+    const line = copy.plan.fit.beforeBookedArrival("16:00", "flight", "18:30");
+    expect(swapped.sides.find((x) => x.to === "2026-11-23")!.why.some((w) => w.includes(line))).toBe(true);
+    // Without the booking the same swap is free.
+    expect(plan(input(days, { a: "2026-11-23", b: "2026-11-24" })).free).toBe(true);
+  });
+});

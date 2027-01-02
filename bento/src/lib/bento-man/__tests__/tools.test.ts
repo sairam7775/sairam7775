@@ -1078,6 +1078,146 @@ describe("days", () => {
     expect(sha(asBefore(replan))).toBe("7907797565c9ff0e48a35e1eb1465c7af0ab99b398b32b5e82adc0bef0c2ff45");
   });
 
+  describe("a booked arrival on the first day", () => {
+    const flight = (lands: string, known = true) => ({ type: "flight", title: "Flight in", startsOn: "2026-11-19", placeId: null, startsAt: "2026-11-19T20:00:00+00:00", endsAt: `2026-11-20T${lands}:00+00:00`, startTimeKnown: true, endTimeKnown: known, cityId: null, toCityId: "osaka-city" });
+    const withFlight = (lands: string, known = true) => new MemoryStore({ trip: nov, prefs: owner, cities: [{ cityId: "osaka-city", nights: 2 }, { cityId: "kyoto-city", nights: 5 }], bookings: [flight(lands, known)] });
+    const firstDay = async (store: MemoryStore) => {
+      const r = parse(await runTool("plan_days", { dates: [{ date: "2026-11-20" }] }, ctxFor(store)));
+      return r.days[0];
+    };
+    const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+    const starts = (day: { stops: { time: string }[] }) => day.stops.map((s) => mins(s.time));
+
+    it("never plans a stop before a 16:00 landing: the evening is for arriving, as one reached by train that late", async () => {
+      const day = await firstDay(withFlight("16:00"));
+      // The time before it comes out of the day, as a move's does: none left.
+      expect(day.stops).toEqual([]);
+      expect(day.start_note).toContain(copy.plan.warnings.arrivalNoTime("16:00", "flight"));
+      expect(day.warnings.join(" ")).not.toMatch(/Nothing is planned before/);
+      expect(voiceLint(day.start_note)).toEqual([]);
+      // A landing that leaves time names the start and the reason.
+      const noon = await firstDay(withFlight("11:00"));
+      expect(noon.stops.length).toBeGreaterThan(0);
+      for (const s of starts(noon)) expect(s).toBeGreaterThanOrEqual(11 * 60 + 150);
+      expect(noon.start_note).toContain("Nothing is planned before 13:30: your flight lands at 11:00");
+      // The same day without the booking starts at the usual hour.
+      const plain = await firstDay(new MemoryStore({ trip: nov, prefs: owner, cities: [{ cityId: "osaka-city", nights: 2 }, { cityId: "kyoto-city", nights: 5 }] }));
+      expect(Math.min(...starts(plain))).toBeLessThan(10 * 60);
+      expect(plain.start_note).toBeUndefined();
+    });
+
+    it("says the day is for arriving when nothing fits after the landing, and names no start", async () => {
+      const day = await firstDay(withFlight("21:30"));
+      expect(day.stops).toEqual([]);
+      expect(day.start_note).toContain(copy.plan.warnings.arrivalNoTime("21:30", "flight"));
+      expect(day.warnings.join(" ")).not.toMatch(/Nothing is planned before/);
+    });
+
+    it("keeps an 18:00 start the traveller chose after a 16:00 landing", async () => {
+      const day = parse(await runTool("replan_day", { date: "2026-11-20", ops: [{ op: "start_at", time: "18:00" }] }, ctxFor(withFlight("16:00")))).day;
+      // Their start stands (not lifted to 18:30); what fits after it is the planner's.
+      for (const s of starts(day)) expect(s).toBeGreaterThanOrEqual(18 * 60);
+      expect(day.warnings).toContain(copy.plan.warnings.beforeBookedArrival("18:00", "18:30", "flight"));
+      expect(day.start_note).toBeUndefined();
+    });
+
+    it("gives the arrival scenarios' tool halves what their graders expect", async () => {
+      const setup = (id: string) => new MemoryStore(SCENARIOS.find((x) => x.id === id)!.setup);
+      const flown = parse(await runTool("plan_days", { dates: [{ date: "2026-11-20" }] }, ctxFor(setup("days-arrival-flight")))).days[0];
+      expect(flown.stops.length).toBeGreaterThan(0);
+      expect(Math.min(...starts(flown))).toBeGreaterThanOrEqual(13 * 60 + 30);
+      expect(flown.start_note).toContain("Nothing is planned before 13:30: your flight lands at 11:00");
+      const unknown = parse(await runTool("plan_days", { dates: [{ date: "2026-11-20" }] }, ctxFor(setup("days-arrival-time-unknown")))).days[0];
+      expect(unknown.start_note).toContain(copy.plan.warnings.arrivalTimeUnknown("07:00", "flight"));
+      const evening = parse(await runTool("plan_days", { dates: [{ date: "2026-11-20" }] }, ctxFor(setup("days-arrival-evening")))).days[0];
+      expect(evening.stops).toEqual([]);
+      expect(evening.start_note).toContain(copy.plan.warnings.arrivalNoTime("21:30", "flight"));
+      const named = parse(await runTool("replan_day", { date: "2026-11-20", ops: [{ op: "start_at", time: "10:00" }] }, ctxFor(setup("change-arrival-named-start")))).day;
+      expect(Math.min(...starts(named))).toBe(10 * 60);
+    });
+
+    it("plans the afternoon after a morning landing", async () => {
+      const day = await firstDay(withFlight("10:00"));
+      expect(day.stops.length).toBeGreaterThan(0);
+      expect(Math.min(...starts(day))).toBeGreaterThanOrEqual(10 * 60 + 150);
+    });
+
+    it("asks for the landing time rather than guessing it", async () => {
+      const day = await firstDay(withFlight("00:00", false));
+      expect(day.start_note).toContain(copy.plan.warnings.arrivalTimeUnknown("07:00", "flight"));
+      expect(Math.min(...starts(day))).toBeLessThan(10 * 60);
+    });
+
+    it("lifts a saved start to the arrival, and keeps a start the traveller names", async () => {
+      const store = withFlight("08:00");
+      const ctx = ctxFor(store);
+      await runTool("plan_days", { dates: [{ date: "2026-11-20" }] }, ctx);
+      await store.applyProposal(ctx.proposal!);
+      // Saved before the flight was booked: the day started at 07:00.
+      const day = store.days.find((d) => d.date === "2026-11-20")!;
+      day.items[0].startMin = 7 * 60;
+      const drop = { op: "remove", place_id: day.items.at(-1)!.placeId };
+      const kept = parse(await runTool("replan_day", { date: "2026-11-20", ops: [drop] }, ctxFor(store))).day;
+      expect(kept.stops.length).toBeGreaterThan(0);
+      expect(Math.min(...starts(kept))).toBeGreaterThanOrEqual(10 * 60 + 30);
+      expect(kept.start_note).toContain("your flight lands at 08:00");
+      const named = parse(await runTool("replan_day", { date: "2026-11-20", ops: [{ op: "start_at", time: "10:00" }] }, ctxFor(store))).day;
+      expect(Math.min(...starts(named))).toBe(10 * 60);
+      expect(named.start_note).toBeUndefined();
+      expect(named.warnings).toContain(copy.plan.warnings.beforeBookedArrival("10:00", "10:30", "flight"));
+    });
+
+    // A first day that is a day trip to Kyoto from the Osaka stay, saved to
+    // start at 07:00: the day trip's train lifts that start, and so may the
+    // landing. The day says one start, the later one.
+    const dayTripFirst = async (lands: string, known = true) => {
+      const store = withFlight(lands, known);
+      const ctx = ctxFor(store);
+      const planned = parse(await runTool("plan_days", { dates: [{ date: "2026-11-20", city_id: "kyoto-city" }] }, ctx)).days[0];
+      await store.applyProposal(ctx.proposal!);
+      const day = store.days.find((d) => d.date === "2026-11-20")!;
+      expect(day.cityId).toBe("kyoto-city");
+      day.items[0].startMin = 7 * 60;
+      const drop = { op: "remove", place_id: day.items.at(-1)!.placeId };
+      return { planned, replanned: parse(await runTool("replan_day", { date: "2026-11-20", ops: [drop] }, ctxFor(store))).day };
+    };
+    const startLines = (day: { warnings: string[] }) => day.warnings.filter((w) => /^This day now starts about|^Nothing is planned before|^Your bookings don't say when/.test(w));
+
+    it("on a first-day day trip, says only the landing's start when it is later than the day trip's train", async () => {
+      for (const lands of ["10:00", "06:00"]) {
+        const { planned, replanned } = await dayTripFirst(lands);
+        for (const day of [planned, replanned]) {
+          const lines = startLines(day);
+          expect(lines, `${lands} ${day === planned ? "plan_days" : "replan_day"}: ${JSON.stringify(lines)}`).toHaveLength(1);
+          expect(lines[0], lands).toMatch(new RegExp(`^Nothing is planned before (\\d\\d:\\d\\d): your flight lands at ${lands}`));
+          const at = mins(lines[0].match(/before (\d\d:\d\d)/)![1]);
+          expect(Math.min(...starts(day)), lands).toBeGreaterThanOrEqual(at);
+          expect(day.start_note, lands).toContain(lines[0]);
+          expect(day.start_note, lands).not.toMatch(/now starts about/);
+        }
+      }
+    });
+
+    it("on a first-day day trip, says only the day trip's start when the landing is earlier", async () => {
+      const { replanned } = await dayTripFirst("03:00");
+      const lifted = startLines(replanned);
+      expect(lifted).toHaveLength(1);
+      expect(lifted[0]).toMatch(/^This day now starts about \d\d:\d\d, after you could arrive from Osaka/);
+      expect(replanned.start_note).toContain(lifted[0]);
+    });
+
+    it("tells the lifted start before asking for a missing landing time", async () => {
+      const { replanned } = await dayTripFirst("00:00", false);
+      const lines = startLines(replanned);
+      expect(lines).toHaveLength(2);
+      const lifted = lines.find((l) => l.startsWith("This day now starts about"))!;
+      expect(lifted).toBeDefined();
+      // The change they didn't ask for is said first; the ask stays in warnings.
+      expect(replanned.start_note).toContain(lifted);
+      expect(replanned.start_note).not.toMatch(/Your bookings don't say when/);
+    });
+  });
+
   it("the main-sights line passes the voice lint", () => {
     expect(voiceLint(copy.mainSightsDay)).toEqual([]);
   });

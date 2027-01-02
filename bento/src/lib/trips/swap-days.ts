@@ -25,6 +25,8 @@
  *  other date) and what the move does to it. Bookings are never changed: a
  *  ticket for a stop that would move, or a booking planned into a day whose
  *  plan would move, is listed so the traveller can double check. */
+import { arrivalFloor } from "@/lib/engine/booked-arrival";
+import type { BookedArrival } from "@/lib/engine/types";
 import { hoursOn } from "@/lib/engine/hours";
 import { copy } from "@/copy";
 import { savedDayProblems } from "@/lib/engine/fit";
@@ -87,6 +89,9 @@ export interface SwapInput {
   trainMinutes: TrainMinutes;
   bookings: SwapBooking[];
   cityName: (cityId: string) => string;
+  /** The first day's booked arrival (`firstDayArrivals`): a plan moved onto
+   *  it with a stop before it says so. */
+  arrival?: (date: string) => BookedArrival | undefined;
 }
 
 export interface SwapSide {
@@ -299,6 +304,8 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
 
   /** What is off about each stop on `date`, by `savedDayProblems`. */
   function problems(date: string, items: ItemRow[], ctx: DayContext): string[][] {
+    // A day trip that date reaches its city after the train there too.
+    const arrival = arrivalFloor(input.arrival?.(date), ctx.pushMin > 0 ? { fromCityId: ctx.bed, trainMin: null, minutes: ctx.outMin, beforeMin: ctx.pushMin } : undefined);
     const onDay = items.map(placeOf).filter((p): p is PlaceInput => p != null);
     return savedDayProblems({
       date,
@@ -308,6 +315,7 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
       bookedPlaceIds: bookedPlaceIds(input.bookings, onDay, date),
       moveMin: ctx.outMin,
       leaveByMin: ctx.leaveByMin,
+      arrival,
     });
   }
 

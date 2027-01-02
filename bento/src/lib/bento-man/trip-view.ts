@@ -10,6 +10,9 @@ import { copy } from "@/copy";
 import type { CoverageTier } from "@/lib/types";
 import { byRouteOrder, type TripState, type TripStore } from "./store";
 import { isCustomStop } from "./custom-stop";
+import { arrivalFloor, type ArrivalFloor } from "@/lib/engine/booked-arrival";
+import { firstDayArrivals } from "@/lib/vault/arrival-booking";
+import type { TicketLike } from "@/lib/vault/match";
 
 /** Each travel day's trains, from Bento's own train data, worked out again
  *  from the accepted route so they always match it, and date by date the
@@ -63,6 +66,22 @@ export async function dayTripRides(store: Pick<TripStore, "cities" | "graph">, s
   const { closed } = cityTrainMinutes(graph, facts);
   if (closed?.(bed, cityId, true, date) || closed?.(cityId, bed, true, date)) return null;
   return { there: cityLeg(bed, cityId, null, graph, facts), back: cityLeg(cityId, bed, null, graph, facts) };
+}
+
+/** The first day's booked arrival with a time, as the planner takes it
+ *  (`firstDayArrivals`, with that date's move for a day trip), for the
+ *  saved day's lines. Null without one. */
+export async function tripArrival(store: Pick<TripStore, "cities" | "graph">, state: TripState, bookings: TicketLike[]): Promise<ArrivalFloor | null> {
+  const date = state.trip.startDate;
+  if (!date || !bookings.length) return null;
+  const sorted = [...state.cities].sort(byRouteOrder);
+  const [list, graph] = await Promise.all([store.cities(), store.graph()]);
+  const facts = new Map(list.map((f) => [f.id, f]));
+  const trains = cityTrainMinutes(graph, facts, new Set(state.trip.ridePicks ?? []));
+  const arrival = firstDayArrivals({ startDate: date, cities: sorted, bookings, trainMinutes: trains, cityName: (id) => facts.get(id)?.name ?? id })(date);
+  const cityId = state.days.find((d) => d.date === date)?.cityId ?? sorted.find((c) => c.nights > 0)?.cityId;
+  const move = cityId ? travelDayMoves(date, state.trip.endDate, sorted, trains)(date, cityId) : undefined;
+  return arrivalFloor(arrival, move);
 }
 
 /** Each date's travel (a travel day's move, a day trip's trains there and

@@ -233,6 +233,19 @@ describe("request-local SupabaseStore reads", () => {
   });
 });
 
+describe("bookings for the planner", () => {
+  it("reads each booking's end, whether it has a time, and its cities, and never the reference", async () => {
+    const f = fixture();
+    f.rows.bookings = [{ id: "b1", type: "flight", title: "Flight in", starts_at: "2026-11-19T20:00:00+00:00", starts_time_known: true, ends_at: "2026-11-20T00:00:00+00:00", ends_time_known: false, city_id: null, to_city_id: "kyoto-city", planned_on: null, place_id: null }];
+    const [b] = await f.store.bookings();
+    expect(b).toMatchObject({ endsAt: "2026-11-20T00:00:00+00:00", endTimeKnown: false, cityId: null, toCityId: "kyoto-city", startsOn: "2026-11-19" });
+    const columns = f.selectCalls.find(([t]) => t === "bookings")![1].split(",").map((c) => c.trim());
+    for (const c of ["ends_at", "ends_time_known", "city_id", "to_city_id"]) expect(columns).toContain(c);
+    expect(columns).not.toContain("reference_encrypted");
+    expect(columns).not.toContain("notes");
+  });
+});
+
 describe("a trip that isn't there, and one that couldn't be read", () => {
   it("tells them apart", async () => {
     const gone = fixture();

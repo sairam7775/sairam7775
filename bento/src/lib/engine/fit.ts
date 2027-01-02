@@ -17,7 +17,8 @@ import { hardFilter, parseClock, parseWindow } from "./filter";
 import { buildReason, chooseDuration, scorePlace } from "./score";
 import { FALLBACK_TRAVEL_MIN, retimeDay, type RetimeItem, type RetimedDay } from "./retime";
 import { dayEndFor, eveningFrom, eveningStartOf, eveningWindow, EVENING_WAIT_MAX, OPEN_WAIT_MAX_MIN, RETURN_NEAR_M, straysAt } from "./schedule";
-import { lastRideAt, lastRideEndBy, stopBusUnknown, taxiBackAfter } from "./travel-day";
+import { lastRideAt, lastRideEndBy, stopBusUnknown, taxiBackAfter, toFive } from "./travel-day";
+import type { ArrivalFloor } from "./booked-arrival";
 import { daylightEndMin } from "./daylight";
 import { metresAlong, metresBetween } from "./travel";
 import { leavesFrom } from "./walk-ends";
@@ -417,6 +418,8 @@ export function savedDayProblems(input: {
   leaveByMin?: number;
   /** False: no day's end, for a caller that doesn't know the day's move. */
   dayEnd?: boolean;
+  /** The first day's booked arrival (`arrivalFloor`): a stop before it says so. */
+  arrival?: ArrivalFloor | null;
 }): string[][] {
   const { places, dark } = daylit(input.places, input.date);
   // The start an edit keeps (the first stored start), as day-actions does.
@@ -430,6 +433,8 @@ export function savedDayProblems(input: {
     if (it.startMin != null && it.durationMin != null && it.startMin + it.durationMin > lastRideEndBy(input.leaveByMin, p, input.date)) {
       out.push(copy.plan.fit.missesLastRide(clock(lastRideAt(input.leaveByMin, p, input.date))));
     }
+    const a = input.arrival;
+    if (a && it.startMin != null && it.startMin < a.floorMin) out.push(copy.plan.fit.beforeBookedArrival(clock(a.atMin), a.kind, clock(toFive(a.floorMin))));
     if (!p) return out;
     // The first stop hangs on the bus out, the last on the bus back.
     if ((i === 0 && stopBusUnknown(input.leaveByMin, p, input.date)) || (i === input.items.length - 1 && stopBusUnknown(input.leaveByMin, leavesFrom(p), input.date))) out.push(copy.plan.fit.busTimesUnknown());

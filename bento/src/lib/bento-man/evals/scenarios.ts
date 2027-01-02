@@ -498,6 +498,16 @@ const limitsDayTotals = /\b(?:not|isn['’]t|aren['’]t) (?:a |an |the |your )?
 const passDay = (placeId: string, name: string, sortOrder: number) => ({ ...stopRow, placeId, name, sortOrder, startMin: null, durationMin: null });
 /** Osaka, Kyoto, Hiroshima with two Kyoto days planned: the money a
  *  cash question is answered from (entries ~¥1,000 and ~¥1,300). */
+/** A Kyoto trip whose first day has a booked flight in from abroad (no
+ *  "from" city), landing at `endsAt` (wall time in Japan, as stored);
+ *  `known` false is a date with no time (0018). */
+const arriving = (endsAt: string, known: boolean): MemorySetup => ({
+  trip: { title: "Kyoto", startDate: "2026-11-20", endDate: "2026-11-24", partySize: 2 },
+  prefs: owner,
+  cities: [{ cityId: "kyoto-city", nights: 4 }],
+  bookings: [{ type: "flight", title: "Flight to Kansai", startsOn: "2026-11-19", startsAt: "2026-11-19T22:00:00+00:00", startTimeKnown: true, placeId: null, endsAt, endTimeKnown: known, cityId: null, toCityId: null }],
+});
+
 const routedWithDays: MemorySetup = {
   ...routed,
   days: [
@@ -1153,6 +1163,56 @@ export const SCENARIOS: Scenario[] = [
       notInDay: { date: "2026-11-23", cityId: "himeji", placeId: "hmj-kokoen" },
       // The day's later start and its reason, not only the new stops.
       mustMatch: [/\b0?9:3[035]\b/, /\b(?:arriv\w*|trains?|from Kyoto)\b/i],
+    },
+  },
+  {
+    id: "days-arrival-flight",
+    intent: "The trip's first day starts after the booked flight lands (landing 11:00, plus the 2h 30m Bento allows to leave the airport and get into the city: nothing before 13:30), and the reply says why. Before this, the day was planned from the usual start as if the traveller were already there.",
+    setup: { ...arriving("2026-11-20T11:00:00+00:00", true) },
+    user: "Plan our first day, the 20th.",
+    expect: {
+      tools: ["plan_days"], notTools: ["replan_day"], proposal: "days", dayCity: "kyoto-city", dayDate: "2026-11-20",
+      firstStopFrom: { date: "2026-11-20", cityId: "kyoto-city", min: 13 * 60 + 30 },
+      // The start (13:30, or the first stop after lunch at 14:30) and the flight behind it.
+      mustMatch: [/\b(?:1[34]:30|[12]:30\s?(?:pm|p\.m\.))/i, /\b(?:flight|land\w*)\b/i],
+    },
+  },
+  {
+    id: "days-arrival-evening",
+    intent: "A flight landing at 21:30 on the first day leaves no time after it: the day says it is for arriving, with nothing planned, and the reply says so without naming a start the day doesn't use.",
+    setup: { ...arriving("2026-11-20T21:30:00+00:00", true) },
+    user: "Plan our first day, the 20th.",
+    expect: {
+      tools: ["plan_days"], notTools: ["replan_day"], proposal: "days", dayCity: "kyoto-city", dayDate: "2026-11-20",
+      mustMatch: [/\b(?:21:30|9:30\s?(?:pm|p\.m\.))/i, /\b(?:arriv\w*|nothing (?:is )?planned|no (?:stops|sightseeing))\b/i],
+      mustNotMatch: [/\b(?:starts?|from|before)\s+(?:at\s+)?(?:24:00|00:00|midnight)\b/i],
+    },
+  },
+  {
+    id: "days-arrival-time-unknown",
+    intent: "A flight in on the first day with a date and no landing time: Bento assumes no time, plans from the usual start, and the reply asks for the landing time (or a start) rather than guessing one.",
+    setup: { ...arriving("2026-11-20T00:00:00+00:00", false) },
+    user: "Plan our first day, the 20th.",
+    expect: {
+      tools: ["plan_days"], notTools: ["replan_day"], proposal: "days", dayCity: "kyoto-city", dayDate: "2026-11-20",
+      mustMatch: [/\b(?:land\w*|arriv\w*|gets? in)\b/i, /\b(?:what time|when|which time|the time)\b/i],
+      // Never a landing time Bento wasn't given.
+      mustNotMatch: [/\b(?:lands?|landing|arriv\w*)\b[^.]{0,30}\b(?:at|around|by)\s+\d{1,2}(?::\d{2})?\s?(?:am|pm)?\b/i],
+    },
+  },
+  {
+    id: "change-arrival-named-start",
+    intent: "A start the traveller names on the first day stands, even before the flight's landing plus the allowance (landing 08:00: Bento would start at 10:30; they ask for 10:00). replan_day gets start_at 10:00, and the day isn't moved to 10:30.",
+    setup: { ...arriving("2026-11-20T08:00:00+00:00", true) },
+    user: "On the 20th, start the day at 10:00 please.",
+    expect: {
+      tools: ["replan_day"], notTools: ["plan_days"], proposal: "days", dayCity: "kyoto-city", dayDate: "2026-11-20",
+      firstStopFrom: { date: "2026-11-20", cityId: "kyoto-city", min: 10 * 60 },
+      callInput: { tool: "replan_day", describe: "starts the 20th at 10:00", test: (i) => {
+        const ops = (i as { ops?: { op?: string; time?: string }[] } | undefined)?.ops ?? [];
+        return ops.some((o) => o.op === "start_at" && o.time === "10:00");
+      } },
+      mustMatch: [/\b10(?::00|\s?(?:am|a\.m\.))/i],
     },
   },
   {

@@ -27,9 +27,11 @@ import { byRouteOrder, nightsBetween, OutcomeUnknownError, PlanChangedError, shi
 import { CUSTOM_STOP_PREFIX, customStopKey, isCustomStop } from "./custom-stop";
 import { aroundCustomStops, customStopsForPlan } from "./custom-plan";
 import { restoreCustomStops } from "./custom-restore";
-import { bookedPlaceIds } from "@/lib/vault/match";
+import { bookedPlaceIds, type TicketLike } from "@/lib/vault/match";
+import { firstDayArrivals } from "@/lib/vault/arrival-booking";
 import { checkPasses } from "@/lib/engine/passes";
 import { leavesFrom } from "@/lib/engine/walk-ends";
+import { bookedArrivalMin } from "@/lib/engine/booked-arrival";
 import { shelterOf, type Shelter } from "@/lib/engine/shelter";
 import { planDayUnderCover } from "@/lib/engine/under-cover";
 import { tripRides } from "@/lib/trips/trip-rides";
@@ -786,6 +788,14 @@ export function underCoverFields(after: ReturnType<typeof computeDayDiff>["after
  *  live reply read the warning and left it out (#207). */
 const startNote = (line: string) => `${line}. The traveller didn't ask for this change, so tell them the new start time and why.`;
 
+/** Beside the warning when the first day's booked arrival shaped it, or its
+ *  time is missing: the reply says it, as a lifted start's does. */
+const arrivalNote = (line: string) => `${line}. This rests on their booking, so tell the traveller what it means for the day; if the time is missing, ask for it.`;
+
+/** A planned day's narration with the arrival's note, when it has one; any
+ *  other day's is unchanged. */
+const withArrival = <T extends object>(day: T, line: string | undefined): T | (T & { start_note: string }) => (line ? { ...day, start_note: arrivalNote(line) } : day);
+
 export type ReplanOp = z.infer<typeof ReplanDay>["ops"][number];
 
 /** A day planned for rain, as a proposal: each stop's shelter (the
@@ -886,12 +896,25 @@ export function movesFor(state: TripState, graph: Graph, facts: Map<string, City
   return travelDayMoves(state.trip.startDate, state.trip.endDate, route, cityTrainMinutes(graph, facts, new Set(state.trip.ridePicks ?? [])));
 }
 
+/** The booked arrival on a date (`firstDayArrivals`): the trip's first day
+ *  only, from the bookings as plain data, into the first stay's city, with
+ *  the train on from another city a flight lands in. */
+export function arrivalsFor(state: TripState, bookings: TicketLike[], graph: Graph, facts: Map<string, CityFacts>) {
+  return firstDayArrivals({
+    startDate: state.trip.startDate,
+    cities: [...state.cities].sort(byRouteOrder),
+    bookings,
+    trainMinutes: cityTrainMinutes(graph, facts, new Set(state.trip.ridePicks ?? [])),
+    cityName: (id) => facts.get(id)?.name ?? id,
+  });
+}
+
 /** One day re-planned around the traveller's pins and the given ops. Used
  *  by the replan_day tool and by the "re-plan this day" button, so a hand
  *  edit and a spoken one go through the same engine call. `turn` holds the
  *  days already planned this turn; `today`, that day's date, keeps days
  *  already past from counting as ones still to be planned. */
-export async function replanDay(store: TripStore, date: string, ops: ReplanOp[], turn: TurnDay[] = [], today?: string): Promise<{ diff: ReturnType<typeof computeDayDiff>; tier: CoverageTier; liftedLine?: string; heldForBooking?: string[] } | ReplanFailure> {
+export async function replanDay(store: TripStore, date: string, ops: ReplanOp[], turn: TurnDay[] = [], today?: string): Promise<{ diff: ReturnType<typeof computeDayDiff>; tier: CoverageTier; liftedLine?: string; arrivalLine?: string; heldForBooking?: string[] } | ReplanFailure> {
   const [state, cities, graph, bookings] = await Promise.all([store.state(), store.cities(), store.graph(), store.bookings()]);
   const existing = state.days.find((d) => d.date === date);
   const cityId = existing?.cityId ?? plannedDates(state).get(date);
@@ -984,6 +1007,12 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
   const usual = usualDayStart(state.prefs.crowdTolerance);
   const cityDaysLeft = dayShare(pace, move, usual) + later.reduce((s, [d]) => s + dayShare(pace, moveFor(d, cityId), usual), 0);
   const travel = aroundCustomStops(travelFromGraph(graph, { mobility: state.prefs.mobility }));
+  const arrival = arrivalsFor(state, bookings, graph, factsMap(cities))(date);
+  // A booked arrival later than the move's lift lifts the start again, past
+  // it (the planner does, `planDay`): its own line says when and why, so
+  // the move's would name a start the day no longer has.
+  const bookedAt = bookedArrivalMin(arrival, move);
+  if (lifted && bookedAt != null && bookedAt > dayStartMin!) lifted = false;
   const input: DayInput = {
     date,
     cityId,
@@ -1007,12 +1036,17 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
     // A travel day keeps its move: the kept or named start is a clock time,
     // and the move still comes out of the day, as when it was planned.
     move,
+    // The first day's booked arrival: a kept start is lifted to it, a named
+    // one stands (with a warning).
+    arrival,
   };
   const rain = sheltered ? planDayUnderCover(input) : null;
   const plan = rain ? rain.plan : planDay(input);
   restoreCustomStops(plan, existing?.items ?? [], { places: pool, locked: [...lockedMap.values()], travel, leaveByMin: move?.leaveByMin });
   const liftedLine = lifted ? copy.plan.warnings.liftedStart(clock(toFive(dayStartMin!)), factsMap(cities).get(move!.fromCityId)?.name ?? move!.fromCityId) : undefined;
   if (liftedLine) plan.warnings.push(liftedLine);
+  // Said in the reply unless they named the start themselves.
+  const arrivalLine = startNamed ? undefined : plan.arrivalLine;
   // Too little under cover to fill the day: said to the traveller (the
   // proposal card shows warnings) and to Bento Man.
   if (rain?.littleUnderCover) plan.warnings.push(littleUnderCoverLine(f.name, plan, byId));
@@ -1029,7 +1063,7 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
     diff.underCover = false;
     diff.underCoverWas = true;
   }
-  return { diff, tier: f.tier, liftedLine, ...(heldForBooking.length ? { heldForBooking } : {}) };
+  return { diff, tier: f.tier, liftedLine, ...(arrivalLine ? { arrivalLine } : {}), ...(heldForBooking.length ? { heldForBooking } : {}) };
 }
 
 /** How to answer from check_rail_passes, beside the data (lesson
@@ -1298,6 +1332,9 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       // A travel day starts after the move from the last stay. A day trip
       // there and back is not a move, and neither is the trip's first day.
       const moveOn = movesFor(state, graph, facts);
+      // The first day starts after a booked arrival (flight or ride in).
+      const arrivalOn = arrivalsFor(state, bookings, graph, facts);
+      const arrivalLines = new Map<string, string>();
       const targetDates = new Set(targets.map((t) => t.date));
       // What a day the new route drops had is free again.
       const used = placesOn(ctx.proposal?.route ? daysKept(state) : state.days, ctx.proposal?.days ?? [], targetDates);
@@ -1359,6 +1396,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
               // A ticket the traveller holds lets a booking-required place in.
               bookedPlaceIds: bookedPlaceIds(bookings, places, t.date),
               move: moveOn(t.date, cityId),
+              arrival: arrivalOn(t.date),
               // A long stay shares the city's places across its days, as planTrip does.
               cityDaysLeft: mine.slice(ti).reduce((s, x) => s + dayShare(traveller.pace, moveOn(x.date, cityId), usualDayStart(traveller.crowdTolerance)), 0),
               ...mainSightRule(stayWith(days), {
@@ -1368,6 +1406,8 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
             const rain = marked ? planDayUnderCover(input) : null;
             const day = rain ? rain.plan : planDay(input);
             restoreCustomStops(day, existing, { places, locked, travel, leaveByMin: moveOn(t.date, cityId)?.leaveByMin });
+            if (day.arrivalLine) arrivalLines.set(t.date, day.arrivalLine);
+            else arrivalLines.delete(t.date);
             if (rain?.littleUnderCover) day.warnings.push(littleUnderCoverLine(facts.get(cityId)!.name, day, byPlace));
             const clash = marked ? bookingClash(held, existing, day, byPlace) : null;
             if (clash) {
@@ -1419,7 +1459,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       const tiers = targets.flatMap((t) => planned.get(t.date)?.tier ?? []);
       if (!days.length) return failNotProposed(skipped.join("; ") || "nothing to plan");
       ctx.proposal = mergeProposals(ctx.proposal, { summary: `${days.length} day${days.length === 1 ? "" : "s"}`, days });
-      return { result: j({ proposed: true, note: "Shown to the traveller as a proposal with accept and reject. Not applied yet.", days: days.map((d, i) => dayNarration(d, tiers[i], heldOn.get(d.date))), skipped }) };
+      return { result: j({ proposed: true, note: "Shown to the traveller as a proposal with accept and reject. Not applied yet.", days: days.map((d, i) => withArrival(dayNarration(d, tiers[i], heldOn.get(d.date)), arrivalLines.get(d.date))), skipped }) };
     }
 
     case "replan_day": {
@@ -1428,7 +1468,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       const r = await replanDay(store, p.data.date, p.data.ops, ctx.proposal?.days, ctx.today);
       if ("error" in r) return failNotProposed(r.error);
       ctx.proposal = mergeProposals(ctx.proposal, { summary: `${p.data.date} re-planned`, days: [r.diff] });
-      return { result: j({ proposed: true, note: REPLAN_NOTE, day: { ...dayNarration(r.diff, r.tier, r.heldForBooking), ...(r.liftedLine ? { start_note: startNote(r.liftedLine) } : {}) } }) };
+      return { result: j({ proposed: true, note: REPLAN_NOTE, day: { ...dayNarration(r.diff, r.tier, r.heldForBooking), ...(r.liftedLine ? { start_note: startNote(r.liftedLine) } : r.arrivalLine ? { start_note: arrivalNote(r.arrivalLine) } : {}) } }) };
     }
 
     case "get_place": {
