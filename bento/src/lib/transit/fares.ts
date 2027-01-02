@@ -383,6 +383,19 @@ const TWO_TRAIN_FARES: [string, string, string, string, string, number][] = [
   // Takasaki, unreserved, and the Agatsuma Line's local on one base fare
   // (¥3,190 and ¥2,510; Ekitan sf-2590/st-2676, read 1 January 2027).
   ["Joetsu / Hokuriku Shinkansen (Tokyo–Takasaki)", "tokyo", "takasaki", "JR Agatsuma Line · Local (Takasaki–Naganohara-Kusatsuguchi)", "naganohara-kusatsuguchi", 5_700],
+  // On to Ito by JR's Ito Line on one JR ticket (seed/izu.ts): Ekitan's
+  // normal-ticket totals, Tokyo – Izukyu-Shimoda ¥5,950 by the Kodama (¥2,330 +
+  // ¥1,760 + Izukyu's ¥1,860, sf-2590/st-1555), Nagoya – Ito ¥8,260
+  // (sf-4455/st-1588), Kyoto ¥11,790 (sf-5198/st-1588) and Shin-Osaka ¥12,340
+  // (sf-5429/st-1588), read 2 and 3 January 2027; Odawara – Ito ¥720 from
+  // Izukyu's fare table (izukyu.co.jp/fares/, "小田原 720"); Ito – Mishima
+  // ¥610 (Ekitan sf-1588/st-3063).
+  ["Tokaido Shinkansen · Kodama", "tokyo", "atami", "JR Ito Line / Izukyu Line · Local", "ito", 4_090],
+  ["Tokaido Shinkansen · Kodama (Nagoya–Atami)", "nagoya", "atami", "JR Ito Line / Izukyu Line · Local", "ito", 8_260],
+  ["Tokaido Shinkansen · Kodama (Kyoto–Atami)", "kyoto", "atami", "JR Ito Line / Izukyu Line · Local", "ito", 11_790],
+  ["Tokaido Shinkansen · Kodama (Shin-Osaka–Atami)", "shin-osaka", "atami", "JR Ito Line / Izukyu Line · Local", "ito", 12_340],
+  ["JR Tokaido Line · Local (Odawara–Atami)", "odawara", "atami", "JR Ito Line / Izukyu Line · Local", "ito", 720],
+  ["JR Ito Line / Izukyu Line · Local", "ito", "atami", "JR Tokaido Line · Local (Atami–Mishima)", "mishima", 610],
 ];
 
 /** The published through fare for line A from `from` to `at` then line B

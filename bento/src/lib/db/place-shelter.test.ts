@@ -65,13 +65,22 @@ it("leaves the shared plan alone: no page reads shelter", () => {
   expect(flat).not.toMatch(/shared_trip/);
 });
 
-it("sets each level by id on exactly the seed places that carry their own", () => {
+// Drafted after 0059 ran on live (2 January 2027): the draft-only seed
+// upsert brings their level, so 0059 doesn't name them.
+const LATER = new Set(["izu-shimoda-ropeway"]);
+
+it("sets each level by id on exactly the seed places that carry their own, drafts added after it aside", () => {
   for (const level of SHELTER_LEVELS) {
     const set = code.match(new RegExp(`update places set shelter = '${level}' where id in \\(([^)]*)\\);`));
     const ids = set ? [...set[1].matchAll(/'([^']+)'/g)].map(([, id]) => id).sort() : [];
-    expect(ids, level).toEqual(allPlaces.filter((p) => p.shelter === level).map((p) => p.id).sort());
+    expect(ids, level).toEqual(allPlaces.filter((p) => p.shelter === level && !LATER.has(p.id)).map((p) => p.id).sort());
   }
   expect(code).not.toMatch(/update places set shelter[^;]*verification_status/);
+  // Each later draft has a level of its own, and 0059 never named it.
+  for (const id of LATER) {
+    expect(allPlaces.find((p) => p.id === id)?.shelter, id).toBeDefined();
+    expect(code, id).not.toContain(`'${id}'`);
+  }
 });
 
 it("apply_proposal_with_dates is 0041's, plus the mark's stale check on the day's old date, before the dates move", () => {

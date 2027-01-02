@@ -9,7 +9,7 @@ import { hardFilter } from "@/lib/engine/filter";
 import { planDay } from "@/lib/engine/schedule";
 import { shelterOf } from "@/lib/engine/shelter";
 import { DEPARTURES, PUBLISHED_FOR } from "@/lib/engine/timed-rides";
-import { travelFromGraph } from "@/lib/engine/travel";
+import { DIRECT_WALK_MAX_MIN, directWalkMin, travelFromGraph } from "@/lib/engine/travel";
 import { cityTrainMinutes, travelAround, travelAsMove } from "@/lib/engine/travel-day";
 import { allPlaces } from "@/lib/places/seed";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
@@ -34,6 +34,7 @@ const SUNZU = "Izuhakone Railway Sunzu Line";
 const BUS = "Bus (Shuzenji–Shuzenji Onsen)";
 const TOKAIDO_ATAMI = "JR Tokaido Line · Local (Odawara–Atami)";
 const TOKAIDO_MISHIMA = "JR Tokaido Line · Local (Atami–Mishima)";
+const TOKAIDO_YOKOHAMA = "JR Tokaido Line · Local (Yokohama–Atami)";
 const IZUKYU = ["ito", "jogasaki-kaigan", "izu-kogen", "kawazu", "izukyu-shimoda"];
 const trains = cityTrainMinutes(g);
 
@@ -48,13 +49,29 @@ describe("izu.ts", () => {
     expect(izu.stations.filter((s) => s.cityId !== CITY).map((s) => [s.id, s.cityId])).toEqual([["mishima", null]]);
   });
 
-  it("goes from Tokyo by the Kodama to Atami and the local train on to Ito, priced as two tickets as Ekitan does", () => {
+  it("goes from Tokyo by the Kodama to Atami and the local train on to Ito, on one JR ticket as Ekitan prices it", () => {
     const r = routeBetweenCities("tokyo-city", CITY, g)!;
     expect(r.legs.map((l) => [l.line, l.from.id, l.to.id])).toEqual([[KODAMA, "tokyo", "atami"], [LOCAL, "atami", HUB]]);
-    // ¥2,330 + ¥1,760 unreserved, then ¥350 on JR's Ito Line.
-    expect([r.fareJpy, r.fareKind]).toEqual([4_440, "exact"]);
+    // ¥2,330 + ¥1,760 unreserved, the Ito Line on on the same ticket: not ¥4,440.
+    expect([r.fareJpy, r.fareKind]).toEqual([4_090, "exact"]);
+    expect(r.twoTrainFares?.map((f) => f.totalJpy)).toEqual([4_090]);
     // 46 + 23 on the trains, and the change at Atami.
     expect(r.minutes).toBe(46 + 5 + 23);
+  });
+
+  it("prices the Kodama and the local on to Izukyu-Shimoda as Ekitan's normal ticket does, ¥5,950", () => {
+    // Without the Odoriko the way is the Kodama and the local: ¥2,330 + ¥1,760 + Izukyu's ¥1,860.
+    const noOdoriko = buildGraph(stations, edges.filter((e) => e.line !== ODORIKO));
+    const r = route(noOdoriko, "tokyo", "izukyu-shimoda")!;
+    expect([r.legs.map((l) => l.line), r.fareJpy, r.fareKind]).toEqual([[KODAMA, LOCAL], 5_950, "exact"]);
+  });
+
+  it("prices one JR ticket where JR sells one: Odawara – Ito ¥720, Ito – Mishima ¥610", () => {
+    const fare = (a: string, b: string) => { const r = route(g, a, b)!; return [r.legs.map((l) => l.line), r.fareJpy, r.fareKind]; };
+    expect(fare("odawara", "ito")).toEqual([[TOKAIDO_ATAMI, LOCAL], 720, "exact"]);
+    expect(fare("ito", "odawara")).toEqual([[LOCAL, TOKAIDO_ATAMI], 720, "exact"]);
+    expect(fare("ito", "mishima")).toEqual([[LOCAL, TOKAIDO_MISHIMA], 610, "exact"]);
+    expect(fare("mishima", "ito")).toEqual([[TOKAIDO_MISHIMA, LOCAL], 610, "exact"]);
   });
 
   it("runs the local train through from Atami onto the Izukyu Line, each company's fare on its own part", () => {
@@ -107,7 +124,16 @@ describe("izu.ts", () => {
     }
     const note = izu.edges.find((e) => e.from === "tokyo" && e.to === "izukyu-shimoda")!.note!;
     expect(note).toContain("Saphir Odoriko");
-    expect(note).toContain("Japan Rail Pass");
+    expect(note).toContain("More run on some days up to 28 February.");
+    // No coverage claimed in words that the model doesn't make.
+    expect(note).toContain("Bento counts no rail pass as covering this train.");
+    expect(note).not.toMatch(/Japan Rail Pass covers|TOKYO Wide Pass covers/);
+  });
+
+  it("names only the bus company a page names for Shuzenji Onsen", () => {
+    const note = izu.edges.find((e) => e.line === BUS)!.note!;
+    expect(note).toContain("Tokai Bus");
+    expect(note).not.toContain("Izuhakone Bus");
   });
 
   it("reaches Shuzenji by the Kodama to Mishima, the Sunzu Line and the bus into the onsen town", () => {
@@ -127,16 +153,41 @@ describe("izu.ts", () => {
     expect(routeBetweenCities("hakone", CITY, g)!.legs.map((l) => l.line)).toContain(TOKAIDO_ATAMI);
   });
 
-  it("is covered by the JR TOKYO Wide Pass on the Izukyu Line only, and by the Japan Rail Pass nowhere past Ito", () => {
+  it("counts the JR TOKYO Wide Pass only on Izukyu's local trains between its own stations, never the Odoriko or JR's Ito Line, and no other pass past Ito", () => {
     const wide = RAIL_PASSES.find((p) => p.id === "tokyo-wide-3")!.coverage;
     expect(wide.operators).toContain("izukyu");
     for (const id of IZUKYU) expect(wide.stations, id).toContain(id);
+    // The Odoriko is one fare from Tokyo, JR part and all: left out, so nothing of it is claimed.
+    expect(wide.excludeLines).toContain("Odoriko");
+    expect(izu.edges.filter((e) => e.line === ODORIKO).every((e) => wide.excludeLines!.some((x) => e.line.includes(x)))).toBe(true);
     // JR's own pass pages weren't read: the JR part from Atami isn't claimed.
     for (const id of ["atami", "mishima", "shuzenji", "shuzenji-onsen"]) expect(wide.stations, id).not.toContain(id);
     for (const p of RAIL_PASSES) for (const op of ["izukyu", "izuhakone", "tokai-bus"]) {
       if (p.id === "tokyo-wide-3" && op === "izukyu") continue;
       expect(p.coverage.operators, `${p.id} ${op}`).not.toContain(op);
     }
+  });
+
+  it("reaches Izu from the west by the Hikari to Mishima and JR's locals on, not back through Tokyo or Odawara", () => {
+    const lines = (a: string, b: string) => routeBetweenCities(a, b, g)!.legs.map((l) => l.line);
+    const WEST = [TOKAIDO_MISHIMA, LOCAL];
+    expect(lines("nagoya", CITY)).toEqual(["Tokaido Shinkansen · Hikari (Nagoya–Mishima)", ...WEST]);
+    expect(lines("kyoto-city", CITY)).toEqual(["Tokaido Shinkansen · Hikari (Kyoto–Mishima)", ...WEST]);
+    expect(lines("osaka-city", CITY)).toEqual(["JR Kyoto Line", "Tokaido Shinkansen · Hikari (Shin-Osaka–Mishima)", ...WEST]);
+    expect(lines(CITY, "kyoto-city")).toEqual([LOCAL, TOKAIDO_MISHIMA, "Tokaido Shinkansen · Hikari (Kyoto–Mishima)"]);
+    const kyoto = routeBetweenCities("kyoto-city", CITY, g)!;
+    // Hikari 110, the local back 13, JR's Ito Line 23, two changes: was 182 by Odawara.
+    expect([kyoto.minutes, kyoto.fareJpy]).toEqual([110 + 5 + 13 + 5 + 23, 10_780 + 610]);
+    expect(route(g, "kyoto", "mishima")!.legs.map((l) => l.line)).toEqual(["Tokaido Shinkansen · Hikari (Kyoto–Mishima)"]);
+    // From Yokohama and Kamakura, the Tokaido Line's local to Atami.
+    expect(lines("yokohama", CITY)).toEqual([TOKAIDO_YOKOHAMA, LOCAL]);
+    expect(lines("kamakura", CITY)).toEqual(["JR Shonan-Shinjuku Line", TOKAIDO_YOKOHAMA, LOCAL]);
+    expect(routeBetweenCities("yokohama", CITY, g)!.minutes).toBe(82 + 5 + 23);
+  });
+
+  it("prices the Kodama from the west on to Ito as one JR ticket, as Ekitan does", () => {
+    const viaAtami = (from: string) => route(buildGraph(stations, edges.filter((e) => !/Hikari \(/.test(e.line))), from, "ito")!;
+    expect([viaAtami("nagoya").fareJpy, viaAtami("kyoto").fareJpy, viaAtami("shin-osaka").fareJpy]).toEqual([8_260, 11_790, 12_340]);
   });
 
   it("is a new network no other journey takes: no journey between two other cities changes", () => {
@@ -205,13 +256,30 @@ describe("Izu's places", () => {
     for (const p of mine) expect(p.tip.startsWith(p.cost === 0 ? "Free" : `¥${p.cost.toLocaleString("en-US")},`), p.id).toBe(true);
   });
 
-  it("resolves every place to its category's shelter level, the ropeway included (a level of its own needs 0059)", () => {
+  it("resolves every place to its shelter level: its category's, and the ropeway partly covered like the other ropeways", () => {
     const got = Object.fromEntries(mine.map((p) => [p.id, shelterOf(p)]));
     expect(got).toEqual({
       "izu-kinomiya": "outdoor", "izu-tokaikan": "indoor", "izu-jogasaki": "outdoor", "izu-omuroyama": "outdoor", "izu-kawazu-sakura": "outdoor",
-      "izu-nanadaru": "outdoor", "izu-shimoda-ropeway": "outdoor", "izu-perry-road": "outdoor", "izu-shuzenji-temple": "partly", "izu-shuzenji-bamboo": "outdoor",
+      "izu-nanadaru": "outdoor", "izu-shimoda-ropeway": "partly", "izu-perry-road": "outdoor", "izu-shuzenji-temple": "partly", "izu-shuzenji-bamboo": "outdoor",
     });
-    for (const p of mine) expect(p.shelter, p.id).toBeUndefined();
+    for (const p of mine) expect(p.shelter, p.id).toBe(p.id === "izu-shimoda-ropeway" ? "partly" : undefined);
+  });
+
+  it("says Kinomiya's hours are the page's one time, read as opening hours, and to check", () => {
+    expect(seed("izu-kinomiya").tip).toContain("without saying whether that is for the grounds, so check before you go early or late");
+  });
+
+  it("says in the tips what the pages say about crowds, wind, the last train back and the disability discount", () => {
+    const tip = (id: string) => seed(id).tip;
+    expect(tip("izu-kawazu-sakura")).toContain("About 620,000 people come");
+    expect(tip("izu-kawazu-sakura")).toContain("crowded even on weekdays");
+    expect(tip("izu-kawazu-sakura")).toContain("Extra limited expresses run on some days in February");
+    expect(tip("izu-omuroyama")).toContain("The lift stops in bad weather and strong wind");
+    expect(tip("izu-omuroyama")).toContain("by 9:00 each day");
+    for (const id of ["izu-shimoda-ropeway", "izu-perry-road"]) expect(tip(id), id).toContain("15:08; later local trains run, but Bento doesn't time them");
+    expect(tip("izu-tokaikan")).toContain("Free with a disability card, or the Mirairo ID app, for the holder and one companion");
+    expect(tip("izu-shimoda-ropeway")).toContain("It may stop in bad weather.");
+    expect(tip("izu-shimoda-ropeway")).not.toContain("strong wind");
   });
 
   it("stores the shortest hours, to the last entry or the last ride down", () => {
@@ -251,24 +319,51 @@ describe("Izu's places", () => {
     expect(ids(day("2027-07-14", CITY))).not.toContain("izu-kawazu-sakura");
   });
 
-  it("keeps Tokai-kan and the ropeway from a wheelchair, and no one else from anything", () => {
+  it("keeps a wheelchair from Tokai-kan and the ropeway (their pages say so) and from the cliff path and the falls path (Bento's judgement), not from Mount Omuro's lift", () => {
     const skips = Object.fromEntries(mine.map((p) => [p.id, p.skipIf ?? []]));
-    for (const p of mine) expect(skips[p.id], p.id).toEqual(["izu-tokaikan", "izu-shimoda-ropeway"].includes(p.id) ? ["wheelchair", "step_free"] : []);
-  });
-
-  it("never walks straight between places that only a ride joins", () => {
-    const hop = travelFromGraph(g);
-    for (const a of inputs) for (const b of inputs) if (a.id !== b.id && (a.nearestStation !== b.nearestStation || !a.nearestStation)) {
-      const leg = hop(a, b);
-      expect(leg?.mode, `${a.id} → ${b.id}`).not.toBe("walk");
+    const NO_WHEELCHAIR = ["izu-tokaikan", "izu-shimoda-ropeway", "izu-jogasaki", "izu-nanadaru"];
+    for (const p of mine) expect(skips[p.id], p.id).toEqual(NO_WHEELCHAIR.includes(p.id) ? ["wheelchair", "step_free"] : []);
+    // Mount Omuro's own FAQ: wheelchair users who can stay seated ride the lift; the tip says the crater path can't be done.
+    expect(seed("izu-omuroyama").tip).toContain("the path round the crater isn't possible in a wheelchair");
+    for (const need of ["wheelchair", "step_free"]) {
+      const got = ids(day("2027-07-14", CITY, inputs, [need]));
+      for (const id of NO_WHEELCHAIR) expect(got, `${need} ${id}`).not.toContain(id);
     }
   });
 
-  it("counts the ride from Ito down to Shimoda on a day trip from Tokyo", () => {
-    const d = day("2027-07-14", "tokyo-city", inputs.filter((p) => p.id === "izu-shimoda-ropeway"));
+  it("never walks straight between places that only a ride joins, and walks between places by one station", () => {
+    const hop = travelFromGraph(g);
+    for (const a of inputs) for (const b of inputs) if (a.id !== b.id) {
+      const why = `${a.id} → ${b.id}`;
+      const leg = hop(a, b);
+      if (a.nearestStation && a.nearestStation === b.nearestStation) {
+        expect(leg?.mode, why).toBe("walk");
+        continue;
+      }
+      // Every other pair is further apart than any straight walk Bento plans, so
+      // a place drafted nearer another must be looked at here, not pass by luck.
+      const direct = directWalkMin(a, b);
+      expect(direct == null || direct > DIRECT_WALK_MAX_MIN, why).toBe(true);
+      if (a.nearestStation && b.nearestStation) expect(leg?.rides?.length ?? 0, why).toBeGreaterThan(0);
+      // A place with no station gets no leg at all: the planner's 45-minute guess, never a walk.
+      else expect(leg, why).toBeNull();
+    }
+  });
+
+  it("starts a Shimoda stop on a day trip from Tokyo only after the ride down from Ito, the way the hub rides are counted", () => {
+    const only = inputs.filter((p) => p.id === "izu-shimoda-ropeway");
+    const d = day("2027-07-14", "tokyo-city", only);
     const stop = d.items.find((i) => i.placeId === "izu-shimoda-ropeway")!;
-    // From Tokyo 9:00 to Ito by 10:14, then 69 minutes and the walk: not before 11:20.
-    expect(stop.startMin!).toBeGreaterThanOrEqual(hm("11:20"));
+    // The day starts at Ito on the 74-minute train (10:14); the local down takes
+    // 21 + 5 + 30 + 13 and the walk 1, so the ropeway starts exactly 70 later.
+    expect([d.dayStartMin, stop.startMin]).toEqual([hm("10:14"), hm("10:14") + 70]);
+    const hop = travelFromGraph(g);
+    const hub = { ...only[0], id: "hub:ito", nearestStation: HUB, stationWalkMin: 0, lat: null, lon: null, category: "station" };
+    expect(hop(hub, only[0])!.lines!.join(" ")).toContain(LOCAL);
+    expect([hop(hub, only[0])!.minutes, hop(only[0], hub)!.minutes]).toEqual([70, 69]);
+    // A stop by Ito station starts after Bento's walk from it alone (7 minutes at 0.8, by one station).
+    const atIto = day("2027-07-14", "tokyo-city", inputs.filter((p) => p.id === "izu-tokaikan"));
+    expect(atIto.items[0].startMin).toBe(hm("10:14") + 6);
   });
 
   it("is in the places seed's SQL", () => {

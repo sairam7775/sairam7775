@@ -3,15 +3,21 @@
  *  coast's big onsen town, where the JR Ito Line meets the Izukyu Line:
  *  about 25 minutes from Atami and an hour from Shimoda. Joined to Tokyo's
  *  seed at Tokyo (the Kodama and the Odoriko) and to Hakone's at Odawara (the
- *  Tokaido Line on to Atami). Mishima, where the Sunzu Line to Shuzenji
- *  starts, has no city.
+ *  Tokaido Line on to Atami), to Kanagawa's at Yokohama and Ofuna (the
+ *  Tokaido Line's locals to Atami) and to Nagoya, Kyoto and Shin-Osaka by
+ *  the Shinkansen to Atami and Mishima. Mishima, where the Sunzu Line to
+ *  Shuzenji starts, has no city.
  *
  *  Sources (read 2 January 2027):
  *  - Local trains and the Odoriko: JR East's line timetables, January 2027
  *    edition, "東海道線・伊東線・伊豆急行" down and up, weekdays
- *    (timetables.jreast.co.jp/2701/timetable-v/101d1.html and 101u1.html),
- *    which run through to Izukyu-Shimoda; Izukyu's own timetable from 14
- *    March 2026 (izukyu.co.jp/train/, the daily PDFs) agrees. Each local hop
+ *    (timetables.jreast.co.jp/2701/timetable-v/101d1.html and 101u1.html,
+ *    read 2 January 2027; not read again since), which run through to
+ *    Izukyu-Shimoda; Izukyu's own timetable from 14 March 2026
+ *    (izukyu.co.jp/train/, the daily PDFs, the source to recheck) agrees:
+ *    the last train from Izukyu-Shimoda that reaches Ito leaves at 21:24, the
+ *    last daily Odoriko back at 15:08, and more limited expresses run on
+ *    some days to 28 February 2027 (its 臨時運転 sheets). Each local hop
  *    takes the middle of its daily trains (engine/timed-rides.ts has none:
  *    they run about hourly or more often).
  *  - Izukyu's fares: its own table (izukyu.co.jp/fares/index.php, "2026年3月14日
@@ -23,14 +29,32 @@
  *    all year; inside the Izukyu Line a flat ¥800. The Saphir Odoriko, all
  *    Green: ¥6,260 from Tokyo (regular season). The Kodama's unreserved charge
  *    to Atami, ¥1,760, on the same page.
- *  - JR fares the Izukyu page doesn't give: Ekitan (ekitan.com/transit/fare/):
- *    Tokyo – Atami ¥2,330 + ¥1,760 by the Kodama, 104.6 km (sf-2590/st-1506,
- *    read at night: its Tokyo – Izukyu-Shimoda page, sf-2590/st-1555, prices
- *    the Kodama that way and the Ito Line on as a second ticket, ¥350);
+ *  - JR fares the Izukyu page doesn't give: Ekitan (ekitan.com/transit/fare/,
+ *    its normal-ticket figures, not the hidden EX-booking columns):
+ *    Tokyo – Atami ¥2,330 + ¥1,760 by the Kodama, 104.6 km; Tokyo –
+ *    Izukyu-Shimoda ¥5,950 (sf-2590/st-1555): ¥2,330 + ¥1,760 + Izukyu's
+ *    ¥1,860, so the Kodama and JR's Ito Line on are one JR ticket, and Tokyo
+ *    – Ito by the Kodama is ¥4,090 (`TWO_TRAIN_FARES`);
  *    Tokyo – Mishima ¥2,310 + ¥1,760, 120.7 km, 50 minutes on the Kodama 801
  *    (sf-2590/st-3063); Atami – Mishima ¥330, 16.1 km, 13 minutes on the
  *    Tokaido Line (sf-1506/st-3063); Odawara – Atami ¥440, 20.7 km
- *    (sf-1759/st-1506). JR East's own fare pages aren't used.
+ *    (sf-1759/st-1506); Ito – Mishima ¥610 on one ticket, 33.0 km
+ *    (sf-1588/st-3063). Odawara – Ito is one ticket at ¥720 (Izukyu's table,
+ *    "小田原 720"). Yokohama – Atami ¥1,410, 75.8 km, 82 minutes down and 77
+ *    up, and Ofuna – Atami ¥1,040, 58.1 km, 66 and 60, each on the
+ *    Tokaido Line's local (sf-3260/st-1506, sf-1721/st-1506 and back: one
+ *    train each way, the first of the morning, as Ekitan searched at night;
+ *    Izukyu's table gives ¥1,790 and ¥1,410 to Ito on one ticket, more than
+ *    the two added up, so no through fare). From the west, Ekitan's
+ *    Shinkansen timetables for each pair (transit/shinkansen/section/...,
+ *    read 3 January 2027) and its fares, unreserved: Nagoya – Atami ¥8,240,
+ *    261.4 km, Kyoto – Atami ¥11,550, 409.0 km, Shin-Osaka – Atami ¥12,100,
+ *    448.0 km, the Kodama hourly or more (only three Hikari a day stop there:
+ *    from Nagoya 9:43, 11:43 and 17:43); Nagoya – Mishima ¥7,910, 245.3 km,
+ *    Kyoto – Mishima ¥10,780, 392.9 km, Shin-Osaka – Mishima ¥11,770, 431.9
+ *    km, by the Hikari that stop there, six a day each way, about two hours
+ *    apart; and on to Ito from Atami on one ticket: Nagoya ¥8,260, Kyoto
+ *    ¥11,790, Shin-Osaka ¥12,340. JR East's own fare pages aren't used.
  *  - The Sunzu Line: Izuhakone Railway's fare table (izuhakone.co.jp, 運賃表,
  *    the PDF to 12 March 2027: Mishima – Shuzenji ¥550, 19.8 km; the PDF
  *    from 13 March 2027: ¥650). About 32 minutes: the Shuzenji tourism
@@ -38,8 +62,8 @@
  *    temple's (shuzenji-temple.jp/access-shuzenji). The railway's own
  *    timetable is a search page Bento doesn't read.
  *  - The bus from Shuzenji station to Shuzenji Onsen: "修善寺温泉行き" about 10
- *    minutes to the last stop, the same two pages; its times are on Tokai
- *    Bus's site, which serves them only through NAVITIME's timetable
+ *    minutes to the last stop, the same two pages; the temple's says its
+ *    times are on Tokai Bus's site, which serves them only through NAVITIME's timetable
  *    service, not used here, and no page read gives its fare.
  *  - Positions: OpenStreetMap (Nominatim), as marked.
  *
@@ -48,20 +72,23 @@
  *  (as the Toyoko train onto the Minatomirai Line); Izukyu's fares between
  *  stations further apart are `THROUGH_FARES.izukyu`. The Odoriko runs from
  *  Tokyo only, one edge per station it's sold to with Izukyu's published
- *  fare and charge, marked `izukyu` as the Fuji Excursion is `fujikyu`: the
- *  Japan Rail Pass covers only its JR part, to Ito, and isn't shown as
- *  covering any of it. Only the four that run every day are in
+ *  fare and charge, marked `izukyu` as the Fuji Excursion is `fujikyu`, so no
+ *  JR pass is shown covering it, and the JR TOKYO Wide Pass leaves it out
+ *  (`excludeLines` in passes.ts): what the pass pays on it isn't known.
+ *  Only the four that run every day are in
  *  `DEPARTURES`. From Tokyo the Kodama to Atami and the local on are quicker
  *  (74 minutes to Ito against 96 to 105 by the Odoriko), so a journey to
  *  Izu takes them; the Odoriko is there for a journey to the Izukyu Line's
- *  stations and in the notes.
+ *  stations and in the notes. From the west the Hikari to Mishima and the
+ *  local back to Atami is quicker than the Kodama to Atami; each
+ *  Shinkansen pair has a line name of its own, as elsewhere, so no journey
+ *  rides two in a row.
  *
  *  Not here: the Tokaido Line's local and rapid trains from Tokyo to Atami,
  *  the Odoriko's other stops and its trains to Shuzenji, the Saphir
  *  Odoriko as an edge (Green only; in the notes), the Odoriko's seasonal
- *  trains, the Hikari and Kodama from the west to Atami or Mishima (a
- *  journey from Kyoto goes by the Hikari to Odawara and the local back to
- *  Atami), Tokai Bus's lines (Mount Omuro and the seven falls have no
+ *  trains, the Hikari to Atami (in the notes), the Kodama to Mishima from
+ *  the west, Shizuoka and the stations between, Tokai Bus's lines (Mount Omuro and the seven falls have no
  *  station), the west coast.
  *
  *  Every number here is a SEED VALUE. */
@@ -76,10 +103,17 @@ export const SUNZU = "Izuhakone Railway Sunzu Line";
 export const BUS = "Bus (Shuzenji–Shuzenji Onsen)";
 export const TOKAIDO_ATAMI = "JR Tokaido Line · Local (Odawara–Atami)";
 export const TOKAIDO_MISHIMA = "JR Tokaido Line · Local (Atami–Mishima)";
+export const TOKAIDO_YOKOHAMA = "JR Tokaido Line · Local (Yokohama–Atami)";
+export const KODAMA_NAGOYA = "Tokaido Shinkansen · Kodama (Nagoya–Atami)";
+export const KODAMA_KYOTO = "Tokaido Shinkansen · Kodama (Kyoto–Atami)";
+export const KODAMA_SHIN_OSAKA = "Tokaido Shinkansen · Kodama (Shin-Osaka–Atami)";
+export const HIKARI_NAGOYA = "Tokaido Shinkansen · Hikari (Nagoya–Mishima)";
+export const HIKARI_KYOTO = "Tokaido Shinkansen · Hikari (Kyoto–Mishima)";
+export const HIKARI_SHIN_OSAKA = "Tokaido Shinkansen · Hikari (Shin-Osaka–Mishima)";
 
 export const stations: Station[] = [
   // Approximate: between the station's two bus stops (OpenStreetMap).
-  { id: "atami", name: "Atami", nameJa: "熱海", cityId: c, lat: 35.1033, lon: 139.0785, lines: [KODAMA, LOCAL, TOKAIDO_ATAMI, TOKAIDO_MISHIMA] },
+  { id: "atami", name: "Atami", nameJa: "熱海", cityId: c, lat: 35.1033, lon: 139.0785, lines: [KODAMA, LOCAL, TOKAIDO_ATAMI, TOKAIDO_MISHIMA, TOKAIDO_YOKOHAMA, KODAMA_NAGOYA, KODAMA_KYOTO, KODAMA_SHIN_OSAKA] },
   { id: "ito", name: "Ito", nameJa: "伊東", cityId: c, lat: 34.9747, lon: 139.0922, lines: [LOCAL] }, // OpenStreetMap
   { id: "jogasaki-kaigan", name: "Jogasaki-Kaigan", nameJa: "城ヶ崎海岸", cityId: c, lat: 34.8895, lon: 139.1215, lines: [LOCAL] }, // OpenStreetMap
   // Approximate: the bus stop at the station (OpenStreetMap).
@@ -87,16 +121,21 @@ export const stations: Station[] = [
   // Approximate: the bus stop at the station (OpenStreetMap).
   { id: "kawazu", name: "Kawazu", nameJa: "河津", cityId: c, lat: 34.7472, lon: 138.9965, lines: [LOCAL, ODORIKO] },
   { id: "izukyu-shimoda", name: "Izukyu-Shimoda", nameJa: "伊豆急下田", cityId: c, lat: 34.6791, lon: 138.9445, lines: [LOCAL, ODORIKO] }, // OpenStreetMap
-  { id: "mishima", name: "Mishima", nameJa: "三島", cityId: null, lat: 35.1260, lon: 138.9118, lines: [KODAMA, TOKAIDO_MISHIMA, SUNZU] }, // OpenStreetMap
+  { id: "mishima", name: "Mishima", nameJa: "三島", cityId: null, lat: 35.1260, lon: 138.9118, lines: [KODAMA, TOKAIDO_MISHIMA, SUNZU, HIKARI_NAGOYA, HIKARI_KYOTO, HIKARI_SHIN_OSAKA] }, // OpenStreetMap
   { id: "shuzenji", name: "Shuzenji", nameJa: "修善寺", cityId: c, lat: 34.9792, lon: 138.9505, lines: [SUNZU, BUS] }, // OpenStreetMap
   { id: "shuzenji-onsen", name: "Shuzenji Onsen (bus)", nameJa: "修善寺温泉", cityId: c, lat: 34.9716, lon: 138.9297, lines: [BUS] }, // OpenStreetMap: the stop
 ];
 
 const KODAMA_NOTE = "Unreserved, on a Kodama (some Hikari stop too); a reserved seat costs more.";
 const LOCAL_NOTE = "Local trains, about one or two an hour, most running through between Atami and Izukyu-Shimoda; some change at Ito or Izu-Kogen. Each company's fare is paid for its own part (JR to Ito, Izukyu beyond), and an IC card works on both.";
-const ODORIKO_NOTE = "Every seat is reserved or \"unassigned\": buy the charge before boarding (¥260 more on board). Four run every day each way, all in the morning and early afternoon: from Tokyo at 9:00, 10:00, 12:00 and 13:00; back from Izukyu-Shimoda at 10:09, 12:06, 13:02 and 15:08. The Saphir Odoriko (11:00 from Tokyo, 14:18 back) is all Green cars and costs ¥3,880 more from Tokyo in the regular season. The Japan Rail Pass covers the JR part only, as far as Ito; the Izukyu part is paid on top. The JR TOKYO Wide Pass covers the Izukyu Line.";
+const ODORIKO_NOTE = "Every seat is reserved or \"unassigned\": buy the charge before boarding (¥260 more on board). Four run every day each way, all in the morning and early afternoon: from Tokyo at 9:00, 10:00, 12:00 and 13:00; back from Izukyu-Shimoda at 10:09, 12:06, 13:02 and 15:08. More run on some days up to 28 February. The Saphir Odoriko (11:00 from Tokyo, 14:18 back) is all Green cars and costs ¥3,880 more from Tokyo in the regular season. Bento counts no rail pass as covering this train.";
 const SUNZU_NOTE = "Izuhakone Railway's own line, not JR: no JR pass covers it. Fares rise on 13 March 2027 (Mishima – Shuzenji ¥650).";
-const BUS_NOTE = "Tokai Bus and Izuhakone Bus run to Shuzenji Onsen, the last stop; check the times on the operators' sites before you go. A taxi takes about 10 minutes.";
+const BUS_NOTE = "Buses for Shuzenji Onsen (修善寺温泉行き) run to the last stop; check the times on Tokai Bus's site before you go. A taxi takes about 10 minutes.";
+const WEST_KODAMA_NOTE = "Unreserved, on a Kodama, hourly or more often; a reserved seat costs more. Only three Hikari a day stop at Atami, which are quicker. Change at Atami for Ito.";
+const WEST_HIKARI_NOTE = "Unreserved, on the Hikari that stop at Mishima: six a day each way, about two hours apart, so choose your train first; the Kodama take half an hour to nearly an hour longer. A reserved seat costs more.";
+// Some end short of Atami: Izukyu's timetable lists Tokaido Line trains
+// ending at Odawara and Kozu.
+const YOKOHAMA_NOTE = "Local trains on the Tokaido Line that run through to Atami; some end short of it, at Odawara or Kozu.";
 
 const local = (from: string, to: string, minutes: number, fareJpy: number, stops: number, operator = "izukyu", km?: number): Edge =>
   ({ from, to, line: LOCAL, mode: "rail", operator, km: km ?? null, minutes, stops, fareJpy, note: LOCAL_NOTE });
@@ -110,6 +149,32 @@ export const edges: Edge[] = [
   ...bothWays({ from: "tokyo", to: "atami", line: KODAMA, mode: "rail", operator: "jr-central", km: 104.6, minutes: 46, stops: 4, fareJpy: 4090, note: KODAMA_NOTE }),
   // Tokyo – Mishima: Ekitan's Kodama 801, 6:30 to 7:20.
   ...bothWays({ from: "tokyo", to: "mishima", line: KODAMA, mode: "rail", operator: "jr-central", km: 120.7, minutes: 50, stops: 5, fareJpy: 4070, note: KODAMA_NOTE }),
+
+  // ---- From the west (Ekitan's Shinkansen timetables, read 3 January 2027):
+  // to Atami the Kodama, the middle of the day's trains each way (Nagoya 113
+  // and 114, Kyoto 171 and 171, Shin-Osaka 187 and 188); to Mishima the
+  // Hikari that stop there, the usual time each way (Nagoya 74 and 75, Kyoto
+  // 110 and 111, Shin-Osaka 129 and 131). The pages read don't list the
+  // stops between, so each is left at Bento's default of one.
+  { from: "nagoya", to: "atami", line: KODAMA_NAGOYA, mode: "rail", operator: "jr-central", km: 261.4, minutes: 113, fareJpy: 8240, note: WEST_KODAMA_NOTE },
+  { from: "atami", to: "nagoya", line: KODAMA_NAGOYA, mode: "rail", operator: "jr-central", km: 261.4, minutes: 114, fareJpy: 8240, note: WEST_KODAMA_NOTE },
+  { from: "kyoto", to: "atami", line: KODAMA_KYOTO, mode: "rail", operator: "jr-central", km: 409.0, minutes: 171, fareJpy: 11550, note: WEST_KODAMA_NOTE },
+  { from: "atami", to: "kyoto", line: KODAMA_KYOTO, mode: "rail", operator: "jr-central", km: 409.0, minutes: 171, fareJpy: 11550, note: WEST_KODAMA_NOTE },
+  { from: "shin-osaka", to: "atami", line: KODAMA_SHIN_OSAKA, mode: "rail", operator: "jr-central", km: 448.0, minutes: 187, fareJpy: 12100, note: WEST_KODAMA_NOTE },
+  { from: "atami", to: "shin-osaka", line: KODAMA_SHIN_OSAKA, mode: "rail", operator: "jr-central", km: 448.0, minutes: 188, fareJpy: 12100, note: WEST_KODAMA_NOTE },
+  { from: "nagoya", to: "mishima", line: HIKARI_NAGOYA, mode: "rail", operator: "jr-central", km: 245.3, minutes: 74, fareJpy: 7910, note: WEST_HIKARI_NOTE },
+  { from: "mishima", to: "nagoya", line: HIKARI_NAGOYA, mode: "rail", operator: "jr-central", km: 245.3, minutes: 75, fareJpy: 7910, note: WEST_HIKARI_NOTE },
+  { from: "kyoto", to: "mishima", line: HIKARI_KYOTO, mode: "rail", operator: "jr-central", km: 392.9, minutes: 110, fareJpy: 10780, note: WEST_HIKARI_NOTE },
+  { from: "mishima", to: "kyoto", line: HIKARI_KYOTO, mode: "rail", operator: "jr-central", km: 392.9, minutes: 111, fareJpy: 10780, note: WEST_HIKARI_NOTE },
+  { from: "shin-osaka", to: "mishima", line: HIKARI_SHIN_OSAKA, mode: "rail", operator: "jr-central", km: 431.9, minutes: 129, fareJpy: 11770, note: WEST_HIKARI_NOTE },
+  { from: "mishima", to: "shin-osaka", line: HIKARI_SHIN_OSAKA, mode: "rail", operator: "jr-central", km: 431.9, minutes: 131, fareJpy: 11770, note: WEST_HIKARI_NOTE },
+
+  // ---- The Tokaido Line's locals from Yokohama and Ofuna to Atami (Ekitan,
+  // one train each way).
+  { from: "yokohama", to: "atami", line: TOKAIDO_YOKOHAMA, mode: "rail", operator: "jr-east", km: 75.8, minutes: 82, fareJpy: 1410, note: YOKOHAMA_NOTE },
+  { from: "atami", to: "yokohama", line: TOKAIDO_YOKOHAMA, mode: "rail", operator: "jr-east", km: 75.8, minutes: 77, fareJpy: 1410, note: YOKOHAMA_NOTE },
+  { from: "ofuna", to: "atami", line: TOKAIDO_YOKOHAMA, mode: "rail", operator: "jr-east", km: 58.1, minutes: 66, fareJpy: 1040, note: YOKOHAMA_NOTE },
+  { from: "atami", to: "ofuna", line: TOKAIDO_YOKOHAMA, mode: "rail", operator: "jr-east", km: 58.1, minutes: 60, fareJpy: 1040, note: YOKOHAMA_NOTE },
 
   // ---- JR's Tokaido Line either side of Atami. Odawara – Atami: the middle
   // of the daily locals in JR East's table, 24 down and 21 up (Ekitan 23);

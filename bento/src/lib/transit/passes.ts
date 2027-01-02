@@ -172,12 +172,13 @@ export const RAIL_PASSES: RailPass[] = [
   // pass and the JR EAST Pass, and that the JR EAST Pass, not this one,
   // covers JR Bus Kanto's bus up. Unconfirmed from JR, whose pass pages
   // refuse automated reads, so no saving is shown for Takasaki,
-  // Naganohara-Kusatsuguchi or the bus. The Izukyu Line (seed/izu.ts) is in:
-  // the page read on 5 December 2026 names Izu Kyuko, and Izukyu's own site
-  // (izukyu.co.jp/global_site/, read 2 January 2027) lists the JR TOKYO Wide
-  // Pass among its tickets for the line. JR's Ito Line from Atami isn't
-  // claimed, nor is Atami: no page read names them, and JR's pass pages
-  // can't be read.
+  // Naganohara-Kusatsuguchi or the bus. The Izukyu Line (seed/izu.ts): the
+  // page read on 5 December 2026 names Izu Kyuko, so its local trains
+  // between its own stations (Ito to Izukyu-Shimoda) count. Nothing read
+  // says how far the JR approach is covered, so Atami and JR's Ito Line
+  // aren't claimed, and the Odoriko, one fare from Tokyo, is left out
+  // (`excludeLines`): counting it would claim the JR part. (Izukyu's own
+  // site only advertises the pass.)
   {
     id: "tokyo-wide-3",
     family: "tokyo-wide",
@@ -198,7 +199,7 @@ export const RAIL_PASSES: RailPass[] = [
         "tokyo", "tokyo-teleport", "ueno", "uguisudani", "utsunomiya", "yokohama", "yotsuya", "yoyogi", "yurakucho",
         "ito", "jogasaki-kaigan", "izu-kogen", "kawazu", "izukyu-shimoda",
       ],
-      excludeLines: ["Tokaido Shinkansen"],
+      excludeLines: ["Tokaido Shinkansen", "Odoriko"],
     },
     checkedOn: "2026-12-05",
     source: "https://www.jreast.co.jp/en/multi/pass/tokyowidepass.html",

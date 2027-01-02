@@ -1336,17 +1336,28 @@ Explained in `../docs/bento/30-software/transit.md`.
   2027 (the open-air bath's short Wednesdays of 2028). Not in the Tokyo Wide
   Pass list.
 - `seed/izu.ts` is the Izu Peninsula: one area, `izu`, hub Ito (Mishima has
-  no city). The Kodama to Atami and Mishima, JR's locals Odawara – Atami and
-  Atami – Mishima, the locals from Atami through onto the Izukyu Line (one
-  line name, JR's fare on Atami – Ito, Izukyu's beyond, `THROUGH_FARES.izukyu`),
-  the Odoriko from Tokyo to three Izukyu stations (operator `izukyu`, as the
-  Fuji Excursion is `fujikyu`; its four daily trains each way in `DEPARTURES`
-  to an assumed 12 March 2027), the Sunzu Line and the bus to Shuzenji Onsen.
-  Tokai Bus's times are only on NAVITIME's service, so Mount Omuro and the
-  seven falls have no station. The Tokyo Wide Pass lists `izukyu` and its
-  stations, not Atami. The Kawazu festival is shut on every other day of
-  2027. `izu.test.ts` fails from 1 March 2027 (timetables), 13 March (the
-  Sunzu fare) and 1 November 2027 (2028's festival and Tokai-kan dates).
+  no city). The Kodama from Tokyo to Atami and Mishima, from the west the
+  Kodama to Atami and the Hikari to Mishima (each pair its own line name),
+  JR's locals to Atami from Yokohama, Ofuna and Odawara and Atami – Mishima,
+  the locals from Atami through onto the Izukyu Line (one line name, JR's
+  fare on Atami – Ito, Izukyu's beyond, `THROUGH_FARES.izukyu`), the Odoriko
+  from Tokyo to three Izukyu stations (operator `izukyu`; its four daily
+  trains each way in `DEPARTURES` to an assumed 12 March 2027), the Sunzu
+  Line and the bus to Shuzenji Onsen. A Shinkansen or local on to Ito on
+  one JR ticket is a `TWO_TRAIN_FARES` row (Tokyo ¥4,090). The Tokyo Wide
+  Pass counts only Izukyu's local trains between its stations (the Odoriko
+  is in its `excludeLines`). Tokai Bus's times are only on NAVITIME's
+  service, so Mount Omuro and the seven falls have no station. The ropeway's
+  `partly` is in `place-shelter.test.ts`'s later-draft list, not 0059.
+  Known blockers before loading live (transit.md): no ride to or from a
+  place with no station, the hub's rides on a stay and day-trip ride fares
+  not counted, no last train or bus, few rain-day places, Odawara's lines.
+  `izu.test.ts` fails from 1 March 2027 (timetables, with three other
+  files), 13 March (the Sunzu fare) and 1 November 2027 (2028's festival and
+  Tokai-kan dates).
+  Its edges start at Tokyo, Odawara, Yokohama, Ofuna, Nagoya, Kyoto and
+  Shin-Osaka, so a test that builds a graph without Takayama (Nagoya's
+  station) leaves Izu out too.
 - `seed/hakodate.ts` holds the first real flight (Haneda – Hakodate, a
   typical fare) beside the Hayabusa, whose Tokyo, Sendai and Shin-Aomori
   rides are each one exact through edge, so the Japan Rail Pass (which now
