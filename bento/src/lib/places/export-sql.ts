@@ -5,13 +5,16 @@
  *  signature stands until someone withdraws it in /admin. (A fact that must
  *  reach verified rows too goes in a migration, as 0032 does for
  *  closed_yearly.) closed_dates and dated_hours, one-off dates, are written the same way,
- *  and part_closures (0055). */
+ *  and part_closures (0055). shelter (0059) is written only where a seed
+ *  has its own: null leaves its category's default. */
 import { isCalendarDate } from "@/lib/calendar-date";
 import { isYearlyRange } from "@/lib/engine/closures";
+import { CATEGORY_SHELTER, SHELTER_LEVELS } from "@/lib/engine/shelter";
 import type { PlaceSeed } from "./seed/types";
 
-/** Refuses duplicate ids, links to places not in the batch, and malformed
- *  closures (yearly, dated, part closures) and dated hours. */
+/** Refuses duplicate ids, links to places not in the batch, malformed
+ *  closures (yearly, dated, part closures) and dated hours, and a shelter
+ *  that isn't a level or only repeats its category's default. */
 export function checkSeeds(all: readonly PlaceSeed[]): void {
   const seen = new Set<string>();
   for (const p of all) {
@@ -29,6 +32,10 @@ export function checkSeeds(all: readonly PlaceSeed[]): void {
       if (dated.has(h.date)) throw new Error(`${p.id} dated_hours gives ${h.date} twice`);
       if ((p.closedDates ?? []).includes(h.date)) throw new Error(`${p.id} dated_hours ${h.date} is also a closed date`);
       dated.add(h.date);
+    }
+    if (p.shelter !== undefined) {
+      if (!SHELTER_LEVELS.includes(p.shelter)) throw new Error(`${p.id} shelter "${p.shelter}" is not one of ${SHELTER_LEVELS.join(", ")}`);
+      if (p.shelter === CATEGORY_SHELTER[p.category]) throw new Error(`${p.id} shelter "${p.shelter}" is already the default for a ${p.category}: leave it out`);
     }
     const parts = new Set<string>();
     for (const c of p.partClosures ?? []) {
@@ -55,7 +62,7 @@ const cols = [
   "interest_tags", "energy", "crowd_level", "discovery", "signature", "physical_demand",
   "duration_taste_min", "duration_typical_min", "duration_full_min", "best_window", "crowd_note",
   "worth_it_if", "skip_if", "local_tip", "cost_jpy", "booking_req", "booking_lead_days",
-  "opens_at", "closes_at", "hours_vary", "closed_weekdays", "closed_yearly", "closed_dates", "dated_hours", "evening_only", "many_closed_weekdays", "part_closures", "conflicts_with", "pairs_with", "seasons", "sources",
+  "opens_at", "closes_at", "hours_vary", "closed_weekdays", "closed_yearly", "closed_dates", "dated_hours", "evening_only", "many_closed_weekdays", "part_closures", "conflicts_with", "pairs_with", "seasons", "sources", "shelter",
   "verification_status",
 ];
 
@@ -69,7 +76,7 @@ const row = (p: PlaceSeed) => [
   q(p.opens ?? null), q(p.closes ?? null), p.hoursVary ? "true" : "false", arr(p.closedWeekdays, "int[]"), arr(p.closedYearly, "text[]"), arr(p.closedDates, "date[]"), `${q(JSON.stringify(p.datedHours ?? []))}::jsonb`, p.eveningOnly ? "true" : "false", arr(p.manyClosedWeekdays, "int[]"),
   `${q(JSON.stringify(p.partClosures ?? []))}::jsonb`,
   arr(p.conflicts, "text[]"), arr(p.pairs, "text[]"),
-  arr(p.seasons, "text[]"), arr(p.sources, "text[]"),
+  arr(p.seasons, "text[]"), arr(p.sources, "text[]"), q(p.shelter ?? null),
   "'draft'",
 ];
 

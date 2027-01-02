@@ -154,6 +154,12 @@ grant delete on public.user_preferences to anon, authenticated;
 alter table public.user_preferences drop column if exists adult_confirmed_at;
 ```
 
+## Applying 0059 (places under cover, the day's rain mark)
+
+`bento/supabase/migrations/0059_place_shelter.sql` adds `places.shelter` (set by id for the 144 seed places whose category's level is wrong; null is the category's default), `itinerary_days.under_cover` (a day planned for rain the traveller mentioned), `clear_under_cover`, and a stale check in `apply_proposal` and `apply_proposal_with_dates` ([place data](../30-software/place-data.md), [data model](../30-software/data-model.md)). **Order: either way round**; the app reads again without either column on a database that has none. Apply it before loading a seed export that writes `places.shelter`. Run the whole file in the SQL editor once. Check: `select count(*) from information_schema.columns where (table_name, column_name) in (('places', 'shelter'), ('itinerary_days', 'under_cover'));` returns `2`, and `select to_regprocedure('public.clear_under_cover(uuid, date)');` names the function.
+
+**To undo 0059**, run `bento/supabase/undo/0059_place_shelter.sql` whole (tested on the race bench in `undo.test.ts`). It loses every day's rain mark, which is kept nowhere else, and the shelter levels, which the seeds still hold. Any app version keeps working after it: each reads again without the columns, and every place takes its category's level.
+
 ## Applying 0060 and the regenerated seeds (place hours, the Moiwa walk)
 
 The live graph and places are read from Supabase, so a merged change to the seeds does nothing on the site until it is loaded. This one has three parts, in this order, each safe to run twice and with old code (from the seed files, only this change's rows: step 3): `bento/supabase/seed_transit.sql` (the Moiwa foot station's pin, the 11-minute walk from Ropeway-iriguchi, and each ropeway direction's note with the shuttle's hours), `bento/supabase/seed_places_draft.sql` (draft rows only), then `bento/supabase/migrations/0060_shrine_hours.sql` (the same place facts by id, for rows already verified: Hiroshima Toshogu and Nezu Shrine's hours, Nezu's 1 January hours, Gunkanjima's required booking, the Carp game's 2027 closed days, and the new tips of Zojo-ji, Kato Shrine, Gunkanjima and the Carp game).

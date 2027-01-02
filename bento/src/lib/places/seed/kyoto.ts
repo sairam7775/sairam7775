@@ -105,14 +105,14 @@ export const kyoto: PlaceSeed[] = [
   // Adults ¥1,000 since 1 April 2026 (the temple's own notice). Hours 8:30–17:00
   // March to November, 9:00–16:30 December to February: shokoku-ji.jp/ginkakuji/,
   // read 30 Dec 2026. The shortest of the year is stored.
-  draft({ id: "kyt-ginkakuji", city: c, name: "Ginkaku-ji", nameJa: "銀閣寺", category: "temple", lat: 35.0270, lon: 135.7982,
+  draft({ id: "kyt-ginkakuji", city: c, name: "Ginkaku-ji", nameJa: "銀閣寺", category: "temple", shelter: "outdoor", lat: 35.0270, lon: 135.7982,
     station: "ginkakuji-michi", walk: 8, tags: ["shrines", "nature"], energy: 0.35, crowd: 0.6, discovery: 0.3, signature: 0.7,
     taste: 30, typical: 60, full: 80, opens: "09:00", closes: "16:30", hoursVary: true,
     crowdNote: "A one-way path, so it moves. Mid-afternoon it slows to a shuffle at the sand garden.",
     tip: "Not silver, never was. The moss garden and the hill path above it are the reason it is better than Kinkaku-ji, whatever the postcards say.",
     cost: 1000, seasons: ["koyo"], pairs: ["kyt-philosophers-path", "kyt-honen-in"], sources: ["shokoku-ji.jp"] }),
 
-  draft({ id: "kyt-honen-in", city: c, name: "Honen-in", nameJa: "法然院", category: "temple", lat: 35.0235, lon: 135.7970,
+  draft({ id: "kyt-honen-in", city: c, name: "Honen-in", nameJa: "法然院", category: "temple", shelter: "outdoor", lat: 35.0235, lon: 135.7970,
     station: "ginkakuji-michi", walk: 10, tags: ["shrines", "nature"], energy: 0.25, crowd: 0.1, discovery: 0.85, signature: 0.4,
     taste: 15, typical: 30, full: 45, opens: "06:00", closes: "16:00",
     crowdNote: "Often nobody at all. A thatched gate, two raked sand mounds, moss.",
@@ -126,7 +126,7 @@ export const kyoto: PlaceSeed[] = [
     tip: "One stop from Kyoto Station on the way to Fushimi Inari — do them together. The Hojo garden's checkerboard moss is modern and better than it sounds.",
     cost: 600, seasons: ["koyo"], pairs: ["kyt-fushimi-inari"], sources: ["tofukuji.jp"] }),
 
-  draft({ id: "kyt-sanjusangendo", city: c, name: "Sanjusangen-do", nameJa: "三十三間堂", category: "temple", lat: 34.9878, lon: 135.7717,
+  draft({ id: "kyt-sanjusangendo", city: c, name: "Sanjusangen-do", nameJa: "三十三間堂", category: "temple", shelter: "indoor", lat: 34.9878, lon: 135.7717,
     station: "shichijo", walk: 7, tags: ["shrines", "history", "art"], energy: 0.1, crowd: 0.4, discovery: 0.3, signature: 0.7,
     taste: 30, typical: 50, full: 70, opens: "09:00", closes: "16:00", hoursVary: true,
     crowdNote: "Steady but never packed — the hall is 120 metres long and people spread out.",
@@ -155,14 +155,14 @@ export const kyoto: PlaceSeed[] = [
     tip: "Free, vast, and ten minutes from the station. Take your shoes off and sit at the back of the main hall for ten minutes — that is the whole visit.",
     cost: 0, sources: ["hongwanji.kyoto"] }),
 
-  draft({ id: "kyt-nishiki-market", city: c, name: "Nishiki Market", nameJa: "錦市場", category: "market", lat: 35.0050, lon: 135.7640,
+  draft({ id: "kyt-nishiki-market", city: c, name: "Nishiki Market", nameJa: "錦市場", category: "market", shelter: "indoor", lat: 35.0050, lon: 135.7640,
     station: "shijo", walk: 5, tags: ["food", "shopping"], energy: 0.2, crowd: 0.85, discovery: 0.2, signature: 0.6,
     taste: 30, typical: 60, full: 90, window: ["before 11:00"], opens: "10:00", closes: "18:00",
     crowdNote: "One narrow street, five blocks, and by noon you move at the pace of the slowest person in it.",
     tip: "Eat as you go; most stalls now ask you not to walk while eating, so step to the side. Many close by five and some are shut on Wednesdays.",
     cost: 0, pairs: ["kyt-pontocho"], sources: ["kyoto-nishiki.or.jp"] }),
 
-  draft({ id: "kyt-pontocho", city: c, name: "Pontocho", nameJa: "先斗町", category: "street", lat: 35.0060, lon: 135.7710,
+  draft({ id: "kyt-pontocho", city: c, name: "Pontocho", nameJa: "先斗町", category: "street", shelter: "partly", lat: 35.0060, lon: 135.7710,
     station: "sanjo", walk: 4, tags: ["food", "nightlife"], energy: 0.15, crowd: 0.7, discovery: 0.3, signature: 0.6,
     taste: 15, typical: 45, full: 120, window: ["after 17:30"], eveningOnly: true,
     crowdNote: "Dead by day. From dusk it is the prettiest lane in the city and every restaurant is full by eight.",
@@ -201,7 +201,7 @@ export const kyoto: PlaceSeed[] = [
     sources: ["nijo-jocastle.city.kyoto.lg.jp"] }),
 
   // Closed 28 Dec – 4 Jan (休止日 「年末年始（１２月２８日から１月４日）」): kyoto-gosho.kunaicho.go.jp/visit, read 20 Nov 2026.
-  draft({ id: "kyt-imperial-palace", city: c, name: "Kyoto Imperial Palace", nameJa: "京都御所", category: "palace", lat: 35.0254, lon: 135.7621,
+  draft({ id: "kyt-imperial-palace", city: c, name: "Kyoto Imperial Palace", nameJa: "京都御所", category: "palace", shelter: "outdoor", lat: 35.0254, lon: 135.7621,
     station: "imadegawa", walk: 8, tags: ["history"], energy: 0.3, crowd: 0.3, discovery: 0.4, signature: 0.5,
     taste: 30, typical: 60, full: 90, opens: "09:00", closes: "16:00", hoursVary: true, closedWeekdays: [1], closedDates: afterHoliday([1]),
     crowdNote: "Free entry since 2016 and still uncrowded — the park around it is enormous.",
@@ -222,7 +222,7 @@ export const kyoto: PlaceSeed[] = [
     tip: "Daisen-in and Koto-in are the ones to pay for — dry gardens with nobody in them. This is the Kyoto that the tour buses miss entirely.",
     cost: 500, seasons: ["koyo"], sources: ["wikivoyage"] }),
 
-  draft({ id: "kyt-kinkakuji", city: c, name: "Kinkaku-ji", nameJa: "金閣寺", category: "temple", lat: 35.0394, lon: 135.7292,
+  draft({ id: "kyt-kinkakuji", city: c, name: "Kinkaku-ji", nameJa: "金閣寺", category: "temple", shelter: "outdoor", lat: 35.0394, lon: 135.7292,
     station: "kinkakuji-michi", walk: 5, tags: ["shrines", "history"], energy: 0.2, crowd: 0.9, discovery: 0.05, signature: 0.85,
     taste: 30, typical: 45, full: 60, window: ["before 09:30"], opens: "09:00", closes: "17:00",
     crowdNote: "The most visited building in Kyoto. A one-way path past the pavilion, and by eleven it is a queue for the one photograph.",
@@ -285,7 +285,7 @@ export const kyoto: PlaceSeed[] = [
   // runs ended on 29 December and restart on 1 March 2027 with new cars
   // (sagano-kanko.co.jp, top page). Both read 31 December 2026: recheck the
   // 2027 timetable once it is published. 0056 sets all this by id.
-  draft({ id: "kyt-sagano-train", city: c, name: "Sagano Romantic Train", nameJa: "嵯峨野トロッコ列車", category: "nature", lat: 35.0180, lon: 135.6790,
+  draft({ id: "kyt-sagano-train", city: c, name: "Sagano Romantic Train", nameJa: "嵯峨野トロッコ列車", category: "nature", shelter: "partly", lat: 35.0180, lon: 135.6790,
     station: "saga-arashiyama", walk: 5, tags: ["nature"], energy: 0.1, crowd: 0.7, discovery: 0.3, signature: 0.5,
     taste: 30, typical: 60, full: 120, booking: "recommended", lead: 30, opens: "09:02", closes: "17:04", hoursVary: true, closedWeekdays: [3],
     closedDates: datesFrom("2026-12-30", "2027-02-28"),
@@ -322,7 +322,7 @@ export const kyoto: PlaceSeed[] = [
     tip: "Closed Wednesdays. Fifty-odd real locomotives, a working turntable, and a rooftop deck where the actual Shinkansen passes below. The best rainy-day option with children in Kyoto.",
     cost: 1500, closedYearly: ["12-30..01-01"], sources: ["kyotorailwaymuseum.jp"] }),
 
-  draft({ id: "kyt-kyoto-tower", city: c, name: "Kyoto Tower", nameJa: "京都タワー", category: "viewpoint", lat: 34.9875, lon: 135.7593,
+  draft({ id: "kyt-kyoto-tower", city: c, name: "Kyoto Tower", nameJa: "京都タワー", category: "viewpoint", shelter: "indoor", lat: 34.9875, lon: 135.7593,
     station: "kyoto", walk: 3, tags: ["popculture"], energy: 0.1, crowd: 0.5, discovery: 0.05, signature: 0.3,
     taste: 20, typical: 30, full: 45, opens: "10:00", closes: "21:00",
     crowdNote: "Never a long wait; never especially memorable.",

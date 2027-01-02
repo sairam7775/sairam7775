@@ -3,6 +3,7 @@
 import type { ClosedRide, TimedRide } from "./timed-rides";
 import type { BookingRequirement, BudgetBand, CoverageTier, InterestTag, TravelPace, VerificationStatus } from "@/lib/types";
 import type { Ride } from "@/lib/transit/types";
+import type { Shelter } from "./shelter";
 
 /** A part of a place shut on these dates, "YYYY-MM-DD"; `part` is a short
  *  name from the place's data ("Ninomaru Palace"). */
@@ -81,6 +82,9 @@ export interface PlaceInput {
   lon?: number | null;
   /** "koyo", "sakura" — when a place is at its best. Optional. */
   seasons?: string[];
+  /** The place's own shelter level (`places.shelter`), set only where its
+   *  category's default is wrong. Read through `shelterOf`, never directly. */
+  shelter?: Shelter;
   crowdNote?: string | null;
   localTip?: string | null;
 }
@@ -143,6 +147,9 @@ export interface Weights {
   paceStrain: number;
   /** Score points a half hour of extra travel costs at the growth step. */
   travelPerHalfHour: number;
+  /** Points a stop in the open costs (a stop partly in the open, half):
+   *  0, so no term at all, except on a day planned under cover. */
+  shelter: number;
 }
 
 /** A date's travel around its sightseeing (`travelDayMoves`): a travel

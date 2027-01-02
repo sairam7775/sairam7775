@@ -93,7 +93,7 @@ export const toyama: PlaceSeed[] = [
 
   // Free. 9:00 to 16:30, open through New Year 2026–27 (the city's New Year
   // list; its Iwase walk gives about 10 minutes inside).
-  draft({ id: "tym-port-tower", city: c, name: "Toyama Port Observatory", nameJa: "富山港展望台", category: "viewpoint", lat: 36.7581, lon: 137.2276,
+  draft({ id: "tym-port-tower", city: c, name: "Toyama Port Observatory", nameJa: "富山港展望台", category: "viewpoint", shelter: "indoor", lat: 36.7581, lon: 137.2276,
     station: "higashi-iwase", walk: 13, skipIf: ["limited_mobility", "wheelchair", "step_free"], tags: ["nature", "offbeat"], energy: 0.4, crowd: 0.2, discovery: 0.5, signature: 0.4, physical: 0.5,
     taste: 10, typical: 15, full: 25, opens: "09:00", closes: "16:30", window: ["late_morning", "afternoon"],
     crowdNote: "Our guess: quiet.",

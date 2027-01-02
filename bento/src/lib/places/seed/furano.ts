@@ -9,7 +9,7 @@ export const furano: PlaceSeed[] = [
   // 10:00–18:00 (19:00 from 20 June to 31 August); closed 9–13 November and
   // 31 December – 1 January in FY2026; seven minutes from JR Furano
   // (marche.furano.jp/?page_id=1289).
-  draft({ id: "fur-marche", city: c, name: "Furano Marche", nameJa: "フラノマルシェ", category: "market", lat: 43.3422, lon: 142.3869,
+  draft({ id: "fur-marche", city: c, name: "Furano Marche", nameJa: "フラノマルシェ", category: "market", shelter: "indoor", lat: 43.3422, lon: 142.3869,
     station: "furano", walk: 7, tags: ["food", "shopping"], energy: 0.2, crowd: 0.5, discovery: 0.2, signature: 0.5, physical: 0.1,
     taste: 20, typical: 40, full: 60, opens: "10:00", closes: "18:00", hoursVary: true,
     closedDates: ["2026-12-31", "2027-01-01"],
@@ -34,7 +34,7 @@ export const furano: PlaceSeed[] = [
   // shortest: 12:00 to 19:45. No evening window: the last regular bus back
   // leaves at 15:55, so the lights after dark need the winter buses or a
   // taxi (the tip says so).
-  draft({ id: "fur-ningle-terrace", city: c, name: "Ningle Terrace", nameJa: "ニングルテラス", category: "shopping", lat: 43.3292, lon: 142.3497,
+  draft({ id: "fur-ningle-terrace", city: c, name: "Ningle Terrace", nameJa: "ニングルテラス", category: "shopping", shelter: "outdoor", lat: 43.3292, lon: 142.3497,
     station: "shin-furano-prince-bus", walk: 2, tags: ["shopping", "nature"], energy: 0.2, crowd: 0.4, discovery: 0.3, signature: 0.6, physical: 0.1,
     taste: 20, typical: 40, full: 60, opens: "12:00", closes: "19:45", hoursVary: true,
     crowdNote: "Busiest after dark, when the cabins are lit.",

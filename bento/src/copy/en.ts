@@ -764,6 +764,8 @@ export const en = {
         notCovered: (city: string) => `Bento doesn't know ${city} well enough yet to re-plan a day there. Your day is as it was.`,
         placeGone: (name: string | null) => `${name ? `${name}, which you pinned on this day,` : "A stop you pinned on this day"} can't be planned with any more. Unpin it, then re-plan the day. Your day is as it was.`,
         failed: "That day couldn't be re-planned just now. Your day is as it was; try again in a moment.",
+        // A stop held for its ticket on a day planned for rain that the new plan would miss.
+        bookingClash: (place: string, time: string) => `You have a booking at ${place} at ${time}, and this re-plan would miss it. Your day is as it was: change the booking or the day's start first.`,
       },
     },
   },
@@ -776,6 +778,13 @@ export const en = {
     freeTimeNote: (name: string, at: string) => `Nothing planned until ${name} at ${at}.`,
     map: "Map",
     openMap: (name: string) => `Open ${name} in Google Maps`,
+    // A day planned for rain the traveller mentioned (0059). Bento has no
+    // forecast: the mark says what the plan is, never the weather.
+    rain: {
+      mark: "Planned for rain. Re-plans keep it under cover; places you add yourself aren't checked.",
+      clear: "Clear",
+      clearLabel: "Clear planned for rain",
+    },
     about: "About this place",
     budgetEndsLabel: "Day budget ends here",
     budgetEnds: (budget: string) => `${budget} day ends here`,
@@ -1098,6 +1107,9 @@ export const en = {
       removed: "out",
     },
     pinned: "pinned",
+    // How much of a stop is under cover, on a day planned under cover for
+    // rain the traveller mentioned. Words about the place, never the weather.
+    shelter: { indoor: "under cover", partly: "partly outdoors", outdoor: "outdoors" },
     out: (names: string) => `Out: ${names}`,
     leftOut: "Left out, and why",
     overpacked: "Bento thinks this is too much moving for the nights you have.",
@@ -1762,6 +1774,10 @@ export const en = {
       effort: "more effort than you said you wanted",
       mightSkip: (why: string) => `you might skip it: ${why}`,
       pricey: (band: string) => `pricey for your budget here (${band})`,
+      // Only on a day planned under cover for rain the traveller mentioned:
+      // about the place, never the weather.
+      partlyOpen: "partly in the open air",
+      inTheOpen: "in the open air",
       // Added by the scheduler.
       opensAt: (time: string) => `opens at ${time}`,
       opensAtWait: (time: string) => `opens at ${time}, so a short wait`,
@@ -1787,6 +1803,12 @@ export const en = {
       noDuration: "no verified duration on record",
       alreadyPlanned: "already in the trip on another day",
       excluded: (what: string) => `you said never: ${what}`,
+      // A day planned under cover for rain the traveller mentioned (Bento has
+      // no forecast).
+      outdoors: "in the open air, and this day is planned under cover",
+      // All of them in one line, first, on a day planned for rain.
+      outdoorsAll: "Places in the open air",
+      outdoorsMany: (names: string, more: number) => `left out of a day planned for rain: ${names}${more ? `, and ${more} more` : ""}`,
       notSuitable: (need: string) => `marked as one to skip for ${need}`,
       closed: (weekday: string) => `closed on ${weekday}s`,
       closedDate: "closed on this date",
@@ -1827,6 +1849,11 @@ export const en = {
       // A pinned evening stop the day waits over two hours for.
       freeTime: (until: string, name: string) => `Free time until ${until}, when ${name} is at its best`,
       liftedStart: (at: string, from: string) => `This day now starts about ${at}, after you could arrive from ${from}. Say a start time to change it`,
+      // A day planned for rain the traveller mentioned, in a city with too
+      // little under cover to fill it. About the places, never the weather.
+      // Each level by name, so nothing partly in the open is said to be under a roof.
+      littleUnderCover: (city: string, indoor: string, partly: string, open: string) =>
+        `${city} has little under cover. Under a roof: ${indoor || "nothing that fits this day"}${partly ? `. Partly in the open: ${partly}` : ""}. In the open: ${open}`,
       beforeArrival: (start: string, arrive: string) => `This day starts at ${start}, before you could arrive from your last stay (about ${arrive}, after checking out and the train)`,
       /** A local bus on a hop inside the day, after its last of the day. */
       lastBusGone: (from: string, to: string, at: string) => `The last bus from ${from} to ${to} Bento plans on leaves at ${at}, before you get there: take a taxi`,

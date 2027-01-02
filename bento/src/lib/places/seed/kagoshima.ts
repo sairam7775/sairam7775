@@ -61,7 +61,7 @@ export const kagoshima: PlaceSeed[] = [
     tip: "Free. The classic view of the city with Sakurajima behind it, from the hill where Saigo Takamori made his last stand in 1877. A steep forest path climbs from Terukuni Shrine; the City View loop bus stops at the top (¥230, about 25 minutes from Kagoshima-Chuo).",
     cost: 0, closedWeekdays: [], pairs: ["kgs-terukuni"], sources: ["kagoshima-yokanavi.jp/spot/10002", "japan-guide.com/e/e4607.html"] }),
 
-  draft({ id: "kgs-tenmonkan", city: c, name: "Tenmonkan", nameJa: "天文館", category: "street", lat: 31.5905, lon: 130.5544,
+  draft({ id: "kgs-tenmonkan", city: c, name: "Tenmonkan", nameJa: "天文館", category: "street", shelter: "indoor", lat: 31.5905, lon: 130.5544,
     station: "tenmonkan-dori", walk: 1, tags: ["shopping", "food", "nightlife"], energy: 0.2, crowd: 0.5, discovery: 0.1, signature: 0.4, physical: 0.1,
     taste: 20, typical: 60, full: 120,
     crowdNote: "Busy in the evenings and at weekends.",
@@ -91,7 +91,7 @@ export const kagoshima: PlaceSeed[] = [
 
   // Lit from sunset to 22:00 (kagoshima-yokanavi.jp, spot/20047). Walk
   // ESTIMATED from the map; the city's page gives about 10 minutes.
-  draft({ id: "kgs-goromon", city: c, name: "Goromon Gate", nameJa: "鶴丸城御楼門", category: "castle", lat: 31.5983, lon: 130.5557,
+  draft({ id: "kgs-goromon", city: c, name: "Goromon Gate", nameJa: "鶴丸城御楼門", category: "castle", shelter: "outdoor", lat: 31.5983, lon: 130.5557,
     station: "kagoshima-shiyakusho-mae", walk: 5, tags: ["history"], energy: 0.1, crowd: 0.2, discovery: 0.4, signature: 0.3, physical: 0.1,
     taste: 10, typical: 15, full: 20,
     crowdNote: "Quiet.",

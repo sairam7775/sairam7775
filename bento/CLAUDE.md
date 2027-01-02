@@ -367,6 +367,19 @@ Explained in `../docs/bento/50-operations/curation.md` and `../docs/bento/30-sof
   the exporter fails otherwise.
 - Hours are same-day: `closes` must be after `opens`. An overnight venue
   gets `closes: "23:59"` and the real time in the tip.
+- Shelter (0059, `shelter`: indoor, partly, outdoor) comes from the
+  category (`CATEGORY_SHELTER`, `engine/shelter.ts`, the one table of
+  defaults); a seed sets its own only where that is wrong, never equal to
+  the default (the exporter refuses it). Always read it through
+  `shelterOf`. The column holds only those values (null: the default), set
+  by id in 0059 too (`db/place-shelter.test.ts`). Not in `PLACE_COLUMNS`:
+  the catalogue's read for Bento Man and the trip page's stop-warnings read
+  (the day box's cue) name it beside the list, and each reads again
+  without it on a database from before 0059 (42703 naming shelter). The
+  rain mark is cleared by the day box's Clear (`clear_under_cover`, trip
+  lock first) or by accepting an `under_cover_off` proposal
+  (`apply_proposal`, under the same lock); nothing else writes it.
+  It describes the place, never the weather.
 - Evening-only (0033, `eveningOnly`) only where the place's own notes say
   it is dead or closed by day; set by id in a migration for verified rows.
 - Seasonal hours are never promised (0026): a place whose hours change
@@ -661,6 +674,24 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   said as general, and the tool counts the ask (`noteBackgroundAsk`). Never
   hours, prices or anything a traveller acts on. Guarded by `tools.test.ts`
   and the `fact-background-*` eval scenarios.
+- Rain the traveller mentions is `replan_day`'s `under_cover`
+  (`planDayUnderCover`, `engine/under-cover.ts`): open-air places leave
+  unless pinned or booked; a day left under half full is filled around what
+  it holds, partly covered places first, then at most two open-air ones,
+  with the `littleUnderCover` warning naming each level. The result
+  gives each stop's `shelter`, `partly_open` and `still_outdoors` (never
+  "all under cover"); the proposal card shows a small cue
+  (`copy.proposal.shelter`). Accepting it marks the day
+  (`itinerary_days.under_cover`, 0059, set only by `apply_proposal` from a
+  day that says `under_cover`, refused as stale when `under_cover_was`
+  no longer matches): later `replan_day` and `plan_days` calls stay under
+  cover until `under_cover_off` or the day box's Clear (`clearRainDay`);
+  hand edits aren't blocked, and the box cues stops in the open. Bento has no
+  forecast: no copy, prompt or tool text may claim weather to come
+  (`no-forecast.test.ts`). Every other day's plan and result are
+  byte-identical (the `shelter` weight is 0 there). Evals:
+  `change-rain-under-cover`, `change-rain-pinned-outdoors`,
+  `change-rain-little-cover`, `rain-no-forecast`.
 - A change to how a typed name finds a place record (the stores'
   `searchPlaces` in `store.memory.ts` and `store.supabase.ts`, and
   `place_background`'s choice among the matches) is checked over the whole

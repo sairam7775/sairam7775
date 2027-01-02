@@ -86,7 +86,7 @@ export const miyakojima: PlaceSeed[] = [
   // (hakuaiueno.com). Its pages don't give opening hours, and other sites
   // disagree: 9:30–17:30, last entry 17:00 (Rurubu, Ekitan), stored here,
   // or 9:00–18:00 (Jalan, the tourism association). 301 m from its stop.
-  draft({ id: "myk-german-village", city: c, name: "Ueno German Culture Village", nameJa: "うえのドイツ文化村", category: "museum", lat: 24.7191, lon: 125.3243,
+  draft({ id: "myk-german-village", city: c, name: "Ueno German Culture Village", nameJa: "うえのドイツ文化村", category: "museum", shelter: "partly", lat: 24.7191, lon: 125.3243,
     station: "ueno-german-village", walk: 4, tags: ["history", "offbeat"], energy: 0.2, crowd: 0.2, discovery: 0.5, signature: 0.45, physical: 0.2,
     taste: 30, typical: 60, full: 120, opens: "09:30", closes: "17:30", closedWeekdays: [2, 4],
     crowdNote: "Our guess: quiet.",

@@ -21,7 +21,7 @@ export const asahikawa: PlaceSeed[] = [
   // calendar, as Codex read it). Last entry 15:00 in winter, 16:00 in
   // summer. Stored as winter's hours. Bus 41 or 47 from the station, about
   // 40 minutes.
-  draft({ id: "ash-asahiyama-zoo", city: c, name: "Asahiyama Zoo", nameJa: "旭山動物園", category: "park", lat: 43.7681, lon: 142.4798,
+  draft({ id: "ash-asahiyama-zoo", city: c, name: "Asahiyama Zoo", nameJa: "旭山動物園", category: "park", shelter: "partly", lat: 43.7681, lon: 142.4798,
     station: "asahiyama-zoo-bus", walk: 1, tags: ["nature"], energy: 0.4, crowd: 0.6, discovery: 0.1, signature: 0.8, physical: 0.3,
     taste: 90, typical: 150, full: 210, opens: "10:30", closes: "15:30", hoursVary: true,
     closedDates: ["2026-12-30", "2026-12-31", "2027-01-01", ...datesFrom("2027-04-08", "2027-04-28"), ...datesFrom("2027-11-04", "2027-11-10")],

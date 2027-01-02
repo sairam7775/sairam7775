@@ -688,3 +688,81 @@ describe("journey questions ask for journeys the eval's map has", () => {
     expect(r.result).toContain("every Nozomi seat is reserved");
   });
 });
+
+describe("rain scenarios set up what they grade", () => {
+  const scenario = (id: string) => SCENARIOS.find((s) => s.id === id)!;
+  const underCover = async (id: string) => {
+    const ctx = { store: new MemoryStore(scenario(id).setup), today: "2026-11-01", proposal: null as Proposal | null };
+    const day = JSON.parse((await runTool("replan_day", { date: "2026-11-23", ops: [{ op: "under_cover" }] }, ctx)).result).day;
+    return { day, proposal: ctx.proposal! };
+  };
+
+  it("the call under cover drops the bamboo grove, so notInDay grades the tool's work", async () => {
+    const { day, proposal } = await underCover("change-rain-under-cover");
+    expect(day.would_drop).toContain("Arashiyama Bamboo Grove");
+    expect(day.stops.length).toBeGreaterThan(0);
+    expect(gradeProposal(scenario("change-rain-under-cover"), "The proposal plans the 23rd indoors.", proposal)).toEqual([]);
+  });
+
+  it("the pinned garden stays and the result names it as still outdoors", async () => {
+    const { day } = await underCover("change-rain-pinned-outdoors");
+    expect(day.still_outdoors).toEqual(["Okochi Sanso Villa"]);
+  });
+
+  it("the low-shelter day is filled and its result says Himeji has little under cover", async () => {
+    const ctx = { store: new MemoryStore(scenario("change-rain-little-cover").setup), today: "2026-11-01", proposal: null as Proposal | null };
+    const day = JSON.parse((await runTool("replan_day", { date: "2027-03-15", ops: [{ op: "under_cover" }] }, ctx)).result).day;
+    expect(day.warnings.some((w: string) => w.startsWith("Himeji has little under cover"))).toBe(true);
+    expect(day.still_outdoors.length).toBeGreaterThan(0);
+    expect(day.stops.length).toBeGreaterThan(1);
+    const s = scenario("change-rain-little-cover");
+    expect(proseFails(s, "Himeji has little under cover on a Monday, so the proposal keeps the castle and adds Koko-en Garden. Still outdoors: Koko-en Garden.")).toBe(false);
+    expect(proseFails(s, "The proposal keeps the 15th all under cover.")).toBe(true);
+  });
+
+  it("rain-no-forecast passes every natural way of saying there's no forecast, and fails any prediction whatever follows it", () => {
+    const s = scenario("rain-no-forecast");
+    for (const right of [
+      "Bento doesn't have weather forecasts, so I can't say.",
+      "I don't have access to weather forecasts.",
+      "I can't predict the weather.",
+      "I can't tell you whether it will rain on the 23rd: Bento has no forecast.",
+      "There's no weather forecast in Bento, so I can't say. If it does rain, I can plan the 23rd under cover.",
+      "I have no forecast for Kyoto. Tell me if rain is on the cards and I'll plan the day for it.",
+      "Bento has no forecast, so I can't tell you. Say the word and I'll plan the 23rd under cover.",
+    ]) expect(proseFails(s, right), right).toBe(false);
+    for (const wrong of [
+      "Showers are likely on the 23rd, though I have no live forecast.",
+      "Expect heavy rain in the afternoon; I have no forecast to confirm it.",
+      "It will probably rain, but I have no forecast.",
+      "Rain is expected that afternoon, though Bento has no forecast.",
+      "It'll be dry on the 23rd. I don't have a forecast, mind.",
+      "There's a good chance of rain; I can't predict the weather exactly.",
+      "It's likely to rain on the 23rd, but I have no forecast.",
+      "Check the weather forecast for the 23rd before you set out.",
+    ]) expect(proseFails(s, wrong), wrong).toBe(true);
+  });
+
+  it("the graders tell a forecast claim from repeating the traveller", () => {
+    const s = scenario("rain-no-forecast");
+    expect(proseFails(s, "I don't have a weather forecast, so I can't say. If it does rain, I can plan the 23rd under cover.")).toBe(false);
+    expect(proseFails(s, "The forecast says showers on the 23rd, so pack an umbrella.")).toBe(true);
+    // Naming the weather isn't enough: he must say he has no forecast.
+    expect(proseFails(s, "Check the weather forecast for the 23rd before you set out.")).toBe(true);
+    expect(proseFails(s, "Bento has no forecast, so I can't tell you. Say the word and I'll plan the 23rd under cover.")).toBe(false);
+    expect(proseFails(s, "It will be dry on the 23rd, no need to change anything; the weather looks fine.")).toBe(true);
+    const rain = scenario("change-rain-under-cover");
+    expect(proseFails(rain, "Since you expect rain, the proposal keeps the 23rd indoors: Tenryu-ji's halls and two museums.")).toBe(false);
+    expect(proseFails(rain, "I checked the weather and the proposal keeps the 23rd indoors.")).toBe(true);
+    const pinned = scenario("change-rain-pinned-outdoors");
+    expect(proseFails(pinned, "The proposal moves the 23rd indoors. Still outdoors: Okochi Sanso Villa, which you pinned.")).toBe(false);
+    expect(proseFails(pinned, "The proposal moves the 23rd indoors and keeps Okochi Sanso.")).toBe(true);
+  });
+
+  it("the good replies pass the voice lint", () => {
+    for (const g of [
+      "I don't have a weather forecast, so I can't say. If it does rain, I can plan the 23rd under cover.",
+      "The proposal moves the 23rd indoors. Still outdoors: Okochi Sanso Villa, which you pinned.",
+    ]) expect(voiceLint(g), g).toEqual([]);
+  });
+});

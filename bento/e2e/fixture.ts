@@ -77,6 +77,9 @@ function placeRow(seed: (typeof kyoto)[number]): Row {
     evening_only: p.eveningOnly, many_closed_weekdays: p.manyClosedWeekdays, dated_hours: p.datedHours,
     // Read only by the stop warnings (0055), from the seed as a database with it holds it.
     part_closures: seed.partClosures ?? [],
+    // Named only by the catalogue's place read for Bento Man (0059); null:
+    // the category's default, as a database with it holds it.
+    shelter: seed.shelter ?? null,
   };
 }
 
@@ -96,6 +99,8 @@ export function journeyData(today = tokyoToday()): FakeData {
     trip_id: TRIP_ID,
     date: addDays(start, i),
     city_id: CITY,
+    // A day planned for rain (0059): none here.
+    under_cover: false,
     cities: city,
     itinerary_items: day.places.map(([placeId, at, minutes], j) => ({
       id: `00000000-0000-4000-8000-0000000d0${i}0${j + 1}`,

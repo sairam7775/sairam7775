@@ -146,6 +146,11 @@ export interface DayRow {
    *  must not depend on that. Absent when the store didn't read it. */
   city?: { name: string; tier: CoverageTier } | null;
   items: ItemRow[];
+  /** Planned under cover for rain the traveller mentioned
+   *  (`itinerary_days.under_cover`, 0059): later re-plans of the day stay
+   *  under cover until the rain is said to be off. Absent from a store or
+   *  database without it. */
+  underCover?: boolean;
 }
 
 export interface TripState {
