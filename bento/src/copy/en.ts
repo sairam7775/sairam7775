@@ -2500,7 +2500,7 @@ export const en = {
     // The date its words last changed. The trip reminders paragraph shows only
     // once they can be turned on (BENTO_TRIP_REMINDERS): set its date to the
     // day they are switched on (docs/bento/50-operations/deploying.md).
-    updated: (reminders: boolean) => (reminders ? "Last updated 1 January 2027" : "Last updated 31 December 2026"),
+    updated: (reminders: boolean) => (reminders ? "Last updated 1 January 2027" : "Last updated 2 January 2027"),
     intro: "Bento is a trip planner. This page says what it keeps about you, who else handles it, and what you can do about it. In short: your plan stays yours, booking references are encrypted, and usage analytics only run if you say yes.",
     // Links shown under a section, by the section's key.
     links: {
@@ -2526,10 +2526,12 @@ export const en = {
         heading: "Bento Man and the confirmation reader",
         // `chat` is the provider this deployment uses for Bento Man (BENTO_MAN_PROVIDER);
         // null when the setting is one Bento doesn't know, which names none.
+        // The Gemini words are true only while its project is on Google's paid
+        // service: change them before it goes back to the free one (privacy.md).
         body: (chat: "gemini" | "anthropic" | null) => (chat === null
           ? "What you write to Bento Man is sent to an AI model provider to produce the reply, together with your trip's dates, route and plan."
           : chat === "gemini"
-          ? "What you write to Bento Man is sent to an AI model provider to produce the reply, together with your trip's dates, route and plan. Today that provider is Google (Gemini). On the plan Bento currently uses, Google may use this text to improve its products, so don't write anything to Bento Man you wouldn't want stored by Google."
+          ? "What you write to Bento Man is sent to an AI model provider to produce the reply, together with your trip's dates, route and plan. Today that provider is Google (Gemini), on its paid service. Google doesn't use this text or Bento Man's replies to improve its products. It keeps them for a limited time to detect misuse and to meet legal duties, and may store them briefly in any country where it or its agents have facilities. Please still leave out anything Bento Man doesn't need, such as passport or card numbers."
           : "What you write to Bento Man is sent to an AI model provider to produce the reply, together with your trip's dates, route and plan. Today that provider is Anthropic (Claude), which does not use it to train its models.") +
           "\n\nWhen you paste a confirmation email into the booking form, Bento first takes out the booking references, email addresses, phone numbers and long card or ticket numbers it recognises, and fills the reference in for you itself. The rest of the text, including names, goes to Anthropic (Claude) only to fill in the form. Bento saves nothing until you press Save. Booking references are never sent to Bento Man.",
       },
@@ -2572,9 +2574,7 @@ export const en = {
             : "Supabase (database and sign-in), Vercel (hosting), Resend (sending Bento's emails), Cloudflare (forwarding what you write to us), Anthropic (Bento Man and reading pasted confirmations) and, only with your consent, PostHog (analytics, EU).") +
           (googleSignIn ? " If you continue with Google, Google also confirms who you are and shares your email address and name with Bento." : "") +
           " What you write to us by email arrives in the operator's Gmail inbox, which Google runs under its own terms and privacy policy." +
-          (chat === "gemini"
-            ? " Apart from that inbox and Google's use of Bento Man messages described above, each handles data only to provide its service to Bento."
-            : " Apart from that inbox, each handles data only to provide its service to Bento."),
+          " Apart from that inbox, each handles data only to provide its service to Bento.",
       },
       maps: {
         heading: "Map and directions links",

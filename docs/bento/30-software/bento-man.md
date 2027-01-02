@@ -4,7 +4,7 @@ status: accepted
 code:
   - bento/src/lib/bento-man/
   - bento/scripts/eval-bento-man.ts
-last_reviewed: 2026-12-31
+last_reviewed: 2027-01-02
 ---
 
 # Bento Man: how it's built
@@ -68,7 +68,7 @@ The prompt keeps Bento Man on Japan travel ("WHAT YOU TALK ABOUT") and says the 
 | Reading pasted bookings | Anthropic Haiku 4.5, **no tools** | Independent of the chat provider |
 
 - **Production** is set to the Gemini provider. When that was last confirmed, and the reasons and costs, are kept privately. The code's default is still Anthropic (manifest contradiction C4).
-- Free-tier Gemini prompts may be used by Google to improve its products, so production booking text must not go through it; the booking reader stays on Anthropic.
+- Production uses Gemini's paid service (since 2 January 2027): Google's terms say its prompts aren't used to improve products. On the free service they may be, so a key on it must never carry production chats; the privacy page's words depend on this ([privacy](../40-non-functional/privacy.md)). The booking reader stays on Anthropic.
 - **Every new provider or model must pass the evaluation** against the real model before use. Mocks and unit tests don't count.
 
 ## The evaluation
