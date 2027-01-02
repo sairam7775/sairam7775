@@ -32,12 +32,12 @@ describe("DayTripCard", () => {
   });
 
   it("explains the ~ of a fare with a part missing, which has no figure of its own", () => {
-    expect(html("there", leg({ fareJpy: null, fareKind: "estimate", summary: "Tokyo → Tobu-Nikko · 2h · ~¥803 + 1 fare missing" }))).toContain("~ before a fare");
+    expect(html("there", leg({ fareJpy: null, fareKind: "estimate", summary: "Tokyo → Tobu-Nikko · 2h · ~¥803 + 1 fare missing" }))).toContain("“~” before a fare");
   });
 
   it("explains a ~ only where there is one", () => {
-    expect(html("back")).not.toContain("~ before a fare");
-    expect(html("back", leg({ fareKind: "estimate" }))).toContain("~ before a fare");
+    expect(html("back")).not.toContain("“~” before a fare");
+    expect(html("back", leg({ fareKind: "estimate" }))).toContain("“~” before a fare");
   });
 
   it("says so where Bento has no train, with no directions to nowhere", () => {

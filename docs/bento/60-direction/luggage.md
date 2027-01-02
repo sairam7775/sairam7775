@@ -47,6 +47,7 @@ First-time visitors find out about two luggage rules too late ([Japan rules](../
 | Book online, at a reserved-seat ticket machine or at a JR ticket office. With a JR Pass, ask at the office. | JR Central |
 | Online, these seats can be booked from one month before travel, and not by the earlier pre-sale request. | [smartEX](https://smart-ex.jp/en/entraining/oversized-baggage/) |
 | 160 cm or less needs no booking. | JR Central |
+| The oversized baggage rules don't apply to strollers; one needs a seat here only to use the oversized baggage area (read 2 January 2027). | JR Central |
 | Both hotels must agree: the first must be able to send the case and the second to receive it. It should arrive at least a day before the stay there begins. | [Yamato FAQ](https://faq-en.kuronekoyamato.co.jp/app/answers/detail/a_id/6074/) |
 | Delivery is as early as the next day. Price depends on size and distance; a 160-size case from a Tokyo Station counter to a Kyoto hotel is from ¥3,160. | [Yamato](https://www.global-yamato.com/en/hands-free-travel/) |
 

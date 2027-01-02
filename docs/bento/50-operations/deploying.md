@@ -6,7 +6,7 @@ code:
   - bento/next.config.ts
   - bento/src/proxy.ts
   - bento/src/lib/maintenance/
-last_reviewed: 2027-01-02
+last_reviewed: 2027-01-03
 ---
 
 # Deploying
@@ -228,6 +228,20 @@ The live graph and places are read from Supabase, so a merged change to the seed
 5. On the site, ask Bento Man for the way from Susukino to Mount Moiwa (or open a Sapporo day with the viewpoint): the walk from Ropeway-iriguchi reads 11 minutes, and the ropeway's line names the shuttle's hours.
 
 **Undo:** not needed for safety (these are facts, read by old and new code alike); to go back, load the same rows (never the whole files) from the commit before this change, copied and run the same way as in step 3 (for each statement, its `insert into … values` line, the rows, and its own closing part through its `;`, the places' `where places.verification_status = 'draft'` line included, all in one transaction), and set the five rows back by hand.
+
+## Applying 0063 (rapid trains stop at Inari)
+
+`bento/supabase/migrations/0063_inari_rapid.sql` sets three texts: Fushimi Inari's tip, and the note on the JR Nara Line ride between Tofukuji and Inari, each way. It is safe to run twice and with any version of the app. Nothing else from the seed files needs loading.
+
+Before and after, this lists the three texts; before, each says the Rapid does not stop at Inari, and after, none does:
+
+```sql
+select local_tip from places where id = 'kyt-fushimi-inari'
+union all
+select note from station_edges where line = 'JR Nara Line · Local' and 'inari' in (from_station, to_station);
+```
+
+The site shows the new note within ten minutes, when each server reads the train data again.
 
 ## Trip reminders: 0062 and turning them on
 

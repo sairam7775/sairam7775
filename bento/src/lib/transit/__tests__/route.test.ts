@@ -20,7 +20,7 @@ describe("route — Kansai–Sanyo corridor", () => {
 
   it("surfaces the thing a friend would tell you", () => {
     const r = route(g, "kyoto", "inari")!;
-    expect(r.legs[0].notes[0]).toMatch(/Rapid does not stop at Inari/);
+    expect(r.legs[0].notes[0]).toMatch(/Rapid trains stop at Inari too/);
   });
 
   it("estimates a same-operator run as one banded fare, not a sum of hops", () => {
@@ -79,7 +79,7 @@ describe("route — Kansai–Sanyo corridor", () => {
   it("describes a leg the way a traveller can follow it", () => {
     const d = describeRoute(route(g, "kyoto", "inari")!);
     expect(d.summary).toBe("Kyoto → Inari · 5 min · ~¥150 · no changes");
-    expect(d.lines[0]).toMatch(/^JR Nara Line · Local · Kyoto → Inari · 2 stops · 5 min · ~¥150 — Local only/);
+    expect(d.lines[0]).toMatch(/^JR Nara Line · Local · Kyoto → Inari · 2 stops · 5 min · ~¥150 — Rapid trains stop at Inari too/);
   });
 
   it("marks exact fares without a tilde", () => {
