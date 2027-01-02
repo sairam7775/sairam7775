@@ -77,12 +77,13 @@ export const izu: PlaceSeed[] = [
   // about 23 m high; the Kadowaki lighthouse's lookout, 360° over the Izu
   // islands and the Amagi range; hydrangeas in June, lilies in July; about 35
   // minutes on foot from Jogasaki-Kaigan station. Position: the bridge
-  // (OpenStreetMap). `physical` 0.4 and the wheelchair and step-free skips
-  // are ours (Bento's judgement, like every skip): a 35-minute walk in and a
+  // (OpenStreetMap). `physical` 0.4 and the limited-mobility, wheelchair and
+  // step-free skips are ours (Bento's judgement, like every skip, as
+  // Mikurigaike's 15-minute walk is skipped): a 35-minute walk in and a
   // cliff-top path; no page read says whether a wheelchair can reach the
   // bridge.
   draft({ id: "izu-jogasaki", city: c, name: "Jogasaki coast and Kadowaki suspension bridge", nameJa: "城ヶ崎海岸（門脇吊橋）", category: "nature", lat: 34.8905, lon: 139.1387,
-    station: "jogasaki-kaigan", walk: 35, skipIf: ["wheelchair", "step_free"], tags: ["nature"], energy: 0.5, crowd: 0.5, discovery: 0.3, signature: 0.8, physical: 0.4,
+    station: "jogasaki-kaigan", walk: 35, skipIf: ["limited_mobility", "wheelchair", "step_free"], tags: ["nature"], energy: 0.5, crowd: 0.5, discovery: 0.3, signature: 0.8, physical: 0.4,
     taste: 30, typical: 60, full: 180,
     crowdNote: "Our guess: the bridge queues at weekends around midday; the cliff path beyond is quiet.",
     tip: "Free, open ground. Black lava cliffs left by Mount Omuro's eruption about 4,000 years ago, with a cliff-top path of about 9 km in all. The Kadowaki suspension bridge, 48 m long and about 23 m above the sea, is the famous part, and the lighthouse beside it has a lookout over the Izu islands and the Amagi mountains. About 35 minutes on foot from Jogasaki-Kaigan Station. Hydrangeas in June.",
@@ -142,10 +143,10 @@ export const izu: PlaceSeed[] = [
   // (Tokai Bus); the car park, with the bus stop, is where the walk starts.
   // No station: see the file's note. Position: the bus stop 河津七滝温泉
   // (OpenStreetMap), APPROXIMATE for the path. `physical` 0.5 and the
-  // wheelchair and step-free skips are ours: a valley path; no page read
-  // describes it.
+  // limited-mobility, wheelchair and step-free skips are ours: a valley path;
+  // no page read describes it.
   draft({ id: "izu-nanadaru", city: c, name: "Kawazu Seven Waterfalls", nameJa: "河津七滝", category: "nature", lat: 34.7947, lon: 138.9353,
-    station: null, walk: null, skipIf: ["wheelchair", "step_free"], tags: ["nature"], energy: 0.5, crowd: 0.4, discovery: 0.5, signature: 0.6, physical: 0.5,
+    station: null, walk: null, skipIf: ["limited_mobility", "wheelchair", "step_free"], tags: ["nature"], energy: 0.5, crowd: 0.4, discovery: 0.5, signature: 0.6, physical: 0.5,
     taste: 45, typical: 90, full: 150,
     crowdNote: "Our guess: quiet on weekdays; the first falls by the car park are busiest.",
     tip: "Free, open ground. A path along a clear stream past seven waterfalls over basalt walls: Kama-daru, the second tallest, Ebi-daru, seen from a suspension bridge, Odaru, the tallest, and Shokei-daru with its statue from the story The Izu Dancer. A bus or taxi from Kawazu Station takes about 20 to 30 minutes, with the stop at the car park where the walk starts. Bento has no times for the bus: check it, and the last one back, on Tokai Bus's site before you go.",
@@ -157,10 +158,11 @@ export const izu: PlaceSeed[] = [
   // of the year (the shortest stored, with hoursVary); "天候不良により運休する
   // 場合があります". /qa/: one way ¥900 (children ¥450); about 3½ minutes each way; about an hour with the walk round the
   // top (stored as typical); stairs at both stations and on the summit
-  // paths, so no wheelchairs or pushchairs. /access/: about 1 minute on foot
-  // from Izukyu-Shimoda station. Position: the foot station (OpenStreetMap).
+  // paths, so no wheelchairs or pushchairs ("山頂、山麓共にホームは階段"):
+  // skipped for limited mobility too, for the steps alone. /access/: about
+  // 1 minute on foot from Izukyu-Shimoda station. Position: the foot station (OpenStreetMap).
   draft({ id: "izu-shimoda-ropeway", city: c, name: "Shimoda Ropeway (Mount Nesugata)", nameJa: "下田ロープウェイ", category: "viewpoint", shelter: "partly", lat: 34.6789, lon: 138.9461,
-    station: "izukyu-shimoda", walk: 1, skipIf: ["wheelchair", "step_free"], tags: ["nature"], energy: 0.3, crowd: 0.4, discovery: 0.4, signature: 0.6, physical: 0.3,
+    station: "izukyu-shimoda", walk: 1, skipIf: ["limited_mobility", "wheelchair", "step_free"], tags: ["nature"], energy: 0.3, crowd: 0.4, discovery: 0.4, signature: 0.6, physical: 0.3,
     taste: 40, typical: 60, full: 90, opens: "08:45", closes: "16:45", hoursVary: true,
     crowdNote: "Our guess: quiet except at holiday weekends.",
     tip: "¥1,500, there and back; children ¥750, one way ¥900. A cable car every 15 minutes (on the hour and at :15, :30 and :45) up Mount Nesugata behind Shimoda Station, about 3½ minutes each way, to a summit park looking over Shimoda's streets and the green hills round it; the operator reckons about an hour with a walk round the top. In winter the last car up leaves at 16:15 and the last down at 16:45, a little later from mid-March. The last daily Odoriko back to Tokyo leaves Izukyu-Shimoda at 15:08; later local trains run, but Bento doesn't time them. It may stop in bad weather. Stairs at both stations and on the summit paths rule out wheelchairs and pushchairs.",

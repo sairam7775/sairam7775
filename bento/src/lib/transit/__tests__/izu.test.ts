@@ -4,6 +4,7 @@ import { edges, networks, stations } from "../seed";
 import * as izu from "../seed/izu";
 import { transitSeedSql } from "../export-sql";
 import { RAIL_PASSES } from "../passes";
+import { matchThreeTrainFare, threeTrainFareRows } from "../fares";
 import { CITY_HUBS, fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { hardFilter } from "@/lib/engine/filter";
 import { planDay } from "@/lib/engine/schedule";
@@ -52,9 +53,12 @@ describe("izu.ts", () => {
   it("goes from Tokyo by the Kodama to Atami and the local train on to Ito, on one JR ticket as Ekitan prices it", () => {
     const r = routeBetweenCities("tokyo-city", CITY, g)!;
     expect(r.legs.map((l) => [l.line, l.from.id, l.to.id])).toEqual([[KODAMA, "tokyo", "atami"], [LOCAL, "atami", HUB]]);
-    // ¥2,330 + ¥1,760 unreserved, the Ito Line on on the same ticket: not ¥4,440.
+    // Tokyo – Atami alone is ¥1,980 + ¥1,760 (Ekitan sf-2590/st-1506), and
+    // JR's Ito Line on ¥350: together ¥4,090, the same as JR's one ticket
+    // (¥2,330 + ¥1,760), so no through fare is needed.
     expect([r.fareJpy, r.fareKind]).toEqual([4_090, "exact"]);
-    expect(r.twoTrainFares?.map((f) => f.totalJpy)).toEqual([4_090]);
+    expect(route(g, "tokyo", "atami")!.fareJpy).toBe(3_740);
+    expect(r.twoTrainFares).toBeUndefined();
     // 46 + 23 on the trains, and the change at Atami.
     expect(r.minutes).toBe(46 + 5 + 23);
   });
@@ -177,12 +181,42 @@ describe("izu.ts", () => {
     expect(lines(CITY, "kyoto-city")).toEqual([LOCAL, TOKAIDO_MISHIMA, "Tokaido Shinkansen · Hikari (Kyoto–Mishima)"]);
     const kyoto = routeBetweenCities("kyoto-city", CITY, g)!;
     // Hikari 110, the local back 13, JR's Ito Line 23, two changes: was 182 by Odawara.
-    expect([kyoto.minutes, kyoto.fareJpy]).toEqual([110 + 5 + 13 + 5 + 23, 10_780 + 610]);
+    expect([kyoto.minutes, kyoto.fareJpy]).toEqual([110 + 5 + 13 + 5 + 23, 11_350]);
     expect(route(g, "kyoto", "mishima")!.legs.map((l) => l.line)).toEqual(["Tokaido Shinkansen · Hikari (Kyoto–Mishima)"]);
     // From Yokohama and Kamakura, the Tokaido Line's local to Atami.
     expect(lines("yokohama", CITY)).toEqual([TOKAIDO_YOKOHAMA, LOCAL]);
     expect(lines("kamakura", CITY)).toEqual(["JR Shonan-Shinjuku Line", TOKAIDO_YOKOHAMA, LOCAL]);
     expect(routeBetweenCities("yokohama", CITY, g)!.minutes).toBe(82 + 5 + 23);
+    // The middle of the weekday locals each way: 82 and 79 from Yokohama, 66 and 65 from Ofuna.
+    expect([route(g, "atami", "yokohama")!.minutes, route(g, "atami", "ofuna")!.minutes, route(g, "ofuna", "atami")!.minutes]).toEqual([79, 65, 66]);
+  });
+
+  it("prices the Hikari to Mishima and the locals back through Atami on to Ito as one JR ticket", () => {
+    const one = (a: string, b: string) => { const r = route(g, a, b)!; return [r.legs.length, r.fareJpy, r.fareKind, r.twoTrainFares?.map((f) => f.totalJpy)]; };
+    // The whole distance's fare plus the Hikari's unreserved charge to Mishima:
+    // Kyoto ¥7,170 + ¥4,180, Nagoya ¥4,860 + ¥3,400 (Ekitan's route totals).
+    expect(one("kyoto", "ito")).toEqual([3, 11_350, "exact", [11_350]]);
+    expect(one("ito", "kyoto")).toEqual([3, 11_350, "exact", [11_350]]);
+    expect(one("nagoya", "ito")).toEqual([3, 8_260, "exact", [8_260]]);
+    // Shin-Osaka: ¥7,720 + ¥4,620, not a total Ekitan prints for this way: an estimate.
+    expect(one("shin-osaka", "ito")).toEqual([3, 12_340, "estimate", [12_340]]);
+    // On to Izukyu-Shimoda, Izukyu's own fare on top.
+    expect(route(g, "kyoto", "izukyu-shimoda")!.fareJpy).toBe(11_350 + 1_860);
+    // Ito to Shuzenji keeps the two-train ticket Ito – Mishima.
+    expect(route(g, "ito", "mishima")!.fareJpy).toBe(610);
+  });
+
+  it("carries one ticket id on all three rides, so the pass check weighs them as one, and no ride joins a pair as well", () => {
+    const r = route(g, "kyoto", "ito")!;
+    const rides = r.legs.flatMap((l) => l.rides);
+    expect(rides.map((x) => x.twoTrainFare?.id)).toEqual([1, 1, 1]);
+    expect(rides.every((x) => x.fareExact)).toBe(true);
+    // Each ride keeps its own exact fare; the ticket's saving comes off the total once.
+    expect(rides.reduce((s, x) => s + x.fareJpy, 0) - rides[0].twoTrainFare!.savingJpy).toBe(11_350);
+    // Either way round, and only for the listed three lines and stations.
+    const H = "Tokaido Shinkansen · Hikari (Kyoto–Mishima)";
+    expect(matchThreeTrainFare(threeTrainFareRows(), LOCAL, "ito", "atami", TOKAIDO_MISHIMA, "mishima", H, "kyoto")).toEqual({ totalJpy: 11_350, kind: "exact" });
+    expect(matchThreeTrainFare(threeTrainFareRows(), H, "kyoto", "mishima", TOKAIDO_MISHIMA, "atami", LOCAL, "izukyu-shimoda")).toBeNull();
   });
 
   it("prices the Kodama from the west on to Ito as one JR ticket, as Ekitan does", () => {
@@ -319,10 +353,14 @@ describe("Izu's places", () => {
     expect(ids(day("2027-07-14", CITY))).not.toContain("izu-kawazu-sakura");
   });
 
-  it("keeps a wheelchair from Tokai-kan and the ropeway (their pages say so) and from the cliff path and the falls path (Bento's judgement), not from Mount Omuro's lift", () => {
+  it("keeps a wheelchair from Tokai-kan and the ropeway (their pages say so) and from the cliff path and the falls path (Bento's judgement), limited mobility from the ropeway's stairs and both paths, and neither from Mount Omuro's lift", () => {
     const skips = Object.fromEntries(mine.map((p) => [p.id, p.skipIf ?? []]));
     const NO_WHEELCHAIR = ["izu-tokaikan", "izu-shimoda-ropeway", "izu-jogasaki", "izu-nanadaru"];
-    for (const p of mine) expect(skips[p.id], p.id).toEqual(NO_WHEELCHAIR.includes(p.id) ? ["wheelchair", "step_free"] : []);
+    // Stairs at both ropeway stations, a 35-minute walk and cliff path, a valley path: no limited mobility either.
+    const NO_LIMITED = ["izu-shimoda-ropeway", "izu-jogasaki", "izu-nanadaru"];
+    for (const p of mine) expect(skips[p.id], p.id).toEqual(NO_LIMITED.includes(p.id) ? ["limited_mobility", "wheelchair", "step_free"] : NO_WHEELCHAIR.includes(p.id) ? ["wheelchair", "step_free"] : []);
+    const limited = ids(day("2027-07-14", CITY, inputs, ["limited_mobility"]));
+    for (const id of NO_LIMITED) expect(limited, id).not.toContain(id);
     // Mount Omuro's own FAQ: wheelchair users who can stay seated ride the lift; the tip says the crater path can't be done.
     expect(seed("izu-omuroyama").tip).toContain("the path round the crater isn't possible in a wheelchair");
     for (const need of ["wheelchair", "step_free"]) {

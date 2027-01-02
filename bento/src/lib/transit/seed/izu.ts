@@ -31,30 +31,41 @@
  *    to Atami, ¥1,760, on the same page.
  *  - JR fares the Izukyu page doesn't give: Ekitan (ekitan.com/transit/fare/,
  *    its normal-ticket figures, not the hidden EX-booking columns):
- *    Tokyo – Atami ¥2,330 + ¥1,760 by the Kodama, 104.6 km; Tokyo –
- *    Izukyu-Shimoda ¥5,950 (sf-2590/st-1555): ¥2,330 + ¥1,760 + Izukyu's
- *    ¥1,860, so the Kodama and JR's Ito Line on are one JR ticket, and Tokyo
- *    – Ito by the Kodama is ¥4,090 (`TWO_TRAIN_FARES`);
+ *    Tokyo – Atami ¥1,980 + ¥1,760 = ¥3,740 by the Kodama, 104.6 km, 43
+ *    minutes (sf-2590/st-1506, read 3 January 2027); Tokyo – Izukyu-Shimoda
+ *    ¥5,950 (sf-2590/st-1555): JR's one ticket ¥2,330 + ¥1,760 to Ito and
+ *    Izukyu's ¥1,860, so Tokyo – Ito by the Kodama is ¥4,090, the same as
+ *    ¥3,740 to Atami and ¥350 on (no through fare needed);
  *    Tokyo – Mishima ¥2,310 + ¥1,760, 120.7 km, 50 minutes on the Kodama 801
  *    (sf-2590/st-3063); Atami – Mishima ¥330, 16.1 km, 13 minutes on the
  *    Tokaido Line (sf-1506/st-3063); Odawara – Atami ¥440, 20.7 km
  *    (sf-1759/st-1506); Ito – Mishima ¥610 on one ticket, 33.0 km
  *    (sf-1588/st-3063). Odawara – Ito is one ticket at ¥720 (Izukyu's table,
- *    "小田原 720"). Yokohama – Atami ¥1,410, 75.8 km, 82 minutes down and 77
- *    up, and Ofuna – Atami ¥1,040, 58.1 km, 66 and 60, each on the
- *    Tokaido Line's local (sf-3260/st-1506, sf-1721/st-1506 and back: one
- *    train each way, the first of the morning, as Ekitan searched at night;
+ *    "小田原 720"). Yokohama – Atami ¥1,410, 75.8 km, and Ofuna – Atami
+ *    ¥1,040, 58.1 km, on the Tokaido Line's local (sf-3260/st-1506,
+ *    sf-1721/st-1506 and back); minutes the middle of the weekday locals in
+ *    JR East's table read on 2 January: 82 down and 79 up from Yokohama, 66
+ *    and 65 from Ofuna;
  *    Izukyu's table gives ¥1,790 and ¥1,410 to Ito on one ticket, more than
  *    the two added up, so no through fare). From the west, Ekitan's
  *    Shinkansen timetables for each pair (transit/shinkansen/section/...,
  *    read 3 January 2027) and its fares, unreserved: Nagoya – Atami ¥8,240,
  *    261.4 km, Kyoto – Atami ¥11,550, 409.0 km, Shin-Osaka – Atami ¥12,100,
- *    448.0 km, the Kodama hourly or more (only three Hikari a day stop there:
- *    from Nagoya 9:43, 11:43 and 17:43); Nagoya – Mishima ¥7,910, 245.3 km,
- *    Kyoto – Mishima ¥10,780, 392.9 km, Shin-Osaka – Mishima ¥11,770, 431.9
- *    km, by the Hikari that stop there, six a day each way, about two hours
- *    apart; and on to Ito from Atami on one ticket: Nagoya ¥8,260, Kyoto
- *    ¥11,790, Shin-Osaka ¥12,340. JR East's own fare pages aren't used.
+ *    448.0 km, by the Kodama: to Atami from Nagoya about every half hour
+ *    (6:42–20:46), from Kyoto hourly 8:10–19:10, from Shin-Osaka hourly
+ *    7:54–18:54; back from Atami to Nagoya about every half hour to 21:13,
+ *    to Kyoto and Shin-Osaka hourly 7:43–16:43 and then only 20:43. Three
+ *    Hikari a day stop at Atami each way (to Atami from Nagoya 9:43, 11:43,
+ *    17:43; from Atami 10:40, 16:40, 18:40): Izukyu's timetable of trains
+ *    that run every day lists the same three (700A, 704A, 716A down; 707A,
+ *    719A, 655A up). Nagoya – Mishima ¥7,910, 245.3 km, Kyoto – Mishima
+ *    ¥10,780, 392.9 km, Shin-Osaka – Mishima ¥11,770, 431.9 km, by the Hikari
+ *    that stop there: six each way on the one date read (Sunday 3 January
+ *    2027, in the New Year holidays), about two hours apart; no page read
+ *    says which run every day. On to Ito on one JR ticket (fares.ts): by the
+ *    Kodama via Atami, Nagoya ¥8,260, Kyoto ¥11,790, Shin-Osaka ¥12,340; by
+ *    the Hikari to Mishima and back, Nagoya ¥8,260, Kyoto ¥11,350,
+ *    Shin-Osaka ¥12,340 (an estimate). JR East's own fare pages aren't used.
  *  - The Sunzu Line: Izuhakone Railway's fare table (izuhakone.co.jp, 運賃表,
  *    the PDF to 12 March 2027: Mishima – Shuzenji ¥550, 19.8 km; the PDF
  *    from 13 March 2027: ¥650). About 32 minutes: the Shuzenji tourism
@@ -131,8 +142,14 @@ const LOCAL_NOTE = "Local trains, about one or two an hour, most running through
 const ODORIKO_NOTE = "Every seat is reserved or \"unassigned\": buy the charge before boarding (¥260 more on board). Four run every day each way, all in the morning and early afternoon: from Tokyo at 9:00, 10:00, 12:00 and 13:00; back from Izukyu-Shimoda at 10:09, 12:06, 13:02 and 15:08. More run on some days up to 28 February. The Saphir Odoriko (11:00 from Tokyo, 14:18 back) is all Green cars and costs ¥3,880 more from Tokyo in the regular season. Bento counts no rail pass as covering this train.";
 const SUNZU_NOTE = "Izuhakone Railway's own line, not JR: no JR pass covers it. Fares rise on 13 March 2027 (Mishima – Shuzenji ¥650).";
 const BUS_NOTE = "Buses for Shuzenji Onsen (修善寺温泉行き) run to the last stop; check the times on Tokai Bus's site before you go. A taxi takes about 10 minutes.";
-const WEST_KODAMA_NOTE = "Unreserved, on a Kodama, hourly or more often; a reserved seat costs more. Only three Hikari a day stop at Atami, which are quicker. Change at Atami for Ito.";
-const WEST_HIKARI_NOTE = "Unreserved, on the Hikari that stop at Mishima: six a day each way, about two hours apart, so choose your train first; the Kodama take half an hour to nearly an hour longer. A reserved seat costs more.";
+// Frequencies by direction, from Ekitan's section timetables for 3 January
+// 2027 (a Sunday in the New Year holidays); the Hikari at Atami checked
+// against Izukyu's timetable of trains that run every day.
+const KODAMA_TO_ATAMI_NAGOYA = "Unreserved, on a Kodama, about every half hour; a reserved seat costs more. Three Hikari a day also stop at Atami (9:43, 11:43 and 17:43 from Nagoya), quicker. Change at Atami for Ito.";
+const KODAMA_FROM_ATAMI_NAGOYA = "Unreserved, on a Kodama, about every half hour until about 21:00; a reserved seat costs more. Three Hikari a day also stop at Atami (10:40, 16:40 and 18:40), quicker.";
+const KODAMA_TO_ATAMI_WEST = "Unreserved, on a Kodama, hourly from about 8:00 to 19:00; a reserved seat costs more. Three Hikari a day also stop at Atami, quicker. Change at Atami for Ito.";
+const KODAMA_FROM_ATAMI_WEST = "Unreserved, on a Kodama, hourly from 7:43 to 16:43 and then not until 20:43; three Hikari a day also stop at Atami (10:40, 16:40 and 18:40). A reserved seat costs more.";
+const HIKARI_MISHIMA_NOTE = "Unreserved, on the Hikari that stop at Mishima: on the day Bento's times were read, six each way, about two hours apart, so choose your train first; the Kodama take half an hour to nearly an hour longer. A reserved seat costs more.";
 // Some end short of Atami: Izukyu's timetable lists Tokaido Line trains
 // ending at Odawara and Kozu.
 const YOKOHAMA_NOTE = "Local trains on the Tokaido Line that run through to Atami; some end short of it, at Odawara or Kozu.";
@@ -146,7 +163,7 @@ export const edges: Edge[] = [
   // ---- The Kodama. Tokyo – Atami: the Kodama 803 leaves Tokyo 6:57 and
   // reaches Atami 7:43 (Izukyu's timetable), the 801 43 minutes on Ekitan:
   // the larger. Shinagawa, Shin-Yokohama, Odawara, Atami.
-  ...bothWays({ from: "tokyo", to: "atami", line: KODAMA, mode: "rail", operator: "jr-central", km: 104.6, minutes: 46, stops: 4, fareJpy: 4090, note: KODAMA_NOTE }),
+  ...bothWays({ from: "tokyo", to: "atami", line: KODAMA, mode: "rail", operator: "jr-central", km: 104.6, minutes: 46, stops: 4, fareJpy: 3740, note: KODAMA_NOTE }),
   // Tokyo – Mishima: Ekitan's Kodama 801, 6:30 to 7:20.
   ...bothWays({ from: "tokyo", to: "mishima", line: KODAMA, mode: "rail", operator: "jr-central", km: 120.7, minutes: 50, stops: 5, fareJpy: 4070, note: KODAMA_NOTE }),
 
@@ -156,25 +173,25 @@ export const edges: Edge[] = [
   // Hikari that stop there, the usual time each way (Nagoya 74 and 75, Kyoto
   // 110 and 111, Shin-Osaka 129 and 131). The pages read don't list the
   // stops between, so each is left at Bento's default of one.
-  { from: "nagoya", to: "atami", line: KODAMA_NAGOYA, mode: "rail", operator: "jr-central", km: 261.4, minutes: 113, fareJpy: 8240, note: WEST_KODAMA_NOTE },
-  { from: "atami", to: "nagoya", line: KODAMA_NAGOYA, mode: "rail", operator: "jr-central", km: 261.4, minutes: 114, fareJpy: 8240, note: WEST_KODAMA_NOTE },
-  { from: "kyoto", to: "atami", line: KODAMA_KYOTO, mode: "rail", operator: "jr-central", km: 409.0, minutes: 171, fareJpy: 11550, note: WEST_KODAMA_NOTE },
-  { from: "atami", to: "kyoto", line: KODAMA_KYOTO, mode: "rail", operator: "jr-central", km: 409.0, minutes: 171, fareJpy: 11550, note: WEST_KODAMA_NOTE },
-  { from: "shin-osaka", to: "atami", line: KODAMA_SHIN_OSAKA, mode: "rail", operator: "jr-central", km: 448.0, minutes: 187, fareJpy: 12100, note: WEST_KODAMA_NOTE },
-  { from: "atami", to: "shin-osaka", line: KODAMA_SHIN_OSAKA, mode: "rail", operator: "jr-central", km: 448.0, minutes: 188, fareJpy: 12100, note: WEST_KODAMA_NOTE },
-  { from: "nagoya", to: "mishima", line: HIKARI_NAGOYA, mode: "rail", operator: "jr-central", km: 245.3, minutes: 74, fareJpy: 7910, note: WEST_HIKARI_NOTE },
-  { from: "mishima", to: "nagoya", line: HIKARI_NAGOYA, mode: "rail", operator: "jr-central", km: 245.3, minutes: 75, fareJpy: 7910, note: WEST_HIKARI_NOTE },
-  { from: "kyoto", to: "mishima", line: HIKARI_KYOTO, mode: "rail", operator: "jr-central", km: 392.9, minutes: 110, fareJpy: 10780, note: WEST_HIKARI_NOTE },
-  { from: "mishima", to: "kyoto", line: HIKARI_KYOTO, mode: "rail", operator: "jr-central", km: 392.9, minutes: 111, fareJpy: 10780, note: WEST_HIKARI_NOTE },
-  { from: "shin-osaka", to: "mishima", line: HIKARI_SHIN_OSAKA, mode: "rail", operator: "jr-central", km: 431.9, minutes: 129, fareJpy: 11770, note: WEST_HIKARI_NOTE },
-  { from: "mishima", to: "shin-osaka", line: HIKARI_SHIN_OSAKA, mode: "rail", operator: "jr-central", km: 431.9, minutes: 131, fareJpy: 11770, note: WEST_HIKARI_NOTE },
+  { from: "nagoya", to: "atami", line: KODAMA_NAGOYA, mode: "rail", operator: "jr-central", km: 261.4, minutes: 113, fareJpy: 8240, note: KODAMA_TO_ATAMI_NAGOYA },
+  { from: "atami", to: "nagoya", line: KODAMA_NAGOYA, mode: "rail", operator: "jr-central", km: 261.4, minutes: 114, fareJpy: 8240, note: KODAMA_FROM_ATAMI_NAGOYA },
+  { from: "kyoto", to: "atami", line: KODAMA_KYOTO, mode: "rail", operator: "jr-central", km: 409.0, minutes: 171, fareJpy: 11550, note: KODAMA_TO_ATAMI_WEST },
+  { from: "atami", to: "kyoto", line: KODAMA_KYOTO, mode: "rail", operator: "jr-central", km: 409.0, minutes: 171, fareJpy: 11550, note: KODAMA_FROM_ATAMI_WEST },
+  { from: "shin-osaka", to: "atami", line: KODAMA_SHIN_OSAKA, mode: "rail", operator: "jr-central", km: 448.0, minutes: 187, fareJpy: 12100, note: KODAMA_TO_ATAMI_WEST },
+  { from: "atami", to: "shin-osaka", line: KODAMA_SHIN_OSAKA, mode: "rail", operator: "jr-central", km: 448.0, minutes: 188, fareJpy: 12100, note: KODAMA_FROM_ATAMI_WEST },
+  { from: "nagoya", to: "mishima", line: HIKARI_NAGOYA, mode: "rail", operator: "jr-central", km: 245.3, minutes: 74, fareJpy: 7910, note: HIKARI_MISHIMA_NOTE },
+  { from: "mishima", to: "nagoya", line: HIKARI_NAGOYA, mode: "rail", operator: "jr-central", km: 245.3, minutes: 75, fareJpy: 7910, note: HIKARI_MISHIMA_NOTE },
+  { from: "kyoto", to: "mishima", line: HIKARI_KYOTO, mode: "rail", operator: "jr-central", km: 392.9, minutes: 110, fareJpy: 10780, note: HIKARI_MISHIMA_NOTE },
+  { from: "mishima", to: "kyoto", line: HIKARI_KYOTO, mode: "rail", operator: "jr-central", km: 392.9, minutes: 111, fareJpy: 10780, note: HIKARI_MISHIMA_NOTE },
+  { from: "shin-osaka", to: "mishima", line: HIKARI_SHIN_OSAKA, mode: "rail", operator: "jr-central", km: 431.9, minutes: 129, fareJpy: 11770, note: HIKARI_MISHIMA_NOTE },
+  { from: "mishima", to: "shin-osaka", line: HIKARI_SHIN_OSAKA, mode: "rail", operator: "jr-central", km: 431.9, minutes: 131, fareJpy: 11770, note: HIKARI_MISHIMA_NOTE },
 
-  // ---- The Tokaido Line's locals from Yokohama and Ofuna to Atami (Ekitan,
-  // one train each way).
+  // ---- The Tokaido Line's locals from Yokohama and Ofuna to Atami: fares from
+  // Ekitan, minutes the middle of JR East's weekday locals (read 2 January).
   { from: "yokohama", to: "atami", line: TOKAIDO_YOKOHAMA, mode: "rail", operator: "jr-east", km: 75.8, minutes: 82, fareJpy: 1410, note: YOKOHAMA_NOTE },
-  { from: "atami", to: "yokohama", line: TOKAIDO_YOKOHAMA, mode: "rail", operator: "jr-east", km: 75.8, minutes: 77, fareJpy: 1410, note: YOKOHAMA_NOTE },
+  { from: "atami", to: "yokohama", line: TOKAIDO_YOKOHAMA, mode: "rail", operator: "jr-east", km: 75.8, minutes: 79, fareJpy: 1410, note: YOKOHAMA_NOTE },
   { from: "ofuna", to: "atami", line: TOKAIDO_YOKOHAMA, mode: "rail", operator: "jr-east", km: 58.1, minutes: 66, fareJpy: 1040, note: YOKOHAMA_NOTE },
-  { from: "atami", to: "ofuna", line: TOKAIDO_YOKOHAMA, mode: "rail", operator: "jr-east", km: 58.1, minutes: 60, fareJpy: 1040, note: YOKOHAMA_NOTE },
+  { from: "atami", to: "ofuna", line: TOKAIDO_YOKOHAMA, mode: "rail", operator: "jr-east", km: 58.1, minutes: 65, fareJpy: 1040, note: YOKOHAMA_NOTE },
 
   // ---- JR's Tokaido Line either side of Atami. Odawara – Atami: the middle
   // of the daily locals in JR East's table, 24 down and 21 up (Ekitan 23);

@@ -383,20 +383,64 @@ const TWO_TRAIN_FARES: [string, string, string, string, string, number][] = [
   // Takasaki, unreserved, and the Agatsuma Line's local on one base fare
   // (¥3,190 and ¥2,510; Ekitan sf-2590/st-2676, read 1 January 2027).
   ["Joetsu / Hokuriku Shinkansen (Tokyo–Takasaki)", "tokyo", "takasaki", "JR Agatsuma Line · Local (Takasaki–Naganohara-Kusatsuguchi)", "naganohara-kusatsuguchi", 5_700],
-  // On to Ito by JR's Ito Line on one JR ticket (seed/izu.ts): Ekitan's
-  // normal-ticket totals, Tokyo – Izukyu-Shimoda ¥5,950 by the Kodama (¥2,330 +
-  // ¥1,760 + Izukyu's ¥1,860, sf-2590/st-1555), Nagoya – Ito ¥8,260
-  // (sf-4455/st-1588), Kyoto ¥11,790 (sf-5198/st-1588) and Shin-Osaka ¥12,340
-  // (sf-5429/st-1588), read 2 and 3 January 2027; Odawara – Ito ¥720 from
-  // Izukyu's fare table (izukyu.co.jp/fares/, "小田原 720"); Ito – Mishima
-  // ¥610 (Ekitan sf-1588/st-3063).
-  ["Tokaido Shinkansen · Kodama", "tokyo", "atami", "JR Ito Line / Izukyu Line · Local", "ito", 4_090],
+  // On to Ito by JR's Ito Line on one JR ticket (seed/izu.ts), by the Kodama
+  // via Atami: Ekitan's route totals in its normal-ticket columns (the fare
+  // for the whole distance and the Kodama's unreserved charge to Atami; read
+  // 3 January 2027): Nagoya – Ito ¥8,260 (¥4,860 + ¥3,400, sf-4455/st-1588),
+  // Kyoto ¥11,790 (¥7,170 + ¥4,620, sf-5198/st-1588) and Shin-Osaka ¥12,340
+  // (¥7,720 + ¥4,620, sf-5429/st-1588); Odawara – Ito ¥720 from Izukyu's fare
+  // table (izukyu.co.jp/fares/, "小田原 720"); Ito – Mishima ¥610 (Ekitan
+  // sf-1588/st-3063). From Tokyo no row is needed: Tokyo – Atami alone
+  // (¥1,980 + ¥1,760, sf-2590/st-1506) and ¥350 on make JR's one ticket,
+  // ¥4,090.
   ["Tokaido Shinkansen · Kodama (Nagoya–Atami)", "nagoya", "atami", "JR Ito Line / Izukyu Line · Local", "ito", 8_260],
   ["Tokaido Shinkansen · Kodama (Kyoto–Atami)", "kyoto", "atami", "JR Ito Line / Izukyu Line · Local", "ito", 11_790],
   ["Tokaido Shinkansen · Kodama (Shin-Osaka–Atami)", "shin-osaka", "atami", "JR Ito Line / Izukyu Line · Local", "ito", 12_340],
   ["JR Tokaido Line · Local (Odawara–Atami)", "odawara", "atami", "JR Ito Line / Izukyu Line · Local", "ito", 720],
   ["JR Ito Line / Izukyu Line · Local", "ito", "atami", "JR Tokaido Line · Local (Atami–Mishima)", "mishima", 610],
 ];
+
+/** One JR ticket over three trains: [line A, from, change, line B, change,
+ *  line C, to, total, kind], either way round. For the Hikari from the west
+ *  to Mishima and JR's locals back through Atami on to Ito (seed/izu.ts),
+ *  which Ekitan prices as one ticket: the fare for the whole distance and
+ *  the Hikari's unreserved charge to Mishima (normal-ticket columns, read 3
+ *  January 2027). Nagoya – Ito ¥4,860 + ¥3,400 = ¥8,260 and Kyoto – Ito
+ *  ¥7,170 + ¥4,180 = ¥11,350 are totals Ekitan prints for these stations
+ *  with that same charge (sf-4455/st-1588, sf-5198/st-1588). Shin-Osaka –
+ *  Ito is ¥7,720 (sf-5429/st-1588) + the Hikari's ¥4,620 to Mishima
+ *  (sf-5429/st-3063) = ¥12,340, a sum of two of its pages, not a total it
+ *  prints for this way (its ¥11,900 on the Ito page is a Hikari only as far
+ *  as Shizuoka, with the ¥4,180 charge), so an estimate. Taken before the
+ *  two-train fares, and a ride in one never joins a pair. */
+const THREE_TRAIN_FARES: readonly (readonly [string, string, string, string, string, string, string, number, "exact" | "estimate"])[] = [
+  ["Tokaido Shinkansen · Hikari (Nagoya–Mishima)", "nagoya", "mishima", "JR Tokaido Line · Local (Atami–Mishima)", "atami", "JR Ito Line / Izukyu Line · Local", "ito", 8_260, "exact"],
+  ["Tokaido Shinkansen · Hikari (Kyoto–Mishima)", "kyoto", "mishima", "JR Tokaido Line · Local (Atami–Mishima)", "atami", "JR Ito Line / Izukyu Line · Local", "ito", 11_350, "exact"],
+  ["Tokaido Shinkansen · Hikari (Shin-Osaka–Mishima)", "shin-osaka", "mishima", "JR Tokaido Line · Local (Atami–Mishima)", "atami", "JR Ito Line / Izukyu Line · Local", "ito", 12_340, "estimate"],
+];
+
+/** The through fare for three trains in a row, either way round, and
+ *  whether it is exact; null when none is listed. */
+export function threeTrainFare(
+  lineA: string, from: string, at1: string, lineB: string, at2: string, lineC: string, to: string,
+): { totalJpy: number; kind: "exact" | "estimate" } | null {
+  return matchThreeTrainFare(THREE_TRAIN_FARES, lineA, from, at1, lineB, at2, lineC, to);
+}
+
+/** `threeTrainFare`'s lookup in a given table (exported for its tests). */
+export function matchThreeTrainFare(
+  table: readonly (readonly [string, string, string, string, string, string, string, number, "exact" | "estimate"])[],
+  lineA: string, from: string, at1: string, lineB: string, at2: string, lineC: string, to: string,
+): { totalJpy: number; kind: "exact" | "estimate" } | null {
+  for (const [la, f, x1, lb, x2, lc, t, totalJpy, kind] of table) {
+    if (la === lineA && f === from && x1 === at1 && lb === lineB && x2 === at2 && lc === lineC && t === to) return { totalJpy, kind };
+    if (lc === lineA && t === from && x2 === at1 && lb === lineB && x1 === at2 && la === lineC && f === to) return { totalJpy, kind };
+  }
+  return null;
+}
+
+/** The table's rows, for checks. */
+export const threeTrainFareRows = () => THREE_TRAIN_FARES;
 
 /** The published through fare for line A from `from` to `at` then line B
  *  on to `to`, either way round; null when none is listed. */
