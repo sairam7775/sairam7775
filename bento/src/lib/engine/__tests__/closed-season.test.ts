@@ -93,7 +93,7 @@ describe("a ride shut for part of every year", () => {
   it("changes nothing with no date", () => {
     expect(lateMove(NINE, travelAsMove(travelAround("matsumoto", null, "kamikochi", trains), "kamikochi", trains))).toBeNull();
   });
-  it("is only ever a dead end in the seeds, and a hop inside a city only while all that city is shut", () => {
+  it("cuts off no other city from Matsumoto or Takayama, and is a hop inside a city only while all that city is shut", () => {
     const whole = buildGraph(seed.stations, seed.edges);
     const cityOf = new Map(seed.stations.map((s) => [s.id, s.cityId]));
     const open = buildGraph(seed.stations, seed.edges.filter((e) => !NOT_RUNNING[`${e.from}>${e.to}`]));
@@ -109,7 +109,10 @@ describe("a ride shut for part of every year", () => {
       for (const date of year) if (closedYearlyOn({ closedYearly: [NOT_RUNNING[`${e.from}>${e.to}`]] }, date))
         for (const p of mine) expect(closedYearlyOn(p, date), `${e.from}>${e.to} ${p.id} ${date}`).not.toBeNull();
     }
-    // Take those rides away, and only the cities at their far end are lost.
+    // Take those rides away, and only the cities at either end of them change:
+    // Kamikochi, Tateyama and Nagano (Alpico's bus to Ogizawa) are left out
+    // here. That the Alpine Route, a crossing, changes no journey between two
+    // other cities is checked over every pair in tateyama.test.ts.
     const ends = new Set(Object.keys(NOT_RUNNING).flatMap((k) => k.split(">")).map((id) => cityOf.get(id)).filter(Boolean));
     for (const c of ["matsumoto", "takayama"]) for (const d of Object.keys(CITY_HUBS)) {
       if (c === d || ends.has(d)) continue;

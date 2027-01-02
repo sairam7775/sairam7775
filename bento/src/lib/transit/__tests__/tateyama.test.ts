@@ -8,7 +8,7 @@ import { fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/r
 import { planDay } from "@/lib/engine/schedule";
 import { closedRideOf, DEPARTURES, followRides, NOT_RUNNING } from "@/lib/engine/timed-rides";
 import { travelFromGraph } from "@/lib/engine/travel";
-import { cityTrainMinutes, travelAround, travelAsMove } from "@/lib/engine/travel-day";
+import { cityTrainMinutes, leaveByMin, travelAround, travelAsMove } from "@/lib/engine/travel-day";
 import { allPlaces } from "@/lib/places/seed";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { MAINLAND, WHOLE_NETWORK_MS } from "./whole-network";
@@ -85,7 +85,13 @@ describe("tateyama.ts", () => {
     expect(note("tateyama-station", "bijodaira")).toMatch(/boarding time/);
     expect(note("ogizawa", "kurobe-dam")).toMatch(/boarding time/);
     expect(note("bijodaira", "tateyama-station")).not.toMatch(/boarding time/);
-    for (const e of tateyama.edges.filter((x) => NOT_RUNNING[`${x.from}>${x.to}`])) expect(e.note, `${e.from}>${e.to}`).toMatch(/15 April to 30 November 2027/);
+    // Said once each way in and out, on the rides at the two ends and Alpico's bus, not on every ride between.
+    const ENDS = ["tateyama-station>bijodaira", "bijodaira>tateyama-station", "ogizawa>kurobe-dam", "kurobe-dam>ogizawa", "ogizawa>nagano", "nagano>ogizawa"];
+    for (const e of tateyama.edges.filter((x) => NOT_RUNNING[`${x.from}>${x.to}`])) {
+      const k = `${e.from}>${e.to}`;
+      if (ENDS.includes(k)) expect(e.note, k).toMatch(/planned from 15 April to 30 November 2027/);
+      else expect(e.note ?? "", k).not.toMatch(/30 November/);
+    }
     // Alpico's bus: last season's times, which its note says.
     expect(note("ogizawa", "nagano")).toContain("2026");
     expect(note("nagano", "ogizawa")).toContain("2026");
@@ -142,12 +148,20 @@ describe("Tateyama's places", () => {
     for (const bed of ["tateyama", "toyama-city", "nagano-city"]) expect(ids(day("2027-07-14", bed)), bed).toContain("tat-mikurigaike");
   });
 
-  it("has a day trip from Nagano done before the last bus down from Ogizawa, at 17:00 in 2026", () => {
+  it("has a day trip from Nagano leave Murodo by 15:52, for Alpico's last bus down from Ogizawa at 17:00 in 2026", () => {
     for (const date of ["2027-07-14", "2027-10-06"]) {
+      // From Murodo to Ogizawa is 68 minutes (the rides, the dam walk and the changes).
+      expect(leaveByMin(travelAround("nagano-city", null, "tateyama", trains, date), "tateyama"), date).toBe(clock("15:52"));
       const d = day(date, "nagano-city");
       const end = d.items.filter((i) => i.placeId).at(-1)!;
-      expect(end.startMin! + end.durationMin!, date).toBeLessThanOrEqual(clock("17:00"));
+      expect(end.startMin! + end.durationMin!, date).toBeLessThanOrEqual(clock("15:52"));
     }
+  });
+
+  it("never walks straight between places that only a ride joins: the rides run in tunnels and up cliffs", () => {
+    const hop = travelFromGraph(g);
+    for (const a of inputs) for (const b of inputs) if (a.nearestStation !== b.nearestStation)
+      expect(hop(a, b)!.rides?.length ?? 0, `${a.id} → ${b.id}`).toBeGreaterThan(0);
   });
 
   it("plans nothing there while the route is shut, and says the rides don't run", () => {

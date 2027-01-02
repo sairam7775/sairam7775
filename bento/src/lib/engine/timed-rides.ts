@@ -219,7 +219,7 @@ export const DEPARTURES: Record<string, Departures> = {
  *  Chitetsu train to Tateyama Station runs all year and isn't here. */
 function alpineRoute(): Record<string, string> {
   const stops = ["tateyama-station", "bijodaira", "murodo", "daikanbo", "kurobedaira", "kurobeko"];
-  const pairs: [string, string][] = [...stops.slice(1).map((s, i) => [stops[i], s] as [string, string]).filter(([a]) => a !== "kurobeko"), ["kurobe-dam", "ogizawa"], ["ogizawa", "nagano"]];
+  const pairs: [string, string][] = [...stops.slice(1).map((s, i) => [stops[i], s] as [string, string]), ["kurobe-dam", "ogizawa"], ["ogizawa", "nagano"]];
   return Object.fromEntries(pairs.flatMap(([a, b]) => [[`${a}>${b}`, "12-01..04-14"], [`${b}>${a}`, "12-01..04-14"]]));
 }
 

@@ -1240,11 +1240,14 @@ Explained in `../docs/bento/30-software/transit.md`.
   to Ogizawa, and Alpico's bus to Nagano. Every ride from Tateyama Station
   to Nagano is in `NOT_RUNNING` (`alpineRoute()`, 1 December to 14 April,
   keyed by these station ids: don't rename them). Fares and Alpico's times
-  are 2026's. Known gap, to fix before it is loaded live: no mountain ride's
-  departure times (2027's unpublished, 2026's only in PDFs the operator's
-  robots.txt excludes), so a day trip from Toyama has no last ride down;
-  `tateyama.test.ts` fails from 1 March 2027 until they are added. Tests that
-  build a graph without Toyama or Nagano leave it out too.
+  are 2026's. Its terraces and the dam have `physical` 0.5 so no straight
+  walk replaces a ride between them. Known blockers, to fix before it is
+  loaded live (transit.md): no mountain ride's departure times (2027's
+  unpublished, 2026's only in PDFs the operator's robots.txt excludes), so a
+  day trip from Toyama has no last ride down; the hub in the middle of a
+  through route counts rides twice; no luggage note on a crossing.
+  `tateyama.test.ts` fails from 1 March 2027 (with Kusatsu's) until the times
+  are added. Tests that build a graph without Toyama or Nagano leave it out too.
 - `seed/kamikochi.ts` is Alpico's train and bus up from Matsumoto. The bus is
   shut from 16 November to 16 April: that is `NOT_RUNNING` in
   `engine/timed-rides.ts`, keyed by these two station ids, so don't rename

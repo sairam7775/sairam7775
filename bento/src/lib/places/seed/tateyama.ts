@@ -18,11 +18,20 @@ const WINTER = "12-01..04-14";
  *  can't take a wheelchair user seated in the chair (required_help.html),
  *  so the route is left out for somebody who needs a lift or a wheelchair
  *  space, as Kamikochi is.
+ *  No page names an entry charge for any of them (the rides are the fare),
+ *  so each costs 0, as the repo's other outdoor places with no charge, and
+ *  no tip says "Free".
+ *  The terraces and the dam are joined to each other and to Murodo only by
+ *  rides in tunnels or up cliffs (the Kurobe Cable Car runs underground), so
+ *  each has `physical` 0.5, the engine's mark for a steep place with a
+ *  station: no straight walk is ever planned in place of the ride
+ *  (engine/travel.ts, `steepByTrain`). Kurobedaira and the dam are 1.2 km
+ *  apart in a straight line, which would otherwise read as a 20-minute walk.
  *  Left out: Bijodaira's cedars, Midagahara and Tengudaira (no bus minutes
  *  to them on the operator's pages), Shomyo Falls, the climbs from Murodo,
  *  Lake Kurobe's boat, and Tateyama Station and Ogizawa themselves. */
 export const tateyama: PlaceSeed[] = [
-  // Free. "15 min walk from Murodo Terminal, rooftop exit", best from June
+  // "15 min walk from Murodo Terminal, rooftop exit", best from June
   // to November; under snow until spring (en/how-to-enjoy/landmarks/). 630 m
   // round and 15 m deep, in a crater of about 10,000 years ago, with
   // ptarmigan about (mikurigaike/). Murodo is 2,450 m up and about 15°C
@@ -32,48 +41,51 @@ export const tateyama: PlaceSeed[] = [
     station: "murodo", walk: 15, skipIf: ["limited_mobility", "wheelchair", "step_free"], tags: ["nature"], energy: 0.4, crowd: 0.6, discovery: 0.2, signature: 1, physical: 0.4,
     taste: 40, typical: 60, full: 90, window: ["morning", "late_morning"],
     crowdNote: "Our guess: busiest from late morning, once the first rides up have arrived.",
-    tip: "Free. A volcanic lake in a crater about 10,000 years old, 15 minutes on foot from Murodo Terminal's rooftop exit: from June to October the Tateyama peaks are reflected in it, and before that it lies under snow. Look out for ptarmigan. Murodo is 2,450 m up and about 15°C colder than the plains, and the weather turns quickly, so bring a warm layer. The route is shut from 1 December to 14 April.",
+    tip: "A volcanic lake in a crater about 10,000 years old, 15 minutes on foot from Murodo Terminal's rooftop exit: from June to October the Tateyama peaks are reflected in it, and before that it lies under snow. Look out for ptarmigan. Murodo is 2,450 m up and about 15°C colder than the plains, and the weather turns quickly, so bring a warm layer. The route is shut from 1 December to 14 April.",
     cost: 0, closedYearly: [WINTER], pairs: ["tat-snow-corridor"], sources: ["alpen-route.com/en/how-to-enjoy/landmarks/", "alpen-route.com/mikurigaike/", "alpen-route.com/en/faq/", "alpen-route.com/enjoy_navi/seasons_highlight/"] }),
 
-  // Free. "15 min walk from Murodo Terminal ground floor exit", 15 April to
+  // "15 min walk from Murodo Terminal ground floor exit", 15 April to
   // 25 June, walls up to 20 m; quieter from late May (landmarks page). The
   // 2027 walk: 15 April to 25 June (_wp/information/154483). Very cold, with
   // midwinter clothes needed (information/advice_clothes.html). Busiest at
-  // the opening in early May (en/same-day-tickets/).
+  // the opening to Golden Week, with same-day tickets for day trips perhaps
+  // limited (information/calendar/).
   draft({ id: "tat-snow-corridor", city: c, name: "Snow corridor (Yuki-no-Otani)", nameJa: "雪の大谷", category: "nature", lat: 36.5775, lon: 137.5953,
     station: "murodo", walk: 1, skipIf: ["wheelchair", "step_free"], tags: ["nature"], energy: 0.3, crowd: 0.9, discovery: 0.1, signature: 1, physical: 0.3,
     taste: 30, typical: 45, full: 60, window: ["morning", "late_morning"],
-    crowdNote: "Fullest at the opening in early May; the operator suggests late May to late June, when it's calmer.",
-    tip: "Free. A walk along the road between walls of cleared snow up to 20 m high, from Murodo Terminal's ground floor exit; the highest point is 15 minutes on. In 2027 it is open from 15 April to 25 June. It's as cold as midwinter up here, so come dressed for it.",
-    cost: 0, closedYearly: ["06-26..04-14"], pairs: ["tat-mikurigaike"], sources: ["alpen-route.com/en/how-to-enjoy/landmarks/", "alpen-route.com/_wp/information/154483", "alpen-route.com/information/advice_clothes.html"] }),
+    crowdNote: "Busiest from the route's opening to Golden Week (15 April to early May), when same-day tickets for day trips may be limited; the operator suggests late May to late June, when it's calmer.",
+    tip: "A walk along the road between walls of cleared snow up to 20 m high, from Murodo Terminal's ground floor exit; the highest point is 15 minutes on. In 2027 the walk is planned from 15 April to 25 June. It's as cold as midwinter up here, so come dressed for it.",
+    cost: 0, closedYearly: ["06-26..04-14"], pairs: ["tat-mikurigaike"], sources: ["alpen-route.com/en/how-to-enjoy/landmarks/", "alpen-route.com/_wp/information/154483", "alpen-route.com/information/advice_clothes.html", "alpen-route.com/information/calendar/"] }),
 
-  // Free. The "Cloud-top Terrace", Daikanbo, over Lake Kurobe; famed for
-  // its autumn leaves (landmarks page). On the station: walk ESTIMATED.
+  // The "Cloud-top Terrace", Area: Daikanbo, a cliff-top terrace halfway up
+  // the mountain over Lake Kurobe; famed for its autumn leaves (landmarks
+  // page). Walk ESTIMATED.
   draft({ id: "tat-daikanbo", city: c, name: "Daikanbo Cloud-top Terrace", nameJa: "大観峰 雲上テラス", category: "viewpoint", lat: 36.5698, lon: 137.6316,
-    station: "daikanbo", walk: 2, skipIf: ["wheelchair", "step_free"], tags: ["nature"], energy: 0.1, crowd: 0.6, discovery: 0.3, signature: 0.6, physical: 0.1,
+    station: "daikanbo", walk: 2, skipIf: ["wheelchair", "step_free"], tags: ["nature"], energy: 0.1, crowd: 0.6, discovery: 0.3, signature: 0.6, physical: 0.5,
     taste: 10, typical: 20, full: 30, window: ["morning", "late_morning", "afternoon"],
     crowdNote: "Our guess: busy whenever a ride arrives, calmer between them.",
-    tip: "Free. A terrace on the cliff beside Daikanbo station, between the tunnel bus and the ropeway, looking down over the emerald water of Lake Kurobe; at its best with the autumn leaves.",
+    tip: "A cliff-top terrace halfway up the mountain at Daikanbo, where the tunnel bus meets the ropeway, looking down over the emerald water of Lake Kurobe; at its best with the autumn leaves.",
     cost: 0, closedYearly: [WINTER], pairs: ["tat-kurobedaira"], sources: ["alpen-route.com/en/how-to-enjoy/landmarks/"] }),
 
-  // Free. Kurobedaira's Panorama Terrace and garden, where the ropeway is
+  // Kurobedaira's Panorama Terrace and garden, where the ropeway is
   // seen over alpine plants (landmarks page). Walk ESTIMATED.
   draft({ id: "tat-kurobedaira", city: c, name: "Kurobedaira Panorama Terrace", nameJa: "黒部平 パノラマテラス", category: "viewpoint", lat: 36.5671, lon: 137.6501,
-    station: "kurobedaira", walk: 2, skipIf: ["wheelchair", "step_free"], tags: ["nature"], energy: 0.2, crowd: 0.4, discovery: 0.5, signature: 0.4, physical: 0.2,
+    station: "kurobedaira", walk: 2, skipIf: ["wheelchair", "step_free"], tags: ["nature"], energy: 0.2, crowd: 0.4, discovery: 0.5, signature: 0.4, physical: 0.5,
     taste: 10, typical: 20, full: 30, window: ["morning", "late_morning", "afternoon"],
     crowdNote: "Our guess: quieter than Murodo and the dam.",
-    tip: "Free. A quiet terrace and garden of alpine plants at Kurobedaira, between the ropeway and the Kurobe Cable Car, with the ropeway's cabins passing overhead. In autumn you can see snow above, red leaves and green below at once.",
+    tip: "A quiet terrace and garden of alpine plants at Kurobedaira, between the ropeway and the Kurobe Cable Car, with the ropeway's cabins passing overhead. In autumn you can see snow above, red leaves and green below at once.",
     cost: 0, closedYearly: [WINTER], pairs: ["tat-daikanbo"], sources: ["alpen-route.com/en/how-to-enjoy/landmarks/"] }),
 
-  // Free. Japan's tallest dam, 186 m; water released all day from 26 June to
+  // Japan's tallest dam, 186 m; water released all day from 26 June to
   // 15 October unless the weather stops it (landmarks page, en/faq/). The
   // walk across the top: about 15 minutes, 600 m (required_help.html). The
-  // baggage service's 2026 sections and prices (en/baggage/). The dam is at
+  // baggage service's 2026 sections, prices and hours, and where it doesn't
+  // take bags (en/baggage/, information/forwarding.html). The dam is at
   // the station: walk ESTIMATED.
   draft({ id: "tat-kurobe-dam", city: c, name: "Kurobe Dam", nameJa: "黒部ダム", category: "viewpoint", lat: 36.5667, lon: 137.6636,
-    station: "kurobe-dam", walk: 2, skipIf: ["wheelchair", "step_free"], tags: ["nature", "history"], energy: 0.3, crowd: 0.7, discovery: 0.1, signature: 0.9, physical: 0.3,
+    station: "kurobe-dam", walk: 2, skipIf: ["wheelchair", "step_free"], tags: ["nature", "history"], energy: 0.3, crowd: 0.7, discovery: 0.1, signature: 0.9, physical: 0.5,
     taste: 30, typical: 50, full: 90, window: ["late_morning", "afternoon"],
     crowdNote: "Our guess: busiest around midday, when both sides' visitors meet here.",
-    tip: "Free. Japan's tallest dam, 186 m high, which you cross on foot along the top (about 15 minutes, 600 m) between the Kurobe Cable Car and the Kanden tunnel bus. From 26 June to 15 October water sprays from it all day, unless the weather stops it, often with a rainbow. Crossing the whole route takes 6 to 8 hours with stops; for bags, the operator runs a same-day luggage service between Dentetsu-Toyama and Shinano-Omachi (in 2026, ¥4,000 a piece, cash only, 15 April to 8 November).",
-    cost: 0, closedYearly: [WINTER], sources: ["alpen-route.com/en/how-to-enjoy/landmarks/", "alpen-route.com/en/faq/", "alpen-route.com/information/required_help.html", "alpen-route.com/en/baggage/"] }),
+    tip: "Japan's tallest dam, 186 m high, which you cross on foot along the top (about 15 minutes, 600 m) between the Kurobe Cable Car and the Kanden tunnel bus. From 26 June to 15 October water sprays from it all day, unless the weather stops it, and on sunny days the spray can make rainbows. Crossing the whole route takes 6 to 8 hours with stops. The operator's same-day luggage service runs only between Dentetsu-Toyama and Shinano-Omachi station or Omachi Onsen's hotels (in 2026: ¥4,000 a piece, cash only, 15 April to 8 November; at Dentetsu-Toyama bags are taken 5:00 to 10:00 and handed back 15:30 to 18:00). It takes no bags at Tateyama Station, Ogizawa or Nagano Station, so it doesn't serve a crossing that ends in Nagano by the express bus.",
+    cost: 0, closedYearly: [WINTER], sources: ["alpen-route.com/en/how-to-enjoy/landmarks/", "alpen-route.com/en/faq/", "alpen-route.com/information/required_help.html", "alpen-route.com/en/baggage/", "alpen-route.com/information/forwarding.html"] }),
 ];

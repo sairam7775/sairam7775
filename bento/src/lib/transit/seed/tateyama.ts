@@ -34,7 +34,10 @@
  *    (15 April to 30 November 2026), every bus daily, no booking. The times
  *    are in `DEPARTURES`; 2027's aren't out, and the notes say so.
  *  - Boarding times: only the cable car from Tateyama Station and the
- *    Kanden bus from Ogizawa need one (en/faq/, en/same-day-tickets/).
+ *    Kanden bus from Ogizawa need one (en/faq/, en/same-day-tickets/);
+ *    busiest from the first departure to about 8:00 (information/calendar/).
+ *    No buying or exchanging the day before, same-day tickets that day only,
+ *    through tickets 5 days, no ATMs (en/faq/, en/same-day-tickets/).
  *  - Positions: OpenStreetMap (© OpenStreetMap contributors, ODbL).
  *    Kurobe Dam station APPROXIMATE, at the east end of the dam (way
  *    57033637). The walk from Toyama to Dentetsu-Toyama ESTIMATED by
@@ -76,32 +79,42 @@ export const stations: Station[] = [
   { id: "ogizawa", name: "Ogizawa", nameJa: "扇沢", cityId: null, lat: 36.5588, lon: 137.7207, lines: [KANDEN, EXPRESS] },
 ];
 
-const SEASON = "The route runs from 15 April to 30 November 2027 and is shut in winter.";
-const FARES = "The fare is 2026's: 2027's aren't published yet.";
+/** Said once each way in and out: on the cable car at Tateyama Station and
+ *  the Kanden bus at Ogizawa (both ways), the rides at the two ends of the
+ *  crossing, not on every ride between. */
+const SEASON = "The route is shut in winter: its 2027 season is planned from 15 April to 30 November 2027.";
+const FARES = "Fares are 2026's: 2027's aren't published yet.";
 const NO_TIMES = "The 2027 timetable isn't published yet, so check the last departure before you go up.";
-const BOOK = "You need a boarding time for this ride: book it with a web ticket (2027's go on sale in early March) or at the ticket window on the day.";
+const TICKETS = "Tickets can't be bought or exchanged the day before; a same-day ticket is good for that day only, a through ticket for 5 days from its first use. There are no ATMs along the route.";
+const END = `${SEASON} ${FARES} ${NO_TIMES} ${TICKETS}`;
+const BOOK = "You need a boarding time for this ride: book it with a web ticket (2027's are planned to go on sale around early March) or at the ticket window on the day. Busiest from the first departure to about 8:00.";
 const ALPICO = "Alpico's bus, no booking: seats are first come, first served. The times are the 2026 season's; check 2027's before you go.";
+const ALPICO_SEASON = "It runs only in the route's season, 15 April to 30 November in 2026; the route's 2027 season is planned from 15 April to 30 November 2027.";
 
-/** A ride of the mountain, with the season, the fare's year and the missing
- *  timetable said on it; `more` goes first. */
-const ride = (from: string, to: string, line: string, mode: Edge["mode"], km: number, minutes: number, fareJpy: number, operator: string, more = ""): Edge =>
-  ({ from, to, line, mode, operator, km, minutes, fareJpy, note: `${more ? `${more} ` : ""}${SEASON} ${FARES} ${NO_TIMES}` });
-const both = (a: string, b: string, line: string, mode: Edge["mode"], km: number, minutes: number, fareJpy: number, operator: string, up = "", down = ""): Edge[] =>
+const ride = (from: string, to: string, line: string, mode: Edge["mode"], km: number, minutes: number, fareJpy: number, operator: string, note = ""): Edge =>
+  ({ from, to, line, mode, operator, km, minutes, fareJpy, ...(note ? { note } : {}) });
+const both = (a: string, b: string, line: string, mode: Edge["mode"], km: number, minutes: number, fareJpy: number, operator: string, up = "", down = up): Edge[] =>
   [ride(a, b, line, mode, km, minutes, fareJpy, operator, up), ride(b, a, line, mode, km, minutes, fareJpy, operator, down)];
 
 export const edges: Edge[] = [
   ...bothWays({ from: "toyama", to: "dentetsu-toyama", line: "walk", mode: "walk", km: 0.2, minutes: 6 }),
+  // All year: Chitetsu even adds a train each way from 1 December 2026
+  // (chitetsu.co.jp/?p=85712). The ticket window: en/same-day-tickets/.
   ...bothWays({ from: "dentetsu-toyama", to: "tateyama-station", line: CHITETSU, mode: "rail", operator: "toyama-chiho", km: 34, minutes: 65, fareJpy: 1420,
-    note: "From Dentetsu-Toyama, beside JR Toyama station. Not JR, so a JR pass doesn't cover it. Some trains are limited expresses with a charge on top." }),
-  ...both("tateyama-station", "bijodaira", CABLE, "rail", 1.3, 7, 1090, "tateyama-kurobe", BOOK),
-  ...both("bijodaira", "murodo", HIGHLAND, "bus", 23, 50, 3000, "tateyama-kurobe", "The longest ride, with many bends."),
+    note: "From Dentetsu-Toyama, beside JR Toyama station; it runs all year. Some trains are limited expresses with a charge on top. In the season the Alpine Route ticket window here opens from 7:30 (some days 5:00) to 11:00." }),
+  ...both("tateyama-station", "bijodaira", CABLE, "rail", 1.3, 7, 1090, "tateyama-kurobe", `${BOOK} ${END}`, END),
+  // The bends: information/required_help.html.
+  ...both("bijodaira", "murodo", HIGHLAND, "bus", 23, 50, 3000, "tateyama-kurobe", "The longest ride, on a road with many bends."),
   ...both("murodo", "daikanbo", TUNNEL, "bus", 3.7, 10, 2200, "tateyama-kurobe"),
   ...both("daikanbo", "kurobedaira", ROPEWAY, "rail", 1.7, 7, 1700, "tateyama-kurobe"),
   ...both("kurobedaira", "kurobeko", KUROBE_CABLE, "rail", 0.8, 5, 1150, "tateyama-kurobe"),
-  // Across the top of the dam, free; the fare on to Ogizawa covers it.
+  // Across the top of the dam, no fare of its own. The operator's table
+  // prices Kurobeko – Ogizawa at ¥1,800 with Kurobeko and Kurobe Dam as one
+  // stop ("Kurobeko / Kurobe Dam"), so putting it all on the Kanden bus is
+  // our reading of that table, not a figure it gives for the bus alone.
   ...bothWays({ from: "kurobeko", to: "kurobe-dam", line: "walk", mode: "walk", km: 0.6, minutes: 15 }),
-  ...both("kurobe-dam", "ogizawa", KANDEN, "bus", 6.1, 16, 1800, "kanden", "", BOOK),
+  ...both("kurobe-dam", "ogizawa", KANDEN, "bus", 6.1, 16, 1800, "kanden", END, `${BOOK} ${END}`),
   // Timed in DEPARTURES; 105 minutes up and 110 down, as most of its buses.
-  { from: "nagano", to: "ogizawa", line: EXPRESS, mode: "bus", operator: "alpico", km: 61, minutes: 105, fareJpy: 4300, note: `From Nagano Station's East Exit. ${ALPICO} ${SEASON}` },
-  { from: "ogizawa", to: "nagano", line: EXPRESS, mode: "bus", operator: "alpico", km: 61, minutes: 110, fareJpy: 4300, note: `To Nagano Station's East Exit; the last bus left Ogizawa at 17:00 in 2026. ${ALPICO} ${SEASON}` },
+  { from: "nagano", to: "ogizawa", line: EXPRESS, mode: "bus", operator: "alpico", km: 61, minutes: 105, fareJpy: 4300, note: `From Nagano Station's East Exit. ${ALPICO} ${ALPICO_SEASON}` },
+  { from: "ogizawa", to: "nagano", line: EXPRESS, mode: "bus", operator: "alpico", km: 61, minutes: 110, fareJpy: 4300, note: `To Nagano Station's East Exit; the last bus left Ogizawa at 17:00 in 2026. ${ALPICO} ${ALPICO_SEASON}` },
 ];
