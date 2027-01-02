@@ -11,7 +11,7 @@ vi.mock("./actions", () => ({ acceptProposal: async () => {}, rejectProposal: as
 vi.mock("./after-route-actions", () => ({ answerBookingsAsk: vi.fn() }));
 vi.mock("@/lib/analytics/client", () => ({ track: vi.fn() }));
 
-const { afterReject, AfterRejectMessage, rejectedTail, rejectedNoteSaid } = await import("./after-reject");
+const { afterReject, AfterRejectMessage, rejectedTail, rejectedNoteSaid, rejectedNoteKept } = await import("./after-reject");
 const { laterSuccess, speak } = await import("./chat");
 const { copy } = await import("@/copy");
 const t = copy.chat.afterReject;
@@ -64,6 +64,22 @@ describe("rejectedNoteSaid: said once to a screen reader when it appears, not on
     expect(rejectedNoteSaid(undefined, "b")).toBe(false);
     expect(rejectedNoteSaid("b", "b")).toBe(false);
     expect(rejectedNoteSaid("b", null)).toBe(false);
+  });
+  it("not again when the card goes and comes back (a send cut off before a word drops the unsent message)", () => {
+    // Walk the card through b, gone, b again, then a later card c.
+    let kept: string | null | undefined = undefined;
+    const said: boolean[] = [];
+    for (const next of [null, "b", null, "b", "c"]) {
+      said.push(rejectedNoteSaid(kept, next));
+      kept = rejectedNoteKept(kept, next);
+    }
+    expect(said).toEqual([false, true, false, false, true]);
+  });
+  it("remembers the last card said, and on arrival whatever was there", () => {
+    expect(rejectedNoteKept(undefined, null)).toBeNull();
+    expect(rejectedNoteKept(undefined, "b")).toBe("b");
+    expect(rejectedNoteKept("b", null)).toBe("b");
+    expect(rejectedNoteKept("b", "c")).toBe("c");
   });
 });
 

@@ -19,7 +19,7 @@ import { draftHeight } from "./draft-height";
 import { afterRouteMoved, showsAfterRoute, type AfterRoute, type AfterRouteStep } from "@/lib/trips/after-route";
 import { AfterRouteMessage, afterRouteText, sayStepAloud } from "./after-route-message";
 import { letGoAfterSend, typedOnScreen } from "./on-screen-keyboard";
-import { AfterRejectMessage, afterReject, rejectedNoteSaid, rejectedTail } from "./after-reject";
+import { AfterRejectMessage, afterReject, rejectedNoteKept, rejectedNoteSaid, rejectedTail } from "./after-reject";
 
 const t = copy.chat;
 
@@ -66,6 +66,40 @@ export function shownStatus(m: Pick<ChatMessage, "id" | "status">, server: Reado
   return busy ? m.status : (server.get(m.id) ?? m.status);
 }
 
+/** What the reply status was last given: the words (`doneNotice`), the
+ *  reply they are about, and whether it brought a proposal. */
+export type Told = { id: string; text: string; proposal: boolean };
+
+/** The reply status as it reads now. A proposal is "for you to accept or
+ *  reject" only while its card is still proposed, as the card shows it:
+ *  once it is accepted, rejected or closed by the server, or the reply is
+ *  gone, the line is emptied. Emptied, not reworded: a new line would be
+ *  said again. What follows is told elsewhere only in some cases: the focus
+ *  moves to the chat's next step or the card's answer when the pressed
+ *  button had it (`focusAfterAnswer`), and the chat's own line says a first
+ *  route's next step or a rejected card's line. An Accept of any other
+ *  proposal, with the focus put elsewhere, is announced by nothing. */
+export function replyNotice(told: Told | null, messages: readonly Pick<ChatMessage, "id" | "proposal" | "status">[], server: ReadonlyMap<string, ProposalStatus | null>, busy: boolean): string {
+  if (!told) return "";
+  if (!told.proposal) return told.text;
+  const m = messages.find((x) => x.id === told.id);
+  return m?.proposal && shownStatus(m, server, busy) === "proposed" ? told.text : "";
+}
+
+/** What the chat's own line (`after-route-said`) was last given: a step of
+ *  the chat after a first route, or the line under a rejected card. */
+export type FlowSaid = { text: string; step: AfterRouteStep } | { text: string; rejected: string };
+
+/** The chat's own line as it reads now: its words only while what they are
+ *  about is on screen (that step; that rejected card, still the last thing
+ *  here). Once it has gone (the next step took the focus instead, a message
+ *  was sent) the line is emptied, never left asking what has been answered. */
+export function flowNotice(said: FlowSaid | null, now: { step: AfterRouteStep | null; rejected: string | null }): string {
+  if (!said) return "";
+  const still = "step" in said ? said.step === now.step : said.rejected === now.rejected;
+  return still ? said.text : "";
+}
+
 /** `ask` arrives from a gap card's "Ask Bento Man": it starts in the box,
  *  ready to send or edit — never sent on the traveller's behalf.
  *  `provider` is the company his words come from, named under the box
@@ -84,7 +118,8 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
   const [error, setError] = useState<string | null>(null);
   // Told to a screen reader once a reply has finished: the transcript is
   // busy while he answers, so its own words aren't read out as they come.
-  const [notice, setNotice] = useState("");
+  // Read through `replyNotice`, so it never outlives its proposal.
+  const [told, setTold] = useState<Told | null>(null);
   // A turn that broke off, kept until it is sent again or turns up finished:
   // the refresh after it would otherwise take the words off the screen.
   const unfinished = useRef<Unfinished<ChatMessage> | null>(null);
@@ -155,7 +190,8 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
   // together with its words is often not read); after dates are saved, the
   // chat is brought back (the phone's sheet reopens, the chat scrolls into
   // view), since Add dates closed it to show the dates.
-  const [flowSaid, setFlowSaid] = useState("");
+  // Read through `flowNotice`, so it holds its words only while they show.
+  const [flowSaid, setFlowSaid] = useState<FlowSaid | null>(null);
   const flowWas = useRef<AfterRouteStep | null | undefined>(undefined);
   const flowStep = afterRoute?.step ?? null;
   useEffect(() => {
@@ -166,7 +202,7 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
       // Said once: not in the live region when the focus has just moved onto
       // the step (the pressed button went), since the focus reads it.
       const step = list.current?.querySelector("[data-after-route]") ?? null;
-      if (moved.announce && sayStepAloud(step, document.activeElement)) setFlowSaid(afterRouteText(flowStep, afterRoute?.uncovered ?? []));
+      if (moved.announce && sayStepAloud(step, document.activeElement)) setFlowSaid({ text: afterRouteText(flowStep, afterRoute?.uncovered ?? []), step: flowStep });
       if (moved.reopen) openBentoMan();
     });
     return () => cancelAnimationFrame(frame);
@@ -195,11 +231,12 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
   const rejectedWas = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     const say = rejectedNoteSaid(rejectedWas.current, rejectedId);
-    rejectedWas.current = rejectedId;
+    rejectedWas.current = rejectedNoteKept(rejectedWas.current, rejectedId);
     if (!say || !rejected) return;
     const text = afterReject(rejected.proposal).text;
+    const id = rejected.id;
     let spoken = 0;
-    const frame = requestAnimationFrame(() => { spoken = speak(setFlowSaid, text); });
+    const frame = requestAnimationFrame(() => { spoken = speak((words) => setFlowSaid(words ? { text: words, rejected: id } : null), text); });
     return () => { cancelAnimationFrame(frame); cancelAnimationFrame(spoken); };
     // Only when the rejected card changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -255,7 +292,12 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
     letGoAfterSend(field.current, typedOnScreen());
     setInput("");
     setError(null);
-    setNotice("");
+    setTold(null);
+    // The traveller has moved on: the chat's own line is emptied. If this send
+    // fails before a word and the step or the rejected card shows again, it
+    // stays empty: the step isn't said again (the line comes back only with a
+    // new step), nor the rejected card's line (`rejectedNoteKept`).
+    setFlowSaid(null);
     setBusy(true);
     pinned.current = true;
     busyRef.current = true;
@@ -298,7 +340,8 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
           if (ev.phase === "end") tools.push(ev.ok ? ev.name : `${ev.name}:failed`);
         } else if (ev.type === "done") {
           patch({ id: ev.messageId ?? draftId, content: ev.text, proposal: ev.proposal, status: ev.proposal ? "proposed" : null });
-          setNotice(doneNotice(ev) ?? "");
+          const text = doneNotice(ev);
+          setTold(text ? { id: ev.messageId ?? draftId, text, proposal: Boolean(ev.proposal) } : null);
           track("bento_man_replied", {
             ms: Math.round(performance.now() - sentAt),
             tools,
@@ -358,6 +401,8 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
   }, [busy]);
 
   const examples = Object.values(t.examples);
+  // The step on screen now, if any: the chat's own line says only that one.
+  const stepShown = afterRoute && showsAfterRoute(afterRoute, messages, busy) ? afterRoute.step : null;
 
   return (
     <div ref={root} className="flex h-full min-h-0 flex-col">
@@ -435,7 +480,7 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
         )}
         {/* Said by the page, not the model: only while the first route is
             still the last thing here (gone the moment a message is sent). */}
-        {afterRoute && showsAfterRoute(afterRoute, messages, busy) && (
+        {afterRoute && stepShown && (
           <AfterRouteMessage
             tripId={tripId}
             step={afterRoute.step}
@@ -463,8 +508,7 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
         )}
       </div>
 
-      <p id="after-route-said" role="status" aria-live="polite" aria-atomic="true" className="sr-only">{flowSaid}</p>
-      <p id="bento-man-replied" role="status" aria-live="polite" aria-atomic="true" className="sr-only">{notice}</p>
+      <ChatStatus told={told} flowSaid={flowSaid} messages={messages} server={server} busy={busy} step={stepShown} rejected={rejectedId} />
 
       <form onSubmit={send} className="border-t border-rule bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="flex items-end gap-2">
@@ -496,6 +540,19 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
         </p>
       </form>
     </div>
+  );
+}
+
+/** The chat's two hidden status lines, always on the page so a change in
+ *  them is read: its own line (a step after a first route, the line under a
+ *  rejected card) and the reply status. Each says only what is still true
+ *  (`flowNotice`, `replyNotice`). */
+export function ChatStatus({ told, flowSaid, messages, server, busy, step, rejected }: { told: Told | null; flowSaid: FlowSaid | null; messages: readonly Pick<ChatMessage, "id" | "proposal" | "status">[]; server: ReadonlyMap<string, ProposalStatus | null>; busy: boolean; step: AfterRouteStep | null; rejected: string | null }) {
+  return (
+    <>
+      <p id="after-route-said" role="status" aria-live="polite" aria-atomic="true" className="sr-only">{flowNotice(flowSaid, { step, rejected })}</p>
+      <p id="bento-man-replied" role="status" aria-live="polite" aria-atomic="true" className="sr-only">{replyNotice(told, messages, server, busy)}</p>
+    </>
   );
 }
 
