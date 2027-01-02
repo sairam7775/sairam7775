@@ -18,7 +18,9 @@ import { connect } from "node:net";
 /** Every process group started here and not yet stopped. */
 const running = new Set<ChildProcess>();
 
+// -0 would be this process's own group: only ever signal a real pid.
 function signalGroup(pid: number, signal: NodeJS.Signals, kill: Kill) {
+  if (!(pid > 0)) return;
   try {
     kill(-pid, signal);
   } catch {
@@ -44,6 +46,17 @@ export function spawnGroup(command: string, args: string[], options: SpawnOption
   return child;
 }
 
+/** Waits for `child` to end and gives its exit code (null if a signal
+ *  ended it). Throws, naming `name`, if it could not be started at all
+ *  (then it emits "error" and never "exit"). */
+export function runToEnd(child: ChildProcess, name: string): Promise<number | null> {
+  return new Promise((resolve, reject) => {
+    child.once("error", (e) => reject(new Error(`${name} could not be started: ${e.message}`)));
+    if (child.pid !== undefined && hasExited(child)) resolve(child.exitCode);
+    else child.once("exit", (code) => resolve(code));
+  });
+}
+
 /** Exited in any way: with a code, or ended by a signal (exitCode stays
  *  null then). */
 export function hasExited(child: ChildProcess): boolean {
@@ -66,6 +79,7 @@ function waitForExit(child: ChildProcess, ms: number): Promise<boolean> {
 }
 
 function groupAlive(pid: number, kill: Kill): boolean {
+  if (!(pid > 0)) return false;
   try {
     kill(-pid, 0);
     return true;
@@ -133,6 +147,12 @@ export async function waitForPortClosed(port: number, stopped: string, ms = 10_0
   for (;;) {
     const open = await new Promise<boolean>((resolve) => {
       const socket = connect(port, host);
+      // Each try bounded too: a connect that gets no answer at all counts
+      // as closed (nothing there to answer it).
+      socket.setTimeout(1_000, () => {
+        socket.destroy();
+        resolve(false);
+      });
       socket.once("connect", () => {
         socket.destroy();
         resolve(true);

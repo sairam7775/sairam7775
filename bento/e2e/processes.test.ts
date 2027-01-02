@@ -4,19 +4,48 @@
 import type { ChildProcess } from "node:child_process";
 import { createServer, type Server } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
-import { hasExited, lastLines, spawnGroup, stopGroup, waitForPortClosed, withTimeout } from "./processes";
+import { hasExited, lastLines, runToEnd, spawnGroup, stopGroup, waitForPortClosed, withTimeout } from "./processes";
 
 const started: ChildProcess[] = [];
+// Grandchildren, killed by pid too: if spawnGroup ever stopped making a
+// group, killing the group alone would leave them running.
+const grandchildren: number[] = [];
 const printed = new WeakMap<ChildProcess, () => string>();
 afterEach(() => {
-  for (const child of started.splice(0)) {
+  const kill = (pid: number) => {
     try {
-      process.kill(-child.pid!, "SIGKILL");
+      process.kill(pid, "SIGKILL");
     } catch {
       // Already gone.
     }
+  };
+  for (const child of started.splice(0)) {
+    // Never child.kill() on one that never started: its handle may still
+    // be there with pid 0, and that signals this whole process group.
+    if (child.pid === undefined) continue;
+    kill(-child.pid);
+    child.kill("SIGKILL");
   }
+  for (const pid of grandchildren.splice(0)) kill(pid);
 });
+
+/** A stub whose own child ignores SIGTERM, in the stub's group; `leader`
+ *  is the stub's own reaction to SIGTERM. Returns the stub and the pid of
+ *  its child once both are ready. */
+async function parentOf(leader: string): Promise<{ child: ChildProcess; kid: number }> {
+  const child = await stub(`
+    const { spawn } = require("node:child_process");
+    const kid = spawn(process.execPath, ["-e", "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000); console.log('up')"], { stdio: ["ignore", "pipe", "ignore"] });
+    await new Promise((r) => kid.stdout.once("data", r));
+    kid.stdout.destroy();
+    ${leader}
+    setInterval(() => {}, 1000);
+    console.log("kid " + kid.pid);
+  `);
+  const kid = Number(printed.get(child)!().match(/kid (\d+)/)![1]);
+  grandchildren.push(kid);
+  return { child, kid };
+}
 
 /** A Node child running `code` (an async function body), as its own
  *  process group; resolves once the body has finished, so its SIGTERM
@@ -94,18 +123,19 @@ describe("stopGroup", () => {
   it("kills what the process started too, even when the process itself exits", async () => {
     // The leader exits on SIGTERM; its own child, in the same group,
     // ignores it and would be left running.
-    const child = await stub(`
-      const { spawn } = require("node:child_process");
-      const kid = spawn(process.execPath, ["-e", "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000); console.log('up')"], { stdio: ["ignore", "pipe", "ignore"] });
-      await new Promise((r) => kid.stdout.once("data", r));
-      kid.stdout.destroy();
-      process.on("SIGTERM", () => process.exit(143));
-      setInterval(() => {}, 1000);
-      console.log("kid " + kid.pid);
-    `);
-    const kid = Number(printed.get(child)!().match(/kid (\d+)/)![1]);
+    const { child, kid } = await parentOf(`process.on("SIGTERM", () => process.exit(143));`);
     expect(alive(kid)).toBe(true);
     const stopped = await stopGroup(child, "the parent stub", { graceMs: 2_000, killMs: 2_000 });
+    expect(stopped.forced).toBe(true);
+    expect(alive(kid)).toBe(false);
+  });
+
+  it("ends what is left of a group whose leader had already exited on its own", async () => {
+    // As `next build` can: it exits, a worker of its group stays.
+    const { child, kid } = await parentOf(`setTimeout(() => process.exit(0), 300);`);
+    await new Promise((r) => child.once("exit", r));
+    expect(alive(kid)).toBe(true);
+    const stopped = await stopGroup(child, "the finished parent", { graceMs: 500, killMs: 2_000 });
     expect(stopped.forced).toBe(true);
     expect(alive(kid)).toBe(false);
   });
@@ -134,6 +164,20 @@ describe("stopGroup", () => {
     await new Promise((r) => child.once("exit", r));
     const stopped = await stopGroup(child, "the finished stub");
     expect(stopped).toEqual({ ms: 0, forced: false });
+  });
+});
+
+describe("runToEnd", () => {
+  it("gives the exit code", async () => {
+    const child = spawnGroup(process.execPath, ["-e", "process.exit(3)"], { stdio: "ignore" });
+    started.push(child);
+    await expect(runToEnd(child, "the stub")).resolves.toBe(3);
+  });
+
+  it("fails, naming what it ran, when the command can't be started", async () => {
+    const child = spawnGroup("/nonexistent/next", ["build"], { stdio: "ignore" });
+    started.push(child);
+    await expect(runToEnd(child, "next build")).rejects.toThrow(/^next build could not be started: .*ENOENT/);
   });
 });
 

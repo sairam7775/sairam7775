@@ -92,7 +92,8 @@
  * give up after a step's 20 s, and closing Chrome after 15 s. The whole
  * run has JOURNEY_DEADLINE_MS (6 minutes, inside CI's 10-minute job
  * limit): past it, it says what it was doing, prints the server's last 40
- * lines and fails. However it ends
+ * lines, saves its log and a screenshot, and fails (JOURNEY_SERVE only
+ * while it builds and starts; e2e/serve-check.sh checks it serves on). However it ends
  * (passed, failed, the deadline, Ctrl+C or SIGTERM), no server, build or
  * Chrome is left running.
  */
@@ -107,7 +108,7 @@ import { copy } from "../src/copy";
 import { THEME_COOKIE } from "../src/lib/theme";
 import { parseCspMode } from "../src/lib/security/csp";
 import { startFakeSupabase, type FakeData, type FakeSupabase } from "./fake-supabase";
-import { hasExited, killAllNow, lastLines, spawnGroup, stopGroup, waitForPortClosed, withTimeout } from "./processes";
+import { hasExited, killAllNow, lastLines, runToEnd, spawnGroup, stopGroup, waitForPortClosed, withTimeout } from "./processes";
 import { parseProposal, proposalForClient } from "../src/lib/bento-man/diff";
 import { FIRST_ROUTE_TITLE, FIRST_ROUTE_TRIP_ID, PHONE_ROUTE_TRIP_ID, REJECT_ROUTE_TITLE, REJECT_ROUTE_TRIP_ID, SHARE_TOKEN, firstRouteDates, TRAVELLER, TRIP_ID, TRIP_TITLE, journeyData } from "./fixture";
 
@@ -191,8 +192,9 @@ async function build(log: string[]) {
   child.stdout?.on("data", (b: Buffer) => { stdout += b.toString("utf8"); log.push(b.toString("utf8")); });
   child.stderr?.on("data", (b: Buffer) => { stderr += b.toString("utf8"); log.push(b.toString("utf8")); });
   const closed = new Promise<void>((resolve) => child.once("close", () => resolve()));
-  await new Promise<void>((resolve) => (hasExited(child) ? resolve() : child.once("exit", () => resolve())));
-  const status = child.exitCode;
+  const status = await runToEnd(child, "next build").catch((e: unknown) => {
+    throw new Error(`next build failed (${e instanceof Error ? e.message : String(e)})`);
+  });
   // Nothing of the build may outlive it, nor hold its output open.
   await stopGroup(child, "next build", { graceMs: 2_000 });
   await withTimeout(closed, 5_000, "reading the rest of the build's output");
@@ -209,6 +211,7 @@ async function build(log: string[]) {
 async function waitForApp(server: ChildProcess, ms = 60_000) {
   const until = Date.now() + ms;
   while (Date.now() < until) {
+    if (server.pid === undefined) throw new Error("next start could not be started");
     if (hasExited(server)) throw new Error(`next start exited with ${server.exitCode ?? server.signalCode}`);
     try {
       // Each try bounded, and its body read so the connection is let go.
@@ -230,6 +233,9 @@ function startApp(extra: Record<string, string> = {}): App {
   const errors: string[] = [];
   // Its own process group, so stopApp reaches whatever it starts too.
   const server = spawnGroup(NEXT, ["start", "-p", String(APP_PORT), "-H", "127.0.0.1"], { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], env: appEnv(extra) });
+  // Not started at all (waitForApp says so): without a listener the
+  // "error" would end the journey before its clean-up.
+  server.once("error", (e) => errors.push(`next start could not be started: ${e.message}`));
   server.stdout?.on("data", (b: Buffer) => log.push(b.toString("utf8")));
   // Anything the server writes to stderr but a warning ("⚠") is an error a
   // page may have caught and drawn around, or a blocked connection.
@@ -248,8 +254,14 @@ function startApp(extra: Record<string, string> = {}): App {
  *  (processes.ts), so after 10 s it is killed, and the run says so. */
 async function stopApp(app: App) {
   const stopped = await stopGroup(app.server, "the app server (next start)", { graceMs: 10_000, killMs: 5_000 });
-  if (stopped.forced) console.log(`note: the app server didn't exit within 10 s of SIGTERM (a connection held it open) and was killed`);
+  if (stopped.forced) note("the app server didn't exit within 10 s of SIGTERM (a connection held it open) and was killed");
   await waitForPortClosed(APP_PORT, "the app server", 10_000);
+}
+
+/** A line for something that went wrong but fails nothing: a warning
+ *  annotation on GitHub Actions, a note elsewhere. */
+function note(text: string) {
+  console.log(process.env.GITHUB_ACTIONS === "true" ? `::warning::${text}` : `note: ${text}`);
 }
 
 /** fetch from the journey itself, never waiting longer than a step. */
@@ -1535,14 +1547,18 @@ async function main() {
   // The output of what runs now (the build, then the app), for the
   // deadline to show.
   let output: string[] = [];
-  const deadline = setTimeout(() => {
+  // The page in the browser, once there is one, for the deadline's
+  // screenshot.
+  let shown: Page | null = null;
+  const deadline = setTimeout(async () => {
     console.error(`FAILED: the journey was still at ${doing} after ${DEADLINE_MS / 1000} s, its limit (JOURNEY_DEADLINE_MS)`);
     const tail = lastLines(output, 40);
     if (tail.length) console.error(`the last output of ${app ? "the app server" : "the build"}:\n  ${tail.join("\n  ")}`);
-    if (app) {
-      mkdirSync(OUT, { recursive: true });
-      writeFileSync(path.join(OUT, "server.log"), app.log.join(""));
-    }
+    mkdirSync(OUT, { recursive: true });
+    if (app) writeFileSync(path.join(OUT, "server.log"), app.log.join(""));
+    // As any failure does, a screenshot, if the browser still answers.
+    if (shown) await withTimeout(shown.screenshot({ path: path.join(OUT, "failure.png"), fullPage: true }), 5_000, "the screenshot").catch(() => {});
+    if (app || shown) console.error(`server log and screenshot in ${path.relative(process.cwd(), OUT) || "."}/`);
     // The server and the build die here; Chrome with the journey
     // (Playwright kills it on exit).
     killAllNow();
@@ -1572,14 +1588,23 @@ async function main() {
     output = app.log;
     await waitForApp(app.server);
     console.log(`app ready in ${Date.now() - started} ms`);
+    doing = "checking the build has no analytics proxy";
     await noAnalyticsProxy();
+    doing = "checking the script policy's headers";
     await policyServed();
 
     // JOURNEY_SERVE=1: no browser; keep the build and the fake serving for a
     // check by hand (a real phone through USB port forwarding) until Ctrl+C.
+    // The deadline is for the build and start only: serving lasts as long
+    // as the check by hand takes.
     if (process.env.JOURNEY_SERVE) {
+      clearTimeout(deadline);
+      doing = "serving";
       console.log(`serving ${APP}/trips/${TRIP_ID}: sign in as ${TRAVELLER.email} / ${TRAVELLER.password}; Ctrl+C stops`);
       await new Promise<void>((resolve) => process.once("SIGINT", () => resolve()));
+      // The clean-up below stops the server and the fake; the journey then
+      // ends with nothing left to wait for.
+      console.log("stopping");
       return;
     }
 
@@ -1597,6 +1622,7 @@ async function main() {
     context.on("requestfailed", (r) => { if (isReport(r.url())) reports--; });
 
     const page = await context.newPage();
+    shown = page;
     // Hydration errors (React #418, #423, #425…) arrive here too.
     page.on("console", (m) => {
       // The maintenance runs ask for 503s on purpose; Chrome logs each one.
@@ -1649,7 +1675,7 @@ async function main() {
     // A Chrome slow to close (seen under heavy load) fails nothing: every
     // check is done, and Playwright kills it when the journey exits below.
     await withTimeout(browser?.close() ?? Promise.resolve(), 15_000, "closing Chrome").catch((e: unknown) => {
-      console.log(`note: ${e instanceof Error ? e.message : String(e)}; it is killed as the journey exits`);
+      note(`${e instanceof Error ? e.message : String(e)}; it is killed as the journey exits`);
     });
     if (app) {
       const last = app;
