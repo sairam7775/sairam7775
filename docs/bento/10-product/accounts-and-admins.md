@@ -8,7 +8,7 @@ code:
   - bento/src/app/settings/
   - bento/src/lib/account/
   - bento/src/lib/admin.ts
-last_reviewed: 2026-12-31
+last_reviewed: 2027-01-03
 ---
 
 # Accounts, settings and admins
@@ -31,6 +31,7 @@ Travellers sign up with email and password or with Google, must be 18 or over (B
 
 ## Acceptance criteria
 
+- The home page (signed out) and the sign-up page say that an account is free and needs no card, as the terms and "Who runs Bento" do (`free-wording.test.ts` keeps the four together).
 - Every account says it is 18 or older once before any signed-in page or AI feature: email sign-up by the required box, everything else on `/auth/age`. A deep link (an address ending like a file, `/trips/x.json`, included), a sign-in's landing or a server action posted to a signed-in page all meet the question first; only Delete account and public pages don't. Every route that reaches an AI provider refuses an account with no answer (403, `copy.server.adultsOnly`) before the throttle and any spend hold. The time is set by the database only, once, never cleared or moved. A test keeps the privacy page, the terms and `ADULT_AGE` equal.
 - Every password, reset and two-factor attempt is rate-limited per visitor, per email and per account **before** Supabase is asked; when the limiter can't answer, the attempt is refused ([security](../40-non-functional/security.md)).
 - An account with two-factor sign-in also gives a six-digit code to set a new password, from a reset link or from Settings; Supabase refuses the change without it. The code is checked after the current password, because that check starts a session without the second factor.
