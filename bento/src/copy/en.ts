@@ -62,6 +62,10 @@ export const en = {
     hidePassword: "Hide password",
     show: "Show",
     hide: "Hide",
+    // Over an empty date or time field on an iPhone, where Safari draws a blank box.
+    dateHint: "Date",
+    timeHint: "Time",
+    dateTimeHint: "Date and time",
   },
 
   loading: {

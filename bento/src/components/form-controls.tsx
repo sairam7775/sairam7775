@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ComponentProps, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { copy } from "@/copy";
 import { busySeasons } from "@/lib/trips/busy-seasons";
@@ -19,8 +19,64 @@ function openPicker(e: MouseEvent<HTMLInputElement>) {
   }
 }
 
-export function DateInput(props: Omit<ComponentProps<"input">, "type"> & { type?: "date" | "datetime-local" }) {
-  return <input type="date" {...props} onClick={(e) => { openPicker(e); props.onClick?.(e); }} />;
+type PickerProps = Omit<ComponentProps<"input">, "type"> & {
+  /** Layout classes for the box around the field (flex-1, a width); the
+   *  field's own look stays in className. */
+  boxClassName?: string;
+};
+
+/** A date or time field in a box that can hold its hint. With the browser's
+ *  own look gone (globals.css), Safari on iPhone draws an empty one as a
+ *  blank box, so an empty field carries a hint ("Date", "Time") over it.
+ *  globals.css shows the hint only on iPhone and iPad; elsewhere the browser
+ *  fills an empty field itself (see there). The hint is hidden from screen readers;
+ *  the field's label (or aria-label) stays its name. */
+function PickerField({ type, hint, boxClassName, onChange, ref: callerRef, ...props }: PickerProps & { type: "date" | "datetime-local" | "time"; hint: string }) {
+  const ref = useRef<HTMLInputElement>(null);
+  // A caller's own ref gets the field too, without replacing ours, which
+  // the reset and restore reading below needs.
+  const setRef = useCallback((node: HTMLInputElement | null) => {
+    ref.current = node;
+    if (typeof callerRef === "function") callerRef(node);
+    else if (callerRef) callerRef.current = node;
+  }, [callerRef]);
+  const [typed, setTyped] = useState(() => String(props.defaultValue ?? ""));
+  const value = props.value !== undefined ? String(props.value ?? "") : typed;
+  useEffect(() => {
+    const field = ref.current;
+    if (!field) return;
+    // A value the browser put back (a restored page), or a form reset,
+    // arrives without a change event: read the field itself.
+    const read = () => setTyped(field.value);
+    const frame = requestAnimationFrame(read);
+    const reset = () => requestAnimationFrame(read);
+    field.form?.addEventListener("reset", reset);
+    return () => {
+      cancelAnimationFrame(frame);
+      field.form?.removeEventListener("reset", reset);
+    };
+  }, []);
+  return (
+    <span className={boxClassName ? `field-box ${boxClassName}` : "field-box"}>
+      <input type={type} {...props} ref={setRef} onChange={(e) => { setTyped(e.currentTarget.value); onChange?.(e); }} />
+      {!value && <span aria-hidden="true" className="field-hint">{hint}</span>}
+    </span>
+  );
+}
+
+export function DateInput({ type = "date", ...props }: PickerProps & { type?: "date" | "datetime-local" }) {
+  return (
+    <PickerField
+      type={type}
+      hint={type === "date" ? copy.form.dateHint : copy.form.dateTimeHint}
+      {...props}
+      onClick={(e) => { openPicker(e); props.onClick?.(e); }}
+    />
+  );
+}
+
+export function TimeInput(props: PickerProps) {
+  return <PickerField type="time" hint={copy.form.timeHint} {...props} />;
 }
 
 /** Arrive and leave, where leave can't be picked before arrive. */
