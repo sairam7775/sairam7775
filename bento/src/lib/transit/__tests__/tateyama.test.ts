@@ -7,7 +7,7 @@ import { closedYearlyOn } from "@/lib/engine/closures";
 import { fastestBetweenCities, hubFor, routeBetweenCities } from "@/lib/engine/route";
 import { planDay } from "@/lib/engine/schedule";
 import { closedRideOf, DEPARTURES, followRides, NOT_RUNNING } from "@/lib/engine/timed-rides";
-import { travelFromGraph } from "@/lib/engine/travel";
+import { NO_STRAIGHT_WALK_STATIONS, STEEP_DEMAND, travelFromGraph } from "@/lib/engine/travel";
 import { cityTrainMinutes, leaveByMin, travelAround, travelAsMove } from "@/lib/engine/travel-day";
 import { allPlaces } from "@/lib/places/seed";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
@@ -159,6 +159,14 @@ describe("Tateyama's places", () => {
       const end = d.items.filter((i) => i.placeId).at(-1)!;
       expect(end.startMin! + end.durationMin!, date).toBeLessThanOrEqual(clock("15:52"));
     }
+  });
+
+  it("marks every station above the two valley ends as reached by no straight walk", () => {
+    expect([...NO_STRAIGHT_WALK_STATIONS].sort()).toEqual(MOUNTAIN.slice(1, -1).sort());
+  });
+
+  it("gives each place its own effort, none of them the steep mark: the terraces and the dam are easy", () => {
+    for (const x of mine) expect(x.physical ?? 0, x.id).toBeLessThan(STEEP_DEMAND);
   });
 
   it("never walks straight between places that only a ride joins: the rides run in tunnels and up cliffs", () => {

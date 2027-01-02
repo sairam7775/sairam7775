@@ -298,6 +298,9 @@ Explained in `../docs/bento/30-software/engine.md`.
   "Walk · about 14 min". Never straight to or from a hike; to or from a
   castle with 1.8 for its moat (`CASTLE_DETOUR`); never in place of a
   train to or from a steep place with a station (`physicalDemand` ≥ 0.5);
+  never between a place at a station in `NO_STRAIGHT_WALK_STATIONS` (the
+  Alpine Route above its valley ends, by station id: only rides join them)
+  and one at another station or none, whatever its effort;
   a hard mobility need gets 5 minutes at most, so `travelFromGraph` takes
   the traveller's mobility.
   Ordering also charges a whole day for a stop finished after closing.
@@ -1271,9 +1274,10 @@ Explained in `../docs/bento/30-software/transit.md`.
   to Ogizawa, and Alpico's bus to Nagano. Every ride from Tateyama Station
   to Nagano is in `NOT_RUNNING` (`alpineRoute()`, 1 December to 14 April,
   keyed by these station ids: don't rename them). Fares and Alpico's times
-  are 2026's. Kurobedaira's terrace and the dam have `physical` 0.5 only to
-  block a straight walk in place of the Kurobe Cable Car, not as effort
-  (a stand-in for a proper no-straight-walk flag). Known blockers, to fix before it is
+  are 2026's. No straight walk joins places at two of its stations above
+  the valley ends (`NO_STRAIGHT_WALK_STATIONS` in `engine/travel.ts`, keyed
+  by these station ids too), so `physical` is each place's own effort:
+  never raise it to block a walk. Known blockers, to fix before it is
   loaded live (transit.md): no mountain ride's departure times (2027's
   unpublished, 2026's only in PDFs the operator's robots.txt excludes), so a
   day trip from Toyama has no last ride down; the hub in the middle of a

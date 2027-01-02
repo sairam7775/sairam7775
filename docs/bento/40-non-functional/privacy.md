@@ -7,7 +7,7 @@ code:
   - bento/src/lib/account/
   - bento/src/app/auth/age/
   - bento/src/copy/en.ts
-last_reviewed: 2027-01-01
+last_reviewed: 2027-01-02
 ---
 
 # Privacy

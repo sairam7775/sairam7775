@@ -45,8 +45,9 @@ export function GapList({ tripId, gaps, incomplete }: { tripId: string; gaps: Ga
  *  gap is visible before a word is read (§11). With no dates, a way to add
  *  them: the plan's edit panel, open there while a trip has none. A same-day
  *  trip (`sameDay`: dates set, same day) has dates and no nights: it says
- *  so, with nothing to add. */
-export function CoverageRibbon({ tripId, nights, covered, sameDay }: { tripId: string; nights: NightCoverage[]; covered: number; sameDay: boolean }) {
+ *  so, with nothing to add. An arrival date with no leaving date
+ *  (`arrivalOnly`) says that is what's missing, with the same way to add it. */
+export function CoverageRibbon({ tripId, nights, covered, sameDay, arrivalOnly = false }: { tripId: string; nights: NightCoverage[]; covered: number; sameDay: boolean; arrivalOnly?: boolean }) {
   if (!nights.length && sameDay) {
     return (
       <div className="box up px-5 py-6">
@@ -57,7 +58,7 @@ export function CoverageRibbon({ tripId, nights, covered, sameDay }: { tripId: s
   if (!nights.length) {
     return (
       <div className="box up px-5 py-6">
-        <p className="text-[0.92rem] text-rice/80">{t.ribbon.noDates}</p>
+        <p className="text-[0.92rem] text-rice/80">{arrivalOnly ? t.ribbon.arrivalOnly : t.ribbon.noDates}</p>
         <Link href={`/trips/${tripId}#trip-edit`} className="mt-3 inline-flex min-h-10 items-center rounded-full border border-rice/40 px-4 text-[0.86rem] font-medium text-rice hover:bg-rice/10">
           {t.ribbon.addDates}
         </Link>
