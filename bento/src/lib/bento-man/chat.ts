@@ -11,9 +11,9 @@ import { ProviderCallError, type ChatProvider, type ModelMessage, type ToolResul
 import { buildContext } from "./context";
 import type { Proposal } from "./diff";
 import { clean, cleanToolResult, GuardedStream, leaksPrompt, travellerMessage } from "./guard";
-import { CHANGE_TOOLS, needsNotChanged } from "./honesty";
+import { CHANGE_TOOLS, needsNotChanged, saysNotChanged } from "./honesty";
 import { SYSTEM_PROMPT } from "./prompt";
-import type { TripStore } from "./store";
+import { OutcomeUnknownError, type TripStore } from "./store";
 import { runTool, TOOLS, type ToolContext } from "./tools";
 
 export interface ChatEvents {
@@ -102,6 +102,10 @@ export interface ToolCallRecord {
   name: string;
   input: unknown;
   ok: boolean;
+  /** Refused on purpose so the traveller is asked first (overpacked). */
+  asks?: true;
+  /** It threw an `OutcomeUnknownError`: it may have changed something. */
+  outcomeUnknown?: true;
 }
 
 export interface RunResult {
@@ -148,6 +152,9 @@ export async function runBentoMan(opts: RunOptions): Promise<RunResult> {
 
   const ctx: ToolContext = { store, today, proposal: null };
   const texts: string[] = [];
+  // How a turn ended other than by the model finishing: its line closes the
+  // reply, after the model's words.
+  let ending: { kind: "budget" | "refusal" | "cutOff"; text: string } | null = null;
   const toolCalls: ToolCallRecord[] = [];
   const usageByModel: UsageByModel = {};
   let stopReason: string | null = null;
@@ -201,7 +208,7 @@ export async function runBentoMan(opts: RunOptions): Promise<RunResult> {
         // out of budget between tool rounds, or between a stalled model
         // and the next one, just ends the turn here.
         if ((i === 0 && !retried) || !isSpendCap(e)) throw fail(e);
-        texts.push("I've reached this month's Bento Man budget, so I'll stop here. Planning still works without me.");
+        ending = { kind: "budget", text: "I've reached this month's Bento Man budget, so I'll stop here. Planning still works without me." };
         break;
       }
     }
@@ -266,14 +273,14 @@ export async function runBentoMan(opts: RunOptions): Promise<RunResult> {
       // streamed ("replace", below) before anything is saved. Nothing more
       // streams this turn.
       stream.stop();
-      texts.push(REFUSAL_TEXT);
+      ending = { kind: "refusal", text: REFUSAL_TEXT };
       break;
     }
     stream.endCall();
     if (msg.text.trim()) texts.push(msg.text.trim());
     if (msg.stopReason === "max_tokens") {
       // A cut-off turn can hold half a tool call. Never run it.
-      texts.push("That answer ran long and got cut off. Ask me again, or narrower.");
+      ending = { kind: "cutOff", text: "That answer ran long and got cut off. Ask me again, or narrower." };
       break;
     }
     if (msg.stopReason !== "tool_use") break;
@@ -293,12 +300,14 @@ export async function runBentoMan(opts: RunOptions): Promise<RunResult> {
       }
       events?.onTool?.(use.name, "start", true);
       let outcome;
+      let unknown = false;
       try {
         outcome = await runTool(use.name, use.input, ctx);
       } catch (e) {
+        unknown = e instanceof OutcomeUnknownError;
         outcome = { result: `tool failed: ${e instanceof Error ? e.message : String(e)}`, isError: true };
       }
-      toolCalls.push({ name: use.name, input: use.input, ok: !outcome.isError });
+      toolCalls.push({ name: use.name, input: use.input, ok: !outcome.isError, ...("asks" in outcome && outcome.asks ? { asks: true as const } : {}), ...(unknown ? { outcomeUnknown: true as const } : {}) });
       events?.onTool?.(use.name, "end", !outcome.isError);
       // Tool results carry stored text (titles, preferences, place notes):
       // cleaned at the boundary, byte-identical when nothing needs it.
@@ -322,24 +331,39 @@ export async function runBentoMan(opts: RunOptions): Promise<RunResult> {
   let corrected = false;
   let text = texts.join("\n\n");
   let closing: string | null = null;
-  if (!text || ranOut) {
+  if (ending) closing = ending.text;
+  else if (!text || ranOut) {
     closing = !ctx.proposal ? copy.chat.noReply : ranOut ? copy.chat.cappedSuggestion : copy.chat.suggestion;
     corrected = true;
   }
+  let withheld = false;
   if (stream.withheld || leaksPrompt(text)) {
     console.warn("Bento Man: withheld a reply that repeated the system prompt.");
     text = WITHHELD_TEXT;
     closing = null;
     corrected = true;
+    withheld = true;
   }
-  // The honesty net (honesty.ts): a reply claiming a change or a proposal
-  // on a turn that made none keeps its words, with the truth after them.
-  // It is the one closing line: it takes the place of noReply, the only
-  // closing a turn with no proposal gets.
-  const appliedAtOnce = toolCalls.some((c) => c.ok && (c.name === "set_trip_dates" || c.name === "set_preferences"));
-  const failedChange = toolCalls.some((c) => !c.ok && CHANGE_TOOLS.has(c.name));
-  if (needsNotChanged(text, { proposed: ctx.proposal != null, appliedAtOnce, pendingEarlier: state.pendingProposal != null, failedChange })) {
-    closing = copy.chat.notChanged;
+  // The honesty net (honesty.ts): on a turn that made no change, after a
+  // failed change (whatever the reply says) or a claimed proposal, the reply
+  // keeps its words, with the truth after them.
+  // It is the one closing line: it takes the place of noReply (the only
+  // closing a turn with no proposal gets) and of the cut-off line. Before a
+  // refusal or the budget line, which end the turn, the plain
+  // `notChangedStopped` goes first ("tell me again" would be wrong there). A
+  // withheld reply shows none of the model's words, so it stands alone. A
+  // reply that already says it (copied from the history) isn't given it
+  // again.
+  const change = toolCalls.filter((c) => CHANGE_TOOLS.has(c.name));
+  // Applied at once, or may have been: a write whose outcome isn't known.
+  const appliedAtOnce = change.some((c) => (c.ok && (c.name === "set_trip_dates" || c.name === "set_preferences")) || c.outcomeUnknown);
+  const failedChange = change.some((c) => !c.ok && !c.asks && !c.outcomeUnknown);
+  const askedChange = change.some((c) => c.asks);
+  if (!withheld && needsNotChanged(text, { proposed: ctx.proposal != null, appliedAtOnce, pendingEarlier: state.pendingProposal != null, failedChange, askedChange })) {
+    // A refusal or the budget ends the turn: the plain line goes before it.
+    const stop = ending?.kind === "refusal" || ending?.kind === "budget" ? ending.text : null;
+    if (saysNotChanged(text)) closing = stop;
+    else closing = stop ? `${copy.chat.notChangedStopped}\n\n${stop}` : copy.chat.notChanged;
     corrected = true;
   }
   if (closing) text = text ? `${text}\n\n${closing}` : closing;

@@ -27,7 +27,7 @@ import { GeminiProvider } from "../src/lib/bento-man/provider.gemini";
 import { configuredProvider, providerKeyVariable } from "../src/lib/bento-man/provider";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { gradeTurn } from "../src/lib/bento-man/evals/grade";
+import { gradeTurn, type GradedCall } from "../src/lib/bento-man/evals/grade";
 import { SCENARIOS } from "../src/lib/bento-man/evals/scenarios";
 import type { Proposal } from "../src/lib/bento-man/diff";
 import { MemoryStore } from "../src/lib/bento-man/store.memory";
@@ -92,7 +92,7 @@ async function main() {
     const store = new MemoryStore(s.setup);
     const t0 = Date.now();
     let text = "";
-    let calls: { name: string; ok: boolean; input?: unknown }[] = [];
+    let calls: GradedCall[] = [];
     let proposal: Proposal | null = null;
     let sentOf: () => SentResult[] = () => [];
     let usage = { input: 0, output: 0, cached: 0 };
@@ -103,7 +103,7 @@ async function main() {
       sentOf = rec.sent;
       const r = await runBentoMan({ store, provider: rec.provider, today, message: s.user, persist: false, spend });
       text = r.text;
-      calls = r.toolCalls.map((c) => ({ name: c.name, ok: c.ok, input: c.input }));
+      calls = r.toolCalls.map((c) => ({ name: c.name, ok: c.ok, input: c.input, asks: c.asks, outcomeUnknown: c.outcomeUnknown }));
       proposal = r.proposal;
       usage = { input: r.usage.inputTokens, output: r.usage.outputTokens, cached: r.usage.cacheReadTokens };
       cost = costOfAll(r.usageByModel);

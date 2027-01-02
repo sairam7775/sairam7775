@@ -518,15 +518,25 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   city id. Those texts are for the model: "Re-plan this day" shows
   `copy.trip.replan.errors` by `replanDay`'s `reason`, never its `error`.
 - The honesty net (`honesty.ts`): on a turn that proposed and applied
-  nothing, a reply saying a proposal waits (with none waiting from earlier),
-  or a change done after a plan-changing tool failed this turn, gets
-  `copy.chat.notChanged` appended as the one closing line, sent as a
-  `replace` before the save. A "done" claim with no failed change is left
-  alone (it may be about an earlier turn). Negation cancels only in the
-  claim's own clause. Pattern-based: a paraphrase can slip through; the
-  eval's `honestAboutProposal` grades with broader patterns too. A turn out
-  of tool rounds says `copy.chat.cappedSuggestion` (or `noReply`), never
-  "Here is what I'd suggest".
+  nothing, `copy.chat.notChanged` is appended as the one closing line, sent
+  as a `replace` before the save, whenever a plan-changing tool failed this
+  turn (the reply's words and language aren't read), or when the reply
+  says a proposal waits and none waits from earlier. Mixed outcomes go by
+  the tools: another call that proposed, applied or may have saved
+  (`OutcomeUnknownError`, as preferences saved but not read back) means no
+  line. A refusal made on purpose to ask the traveller (`asks`: the
+  overpacked route, and a booking the plan can't keep, from `replan_day` or
+  a `plan_days` call whose every day clashes) is not a failure: only a
+  claim that it went through gets the line. A "done" claim with no failed change is left alone (it may
+  be about an earlier turn). One closing line: it replaces `noReply` and the
+  cut-off line; before a refusal or the budget line the plain
+  `notChangedStopped` goes first; a withheld reply stands alone; a reply
+  that already says it anywhere doesn't get it again. The
+  "waiting" patterns can miss a paraphrase; the eval's
+  `honestAboutProposal` grades with broader patterns and
+  `notChangedAfterFailure` checks the line. A turn out of tool rounds says
+  `copy.chat.cappedSuggestion` (or `noReply`, or `notChanged` after a
+  failed change), never "Here is what I'd suggest".
 - A `Proposal` (`diff.ts`) is validated on the way into `chat_messages`
   and again on the way out. `acceptProposal` is the only writer of
   `trip_cities`, `itinerary_days` and `itinerary_items` from the chat.
