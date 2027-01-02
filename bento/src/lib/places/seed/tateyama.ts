@@ -21,16 +21,13 @@ const WINTER = "12-01..04-14";
  *  No page names an entry charge for any of them (the rides are the fare),
  *  so each costs 0, as the repo's other outdoor places with no charge, and
  *  no tip says "Free".
- *  Kurobedaira's terrace and the dam carry `physical` 0.5. That is NOT
- *  their effort (types.ts: 0 sit and look, 1 all-day effort; both are easy
- *  terraces and a flat walk): it is the one way the engine has to block a
- *  straight walk in place of a ride (engine/travel.ts, `steepByTrain`). They
- *  are 1.2 km apart in a straight line, which would read as a 20-minute
- *  walk, but only the Kurobe Cable Car, underground, joins them. The proper
- *  fix is a separate "no straight walk" flag or a ride-only rule for a pair
- *  of stations, before anything shows `physicalDemand` to travellers or
- *  scores by it (transit.md, known blockers). Daikanbo needs no such mark:
- *  it is 28 minutes' straight walk from Kurobedaira, over the limit.
+ *  No straight walk is planned between places at different stations here
+ *  (engine/travel.ts, `NO_STRAIGHT_WALK_STATIONS`): Kurobedaira's terrace
+ *  and the dam are 1.2 km apart in a straight line, which would read as a
+ *  20-minute walk, but only the Kurobe Cable Car, underground, joins them.
+ *  So each `physical` is the place's own effort (types.ts: 0 sit and look,
+ *  1 all-day effort): ours, set beside `energy`; the terraces and the dam
+ *  top are easy.
  *  Left out: Bijodaira's cedars, Midagahara and Tengudaira (no bus minutes
  *  to them on the operator's pages), Shomyo Falls, the climbs from Murodo,
  *  Lake Kurobe's boat, and Tateyama Station and Ogizawa themselves. */
@@ -76,7 +73,7 @@ export const tateyama: PlaceSeed[] = [
   // Kurobedaira's Panorama Terrace and garden, where the ropeway is
   // seen over alpine plants (landmarks page). Walk ESTIMATED.
   draft({ id: "tat-kurobedaira", city: c, name: "Kurobedaira Panorama Terrace", nameJa: "黒部平 パノラマテラス", category: "viewpoint", lat: 36.5671, lon: 137.6501,
-    station: "kurobedaira", walk: 2, skipIf: ["wheelchair", "step_free"], tags: ["nature"], energy: 0.2, crowd: 0.4, discovery: 0.5, signature: 0.4, physical: 0.5, // A straight-walk block, not effort: see the header.
+    station: "kurobedaira", walk: 2, skipIf: ["wheelchair", "step_free"], tags: ["nature"], energy: 0.2, crowd: 0.4, discovery: 0.5, signature: 0.4, physical: 0.2,
     taste: 10, typical: 20, full: 30, window: ["morning", "late_morning", "afternoon"],
     crowdNote: "Our guess: quieter than Murodo and the dam.",
     tip: "A quiet terrace and garden of alpine plants at Kurobedaira, between the ropeway and the Kurobe Cable Car, with the ropeway's cabins passing overhead. In autumn you can see snow above, red leaves and green below at once.",
@@ -89,7 +86,7 @@ export const tateyama: PlaceSeed[] = [
   // take bags (en/baggage/, information/forwarding.html). The dam is at
   // the station: walk ESTIMATED.
   draft({ id: "tat-kurobe-dam", city: c, name: "Kurobe Dam", nameJa: "黒部ダム", category: "viewpoint", lat: 36.5667, lon: 137.6636,
-    station: "kurobe-dam", walk: 2, skipIf: ["wheelchair", "step_free"], tags: ["nature", "history"], energy: 0.3, crowd: 0.7, discovery: 0.1, signature: 0.9, physical: 0.5, // A straight-walk block, not effort: see the header.
+    station: "kurobe-dam", walk: 2, skipIf: ["wheelchair", "step_free"], tags: ["nature", "history"], energy: 0.3, crowd: 0.7, discovery: 0.1, signature: 0.9, physical: 0.3,
     taste: 30, typical: 50, full: 90, window: ["late_morning", "afternoon"],
     crowdNote: "Our guess: busiest around midday, when both sides' visitors meet here.",
     tip: "Japan's tallest dam, 186 m high, which you cross on foot along the top (about 15 minutes, 600 m) between the Kurobe Cable Car and the Kanden tunnel bus. From 26 June to 15 October water sprays from it all day, unless the weather stops it, and on sunny days the spray can make rainbows. Crossing the whole route takes 6 to 8 hours with stops. The operator's same-day luggage service runs only between Dentetsu-Toyama and Shinano-Omachi station or Omachi Onsen's hotels (in 2026: ¥4,000 a piece, cash only, 15 April to 8 November; at Dentetsu-Toyama bags are taken 5:00 to 10:00 and handed back 15:30 to 18:00). It takes no bags at Tateyama Station, Ogizawa or Nagano Station, so it doesn't serve a crossing that ends in Nagano by the express bus.",
