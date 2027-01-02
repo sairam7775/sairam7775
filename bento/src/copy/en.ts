@@ -62,6 +62,10 @@ export const en = {
     hidePassword: "Hide password",
     show: "Show",
     hide: "Hide",
+    // Over an empty date or time field on an iPhone, where Safari draws a blank box.
+    dateHint: "Date",
+    timeHint: "Time",
+    dateTimeHint: "Date and time",
   },
 
   loading: {
@@ -577,6 +581,8 @@ export const en = {
       allBeds: (covered: number, total: number) => `Every night has a bed. ${covered} of ${total} covered.`,
       notChecked: "Bento couldn't check everything just now. Open Bookings to try again.",
       noDates: "Flights, hotels and tickets — keep them here, and see what’s still missing once the trip has dates.",
+      // Arriving and leaving the same day: no night, so no bed to book.
+      sameDay: "Flights and tickets — keep them here. You arrive and leave on the same day, so there’s no bed to book.",
       // Until a day is planned (lib/vault/calm.ts): a way in, not a to-do list.
       calm: "Nothing recorded yet. Add bookings here as you make them.",
       // The same, with something booked before the days are planned.
@@ -1058,6 +1064,11 @@ export const en = {
       accepted: "Accepted",
       rejected: "Rejected",
     },
+    // Read out when the focus lands on an answered card (its buttons gone).
+    answered: {
+      accepted: (summary: string) => `It's in your plan: ${summary}`,
+      rejected: (summary: string) => `Rejected: ${summary}`,
+    },
     dates: "Dates",
     changesTo: " changes to ",
     travelling: (n: number) => `${n} travelling`,
@@ -1198,6 +1209,15 @@ export const en = {
        *  one sentence, in his voice. `cities`: the route's names, joined. */
       uncovered: (cities: string) => `I don't know ${cities} well enough yet to plan days there, but ask me anything else about the trip.`,
     },
+    // Under a proposal just rejected, while it is the last thing in the
+    // chat: what to say instead. Scripted, never stored, never sent to him.
+    afterReject: {
+      route: "Fair enough. Tell me what to change: other cities, more or fewer nights, or a different order.",
+      days: "Fair enough. Tell me what to add, drop or swap, and I'll suggest another.",
+      dates: "Fair enough. Tell me which dates work instead.",
+      // A first route only: goes in the box for the traveller to send or change.
+      chip: "Suggest a different route",
+    },
     inputLabel: "Message Bento Man",
     placeholder: "Ask Bento Man…",
     answering: "Bento Man is answering…",
@@ -1281,6 +1301,12 @@ export const en = {
       // Nothing open, but only because the traveller set gaps aside: never "all covered".
       setAside: "Nothing left on the list. The things you set aside are further down if you want another look.",
       noDates: "Once the trip has dates, I can work out which nights still need a bed.",
+      // Arriving and leaving the same day, with nothing missing: no night, so no bed to find.
+      sameDay: "You arrive and leave on the same day, so no night needs a bed. Ask me anything about the trip.",
+      // Calm on a same-day trip: the words above without nights or beds,
+      // which the ribbon says it has none of. One for whatever the route is.
+      calmSameDay: "Nothing recorded here yet, and there's no rush. Add bookings here as you make them; as your trip takes shape, this page lists anything still missing.",
+      calmBookedSameDay: "Your bookings are kept here, and there's no rush for the rest. As your trip takes shape, this page lists anything still missing.",
       asksLabel: "Ask Bento Man about",
     },
     // In place of the ribbon and the gap cards before any day is planned.
@@ -1295,6 +1321,9 @@ export const en = {
       // Calm with something already booked: it is listed below.
       bookedTitle: "Your bookings so far are below.",
       bookedBody: "Keep adding them as you book. As your trip takes shape, this page also lists what's still missing, like a bed for each night.",
+      // Both, on a same-day trip: no nights, so no beds mentioned.
+      bodySameDay: "No rush: add bookings here as you make them. As your trip takes shape, this page also lists anything still missing.",
+      bookedBodySameDay: "Keep adding them as you book. As your trip takes shape, this page also lists anything still missing.",
     },
     coverageLabel: "Coverage",
     gapsLabel: "Gaps",
@@ -1340,6 +1369,8 @@ export const en = {
     ribbon: {
       noDates: "No dates on this trip yet, so there are no nights to cover. Tell Bento Man when you are going.",
       addDates: "Add dates",
+      // Dates set, but arriving and leaving the same day: nothing to add.
+      sameDay: "You arrive and leave on the same day, so there are no nights to cover.",
       heading: (from: string, to: string) => `Where you sleep · ${from}–${to}`,
       covered: (covered: number, total: number) => `${covered} of ${total} nights covered`,
       night: (date: string, booking: string) => `${date}: ${booking}`,

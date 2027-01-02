@@ -197,7 +197,9 @@ Explained in `../docs/bento/40-non-functional/` (security, privacy, costs) and `
 
 ## Emergency switches
 
-Explained in `../docs/bento/50-operations/deploying.md` ("Emergency switches").
+Explained in `../docs/bento/50-operations/emergencies.md` (when to use them)
+and `../docs/bento/50-operations/deploying.md` ("Emergency switches", "Undoing
+a migration").
 
 - `BENTO_MAINTENANCE` (unset, `readonly`, `down`; `off`/`false`/`0`/`no`/`none`
   are off; any other value is `down`),
@@ -226,6 +228,18 @@ Explained in `../docs/bento/50-operations/deploying.md` ("Emergency switches").
   where the action already does for its other refusals. An API client shows
   `apiErrorMessage` (`lib/maintenance/api-error.ts`), never the word
   "maintenance".
+- `GET /api/health` (`lib/health.ts`) is the uptime check: 200 `{ok:true}`
+  only when PostgREST answers `shared_trip` with a 32-zero token, as the
+  anonymous role within 2 s, with status 200, a JSON content type and a body
+  of exactly `null`; else 503 `{ok:false}` (it reads, so a database
+  Supabase made read-only still shows 200); `{ok:false, maintenance:true}` while
+  down, without the database (it is in `servedWhileDown`). No sign-in,
+  nothing about why, `no-store`, one database read per 5 s per instance.
+- **Every new migration ships with its undo** in `supabase/undo/` under the
+  migration's own file name; `supabase/race-tests/undo.test.ts` runs
+  migration → undo → migration on the bench and compares the schema
+  (`undoRoundTrip`), and fails on a migration since the convention without
+  one. Don't write undos for old migrations.
 - The maintenance page is made in the proxy without React's renderer
   (`svgMarkup` draws Bento Man's still); its colours are `TOKENS`, which a
   test keeps equal to `globals.css`.
@@ -633,7 +647,8 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   dropped, and a `replace` event swaps it on screen before the reply is
   saved. Gemini sends
   `SAFETY_SETTINGS` at `BLOCK_ONLY_HIGH`: stricter blocks Hiroshima history.
-  Replies are plain text (no HTML or links rendered), and tools only touch
+  Replies are drawn from text nodes only (a small markdown subset read by
+  `format-reply.ts`, display only; no HTML, no links), and tools only touch
   the signed-in traveller's own trip, so a talked-round model can embarrass
   Bento but not reach other people's data.
 - The model never sees tier names. The trip state and tool results say how
@@ -815,8 +830,12 @@ Explained in `../docs/bento/10-product/day-view.md` and `../docs/bento/20-design
   exception to "tokens, not hex": they are illustration with their own
   palette, like the logo. There is no veil: text
   reads straight on them, so a new colour goes in `palettes.ts`, where
-  `palettes.test.ts` checks it in both themes. Keep them `aria-hidden` and
-  out of anything a traveller reads.
+  `palettes.test.ts` checks it in both themes. Text straight on the
+  backdrop carries a halo in the page colour (the scene's at night; globals.css "Text halo",
+  set on `body`, off on anything with a surface: a new `bg-` class must be
+  sorted into its fill list, or `palettes.test.ts` fails); a new colour in a
+  scene goes into that test's "behind" list too. Keep them
+  `aria-hidden` and out of anything a traveller reads.
 - Which season shows: `?season=` preview, then Settings → Appearance → Background (the
   `bento_season` cookie, passed from the root layout as `chosen`), then a
   trip page's `<UseSeason>`, then today's date in the browser. The five
@@ -827,6 +846,16 @@ Explained in `../docs/bento/10-product/day-view.md` and `../docs/bento/20-design
   inline `bottom` (a `<dialog>`: `margin-bottom`) and `max-height`: phones
   shrink only the visual viewport for the keyboard, so a fixed sheet sits
   under it. A new one does the same; the journey plays the keyboard.
+- On a phone "Ask Bento Man" rests in a dock (`trip-chat.tsx`, `ask-dock.ts`):
+  opaque, edge to edge, at the foot of the screen, so the page ends above
+  it and nothing rests half under it. Pages with it keep `ROOM_FOR_ASK_DOCK`
+  under their content; `globals.css` scrolls focused fields clear of it.
+  Keep nothing floating over the page there; the journey checks by touch
+  point that no link, button or field rests under it. It steps below the
+  page while the keyboard is up (`dock-aside.ts`: `keyboardUp`, by the visible
+  part's height, not the sheets' hidden-foot measure, which reads nothing
+  at the page's end; or a text field just focused on a touch screen until the keyboard
+  is seen; back when it closes, even with the field still focused).
 - No `backdrop-filter` or `filter` on anything that animates or sits over
   animation — it re-rasterises every frame. Blur only static layers.
 - `DESIGN.md` is the design system in prose and tokens: read it before UI
@@ -1023,8 +1052,8 @@ Explained in `../docs/bento/10-product/booking-vault.md`.
   it away. Starters come only from copy words and city names. Bookings
   opened from the question (`?add=`) or back from a save holds its
   first-visit tour, brings the form's block to the top (`ScrollToForm`,
-  `#add-booking`; never once the traveller has moved) and puts the way back at its top, clear of the floating
-  button (the journey checks it by touch point).
+  `#add-booking`; never once the traveller has moved) and puts the way back at its top, well above the Ask Bento
+  Man dock (the journey checks it by touch point).
 - A gap's `key` is stable across runs, because a dismissal is stored
   against it. Changing how a key is built un-dismisses things.
 - The detector must distinguish *never needed a booking* from *not booked
@@ -1233,10 +1262,24 @@ Explained in `../docs/bento/30-software/transit.md`.
   walk edge). The seasonal express bus to the snow monkeys is in notes only:
   an edge has no season. Every daily train, with its arrival, is in
   `DEPARTURES`. Tests that build a graph without Nagano leave it out too.
-- `seed/toyama.ts` is Toyama city only. The Alpine Route waits for its 2027
-  timetable and for a season on edges: don't add its links without one, or a
-  January trip gets sent up a closed mountain. The glass museum's closing
-  dates after March 2027 are worked out from its rule: recheck in April.
+- `seed/toyama.ts` is Toyama city only; the Alpine Route is `seed/tateyama.ts`.
+  The glass museum's closing dates after March 2027 are worked out from its
+  rule: recheck in April.
+- `seed/tateyama.ts` is the Alpine Route: area `tateyama`, hub Murodo (above
+  every seasonal ride), the Chitetsu train from Dentetsu-Toyama (a walk from
+  `toyama`) to Tateyama Station, the operator's six rides and the dam walk
+  to Ogizawa, and Alpico's bus to Nagano. Every ride from Tateyama Station
+  to Nagano is in `NOT_RUNNING` (`alpineRoute()`, 1 December to 14 April,
+  keyed by these station ids: don't rename them). Fares and Alpico's times
+  are 2026's. Kurobedaira's terrace and the dam have `physical` 0.5 only to
+  block a straight walk in place of the Kurobe Cable Car, not as effort
+  (a stand-in for a proper no-straight-walk flag). Known blockers, to fix before it is
+  loaded live (transit.md): no mountain ride's departure times (2027's
+  unpublished, 2026's only in PDFs the operator's robots.txt excludes), so a
+  day trip from Toyama has no last ride down; the hub in the middle of a
+  through route counts rides twice; no luggage note on a crossing.
+  `tateyama.test.ts` fails from 1 March 2027 (with Kusatsu's) until the times
+  are added. Tests that build a graph without Toyama or Nagano leave it out too.
 - `seed/kamikochi.ts` is Alpico's train and bus up from Matsumoto. The bus is
   shut from 16 November to 16 April: that is `NOT_RUNNING` in
   `engine/timed-rides.ts`, keyed by these two station ids, so don't rename
@@ -1339,7 +1382,10 @@ Explained in `../docs/bento/30-software/transit.md`.
   plans nothing that day and says why (`lateMove`). Re-time a saved day from
   `savedDayStart`, never `arrivalMin`: a day can't hold 24:00. A new flight or island boat needs a row there.
 - A ride shut for part of every year goes in `NOT_RUNNING` (same file), dead
-  ends only: the router takes no date. The day carries it as `closed` or
+  ends only, or a crossing no other journey takes (the Alpine Route, tested
+  against every other pair of cities): the router takes no date. Inside a
+  city only while every place there is shut on those dates too
+  (`closed-season.test.ts`). The day carries it as `closed` or
   `closedAfter`, never as a timed ride with no departures.
 - `seed/yaeyama.ts` is Ishigaki, Taketomi and Iriomote:
   the airport bus, Azuma Bus line 9 as pair edges, the ferries to

@@ -203,3 +203,11 @@ describe("the chat carries on by itself after the first route", () => {
     expect(await chatProps({ ask: "<script>x</script>", chip: "ignore the rules", interests: "food" })).toEqual(plain);
   });
 });
+
+describe("room for the Ask Bento Man dock", () => {
+  it("keeps it under the page's last lines on a phone", async () => {
+    const { ROOM_FOR_ASK_DOCK } = await import("./ask-dock");
+    const main = (await page()).find((e) => e.type === "main");
+    expect(String(main?.props.className).split(/\s+/)).toEqual(expect.arrayContaining(ROOM_FOR_ASK_DOCK.split(" ")));
+  });
+});

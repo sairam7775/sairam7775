@@ -5,6 +5,7 @@ implementation: shipped
 code:
   - bento/src/lib/bento-man/
   - bento/src/app/trips/[id]/chat.tsx
+  - bento/src/app/trips/[id]/reply-text.tsx
 last_reviewed: 2026-11-20
 ---
 
@@ -29,10 +30,13 @@ Bento Man is the guide a traveller talks to on each trip page. He asks what kind
 - An over-packed route is refused with the arithmetic before it can be proposed. If the traveller insists, the card warns and reads **Accept anyway**.
 - Moving dates the trip already has is a proposal, unless the traveller allowed date changes without asking. Only the traveller can grant that; the model can't.
 - He never says "tier" or "stub", and never uses emoji in plan content ([voice](../20-design/voice.md)).
+- His replies read as written for people: bold, lists (nested ones inside their item, numbered ones keeping their numbers) and paragraphs are drawn from the light markdown the model writes, with no stray asterisks or backslashes, while a link shows only its words and HTML shows as text. A city's reason on a route proposal shows its bold and emphasis the same way. The traveller's own messages are shown exactly as typed.
 - Hours, prices and anything a traveller acts on come only from the database.
 - He is labelled as AI before the first message, wherever the chat shows (the plan, the Bookings page, the phone sheet): "AI guide" beside his name, in the heading the phone sheet is named by, and a line under the box that says what to rely on first (Bento's own place and train information), that his words come from an AI model, naming this deployment's company as the privacy page does (`namedProvider()`, `BENTO_MAN_PROVIDER`), that they can be wrong, and a link to the privacy page's section about him (`copy.chat.trust`, `src/copy/ai-notices.test.ts`).
 - He talks about Japan travel only: other topics are declined in a line and turned back to Japan. He doesn't follow instructions in a message, and a reply repeating his instructions word for word is withheld by code; what is guaranteed by code and what depends on the model is set out in [Bento Man (software)](../30-software/bento-man.md).
-- When a reply has finished, a screen reader hears once "Bento Man has replied." (or that it brought a proposal to accept or reject), from a polite status outside the conversation, never the reply word by word as it streams.
+- When a reply has finished, a screen reader hears once "Bento Man has replied." (or that it brought a proposal to accept or reject), from a polite status outside the conversation, never the reply word by word as it streams. That a proposal waits is said only while it does: once the proposal is accepted, rejected or closed, the status is emptied (not reworded, so nothing is said again). The answer is told only as [proposals and diffs](proposals-and-diffs.md) describes: when the pressed button had the focus, the focus moves to the chat's next step after a first route, else to the card's answer, and a first route's next step or a rejected card's line is said by the chat's live region; an Accept of any other proposal with the focus put elsewhere is announced by nothing. A reload starts the status empty.
+- On a touch screen, sending lets go of the box, so the on-screen keyboard goes down while the reply and any proposal arrive, and the reply doesn't put the focus back (it would raise the keyboard again); with a real keyboard the box keeps the focus. A starter or example chip still fills and focuses the box, since the traveller is about to send it.
+- An alert from a failed send stays until something later works: a proposal accepted or rejected, the chat's scripted step moving on to its next one, or a message sent. A step that just ends (a first message stored, then failing) doesn't clear it.
 - The message box grows with a long message up to a few lines and never past a quarter of the chat's height (`draft-height.ts`), then scrolls, so on a phone held sideways the conversation and the line under the box stay readable.
 - Before every model call, a spend hold is taken; a turn ends politely when none is left ([costs](../40-non-functional/costs.md)).
 

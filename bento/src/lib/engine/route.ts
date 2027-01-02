@@ -229,6 +229,9 @@ export const CITY_HUBS: Record<string, string> = {
   // The JR station; Zenkoji is a 15-minute bus ride up the hill.
   "nagano-city": "nagano",
   "toyama-city": "toyama",
+  // Murodo, the middle of the Alpine Route, where its hotels and most sights
+  // are: above every seasonal ride, so each way in is shut in winter.
+  tateyama: "murodo",
   yudanaka: "yudanaka",
   // The bus terminal, where every visit starts; the bridge is 6 minutes on.
   kamikochi: "kamikochi-terminal",

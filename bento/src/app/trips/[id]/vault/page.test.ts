@@ -11,6 +11,7 @@ const db = vi.hoisted(() => ({
   days: [] as { date: string; itinerary_items: { place_id: string }[] }[],
   bookings: [] as unknown[],
   tier: "deep",
+  cities: null as null | { city_id: string; nights: number; sort_order: number; arrive_date: string; depart_date: string }[],
 }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => { throw new Error(`redirect:${to}`); },
@@ -22,7 +23,7 @@ vi.mock("@/lib/supabase/server", () => ({
     auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) },
     from: (table: string) => {
       const rows = (): unknown[] => table === "trip_cities"
-        ? [{ city_id: "kyoto", nights: 3, sort_order: 0, arrive_date: "2027-04-10", depart_date: "2027-04-13", cities: { name: "Kyoto", coverage_tier: db.tier } }]
+        ? (db.cities ?? [{ city_id: "kyoto", nights: 3, sort_order: 0, arrive_date: "2027-04-10", depart_date: "2027-04-13" }]).map((c) => ({ ...c, cities: { name: "Kyoto", coverage_tier: db.tier } }))
         : table === "itinerary_days" ? db.days : [];
       const chain: Record<string, unknown> = {};
       for (const m of ["select", "eq", "order", "in"]) chain[m] = () => chain;
@@ -66,7 +67,14 @@ beforeEach(() => {
   db.days = [];
   db.bookings = [];
   db.tier = "deep";
+  db.cities = null;
 });
+
+/** A same-day trip: both dates the one day, and its city on no night. */
+const sameDay = (date: string) => {
+  db.trip = { id: TRIP, start_date: date, end_date: date };
+  db.cities = [{ city_id: "kyoto", nights: 0, sort_order: 0, arrive_date: date, depart_date: date }];
+};
 
 describe("Bookings before any day is planned (a route just accepted)", () => {
   it("is calm: no blocking count, no wall of gap cards, a friendly empty state", async () => {
@@ -85,7 +93,7 @@ describe("Bookings before any day is planned (a route just accepted)", () => {
     expect(text(els)).not.toContain(copy.vault.intro);
   });
 
-  it("puts the way back to planning right under Bento Man's bubble, clear of the floating button", async () => {
+  it("puts the way back to planning right under Bento Man's bubble, well above the Ask Bento Man dock", async () => {
     const els = await page();
     const card = els.findIndex((e) => e.type === BentoManCard);
     const back = els.findIndex((e) => e.type === BackToPlanLink);
@@ -108,8 +116,25 @@ describe("Bookings before any day is planned (a route just accepted)", () => {
     const els = await page();
     expect(els.some((e) => e.type === VaultCalm)).toBe(true);
     const ribbon = els.find((e) => e.type === CoverageRibbon)!;
-    expect(ribbon.props).toMatchObject({ tripId: TRIP, nights: [] });
+    expect(ribbon.props).toMatchObject({ tripId: TRIP, nights: [], sameDay: false });
     expect(els.find((e) => e.type === BentoManCard)!.props.tip).toEqual({ tip: copy.vault.bentoMan.calmNoDates, asks: [] });
+  });
+
+  it("on a same-day trip, calm words with no nights or beds, and never a request for dates", async () => {
+    sameDay("2027-04-10");
+    const els = await page();
+    expect(els.find((e) => e.type === CoverageRibbon)!.props).toMatchObject({ tripId: TRIP, nights: [], sameDay: true });
+    expect(els.find((e) => e.type === VaultCalm)!.props).toMatchObject({ sameDay: true });
+    expect(els.find((e) => e.type === BentoManCard)!.props.tip).toEqual({ tip: copy.vault.bentoMan.calmSameDay, asks: [] });
+  });
+
+  it("on a same-day trip about to start with its flight booked, says no night needs a bed", async () => {
+    sameDay("2027-01-10");
+    db.bookings = [{ ...booking, type: "flight", title: "Flight", startsAt: "2027-01-10T01:00:00Z", endsAt: "2027-01-10T03:00:00Z", cityId: null }];
+    const els = await page();
+    expect(els.some((e) => e.type === VaultCalm)).toBe(false);
+    expect(els.find((e) => e.type === CoverageRibbon)!.props).toMatchObject({ nights: [], sameDay: true });
+    expect(els.find((e) => e.type === BentoManCard)!.props.tip).toEqual({ tip: copy.vault.bentoMan.sameDay, asks: [] });
   });
 });
 
@@ -262,5 +287,13 @@ describe("the outside-the-trip note only while calm", () => {
     db.bookings = [{ ...booking, id: "b2", title: "Early stay", startsAt: "2027-02-02T15:00:00Z", endsAt: "2027-02-04T10:00:00Z" }];
     db.days = [{ date: "2027-04-10", itinerary_items: [{ place_id: "kyt-kiyomizu" }] }];
     expect(text(await page())).not.toContain(copy.vault.outsideTrip);
+  });
+});
+
+describe("room for the Ask Bento Man dock", () => {
+  it("keeps it under the page's last lines on a phone", async () => {
+    const { ROOM_FOR_ASK_DOCK } = await import("../ask-dock");
+    const main = (await page()).find((e) => e.type === "main");
+    expect(String(main?.props.className).split(/\s+/)).toEqual(expect.arrayContaining(ROOM_FOR_ASK_DOCK.split(" ")));
   });
 });

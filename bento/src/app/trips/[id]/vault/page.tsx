@@ -31,6 +31,7 @@ import { BackToPlanLink, ScrollToForm, VaultCalm } from "./planning-links";
 import { Chat } from "../chat";
 import { namedProvider } from "@/lib/bento-man/provider";
 import { TripChat } from "../trip-chat";
+import { ROOM_FOR_ASK_DOCK } from "../ask-dock";
 import { loadChat } from "../load-chat";
 
 const t = copy.vault;
@@ -183,8 +184,8 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
     : undefined;
 
   return (
-    // Room at the bottom on a phone for the floating Ask Bento Man button.
-    <main className="mx-auto w-full max-w-[1680px] px-4 pt-6 pb-24 sm:px-6 lg:px-10 lg:pb-6">
+    // Room at the bottom on a phone, so the page ends above the Ask Bento Man dock.
+    <main className={`mx-auto w-full max-w-[1680px] px-4 pt-6 sm:px-6 lg:px-10 ${ROOM_FOR_ASK_DOCK}`}>
       {/* Opened onto the form (the chat's question) or back from saving:
           the tour waits for a later plain visit. */}
       <PageTour id="vault" hold={fromQuestion || saved || Boolean(warning)} />
@@ -199,7 +200,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
         <div className="min-w-0">
           <BentoManCard tripId={id} tip={tip} />
           {/* The main way out, right under his words: near the top on a phone,
-              clear of the floating Ask Bento Man button at the bottom right. */}
+              well above the Ask Bento Man dock at the foot of the screen. */}
           <div className="mt-4"><BackToPlanLink tripId={id} calm={calm} /></div>
 
           <header className="settle mt-7" style={{ animationDelay: ".05s" }}>
@@ -219,12 +220,12 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
             )}
           </div>
 
-          {calm && <VaultCalm plannable={plannable} booked={bookings.length > 0} />}
+          {calm && <VaultCalm plannable={plannable} booked={bookings.length > 0} sameDay={report.sameDay} />}
 
-          {/* Calm, the hatched nights stay off; the no-dates line stays, with its link. */}
+          {/* Calm, the hatched nights stay off; the no-dates line stays, with its link (a same-day trip's line, without one). */}
           {(!calm || report.nights.length === 0) && (
             <section aria-label={t.coverageLabel} className="mt-5">
-              <CoverageRibbon tripId={id} nights={report.nights} covered={report.coveredNights} />
+              <CoverageRibbon tripId={id} nights={report.nights} covered={report.coveredNights} sameDay={report.sameDay} />
             </section>
           )}
 
@@ -238,8 +239,8 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
             <div id="add-booking" data-tour="add-booking" className="scroll-mt-6">
               {/* At the top of the block both arrivals scroll to (the
                   chat's question, a save): the confirmation, then the way
-                  back on its own line, at the left, well above where the
-                  floating Ask Bento Man button rests. */}
+                  back on its own line, at the left, well above the Ask
+                  Bento Man dock at the foot of a phone's screen. */}
               {(saved || warning || fromQuestion) && <ScrollToForm />}
               {(saved || warning || fromQuestion) && (
                 <div role="status" className="mb-6 flex flex-col items-start gap-3">

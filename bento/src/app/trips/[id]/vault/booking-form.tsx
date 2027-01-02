@@ -8,7 +8,7 @@ import { canHoldTicket } from "@/lib/vault/match";
 import { saveBooking, type SaveBookingState } from "./actions";
 import { nextDraft, placeIdToSave, startDraft, type BookingValues } from "./booking-draft";
 import { sendBooking } from "./send-booking";
-import { DateInput } from "@/components/form-controls";
+import { DateInput, TimeInput } from "@/components/form-controls";
 import { fieldInput, fieldLabel } from "@/components/form-styles";
 import { copy } from "@/copy";
 import { reasonOf, track } from "@/lib/analytics/client";
@@ -49,17 +49,18 @@ function WhenField({ name, label, value, onChange, minDate, timeHint }: {
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={`${name}-date`}>{label}</Label>
       {/* The time drops under the date when the field is too narrow for both,
-          so the date is never cut short (min-w: a full date and its icon). */}
+          so the date is never cut short (min-w: a full date and its icon).
+          The widths sit on each field's box, which holds its iPhone hint. */}
       <div className="flex flex-wrap gap-2">
-        <DateInput id={`${name}-date`} type="date" min={minDate || undefined} value={date ?? ""} onChange={(e) => onChange(join(e.target.value, time))} className={`${field} min-w-[10rem] flex-1`} />
-        <input
+        <DateInput id={`${name}-date`} min={minDate || undefined} value={date ?? ""} onChange={(e) => onChange(join(e.target.value, time))} className={field} boxClassName="min-w-[10rem] flex-1" />
+        <TimeInput
           id={`${name}-time`}
-          type="time"
           aria-label={t.timeLabel(label)}
           value={time}
           disabled={!date}
           onChange={(e) => onChange(join(date, e.target.value))}
-          className={`${field} !w-[7.5rem] shrink-0 disabled:opacity-50`}
+          className={`${field} disabled:opacity-50`}
+          boxClassName="w-[7.5rem] shrink-0"
         />
       </div>
       {date && !time && <span className="text-[0.76rem] text-ink-3">{timeHint ?? t.noTime}</span>}
@@ -148,7 +149,28 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
           <button onClick={() => { change({ do: "stop-reading" }); setOpen(false); }} className="-mr-2 min-h-9 rounded-full px-3 text-[0.84rem] text-ink-2 hover:bg-sunk">{t.close}</button>
         </div>
 
-        <div className="mt-4 rounded-xl bg-sunk p-3.5">
+        {/* What it is comes first: it is the one choice every booking needs,
+            it names the fields below, and a kind chosen for the traveller
+            (the chat's "Add a booking" opens on a flight) is seen at once. */}
+        <div className="mt-4 flex flex-col gap-1.5">
+          <Label htmlFor="type">{t.kind}</Label>
+          <div className="flex flex-wrap gap-1.5">
+            {KINDS.map((k) => (
+              <button
+                key={k.id}
+                type="button"
+                onClick={() => change({ do: "type", type: k.id })}
+                title={k.hint}
+                aria-pressed={type === k.id}
+                className={`min-h-9 rounded-full px-3.5 text-[0.84rem] font-medium ${type === k.id ? "bg-lacquer text-rice" : "border border-rule bg-paper text-ink-2"}`}
+              >
+                {k.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-5 rounded-xl bg-sunk p-3.5">
           <Label htmlFor="paste">{t.paste}</Label>
           <textarea
             id="paste"
@@ -172,24 +194,7 @@ export function BookingForm({ heading, tripId, cities, defaultType, defaultDate,
           {fromPaste && <input type="hidden" name="fromPaste" value="1" />}
           {placeId && <input type="hidden" name="placeId" value={placeId} />}
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="type">{t.kind}</Label>
-            <div className="flex flex-wrap gap-1.5">
-              {KINDS.map((k) => (
-                <button
-                  key={k.id}
-                  type="button"
-                  onClick={() => change({ do: "type", type: k.id })}
-                  title={k.hint}
-                  aria-pressed={type === k.id}
-                  className={`min-h-9 rounded-full px-3.5 text-[0.84rem] font-medium ${type === k.id ? "bg-lacquer text-rice" : "border border-rule bg-paper text-ink-2"}`}
-                >
-                  {k.label}
-                </button>
-              ))}
-            </div>
-            <input type="hidden" id="type" name="type" value={type} />
-          </div>
+          <input type="hidden" id="type" name="type" value={type} />
 
           {draft.placeId && defaultTitle && canHoldTicket(type) && (
             <label className="flex min-h-9 items-start gap-2.5 text-[0.88rem] text-ink-2">

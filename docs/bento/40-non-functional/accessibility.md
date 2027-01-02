@@ -6,7 +6,8 @@ code:
   - bento/src/components/mascot/
   - bento/src/components/seasonal/
   - bento/src/app/globals.css
-last_reviewed: 2027-01-01
+  - bento/src/app/trips/[id]/chat.tsx
+last_reviewed: 2027-01-02
 ---
 
 # Accessibility
@@ -18,7 +19,7 @@ last_reviewed: 2027-01-01
 | A1 | **Motion stops for anyone who asks:** under reduced motion, every animation is off (tiles, bars, the seasonal scene, the figure) |
 | A2 | **Motion that starts by itself stops within five seconds, or can be paused** (WCAG 2.2.2) |
 | A3 | **Decoration is hidden from assistive technology** (`aria-hidden`), and what it goes with is in text |
-| A4 | **Text contrast** stays readable over the seasonal scene (every ink is at least 4.5:1 on every sky and paper, in both themes; `palettes.test.ts`) |
+| A4 | **Text contrast** stays readable over the seasonal scene (every ink is at least 4.5:1 on every sky and paper, in both themes, and every ink through the text halo over the lines, edges and shadows; `palettes.test.ts`) |
 | A5 | **No accessibility claim about a place** (such as "step-free") until it's verified for that place; until then the field is absent, not guessed |
 | A6 | A target WCAG level for the whole app: **not set yet** |
 
@@ -32,6 +33,7 @@ last_reviewed: 2027-01-01
 
 - Bento Man's figure rests after its intro, with under five seconds of motion ([Bento Man's figure](../20-design/bento-man-figure.md)).
 - `globals.css`: the motion classes are off under `prefers-reduced-motion`; a press keeps its tint there and drops its movement.
+- The chat's two hidden status lines (the reply status and the chat's own line) hold their words only while what they describe is on screen: never "a proposal for you to accept or reject" after it is answered (`chat-announce.test.ts`; the journey checks Accept in Chrome, not with a screen reader).
 - A pressed control keeps at least 4.5:1 text contrast in both themes and on every seasonal sky and paper (`press-feedback.test.ts`), checked by arithmetic on the tokens, not on a real screen.
 
 ## Known gaps

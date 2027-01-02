@@ -22,6 +22,10 @@ describe("Scene", () => {
     expect(html.replaceAll("#1a1020", "").replace(/url\(#[^)]*\)/g, "")).not.toMatch(/#[0-9a-f]{6}/i);
     expect(html).not.toMatch(/filter=|<filter/);
     expect(html).not.toMatch(/NaN|undefined/);
+    // Patterns print at the theme's strength (palettes.ts PATTERN).
+    expect(html.match(/<g [^>]*style="opacity:var\(--bg-pattern\)"/g)).toHaveLength(4);
+    // The gold trim and the sheets' own edges print at full strength.
+    expect(html.match(/fill="url\(#paper-[^"]*" stroke="var\(--bg-(edge|line\d)\)" stroke-width="2"(\/)?>/g)).toHaveLength(4);
   });
 
   it("draws each scene differently from every other", () => {
