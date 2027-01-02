@@ -8,6 +8,8 @@ import { RAIL_PASSES } from "../passes";
 import { bandFare } from "../fares";
 import { allPlaces } from "@/lib/places/seed";
 import { closedYearlyOn } from "@/lib/engine/closures";
+import { travelFromGraph } from "@/lib/engine/travel";
+import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
@@ -172,6 +174,57 @@ describe("Hakodate's places", () => {
     expect([p("hkd-trappistine").opens, p("hkd-trappistine").closes, p("hkd-trappistine").closedYearly]).toEqual(["09:00", "16:00", ["12-29..01-02"]]);
     expect([p("hkd-morning-market").opens, p("hkd-morning-market").closes]).toEqual(["06:00", "14:00"]);
     expect([p("hkd-mount-hakodate").opens, p("hkd-mount-hakodate").closes]).toEqual(["10:00", "18:00"]);
+  });
+
+  it("never walks straight to or from the summit: it is 334 m up, and the way there is the ropeway", () => {
+    // By position the Motomachi slopes are 13 to 17 minutes' walk from the
+    // viewpoint; on foot it is a mountain trail. With no way up but the
+    // ropeway in the graph, every hop to or from the summit rides it, or
+    // has no route (the convent, which has no station) and so the planner's
+    // flat estimate and its warning, never an invented walk.
+    const inputs = allPlaces.filter((x) => x.city === "hakodate").map((x) => seedToPlaceInput(x, { tier: "deep", status: "verified" }));
+    const summit = inputs.find((x) => x.id === "hkd-mount-hakodate")!;
+    for (const mobility of [[], ["wheelchair"]]) {
+      const hop = travelFromGraph(g, { mobility });
+      for (const other of inputs) if (other !== summit) for (const [a, b] of [[summit, other], [other, summit]]) {
+        const leg = hop(a, b);
+        if (other.nearestStation == null) expect(leg, `${a.id} → ${b.id}`).toBeNull();
+        else expect(leg?.lines.join(" "), `${a.id} → ${b.id}`).toContain("Mount Hakodate Ropeway");
+      }
+    }
+  });
+
+  it("walks from the Motomachi slopes straight to the ropeway's foot, an estimate, with no tram there and back", () => {
+    // The places are 365 to 653 m from the foot station by position: a walk
+    // of 6 to 11 minutes, then the ropeway (10) and a minute to the
+    // viewpoint. Through Jujigai they took a tram or walked down and back up.
+    const inputs = allPlaces.filter((x) => x.city === "hakodate").map((x) => seedToPlaceInput(x, { tier: "deep", status: "verified" }));
+    const get = (id: string) => inputs.find((x) => x.id === id)!;
+    const summit = get("hkd-mount-hakodate");
+    const hop = travelFromGraph(g);
+    for (const [id, minutes, walk] of [["hkd-hachimanzaka", 22, 11], ["hkd-old-public-hall", 20, 9], ["hkd-orthodox-church", 17, 6], ["hkd-british-consulate", 22, 11]] as const) {
+      const up = hop(get(id), summit)!;
+      const down = hop(summit, get(id))!;
+      for (const [leg, name] of [[up, `${id} → summit`], [down, `summit → ${id}`]] as const) {
+        expect(leg, name).toMatchObject({ mode: "rail", minutes, fareJpy: 1200, fareKind: "exact" });
+        expect(leg.lines, name).toHaveLength(1);
+        expect(leg.lines[0], name).toContain("Mount Hakodate Ropeway");
+        expect(leg.detail, name).not.toContain("Tram");
+      }
+      expect(up.detail, id).toMatch(new RegExp(`^Walk about ${walk} min to Mount Hakodate Ropeway \\(foot\\), `));
+      expect(down.detail, id).toMatch(new RegExp(`, walk about ${walk} min$`));
+    }
+    // A hard mobility need keeps its five minutes: the way by the stations, as before.
+    const wheel = travelFromGraph(g, { mobility: ["wheelchair"] });
+    expect(wheel(get("hkd-orthodox-church"), summit)).toMatchObject({ minutes: 31 });
+    expect(wheel(get("hkd-orthodox-church"), summit)!.detail).not.toContain("about");
+    // Cape Tachimachi, beyond the mountain, is 32 minutes' straight walk from
+    // the foot, past the 20-minute cap: tram, walk and ropeway, as before.
+    for (const [a, b] of [[get("hkd-tachimachi-cape"), summit], [summit, get("hkd-tachimachi-cape")]])
+      expect(hop(a, b), `${a.id} → ${b.id}`).toMatchObject({ minutes: 50, fareJpy: 1450 });
+    // Nor does a steep place, which never walks straight in place of a ride.
+    const steep = { ...get("hkd-orthodox-church"), id: "steep-church", physicalDemand: 0.6 };
+    expect(hop(steep, summit)).toMatchObject({ minutes: 31 });
   });
 
   it("no place's shortest visit can start after its last entry", () => {
