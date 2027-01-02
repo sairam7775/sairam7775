@@ -363,8 +363,8 @@ a[href]:is([class~="underline"], [class~="hover:underline"]):active {
   animation: bento-squish 1.8s ease-in-out infinite;
 }
 /* ---- Seasonal backdrop (components/seasonal): hills cut from patterned
-   paper under a plain sky. No blur and no veil: the palettes themselves keep
-   text readable (palettes.test.ts). The backdrop carries both themes' colours
+   paper under a plain sky. No blur and no veil: the palettes themselves, and
+   the text halo below, keep text readable (palettes.test.ts). The backdrop carries both themes' colours
    (palettes.ts); these rules pick one. The two dark blocks must match. ---- */
 .season-backdrop {
   --bg-sky0: var(--light-sky0);
@@ -381,6 +381,7 @@ a[href]:is([class~="underline"], [class~="hover:underline"]):active {
   --bg-edge: var(--light-edge);
   --bg-art0: var(--light-art0);
   --bg-art1: var(--light-art1);
+  --bg-pattern: var(--light-pattern);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .season-backdrop {
@@ -398,6 +399,7 @@ a[href]:is([class~="underline"], [class~="hover:underline"]):active {
     --bg-edge: var(--dark-edge);
     --bg-art0: var(--dark-art0);
     --bg-art1: var(--dark-art1);
+    --bg-pattern: var(--dark-pattern);
   }
 }
 :root[data-theme="dark"] .season-backdrop {
@@ -415,6 +417,70 @@ a[href]:is([class~="underline"], [class~="hover:underline"]):active {
   --bg-edge: var(--dark-edge);
   --bg-art0: var(--dark-art0);
   --bg-art1: var(--dark-art1);
+  --bg-pattern: var(--dark-pattern);
+}
+/* Text halo: text that sits straight on the backdrop (no card, button or
+   field behind it) carries a soft edge in the page colour by day and in the
+   scene's deepest paper at night, so the pattern lines, gold edges and
+   shadows never touch a letter. Set once here and inherited; anything with a
+   surface of its own turns it off. --dark-halo comes from the scene
+   (palettes.ts haloVars, set on <html> by background.tsx); before the scene
+   draws, the page colour stands in. Off in forced colours and in print. */
+:root { --halo: var(--color-paper); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --halo: var(--dark-halo, var(--color-paper)); }
+}
+:root[data-theme="dark"] { --halo: var(--dark-halo, var(--color-paper)); }
+body {
+  text-shadow: 0 0 1px var(--halo), 0 0 2px var(--halo), 0 0 2px var(--halo), 0 0 3px var(--halo), 0 0 3px var(--halo), 0 0 6px var(--halo);
+}
+/* Chrome's own stylesheet gives every button `text-shadow: none`; a button
+   with no fill sits on the backdrop like a link, so it inherits the halo.
+   Before the surface rule, so a filled one still drops it. */
+:where(button) { text-shadow: inherit; }
+/* A surface of its own: the compartments, fields, dialogs, and every
+   Tailwind fill the app uses, named as whole class tokens, so a fill behind
+   a variant (hover:, lg:) doesn't count at rest and a plain button or link
+   on the backdrop keeps its halo. Translucent fills (bg-sunk/40) count:
+   the text sits on their tint. bg-transparent is no fill. palettes.test.ts
+   fails when a new bg- token isn't sorted into one or the other. */
+:where(.tile, .box, input, textarea, select, dialog,
+  [class~="bg-[rgba(20,14,16,0.55)]"],
+  [class~="bg-[var(--bg-disc)]"],
+  [class~="bg-accent"],
+  [class~="bg-accent-soft"],
+  [class~="bg-accent/80"],
+  [class~="bg-edamame"],
+  [class~="bg-edamame-soft"],
+  [class~="bg-ink/8"],
+  [class~="bg-lacquer"],
+  [class~="bg-lacquer/50"],
+  [class~="bg-lavender-soft"],
+  [class~="bg-paper"],
+  [class~="bg-rice/20"],
+  [class~="bg-rice/40"],
+  [class~="bg-rule"],
+  [class~="bg-sunk"],
+  [class~="bg-sunk/40"],
+  [class~="bg-surface"],
+  [class~="bg-surface!"],
+  [class~="bg-tamago-bright"],
+  [class~="bg-tamago-soft"],
+  [class~="bg-tamago-soft/40"],
+  [class~="bg-ume"],
+  [class~="bg-ume-soft"],
+  [class~="bg-white"]) { text-shadow: none; }
+/* Fills that come and go: on hover (where hovering exists), once a pill's
+   box is ticked, and a strip that drops its fill on wide screens. */
+@media (hover: hover) {
+  :where([class*="hover:bg-"]:hover) { text-shadow: none; }
+}
+:where(.peer:checked ~ [class*="peer-checked:bg-"]) { text-shadow: none; }
+@media (min-width: 1024px) {
+  :where([class~="lg:bg-transparent"]) { text-shadow: inherit; }
+}
+@media (forced-colors: active), print {
+  body { text-shadow: none; }
 }
 .season-scene {
   background: linear-gradient(to bottom, var(--bg-sky0), var(--bg-sky1) 75%);

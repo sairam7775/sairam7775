@@ -369,6 +369,24 @@ async function journey(page: Page, problems: Problems) {
     await page.getByRole("link", { name: copy.common.signIn }).first().waitFor();
   });
 
+  await step("text straight on the background has a halo in the page colour; a button's text has none", page, async () => {
+    await load(page, "/?season=winter");
+    await page.waitForSelector(".season-art");
+    // The night halo comes from the scene, set on <html> once it draws.
+    const night = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--dark-halo").trim());
+    if (!/^#[0-9a-f]{6}$/.test(night)) throw new Error(`the scene set no night halo (${JSON.stringify(night)})`);
+    const paper = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const body = await page.getByText(copy.home.hero.body).evaluate((e) => getComputedStyle(e).textShadow);
+    if (!body.includes(paper)) throw new Error(`the intro's text-shadow is ${body}, not a halo in ${paper}`);
+    const button = await page.getByRole("link", { name: copy.home.startPlanning }).first().evaluate((e) => getComputedStyle(e).textShadow);
+    if (button !== "none") throw new Error(`a button's text has a halo: ${button}`);
+    // A footer link has no fill of its own (only on hover): it keeps the
+    // halo. (The hover itself is checked on the plan's pill, once the
+    // analytics question no longer covers the foot of the page.)
+    const footer = await page.locator("footer nav a").first().evaluate((e) => getComputedStyle(e).textShadow);
+    if (!footer.includes(paper)) throw new Error(`a footer link's text-shadow is ${footer}, not the halo`);
+  });
+
   await step("sign-up asks for 18 or older, empty and required, and no date of birth", page, async () => {
     await load(page, "/sign-up");
     const box = page.getByRole("checkbox", { name: copy.auth.signUp.adult.label });
@@ -469,6 +487,15 @@ async function journey(page: Page, problems: Problems) {
   await step("the plan draws on a full load", page, async () => {
     await load(page, plan);
     await planShows();
+  });
+
+  await step("an outline pill on the plan keeps the halo, and drops it on its hover fill", page, async () => {
+    const pill = page.getByRole("link", { name: copy.print.download });
+    const shadow = await pill.evaluate((e) => getComputedStyle(e).textShadow);
+    if (!shadow.startsWith("rgb")) throw new Error(`the Download plan pill has no halo: ${shadow}`);
+    await pill.hover();
+    const hovered = await pill.evaluate((e) => getComputedStyle(e).textShadow);
+    if (hovered !== "none") throw new Error(`the pill keeps its halo on its hover fill: ${hovered}`);
   });
 
   await step("a pressed button answers at once, and lets go", page, async () => {

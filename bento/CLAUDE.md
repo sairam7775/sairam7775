@@ -799,8 +799,12 @@ Explained in `../docs/bento/10-product/day-view.md` and `../docs/bento/20-design
   exception to "tokens, not hex": they are illustration with their own
   palette, like the logo. There is no veil: text
   reads straight on them, so a new colour goes in `palettes.ts`, where
-  `palettes.test.ts` checks it in both themes. Keep them `aria-hidden` and
-  out of anything a traveller reads.
+  `palettes.test.ts` checks it in both themes. Text straight on the
+  backdrop carries a halo in the page colour (the scene's at night; globals.css "Text halo",
+  set on `body`, off on anything with a surface: a new `bg-` class must be
+  sorted into its fill list, or `palettes.test.ts` fails); a new colour in a
+  scene goes into that test's "behind" list too. Keep them
+  `aria-hidden` and out of anything a traveller reads.
 - Which season shows: `?season=` preview, then Settings → Appearance → Background (the
   `bento_season` cookie, passed from the root layout as `chosen`), then a
   trip page's `<UseSeason>`, then today's date in the browser. The five
