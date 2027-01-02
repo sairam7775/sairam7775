@@ -83,8 +83,20 @@
  * "bento" check waits for). On a failure it saves a screenshot
  * and the server's log in .journey/ (JOURNEY_SCREENSHOTS=1 keeps one per
  * step too).
+ *
+ * Nothing in it waits without a limit (processes.ts): the build and each
+ * `next start` run in their own process group; a stop sends SIGTERM, kills
+ * the group 10 s later if the server is still up (a connection the browser
+ * holds can keep `next start` from exiting for ever; the run prints a note
+ * when that happens), and waits for the port to close; Node's own requests
+ * give up after a step's 20 s, and closing Chrome after 15 s. The whole
+ * run has JOURNEY_DEADLINE_MS (6 minutes, inside CI's 10-minute job
+ * limit): past it, it says what it was doing, prints the server's last 40
+ * lines and fails. However it ends
+ * (passed, failed, the deadline, Ctrl+C or SIGTERM), no server, build or
+ * Chrome is left running.
  */
-import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { spawnSync, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -95,6 +107,7 @@ import { copy } from "../src/copy";
 import { THEME_COOKIE } from "../src/lib/theme";
 import { parseCspMode } from "../src/lib/security/csp";
 import { startFakeSupabase, type FakeData, type FakeSupabase } from "./fake-supabase";
+import { hasExited, killAllNow, lastLines, spawnGroup, stopGroup, waitForPortClosed, withTimeout } from "./processes";
 import { parseProposal, proposalForClient } from "../src/lib/bento-man/diff";
 import { FIRST_ROUTE_TITLE, FIRST_ROUTE_TRIP_ID, PHONE_ROUTE_TRIP_ID, REJECT_ROUTE_TITLE, REJECT_ROUTE_TRIP_ID, SHARE_TOKEN, firstRouteDates, TRAVELLER, TRIP_ID, TRIP_TITLE, journeyData } from "./fixture";
 
@@ -105,6 +118,11 @@ const SUPABASE_PORT = Number(process.env.JOURNEY_SUPABASE_PORT ?? 54329);
 const APP_PORT = Number(process.env.JOURNEY_APP_PORT ?? 3417);
 const APP = `http://127.0.0.1:${APP_PORT}`;
 const STEP_MS = 20_000;
+// The whole run, build included, well inside CI's 10-minute job limit, so
+// a hang fails with what it was doing instead of being cancelled.
+const DEADLINE_MS = Number(process.env.JOURNEY_DEADLINE_MS ?? 6 * 60_000);
+// What the journey is doing now, for the deadline's message.
+let doing = "starting";
 const DESKTOP = { width: 1280, height: 900 };
 const PIXEL = { width: 411, height: 801 };
 // The stricter script policy's mode for this run (off: today's policy only).
@@ -163,15 +181,27 @@ function envFilesIgnored() {
   }
 }
 
-function build() {
+/** `next build`, in its own process group (so the deadline and a stop
+ *  reach its workers too); `log` gets its output as it comes. */
+async function build(log: string[]) {
   const started = Date.now();
-  const run = spawnSync(NEXT, ["build"], { cwd: ROOT, env: appEnv(), encoding: "utf8" });
-  if (run.status !== 0) {
-    process.stdout.write(run.stdout);
-    process.stderr.write(run.stderr);
-    throw new Error(`next build failed (${run.status})`);
+  const child = spawnGroup(NEXT, ["build"], { cwd: ROOT, env: appEnv(), stdio: ["ignore", "pipe", "pipe"] });
+  let stdout = "";
+  let stderr = "";
+  child.stdout?.on("data", (b: Buffer) => { stdout += b.toString("utf8"); log.push(b.toString("utf8")); });
+  child.stderr?.on("data", (b: Buffer) => { stderr += b.toString("utf8"); log.push(b.toString("utf8")); });
+  const closed = new Promise<void>((resolve) => child.once("close", () => resolve()));
+  await new Promise<void>((resolve) => (hasExited(child) ? resolve() : child.once("exit", () => resolve())));
+  const status = child.exitCode;
+  // Nothing of the build may outlive it, nor hold its output open.
+  await stopGroup(child, "next build", { graceMs: 2_000 });
+  await withTimeout(closed, 5_000, "reading the rest of the build's output");
+  if (status !== 0) {
+    process.stdout.write(stdout);
+    process.stderr.write(stderr);
+    throw new Error(`next build failed (${status ?? child.signalCode})`);
   }
-  const blocked = run.stderr.split("\n").filter((l) => l.startsWith("journey: blocked"));
+  const blocked = stderr.split("\n").filter((l) => l.startsWith("journey: blocked"));
   if (blocked.length) throw new Error(`the build tried to reach the network:\n  ${blocked.join("\n  ")}`);
   console.log(`built in ${Date.now() - started} ms`);
 }
@@ -179,9 +209,11 @@ function build() {
 async function waitForApp(server: ChildProcess, ms = 60_000) {
   const until = Date.now() + ms;
   while (Date.now() < until) {
-    if (server.exitCode != null) throw new Error(`next start exited with ${server.exitCode}`);
+    if (hasExited(server)) throw new Error(`next start exited with ${server.exitCode ?? server.signalCode}`);
     try {
-      const res = await fetch(`${APP}/manifest.webmanifest`);
+      // Each try bounded, and its body read so the connection is let go.
+      const res = await fetch(`${APP}/manifest.webmanifest`, { signal: AbortSignal.timeout(5_000) });
+      await res.arrayBuffer();
       if (res.ok) return;
     } catch {
       // Not listening yet.
@@ -196,7 +228,8 @@ type App = { server: ChildProcess; log: string[]; errors: string[] };
 function startApp(extra: Record<string, string> = {}): App {
   const log: string[] = [];
   const errors: string[] = [];
-  const server = spawn(NEXT, ["start", "-p", String(APP_PORT), "-H", "127.0.0.1"], { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], env: appEnv(extra) });
+  // Its own process group, so stopApp reaches whatever it starts too.
+  const server = spawnGroup(NEXT, ["start", "-p", String(APP_PORT), "-H", "127.0.0.1"], { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], env: appEnv(extra) });
   server.stdout?.on("data", (b: Buffer) => log.push(b.toString("utf8")));
   // Anything the server writes to stderr but a warning ("⚠") is an error a
   // page may have caught and drawn around, or a blocked connection.
@@ -208,10 +241,32 @@ function startApp(extra: Record<string, string> = {}): App {
   return { server, log, errors };
 }
 
+/** Stops `next start` and waits until its port is free, each within a
+ *  bound, or throws saying which. On SIGTERM it closes its HTTP server and
+ *  exits only once every connection has closed, and a connection a browser
+ *  opened but hasn't used (or is still using) can hold it for ever
+ *  (processes.ts), so after 10 s it is killed, and the run says so. */
+async function stopApp(app: App) {
+  const stopped = await stopGroup(app.server, "the app server (next start)", { graceMs: 10_000, killMs: 5_000 });
+  if (stopped.forced) console.log(`note: the app server didn't exit within 10 s of SIGTERM (a connection held it open) and was killed`);
+  await waitForPortClosed(APP_PORT, "the app server", 10_000);
+}
+
+/** fetch from the journey itself, never waiting longer than a step. */
+async function appFetch(pathname: string, init: RequestInit = {}): Promise<Response> {
+  try {
+    return await fetch(`${APP}${pathname}`, { ...init, signal: AbortSignal.timeout(STEP_MS) });
+  } catch (e) {
+    if (e instanceof Error && e.name === "TimeoutError") throw new Error(`${init.method ?? "GET"} ${pathname}: no answer within ${STEP_MS / 1000} s`);
+    throw e;
+  }
+}
+
 type Problems = { console: string[]; offsite: string[]; policy: string[] };
 
 async function step(name: string, page: Page, run: () => Promise<void>) {
   const started = Date.now();
+  doing = `step "${name}"`;
   try {
     await run();
     if (process.env.JOURNEY_SCREENSHOTS) {
@@ -333,7 +388,7 @@ async function keyboard(page: Page, height: number | null, top = 0) {
  *  the app itself (no rewrite), so nothing is forwarded, whoever asks. */
 async function noAnalyticsProxy() {
   for (const pathname of ["/ingest/static/array.js", "/ingest/e/", "/ingest/decide/"]) {
-    const res = await fetch(`${APP}${pathname}`, { method: pathname.endsWith("/") ? "POST" : "GET", body: pathname.endsWith("/") ? "{}" : undefined, redirect: "manual" });
+    const res = await appFetch(pathname, { method: pathname.endsWith("/") ? "POST" : "GET", body: pathname.endsWith("/") ? "{}" : undefined, redirect: "manual" });
     if (res.status !== 404) throw new Error(`${pathname} answered ${res.status}: the build would forward analytics to PostHog`);
   }
 }
@@ -344,7 +399,7 @@ async function noAnalyticsProxy() {
 async function policyServed() {
   const nonces: string[] = [];
   for (const pathname of ["/", "/sign-in", "/privacy", "/guides"]) {
-    const res = await fetch(`${APP}${pathname}`);
+    const res = await appFetch(pathname);
     const enforced = res.headers.get("content-security-policy") ?? "";
     const reported = res.headers.get("content-security-policy-report-only");
     // One enforced policy: two would arrive joined by a comma.
@@ -1371,7 +1426,7 @@ async function maintenanceRuns(page: Page, restart: (extra: Record<string, strin
   expecting503 = true;
   await step("read-only: pages open with the strip, writes are refused with the message and keep what was typed", page, async () => {
     // The health check answers as usual while read-only.
-    const health = await fetch(`${APP}/api/health`);
+    const health = await appFetch("/api/health");
     if (health.status !== 200 || JSON.stringify(await health.json()) !== '{"ok":true}' || !health.headers.get("cache-control")?.includes("no-store")) throw new Error(`/api/health answered ${health.status} while read-only`);
     await load(page, "/");
     await page.getByRole("heading", { level: 1, name: copy.home.hero.title }).waitFor();
@@ -1455,9 +1510,9 @@ async function maintenanceRuns(page: Page, restart: (extra: Record<string, strin
     // (The guard sends a form home, and the home page's sample day names
     // Fushimi Inari too: look for what only this trip has.)
     if (text.includes(TRIP_TITLE) || text.includes("Guesthouse near Gion")) throw new Error(`a server action's answer while down held the trip (${posted.status()})`);
-    const health = await fetch(`${APP}/api/health`);
+    const health = await appFetch("/api/health");
     if (health.status !== 503 || JSON.stringify(await health.json()) !== '{"ok":false,"maintenance":true}') throw new Error(`/api/health answered ${health.status} while down`);
-    const api = await fetch(`${APP}/api/chat`, { method: "POST", body: "{}" });
+    const api = await appFetch("/api/chat", { method: "POST", body: "{}" });
     const body = await api.json();
     if (api.status !== 503 || body.error !== "maintenance") throw new Error(`/api/chat answered ${api.status} ${JSON.stringify(body)}`);
   });
@@ -1477,12 +1532,44 @@ async function main() {
     ...(app?.errors ?? []).map((p) => `server: ${p}`),
     ...(fake?.refused ?? []).map((p) => `no such column in the fixture: ${p}`),
   ];
+  // The output of what runs now (the build, then the app), for the
+  // deadline to show.
+  let output: string[] = [];
+  const deadline = setTimeout(() => {
+    console.error(`FAILED: the journey was still at ${doing} after ${DEADLINE_MS / 1000} s, its limit (JOURNEY_DEADLINE_MS)`);
+    const tail = lastLines(output, 40);
+    if (tail.length) console.error(`the last output of ${app ? "the app server" : "the build"}:\n  ${tail.join("\n  ")}`);
+    if (app) {
+      mkdirSync(OUT, { recursive: true });
+      writeFileSync(path.join(OUT, "server.log"), app.log.join(""));
+    }
+    // The server and the build die here; Chrome with the journey
+    // (Playwright kills it on exit).
+    killAllNow();
+    process.exit(1);
+  }, DEADLINE_MS);
+  // Stopped from outside (Ctrl+C, CI cancelling): leave nothing running.
+  // JOURNEY_SERVE keeps Ctrl+C for itself, to stop serving.
+  const stopSignals: NodeJS.Signals[] = process.env.JOURNEY_SERVE ? ["SIGTERM", "SIGHUP"] : ["SIGINT", "SIGTERM", "SIGHUP"];
+  for (const signal of stopSignals) {
+    process.on(signal, () => {
+      console.error(`FAILED: stopped by ${signal} at ${doing}`);
+      killAllNow();
+      process.exit(1);
+    });
+  }
   try {
     envFilesIgnored();
-    build();
+    doing = "building";
+    const buildLog: string[] = [];
+    output = buildLog;
+    await build(buildLog);
     const data = journeyData();
+    doing = "starting the fake Supabase";
     fake = await startFakeSupabase(data, SUPABASE_PORT);
+    doing = "starting the app server";
     app = startApp();
+    output = app.log;
     await waitForApp(app.server);
     console.log(`app ready in ${Date.now() - started} ms`);
     await noAnalyticsProxy();
@@ -1496,6 +1583,7 @@ async function main() {
       return;
     }
 
+    doing = "starting Chrome";
     browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" });
     const context = await browser.newContext({ viewport: DESKTOP });
     context.setDefaultTimeout(STEP_MS);
@@ -1520,19 +1608,24 @@ async function main() {
     await analyticsPath(browser, problems);
     await maintenanceRuns(page, async (extra) => {
       const old = app!;
+      const switches = Object.entries(extra).filter(([k]) => k !== "BENTO_BANNER").map(([k, v]) => `${k}=${v}`).join(" ") || "the banner alone";
       // Leave the page first: its background requests to a server being
       // stopped would fail, and the journey counts failed requests.
-      await page.goto("about:blank");
+      doing = `leaving the page before restarting the app with ${switches}`;
+      await page.goto("about:blank", { timeout: STEP_MS });
       // What the last server said stays counted.
       for (const e of old.errors) problems.console.push(`server (before a restart): ${e}`);
-      old.server.kill("SIGTERM");
-      await new Promise<void>((resolve) => (old.server.exitCode != null ? resolve() : old.server.once("exit", () => resolve())));
+      doing = `stopping the app server before restarting it with ${switches}`;
+      await stopApp(old);
+      doing = `starting the app server with ${switches}`;
       app = startApp(extra);
+      output = app.log;
       await waitForApp(app.server);
     });
 
     // Let the last page settle and any content-policy report reach the
     // server before judging.
+    doing = "waiting for the last page to settle";
     await page.waitForLoadState("networkidle");
     const until = Date.now() + 5_000;
     while (reports > 0 && Date.now() < until) await new Promise((r) => setTimeout(r, 50));
@@ -1542,9 +1635,25 @@ async function main() {
   } catch (e) {
     failed = e;
   } finally {
-    await browser?.close().catch(() => {});
+    // Every stop bounded: one that fails is said, and the rest still run
+    // (Playwright kills Chrome when the journey exits anyway).
+    doing = "cleaning up";
+    const cleanup = async (what: string, run: () => Promise<unknown>) => {
+      try {
+        await run();
+      } catch (e) {
+        console.error(`cleaning up, ${what}: ${e instanceof Error ? e.message : String(e)}`);
+        failed ??= e;
+      }
+    };
+    // A Chrome slow to close (seen under heavy load) fails nothing: every
+    // check is done, and Playwright kills it when the journey exits below.
+    await withTimeout(browser?.close() ?? Promise.resolve(), 15_000, "closing Chrome").catch((e: unknown) => {
+      console.log(`note: ${e instanceof Error ? e.message : String(e)}; it is killed as the journey exits`);
+    });
     if (app) {
-      app.server.kill("SIGTERM");
+      const last = app;
+      await cleanup("stopping the app server", () => stopApp(last));
       if (failed || process.env.JOURNEY_SCREENSHOTS) {
         mkdirSync(OUT, { recursive: true });
         writeFileSync(path.join(OUT, "server.log"), app.log.join(""));
@@ -1554,8 +1663,10 @@ async function main() {
       // Not a failure: a page asked for something the fixture doesn't hold.
       if (fake.unanswered.size) console.log(`the fake had no answer for:\n  ${[...fake.unanswered].join("\n  ")}`);
       if (fake.writes.length) console.log(`writes asked for (only gap_dismissals rows are kept):\n  ${fake.writes.join("\n  ")}`);
-      await fake.close();
+      const open = fake;
+      await cleanup("stopping the fake Supabase", () => withTimeout(open.close(), 5_000, "stopping the fake Supabase"));
     }
+    clearTimeout(deadline);
   }
   if (failed) {
     console.error(`FAILED after ${Date.now() - started} ms: ${failed instanceof Error ? failed.message : String(failed)}`);
@@ -1566,7 +1677,10 @@ async function main() {
     if (app) console.error(`server log and screenshot in ${path.relative(process.cwd(), OUT) || "."}/`);
     process.exit(1);
   }
-  console.log(`journey passed in ${Date.now() - started} ms`);
+  // Exit now (once the line is out) rather than when every handle lets
+  // go: a Chrome that didn't close would keep the process alive, and the
+  // exit is what kills it.
+  process.stdout.write(`journey passed in ${Date.now() - started} ms\n`, () => process.exit(0));
 }
 
 main().catch((e: unknown) => {
