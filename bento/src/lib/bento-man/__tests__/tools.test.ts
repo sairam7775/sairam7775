@@ -30,6 +30,11 @@ function ctxFor(store: MemoryStore): ToolContext {
 }
 const parse = (r: { result: string }) => JSON.parse(r.result);
 
+/** A result with the words 0063 changed put back as they were before it. */
+const beforeInariRapid = (s: string) => s
+  .replaceAll("Rapid trains stop at Inari too, since March 2026", "Local only — the Miyakoji Rapid does not stop at Inari")
+  .replaceAll("Every JR Nara Line train from Kyoto Station stops at Inari.", "Take the Local from Kyoto Station; the Rapid does not stop at Inari.");
+
 describe("tool definitions", () => {
   it("are unique, documented and JSON-schema shaped", () => {
     const names = TOOLS.map((t) => t.name);
@@ -1056,8 +1061,9 @@ describe("days", () => {
     // Refresh only for a change that is meant to alter a well-covered plan.
     // 2 Dec 2026 changed words only (`removed` is `would_drop`, and replan_day's
     // note): put back here, so the hashes still prove the plans didn't move.
+    // 3 Jan 2027 changed words only too (rapid trains stop at Inari): put back.
     const asBefore = (s: string) => {
-      const r = JSON.parse(s.replaceAll('"would_drop":', '"removed":'));
+      const r = JSON.parse(beforeInariRapid(s).replaceAll('"would_drop":', '"removed":'));
       if (r.day) r.note = "Shown as a proposal; not applied yet.";
       return JSON.stringify(r);
     };
@@ -1336,6 +1342,8 @@ describe("facts", () => {
     // Kyoto → Hiroshima refreshed (17 Dec 2026) for the Nozomi's note alone,
     // and (18 Dec 2026) for its fare, ¥10,770, and what a reserved seat adds.
     // Kiyomizu → Fushimi Inari refreshed (30 Dec 2026) for Keihan's fare, ¥180.
+    // The note that rapid trains stop at Inari (3 Jan 2027) is put back to the
+    // old words, so the hashes still prove no journey moved.
     const sha = (s: string) => createHash("sha256").update(s).digest("hex");
     const before: [string, string, string][] = [
       ["kyoto", "kyt-fushimi-inari", "62b2500f445f29e27085d87b1aefd0b4eab596109b2a297215c3f6c737db9e07"],
@@ -1348,7 +1356,7 @@ describe("facts", () => {
       ["osaka-city", "nara-city", "3445a9cf67b0af770e18b7535ac57d335341ce3232bc9498499e32eea05c1593"],
       ["Kiyomizu", "Fushimi Inari", "aca899d46944f33570ad5ba2d58d145d08cb7bce66dc6d46272f96474d06bc70"],
     ];
-    for (const [from, to, hash] of before) expect(sha((await rb(from, to)).result), `${from} → ${to}`).toBe(hash);
+    for (const [from, to, hash] of before) expect(sha(beforeInariRapid((await rb(from, to)).result)), `${from} → ${to}`).toBe(hash);
   });
   it("route_between that can't place a name says no journey was looked up and gives the working call", async () => {
     const r = await rb("kyoto", "Aunt Keiko's house");
