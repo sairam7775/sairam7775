@@ -16,6 +16,20 @@ const contrast = (a: string, b: string) => {
   const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
   return (x + 0.05) / (y + 0.05);
 };
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+/** `fg` printed at `alpha` over `bg`, blended as browsers do (in sRGB). */
+const over = (fg: string, alpha: number, bg: string) =>
+  "#" + rgb(fg).map((v, i) => Math.round(alpha * v + (1 - alpha) * rgb(bg)[i]).toString(16).padStart(2, "0")).join("");
+/** How a theme prints a scene's patterns and cut edges, as the backdrop's
+ *  variables say: full strength and the palette's own gold when they don't. */
+const printed = (scene: keyof typeof PALETTES, theme: "light" | "dark") => {
+  const v = cssVars(scene) as Record<string, string | undefined>;
+  return {
+    pattern: Number(v[`--${theme}-pattern`] ?? 1),
+    cut: Number(v[`--${theme}-cut`] ?? 1),
+    gold: v[`--${theme}-seam`] ?? PALETTES[scene][theme].edge,
+  };
+};
 /** The first value of a colour token is the light theme's; the last, the chosen dark theme's. */
 const token = (name: string, theme: "light" | "dark") => {
   const all = [...css.slice(0, css.indexOf("@media print")).matchAll(new RegExp(`--color-${name}: (#[0-9a-f]{6})`, "g"))].map((m) => m[1]);
@@ -29,6 +43,38 @@ describe("background palettes", () => {
       expect(p.paper).toHaveLength(4);
       for (const behind of [...p.sky, ...p.paper])
         for (const text of ["ink", "ink-2", "ink-3", "accent-ink"])
+          expect(contrast(token(text, theme), behind), `${theme} ${text} on ${behind}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  // The paper stays still while the page scrolls, so any line on it can pass
+  // under a heading or a paragraph that has no card behind it. The pattern
+  // stays faint, at most 1.2:1 against its own paper; a sheet's edge (gold,
+  // or its line colour) at most 2.5:1 against either side of the cut; and
+  // headings and body text read at 4.5:1 or better over every line. So do
+  // the light theme's small grey notes; the dark papers leave no room for a
+  // visible line under those (they are 4.6:1 on the bare paper).
+  it.each([...SEASONS, ...SCENE_THEMES])("%s prints its patterns and cut edges quietly under text, in both themes", (scene) => {
+    for (const theme of ["light", "dark"] as const) {
+      const p = PALETTES[scene][theme];
+      const s = printed(scene, theme);
+      const strokes: string[] = [];
+      p.paper.forEach((paper, i) => {
+        const pattern = over(p.line[i], s.pattern, paper);
+        expect(contrast(pattern, paper), `${theme} pattern ${i} on its paper`).toBeLessThanOrEqual(1.2);
+        strokes.push(pattern);
+        // Half of an edge lies on its own sheet, half on a sheet behind it,
+        // or the sky: only the two back sheets ever reach up to the sky.
+        const beyond = [...p.paper.slice(0, i), ...(i < 2 ? p.sky : [])];
+        for (const edge of [s.gold, p.line[i]])
+          for (const under of [paper, ...beyond]) {
+            const cut = over(edge, s.cut, under);
+            expect(contrast(cut, under), `${theme} edge ${edge} of sheet ${i} on ${under}`).toBeLessThanOrEqual(2.5);
+            strokes.push(cut);
+          }
+      });
+      for (const behind of strokes)
+        for (const text of theme === "light" ? ["ink", "ink-2", "ink-3"] : ["ink", "ink-2"])
           expect(contrast(token(text, theme), behind), `${theme} ${text} on ${behind}`).toBeGreaterThanOrEqual(4.5);
     }
   });

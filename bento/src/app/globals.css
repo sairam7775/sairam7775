@@ -363,8 +363,9 @@ a[href]:is([class~="underline"], [class~="hover:underline"]):active {
   animation: bento-squish 1.8s ease-in-out infinite;
 }
 /* ---- Seasonal backdrop (components/seasonal): hills cut from patterned
-   paper under a plain sky. No blur and no veil: the palettes themselves keep
-   text readable (palettes.test.ts). The backdrop carries both themes' colours
+   paper under a plain sky. No blur and no veil: the palettes themselves, and
+   the faint strength their patterns and edges print at, keep text readable
+   (palettes.test.ts). The backdrop carries both themes' colours and strengths
    (palettes.ts); these rules pick one. The two dark blocks must match. ---- */
 .season-backdrop {
   --bg-sky0: var(--light-sky0);
@@ -381,6 +382,9 @@ a[href]:is([class~="underline"], [class~="hover:underline"]):active {
   --bg-edge: var(--light-edge);
   --bg-art0: var(--light-art0);
   --bg-art1: var(--light-art1);
+  --bg-pattern: var(--light-pattern);
+  --bg-cut: var(--light-cut);
+  --bg-seam: var(--light-seam);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .season-backdrop {
@@ -398,6 +402,9 @@ a[href]:is([class~="underline"], [class~="hover:underline"]):active {
     --bg-edge: var(--dark-edge);
     --bg-art0: var(--dark-art0);
     --bg-art1: var(--dark-art1);
+    --bg-pattern: var(--dark-pattern);
+    --bg-cut: var(--dark-cut);
+    --bg-seam: var(--dark-seam);
   }
 }
 :root[data-theme="dark"] .season-backdrop {
@@ -415,6 +422,9 @@ a[href]:is([class~="underline"], [class~="hover:underline"]):active {
   --bg-edge: var(--dark-edge);
   --bg-art0: var(--dark-art0);
   --bg-art1: var(--dark-art1);
+  --bg-pattern: var(--dark-pattern);
+  --bg-cut: var(--dark-cut);
+  --bg-seam: var(--dark-seam);
 }
 .season-scene {
   background: linear-gradient(to bottom, var(--bg-sky0), var(--bg-sky1) 75%);

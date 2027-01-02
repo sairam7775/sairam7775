@@ -22,6 +22,14 @@ describe("Scene", () => {
     expect(html.replaceAll("#1a1020", "").replace(/url\(#[^)]*\)/g, "")).not.toMatch(/#[0-9a-f]{6}/i);
     expect(html).not.toMatch(/filter=|<filter/);
     expect(html).not.toMatch(/NaN|undefined/);
+    // Patterns and cut edges print at the theme's strength (palettes.ts), so
+    // they stay faint under text.
+    expect(html.match(/<g [^>]*style="opacity:var\(--bg-pattern\)"/g)).toHaveLength(4);
+    const sheets = html.match(/fill="url\(#paper-[^"]*" stroke="[^"]*"[^>]*style="stroke-opacity:var\(--bg-cut\)"/g) ?? [];
+    expect(sheets).toHaveLength(4);
+    // A gold edge takes the cut's own gold, which the dark theme darkens.
+    expect(sheets.some((t) => t.includes('stroke="var(--bg-seam)"'))).toBe(true);
+    for (const t of sheets) expect(t).toMatch(/stroke="var\(--bg-(seam|line\d)\)"/);
   });
 
   it("draws each scene differently from every other", () => {

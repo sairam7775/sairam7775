@@ -57,7 +57,25 @@ export const PALETTES: Record<Background, { light: Palette; dark: Palette }> = {
   },
 };
 
-const flat = (p: Palette): Record<string, string> => ({
+/** How each theme prints the patterns and the sheets' cut edges. The paper
+ *  stays still while the page scrolls, so any of its lines can pass under a
+ *  paragraph with no card behind it; printed faintly they leave headings and
+ *  body text at 4.5:1 or better (palettes.test.ts).
+ *  - `pattern`, `cut`: opacity of the pattern lines and of the edges.
+ *  - `gilt`: how bright the gold of an edge is, as a share of the palette's
+ *    gold. Faded over a night-blue paper, gold turns grey; darkened toward
+ *    black it stays gold, a bronze line that light text still reads over. */
+export type Strokes = { pattern: number; cut: number; gilt: number };
+export const STROKES: Record<"light" | "dark", Strokes> = {
+  light: { pattern: 0.5, cut: 0.3, gilt: 1 },
+  dark: { pattern: 0.35, cut: 0.75, gilt: 0.5 },
+};
+
+/** `hex` with every channel scaled by `k`: darker, same hue. */
+const shade = (hex: string, k: number) =>
+  "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
+
+const flat = (p: Palette, strokes: Strokes): Record<string, string> => ({
   sky0: p.sky[0],
   sky1: p.sky[1],
   disc: p.disc ?? "transparent",
@@ -66,15 +84,18 @@ const flat = (p: Palette): Record<string, string> => ({
   edge: p.edge,
   art0: p.art?.[0] ?? "transparent",
   art1: p.art?.[1] ?? "transparent",
+  pattern: String(strokes.pattern),
+  cut: String(strokes.cut),
+  seam: shade(p.edge, strokes.gilt),
 });
 
-/** Both themes' colours as CSS variables, for the backdrop's style.
+/** Both themes' colours and stroke strengths as CSS variables, for the backdrop's style.
  *  globals.css points --bg-* at --light-* or --dark-*, so changing the theme
  *  recolours the scene without any script. */
 export function cssVars(scene: Background): Record<string, string> {
   const { light, dark } = PALETTES[scene];
   return Object.fromEntries([
-    ...Object.entries(flat(light)).map(([k, v]) => [`--light-${k}`, v]),
-    ...Object.entries(flat(dark)).map(([k, v]) => [`--dark-${k}`, v]),
+    ...Object.entries(flat(light, STROKES.light)).map(([k, v]) => [`--light-${k}`, v]),
+    ...Object.entries(flat(dark, STROKES.dark)).map(([k, v]) => [`--dark-${k}`, v]),
   ]);
 }

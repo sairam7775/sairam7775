@@ -234,7 +234,7 @@ export function Scene({ season }: { season: Background }) {
             return (
               <pattern key={i} id={`paper-${season}-${i}`} width={m.w} height={m.h} patternUnits="userSpaceOnUse">
                 <rect width={m.w} height={m.h} fill={`var(--bg-paper${i})`} />
-                <g stroke={`var(--bg-line${i})`} strokeWidth="1.4" strokeLinejoin="round">{m.lines}</g>
+                <g stroke={`var(--bg-line${i})`} strokeWidth="1.4" strokeLinejoin="round" style={{ opacity: "var(--bg-pattern)" }}>{m.lines}</g>
               </pattern>
             );
           })}
@@ -244,7 +244,7 @@ export function Scene({ season }: { season: Background }) {
             {/* The sheet's shadow on the one behind: it is cut paper, laid on top. */}
             <path d={s.d} transform="translate(0 -7)" fill="#1a1020" opacity="0.07" />
             <path d={s.d} transform="translate(0 -3)" fill="#1a1020" opacity="0.08" />
-            <path d={s.d} fill={`url(#paper-${season}-${i})`} stroke={s.gold ? "var(--bg-edge)" : `var(--bg-line${i})`} strokeWidth="2" />
+            <path d={s.d} fill={`url(#paper-${season}-${i})`} stroke={s.gold ? "var(--bg-seam)" : `var(--bg-line${i})`} strokeWidth="2" style={{ strokeOpacity: "var(--bg-cut)" }} />
             {SUBJECT[season]?.[i]}
           </g>
         ))}
