@@ -22,6 +22,7 @@ export const ROUTES_WITHOUT_GUARD: Record<string, string> = {
   "app/api/reminders/stop/route.ts GET": "only sends the visitor on to the stop page; changes nothing",
   "app/auth/callback/route.ts GET": "signing in, allowed while read-only; the proxy answers it while down",
   "app/api/transit/route.ts GET": "reads only; the proxy answers it while down",
+  "app/api/health/route.ts GET": "one read to say whether the database answers; answers the switch itself while down",
 };
 
 /** Route handlers refused only while down. The reminder stop link withdraws

@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
+import { SHARE_TOKEN } from "./fixture";
 
 /** A stand-in for Supabase, for the browser journey (journey.ts): just
  *  enough of Auth (password sign-in, the session check, sign-out) and of
@@ -245,7 +246,10 @@ const RPCS: Record<string, (data: FakeData, body: Record<string, unknown>) => un
   // to the time it was asked.
   // A shared trip (0020): the fixture's trip, its title and dates, as
   // shared_trip() sends a plan with no stops yet. Enough for the page to draw.
-  shared_trip: (data) => {
+  // Any other token is no share, as the real function answers: null (what
+  // /api/health asks for).
+  shared_trip: (data, body) => {
+    if (body.p_token !== SHARE_TOKEN) return null;
     const trip = data.tables.trips?.[0];
     if (!trip) return null;
     return {

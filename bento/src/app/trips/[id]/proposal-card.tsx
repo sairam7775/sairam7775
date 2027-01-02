@@ -2,6 +2,7 @@
 
 import type { DayDiff, Proposal } from "@/lib/bento-man/diff";
 import { clock, describeDates } from "@/lib/bento-man/diff-text";
+import { ReplyInline } from "./reply-text";
 import { SubmitButton } from "@/components/form-controls";
 import { acceptProposal, rejectProposal } from "./actions";
 import { copy } from "@/copy";
@@ -120,7 +121,7 @@ export function ProposalCard({ tripId, messageId, proposal, status, cityNames, c
                 {coverage?.perCity && (
                   <span className={`basis-full text-[0.82rem] ${c.tier === "stub" ? "text-ink-3" : "text-ink-2"}`}>{t.canPlan[c.tier as CoverageTier]}</span>
                 )}
-                {c.reason && <span className="basis-full text-[0.85rem] text-ink-2">{c.reason}</span>}
+                {c.reason && <span className="basis-full text-[0.85rem] text-ink-2"><ReplyInline text={c.reason} /></span>}
               </li>
             ))}
           </ol>

@@ -52,6 +52,8 @@ Production and Preview each hold their own copy of a variable; change both when 
 
 ## Emergency switches
 
+When to use them, step by step: [emergencies](emergencies.md).
+
 Four variables let the owner pause Bento or say something to every visitor without a code change. They are read from the server's environment on every request, never from the database (which may be what is down), and cost nothing to run. Code: `bento/src/lib/maintenance/`, `bento/src/proxy.ts`, `bento/src/components/notices/`.
 
 | Variable | Values | What travellers get | To turn on or off | How long it takes |
@@ -229,6 +231,15 @@ Unset, the live site sends today's policy only. Move one step at a time, Preview
    `CSP reports not logged` means more than 30 a minute on one server: look before going on. Anyone can post a report, so treat these lines as a signal to look at a page, never as proof that something happened.
 3. **Enforce.** Set `BENTO_CSP_STRICT=enforce` and redeploy. Check: the same `curl` shows one `Content-Security-Policy` with the nonce and no `'unsafe-inline'` in `script-src`, and no report-only header. If it still shows `'unsafe-inline'`, the host kept `next.config.ts`'s header over the proxy's: go back to report-only and look before trying again. Sign in fresh, open a trip, the chat, Bookings and Settings, and tap Allow and No thanks on the analytics question in a private window, with the browser console open: no policy errors. Keep watching `policy: "strict"` lines for a few days.
 4. **Roll back** at any step: unset `BENTO_CSP_STRICT` (or set `off`) and redeploy, or promote the previous deployment. Today's policy is back on the next request. Nothing is stored, so there is nothing to undo.
+
+## Undoing a migration
+
+From 2 January 2027 **every new migration ships with an undo script**, so a bad one can be taken out without improvising on live ([emergencies](emergencies.md#a-bad-migration)).
+
+- **Where:** `bento/supabase/undo/` (its README says the same) with the migration's own file name: `supabase/migrations/0063_example.sql` → `supabase/undo/0063_example.sql`. It puts the schema back exactly as it was before the migration (tables, columns, constraints, indexes, functions with their grants, triggers, policies, views), in an order that never leaves something that still names what it drops (0057's undo restores `handle_new_user` before dropping its column). Data the migration added or changed is lost when it is undone: the migration's section here says what, and when not to run it (for example, only with a feature's switch off).
+- **Tested on the race bench:** `supabase/race-tests/undo.test.ts` (in `npm run test:races`, so in CI) finds every undo file, starts a bench with the migrations before it, takes the schema, applies the migration and then the undo, compares (`undoRoundTrip`, `harness.ts`), and applies the migration again, which must work. Every migration file not on main when the convention began (the exact list is in the test, 0001 to 0057, 0060 and 0062) needs an undo file, whatever its number: a 0059 or 0061 opened earlier on another branch too. A real Postgres 17, not PGlite: PGlite has no Supabase roles for the grants.
+- **In the runbook:** the migration's section here links to its undo file and says when to run it.
+- **Before the convention:** only 0057 (the age confirmation) and 0062 (trip reminders) have an undo, in their sections above; `undo.test.ts` runs both round trips too. No undo is written for the older migrations: most are fixes to earlier ones, and taking one out now would mean a new migration.
 
 ## How to check it worked
 

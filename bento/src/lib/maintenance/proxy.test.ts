@@ -93,6 +93,11 @@ describe("BENTO_MAINTENANCE=down", () => {
     expect(calls.getUser).toBe(0);
   });
 
+  it("lets the health check answer for itself, without asking Supabase", async () => {
+    expect((await go("/api/health")).headers.get("x-middleware-next")).toBe("1");
+    expect(calls.getUser).toBe(0);
+  });
+
   it("doesn't take a look-alike address for a guide", async () => {
     expect((await go("/guidesx")).status).toBe(503);
   });

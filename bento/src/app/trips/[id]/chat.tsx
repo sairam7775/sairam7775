@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { BentoManFigure } from "@/components/mascot/figure";
 import { BentoManSays } from "@/components/mascot/says";
 import type { Proposal } from "@/lib/bento-man/diff";
+import { ReplyText } from "./reply-text";
 import type { ProviderName } from "@/lib/bento-man/provider";
 import { ProposalCard, type ProposalStatus } from "./proposal-card";
 import { copy } from "@/copy";
@@ -416,7 +417,7 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
               {/* One head: his own beside the bubble, thinking while he works. */}
               <BentoManSays figure={!m.content || (activity && busy && m.id.startsWith("a-")) ? "head-think" : "head-rest"} size={24} tone="panel" bubbleClassName="px-4 py-2.5">
                 {m.content ? (
-                  <p className="whitespace-pre-wrap break-words text-[0.95rem] leading-relaxed">{m.content}</p>
+                  <ReplyText text={m.content} />
                 ) : (
                   <Working bare label={activity ?? t.thinking} />
                 )}
