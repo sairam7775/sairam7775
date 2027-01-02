@@ -8,6 +8,8 @@ import { RAIL_PASSES } from "../passes";
 import { bandFare } from "../fares";
 import { allPlaces } from "@/lib/places/seed";
 import { closedYearlyOn } from "@/lib/engine/closures";
+import { travelFromGraph } from "@/lib/engine/travel";
+import { seedToPlaceInput } from "@/lib/places/seed/to-input";
 import { WHOLE_NETWORK_MS } from "./whole-network";
 
 const g = buildGraph(stations, edges);
@@ -172,6 +174,24 @@ describe("Hakodate's places", () => {
     expect([p("hkd-trappistine").opens, p("hkd-trappistine").closes, p("hkd-trappistine").closedYearly]).toEqual(["09:00", "16:00", ["12-29..01-02"]]);
     expect([p("hkd-morning-market").opens, p("hkd-morning-market").closes]).toEqual(["06:00", "14:00"]);
     expect([p("hkd-mount-hakodate").opens, p("hkd-mount-hakodate").closes]).toEqual(["10:00", "18:00"]);
+  });
+
+  it("never walks straight to or from the summit: it is 334 m up, and the way there is the ropeway", () => {
+    // By position the Motomachi slopes are 13 to 17 minutes' walk from the
+    // viewpoint; on foot it is a mountain trail. With no way up but the
+    // ropeway in the graph, every hop to or from the summit rides it, or
+    // has no route (the convent, which has no station) and so the planner's
+    // flat estimate and its warning, never an invented walk.
+    const inputs = allPlaces.filter((x) => x.city === "hakodate").map((x) => seedToPlaceInput(x, { tier: "deep", status: "verified" }));
+    const summit = inputs.find((x) => x.id === "hkd-mount-hakodate")!;
+    for (const mobility of [[], ["wheelchair"]]) {
+      const hop = travelFromGraph(g, { mobility });
+      for (const other of inputs) if (other !== summit) for (const [a, b] of [[summit, other], [other, summit]]) {
+        const leg = hop(a, b);
+        if (other.nearestStation == null) expect(leg, `${a.id} → ${b.id}`).toBeNull();
+        else expect(leg?.lines.join(" "), `${a.id} → ${b.id}`).toContain("Mount Hakodate Ropeway");
+      }
+    }
   });
 
   it("no place's shortest visit can start after its last entry", () => {

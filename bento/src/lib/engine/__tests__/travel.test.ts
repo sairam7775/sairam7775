@@ -101,6 +101,17 @@ describe("travelFromGraph", () => {
     expect(real({ ...up, stationWalkMin: 15 } as PlaceInput, beside)).toMatchObject({ mode: "walk", minutes: 7 });
   });
 
+  it("never walks straight between a listed station's place and a place with no station: no route is known, so no walk is invented", () => {
+    // A place with no station 400 m from Kurobedaira's terrace would be a
+    // 7-minute walk by position. Nothing says a path joins them, so the hop
+    // has no time and the planner uses its flat estimate, and says so.
+    const real = travelFromGraph(buildGraph(seedStations, seedEdges));
+    const terrace = { id: "terrace", category: "viewpoint", physicalDemand: 0.1, nearestStation: "kurobedaira", stationWalkMin: 2, lat: 36.5671, lon: 137.6501 } as unknown as PlaceInput;
+    const nearby = { ...terrace, id: "nearby", nearestStation: null, stationWalkMin: null, lat: 36.5671 + 400 / 111_195 } as unknown as PlaceInput;
+    expect(real(terrace, nearby)).toBeNull();
+    expect(real(nearby, terrace)).toBeNull();
+  });
+
   it("names only real stations as reached by rides alone, so a renamed one can't drop out quietly", () => {
     const ids = new Set(seedStations.map((s) => s.id));
     expect(NO_STRAIGHT_WALK_STATIONS.size).toBeGreaterThan(0);

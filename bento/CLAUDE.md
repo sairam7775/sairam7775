@@ -299,8 +299,9 @@ Explained in `../docs/bento/30-software/engine.md`.
   castle with 1.8 for its moat (`CASTLE_DETOUR`); never in place of a
   train to or from a steep place with a station (`physicalDemand` ≥ 0.5);
   never between a place at a station in `NO_STRAIGHT_WALK_STATIONS` (the
-  Alpine Route above its valley ends, by station id: only rides join them)
-  and one at another station or none, whatever its effort;
+  Alpine Route above its valley ends and Mount Hakodate's summit, by
+  station id: only the graph's edges join them) and one at another station
+  or none (no route, so the flat estimate), whatever its effort;
   a hard mobility need gets 5 minutes at most, so `travelFromGraph` takes
   the traveller's mobility.
   Ordering also charges a whole day for a stop finished after closing.

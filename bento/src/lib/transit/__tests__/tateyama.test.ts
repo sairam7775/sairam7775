@@ -162,7 +162,8 @@ describe("Tateyama's places", () => {
   });
 
   it("marks every station above the two valley ends as reached by no straight walk", () => {
-    expect([...NO_STRAIGHT_WALK_STATIONS].sort()).toEqual(MOUNTAIN.slice(1, -1).sort());
+    const own = new Set(tateyama.stations.map((s) => s.id));
+    expect([...NO_STRAIGHT_WALK_STATIONS].filter((id) => own.has(id)).sort()).toEqual(MOUNTAIN.slice(1, -1).sort());
   });
 
   it("gives each place its own effort, none of them the steep mark: the terraces and the dam are easy", () => {
