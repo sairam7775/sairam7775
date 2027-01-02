@@ -1364,7 +1364,8 @@ Explained in `../docs/bento/30-software/transit.md`.
   place with no station, the hub's rides on a stay and day-trip ride fares
   not counted, no last train or bus, few rain-day places, Odawara's lines,
   the untimed Mishima Hikari, Mount Omuro's full visit for a wheelchair
-  user, and the Osaka and Narai journeys that differ by direction.
+  user, the Osaka and Narai journeys that differ by direction, and an
+  estimated three-train fare that the pass check still counts as exact.
   `izu.test.ts` fails from 1 March 2027 (timetables, with three other
   files), 13 March (the Sunzu fare) and 1 November 2027 (2028's festival and
   Tokai-kan dates).
