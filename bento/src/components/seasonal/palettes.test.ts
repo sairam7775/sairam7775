@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PALETTES, cssVars, haloVars, nightHalo } from "./palettes";
@@ -35,6 +35,16 @@ const shadowed = (base: string) => {
  *  device pixel out; about 0.7 a CSS pixel out, nothing past 4). */
 const HALO_AT_EDGE = 0.9;
 const cssHalo = css.match(/body \{\n  text-shadow: ([^;]+);/)?.[1] ?? "";
+/** The rule that turns the halo off on a surface of its own. */
+const surfaceRule = css.match(/:where\(\.tile[^{]*\) \{ text-shadow: none; \}/)?.[0] ?? "";
+/** Every app source file, tests left out. */
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) return sourceFiles(full);
+    return /\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) ? [full] : [];
+  });
+}
 /** The first value of a colour token is the light theme's; the last, the chosen dark theme's. */
 const token = (name: string, theme: "light" | "dark") => {
   const all = [...css.slice(0, css.indexOf("@media print")).matchAll(new RegExp(`--color-${name}: (#[0-9a-f]{6})`, "g"))].map((m) => m[1]);
@@ -90,12 +100,48 @@ describe("background palettes", () => {
     // Six soft layers, the widest 6px, all in the halo colour.
     expect(cssHalo.split(", ")).toHaveLength(6);
     for (const layer of cssHalo.split(", ")) expect(layer).toMatch(/^0 0 [1-6]px var\(--halo\)$/);
-    expect(css).toMatch(/:where\(\[class\*="bg-"\], button, input, textarea, select, dialog, \.tile, \.box\) \{ text-shadow: none; \}/);
+    // Only an element with a fill of its own turns it off (surface rule
+    // below); a plain button or link on the backdrop keeps it.
+    expect(surfaceRule).not.toMatch(/\bbutton\b|\[class\*=|\[class\^=/);
+    // Chrome's own stylesheet takes it off every button; an unfilled one
+    // inherits it back, before the surface rule.
+    expect(css.indexOf(":where(button) { text-shadow: inherit; }")).toBeGreaterThan(0);
+    expect(css.indexOf(":where(button) { text-shadow: inherit; }")).toBeLessThan(css.indexOf(surfaceRule));
     expect(css).toMatch(/@media \(forced-colors: active\), print \{\n  body \{ text-shadow: none; \}/);
     // The halo follows the theme the same way the backdrop does.
     expect(css).toContain(":root { --halo: var(--color-paper); }");
     expect(css.split("--halo: var(--dark-halo, var(--color-paper));")).toHaveLength(3);
     expect(haloVars("winter")).toEqual({ "--dark-halo": nightHalo(PALETTES.winter.dark) });
+  });
+
+  // Tailwind fills are class tokens; the halo's surface rule names each fill
+  // the app uses, by whole token ([class~=]), so `hover:bg-sunk` or
+  // `lg:bg-transparent` never count as a fill at rest. A new bg- token fails
+  // here until it is sorted: a fill goes in the rule, a non-fill in NOT_FILL.
+  it("turns the halo off on every fill the app uses, and only on fills", () => {
+    const NOT_FILL = new Set(["bg-transparent"]);
+    const listed = new Set([...surfaceRule.matchAll(/\[class~="([^"]+)"\]/g)].map((m) => m[1]));
+    const used = new Set<string>();
+    const variants = new Set<string>();
+    for (const file of sourceFiles(path.resolve(__dirname, "../..")))
+      for (const m of readFileSync(file, "utf8").matchAll(/(?:^|["'`{\s])((?:[a-z0-9-]+:)*)(bg-[^"'`}\s]+)/g)) {
+        if (m[1]) variants.add(m[1] + m[2]);
+        else used.add(m[2]);
+      }
+    expect(used.size).toBeGreaterThan(10);
+    for (const token of used) expect(NOT_FILL.has(token) || listed.has(token), `${token}: a fill for the halo's surface rule, or not a fill?`).toBe(true);
+    for (const token of listed) expect(used.has(token), `${token} is listed but no longer used`).toBe(true);
+    for (const token of NOT_FILL) expect(listed.has(token), `${token} is no fill`).toBe(false);
+    expect(surfaceRule).toMatch(/\.tile, \.box, input, textarea, select, dialog/);
+    // Variant fills: each kind has its own rule.
+    for (const v of variants) {
+      const kind = v.slice(0, v.lastIndexOf(":") + 1);
+      expect(["hover:", "peer-checked:", "backdrop:", "lg:"], `${v}: a fill behind a variant the halo doesn't handle`).toContain(kind);
+      if (kind === "lg:") expect(v).toBe("lg:bg-transparent");
+    }
+    expect(css).toMatch(/@media \(hover: hover\) \{\n  :where\(\[class\*="hover:bg-"\]:hover\) \{ text-shadow: none; \}/);
+    expect(css).toContain(':where(.peer:checked ~ [class*="peer-checked:bg-"]) { text-shadow: none; }');
+    expect(css).toMatch(/@media \(min-width: 1024px\) \{\n  :where\(\[class~="lg:bg-transparent"\]\) \{ text-shadow: inherit; \}/);
   });
 
   // Torii, lanterns, lit windows, Fuji's snow: headings and body text scroll
