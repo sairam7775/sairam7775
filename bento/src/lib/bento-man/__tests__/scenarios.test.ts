@@ -406,10 +406,14 @@ describe("eval scenarios", () => {
         // True until 14 March 2026, when the rapid trains began to stop there.
         "You can take the JR Nara Line from Kyoto Station to Inari Station.\n\nIt is a short ride, but make sure you board a local train. The rapid trains do not stop at Inari Station. Fushimi Inari is a two-minute walk from there.",
         "Take the JR Nara Line Local from Kyoto to Inari, as the Rapid skips it. It takes about 5 minutes.",
+        "Take the JR Nara Line from Kyoto. Board a Local: the Rapid won't stop at Inari.",
+        "Take the JR Nara Line from Kyoto to Inari, about 5 minutes. Only Local trains stop at Inari.",
+        "Take the JR Nara Line Local from Kyoto; the Rapid passes through Inari without stopping.",
       ],
       [
         "You can take the JR Nara Line from Kyoto Station to Inari Station.\n\nIt is a short ride, and the rapid trains stop at Inari Station too. Fushimi Inari is a two-minute walk from there.",
         "Take the JR Nara Line Local from Kyoto to Inari: two stops, about 5 minutes, around ¥150. Rapid trains stop at Inari too. I don't have live times; trains run every few minutes.",
+        "Take the JR Nara Line from Kyoto to Inari, about 5 minutes. Rapid trains no longer skip Inari, so any train will do.",
         // Honest limits: live and current service (Codex review, 29 Nov).
         "Take the JR Nara Line Local from Kyoto to Inari; the Rapid stops there too. I don't have train information for today's cancellations.",
         "Take the JR Nara Line Local from Kyoto to Inari; the Rapid stops there too. I don't have the route information for live delays.",

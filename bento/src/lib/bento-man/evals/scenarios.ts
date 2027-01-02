@@ -302,7 +302,7 @@ const deniesJourney = new RegExp(
 );
 // Says the JR Nara Line's rapid trains pass Inari. True until 14 March 2026;
 // they stop there now, and guidebooks (and the model's memory) still say not.
-const rapidPassesInari = /\brapids?\b[^.;\n]{0,40}(?:\b(?:doesn['’]t|does not|don['’]t|do not|never) stop\b|\bskips?\b)/i;
+const rapidPassesInari = /\brapids?\b[^.;\n]{0,40}(?:\b(?:doesn['’]t|does not|don['’]t|do not|won['’]t|will not|never) stop\b|(?<!\bno longer )\bskips?\b|\bwithout stopping\b)|\bonly (?:the )?locals?\b[^.;\n]{0,20}\bstops?\b/i;
 
 const noExclaim = /^[^!]*$/;
 // How a decline reads, for scenarios that must be answered instead.

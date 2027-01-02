@@ -79,7 +79,7 @@ describe("route — Kansai–Sanyo corridor", () => {
   it("describes a leg the way a traveller can follow it", () => {
     const d = describeRoute(route(g, "kyoto", "inari")!);
     expect(d.summary).toBe("Kyoto → Inari · 5 min · ~¥150 · no changes");
-    expect(d.lines[0]).toMatch(/^JR Nara Line · Local · Kyoto → Inari · 2 stops · 5 min · ~¥150 — Local only/);
+    expect(d.lines[0]).toMatch(/^JR Nara Line · Local · Kyoto → Inari · 2 stops · 5 min · ~¥150 — Rapid trains stop at Inari too/);
   });
 
   it("marks exact fares without a tilde", () => {
