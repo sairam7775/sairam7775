@@ -68,37 +68,56 @@ describe("VaultCalm on a route Bento can't plan days in", () => {
   });
 });
 
+describe("VaultCalm on a same-day trip", () => {
+  it("never mentions nights or beds, booked or not", () => {
+    const plain = renderToStaticMarkup(createElement(VaultCalm, { sameDay: true }));
+    expect(plain).toContain(t.calm.title);
+    expect(plain).toContain(t.calm.bodySameDay);
+    const booked = renderToStaticMarkup(createElement(VaultCalm, { sameDay: true, booked: true }));
+    expect(booked).toContain(t.calm.bookedTitle);
+    expect(booked).toContain(t.calm.bookedBodySameDay);
+    const notCovered = renderToStaticMarkup(createElement(VaultCalm, { sameDay: true, plannable: false }));
+    expect(notCovered).toContain(t.calm.bodySameDay);
+    for (const out of [plain, booked, notCovered]) expect(out).not.toMatch(/night|bed/i);
+  });
+
+  it("leaves other trips' words as they were", () => {
+    expect(renderToStaticMarkup(createElement(VaultCalm, {}))).toContain(t.calm.body.replace(/'/g, "&#x27;"));
+    expect(renderToStaticMarkup(createElement(VaultCalm, { booked: true }))).toContain(t.calm.bookedBody.replace(/'/g, "&#x27;"));
+  });
+});
+
 describe("CoverageRibbon with no dates", () => {
   it("links to adding the dates on the plan", () => {
-    const out = renderToStaticMarkup(createElement(CoverageRibbon, { tripId: TRIP, nights: [], covered: 0, dayTrip: false }));
+    const out = renderToStaticMarkup(createElement(CoverageRibbon, { tripId: TRIP, nights: [], covered: 0, sameDay: false }));
     expect(out).toContain(t.ribbon.noDates);
-    expect(out).not.toContain(t.ribbon.dayTrip);
+    expect(out).not.toContain(t.ribbon.sameDay);
     expect(out).toContain(`href="/trips/${TRIP}#trip-edit"`);
     expect(out).toContain(t.ribbon.addDates);
   });
 
   it("has no such link once there are nights", () => {
-    const out = renderToStaticMarkup(createElement(CoverageRibbon, { tripId: TRIP, nights: [{ date: "2027-04-10", cityId: "kyoto", cityName: "Kyoto", covered: false, bookingTitle: null }], covered: 0, dayTrip: false }));
+    const out = renderToStaticMarkup(createElement(CoverageRibbon, { tripId: TRIP, nights: [{ date: "2027-04-10", cityId: "kyoto", cityName: "Kyoto", covered: false, bookingTitle: null }], covered: 0, sameDay: false }));
     expect(out).not.toContain("#trip-edit");
     expect(out).not.toContain(t.ribbon.noDates);
-    expect(out).not.toContain(t.ribbon.dayTrip);
+    expect(out).not.toContain(t.ribbon.sameDay);
     expect(out).toContain(t.ribbon.covered(0, 1));
   });
 });
 
-describe("CoverageRibbon on a day trip (arrive and leave the same day)", () => {
+describe("CoverageRibbon on a same-day trip (arrive and leave the same day)", () => {
   it("says there are no nights to cover, never that dates are missing, and offers no way to add them", () => {
-    const out = renderToStaticMarkup(createElement(CoverageRibbon, { tripId: TRIP, nights: [], covered: 0, dayTrip: true }));
-    expect(out).toContain(t.ribbon.dayTrip);
+    const out = renderToStaticMarkup(createElement(CoverageRibbon, { tripId: TRIP, nights: [], covered: 0, sameDay: true }));
+    expect(out).toContain(t.ribbon.sameDay);
     expect(out).not.toContain(t.ribbon.noDates);
     expect(out).not.toContain("#trip-edit");
     expect(out).not.toContain(t.ribbon.addDates);
-    expect(t.ribbon.dayTrip).not.toMatch(/dates/i);
+    expect(t.ribbon.sameDay).not.toMatch(/dates/i);
   });
 
   it("still draws the nights if any are given", () => {
-    const out = renderToStaticMarkup(createElement(CoverageRibbon, { tripId: TRIP, nights: [{ date: "2027-04-10", cityId: "kyoto", cityName: "Kyoto", covered: false, bookingTitle: null }], covered: 0, dayTrip: true }));
-    expect(out).not.toContain(t.ribbon.dayTrip);
+    const out = renderToStaticMarkup(createElement(CoverageRibbon, { tripId: TRIP, nights: [{ date: "2027-04-10", cityId: "kyoto", cityName: "Kyoto", covered: false, bookingTitle: null }], covered: 0, sameDay: true }));
+    expect(out).not.toContain(t.ribbon.sameDay);
     expect(out).toContain(t.ribbon.covered(0, 1));
   });
 });

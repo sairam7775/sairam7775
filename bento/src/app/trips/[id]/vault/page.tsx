@@ -220,12 +220,12 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
             )}
           </div>
 
-          {calm && <VaultCalm plannable={plannable} booked={bookings.length > 0} />}
+          {calm && <VaultCalm plannable={plannable} booked={bookings.length > 0} sameDay={report.sameDay} />}
 
-          {/* Calm, the hatched nights stay off; the no-dates line stays, with its link (a day trip's line, without one). */}
+          {/* Calm, the hatched nights stay off; the no-dates line stays, with its link (a same-day trip's line, without one). */}
           {(!calm || report.nights.length === 0) && (
             <section aria-label={t.coverageLabel} className="mt-5">
-              <CoverageRibbon tripId={id} nights={report.nights} covered={report.coveredNights} dayTrip={report.dayTrip} />
+              <CoverageRibbon tripId={id} nights={report.nights} covered={report.coveredNights} sameDay={report.sameDay} />
             </section>
           )}
 
