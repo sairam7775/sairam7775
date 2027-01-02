@@ -524,9 +524,10 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   says a proposal waits and none waits from earlier. Mixed outcomes go by
   the tools: another call that proposed, applied or may have saved
   (`OutcomeUnknownError`, as preferences saved but not read back) means no
-  line. A refusal made on purpose to ask the traveller (`asks`, the
-  overpacked route) is not a failure: only a claim that it went through
-  gets the line. A "done" claim with no failed change is left alone (it may
+  line. A refusal made on purpose to ask the traveller (`asks`: the
+  overpacked route, and a booking the plan can't keep, from `replan_day` or
+  a `plan_days` call whose every day clashes) is not a failure: only a
+  claim that it went through gets the line. A "done" claim with no failed change is left alone (it may
   be about an earlier turn). One closing line: it replaces `noReply` and the
   cut-off line; before a refusal or the budget line the plain
   `notChangedStopped` goes first; a withheld reply stands alone; a reply

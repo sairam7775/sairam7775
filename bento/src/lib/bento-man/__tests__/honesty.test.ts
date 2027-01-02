@@ -400,6 +400,62 @@ describe("a refusal made on purpose to start a conversation", () => {
   });
 });
 
+// A Kyoto day planned for rain with a ticketed garden saved unpinned at
+// `at`: a later start (replan_day) or the travel day's arrival (plan_days)
+// can't reach it, so the tool refuses and asks for the traveller's call.
+const bookedRainDay = (date: string, at: number) => new MemoryStore({
+  trip: nov, cities: [{ cityId: "osaka-city", nights: 2 }, { cityId: "kyoto-city", nights: 5 }, { cityId: "hiroshima-city", nights: 2 }],
+  days: [{ date, cityId: "kyoto-city", underCover: true, items: [
+    { placeId: "kyt-okochi-sanso", name: "Okochi Sanso Villa", sortOrder: 0, startMin: at, durationMin: 60, locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null },
+  ] }],
+  bookings: [{ type: "activity", title: "Okochi Sanso Villa", startsOn: date, placeId: "kyt-okochi-sanso" }],
+});
+const LATER_START = { name: "replan_day", input: { date: "2026-11-23", ops: [{ op: "start_at", time: "11:00" }] } };
+const PLAN_TRAVEL_DAY = { name: "plan_days", input: { dates: [{ date: "2026-11-22" }] } };
+
+describe("a booking the plan can't keep, asked about", () => {
+  it("leaves the question after replan_day's booking clash alone", async () => {
+    const ask = "Okochi Sanso Villa has a booking at 09:00, and an 11:00 start can't reach it. Do you want to keep the 09:00 time, or change the booking?";
+    const { r, order } = await turn([uses(LATER_START), result({ text: ask })], bookedRainDay("2026-11-23", 9 * 60));
+    expect(r.toolCalls).toEqual([expect.objectContaining({ name: "replan_day", ok: false, asks: true })]);
+    expect(r.text).toBe(ask);
+    expect(order).toEqual(["saved"]);
+  });
+  it("leaves the question after plan_days alone when every day clashes", async () => {
+    const ask = "Okochi Sanso Villa has a booking at 08:00, but you arrive from Osaka later that morning. Keep the 08:00 time, or change the booking?";
+    const { r } = await turn([uses(PLAN_TRAVEL_DAY), result({ text: ask })], bookedRainDay("2026-11-22", 8 * 60));
+    expect(r.toolCalls).toEqual([expect.objectContaining({ name: "plan_days", ok: false, asks: true })]);
+    expect(r.text).toBe(ask);
+  });
+  it("still adds the line when another replan_day fails in the same turn", async () => {
+    const ask = "Do you want to keep the 09:00 time, or change the booking?";
+    const notADay = { name: "replan_day", input: { date: "2026-12-25", ops: [{ op: "start_at", time: "10:00" }] } };
+    const { r } = await turn([usesAll([LATER_START, notADay]), result({ text: ask })], bookedRainDay("2026-11-23", 9 * 60));
+    expect(r.toolCalls.map((c) => [c.ok, c.asks])).toEqual([[false, true], [false, undefined]]);
+    expect(r.text).toBe(`${ask}\n\n${copy.chat.notChanged}`);
+  });
+  it("still adds the line when plan_days also skips a day for another reason", async () => {
+    const ask = "Keep the 08:00 time, or change the booking?";
+    const withStub = { name: "plan_days", input: { dates: [{ date: "2026-11-22" }, { date: "2026-11-23", city_id: "takayama" }] } };
+    const { r } = await turn([uses(withStub), result({ text: ask })], bookedRainDay("2026-11-22", 8 * 60));
+    expect(r.toolCalls).toEqual([expect.objectContaining({ name: "plan_days", ok: false })]);
+    expect(r.toolCalls[0].asks).toBeUndefined();
+    expect(r.text).toBe(`${ask}\n\n${copy.chat.notChanged}`);
+  });
+  it("sends the model only the result and the error flag, never `asks`", async () => {
+    const call = vi.fn<ChatProvider["call"]>()
+      .mockImplementationOnce(streams(uses(LATER_START)))
+      .mockImplementation(streams(result({ text: "Keep the time, or change the booking?" })));
+    await runBentoMan({ store: bookedRainDay("2026-11-23", 9 * 60), provider: { model: "claude-opus-5", call }, today: "2026-09-15", message: "Start the 23rd at 11." });
+    const sent = call.mock.calls[1][0].messages.at(-1)!;
+    expect(Array.isArray(sent.content)).toBe(true);
+    for (const part of sent.content as unknown as Record<string, unknown>[]) {
+      expect(Object.keys(part).sort()).toEqual(["content", "id", "isError", "name"]);
+      expect(JSON.stringify(part)).not.toMatch(/asks/);
+    }
+  });
+});
+
 describe("a reply that already ends with the line", () => {
   for (const [label, sep] of [["after a blank line", "\n\n"], ["after one newline", "\n"], ["after a space", " "]]) {
     it(`doesn't get it twice: ${label}`, async () => {

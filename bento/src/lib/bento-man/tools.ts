@@ -56,8 +56,8 @@ export interface ToolOutcome {
   result: string;
   isError?: boolean;
   /** An error returned on purpose so the model asks the traveller first
-   *  (an overpacked route): not a failure the honesty net reports. Never
-   *  sent to the model. */
+   *  (an overpacked route, a booking the plan can't keep): not a failure
+   *  the honesty net reports. Never sent to the model. */
   asks?: boolean;
 }
 
@@ -1421,7 +1421,12 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       for (const [date, line] of clashes) skipped.push(`${date}: ${line} This day stays as it is saved.`);
       const days = targets.flatMap((t) => planned.get(t.date)?.diff ?? []);
       const tiers = targets.flatMap((t) => planned.get(t.date)?.tier ?? []);
-      if (!days.length) return failNotProposed(skipped.join("; ") || "nothing to plan");
+      if (!days.length) {
+        const out = failNotProposed(skipped.join("; ") || "nothing to plan");
+        // Every day skipped for a booking it can't keep: the result asks the
+        // model to ask the traveller, as an overpacked route does.
+        return clashes.size && skipped.length === clashes.size ? { ...out, asks: true } : out;
+      }
       ctx.proposal = mergeProposals(ctx.proposal, { summary: `${days.length} day${days.length === 1 ? "" : "s"}`, days });
       return { result: j({ proposed: true, note: "Shown to the traveller as a proposal with accept and reject. Not applied yet.", days: days.map((d, i) => dayNarration(d, tiers[i], heldOn.get(d.date))), skipped }) };
     }
@@ -1430,7 +1435,8 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       const p = ReplanDay.safeParse(rawInput);
       if (!p.success) return failNotProposed(`invalid input: ${p.error.issues[0].message}`);
       const r = await replanDay(store, p.data.date, p.data.ops, ctx.proposal?.days, ctx.today);
-      if ("error" in r) return failNotProposed(r.error);
+      // A booking the plan can't keep is the traveller's call: asked, not failed.
+      if ("error" in r) return r.reason === "booking-clash" ? { ...failNotProposed(r.error), asks: true } : failNotProposed(r.error);
       ctx.proposal = mergeProposals(ctx.proposal, { summary: `${p.data.date} re-planned`, days: [r.diff] });
       return { result: j({ proposed: true, note: REPLAN_NOTE, day: { ...dayNarration(r.diff, r.tier, r.heldForBooking), ...(r.liftedLine ? { start_note: startNote(r.liftedLine) } : {}) } }) };
     }
