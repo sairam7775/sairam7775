@@ -35,9 +35,12 @@
  * (not the box), and Bookings' way back is on screen and uncovered on
  * arrival and after saving. Accept moves a lost focus to the chat's next
  * step (not said twice), and Reject, on a fourth trip, to the card's
- * answer. At phone sizes nothing to press rests under the Ask Bento Man
- * dock, on arrival or scrolled to the end; and on a touch-only phone the
- * chat box lets go of the focus after Send, so the keyboard goes down.
+ * answer. The first route arrives as a made-up reply, whose status says a
+ * proposal waits until Accept and nothing after it or after a reload; the
+ * line under a rejected card isn't said again after a failed send. At
+ * phone sizes nothing to press rests under the Ask Bento Man dock, on
+ * arrival or scrolled to the end; and on a touch-only phone the chat box
+ * lets go of the focus after Send, so the keyboard goes down.
  * On a 382 px touch screen every field (Edit trip, the chat, Add a
  * booking) is 16 px and the date and time fields keep no browser look and
  * stay inside their form.
@@ -88,7 +91,8 @@ import { chromium, type Browser, type BrowserContext, type Locator, type Page } 
 import { copy } from "../src/copy";
 import { THEME_COOKIE } from "../src/lib/theme";
 import { parseCspMode } from "../src/lib/security/csp";
-import { startFakeSupabase, type FakeSupabase } from "./fake-supabase";
+import { startFakeSupabase, type FakeData, type FakeSupabase } from "./fake-supabase";
+import { parseProposal, proposalForClient } from "../src/lib/bento-man/diff";
 import { FIRST_ROUTE_TITLE, FIRST_ROUTE_TRIP_ID, PHONE_ROUTE_TRIP_ID, REJECT_ROUTE_TITLE, REJECT_ROUTE_TRIP_ID, SHARE_TOKEN, firstRouteDates, TRAVELLER, TRIP_ID, TRIP_TITLE, journeyData } from "./fixture";
 
 const ROOT = path.resolve(__dirname, "..");
@@ -351,7 +355,9 @@ async function load(page: Page, pathname: string) {
   if (res?.status() !== 200) throw new Error(`status ${res?.status()}`);
 }
 
-async function journey(page: Page, problems: Problems) {
+/** `data`: the fake's rows, held in memory, for a step that plays the server
+ *  storing a turn. */
+async function journey(page: Page, problems: Problems, data: FakeData) {
   const plan = `/trips/${TRIP_ID}`;
   const vault = `${plan}/vault`;
   const planShows = async () => {
@@ -743,14 +749,38 @@ async function journey(page: Page, problems: Problems) {
     // The message itself, not the live region that repeats it for a screen reader.
     const said = (text: string) => page.locator('[tabindex="-1"]').getByText(text, { exact: true });
     const focusOnStep = () => page.evaluate(() => document.activeElement?.hasAttribute("data-after-route") ?? false);
-    // Nothing in this step may reach Bento Man: every choice only fills the box.
+    const replied = page.locator("#bento-man-replied");
+    // The first route arrives as a reply in this visit: made up in the
+    // browser (no model is called) and stored in the fake as /api/chat
+    // stores a turn, so the reply status says a proposal waits.
+    const turn = (data.tables.chat_messages ?? []).filter((m) => m.trip_id === FIRST_ROUTE_TRIP_ID);
+    data.tables.chat_messages = (data.tables.chat_messages ?? []).filter((m) => m.trip_id !== FIRST_ROUTE_TRIP_ID);
+    const [asked, answer] = turn;
+    await page.route(`${APP}/api/chat`, async (route) => {
+      data.tables.chat_messages!.push(...turn);
+      const ev = (o: unknown) => `data: ${JSON.stringify(o)}\n\n`;
+      await route.fulfill({
+        status: 200,
+        headers: { "content-type": "text/event-stream" },
+        body: ev({ type: "start", messageId: asked.id, replyId: answer.id })
+          + ev({ type: "text", delta: answer.content })
+          + ev({ type: "done", messageId: answer.id, text: answer.content, proposal: proposalForClient(parseProposal(answer.proposed_diff)!) }),
+      });
+    });
+    await load(page, first);
+    await page.getByRole("heading", { level: 1, name: FIRST_ROUTE_TITLE }).waitFor();
+    const box = page.getByLabel(copy.chat.inputLabel, { exact: true });
+    await box.fill(String(asked.content));
+    await box.press("Enter");
+    await replied.filter({ hasText: copy.chat.repliedWithProposal }).waitFor({ state: "attached" });
+    await page.waitForLoadState("networkidle");
+    await page.unroute(`${APP}/api/chat`);
+    // Nothing from here on may reach Bento Man: every choice only fills the box.
     let sent = 0;
     await page.route(`${APP}/api/chat`, (route) => {
       sent++;
       return route.abort();
     });
-    await load(page, first);
-    await page.getByRole("heading", { level: 1, name: FIRST_ROUTE_TITLE }).waitFor();
     await page.getByRole("button", { name: copy.proposal.accept, exact: true }).click();
     // 1. No dates: the chat asks, and Add dates opens the dates. Accept went
     // with the focus, so the focus moves to the chat's step, which it reads:
@@ -759,6 +789,8 @@ async function journey(page: Page, problems: Problems) {
     await page.waitForFunction(() => document.activeElement?.getAttribute("data-after-route") === "dates");
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     if (await page.locator("#after-route-said").textContent()) throw new Error("the dates step was said aloud as well as focused");
+    // Accepted: the reply status no longer says a proposal waits.
+    if (await replied.textContent()) throw new Error(`after Accept the reply status still says ${JSON.stringify(await replied.textContent())}`);
     // ...so the focus itself must say it: named by the question, not "Next steps".
     if (await focusedName(page) !== w.dates.text) throw new Error(`the focused step is named ${JSON.stringify(await focusedName(page))}`);
     await flow.getByRole("button", { name: w.dates.action, exact: true }).click();
@@ -792,16 +824,20 @@ async function journey(page: Page, problems: Problems) {
     await said(w.places.text).waitFor();
     await page.waitForFunction(() => document.activeElement?.getAttribute("data-after-route") === "places");
     if (await focusedName(page) !== w.places.text) throw new Error(`the focused step is named ${JSON.stringify(await focusedName(page))}`);
+    // The focus reads the places step, and the live region no longer holds
+    // the bookings question just answered.
+    const stillSaid = await page.locator("#after-route-said").textContent();
+    if (stillSaid) throw new Error(`the live region still says ${JSON.stringify(stillSaid)}`);
     await page.getByRole("heading", { name: next.chatPlaces.title }).waitFor();
     const names = await flow.getByRole("button").allTextContents();
     const want = [copy.chat.examples.days, w.chips.mustSees("Kyoto")];
     if (names.join("|") !== want.join("|")) throw new Error(`the starters are ${JSON.stringify(names)}`);
     await flow.getByRole("button").first().click();
-    const box = page.getByLabel(copy.chat.inputLabel, { exact: true });
     if ((await box.inputValue()) !== copy.chat.examples.days) throw new Error(`the box holds ${JSON.stringify(await box.inputValue())}`);
     // Asked once: a reload goes straight to the places.
     await load(page, first);
     await said(w.places.text).waitFor();
+    if (await replied.textContent()) throw new Error("the reply status said something on a fresh load");
     await page.unroute(`${APP}/api/chat`);
     if (sent) throw new Error(`${sent} message(s) were sent to Bento Man`);
   });
@@ -905,6 +941,15 @@ async function journey(page: Page, problems: Problems) {
     if ((await box.inputValue()) !== a.chip) throw new Error(`the box holds ${JSON.stringify(await box.inputValue())}`);
     await page.unroute(`${APP}/api/chat`);
     if (sent) throw new Error(`${sent} message(s) were sent to Bento Man`);
+    // Sent, and cut off before a word: the line shows again under the card,
+    // but the live region, emptied by the send, doesn't say it again.
+    await page.route(`${APP}/api/chat`, (route) => route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: "" }));
+    await box.press("Enter");
+    await page.getByRole("alert").filter({ hasText: copy.chat.cutOff }).waitFor();
+    await page.waitForLoadState("networkidle");
+    await page.unroute(`${APP}/api/chat`);
+    await page.locator("[data-after-reject]").getByText(a.route, { exact: true }).waitFor();
+    if (await page.locator("#after-route-said").textContent()) throw new Error("the line under the rejected card was said again after a failed send");
     // On a fresh load the line is there, but nothing is said: it isn't news.
     await load(page, `/trips/${REJECT_ROUTE_TRIP_ID}`);
     await page.locator("[data-after-reject]").getByText(a.route, { exact: true }).waitFor();
@@ -1341,7 +1386,8 @@ async function main() {
   try {
     envFilesIgnored();
     build();
-    fake = await startFakeSupabase(journeyData(), SUPABASE_PORT);
+    const data = journeyData();
+    fake = await startFakeSupabase(data, SUPABASE_PORT);
     app = startApp();
     await waitForApp(app.server);
     console.log(`app ready in ${Date.now() - started} ms`);
@@ -1376,7 +1422,7 @@ async function main() {
     });
     page.on("pageerror", (e) => problems.console.push(`uncaught: ${e.message} (${page.url()})`));
 
-    await journey(page, problems);
+    await journey(page, problems, data);
     await analyticsPath(browser, problems);
     await maintenanceRuns(page, async (extra) => {
       const old = app!;
