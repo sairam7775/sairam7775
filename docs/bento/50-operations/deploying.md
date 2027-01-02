@@ -156,7 +156,42 @@ alter table public.user_preferences drop column if exists adult_confirmed_at;
 
 ## Applying 0059 (places under cover, the day's rain mark)
 
-`bento/supabase/migrations/0059_place_shelter.sql` adds `places.shelter` (set by id for the 144 seed places whose category's level is wrong; null is the category's default), `itinerary_days.under_cover` (a day planned for rain the traveller mentioned), `clear_under_cover`, and a stale check in `apply_proposal` and `apply_proposal_with_dates` ([place data](../30-software/place-data.md), [data model](../30-software/data-model.md)). **Order: either way round**; the app reads again without either column on a database that has none. Apply it before loading a seed export that writes `places.shelter`. Run the whole file in the SQL editor once. Check: `select count(*) from information_schema.columns where (table_name, column_name) in (('places', 'shelter'), ('itinerary_days', 'under_cover'));` returns `2`, and `select to_regprocedure('public.clear_under_cover(uuid, date)');` names the function.
+**Applied on live on 2 January 2027** (after 0060, which went on 31 December): 660 places, of which 40 were set indoor, 72 partly and 31 outdoor, and 517 keep their category's default; no day is marked. Follow the steps below for any other project.
+
+`bento/supabase/migrations/0059_place_shelter.sql` adds `places.shelter` (set by id for the 144 seed places whose category's level is wrong; null is the category's default), `itinerary_days.under_cover` (a day planned for rain the traveller mentioned), `clear_under_cover`, and a stale check in `apply_proposal` and `apply_proposal_with_dates` ([place data](../30-software/place-data.md), [data model](../30-software/data-model.md)). **Order: either way round**; the app reads again without either column on a database that has none. Apply it before loading a seed export that writes `places.shelter`.
+
+1. **Before:** in the Supabase SQL editor, run the probe. It should say `0`, `41` and nothing (null) for the function:
+
+   ```sql
+   select
+     (select count(*) from information_schema.columns
+       where table_schema = 'public'
+         and (table_name, column_name) in (('places', 'shelter'), ('itinerary_days', 'under_cover'))) as new_columns,
+     (select count(*) from information_schema.columns
+       where table_schema = 'public' and table_name = 'places_public') as view_columns,
+     to_regprocedure('public.clear_under_cover(uuid, date)') as clear_function;
+   ```
+
+   If it already says `2`, 0059 is in: stop.
+
+2. **Run the whole file once, as one transaction with a lock timeout.** It changes `places` and `itinerary_days` and replaces the view and both proposal functions, so it has to wait for locks on tables every trip page reads; the timeout makes it give up instead of holding those pages up behind it. In the SQL editor, put `begin;` and `set local lock_timeout = '10s';` before the file's text and `commit;` after it, and run it all as one script. With psql, `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 --single-transaction -c "set local lock_timeout = '10s'" -f bento/supabase/migrations/0059_place_shelter.sql` does the same. If anything fails, a lock timeout included, nothing is kept: in the SQL editor run `rollback;` before anything else, check with the probe that it still says `0`, and try again later.
+
+   **A second run fails at once and changes nothing.** The file has no `if not exists`, so on a database that already has it, its first line fails (the `shelter` column already exists) and, being one transaction, the run changes nothing.
+
+3. **After:** the same probe says `2`, `42` and `clear_under_cover(uuid,date)`. Then check the levels, the rain marks and the grant:
+
+   ```sql
+   select coalesce(shelter, 'default') as shelter, count(*) from public.places group by 1 order by 1;
+     -- at most 40 indoor, 72 partly and 32 outdoor; every other place: default
+   select count(*) from public.itinerary_days where under_cover;  -- 0
+   select has_function_privilege('anon', 'public.clear_under_cover(uuid, date)', 'execute') as anon_can_clear;  -- false
+   ```
+
+   The levels are set by id, and an id the database doesn't have is skipped without an error, so a project missing some seed places shows fewer than the file's 40, 72 and 32 (live had 31 outdoor). More than those numbers means something else wrote the column.
+
+4. On the site, tell Bento Man a day of a planned trip will be rainy and accept his new plan: the day box shows the rain cue, and its Clear takes it away.
+
+**Lesson from live.** Before running 0059 there, the checksum of live's `apply_proposal` didn't match the repo's text of it (from 0036). The only difference was comment lines, which had been left out when 0036 was first applied; the code was the same. So when a function's checksum on a database doesn't match the repo, compare the two bodies with comment lines taken out before treating it as a real difference.
 
 **To undo 0059**, run `bento/supabase/undo/0059_place_shelter.sql` whole (tested on the race bench in `undo.test.ts`). It loses every day's rain mark, which is kept nowhere else, and the shelter levels, which the seeds still hold. Any app version keeps working after it: each reads again without the columns, and every place takes its category's level.
 
