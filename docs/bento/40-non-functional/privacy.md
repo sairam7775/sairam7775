@@ -7,7 +7,7 @@ code:
   - bento/src/lib/account/
   - bento/src/app/auth/age/
   - bento/src/copy/en.ts
-last_reviewed: 2027-01-01
+last_reviewed: 2027-01-02
 ---
 
 # Privacy
@@ -51,7 +51,7 @@ Bento is run from Japan and stores its data in Japan (Tokyo); Japan's Act on the
 - **Email:** Resend sends Bento's emails and keeps them for 30 days in the United States; Cloudflare forwards what people write to `hello@bentoman.app` to the operator's Gmail inbox, which Google runs under its own terms. The privacy page names all three (26 December 2026). Change it with the provider ([email](../50-operations/email-smtp.md)).
 - **Newsletter:** a traveller's yes or no is kept in their account's metadata, with when and where it was given. It goes with the account when that is deleted, and is never sent to Bento Man or analytics. Nothing sends a newsletter yet ([email](../50-operations/email-smtp.md)).
 - **Trip reminders** (0062): off until the traveller turns them on. Their answer is kept in `trip_reminder_choices` with the database's time, where it was given and the words shown, and the last yes stays after it is turned off; which reminders were sent for each trip is kept in `trip_reminder_sends`. Both go with the account (and the sends with the trip). A reminder is built from the trip as the trip page shows it and goes to the account's confirmed address through Resend; nothing of it reaches Bento Man or analytics. The privacy page says so, in a paragraph shown only while reminders can be turned on. Nothing is shown, read or sent until `BENTO_TRIP_REMINDERS` is on ([email](../50-operations/email-smtp.md#trip-reminders)).
-- Free-tier Gemini prompts may be used by Google; production booking text must not go through it. The booking reader stays on Anthropic for that reason ([Bento Man (software)](../30-software/bento-man.md)).
+- **Bento Man's messages and Google:** production runs on Gemini's paid service (since 2 January 2027), where Google's terms say prompts and replies aren't used to improve its products; it logs them for a limited time to detect misuse and for legal duties ([terms](https://ai.google.dev/gemini-api/terms)). The privacy page says so, so **change the page before the project ever goes back to the free service**, where Google may use them. The booking reader stays on Anthropic ([Bento Man (software)](../30-software/bento-man.md)).
 - The operator's full name and address are given on request until the business is registered.
 
 Agent rules: [bento/CLAUDE.md](../../../bento/CLAUDE.md), "Invariants" and "Legal pages".
