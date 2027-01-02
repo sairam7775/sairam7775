@@ -6,7 +6,7 @@
  *  runs here. */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { allPlaces } from "@/lib/places/seed";
 import { SHELTER_LEVELS } from "@/lib/engine/shelter";
 
@@ -49,7 +49,7 @@ it("apply_proposal is 0036's, plus setting the mark only when a day says", () =>
   expect(after).toBe(before
     .replace(baseCheck, `${markCheck} ${baseCheck}`)
     .replace(call, `${call} if v_day ? 'under_cover' then update itinerary_days set under_cover = coalesce((v_day->>'under_cover')::boolean, false) where trip_id = p_trip and date = (v_day->>'date')::date; end if;`));
-  // No later migration redefines it.
+  // Nothing between 0036 and 0059 redefines it, so 0036's is what 0059 starts from.
   for (const f of readdirSync(dir).filter((f) => f >= "0037" && f < "0059")) expect(read(f), f).not.toMatch(/function apply_proposal\(/);
 });
 
@@ -88,6 +88,7 @@ it("apply_proposal_with_dates is 0041's, plus the mark's stale check on the day'
   // Same signature, so 0041's grants stay: replaced, never dropped.
   expect(code).toMatch(/create or replace function apply_proposal_with_dates\(/);
   expect(code).not.toMatch(/drop function[^;]*apply_proposal_with_dates/);
+  // Nothing between 0041 and 0059 redefines it, so 0041's is what 0059 starts from.
   for (const f of readdirSync(dir).filter((f) => f >= "0042" && f < "0059")) expect(read(f), f).not.toMatch(/function apply_proposal_with_dates\(/);
 });
 
@@ -102,4 +103,49 @@ it("Clear takes the trip lock first, as Accept does, through the traveller's own
   expect(fn.indexOf("update itinerary_days set under_cover = false where trip_id = p_trip and date = p_date;")).toBeGreaterThan(lock);
   expect(flat).toContain("revoke all on function clear_under_cover(uuid, date) from public, anon;");
   expect(flat).toContain("grant execute on function clear_under_cover(uuid, date) to authenticated;");
+});
+
+// Every migration up to 0057 ran before 0059 everywhere (live took 0057 on
+// 31 Dec 2026 and 0059 on 2 Jan 2027). Any other, 0058 if it is ever used and
+// 0060 on, may run after it, whichever number is higher: live took 0060 before
+// 0059. One that redefines what 0059 changed, without what 0059 added, would
+// take that away when it runs after it, so it must carry it.
+describe("a migration that may run after 0059 keeps what 0059 added", () => {
+  const mayRunAfter = readdirSync(dir).filter((f) => /^\d{4}_.*\.sql$/.test(f) && f >= "0058" && !f.startsWith("0059_"));
+  const flatOf = (f: string) => read(f).replace(/--[^\n]*/g, "").replace(/\s+/g, " ");
+  // Each body the file gives the object, from its create to its end.
+  const bodies = (sql: string, create: RegExp, end: (sql: string, from: number) => number) =>
+    [...sql.matchAll(create)].map((m) => sql.slice(m.index, end(sql, m.index)));
+  const fnEnd = (sql: string, from: number) => {
+    const open = sql.slice(from).match(/ as (\$\w*\$)/);
+    if (!open) return sql.length;
+    const start = from + open.index! + open[0].length;
+    return sql.indexOf(open[1], start) + open[1].length;
+  };
+  const viewEnd = (sql: string, from: number) => sql.indexOf(";", from) + 1;
+  const objects = [
+    { name: "apply_proposal", create: /create (or replace )?function (public\.)?apply_proposal ?\(/g, drop: /drop function (if exists )?(public\.)?apply_proposal ?\(/, end: fnEnd,
+      keeps: ["if v_day ? 'under_cover_was' then", "if v_day ? 'under_cover' then update itinerary_days set under_cover ="] },
+    { name: "apply_proposal_with_dates", create: /create (or replace )?function (public\.)?apply_proposal_with_dates ?\(/g, drop: /drop function (if exists )?(public\.)?apply_proposal_with_dates ?\(/, end: fnEnd,
+      keeps: ["if v_day ? 'under_cover_was' then", "d.date = (v_day->>'date')::date - coalesce(p_shift, 0)), false) is distinct from (v_day->>'under_cover_was')::boolean"] },
+    { name: "places_public", create: /create (or replace )?view (public\.)?places_public\b/g, drop: /drop view (if exists )?(public\.)?places_public\b/, end: viewEnd,
+      keeps: ["p.shelter"] },
+    { name: "clear_under_cover", create: /create (or replace )?function (public\.)?clear_under_cover ?\(/g, drop: /drop function (if exists )?(public\.)?clear_under_cover ?\(/, end: fnEnd,
+      keeps: ["perform 1 from trips where id = p_trip for update;", "update itinerary_days set under_cover = false where trip_id = p_trip and date = p_date;"] },
+  ];
+
+  it.each(objects)("$name", ({ create, drop, end, keeps }) => {
+    for (const f of mayRunAfter) {
+      const sql = flatOf(f);
+      for (const body of bodies(sql, create, end)) for (const k of keeps) expect(body, f).toContain(k);
+      // Dropped only to be made again, with what 0059 added.
+      const dropped = sql.search(drop);
+      if (dropped > -1) expect(bodies(sql.slice(dropped), create, end).length, f).toBeGreaterThan(0);
+    }
+  });
+
+  it("looks at 0060 on, and never at 0059 or anything before 0058", () => {
+    expect(mayRunAfter).toContain("0060_shrine_hours.sql");
+    expect(mayRunAfter.some((f) => f < "0058" || f.startsWith("0059_"))).toBe(false);
+  });
 });
