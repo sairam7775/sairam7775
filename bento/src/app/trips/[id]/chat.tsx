@@ -19,7 +19,7 @@ import { draftHeight } from "./draft-height";
 import { afterRouteMoved, showsAfterRoute, type AfterRoute, type AfterRouteStep } from "@/lib/trips/after-route";
 import { AfterRouteMessage, afterRouteText, sayStepAloud } from "./after-route-message";
 import { letGoAfterSend, typedOnScreen } from "./on-screen-keyboard";
-import { AfterRejectMessage, afterReject, rejectedNoteSaid, rejectedTail } from "./after-reject";
+import { AfterRejectMessage, afterReject, rejectedNoteKept, rejectedNoteSaid, rejectedTail } from "./after-reject";
 
 const t = copy.chat;
 
@@ -74,8 +74,11 @@ export type Told = { id: string; text: string; proposal: boolean };
  *  reject" only while its card is still proposed, as the card shows it:
  *  once it is accepted, rejected or closed by the server, or the reply is
  *  gone, the line is emptied. Emptied, not reworded: a new line would be
- *  said again, and the answer is already told where it lands (the focus,
- *  or the chat's next step). */
+ *  said again. What follows is told elsewhere only in some cases: the focus
+ *  moves to the chat's next step or the card's answer when the pressed
+ *  button had it (`focusAfterAnswer`), and the chat's own line says a first
+ *  route's next step or a rejected card's line. An Accept of any other
+ *  proposal, with the focus put elsewhere, is announced by nothing. */
 export function replyNotice(told: Told | null, messages: readonly Pick<ChatMessage, "id" | "proposal" | "status">[], server: ReadonlyMap<string, ProposalStatus | null>, busy: boolean): string {
   if (!told) return "";
   if (!told.proposal) return told.text;
@@ -228,7 +231,7 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
   const rejectedWas = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     const say = rejectedNoteSaid(rejectedWas.current, rejectedId);
-    rejectedWas.current = rejectedId;
+    rejectedWas.current = rejectedNoteKept(rejectedWas.current, rejectedId);
     if (!say || !rejected) return;
     const text = afterReject(rejected.proposal).text;
     const id = rejected.id;
@@ -290,8 +293,10 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
     setInput("");
     setError(null);
     setTold(null);
-    // The traveller has moved on: the chat's own line goes, and doesn't come
-    // back if this send fails and the step shows again.
+    // The traveller has moved on: the chat's own line is emptied. If this send
+    // fails before a word and the step or the rejected card shows again, it
+    // stays empty: the step isn't said again (the line comes back only with a
+    // new step), nor the rejected card's line (`rejectedNoteKept`).
     setFlowSaid(null);
     setBusy(true);
     pinned.current = true;
@@ -503,8 +508,7 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
         )}
       </div>
 
-      <p id="after-route-said" role="status" aria-live="polite" aria-atomic="true" className="sr-only">{flowNotice(flowSaid, { step: stepShown, rejected: rejectedId })}</p>
-      <p id="bento-man-replied" role="status" aria-live="polite" aria-atomic="true" className="sr-only">{replyNotice(told, messages, server, busy)}</p>
+      <ChatStatus told={told} flowSaid={flowSaid} messages={messages} server={server} busy={busy} step={stepShown} rejected={rejectedId} />
 
       <form onSubmit={send} className="border-t border-rule bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="flex items-end gap-2">
@@ -536,6 +540,19 @@ export function Chat({ tripId, cityNames, cityTiers, initial, ask, provider, onB
         </p>
       </form>
     </div>
+  );
+}
+
+/** The chat's two hidden status lines, always on the page so a change in
+ *  them is read: its own line (a step after a first route, the line under a
+ *  rejected card) and the reply status. Each says only what is still true
+ *  (`flowNotice`, `replyNotice`). */
+export function ChatStatus({ told, flowSaid, messages, server, busy, step, rejected }: { told: Told | null; flowSaid: FlowSaid | null; messages: readonly Pick<ChatMessage, "id" | "proposal" | "status">[]; server: ReadonlyMap<string, ProposalStatus | null>; busy: boolean; step: AfterRouteStep | null; rejected: string | null }) {
+  return (
+    <>
+      <p id="after-route-said" role="status" aria-live="polite" aria-atomic="true" className="sr-only">{flowNotice(flowSaid, { step, rejected })}</p>
+      <p id="bento-man-replied" role="status" aria-live="polite" aria-atomic="true" className="sr-only">{replyNotice(told, messages, server, busy)}</p>
+    </>
   );
 }
 

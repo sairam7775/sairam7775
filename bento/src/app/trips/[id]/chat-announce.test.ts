@@ -10,7 +10,7 @@ import { doneNotice, type ChatStreamEvent } from "./chat-stream";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("./proposal-card", () => ({ ProposalCard: () => null }));
-const { Chat, flowNotice, replyNotice } = await import("./chat");
+const { Chat, ChatStatus, flowNotice, replyNotice } = await import("./chat");
 
 const t = copy.chat;
 const proposal = { days: [], route: null, dates: null } as unknown as Proposal;
@@ -104,16 +104,24 @@ describe("replyNotice: the reply status never says a proposal waits once it does
   });
 });
 
-describe("the reply status on a fresh load", () => {
-  it("is empty, a proposal waiting or answered", () => {
-    for (const status of ["proposed", "accepted"] as const) {
-      const initial = [
-        { id: "m1", role: "user" as const, content: "Two nights in Kyoto, please.", proposal: null, status: null },
-        { id: "m2", role: "assistant" as const, content: "Kyoto for both nights.", proposal, status },
-      ];
-      const html = renderToStaticMarkup(createElement(Chat, { tripId: "t1", cityNames: {}, initial, provider: null }));
-      expect(html.match(/<p[^>]*id="bento-man-replied"[^>]*>([^<]*)<\/p>/)![1]).toBe("");
-    }
+describe("ChatStatus: the two lines on the page say what is still true", () => {
+  const lines = (props: Partial<Parameters<typeof ChatStatus>[0]>) => {
+    const html = renderToStaticMarkup(createElement(ChatStatus, { told: null, flowSaid: null, messages: [], server: new Map(), busy: false, step: null, rejected: null, ...props }));
+    const text = (id: string) => html.match(new RegExp(`<p[^>]*id="${id}"[^>]*>([^<]*)</p>`))![1];
+    return { replied: text("bento-man-replied"), flow: text("after-route-said") };
+  };
+  const card = [{ id: "r1", proposal, status: "proposed" as const }];
+  const told = { id: "r1", text: t.repliedWithProposal, proposal: true };
+
+  it("the reply status says a proposal waits while it does, and nothing once it is accepted", () => {
+    expect(lines({ told, messages: card, server: new Map([["r1", "proposed"]]) }).replied).toBe(t.repliedWithProposal);
+    expect(lines({ told, messages: card, server: new Map([["r1", "accepted"]]) }).replied).toBe("");
+  });
+
+  it("the chat's own line says a step while it shows, and nothing once the chat has moved on", () => {
+    const said = { text: copy.chat.afterRoute.bookings.text, step: "bookings" as const };
+    expect(lines({ flowSaid: said, step: "bookings" }).flow).toBe(copy.chat.afterRoute.bookings.text);
+    expect(lines({ flowSaid: said, step: "places" }).flow).toBe("");
   });
 });
 

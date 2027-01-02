@@ -37,7 +37,8 @@
  * step (not said twice), and Reject, on a fourth trip, to the card's
  * answer. The first route arrives as a made-up reply, whose status says a
  * proposal waits until Accept and nothing after it or after a reload; the
- * line under a rejected card isn't said again after a failed send. At
+ * line under a rejected card isn't said again when a send after it is cut
+ * off before a word and the card comes back (watched for a while). At
  * phone sizes nothing to press rests under the Ask Bento Man dock, on
  * arrival or scrolled to the end; and on a touch-only phone the chat box
  * lets go of the focus after Send, so the keyboard goes down.
@@ -271,6 +272,25 @@ async function askCovers(page: Page, bottom = false): Promise<string[]> {
     }
     return covered;
   }, bottom);
+}
+
+/** The chat's refresh after a turn (`router.refresh()`): the page's React
+ *  Server Components request, answered. Start waiting before the send. */
+function chatRefreshed(page: Page, pathname: string) {
+  return page.waitForResponse((r) => new URL(r.url()).pathname === pathname && r.request().method() === "GET" && r.request().headers()["rsc"] === "1");
+}
+
+/** The first words a live region takes within `ms`, read every animation
+ *  frame ("" if it stays empty): a line put in a frame or two after a render
+ *  is caught, where one read straight away would miss it. */
+async function heardWithin(page: Page, selector: string, ms = 1500): Promise<string> {
+  try {
+    const said = await page.waitForFunction((sel) => document.querySelector(sel)?.textContent || null, selector, { polling: "raf", timeout: ms });
+    return String(await said.jsonValue());
+  } catch (e) {
+    if (e instanceof Error && e.name === "TimeoutError") return "";
+    throw e;
+  }
 }
 
 /** The accessible name of what has the focus, as the browser gives it to a
@@ -771,9 +791,12 @@ async function journey(page: Page, problems: Problems, data: FakeData) {
     await page.getByRole("heading", { level: 1, name: FIRST_ROUTE_TITLE }).waitFor();
     const box = page.getByLabel(copy.chat.inputLabel, { exact: true });
     await box.fill(String(asked.content));
+    // Accept waits for the chat's refresh after the turn, so the card it
+    // presses is the stored one.
+    const afterTurn = chatRefreshed(page, first);
     await box.press("Enter");
     await replied.filter({ hasText: copy.chat.repliedWithProposal }).waitFor({ state: "attached" });
-    await page.waitForLoadState("networkidle");
+    await afterTurn;
     await page.unroute(`${APP}/api/chat`);
     // Nothing from here on may reach Bento Man: every choice only fills the box.
     let sent = 0;
@@ -790,7 +813,8 @@ async function journey(page: Page, problems: Problems, data: FakeData) {
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     if (await page.locator("#after-route-said").textContent()) throw new Error("the dates step was said aloud as well as focused");
     // Accepted: the reply status no longer says a proposal waits.
-    if (await replied.textContent()) throw new Error(`after Accept the reply status still says ${JSON.stringify(await replied.textContent())}`);
+    const afterAccept = await heardWithin(page, "#bento-man-replied");
+    if (afterAccept) throw new Error(`after Accept the reply status still says ${JSON.stringify(afterAccept)}`);
     // ...so the focus itself must say it: named by the question, not "Next steps".
     if (await focusedName(page) !== w.dates.text) throw new Error(`the focused step is named ${JSON.stringify(await focusedName(page))}`);
     await flow.getByRole("button", { name: w.dates.action, exact: true }).click();
@@ -826,7 +850,7 @@ async function journey(page: Page, problems: Problems, data: FakeData) {
     if (await focusedName(page) !== w.places.text) throw new Error(`the focused step is named ${JSON.stringify(await focusedName(page))}`);
     // The focus reads the places step, and the live region no longer holds
     // the bookings question just answered.
-    const stillSaid = await page.locator("#after-route-said").textContent();
+    const stillSaid = await heardWithin(page, "#after-route-said");
     if (stillSaid) throw new Error(`the live region still says ${JSON.stringify(stillSaid)}`);
     await page.getByRole("heading", { name: next.chatPlaces.title }).waitFor();
     const names = await flow.getByRole("button").allTextContents();
@@ -941,15 +965,18 @@ async function journey(page: Page, problems: Problems, data: FakeData) {
     if ((await box.inputValue()) !== a.chip) throw new Error(`the box holds ${JSON.stringify(await box.inputValue())}`);
     await page.unroute(`${APP}/api/chat`);
     if (sent) throw new Error(`${sent} message(s) were sent to Bento Man`);
-    // Sent, and cut off before a word: the line shows again under the card,
-    // but the live region, emptied by the send, doesn't say it again.
+    // Sent, and cut off before a word: the unsent message goes, the line
+    // shows again under the card, and the live region, emptied by the send,
+    // doesn't say it again (watched for a while after the refresh lands).
     await page.route(`${APP}/api/chat`, (route) => route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: "" }));
+    const afterCut = chatRefreshed(page, `/trips/${REJECT_ROUTE_TRIP_ID}`);
     await box.press("Enter");
     await page.getByRole("alert").filter({ hasText: copy.chat.cutOff }).waitFor();
-    await page.waitForLoadState("networkidle");
+    await afterCut;
     await page.unroute(`${APP}/api/chat`);
     await page.locator("[data-after-reject]").getByText(a.route, { exact: true }).waitFor();
-    if (await page.locator("#after-route-said").textContent()) throw new Error("the line under the rejected card was said again after a failed send");
+    const again = await heardWithin(page, "#after-route-said");
+    if (again) throw new Error(`the line under the rejected card was said again after a failed send: ${JSON.stringify(again)}`);
     // On a fresh load the line is there, but nothing is said: it isn't news.
     await load(page, `/trips/${REJECT_ROUTE_TRIP_ID}`);
     await page.locator("[data-after-reject]").getByText(a.route, { exact: true }).waitFor();
