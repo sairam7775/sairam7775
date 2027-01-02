@@ -634,7 +634,8 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   dropped, and a `replace` event swaps it on screen before the reply is
   saved. Gemini sends
   `SAFETY_SETTINGS` at `BLOCK_ONLY_HIGH`: stricter blocks Hiroshima history.
-  Replies are plain text (no HTML or links rendered), and tools only touch
+  Replies are drawn from text nodes only (a small markdown subset read by
+  `format-reply.ts`, display only; no HTML, no links), and tools only touch
   the signed-in traveller's own trip, so a talked-round model can embarrass
   Bento but not reach other people's data.
 - The model never sees tier names. The trip state and tool results say how
