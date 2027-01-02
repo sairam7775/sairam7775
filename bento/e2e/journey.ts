@@ -108,7 +108,7 @@ import { copy } from "../src/copy";
 import { THEME_COOKIE } from "../src/lib/theme";
 import { parseCspMode } from "../src/lib/security/csp";
 import { startFakeSupabase, type FakeData, type FakeSupabase } from "./fake-supabase";
-import { hasExited, killAllNow, lastLines, runToEnd, spawnGroup, stopGroup, waitForPortClosed, withTimeout } from "./processes";
+import { hasExited, killAllNow, lastLines, runToEnd, spawnGroup, startDeadline, stopGroup, waitForPortClosed, withTimeout } from "./processes";
 import { parseProposal, proposalForClient } from "../src/lib/bento-man/diff";
 import { FIRST_ROUTE_TITLE, FIRST_ROUTE_TRIP_ID, PHONE_ROUTE_TRIP_ID, REJECT_ROUTE_TITLE, REJECT_ROUTE_TRIP_ID, SHARE_TOKEN, firstRouteDates, TRAVELLER, TRIP_ID, TRIP_TITLE, journeyData } from "./fixture";
 
@@ -1550,7 +1550,8 @@ async function main() {
   // The page in the browser, once there is one, for the deadline's
   // screenshot.
   let shown: Page | null = null;
-  const deadline = setTimeout(async () => {
+  // Once it fires the run has failed, whatever finishes meanwhile.
+  const deadline = startDeadline(DEADLINE_MS, async () => {
     console.error(`FAILED: the journey was still at ${doing} after ${DEADLINE_MS / 1000} s, its limit (JOURNEY_DEADLINE_MS)`);
     const tail = lastLines(output, 40);
     if (tail.length) console.error(`the last output of ${app ? "the app server" : "the build"}:\n  ${tail.join("\n  ")}`);
@@ -1560,10 +1561,9 @@ async function main() {
     if (shown) await withTimeout(shown.screenshot({ path: path.join(OUT, "failure.png"), fullPage: true }), 5_000, "the screenshot").catch(() => {});
     if (app || shown) console.error(`server log and screenshot in ${path.relative(process.cwd(), OUT) || "."}/`);
     // The server and the build die here; Chrome with the journey
-    // (Playwright kills it on exit).
+    // (Playwright kills it on exit, which startDeadline makes next).
     killAllNow();
-    process.exit(1);
-  }, DEADLINE_MS);
+  });
   // Stopped from outside (Ctrl+C, CI cancelling): leave nothing running.
   // JOURNEY_SERVE keeps Ctrl+C for itself, to stop serving.
   const stopSignals: NodeJS.Signals[] = process.env.JOURNEY_SERVE ? ["SIGTERM", "SIGHUP"] : ["SIGINT", "SIGTERM", "SIGHUP"];
@@ -1598,7 +1598,7 @@ async function main() {
     // The deadline is for the build and start only: serving lasts as long
     // as the check by hand takes.
     if (process.env.JOURNEY_SERVE) {
-      clearTimeout(deadline);
+      deadline.clear();
       doing = "serving";
       console.log(`serving ${APP}/trips/${TRIP_ID}: sign in as ${TRAVELLER.email} / ${TRAVELLER.password}; Ctrl+C stops`);
       await new Promise<void>((resolve) => process.once("SIGINT", () => resolve()));
@@ -1692,8 +1692,11 @@ async function main() {
       const open = fake;
       await cleanup("stopping the fake Supabase", () => withTimeout(open.close(), 5_000, "stopping the fake Supabase"));
     }
-    clearTimeout(deadline);
+    deadline.clear();
   }
+  // Past the deadline the outcome is already failure: it finishes saying
+  // so and exits 1.
+  if (deadline.fired) return;
   if (failed) {
     console.error(`FAILED after ${Date.now() - started} ms: ${failed instanceof Error ? failed.message : String(failed)}`);
     const left = seen();
@@ -1703,10 +1706,7 @@ async function main() {
     if (app) console.error(`server log and screenshot in ${path.relative(process.cwd(), OUT) || "."}/`);
     process.exit(1);
   }
-  // Exit now (once the line is out) rather than when every handle lets
-  // go: a Chrome that didn't close would keep the process alive, and the
-  // exit is what kills it.
-  process.stdout.write(`journey passed in ${Date.now() - started} ms\n`, () => process.exit(0));
+  deadline.passed(`journey passed in ${Date.now() - started} ms`);
 }
 
 main().catch((e: unknown) => {

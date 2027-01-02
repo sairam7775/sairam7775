@@ -51,6 +51,9 @@ export function spawnGroup(command: string, args: string[], options: SpawnOption
  *  (then it emits "error" and never "exit"). */
 export function runToEnd(child: ChildProcess, name: string): Promise<number | null> {
   return new Promise((resolve, reject) => {
+    // Its start already failed (no pid, an exit code set): the "error" has
+    // been and gone.
+    if (child.pid === undefined && hasExited(child)) return reject(new Error(`${name} could not be started (exit code ${child.exitCode})`));
     child.once("error", (e) => reject(new Error(`${name} could not be started: ${e.message}`)));
     if (child.pid !== undefined && hasExited(child)) resolve(child.exitCode);
     else child.once("exit", (code) => resolve(code));
@@ -163,6 +166,48 @@ export async function waitForPortClosed(port: number, stopped: string, ms = 10_0
     if (Date.now() >= until) throw new Error(`port ${port} still took connections ${ms / 1000} s after ${stopped} stopped`);
     await new Promise((r) => setTimeout(r, 50));
   }
+}
+
+/** The run's overall limit. Once it fires the outcome is failure from the
+ *  first moment (`markFailed`, the process's exit code by default), before
+ *  its last words (`giveUp`, which may take seconds for a screenshot), so a
+ *  run that finishes meanwhile can't end in success: `passed` then does
+ *  nothing. Then it exits 1, whether or not `giveUp` worked. */
+export function startDeadline(
+  ms: number,
+  giveUp: () => Promise<void> | void,
+  {
+    exit = (code: number) => process.exit(code),
+    markFailed = () => { process.exitCode = 1; },
+    write = (line: string, done: () => void) => { process.stdout.write(line, done); },
+  }: { exit?: (code: number) => void; markFailed?: () => void; write?: (line: string, done: () => void) => void } = {},
+) {
+  let fired = false;
+  const timer = setTimeout(async () => {
+    fired = true;
+    markFailed();
+    try {
+      await giveUp();
+    } catch {
+      // Its last words are best effort; the failure stands.
+    }
+    exit(1);
+  }, ms);
+  return {
+    get fired() {
+      return fired;
+    },
+    clear: () => clearTimeout(timer),
+    /** The run passed: says `line` and exits 0, unless the deadline has
+     *  already fired, which ends it with 1. Exits now rather than when
+     *  every handle lets go: a Chrome that didn't close would keep the
+     *  process alive, and the exit is what kills it. */
+    passed(line: string) {
+      if (fired) return;
+      clearTimeout(timer);
+      write(`${line}\n`, () => exit(0));
+    },
+  };
 }
 
 /** `promise`, or a rejection naming `what` after `ms`. */

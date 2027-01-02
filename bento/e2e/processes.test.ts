@@ -4,7 +4,7 @@
 import type { ChildProcess } from "node:child_process";
 import { createServer, type Server } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
-import { hasExited, lastLines, runToEnd, spawnGroup, stopGroup, waitForPortClosed, withTimeout } from "./processes";
+import { hasExited, lastLines, runToEnd, spawnGroup, startDeadline, stopGroup, waitForPortClosed, withTimeout } from "./processes";
 
 const started: ChildProcess[] = [];
 // Grandchildren, killed by pid too: if spawnGroup ever stopped making a
@@ -178,6 +178,76 @@ describe("runToEnd", () => {
     const child = spawnGroup("/nonexistent/next", ["build"], { stdio: "ignore" });
     started.push(child);
     await expect(runToEnd(child, "next build")).rejects.toThrow(/^next build could not be started: .*ENOENT/);
+  });
+});
+
+describe("runToEnd, late", () => {
+  it("fails at once for a command whose start already failed", async () => {
+    const child = spawnGroup("/nonexistent/next", ["build"], { stdio: "ignore" });
+    started.push(child);
+    await new Promise((r) => child.once("error", r));
+    const t = Date.now();
+    await expect(runToEnd(child, "next build")).rejects.toThrow(/^next build could not be started/);
+    expect(Date.now() - t).toBeLessThan(500);
+  });
+});
+
+describe("startDeadline", () => {
+  it("marks the run failed before its last words, and exits 1 once they are out", async () => {
+    const exits: number[] = [];
+    let marked = false;
+    let finishWords!: () => void;
+    const words = new Promise<void>((r) => (finishWords = r));
+    const deadline = startDeadline(20, () => words, { exit: (code) => exits.push(code), markFailed: () => (marked = true) });
+    await new Promise((r) => setTimeout(r, 60));
+    // Still saying what it was doing (a screenshot can take seconds): a
+    // run that passes now must see it fired, and the outcome is already 1.
+    expect(deadline.fired).toBe(true);
+    expect(marked).toBe(true);
+    expect(exits).toEqual([]);
+    finishWords();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(exits).toEqual([1]);
+  });
+
+  it("never lets a run that finishes after it fired end in success", async () => {
+    const exits: number[] = [];
+    const said: string[] = [];
+    let finishWords!: () => void;
+    const words = new Promise<void>((r) => (finishWords = r));
+    const deadline = startDeadline(10, () => words, { exit: (code) => exits.push(code), markFailed: () => {}, write: (line, done) => { said.push(line); done(); } });
+    await new Promise((r) => setTimeout(r, 40));
+    deadline.passed("journey passed");
+    expect(said).toEqual([]);
+    expect(exits).toEqual([]);
+    finishWords();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(exits).toEqual([1]);
+  });
+
+  it("ends a run that passes in time with its line and exit 0", () => {
+    const exits: number[] = [];
+    const said: string[] = [];
+    const deadline = startDeadline(10_000, () => {}, { exit: (code) => exits.push(code), markFailed: () => {}, write: (line, done) => { said.push(line); done(); } });
+    deadline.passed("journey passed");
+    expect(said).toEqual(["journey passed\n"]);
+    expect(exits).toEqual([0]);
+  });
+
+  it("exits 1 even when its last words fail", async () => {
+    const exits: number[] = [];
+    startDeadline(10, () => Promise.reject(new Error("no browser")), { exit: (code) => exits.push(code), markFailed: () => {} });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(exits).toEqual([1]);
+  });
+
+  it("does nothing once cleared", async () => {
+    const exits: number[] = [];
+    const deadline = startDeadline(10, () => {}, { exit: (code) => exits.push(code), markFailed: () => {} });
+    deadline.clear();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(deadline.fired).toBe(false);
+    expect(exits).toEqual([]);
   });
 });
 

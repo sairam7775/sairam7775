@@ -15,7 +15,22 @@ JOURNEY_SERVE=1 JOURNEY_DEADLINE_MS=$((DEADLINE_S * 1000)) JOURNEY_APP_PORT=$APP
   perl -e 'use POSIX; POSIX::setsid(); exec @ARGV' node_modules/.bin/tsx e2e/journey.ts </dev/null >"$OUT" 2>&1 &
 pid=$!
 start=$(date +%s)
-fail() { echo "serve check FAILED: $1"; tail -20 "$OUT"; kill -KILL -- "-$pid" 2>/dev/null; exit 1; }
+port_open() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+# Stops the journey so that it cleans up: SIGTERM, which its handler turns
+# into killing the server's and the build's own process groups (SIGKILL to
+# the journey's group alone would leave `next start`, in a group of its
+# own, running). SIGKILL only if it is still there 10 s later.
+stop_journey() {
+  kill -TERM -- "-$pid" 2>/dev/null
+  for _ in $(seq 1 20); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
+  kill -KILL -- "-$pid" 2>/dev/null
+  wait "$pid" 2>/dev/null
+  sleep 1
+  for port in "$APP_PORT" "$FAKE_PORT"; do
+    if port_open "$port"; then echo "port $port is STILL OPEN after stopping the journey: stop what holds it (lsof -nP -iTCP:$port -sTCP:LISTEN)"; fi
+  done
+}
+fail() { echo "serve check FAILED: $1"; tail -20 "$OUT"; stop_journey; exit 1; }
 until grep -q "^serving " "$OUT"; do
   kill -0 "$pid" 2>/dev/null || fail "the journey ended before serving"
   [ $(($(date +%s) - start)) -gt $DEADLINE_S ] && fail "not serving within ${DEADLINE_S} s"
@@ -33,7 +48,7 @@ status=$?
 [ "$status" = 0 ] || fail "exit $status after Ctrl+C"
 sleep 1
 for port in "$APP_PORT" "$FAKE_PORT"; do
-  if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then fail "port $port still open after stopping"; fi
+  if port_open "$port"; then fail "port $port still open after stopping"; fi
 done
 echo "serve check passed: served past the ${DEADLINE_S} s deadline, exit 0 on Ctrl+C, ports closed"
 rm -f "$OUT"
