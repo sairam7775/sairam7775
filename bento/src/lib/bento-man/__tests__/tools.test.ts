@@ -1246,7 +1246,7 @@ describe("facts", () => {
   it("route_between describes a journey a traveller can follow, from places or stations", async () => {
     const r = parse(await runTool("route_between", { from: "kyoto", to: "kyt-fushimi-inari" }, ctxFor(new MemoryStore())));
     expect(r.summary).toMatch(/Kyoto → Inari/);
-    expect(r.legs.join(" ")).toMatch(/Rapid does not stop at Inari/);
+    expect(r.legs.join(" ")).toMatch(/Rapid trains stop at Inari too/);
     const c = parse(await runTool("route_between", { from: "kyoto-city", to: "hiroshima-city" }, ctxFor(new MemoryStore())));
     expect(c.summary).toMatch(/Kyoto → Hiroshima/);
   });

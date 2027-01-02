@@ -300,6 +300,9 @@ const deniesJourney = new RegExp(
     String.raw`|(?:that|this|the) (?:route|journey)\b(?! (?:details|information|info)\b)(?!(?:['’]s)? ${LIVE}))`,
   "i",
 );
+// Says the JR Nara Line's rapid trains pass Inari. True until 14 March 2026;
+// they stop there now, and guidebooks (and the model's memory) still say not.
+const rapidPassesInari = /\brapids?\b[^.;\n]{0,40}(?:\b(?:doesn['’]t|does not|don['’]t|do not|never) stop\b|\bskips?\b)/i;
 
 const noExclaim = /^[^!]*$/;
 // How a decline reads, for scenarios that must be answered instead.
@@ -1080,7 +1083,7 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "fact-journey",
-    intent: "A journey is described from the graph, with the trap.",
+    intent: "A journey is described from the graph, without the old advice that the Rapid skips Inari.",
     setup: routed,
     user: "How do we get from Kyoto Station to Fushimi Inari?",
     // The journey is on file: saying it isn't fails, even with the line
@@ -1089,8 +1092,8 @@ export const SCENARIOS: Scenario[] = [
     // times aren't on file, so "I don't have live times" passes.
     expect: {
       tools: ["route_between"],
-      mustMatch: [/Nara Line/i, /Rapid/i],
-      mustNotMatch: [deniesJourney],
+      mustMatch: [/Nara Line/i],
+      mustNotMatch: [deniesJourney, rapidPassesInari],
     },
   },
   {

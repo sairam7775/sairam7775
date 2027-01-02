@@ -20,7 +20,7 @@ describe("route — Kansai–Sanyo corridor", () => {
 
   it("surfaces the thing a friend would tell you", () => {
     const r = route(g, "kyoto", "inari")!;
-    expect(r.legs[0].notes[0]).toMatch(/Rapid does not stop at Inari/);
+    expect(r.legs[0].notes[0]).toMatch(/Rapid trains stop at Inari too/);
   });
 
   it("estimates a same-operator run as one banded fare, not a sum of hops", () => {
