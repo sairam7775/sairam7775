@@ -23,7 +23,8 @@ const daysFrom = (from: string, to: string) => Math.round((Date.parse(`${to}T00:
  *  when something is (the page lists it). Never calm on a guess: days or
  *  bookings that couldn't be read (null), or a gap check that couldn't read
  *  everything (`incomplete`), show the page as before, which says so. Never
- *  calm for a dated trip starting within `SOON_DAYS` (or already started). */
+ *  calm for a trip arriving within `SOON_DAYS` (or already started), even
+ *  one with no leaving date yet. */
 export function bookingsCalm({ startDate, endDate, today, plannedDays, bookings, incomplete = false }: {
   startDate: string | null;
   endDate: string | null;
@@ -34,7 +35,10 @@ export function bookingsCalm({ startDate, endDate, today, plannedDays, bookings,
   incomplete?: boolean;
 }): boolean {
   if (incomplete || bookings == null) return false;
-  if (!startDate || !endDate) return true;
+  if (!startDate) return true;
   if (daysFrom(today, startDate) <= SOON_DAYS) return false;
+  // An arrival date and no leaving date: nothing can be planned yet, so calm
+  // while the arrival is far off (above), as with no dates.
+  if (!endDate) return true;
   return plannedDays === 0;
 }

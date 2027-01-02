@@ -127,6 +127,19 @@ describe("Bookings before any day is planned (a route just accepted)", () => {
     expect(els.find((e) => e.type === BentoManCard)!.props.tip).toEqual({ tip: copy.vault.bentoMan.calmArrivalOnly, asks: [] });
   });
 
+  it("with an arrival date within two weeks and no leaving date, is never calm and never says there's no rush", async () => {
+    db.trip = { id: TRIP, start_date: "2027-01-02", end_date: null };
+    const els = await page();
+    expect(els.some((e) => e.type === VaultCalm)).toBe(false);
+    expect(els.find((e) => e.type === CoverageRibbon)!.props).toMatchObject({ nights: [], arrivalOnly: true });
+    expect(els.find((e) => e.type === BentoManCard)!.props.tip.tip).not.toBe(copy.vault.bentoMan.calmArrivalOnly);
+    // With the flight in booked, nothing is missing but the leaving date.
+    db.bookings = [{ ...booking, type: "flight", title: "Flight", startsAt: "2027-01-02T01:00:00Z", endsAt: "2027-01-02T03:00:00Z", cityId: null }];
+    const booked = await page();
+    expect(booked.some((e) => e.type === VaultCalm)).toBe(false);
+    expect(booked.find((e) => e.type === BentoManCard)!.props.tip).toEqual({ tip: copy.vault.bentoMan.arrivalOnly, asks: [] });
+  });
+
   it("on a same-day trip, calm words with no nights or beds, and never a request for dates", async () => {
     sameDay("2027-04-10");
     const els = await page();
