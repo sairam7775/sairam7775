@@ -250,11 +250,6 @@ export function baseMatches(base: DayBaseItem[], saved: ExistingItem[]): boolean
   return base.length === now.length && base.every((b, i) => keys.every((k) => (b[k] ?? null) === (now[i][k] ?? null)));
 }
 
-/** `existing` is the day the plan is compared with (change flags, removed
- *  stops). `saved` is the day as stored for that date, recorded as `base`
- *  for the stale check at accept. They differ only when the caller plans
- *  against a working state, such as a route proposed earlier in the turn
- *  that drops the day's saved city. */
 /** What a proposal says it left out, eight at most. A day planned for rain
  *  leaves out every place in the open: those are one line, first, so the
  *  other reasons still fit and the model reads it. Any other day's list is
@@ -271,6 +266,11 @@ function leftOutLines(considered: DayPlan["considered"]): DayDiff["considered"] 
   ];
 }
 
+/** `existing` is the day the plan is compared with (change flags, removed
+ *  stops). `saved` is the day as stored for that date, recorded as `base`
+ *  for the stale check at accept. They differ only when the caller plans
+ *  against a working state, such as a route proposed earlier in the turn
+ *  that drops the day's saved city. */
 export function computeDayDiff(existing: ExistingItem[], plan: DayPlan, places: { id: string; nameJa?: string | null }[] = [], saved: ExistingItem[] = existing): DayDiff {
   const afterIds = new Set(plan.items.map((it) => it.placeId));
   // "Moved" means its place in the sequence changed relative to the other

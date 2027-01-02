@@ -125,6 +125,13 @@ describe("the plan right after a first route (dates, no day planned)", () => {
     expect((await page()).find((e) => e.type === BookingsBar)!.props.calm).toBe(false);
   });
 
+  it("keeps Bookings in its usual state for a trip arriving within two weeks with no leaving date, and calm when it arrives later", async () => {
+    read.state = trip({ trip: { id: TRIP, title: "Kyoto", startDate: "2027-01-10", endDate: null, partySize: 1, status: "planning" }, cities: [] });
+    expect((await page()).find((e) => e.type === BookingsBar)!.props.calm).toBe(false);
+    read.state = trip({ trip: { id: TRIP, title: "Kyoto", startDate: "2027-04-10", endDate: null, partySize: 1, status: "planning" }, cities: [] });
+    expect((await page()).find((e) => e.type === BookingsBar)!.props.calm).toBe(true);
+  });
+
   it("puts the Bookings bar under the day strip", async () => {
     const els = await page();
     const strip = els.findIndex((e) => e.type === DayStrip);

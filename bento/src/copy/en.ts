@@ -581,6 +581,8 @@ export const en = {
       allBeds: (covered: number, total: number) => `Every night has a bed. ${covered} of ${total} covered.`,
       notChecked: "Bento couldn't check everything just now. Open Bookings to try again.",
       noDates: "Flights, hotels and tickets — keep them here, and see what’s still missing once the trip has dates.",
+      // An arrival date but no leaving date yet: the nights can't be counted.
+      arrivalOnly: "Flights, hotels and tickets — keep them here, and see what’s still missing once the trip has a leaving date.",
       // Arriving and leaving the same day: no night, so no bed to book.
       sameDay: "Flights and tickets — keep them here. You arrive and leave on the same day, so there’s no bed to book.",
       // Until a day is planned (lib/vault/calm.ts): a way in, not a to-do list.
@@ -1292,6 +1294,8 @@ export const en = {
       calm: "Nothing recorded here yet, and there's no rush: planning your days with me first is fine. Whenever you're ready, this page lists what's still missing, like a bed for each night.",
       calmNoRoute: "Nothing recorded here yet, and there's no rush. Let's settle your route first; this page then lists what's still missing, like a bed for each night.",
       calmNoDates: "Nothing recorded here yet, and there's no rush. Dates come first; once the trip has them, this page lists which nights still need a bed.",
+      // The same, with an arrival date but no leaving date yet.
+      calmArrivalOnly: "Nothing recorded here yet, and there's no rush. The leaving date comes next; once the trip has it, this page lists which nights still need a bed.",
       // Calm on a route where Bento can't plan any city's days yet: nothing here waits on planned days.
       calmNotCovered: "Nothing recorded here yet, and there's no rush. I can't plan days in these cities yet, so add bookings here as you make them. Two weeks before you go, this page lists what's still missing, like a bed for each night.",
       // Calm with something already booked (a booking made before the days are planned).
@@ -1301,6 +1305,8 @@ export const en = {
       // Nothing open, but only because the traveller set gaps aside: never "all covered".
       setAside: "Nothing left on the list. The things you set aside are further down if you want another look.",
       noDates: "Once the trip has dates, I can work out which nights still need a bed.",
+      // An arrival date but no leaving date yet, with nothing else to say first.
+      arrivalOnly: "You've set when you arrive. Once the trip has a leaving date too, I can work out which nights still need a bed.",
       // Arriving and leaving the same day, with nothing missing: no night, so no bed to find.
       sameDay: "You arrive and leave on the same day, so no night needs a bed. Ask me anything about the trip.",
       // Calm on a same-day trip: the words above without nights or beds,
@@ -1369,6 +1375,8 @@ export const en = {
     ribbon: {
       noDates: "No dates on this trip yet, so there are no nights to cover. Tell Bento Man when you are going.",
       addDates: "Add dates",
+      // An arrival date but no leaving date yet: the same way to add it.
+      arrivalOnly: "This trip has an arrival date but no leaving date yet, so its nights can't be counted. Tell Bento Man when you leave.",
       // Dates set, but arriving and leaving the same day: nothing to add.
       sameDay: "You arrive and leave on the same day, so there are no nights to cover.",
       heading: (from: string, to: string) => `Where you sleep · ${from}–${to}`,
