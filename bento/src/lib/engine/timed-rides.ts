@@ -50,6 +50,10 @@ const KISO_BUSES: [string, string] = ["2026-04-01", "2027-03-31"];
  *  train pages' calendars show. The bus page gives no end date: it is
  *  ASSUMED to change with the trains it meets. Recheck both then. */
 const KUSATSU_TIMES: [string, string] = ["2026-12-26", "2027-03-12"];
+/** The Odoriko's daily trains (seed/izu.ts): JR East's January 2027 edition
+ *  and Izukyu's timetable from 14 March 2026. Neither gives an end date: 12
+ *  March 2027 is ASSUMED, JR's usual mid-March revision. Recheck then. */
+const IZU_TRAINS: [string, string] = ["2026-03-14", "2027-03-12"];
 export const PUBLISHED_FOR: Record<string, [string, string]> = {
   "yudanaka>snow-monkey-park": WINTER_BUSES,
   "yudanaka>shibu-onsen": WINTER_BUSES,
@@ -86,6 +90,12 @@ export const PUBLISHED_FOR: Record<string, [string, string]> = {
   "naganohara-kusatsuguchi>ueno": KUSATSU_TIMES,
   "naganohara-kusatsuguchi>kusatsu-onsen-bt": KUSATSU_TIMES,
   "kusatsu-onsen-bt>naganohara-kusatsuguchi": KUSATSU_TIMES,
+  "tokyo>izu-kogen": IZU_TRAINS,
+  "izu-kogen>tokyo": IZU_TRAINS,
+  "tokyo>kawazu": IZU_TRAINS,
+  "kawazu>tokyo": IZU_TRAINS,
+  "tokyo>izukyu-shimoda": IZU_TRAINS,
+  "izukyu-shimoda>tokyo": IZU_TRAINS,
 };
 /** Assumed: the wait for such a bus on a date with no published times. */
 const UNKNOWN_BUS_WAIT_MIN = 30;
@@ -202,6 +212,17 @@ export const DEPARTURES: Record<string, Departures> = {
   // later arrival; where two daily buses do, the non-stop one.
   "naganohara-kusatsuguchi>kusatsu-onsen-bt": trains("7:54>8:19", "8:54>9:22", "10:26>10:54", "11:31>11:59", "12:12>12:37", "12:31>12:53", "13:26>13:51", "14:25>14:53", "14:45>15:07", "15:32>15:57", "16:54>17:19", "17:40>18:08", "18:40>19:05", "19:37>20:02", "20:48>21:13"),
   "kusatsu-onsen-bt>naganohara-kusatsuguchi": trains("6:20>6:45", "6:50>7:15", "8:10>8:38", "9:20>9:48", "10:25>10:53", "11:00>11:28", "12:00>12:22", "13:20>13:45", "14:40>15:02", "15:50>16:15", "17:00>17:25", "18:35>19:00", "19:50>20:15"),
+  // The Odoriko between Tokyo and the Izukyu Line (seed/izu.ts, JR East's
+  // weekday line timetables, January 2027 edition): the four that run every
+  // day each way, the 1, 5, 9 and 11 down and the 2, 4, 6 and 10 up. Not the
+  // Saphir Odoriko (all Green, a dearer charge than the edge's) or the
+  // trains marked for some days only.
+  "tokyo>izu-kogen": trains("9:00>11:02", "10:00>12:04", "12:00>14:09", "13:00>15:11"),
+  "izu-kogen>tokyo": trains("10:42>12:48", "12:46>14:49", "13:44>15:49", "15:46>17:48"),
+  "tokyo>kawazu": trains("9:00>11:28", "10:00>12:28", "12:00>14:31", "13:00>15:33"),
+  "kawazu>tokyo": trains("10:20>12:48", "12:17>14:49", "13:18>15:49", "15:21>17:48"),
+  "tokyo>izukyu-shimoda": trains("9:00>11:39", "10:00>12:39", "12:00>14:42", "13:00>15:44"),
+  "izukyu-shimoda>tokyo": trains("10:09>12:48", "12:06>14:49", "13:02>15:49", "15:08>17:48"),
   // Alpico's express bus between Nagano Station's East Exit and Ogizawa, for
   // the Alpine Route (seed/tateyama.ts): every bus of its 2026 season
   // timetable, 15 April to 30 November 2026, all daily

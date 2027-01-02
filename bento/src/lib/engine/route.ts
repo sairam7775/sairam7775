@@ -151,6 +151,9 @@ export const CITY_HUBS: Record<string, string> = {
   // The bus terminal in the onsen town, where a stay is: no train goes up
   // there, and Naganohara-Kusatsuguchi, the station below, is a bus ride off.
   "kusatsu-onsen": "kusatsu-onsen-bt",
+  // Ito, the east coast's big onsen town, where the JR Ito Line meets the
+  // Izukyu Line: Atami about 25 minutes north, Shimoda an hour south.
+  izu: "ito",
   kanazawa: "kanazawa",
   "shirakawa-go": "shirakawa-go",
   // The middle of the temple town: the station is a cable car's top, a bus

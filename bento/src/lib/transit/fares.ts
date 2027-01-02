@@ -219,6 +219,16 @@ const THROUGH_FARES: Record<string, [string, string, number][]> = {
     ["new-chitose-airport", "minami-otaru", 1820],
     ["new-chitose-airport", "otaru", 2040],
   ],
+  // Izukyu's own fare table (izukyu.co.jp/fares/index.php, from 14 March
+  // 2026, by ticket), for the stations further apart than one edge.
+  izukyu: [
+    ["ito", "izu-kogen", 750],
+    ["ito", "kawazu", 1580],
+    ["ito", "izukyu-shimoda", 1860],
+    ["jogasaki-kaigan", "kawazu", 1070],
+    ["jogasaki-kaigan", "izukyu-shimoda", 1480],
+    ["izu-kogen", "izukyu-shimoda", 1380],
+  ],
   keikyu: [
     ["shinagawa", "haneda-t1-t2", 327],
     ["sengakuji", "haneda-t3", 327],

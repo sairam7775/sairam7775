@@ -38,6 +38,7 @@ it("sets the closures of every place seeded before it by id, verified rows inclu
     "nri-nakamura", "nri-kamidonya", "nri-kiso-shikkikan",
     "kwe-kitain", "kwe-honmaru-goten", "kwe-city-museum", "kwe-matsuri-kaikan",
     "tat-mikurigaike", "tat-snow-corridor", "tat-daikanbo", "tat-kurobedaira", "tat-kurobe-dam",
+    "izu-tokaikan",
     // Set by id in 0043 instead, and in 0049, 0050 and 0053.
     "hmj-literature-museum", "tky-western-art-museum", "hmj-castle", "hmj-kokoen", "hmj-city-art-museum", "hkn-gora-park", "nko-tamozawa", "kwg-panoramic-ropeway", "kmi-kappa-bridge", "kmi-dakesawa", "kmi-myojin-pond", "kmi-taisho-pond"]);
   const seeded = allPlaces.filter((p) => p.closedYearly?.length && !LATER.has(p.id)).map((p) => [p.id, p.closedYearly!] as const);

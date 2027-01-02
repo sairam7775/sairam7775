@@ -53,6 +53,7 @@ import * as kisoValley from "./kiso-valley";
 import * as narai from "./narai";
 import * as toyama from "./toyama";
 import * as tateyama from "./tateyama";
+import * as izu from "./izu";
 import * as yudanaka from "./yudanaka";
 import * as beppuYufuin from "./beppu-yufuin";
 import * as koyasan from "./koyasan";
@@ -113,6 +114,7 @@ export const networks: TransitNetwork[] = [
   { file: "narai.ts", label: "Narai", stations: narai.stations, edges: narai.edges },
   { file: "toyama.ts", label: "Toyama", stations: toyama.stations, edges: toyama.edges },
   { file: "tateyama.ts", label: "Tateyama Kurobe Alpine Route", stations: tateyama.stations, edges: tateyama.edges },
+  { file: "izu.ts", label: "Izu Peninsula", stations: izu.stations, edges: izu.edges },
   { file: "yudanaka.ts", label: "Yudanaka", stations: yudanaka.stations, edges: yudanaka.edges },
   { file: "beppu-yufuin.ts", label: "Beppu and Yufuin", stations: beppuYufuin.stations, edges: beppuYufuin.edges },
   { file: "sapporo.ts", label: "Sapporo", stations: sapporo.stations, edges: sapporo.edges },

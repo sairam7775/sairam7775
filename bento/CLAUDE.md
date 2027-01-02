@@ -1331,6 +1331,18 @@ Explained in `../docs/bento/30-software/transit.md`.
   fails from 1 March 2027 (the timetables), 1 April (Shirane) and 1 November
   2027 (the open-air bath's short Wednesdays of 2028). Not in the Tokyo Wide
   Pass list.
+- `seed/izu.ts` is the Izu Peninsula: one area, `izu`, hub Ito (Mishima has
+  no city). The Kodama to Atami and Mishima, JR's locals Odawara – Atami and
+  Atami – Mishima, the locals from Atami through onto the Izukyu Line (one
+  line name, JR's fare on Atami – Ito, Izukyu's beyond, `THROUGH_FARES.izukyu`),
+  the Odoriko from Tokyo to three Izukyu stations (operator `izukyu`, as the
+  Fuji Excursion is `fujikyu`; its four daily trains each way in `DEPARTURES`
+  to an assumed 12 March 2027), the Sunzu Line and the bus to Shuzenji Onsen.
+  Tokai Bus's times are only on NAVITIME's service, so Mount Omuro and the
+  seven falls have no station. The Tokyo Wide Pass lists `izukyu` and its
+  stations, not Atami. The Kawazu festival is shut on every other day of
+  2027. `izu.test.ts` fails from 1 March 2027 (timetables), 13 March (the
+  Sunzu fare) and 1 November 2027 (2028's festival and Tokai-kan dates).
 - `seed/hakodate.ts` holds the first real flight (Haneda – Hakodate, a
   typical fare) beside the Hayabusa, whose Tokyo, Sendai and Shin-Aomori
   rides are each one exact through edge, so the Japan Rail Pass (which now
