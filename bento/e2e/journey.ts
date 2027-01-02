@@ -40,7 +40,9 @@
  * chat box lets go of the focus after Send, so the keyboard goes down.
  * On a 382 px touch screen every field (Edit trip, the chat, Add a
  * booking) is 16 px and the date and time fields keep no browser look and
- * stay inside their form.
+ * stay inside their form; Add a booking's empty date and time fields each
+ * have a name and a hint that Chrome hides and the iPhone's rules show over
+ * the field (copied out of the built stylesheet), gone once it is filled.
  *
  * It then loads Settings, the legal pages, the guides, the print page, a
  * shared trip and the dark theme, and, in a second browser that says Allow,
@@ -1094,6 +1096,71 @@ async function journey(page: Page, problems: Problems) {
       const added = await fieldsIn(booking);
       check("Add a booking", added);
       if (!added.some((f) => f.type === "time")) throw new Error(`Add a booking: no time field in ${JSON.stringify(added.map((f) => f.name))}`);
+      // An empty date or time field is a blank box on an iPhone, so each
+      // carries a hint ("Date", "Time") that only WebKit on iPhone and iPad
+      // shows (globals.css, DateInput/TimeInput). Each field keeps its own
+      // name; the hint is hidden from screen readers.
+      const hints = () => booking.evaluate((el) => [...el.querySelectorAll<HTMLInputElement>("input[type=date], input[type=time]")].map((f) => {
+        f.scrollIntoView({ block: "center" });
+        const hint = f.nextElementSibling?.classList.contains("field-hint") ? f.nextElementSibling as HTMLElement : null;
+        const r = f.getBoundingClientRect();
+        const h = hint?.getBoundingClientRect();
+        const s = hint ? getComputedStyle(hint) : null;
+        const x = h ? h.left + 20 : 0;
+        const y = h ? h.top + h.height / 2 : 0;
+        return {
+          id: f.id, type: f.type, value: f.value,
+          named: f.labels!.length > 0 || Boolean(f.getAttribute("aria-label")),
+          hint: hint?.textContent ?? null, hidden: hint?.getAttribute("aria-hidden") ?? null, display: s?.display ?? null,
+          color: s?.color ?? null, shadow: s?.textShadow ?? null,
+          covers: h ? Math.abs(h.left - r.left) < 0.5 && Math.abs(h.top - r.top) < 0.5 && Math.abs(h.width - r.width) < 0.5 && Math.abs(h.height - r.height) < 0.5 : false,
+          tapsThrough: h ? document.elementFromPoint(x, y) === f : false,
+        };
+      }));
+      const wantHint = (type: string) => (type === "time" ? copy.form.timeHint : copy.form.dateHint);
+      const empty = await hints();
+      if (empty.length < 4) throw new Error(`Add a booking: expected two dates and two times, found ${JSON.stringify(empty.map((f) => f.id))}`);
+      for (const f of empty) {
+        if (!f.named) throw new Error(`Add a booking: ${f.id} has no label or aria-label`);
+        if (f.value) throw new Error(`Add a booking: ${f.id} starts filled (${f.value})`);
+        if (f.hint !== wantHint(f.type) || f.hidden !== "true") throw new Error(`Add a booking: ${f.id} carries ${JSON.stringify(f.hint)} (aria-hidden ${f.hidden})`);
+        // Chrome on a computer draws its own "yyyy/mm/dd" and "--:--": never a second hint.
+        if (f.display !== "none") throw new Error(`Add a booking: ${f.id}'s hint shows in Chrome (${f.display}), beside Chrome's own`);
+      }
+      // Play the iPhone's branch: Chrome doesn't know -webkit-touch-callout,
+      // so copy that @supports block's rules out of the built stylesheet.
+      // This checks the rules, not Safari's drawing of them.
+      const ios = await tab.evaluate(() => {
+        if (CSS.supports("-webkit-touch-callout", "none")) return "this browser already takes the iPhone branch";
+        const found = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules])
+          .filter((r): r is CSSSupportsRule => r instanceof CSSSupportsRule && r.conditionText.includes("-webkit-touch-callout"));
+        if (!found.length) return "no @supports (-webkit-touch-callout) block in the stylesheet";
+        // The copy goes last in the page, so it would beat the print and
+        // forced-colours rules that come before it: kept to the screen, and
+        // this run uses no forced colours.
+        const style = document.createElement("style");
+        style.textContent = `@media screen {\n${found.flatMap((r) => [...r.cssRules].map((c) => c.cssText)).join("\n")}\n}`;
+        document.head.append(style);
+        return "";
+      });
+      if (ios) throw new Error(`Add a booking: ${ios}`);
+      const ink3 = await tab.evaluate(() => { const p = document.createElement("span"); p.style.color = "var(--color-ink-3)"; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });
+      for (const f of await hints()) {
+        if (f.display === "none") throw new Error(`Add a booking: on an iPhone ${f.id} would be a blank box, its hint doesn't show`);
+        if (!f.covers) throw new Error(`Add a booking: ${f.id}'s hint doesn't sit over the field`);
+        if (!f.tapsThrough) throw new Error(`Add a booking: a tap on ${f.id}'s hint doesn't reach the field`);
+        if (f.color !== ink3 || f.shadow !== "none") throw new Error(`Add a booking: ${f.id}'s hint is ${f.color} with shadow ${f.shadow}, not the caption grey without a halo`);
+      }
+      // Filled, a field shows its value alone, as before.
+      await tab.locator("#startsAt-date").fill("2027-03-10");
+      await tab.locator("#startsAt-time").fill("15:00");
+      const filled = await hints();
+      for (const id of ["startsAt-date", "startsAt-time"]) {
+        const f = filled.find((x) => x.id === id);
+        if (!f?.value || f.hint !== null) throw new Error(`Add a booking: ${id} filled (${f?.value}) still carries ${JSON.stringify(f?.hint)}`);
+      }
+      if (filled.find((x) => x.id === "endsAt-date")?.hint !== copy.form.dateHint) throw new Error("Add a booking: the empty departure date lost its hint");
+      check("Add a booking, filled", await fieldsIn(booking));
     } finally {
       await phone.close();
     }

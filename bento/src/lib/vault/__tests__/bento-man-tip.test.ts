@@ -88,5 +88,30 @@ describe("bentoManTip", () => {
 
   it("asks for dates when there are no nights yet", () => {
     expect(bentoManTip({ gaps: [], dismissed: [], coveredNights: 0, totalNights: 0 }, { calm: false, hasRoute: true }).tip).toBe(t.noDates);
+    expect(bentoManTip({ gaps: [], dismissed: [], coveredNights: 0, totalNights: 0, sameDay: false }, { calm: false, hasRoute: true }).tip).toBe(t.noDates);
+    expect(bentoManTip({ gaps: [], dismissed: [], coveredNights: 0, totalNights: 0, sameDay: false }, { calm: true, hasRoute: true }).tip).toBe(t.calmNoDates);
+  });
+
+  it("on a same-day trip never asks for dates: no night needs a bed", () => {
+    const day = { gaps: [], dismissed: [], coveredNights: 0, totalNights: 0, sameDay: true };
+    expect(bentoManTip(day, { calm: false, hasRoute: true }).tip).toBe(t.sameDay);
+    expect(t.sameDay).not.toMatch(/dates/i);
+    // Something couldn't be checked, or was set aside: said as before.
+    expect(bentoManTip({ ...day, incomplete: true }, { calm: false, hasRoute: true }).tip).toBe(t.notChecked);
+    expect(bentoManTip({ ...day, dismissed: [{ key: "x" } as never] }, { calm: false, hasRoute: true }).tip).toBe(t.setAside);
+  });
+
+  it("calm on a same-day trip, never mentions nights or beds (the ribbon says there are none)", () => {
+    const day = { gaps: [], dismissed: [], coveredNights: 0, totalNights: 0, sameDay: true };
+    for (const opts of [{ hasRoute: true }, { hasRoute: false }, { hasRoute: true, plannable: false }]) {
+      expect(bentoManTip(day, { calm: true, ...opts }).tip).toBe(t.calmSameDay);
+    }
+    expect(bentoManTip(day, { calm: true, hasRoute: true, booked: true }).tip).toBe(t.calmBookedSameDay);
+    for (const words of [t.calmSameDay, t.calmBookedSameDay, t.sameDay.replace("no night needs a bed", "")]) expect(words).not.toMatch(/night|bed|dates/i);
+    // Something booked: never "Nothing recorded".
+    expect(t.calmBookedSameDay).not.toMatch(/nothing recorded/i);
+    // Other trips keep their calm words.
+    expect(bentoManTip({ ...day, sameDay: false, totalNights: 3 }, { calm: true, hasRoute: true }).tip).toBe(t.calm);
+    expect(bentoManTip({ ...day, sameDay: false, totalNights: 3 }, { calm: true, hasRoute: true, booked: true }).tip).toBe(t.calmBooked);
   });
 });
