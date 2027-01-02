@@ -60,6 +60,12 @@ describe("shelter data", () => {
     expect(of("kyt-nishiki-market")).toBe("indoor");
   });
 
+  it("a train with an open carriage is partly in the open, as the ropeways and cruises are", () => {
+    const sagano = allPlaces.find((s) => s.id === "kyt-sagano-train")!;
+    expect(sagano.tip).toMatch(/open carriage/);
+    expect(shelterOf(seedToPlaceInput(sagano))).toBe("partly");
+  });
+
   it("an unknown category is never called under cover", () => {
     expect(shelterOf({ category: "something-new" })).toBe("outdoor");
   });

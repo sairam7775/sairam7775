@@ -303,9 +303,9 @@ grant execute on function clear_under_cover(uuid, date) to authenticated;
 
 -- The seeds' own levels, by id, whatever the row's status. A place's
 -- category default needs no row here.
--- 41
+-- 40
 update places set shelter = 'indoor' where id in (
-  'kyt-sanjusangendo', 'kyt-nishiki-market', 'kyt-sagano-train',
+  'kyt-sanjusangendo', 'kyt-nishiki-market',
   'kyt-kyoto-tower', 'osk-kuromon', 'osk-tsutenkaku', 'osk-abeno-harukas',
   'osk-tempozan-wheel', 'miy-omotesando', 'tky-skytree', 'tky-kokugikan',
   'tky-tocho', 'tky-tsukiji-honganji', 'tky-toyosu-market',
@@ -318,7 +318,7 @@ update places set shelter = 'indoor' where id in (
   'fur-marche', 'ngy-mirai-tower', 'ngn-zenkoji', 'ngn-okaidan', 'ngn-kyozo',
   'tym-port-tower');
 
--- 71
+-- 72
 update places set shelter = 'partly' where id in (
   'kyt-pontocho', 'osk-umeda-sky', 'osk-den-den-town', 'nra-kasuga-taisha',
   'nra-nigatsudo', 'nra-ukimido', 'hir-orizuru-tower',
@@ -339,7 +339,7 @@ update places set shelter = 'partly' where id in (
   'mtb-kouri-ocean-tower', 'ish-yaima-village', 'iri-nakama-cruise',
   'myk-german-village', 'kak-aoyagi', 'kak-kawarada', 'kak-iwahashi',
   'kak-odano', 'kns-ropeway', 'ngy-osu', 'ngy-zoo', 'ngy-ghibli-park',
-  'ise-pearl-island', 'bep-ropeway');
+  'ise-pearl-island', 'bep-ropeway', 'kyt-sagano-train');
 
 -- 32
 update places set shelter = 'outdoor' where id in (
