@@ -86,7 +86,7 @@ export const edges: Edge[] = [
   // ---- Kyoto local
   ...bothWays(e({ from: "kyoto", to: "tofukuji", line: "JR Nara Line · Local", operator: "jr-west", km: 1.1, minutes: 3 })),
   ...bothWays(e({ from: "tofukuji", to: "inari", line: "JR Nara Line · Local", operator: "jr-west", km: 1.6, minutes: 2,
-    note: "Local only — the Miyakoji Rapid does not stop at Inari" })),
+    note: "Rapid trains stop at Inari too, since March 2026" })),
   ...bothWays(e({ from: "kyoto", to: "tofukuji", line: "JR Nara Line · Miyakoji Rapid", operator: "jr-west", km: 1.1, minutes: 2 })),
   ...bothWays(e({ from: "tofukuji", to: "shichijo", line: "Keihan Main Line", operator: "keihan", km: 1.0, minutes: 2 })),
   ...bothWays(e({ from: "shichijo", to: "kiyomizu-gojo", line: "Keihan Main Line", operator: "keihan", km: 0.7, minutes: 2 })),
