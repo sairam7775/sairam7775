@@ -164,3 +164,89 @@ describe("date and time fields stay inside their box on an iPhone", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+// With its own look gone, Safari on iPhone draws an empty date or time field
+// as a blank box: no "yyyy/mm/dd" or "--:--" as Chrome, Firefox and Safari
+// on a Mac draw. DateInput and TimeInput (components/form-controls.tsx) put a
+// hint over an empty one; this rule shows it only where the browser draws
+// nothing itself (-webkit-touch-callout is known only to WebKit on iPhone
+// and iPad), so nobody sees two hints.
+const topRules = (text: string) => {
+  const clean = text.replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < clean.length; i++) {
+    if (clean[i] === "{") depth++;
+    else if (clean[i] === "}" && --depth === 0) { rules.push(clean.slice(start, i + 1).trim()); start = i + 1; }
+  }
+  return rules;
+};
+const supportsAt = css.search(/@supports \(-webkit-touch-callout: none\)\s*\{/);
+const iosBlock = supportsAt < 0 ? "" : blockAt(css, supportsAt);
+const iosHint = iosBlock.match(/\.field-hint\s*\{[^}]*\}/)?.[0] ?? "";
+const plainHint = topRules(css).find((r) => /^\.field-hint\s*\{/.test(r)) ?? "";
+const atBlock = (query: RegExp) => topRules(css).filter((r) => query.test(r.slice(0, r.indexOf("{")))).join("\n");
+
+describe("an empty date or time field on an iPhone says what it is", () => {
+  it("the field's box holds the hint over the field, in the base layer so layout classes win", () => {
+    const box = baseLayerRules(css).find((r) => /^\s*\.field-box\s*\{/.test(r)) ?? "";
+    expect(decl(box, "position")).toBe("relative");
+    // A grid, so the field has no line gap under it and the hint covers it exactly.
+    expect(decl(box, "display")).toBe("grid");
+  });
+
+  it("the hint is hidden everywhere else, where the browser draws its own", () => {
+    expect(decl(plainHint, "display")).toBe("none");
+  });
+
+  it("shows only where the browser is WebKit on iPhone or iPad", () => {
+    expect(iosHint).not.toBe("");
+    expect(decl(iosHint, "display")).not.toBe("none");
+    expect(decl(iosHint, "position")).toBe("absolute");
+  });
+
+  it("lets a tap through to the field and reads like a placeholder, with no halo", () => {
+    expect(decl(iosHint, "pointer-events")).toBe("none");
+    expect(decl(iosHint, "color")).toBe("var(--color-ink-3)");
+    expect(decl(iosHint, "text-shadow")).toBe("none");
+  });
+
+  it("sits where the field's text starts and is its size on a touch screen", () => {
+    // fieldInput: px-3 and a 1px border.
+    expect(decl(iosHint, "padding-inline")).toBe("calc(0.75rem + 1px)");
+    const touchHint = blockAt(iosBlock, iosBlock.search(/@media \(pointer: coarse\)/)).match(/\.field-hint\s*\{[^}]*\}/)?.[0] ?? "";
+    expect(smallestPx(decl(touchHint, "font-size") ?? "")).toBeGreaterThanOrEqual(16);
+  });
+
+  it("dims with a disabled field, turns system grey in forced colours and never prints", () => {
+    expect(css).toMatch(/input:disabled\s*\+\s*\.field-hint\s*\{[^}]*opacity:\s*0\.5/);
+    expect(atBlock(/@media \(forced-colors: active\)/)).toMatch(/\.field-hint\s*\{[^}]*color:\s*GrayText/);
+    expect(atBlock(/@media print/)).toMatch(/\.field-hint\s*\{[^}]*display:\s*none/);
+  });
+
+  it("every date and time field goes through DateInput or TimeInput, which carry the hint", () => {
+    const offenders: string[] = [];
+    for (const file of sourceFiles(path.join(here, ".."))) {
+      if (file.endsWith(path.join("components", "form-controls.tsx"))) continue;
+      for (const tag of fieldTags(readFileSync(file, "utf8"))) {
+        if (new RegExp(`type=["{]?["'\`]?(${DATE_TYPES.join("|")})\\b`).test(tag)) offenders.push(`${path.relative(here, file)}: ${tag.slice(0, 80)}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("every DateInput and TimeInput has a name of its own: a label pointing at it, or aria-label", () => {
+    const offenders: string[] = [];
+    for (const file of sourceFiles(path.join(here, ".."))) {
+      const text = readFileSync(file, "utf8");
+      for (const m of text.matchAll(/<(DateInput|TimeInput)\b[\s\S]*?\/>/g)) {
+        const tag = m[0];
+        if (/\baria-label=/.test(tag)) continue;
+        const id = tag.match(/\bid=(\{`[^`]*`\}|\{[^}]*\}|"[^"]*")/)?.[1];
+        if (!id || !text.includes(`htmlFor=${id}`)) offenders.push(`${path.relative(here, file)}: ${tag.slice(0, 80)}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+});
