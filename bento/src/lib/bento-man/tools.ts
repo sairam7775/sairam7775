@@ -31,6 +31,7 @@ import { bookedPlaceIds, type TicketLike } from "@/lib/vault/match";
 import { firstDayArrivals } from "@/lib/vault/arrival-booking";
 import { checkPasses } from "@/lib/engine/passes";
 import { leavesFrom } from "@/lib/engine/walk-ends";
+import { bookedArrivalMin } from "@/lib/engine/booked-arrival";
 import { shelterOf, type Shelter } from "@/lib/engine/shelter";
 import { planDayUnderCover } from "@/lib/engine/under-cover";
 import { tripRides } from "@/lib/trips/trip-rides";
@@ -1006,6 +1007,12 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
   const usual = usualDayStart(state.prefs.crowdTolerance);
   const cityDaysLeft = dayShare(pace, move, usual) + later.reduce((s, [d]) => s + dayShare(pace, moveFor(d, cityId), usual), 0);
   const travel = aroundCustomStops(travelFromGraph(graph, { mobility: state.prefs.mobility }));
+  const arrival = arrivalsFor(state, bookings, graph, factsMap(cities))(date);
+  // A booked arrival later than the move's lift lifts the start again, past
+  // it (the planner does, `planDay`): its own line says when and why, so
+  // the move's would name a start the day no longer has.
+  const bookedAt = bookedArrivalMin(arrival, move);
+  if (lifted && bookedAt != null && bookedAt > dayStartMin!) lifted = false;
   const input: DayInput = {
     date,
     cityId,
@@ -1031,7 +1038,7 @@ export async function replanDay(store: TripStore, date: string, ops: ReplanOp[],
     move,
     // The first day's booked arrival: a kept start is lifted to it, a named
     // one stands (with a warning).
-    arrival: arrivalsFor(state, bookings, graph, factsMap(cities))(date),
+    arrival,
   };
   const rain = sheltered ? planDayUnderCover(input) : null;
   const plan = rain ? rain.plan : planDay(input);
