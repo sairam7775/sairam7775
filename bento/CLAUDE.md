@@ -1231,10 +1231,24 @@ Explained in `../docs/bento/30-software/transit.md`.
   walk edge). The seasonal express bus to the snow monkeys is in notes only:
   an edge has no season. Every daily train, with its arrival, is in
   `DEPARTURES`. Tests that build a graph without Nagano leave it out too.
-- `seed/toyama.ts` is Toyama city only. The Alpine Route waits for its 2027
-  timetable and for a season on edges: don't add its links without one, or a
-  January trip gets sent up a closed mountain. The glass museum's closing
-  dates after March 2027 are worked out from its rule: recheck in April.
+- `seed/toyama.ts` is Toyama city only; the Alpine Route is `seed/tateyama.ts`.
+  The glass museum's closing dates after March 2027 are worked out from its
+  rule: recheck in April.
+- `seed/tateyama.ts` is the Alpine Route: area `tateyama`, hub Murodo (above
+  every seasonal ride), the Chitetsu train from Dentetsu-Toyama (a walk from
+  `toyama`) to Tateyama Station, the operator's six rides and the dam walk
+  to Ogizawa, and Alpico's bus to Nagano. Every ride from Tateyama Station
+  to Nagano is in `NOT_RUNNING` (`alpineRoute()`, 1 December to 14 April,
+  keyed by these station ids: don't rename them). Fares and Alpico's times
+  are 2026's. Kurobedaira's terrace and the dam have `physical` 0.5 only to
+  block a straight walk in place of the Kurobe Cable Car, not as effort
+  (a stand-in for a proper no-straight-walk flag). Known blockers, to fix before it is
+  loaded live (transit.md): no mountain ride's departure times (2027's
+  unpublished, 2026's only in PDFs the operator's robots.txt excludes), so a
+  day trip from Toyama has no last ride down; the hub in the middle of a
+  through route counts rides twice; no luggage note on a crossing.
+  `tateyama.test.ts` fails from 1 March 2027 (with Kusatsu's) until the times
+  are added. Tests that build a graph without Toyama or Nagano leave it out too.
 - `seed/kamikochi.ts` is Alpico's train and bus up from Matsumoto. The bus is
   shut from 16 November to 16 April: that is `NOT_RUNNING` in
   `engine/timed-rides.ts`, keyed by these two station ids, so don't rename
@@ -1337,7 +1351,10 @@ Explained in `../docs/bento/30-software/transit.md`.
   plans nothing that day and says why (`lateMove`). Re-time a saved day from
   `savedDayStart`, never `arrivalMin`: a day can't hold 24:00. A new flight or island boat needs a row there.
 - A ride shut for part of every year goes in `NOT_RUNNING` (same file), dead
-  ends only: the router takes no date. The day carries it as `closed` or
+  ends only, or a crossing no other journey takes (the Alpine Route, tested
+  against every other pair of cities): the router takes no date. Inside a
+  city only while every place there is shut on those dates too
+  (`closed-season.test.ts`). The day carries it as `closed` or
   `closedAfter`, never as a timed ride with no departures.
 - `seed/yaeyama.ts` is Ishigaki, Taketomi and Iriomote:
   the airport bus, Azuma Bus line 9 as pair edges, the ferries to
