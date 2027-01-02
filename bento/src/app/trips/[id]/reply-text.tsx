@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
-import { formatReply, type Inline } from "@/lib/bento-man/format-reply";
+import { formatInline, formatReply, type Inline, type ReplyList } from "@/lib/bento-man/format-reply";
 
 /** One of Bento Man's replies, with its light markdown read
  *  (`lib/bento-man/format-reply.ts`): bold is `strong`, lists are real `ul`
- *  and `ol`, a heading is a bold line. Built from text nodes only, so HTML in
- *  a reply shows as the characters it is, and nothing is a link. Only for
- *  his replies: the traveller's own messages are shown as typed. */
+ *  and `ol` (nested inside their item), a heading is a bold line, a rule a
+ *  thin line. Built from text nodes only, so HTML in a reply shows as the
+ *  characters it is, and nothing is a link. Only for his replies: the
+ *  traveller's own messages are shown as typed. */
 export function ReplyText({ text }: { text: string }) {
   return (
     <div className="space-y-2 whitespace-pre-wrap break-words text-[0.95rem] leading-relaxed">
@@ -13,23 +14,38 @@ export function ReplyText({ text }: { text: string }) {
         switch (b.kind) {
           case "heading":
             return <p key={i}><strong>{words(b.children)}</strong></p>;
+          case "rule":
+            return <hr key={i} className="border-rule" />;
           case "bullets":
-            return (
-              <ul key={i} className="list-disc space-y-1 pl-5 marker:text-ink-3">
-                {b.items.map((item, j) => <li key={j}>{words(item)}</li>)}
-              </ul>
-            );
           case "numbers":
-            return (
-              <ol key={i} start={b.items[0].n} className="list-decimal space-y-1 pl-6 marker:text-ink-3">
-                {b.items.map((item, j) => <li key={j} value={item.n}>{words(item.children)}</li>)}
-              </ol>
-            );
+            return <List key={i} list={b} />;
           default:
             return <p key={i}>{words(b.children)}</p>;
         }
       })}
     </div>
+  );
+}
+
+/** A short model-written line (a city's reason on a route proposal): its
+ *  bold and emphasis only, inline, never a list or a link. */
+export function ReplyInline({ text }: { text: string }) {
+  return <>{words(formatInline(text))}</>;
+}
+
+function List({ list, nested = false }: { list: ReplyList; nested?: boolean }) {
+  const items = list.items.map((item, j) => (
+    <li key={j} value={list.kind === "numbers" ? list.items[j].n : undefined}>
+      {words(item.children)}
+      {item.sub?.map((sub, k) => <List key={k} list={sub} nested />)}
+    </li>
+  ));
+  // A nested list sits a little below its item's words, indented less.
+  const gap = nested ? "mt-1 " : "";
+  return list.kind === "numbers" ? (
+    <ol start={list.items[0].n} className={`${gap}list-decimal space-y-1 ${nested ? "pl-5" : "pl-6"} marker:text-ink-3`}>{items}</ol>
+  ) : (
+    <ul className={`${gap}${nested ? "list-[circle] pl-4" : "list-disc pl-5"} space-y-1 marker:text-ink-3`}>{items}</ul>
   );
 }
 

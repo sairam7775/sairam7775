@@ -64,6 +64,17 @@ describe("ReplyText", () => {
     expect(html).not.toMatch(/<h\d/);
   });
 
+  it("draws a nested list inside its item, one numbered list around it", () => {
+    const html = draw("1. **Tokyo**\n   * Senso-ji\n2. **Kyoto**");
+    expect(html).toMatch(/<ol[^>]*><li[^>]*value="1"[^>]*><strong>Tokyo<\/strong><ul[^>]*><li[^>]*>Senso-ji<\/li><\/ul><\/li><li[^>]*value="2"[^>]*><strong>Kyoto<\/strong><\/li><\/ol>/);
+  });
+
+  it("draws a rule line as a thin rule, not a bullet or dashes", () => {
+    const html = draw("Tokyo.\n* * *\nKyoto.");
+    expect(html).toContain("<hr");
+    expect(html).not.toMatch(/<li|\* \*/);
+  });
+
   it("draws emphasis as em", () => {
     expect(draw("a *quiet* morning")).toContain("<em>quiet</em>");
   });

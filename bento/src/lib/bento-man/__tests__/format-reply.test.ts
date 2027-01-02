@@ -3,18 +3,21 @@
  *  bold, lists, paragraphs, and emphasis only when clearly paired. Anything
  *  else stays exactly as written, and nothing becomes HTML or a link. */
 import { describe, expect, it } from "vitest";
-import { formatReply, type Inline, type ReplyBlock } from "../format-reply";
+import { formatInline, formatReply, type Inline, type ListItem, type ReplyBlock, type ReplyList } from "../format-reply";
 
 const text = (t: string): Inline => ({ kind: "text", text: t });
 const strong = (...children: Inline[]): Inline => ({ kind: "strong", children });
 const em = (...children: Inline[]): Inline => ({ kind: "em", children });
 const para = (...children: Inline[]): ReplyBlock => ({ kind: "paragraph", children });
+const li = (...children: Inline[]): ListItem => ({ children });
+const bullets = (...items: ListItem[]): ReplyList => ({ kind: "bullets", items });
 
 /** The words a block tree holds, in order, with no markup. */
 function words(blocks: ReplyBlock[]): string {
   const inline = (xs: Inline[]): string => xs.map((x) => (x.kind === "text" ? x.text : inline(x.children))).join("");
+  const list = (l: ReplyList): string => l.items.map((i) => [inline(i.children), ...(i.sub ?? []).map(list)].join("\n")).join("\n");
   return blocks
-    .map((b) => (b.kind === "bullets" ? b.items.map(inline).join("\n") : b.kind === "numbers" ? b.items.map((i) => inline(i.children)).join("\n") : inline(b.children)))
+    .map((b) => (b.kind === "rule" ? "" : b.kind === "bullets" || b.kind === "numbers" ? list(b) : inline(b.children)))
     .join("\n");
 }
 
@@ -23,13 +26,10 @@ describe("formatReply: the replies seen on the live site", () => {
     const reply = "Here is the breakdown:\n\n*   **Tokyo (3 nights):** A mix of the old and the new, including the markets.\n*   **Kyoto (3 nights):** The heart of the trip ...";
     expect(formatReply(reply)).toEqual([
       para(text("Here is the breakdown:")),
-      {
-        kind: "bullets",
-        items: [
-          [strong(text("Tokyo (3 nights):")), text(" A mix of the old and the new, including the markets.")],
-          [strong(text("Kyoto (3 nights):")), text(" The heart of the trip ...")],
-        ],
-      },
+      bullets(
+        li(strong(text("Tokyo (3 nights):")), text(" A mix of the old and the new, including the markets.")),
+        li(strong(text("Kyoto (3 nights):")), text(" The heart of the trip ...")),
+      ),
     ]);
   });
 
@@ -37,7 +37,7 @@ describe("formatReply: the replies seen on the live site", () => {
     const reply = "A couple of questions first:\n\n* Are there any things you definitely want to do (e.g., shrines, food) ...";
     expect(formatReply(reply)).toEqual([
       para(text("A couple of questions first:")),
-      { kind: "bullets", items: [[text("Are there any things you definitely want to do (e.g., shrines, food) ...")]] },
+      bullets(li(text("Are there any things you definitely want to do (e.g., shrines, food) ..."))),
     ]);
   });
 });
@@ -57,26 +57,28 @@ describe("formatReply: blocks", () => {
   });
 
   it("takes '* ', '- ' and '• ' bullets with any spaces before and after the marker", () => {
-    expect(formatReply("* a\n-   b\n  • c\n\t- d")).toEqual([{ kind: "bullets", items: [[text("a")], [text("b")], [text("c")], [text("d")]] }]);
+    expect(formatReply("* a\n-   b\n • c\n- d")).toEqual([bullets(li(text("a")), li(text("b")), li(text("c")), li(text("d")))]);
+    // However far in a list starts, its first items are its top level.
+    expect(formatReply("Intro\n   * a\n   * b\n\t- c")).toEqual([para(text("Intro")), bullets(li(text("a")), li(text("b")), li(text("c")))]);
   });
 
   it("puts bold inside a bullet", () => {
     expect(formatReply("- Visit **Fushimi Inari** early")).toEqual([
-      { kind: "bullets", items: [[text("Visit "), strong(text("Fushimi Inari")), text(" early")]] },
+      bullets(li(text("Visit "), strong(text("Fushimi Inari")), text(" early"))),
     ]);
   });
 
   it("mixes bullets and paragraphs in order", () => {
     expect(formatReply("Intro line.\n* one\n* two\nAfter the list.\n\n- three")).toEqual([
       para(text("Intro line.")),
-      { kind: "bullets", items: [[text("one")], [text("two")]] },
+      bullets(li(text("one")), li(text("two"))),
       para(text("After the list.")),
-      { kind: "bullets", items: [[text("three")]] },
+      bullets(li(text("three"))),
     ]);
   });
 
   it("keeps one list across blank lines between its items", () => {
-    expect(formatReply("* one\n\n* two")).toEqual([{ kind: "bullets", items: [[text("one")], [text("two")]] }]);
+    expect(formatReply("* one\n\n* two")).toEqual([bullets(li(text("one")), li(text("two")))]);
   });
 
   it("joins an indented line under an item to that item", () => {
@@ -97,7 +99,7 @@ describe("formatReply: blocks", () => {
 
   it("starts a new list when bullets turn to numbers", () => {
     expect(formatReply("- a\n1. b")).toEqual([
-      { kind: "bullets", items: [[text("a")]] },
+      bullets(li(text("a"))),
       { kind: "numbers", items: [{ n: 1, children: [text("b")] }] },
     ]);
   });
@@ -108,7 +110,59 @@ describe("formatReply: blocks", () => {
   });
 
   it("leaves a line that only looks like a marker as written", () => {
-    expect(formatReply("*\n-\n#hashtag\n---\n2027.")).toEqual([para(text("*\n-\n#hashtag\n---\n2027."))]);
+    expect(formatReply("*\n-\n#hashtag\n2027.")).toEqual([para(text("*\n-\n#hashtag\n2027."))]);
+  });
+
+  it("draws a rule line as a rule, never a bullet", () => {
+    for (const rule of ["* * *", "---", "***", "  - - -", "___", "** **"]) {
+      expect(formatReply(`Tokyo.\n${rule}\nKyoto.`)).toEqual([para(text("Tokyo.")), { kind: "rule" }, para(text("Kyoto."))]);
+    }
+  });
+
+  it("nests an indented bullet under the item above it", () => {
+    expect(formatReply("*   **Tokyo:** 3 nights\n    *   Senso-ji\n    *   Ueno\n*   **Kyoto:** 2 nights")).toEqual([
+      bullets(
+        { children: [strong(text("Tokyo:")), text(" 3 nights")], sub: [bullets(li(text("Senso-ji")), li(text("Ueno")))] },
+        li(strong(text("Kyoto:")), text(" 2 nights")),
+      ),
+    ]);
+  });
+
+  it("keeps one numbered list around a nested bullet list", () => {
+    expect(formatReply("1. **Tokyo**\n   * Senso-ji\n2. **Kyoto**")).toEqual([
+      {
+        kind: "numbers",
+        items: [
+          { n: 1, children: [strong(text("Tokyo"))], sub: [bullets(li(text("Senso-ji")))] },
+          { n: 2, children: [strong(text("Kyoto"))] },
+        ],
+      },
+    ]);
+  });
+
+  it("nests three deep and flattens anything deeper to the third level", () => {
+    const blocks = formatReply("- a\n  - b\n    - c\n      - d\n- e");
+    expect(blocks).toEqual([
+      bullets({ children: [text("a")], sub: [bullets({ children: [text("b")], sub: [bullets(li(text("c")), li(text("d")))] })] }, li(text("e"))),
+    ]);
+  });
+
+  it("puts a numbered list after a bullet list inside the same item", () => {
+    expect(formatReply("- a\n  - b\n  1. c\n- d")).toEqual([
+      bullets({ children: [text("a")], sub: [bullets(li(text("b"))), { kind: "numbers", items: [{ n: 1, children: [text("c")] }] }] }, li(text("d"))),
+    ]);
+  });
+
+  it("joins an indented line to the nested item above it", () => {
+    expect(formatReply("- a\n  - b\n    more")).toEqual([bullets({ children: [text("a")], sub: [bullets(li(text("b\nmore")))] })]);
+  });
+
+  it("keeps a numbered line past 999 in its list", () => {
+    expect(formatReply("998. a\n999. b\n1000. c")).toEqual([
+      { kind: "numbers", items: [{ n: 998, children: [text("a")] }, { n: 999, children: [text("b")] }, { n: 1000, children: [text("c")] }] },
+    ]);
+    // A year at the start of a line isn't a list.
+    expect(formatReply("2027. A good year.")).toEqual([para(text("2027. A good year."))]);
   });
 });
 
@@ -141,6 +195,38 @@ describe("formatReply: inline", () => {
   });
 });
 
+describe("formatReply: escapes, links and addresses", () => {
+  it("shows an escaped marker as the bare character, never as formatting", () => {
+    expect(words(formatReply("5 \\* 3 and \\*not em\\*"))).toBe("5 * 3 and *not em*");
+    expect(formatReply("\\*not em\\* and \\_nor this\\_").every((b) => b.kind === "paragraph" && b.children.every((c) => c.kind === "text"))).toBe(true);
+    expect(words(formatReply("\\# not a heading\n\\* not a bullet\n\\`not code\\` \\[not a link](x)"))).toBe("# not a heading\n* not a bullet\n`not code` [not a link](x)");
+    expect(formatReply("\\# not a heading\n\\* not a bullet")).toHaveLength(1);
+    expect(formatReply("**bold \\* star**")).toEqual([para(strong(text("bold * star")))]);
+    expect(formatReply("*real\\* thing*")).toEqual([para(em(text("real* thing")))]);
+  });
+
+  it("never drops the words after a link", () => {
+    expect(words(formatReply("see [the guide](x) first"))).toBe("see the guide first");
+    expect(words(formatReply("Tokyo [3 nights](approx) then Kyoto"))).toBe("Tokyo 3 nights then Kyoto");
+  });
+
+  it("leaves underscores inside an address or a path alone", () => {
+    for (const s of ["www.jnto.go.jp/_eng_/", "see https://example.jp/_a_b_/c_d_ now", "C:/_data_/x", "folder/_notes_.txt", "the folder (_data_/raw)"]) {
+      expect(formatReply(s)).toEqual([para(text(s))]);
+    }
+  });
+});
+
+describe("formatInline: one line, bold and emphasis only", () => {
+  it("reads bold and emphasis", () => {
+    expect(formatInline("The **food** city, *quietly* good")).toEqual([text("The "), strong(text("food")), text(" city, "), em(text("quietly")), text(" good")]);
+  });
+
+  it("reads no lists, headings or paragraphs, and keeps the line's words", () => {
+    expect(formatInline("* a list? # no\n\n- never")).toEqual([text("* a list? # no\n\n- never")]);
+  });
+});
+
 describe("formatReply: left exactly as written", () => {
   const untouched = [
     "5 * 3 = 15",
@@ -158,7 +244,6 @@ describe("formatReply: left exactly as written", () => {
     "[1] a footnote mark",
     "[text]()",
     "```",
-    "** **",
     "a__b__ c",
     "__a__b",
     "*a*b",
