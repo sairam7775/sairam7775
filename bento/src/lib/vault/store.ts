@@ -150,7 +150,9 @@ export function gapSourceOf(state: TripState, bookings: BookingRow[], dismissed:
 }
 
 /** Columns of `trip_cities` (with the city's name) the gap detector reads. */
-export const GAP_CITY_COLUMNS = "city_id, nights, sort_order, arrive_date, depart_date, cities(name)";
+/** With each city's coverage too: Bookings' calm words depend on whether any
+ *  city on the route can be planned. */
+export const GAP_CITY_COLUMNS = "city_id, nights, sort_order, arrive_date, depart_date, cities(name, coverage_tier)";
 
 /** A `trip_cities` row read with `GAP_CITY_COLUMNS`, as the detector takes it. */
 export function gapCityOf(c: { city_id: string; nights: number; sort_order: number; arrive_date: string | null; depart_date: string | null; cities: unknown }): GapCity {

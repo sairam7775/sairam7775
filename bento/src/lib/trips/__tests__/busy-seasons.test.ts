@@ -129,6 +129,6 @@ describe("busyNotes", () => {
     const plain = report(new Set());
     const marked = report(new Set(["busy:new-year:2026"]));
     expect(marked).toEqual(plain);
-    expect(bentoManTip(marked, { welcome: false })).toEqual(bentoManTip(plain, { welcome: false }));
+    expect(bentoManTip(marked, { calm: false, hasRoute: true })).toEqual(bentoManTip(plain, { calm: false, hasRoute: true }));
   });
 });

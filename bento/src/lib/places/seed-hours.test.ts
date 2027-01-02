@@ -73,3 +73,13 @@ describe("hours named in the seed's tips", () => {
     expect(timesIn("Come at 7:30, or by 6am, never after 5 pm or 17:45.")).toEqual([450, 360, 1020, 1065]);
   });
 });
+
+// A ride on a timetable is a timed place, not open ground: without hours the
+// planner would send someone after the last train.
+describe("a timed place drafted without hours", () => {
+  it("keeps the Sagano train to its regular trains", () => {
+    const p = all.find((x) => x.id === "kyt-sagano-train")!;
+    expect([p.opens, p.closes, p.hoursVary]).toEqual(["09:02", "17:04", true]);
+    expect(p.closedWeekdays).toEqual([3]);
+  });
+});

@@ -1,11 +1,12 @@
 import { SubmitButton } from "@/components/form-controls";
+import { writesPaused } from "@/lib/maintenance/switches";
 import { fieldInput, fieldLabel } from "@/components/form-styles";
 import { CHALLENGES, NOTE_MAX, OUTCOMES, type TripReview } from "@/lib/trips/review";
 import { copy } from "@/copy";
 import { saveTripReview } from "./actions";
 
 const r = copy.review;
-const choice = "flex min-h-10 cursor-pointer items-center gap-2.5 text-[0.92rem]";
+const choice = "flex min-h-11 cursor-pointer items-center gap-2.5 text-[0.92rem]";
 const legend = `${fieldLabel} mb-1`;
 
 /** "How did the plan hold up?" — on the trip page once the trip has
@@ -49,7 +50,9 @@ export function TripReviewCard({ tripId, review, days }: { tripId: string; revie
         <textarea id="review-note" name="note" rows={4} maxLength={NOTE_MAX} defaultValue={review?.note ?? ""} placeholder={r.notePlaceholder} className={fieldInput} />
       </div>
       <p className="text-[0.82rem] text-ink-3">{r.privacy}</p>
-      <SubmitButton pending={r.sending} className="min-h-10 self-start rounded-full bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent-deep">
+      {/* Read-only (lib/maintenance): a refusal would lose the note typed. */}
+      {writesPaused() && <p id="review-paused" className="text-[0.84rem] text-ink-2">{copy.maintenance.formPaused}</p>}
+      <SubmitButton pending={r.sending} off={writesPaused()} describedBy={writesPaused() ? "review-paused" : undefined} className="min-h-10 self-start rounded-full bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent-deep">
         {review ? r.update : r.send}
       </SubmitButton>
     </form>

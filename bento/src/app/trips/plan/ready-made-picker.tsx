@@ -62,7 +62,7 @@ export function ReadyMadePicker({ trips, today }: { trips: PickerTrip[]; today: 
           {shown.map((x) => (
             <label key={x.id} className="group">
               <input type="radio" name="trip" value={x.id} checked={chosen === x.id} onChange={() => setChosen(x.id)} className="peer sr-only" />
-              <span className="flex h-full cursor-pointer flex-col gap-1 rounded-tile border border-rule px-4 py-3 text-ink peer-checked:border-accent peer-checked:bg-lacquer peer-checked:text-rice peer-focus-visible:ring-2 peer-focus-visible:ring-accent hover:bg-sunk">
+              <span className="press-flat flex h-full cursor-pointer flex-col gap-1 rounded-tile border border-rule px-4 py-3 text-ink peer-checked:border-accent peer-checked:bg-lacquer peer-checked:text-rice peer-focus-visible:ring-2 peer-focus-visible:ring-accent hover:bg-sunk">
                 <span className="font-medium">{x.title}</span>
                 <span className="text-[0.84rem] text-ink-2 group-has-[:checked]:text-rice">{x.summary}</span>
               </span>

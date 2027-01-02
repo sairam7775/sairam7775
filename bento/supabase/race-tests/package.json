@@ -1,0 +1,11 @@
+{
+  "name": "bento-race-tests",
+  "private": true,
+  "description": "The race bench's own install (npm run test:races in bento/). A development tool: never part of the app's install, build or what it serves.",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "devDependencies": {
+    "@types/pg": "8.23.1",
+    "embedded-postgres": "17.12.0-beta.19",
+    "pg": "8.23.1"
+  }
+}

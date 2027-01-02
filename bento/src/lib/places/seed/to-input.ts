@@ -48,6 +48,8 @@ export function seedToPlaceInput(
     lat: s.lat,
     lon: s.lon,
     seasons: s.seasons ?? [],
+    // Only where the seed has its own, so other places keep their shape.
+    ...(s.shelter ? { shelter: s.shelter } : {}),
     crowdNote: s.crowdNote,
     localTip: s.tip,
   };

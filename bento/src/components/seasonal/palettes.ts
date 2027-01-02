@@ -57,7 +57,30 @@ export const PALETTES: Record<Background, { light: Palette; dark: Palette }> = {
   },
 };
 
-const flat = (p: Palette): Record<string, string> => ({
+/** How strongly each theme prints the patterns: an opacity over the paper,
+ *  gently softened so the paper stays quiet beside text. The gold edges,
+ *  shadows and subjects print at full strength. */
+export const PATTERN: Record<"light" | "dark", number> = { light: 0.75, dark: 0.6 };
+
+const lum = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+/** The dark theme's halo behind text that sits straight on the backdrop
+ *  (globals.css, "Text halo"): the deepest of the scene's sky and papers, so
+ *  it reads as the night paper wiping the lines from around each letter. The
+ *  light theme's halo is the page colour itself: a pale scene colour tints
+ *  grey text where it meets a paper of another hue (Fuji's blue on its peach
+ *  sky), while the warm page white passes for the paper everywhere. */
+export function nightHalo(p: Palette): string {
+  return [...p.sky, ...p.paper].sort((x, y) => lum(x) - lum(y))[0];
+}
+
+const flat = (p: Palette, pattern: number): Record<string, string> => ({
   sky0: p.sky[0],
   sky1: p.sky[1],
   disc: p.disc ?? "transparent",
@@ -66,6 +89,7 @@ const flat = (p: Palette): Record<string, string> => ({
   edge: p.edge,
   art0: p.art?.[0] ?? "transparent",
   art1: p.art?.[1] ?? "transparent",
+  pattern: String(pattern),
 });
 
 /** Both themes' colours as CSS variables, for the backdrop's style.
@@ -74,7 +98,13 @@ const flat = (p: Palette): Record<string, string> => ({
 export function cssVars(scene: Background): Record<string, string> {
   const { light, dark } = PALETTES[scene];
   return Object.fromEntries([
-    ...Object.entries(flat(light)).map(([k, v]) => [`--light-${k}`, v]),
-    ...Object.entries(flat(dark)).map(([k, v]) => [`--dark-${k}`, v]),
+    ...Object.entries(flat(light, PATTERN.light)).map(([k, v]) => [`--light-${k}`, v]),
+    ...Object.entries(flat(dark, PATTERN.dark)).map(([k, v]) => [`--dark-${k}`, v]),
   ]);
+}
+
+/** The scene's night halo as a CSS variable for the page root
+ *  (background.tsx sets it while the scene shows). */
+export function haloVars(scene: Background): Record<string, string> {
+  return { "--dark-halo": nightHalo(PALETTES[scene].dark) };
 }

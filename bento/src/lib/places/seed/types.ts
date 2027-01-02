@@ -4,6 +4,8 @@
  *  hidden from travellers until a human verifies it in /admin. Facts are
  *  checkable against a source; judgement is what a friend would tell you.
  *  Both are seed values until signed off. */
+import type { PartClosure } from "@/lib/engine/types";
+import type { Shelter } from "@/lib/engine/shelter";
 import type { BookingRequirement, InterestTag } from "@/lib/types";
 
 /** One date's hours, "YYYY-MM-DD" and "HH:MM", closing after opening. */
@@ -22,6 +24,11 @@ export interface PlaceSeed {
    *  viewpoint · park · nature · hike · memorial · food · shopping · onsen ·
    *  aquarium · performance · sport · island */
   category: string;
+  /** How much of it is under cover, only where its category's default
+   *  (`CATEGORY_SHELTER`, engine/shelter.ts) is wrong: an observation deck
+   *  is indoors, a temple seen from its garden path is outdoors. Never the
+   *  default again. Set by id in a migration too (0059). */
+  shelter?: Shelter;
   lat: number;
   lon: number;
   /** Station id in the transit seed, or null when only a bus or walk serves it. */
@@ -86,6 +93,13 @@ export interface PlaceSeed {
    *  New Year closure published for one year, or a dated maintenance
    *  shutdown. Only from the place's own page, with a comment naming it. */
   closedDates?: string[];
+  /** Named parts shut on given dates while the place itself is open (a
+   *  palace inside a castle's grounds): `part` is a short name read after
+   *  "its" ("Ninomaru Palace"), `dates` real "YYYY-MM-DD" dates, a rule
+   *  turned into dates only as far as the page gives them. Only from the
+   *  place's own page, with a comment naming it. Never a closing day: the
+   *  traveller is warned, and the planner doesn't read it. */
+  partClosures?: PartClosure[];
   conflicts?: string[];
   pairs?: string[];
   seasons?: string[];

@@ -10,7 +10,7 @@ import { copy } from "@/copy";
 import { runBentoMan } from "../chat";
 import { ZERO_USAGE } from "../cost";
 import type { ModelResult } from "../provider";
-import { OutcomeUnknownError } from "../store";
+import { OutcomeUnknownError, PlanChangedError } from "../store";
 
 const nov = { title: "Kansai", startDate: "2026-11-20", endDate: "2026-11-29", partySize: 2 };
 const routed: MemorySetup = {
@@ -207,5 +207,102 @@ describe("set_trip_dates when the save can't be confirmed", () => {
     const r = await runBentoMan({ store: unconfirmed(), provider: { model: "claude-opus-5", call }, today: "2026-09-15", message: "We go 20 to 29 November." });
     expect(r.text).toBe(said);
     expect(r.text).not.toContain(copy.chat.notChanged);
+  });
+});
+
+describe("set_trip_dates when the plan kept changing while the dates were worked out (0054)", () => {
+  it("tells the model the words it always gets for a failed change, never the Edit trip form's line", async () => {
+    const store = new MemoryStore({ cities: [] });
+    store.setTripDates = async () => { throw new PlanChangedError(); };
+    const r = await runTool("set_trip_dates", { start_date: "2026-11-20", end_date: "2026-11-29" }, ctxFor(store));
+    // The same result a failure that isn't an Error has always given.
+    const plain = new MemoryStore({ cities: [] });
+    plain.setTripDates = async () => { throw "not an Error"; };
+    const before = await runTool("set_trip_dates", { start_date: "2026-11-20", end_date: "2026-11-29" }, ctxFor(plain));
+    expect(r).toEqual(before);
+    expect(r.result).not.toContain(copy.plan.dates.planChangedMeanwhile);
+  });
+});
+
+describe("a turn that moves the dates itself, then proposes (0054)", () => {
+  const auto = (): MemoryStore => new MemoryStore({ ...routed, prefs: { autoApplyDates: true } });
+
+  it("re-stamps from the fresh read after its own change, when nothing was proposed yet", async () => {
+    const store = auto();
+    let restamps = 0;
+    store.restamp = async () => { restamps++; };
+    const r = JSON.parse((await runTool("set_trip_dates", { start_date: "2026-11-21", end_date: "2026-11-30" }, ctxFor(store))).result);
+    expect(r).toMatchObject({ saved: true });
+    expect(restamps).toBe(1);
+  });
+
+  it("keeps the first stamp when the turn proposed something before the change, and on a refused change", async () => {
+    const store = auto();
+    let restamps = 0;
+    store.restamp = async () => { restamps++; };
+    const ctx = { ...ctxFor(store), proposal: { summary: "Earlier", days: [] } };
+    await runTool("set_trip_dates", { start_date: "2026-11-21", end_date: "2026-11-30" }, ctx);
+    expect(restamps).toBe(0);
+    const refused = auto();
+    refused.restamp = async () => { restamps++; };
+    refused.setTripDates = async () => { throw new Error("no"); };
+    await runTool("set_trip_dates", { start_date: "2026-11-21", end_date: "2026-11-30" }, ctxFor(refused));
+    expect(restamps).toBe(0);
+  });
+
+  it("in memory: the route it proposes after its own date change is accepted, a Kyoto stop with it", async () => {
+    const store = new MemoryStore({
+      trip: { startDate: "2026-11-23", endDate: "2026-11-28" },
+      cities: [{ cityId: "kyoto-city", nights: 2 }, { cityId: "osaka-city", nights: 3 }],
+      prefs: { autoApplyDates: true },
+      days: [{ date: "2026-11-23", cityId: "kyoto-city", items: [{ placeId: "custom:k", customName: "K", name: "K", sortOrder: 0, startMin: 600, durationMin: 60, locked: false, reason: null, reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null }] }],
+    });
+    await store.state();
+    expect(JSON.parse((await runTool("set_trip_dates", { start_date: "2026-11-24", end_date: "2026-11-29" }, ctxFor(store))).result)).toMatchObject({ saved: true });
+    const city = (cityId: string, nights: number) => ({ cityId, name: cityId, nights, reason: null, budgetBand: null, arriveDate: null, departDate: null, tier: "deep" as const });
+    const p = { summary: "Osaka only", days: [], route: { kind: "route" as const, before: [city("kyoto-city", 2), city("osaka-city", 3)], after: [city("osaka-city", 5)], summary: "", verdict: "fine" as const, arithmetic: "" } };
+    const { id } = await store.append("assistant", "Osaka only?", p);
+    await expect(store.applyProposal(p, id)).resolves.toBeUndefined();
+  });
+});
+
+describe("a stop saved elsewhere after the turn read the trip, before its own write (0054)", () => {
+  const stop = (name: string) => ({ placeId: `custom:${name.toLowerCase()}`, customName: name, name, sortOrder: 0, startMin: 600, durationMin: 60, locked: false, reason: null, reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null });
+  const city = (cityId: string, nights: number) => ({ cityId, name: cityId, nights, reason: null, budgetBand: null, arriveDate: null, departDate: null, tier: "deep" as const });
+  const osakaOnly = () => ({ summary: "Osaka only", days: [], route: { kind: "route" as const, before: [city("kyoto-city", 2), city("osaka-city", 3)], after: [city("osaka-city", 5)], summary: "", verdict: "fine" as const, arithmetic: "" } });
+  for (const [what, input] of [
+    ["a date move", { start_date: "2026-11-24", end_date: "2026-11-29" }],
+    ["only a rename", { title: "Kansai, renamed" }],
+  ] as const) {
+    it(`in memory: survives the turn's route (${what})`, async () => {
+      const store = new MemoryStore({
+        trip: { startDate: "2026-11-23", endDate: "2026-11-28" },
+        cities: [{ cityId: "kyoto-city", nights: 2 }, { cityId: "osaka-city", nights: 3 }],
+        prefs: { autoApplyDates: true },
+        days: [{ date: "2026-11-23", cityId: "kyoto-city", items: [stop("Kyoto stop")] }],
+      });
+      await store.append("user", "Move it a day and drop Kyoto");
+      await store.state(); // the turn's first read
+      await store.saveDay({ date: "2026-11-24", cityId: "kyoto-city", items: [stop("Other tab")] }); // another tab
+      expect(JSON.parse((await runTool("set_trip_dates", input, ctxFor(store))).result)).toMatchObject({ saved: true });
+      const p = osakaOnly();
+      const { id } = await store.append("assistant", "Osaka only?", p);
+      await expect(store.applyProposal(p, id)).rejects.toThrow(copy.trip.proposals.staleDay);
+      expect(store.days.flatMap((d) => d.items.map((i) => i.name)).sort()).toEqual(["Kyoto stop", "Other tab"]);
+    });
+  }
+  it("in memory: with nothing saved elsewhere, the turn's route after its own date move is still accepted", async () => {
+    const store = new MemoryStore({
+      trip: { startDate: "2026-11-23", endDate: "2026-11-28" },
+      cities: [{ cityId: "kyoto-city", nights: 2 }, { cityId: "osaka-city", nights: 3 }],
+      prefs: { autoApplyDates: true },
+      days: [{ date: "2026-11-23", cityId: "kyoto-city", items: [stop("Kyoto stop")] }],
+    });
+    await store.append("user", "Move it a day and drop Kyoto");
+    await store.state();
+    await runTool("set_trip_dates", { start_date: "2026-11-24", end_date: "2026-11-29" }, ctxFor(store));
+    const p = osakaOnly();
+    const { id } = await store.append("assistant", "Osaka only?", p);
+    await expect(store.applyProposal(p, id)).resolves.toBeUndefined();
   });
 });

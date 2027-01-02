@@ -313,3 +313,22 @@ describe("stop edits are written only onto the day the page showed", () => {
     });
   }
 });
+
+describe("re-plan this day, on a day planned for rain with a ticketed stop it would miss", () => {
+  it("says so in the page's words and proposes nothing", async () => {
+    const date = "2026-11-24";
+    const item = (placeId: string, name: string, sortOrder: number, startMin: number) =>
+      ({ placeId, name, sortOrder, startMin, durationMin: 60, locked: false, reason: "", reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null });
+    // Saved starting at 11:00 (the first stop), with a booked garden at 09:00:
+    // the kept start can't reach the ticket's time.
+    const store = new MemoryStore({
+      trip: nov, cities: [{ cityId: "osaka-city", nights: 2 }, { cityId: "kyoto-city", nights: 5 }, { cityId: "hiroshima-city", nights: 2 }],
+      days: [{ date, cityId: "kyoto-city", underCover: true, items: [item("kyt-sanjusangendo", "Sanjusangen-do", 0, 660), item("kyt-okochi-sanso", "Okochi Sanso Villa", 1, 540)] }],
+      bookings: [{ type: "activity", title: "Okochi Sanso Villa", startsOn: date, placeId: "kyt-okochi-sanso" }],
+    });
+    mocks.store = store;
+    const append = vi.spyOn(store, "append");
+    expect(await errorShown(date)).toBe(copy.trip.replan.errors.bookingClash("Okochi Sanso Villa", "09:00"));
+    expect(append).not.toHaveBeenCalled();
+  });
+});

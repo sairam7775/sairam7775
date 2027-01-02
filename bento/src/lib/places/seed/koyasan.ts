@@ -23,7 +23,7 @@ const c = "koyasan";
  *  words and Kongobuji's tip. */
 export const koyasan: PlaceSeed[] = [
   // The lantern hall's position; the walk is the shorter way in.
-  draft({ id: "koy-okunoin", city: c, name: "Okunoin", nameJa: "奥之院", category: "temple", lat: 34.223, lon: 135.6057,
+  draft({ id: "koy-okunoin", city: c, name: "Okunoin", nameJa: "奥之院", category: "temple", shelter: "outdoor", lat: 34.223, lon: 135.6057,
     station: "okunoin-mae", walk: 15, tags: ["shrines", "history", "nature"], energy: 0.4, crowd: 0.5, discovery: 0.1, signature: 0.95, physical: 0.4,
     taste: 60, typical: 90, full: 120, window: ["before 10:00"],
     crowdNote: "Day visitors come between late morning and mid-afternoon; early, the cedar path is nearly empty.",
@@ -38,7 +38,7 @@ export const koyasan: PlaceSeed[] = [
     tip: "The grounds are free and always open; the Great Pagoda and the main hall are ¥500 each, last entry 16:30. The heart of Koyasan: inside the vermilion pagoda, statues and painted pillars make a mandala, a map of the Buddhist universe, that you can walk into.",
     cost: 1000, closedWeekdays: [], seasons: ["koyo"], pairs: ["koy-kongobuji", "koy-reihokan"], sources: ["koyasan.or.jp/kongobuji/charges/", "japan-guide.com/e/e4902.html"] }),
 
-  draft({ id: "koy-kongobuji", city: c, name: "Kongobuji Temple", nameJa: "金剛峯寺", category: "temple", lat: 34.2139, lon: 135.5837,
+  draft({ id: "koy-kongobuji", city: c, name: "Kongobuji Temple", nameJa: "金剛峯寺", category: "temple", shelter: "indoor", lat: 34.2139, lon: 135.5837,
     station: "senjuinbashi", walk: 5, tags: ["shrines", "history", "art"], energy: 0.2, crowd: 0.5, discovery: 0.1, signature: 0.85, physical: 0.2,
     taste: 30, typical: 50, full: 75, opens: "08:30", closes: "17:00",
     crowdNote: "Tour groups come through around midday; the first hour is quiet.",
@@ -78,7 +78,7 @@ export const koyasan: PlaceSeed[] = [
     cost: 300, closedWeekdays: [], seasons: ["koyo"], sources: ["kongosanmaiin.or.jp/en/home"] }),
 
   // Walk ESTIMATED.
-  draft({ id: "koy-daimon", city: c, name: "Daimon Gate", nameJa: "大門", category: "temple", lat: 34.2131, lon: 135.5729,
+  draft({ id: "koy-daimon", city: c, name: "Daimon Gate", nameJa: "大門", category: "temple", shelter: "outdoor", lat: 34.2131, lon: 135.5729,
     station: "senjuinbashi", walk: 18, tags: ["history", "nature"], energy: 0.3, crowd: 0.2, discovery: 0.3, signature: 0.55, physical: 0.3,
     taste: 10, typical: 20, full: 30, window: ["after 16:00"],
     crowdNote: "A few people at a time, a few more at sunset.",

@@ -55,7 +55,7 @@ describe("toyama.ts", () => {
   it("changes no journey between other cities", () => {
     const own = new Set(toyama.stations.map((s) => s.id));
     const without = buildGraph(stations.filter((s) => !own.has(s.id)), edges.filter((e) => !own.has(e.from) && !own.has(e.to)));
-    const cities = MAINLAND.filter((c) => c !== "toyama-city");
+    const cities = MAINLAND.filter((c) => c !== "toyama-city" && c !== "tateyama");
     for (const a of cities) for (const b of cities) if (a !== b)
       expect(fastestBetweenCities(a, b, g), `${a} → ${b}`).toEqual(fastestBetweenCities(a, b, without));
   }, WHOLE_NETWORK_MS);

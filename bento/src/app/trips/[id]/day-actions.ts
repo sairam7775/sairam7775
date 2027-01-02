@@ -1,5 +1,6 @@
 "use server";
 
+import { pausedMessage, refuseWhilePaused } from "@/lib/maintenance/guard";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { copy } from "@/copy";
@@ -16,9 +17,10 @@ import { usualDayStart } from "@/lib/engine/schedule";
 import { arrivalMin, lateMove, savedDayStart, toFive } from "@/lib/engine/travel-day";
 import { SupabaseStore } from "@/lib/bento-man/store.supabase";
 import { clock, dayBase } from "@/lib/bento-man/diff";
-import { OutcomeUnknownError, StaleDayError, type DayCheck, type DayRow, type ItemRow, type TripState, type TripStore } from "@/lib/bento-man/store";
+import { OutcomeUnknownError, StaleDayError, swapRouteOf, type DayCheck, type DayRow, type ItemRow, type TripState, type TripStore } from "@/lib/bento-man/store";
 import { bookedPlaceIds } from "@/lib/vault/match";
 import { daySeen } from "@/lib/trips/day-seen";
+import { moveTo } from "./hold-to-drag";
 
 /** The traveller's own edits to a day. They apply at once — drag, pin,
  *  remove are decisions, not suggestions — and the engine re-times the
@@ -32,6 +34,7 @@ const WithPlace = Base.extend({ placeId: z.string().min(1) });
 const fmt = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(copy.locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
 export async function reorderDay(formData: FormData) {
+  await refuseWhilePaused();
   const { store, tripId, date } = await guard(formData);
   const order = z.array(z.string()).safeParse(JSON.parse(String(formData.get("order") ?? "[]")));
   if (!order.success) redirect(`/trips/${tripId}?day=${date}`);
@@ -45,20 +48,20 @@ export async function reorderDay(formData: FormData) {
 }
 
 export async function moveItem(formData: FormData) {
+  await refuseWhilePaused();
   const { store, tripId, date, placeId } = await guardPlace(formData);
   const dir = formData.get("dir") === "up" ? -1 : 1;
   const edited = await stopEdit(store, formData, date, (items) => {
     const i = items.findIndex((x) => x.placeId === placeId);
     const j = i + dir;
     if (i < 0 || j < 0 || j >= items.length) return items;
-    const next = [...items];
-    [next[i], next[j]] = [next[j], next[i]];
-    return next;
+    return moveTo(items, i, j);
   });
   done(tripId, date, edited);
 }
 
 export async function togglePin(formData: FormData) {
+  await refuseWhilePaused();
   const { store, tripId, date, placeId } = await guardPlace(formData);
   const edited = await stopEdit(store, formData, date, (items) =>
     items.map((it) => (it.placeId === placeId ? { ...it, locked: !it.locked } : it)),
@@ -67,6 +70,7 @@ export async function togglePin(formData: FormData) {
 }
 
 export async function removeItem(formData: FormData) {
+  await refuseWhilePaused();
   const { store, tripId, date, placeId } = await guardPlace(formData);
   const edited = await stopEdit(store, formData, date, (items) => items.filter((it) => it.placeId !== placeId));
   done(tripId, date, edited);
@@ -95,6 +99,7 @@ async function stopEdit(store: TripStore, formData: FormData, date: string, edit
 /** The engine re-plans the day around what is pinned; the result is a
  *  proposal in the conversation, same as if Bento Man had been asked. */
 export async function replanDayAction(formData: FormData) {
+  await refuseWhilePaused();
   const { store, tripId, date } = await guard(formData);
   const state = await store.state();
   const day = state.days.find((d) => d.date === date);
@@ -123,6 +128,7 @@ function replanError(r: ReplanFailure, pinned: ItemRow[]): string {
       const name = pinned.find((i) => i.placeId === r.placeId)?.name;
       return t.placeGone(name && name !== r.placeId && name !== copy.plan.day.savedStop ? name : null);
     }
+    case "booking-clash": return t.bookingClash(r.place, r.time);
     default: return t.failed;
   }
 }
@@ -218,10 +224,11 @@ async function dayClock(store: TripStore, date: string, orNew = false): Promise<
 }
 
 /** The day as this read saw it, for the checked write (0038): its stops
- *  and its saved city (none for a route day with nothing saved yet). */
+ *  and its saved city (none for a route day with nothing saved yet), and
+ *  the route and dates the same read gave it (0054). */
 function readCheck(ctx: DayClock): DayCheck {
   const saved = ctx.state.days.find((d) => d.date === ctx.day.date);
-  return { base: dayBase(ctx.day.items), wasCity: saved?.cityId ?? null };
+  return { base: dayBase(ctx.day.items), wasCity: saved?.cityId ?? null, route: swapRouteOf(ctx.state) };
 }
 
 /** A day's stops as the re-timer takes them: a pin keeps its time. */
@@ -242,6 +249,21 @@ function done(tripId: string, date: string, edited?: { lifted: boolean; error?: 
   revalidatePath(`/trips/${tripId}`);
   if (edited?.error) redirect(`/trips/${tripId}?day=${date}&error=${encodeURIComponent(edited.error)}`);
   redirect(`/trips/${tripId}?day=${date}${edited?.lifted ? "&note=start-lifted" : ""}`);
+}
+
+// --------------------------------------------------- the rain mark
+
+/** The rain mark off (0059): later re-plans of the day plan as usual. Only
+ *  the mark changes, through the traveller's own session (RLS), under the
+ *  trip lock (`clear_under_cover`), so an Accept at the same moment can't
+ *  write it back. */
+export async function clearRainDay(formData: FormData) {
+  await refuseWhilePaused();
+  const { db, tripId, date } = await guard(formData);
+  const { error } = await db.rpc("clear_under_cover", { p_trip: tripId, p_date: date });
+  if (error) throw error;
+  revalidatePath(`/trips/${tripId}`);
+  redirect(`/trips/${tripId}?day=${date}`);
 }
 
 async function guard(formData: FormData) {
@@ -285,6 +307,8 @@ const ad = copy.day.addPlace;
  *  city, read through `places_public` (never `places`). The traveller's
  *  own trip only: RLS reads no other trip's state. */
 export async function placesForDay(input: { tripId: string; date: string }): Promise<{ places: DayPlaceOption[] } | { error: string }> {
+  const paused = pausedMessage("down");
+  if (paused) return { error: paused };
   const parsed = Base.safeParse(input);
   if (!parsed.success) return { error: ad.errors.badInput };
   const signedIn = await signedInStore(parsed.data.tripId);
@@ -311,6 +335,8 @@ export async function placesForDay(input: { tripId: string; date: string }): Pro
  *  then it goes in at the same spot and the day shows its usual warnings.
  *  Applied at once and re-timed by `retimeDay`, like every hand edit. */
 export async function addPlaceToDay(input: { tripId: string; date: string; placeId: string; anyway?: boolean }): Promise<AddPlaceResult> {
+  const paused = pausedMessage();
+  if (paused) return { status: "error", error: paused };
   const parsed = AddPlace.safeParse(input);
   if (!parsed.success) return { status: "error", error: ad.errors.badInput };
   const { tripId, date, placeId, anyway } = parsed.data;
@@ -395,6 +421,8 @@ const AddCustom = Base.extend({ name: CustomName, durationMin: z.number().int().
  *  guessed, and the clock's own facts (over budget, past the day's end)
  *  said. The box marks it as unchecked. */
 export async function addCustomStop(input: { tripId: string; date: string; name: string; durationMin: number }): Promise<AddCustomResult> {
+  const paused = pausedMessage();
+  if (paused) return { status: "error", error: paused };
   const parsed = AddCustom.safeParse(input);
   if (!parsed.success) return { status: "error", error: ad.errors.badInput };
   const { tripId, date, name, durationMin } = parsed.data;

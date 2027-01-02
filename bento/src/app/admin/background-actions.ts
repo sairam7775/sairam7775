@@ -1,5 +1,6 @@
 "use server";
 
+import { refuseWhilePaused } from "@/lib/maintenance/guard";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -25,6 +26,7 @@ const edit = z.object({
  *  Saving a checked background sends it back to draft: changed words are
  *  checked again before a traveller sees them, as with places. */
 export async function saveBackground(formData: FormData) {
+  await refuseWhilePaused();
   const { user, db } = await requireAdmin();
   const parsed = edit.safeParse({ placeId: formData.get("placeId"), body: formData.get("body") ?? "", sources: formData.get("sources") });
   if (!parsed.success) redirect(to({ error: parsed.error.issues[0].message }));
@@ -46,6 +48,7 @@ const approval = z.object({ placeId, seen: z.string().min(1, "Reload the page an
  *  only the draft the admin was shown: `seen` is that draft's updated_at,
  *  so a draft saved or redrafted since is never signed unseen. */
 export async function approveBackground(formData: FormData) {
+  await refuseWhilePaused();
   const { user, db } = await requireAdmin();
   const parsed = approval.safeParse({ placeId: formData.get("placeId"), seen: formData.get("seen") ?? "" });
   if (!parsed.success) redirect(to({ error: parsed.error.issues[0].message }));

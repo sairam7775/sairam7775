@@ -12,7 +12,7 @@ const c = "kobe";
 export const kobe: PlaceSeed[] = [
   // Position: the Uroko House, at the top of the quarter. Hours: its
   // group's (uroko-no-ie); some houses open at 9:30. Walk ESTIMATED.
-  draft({ id: "kob-kitano", city: c, name: "Kitano Foreign Houses", nameJa: "北野異人館街", category: "district", lat: 34.7029, lon: 135.1907,
+  draft({ id: "kob-kitano", city: c, name: "Kitano Foreign Houses", nameJa: "北野異人館街", category: "district", shelter: "partly", lat: 34.7029, lon: 135.1907,
     station: "sannomiya", walk: 16, tags: ["history", "art"], energy: 0.4, crowd: 0.5, discovery: 0.2, signature: 0.75, physical: 0.5,
     taste: 40, typical: 80, full: 140, opens: "10:00", closes: "17:00", hoursVary: true,
     crowdNote: "Busiest on weekend afternoons; weekday mornings are easy.",
@@ -25,7 +25,7 @@ export const kobe: PlaceSeed[] = [
   // (walkerplus.com) and in winter 2027: 22 January to 19 February by its
   // own page as Antigravity read it, 23 January to 12 February by
   // walkerplus.com; the longer, kept for every year until the next dates.
-  draft({ id: "kob-herb-gardens", city: c, name: "Nunobiki Herb Gardens and Ropeway", nameJa: "神戸布引ハーブ園", category: "garden", lat: 34.7045, lon: 135.1938,
+  draft({ id: "kob-herb-gardens", city: c, name: "Nunobiki Herb Gardens and Ropeway", nameJa: "神戸布引ハーブ園", category: "garden", shelter: "partly", lat: 34.7045, lon: 135.1938,
     station: "shin-kobe", walk: 6, tags: ["nature"], energy: 0.3, crowd: 0.5, discovery: 0.2, signature: 0.75, physical: 0.3,
     taste: 60, typical: 100, full: 150, opens: "10:00", closes: "17:00", hoursVary: true, closedYearly: ["01-22..02-19", "08-31..09-03"],
     crowdNote: "Busy on sunny weekends and during the Christmas market; weekday mornings are calm.",
@@ -63,7 +63,7 @@ export const kobe: PlaceSeed[] = [
 
   // Walk ESTIMATED. Open at New Year too: the short hours and closing days
   // its page gives are the terrace restaurant's. Last entry 22:30.
-  draft({ id: "kob-port-tower", city: c, name: "Kobe Port Tower", nameJa: "神戸ポートタワー", category: "viewpoint", lat: 34.6826, lon: 135.1867,
+  draft({ id: "kob-port-tower", city: c, name: "Kobe Port Tower", nameJa: "神戸ポートタワー", category: "viewpoint", shelter: "indoor", lat: 34.6826, lon: 135.1867,
     station: "motomachi", walk: 14, tags: ["art"], energy: 0.1, crowd: 0.5, discovery: 0.1, signature: 0.65, physical: 0.1,
     taste: 30, typical: 45, full: 75, window: ["after 16:30"], opens: "09:00", closes: "23:00", booking: "recommended",
     crowdNote: "Fills just before sunset; mornings are quiet.",
@@ -71,7 +71,7 @@ export const kobe: PlaceSeed[] = [
     cost: 1200, closedWeekdays: [], pairs: ["kob-meriken-park"], sources: ["kobe-port-tower.com", "japan-guide.com/e/e3552.html"] }),
 
   // Position approximate: Mosaic, on the water. Walk ESTIMATED.
-  draft({ id: "kob-harborland", city: c, name: "Kobe Harborland", nameJa: "神戸ハーバーランド", category: "district", lat: 34.6795, lon: 135.1845,
+  draft({ id: "kob-harborland", city: c, name: "Kobe Harborland", nameJa: "神戸ハーバーランド", category: "district", shelter: "partly", lat: 34.6795, lon: 135.1845,
     station: "kobe", walk: 9, tags: ["shopping", "food", "nightlife"], energy: 0.2, crowd: 0.5, discovery: 0.2, signature: 0.5, physical: 0.1,
     taste: 30, typical: 70, full: 120, window: ["after 17:00"], opens: "10:00", closes: "20:00",
     crowdNote: "Liveliest on weekend evenings.",
@@ -100,7 +100,7 @@ export const kobe: PlaceSeed[] = [
   // Hours and closing days: the main public bath, Kin no Yu, whose closing
   // Tuesdays are the second and fourth: kept closed every Tuesday, and the
   // tip says when. Walk ESTIMATED.
-  draft({ id: "kob-arima", city: c, name: "Arima Onsen", nameJa: "有馬温泉", category: "onsen", lat: 34.7972, lon: 135.2478,
+  draft({ id: "kob-arima", city: c, name: "Arima Onsen", nameJa: "有馬温泉", category: "onsen", shelter: "partly", lat: 34.7972, lon: 135.2478,
     station: "arima-onsen", walk: 5, tags: ["onsen", "history"], energy: 0.2, crowd: 0.6, discovery: 0.2, signature: 0.7, physical: 0.3,
     taste: 60, typical: 120, full: 200, opens: "08:00", closes: "22:00", closedWeekdays: [2], closedYearly: ["01-01"],
     crowdNote: "Busy on weekends and holidays; weekday mornings are calmest.",

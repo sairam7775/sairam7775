@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { selectAll } from "@/lib/supabase/select-all";
 import { buildGraph, type Graph } from "./graph";
@@ -16,7 +17,10 @@ const TTL_MS = 10 * 60 * 1000;
 /** The whole graph from the database, cached per server instance for ten
  *  minutes. Small enough to hold in memory for a long time yet; revisit if
  *  stations pass ~50k. Reference data is readable by any signed-in user
- *  under RLS. */
+ *  under RLS, and by nobody else: a request with no session reads no rows
+ *  and no error, so an empty graph is never cached (it would blank every
+ *  page's trains on this instance for ten minutes). Code with no session
+ *  (the trip reminder cron) reads with its own client, `readGraph`. */
 export async function loadGraph(): Promise<Graph> {
   if (cache && Date.now() - cache.at < TTL_MS) return cache.graph;
   if (!reading) {
@@ -29,7 +33,15 @@ export async function loadGraph(): Promise<Graph> {
 }
 
 async function readGraph(gen: number): Promise<Graph> {
-  const db = await createClient();
+  const graph = await readGraphWith(await createClient());
+  if (gen === generation && graph.stations.size > 0 && graph.out.size > 0) cache = { graph, at: Date.now() };
+  return graph;
+}
+
+/** The whole graph read with the given client, never cached: for code
+ *  that reads as another role than the request's (the trip reminder cron,
+ *  with the service role), so nothing it reads reaches the shared cache. */
+export async function readGraphWith(db: SupabaseClient): Promise<Graph> {
   // Paged on each table's key, so the API's row limit can't cut the graph
   // short; a failed page fails the load and nothing is cached.
   const [st, ed] = await Promise.all([
@@ -65,9 +77,7 @@ async function readGraph(gen: number): Promise<Graph> {
     fareJpy: e.fare_jpy, stops: e.stops ?? 1, note: e.note,
   }));
 
-  const graph = buildGraph(stations, edges);
-  if (gen === generation) cache = { graph, at: Date.now() };
-  return graph;
+  return buildGraph(stations, edges);
 }
 
 export function invalidateGraphCache() {

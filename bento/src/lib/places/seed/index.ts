@@ -10,6 +10,8 @@ import { hiroshima } from "./hiroshima";
 import { kamakura } from "./kamakura";
 import { kanazawa } from "./kanazawa";
 import { kawaguchiko } from "./kawaguchiko";
+import { kawagoe } from "./kawagoe";
+import { kusatsu } from "./kusatsu";
 import { kobe } from "./kobe";
 import { fukuoka } from "./fukuoka";
 import { dazaifu } from "./dazaifu";
@@ -53,7 +55,9 @@ import { ise } from "./ise";
 import { nagano } from "./nagano";
 import { kamikochi } from "./kamikochi";
 import { kisoValley } from "./kiso-valley";
+import { narai } from "./narai";
 import { toyama } from "./toyama";
+import { tateyama } from "./tateyama";
 import { yudanaka } from "./yudanaka";
 import { beppuYufuin } from "./beppu-yufuin";
 import { koyasan } from "./koyasan";
@@ -80,6 +84,8 @@ export const placeSeeds: { file: string; places: PlaceSeed[] }[] = [
   { file: "hakone.ts", places: hakone },
   { file: "nikko.ts", places: nikko },
   { file: "kawaguchiko.ts", places: kawaguchiko },
+  { file: "kawagoe.ts", places: kawagoe },
+  { file: "kusatsu.ts", places: kusatsu },
   { file: "kanazawa.ts", places: kanazawa },
   { file: "shirakawa-go.ts", places: shirakawaGo },
   { file: "koyasan.ts", places: koyasan },
@@ -127,7 +133,9 @@ export const placeSeeds: { file: string; places: PlaceSeed[] }[] = [
   { file: "nagano.ts", places: nagano },
   { file: "kamikochi.ts", places: kamikochi },
   { file: "kiso-valley.ts", places: kisoValley },
+  { file: "narai.ts", places: narai },
   { file: "toyama.ts", places: toyama },
+  { file: "tateyama.ts", places: tateyama },
   { file: "yudanaka.ts", places: yudanaka },
   { file: "beppu-yufuin.ts", places: beppuYufuin },
 ];

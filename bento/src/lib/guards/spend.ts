@@ -57,28 +57,64 @@ export interface Settlement {
   costUsd: number;
 }
 
-/** A hold on the cap for one in-flight call. Settle it exactly once; a
- *  second call does nothing. A call that never reached the model settles
- *  with zero tokens and leaves no trace. */
+/** How a settlement is retried. A try that fails fast (a dropped
+ *  connection, a busy API) is tried again after a short pause; no new try
+ *  starts once the window has passed, so with the last try's write limit
+ *  (15 s, lib/supabase/timeout.ts) a settlement takes at most about 20 s,
+ *  which the chat turn's deadline leaves room for (chat.ts). */
+export const SETTLE_TRIES = 3;
+export const SETTLE_PAUSES_MS = [250, 1_000];
+export const SETTLE_RETRY_WINDOW_MS = 5_000;
+
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** A hold on the cap for one in-flight call. Settle it once: the first
+ *  call's figures are the settlement, sent in ONE round of up to
+ *  `SETTLE_TRIES` tries that ends when the database takes it (a retry is
+ *  safe because settle_spend only touches a hold that is still live).
+ *  Later calls, at the same time or after, wait for that round and send
+ *  nothing: they can't change the figures (the chat route's closing
+ *  `settle(null)` can't wipe a real cost), and a round that failed isn't
+ *  started again, which would push the chat route past its maxDuration.
+ *  A call that never reached the model settles with zero tokens and leaves
+ *  no trace. */
 export class SpendReservation {
-  private done = false;
+  private round: Promise<void> | null = null;
 
   constructor(private readonly id: number, private readonly admin: SupabaseClient) {}
 
   async settle(usage: Settlement | null): Promise<void> {
-    if (this.done) return;
-    this.done = true;
-    const { error } = await this.admin.rpc("settle_spend", {
-      p_id: this.id,
-      p_model: usage?.model ?? "none",
-      p_input_tokens: usage?.inputTokens ?? 0,
-      p_output_tokens: usage?.outputTokens ?? 0,
-      p_cached_tokens: usage?.cachedTokens ?? 0,
-      p_cost: usage?.costUsd ?? 0,
-    });
-    // Unsettled, the estimate stays on the books until it ages out: the
-    // safe direction to fail in. Never let it break the response.
-    if (error) console.error("settle_spend failed", error.message);
+    this.round ??= this.send(usage);
+    return this.round;
+  }
+
+  private async send(usage: Settlement | null): Promise<void> {
+    const started = Date.now();
+    let failure = "";
+    for (let tryNo = 0; tryNo < SETTLE_TRIES; tryNo++) {
+      if (tryNo > 0) {
+        const wait = SETTLE_PAUSES_MS[tryNo - 1] ?? 0;
+        if (Date.now() - started + wait > SETTLE_RETRY_WINDOW_MS) break;
+        await pause(wait);
+      }
+      try {
+        const { error } = await this.admin.rpc("settle_spend", {
+          p_id: this.id,
+          p_model: usage?.model ?? "none",
+          p_input_tokens: usage?.inputTokens ?? 0,
+          p_output_tokens: usage?.outputTokens ?? 0,
+          p_cached_tokens: usage?.cachedTokens ?? 0,
+          p_cost: usage?.costUsd ?? 0,
+        });
+        if (!error) return;
+        failure = error.message;
+      } catch (e) {
+        failure = e instanceof Error ? e.message : String(e);
+      }
+    }
+    // Unsettled, the estimate stays on the books until the month ends
+    // (0052): the safe direction to fail in. Never let it break the response.
+    console.error("settle_spend failed", failure);
   }
 }
 

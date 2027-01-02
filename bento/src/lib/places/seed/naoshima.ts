@@ -50,7 +50,7 @@ export const naoshima: PlaceSeed[] = [
   // Mondays. Minamidera and Kinza by booked time only; Kinza closed to
   // 20 January 2027, Haisha 12 January to 22 February 2027, the rest for
   // the maintenance week (the notice). Some parts not accessible (its page).
-  draft({ id: "nao-art-house", city: c, name: "Art House Project", nameJa: "家プロジェクト", category: "museum", lat: 34.4602, lon: 133.9975,
+  draft({ id: "nao-art-house", city: c, name: "Art House Project", nameJa: "家プロジェクト", category: "museum", shelter: "partly", lat: 34.4602, lon: 133.9975,
     station: "nokyo-mae", walk: 3, tags: ["art", "history"], energy: 0.5, crowd: 0.4, discovery: 0.2, signature: 0.75, physical: 0.4,
     taste: 45, typical: 90, full: 150, booking: "recommended", lead: 3, opens: "10:00", closes: "16:30",
     crowdNote: "Queues at the popular houses at weekends.",

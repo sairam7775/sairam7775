@@ -173,3 +173,134 @@ describe("a long trip's places, read in batches", () => {
     await expect(tripStopWarningPlaces(db, long)).rejects.toThrow("request failed");
   });
 });
+
+// Part closures (0055): read with the places, only for these warnings, and
+// read again without them while the database has no such column yet.
+describe("parts of a place shut that day", () => {
+  const castle = { id: "kyt-nijo-castle", city_id: "kyoto-city", name: "Nijo Castle", category: "castle", verification_status: "verified",
+    duration_taste_min: 60, duration_typical_min: 60, duration_full_min: 60 };
+  // Tuesday 5 January 2027.
+  const tuesday: TripState = { ...state, days: [{ date: "2027-01-05", cityId: "kyoto-city", city: { name: "Kyoto", tier: "deep" }, items: [item("kyt-nijo-castle", 600, 0)] }] };
+  const parts = [{ part: "Ninomaru Palace", dates: ["2027-01-05"] }];
+
+  /** places_public answering one select: an undefined column for one that
+   *  names part_closures when `before0055`, or `fail` for every read. */
+  function db(before0055: boolean, stored: unknown = parts, fail?: { code: string; message: string }) {
+    const selects: string[] = [];
+    const from = vi.fn(() => {
+      let columns = "";
+      const q = {
+        select: (c: string) => { columns = c; selects.push(c); return q; },
+        in: () => q,
+        order: () => q,
+        range: () => q,
+        then: (ok: (v: unknown) => unknown, bad?: (e: unknown) => unknown) => Promise.resolve(fail
+          ? { data: null, error: fail, count: null }
+          : before0055 && columns.includes("part_closures")
+          ? { data: null, error: { code: "42703", message: "column places_public.part_closures does not exist" }, count: null }
+          : { data: [before0055 ? castle : { ...castle, part_closures: stored }], error: null, count: 1 }).then(ok, bad),
+      };
+      return q;
+    });
+    return { db: { from } as unknown as SupabaseClient, selects };
+  }
+
+  it("reads them with the day's places in the same request, and says so under the stop", async () => {
+    const { db: read, selects } = db(false);
+    const places = await stopWarningPlaces(read, tuesday, "2027-01-05");
+    expect(selects).toHaveLength(1);
+    expect(selects[0]).toContain("part_closures");
+    expect(places.get("kyt-nijo-castle")?.partClosures).toEqual(parts);
+    expect(savedStopWarnings({ state: tuesday, date: "2027-01-05", places, bookings: [] }).get("kyt-nijo-castle")).toEqual([copy.plan.fit.partsShut(["Ninomaru Palace"])]);
+    // The download reads and says the same.
+    const byDay = await tripStopWarningPlaces(db(false).db, tuesday);
+    expect(tripStopWarnings({ state: tuesday, places: byDay, bookings: [] }).get("2027-01-05")?.get("kyt-nijo-castle")).toEqual([copy.plan.fit.partsShut(["Ninomaru Palace"])]);
+  });
+
+  it("reads the places again without them on a database from before 0055, and says nothing of them", async () => {
+    const { db: read, selects } = db(true);
+    const places = await stopWarningPlaces(read, tuesday, "2027-01-05");
+    expect(selects).toHaveLength(2);
+    expect(selects[1]).not.toContain("part_closures");
+    expect(places.get("kyt-nijo-castle")).toBeDefined();
+    expect(places.get("kyt-nijo-castle")).not.toHaveProperty("partClosures");
+    expect(savedStopWarnings({ state: tuesday, date: "2027-01-05", places, bookings: [] }).size).toBe(0);
+  });
+
+  it("reads again only for part_closures missing, and throws on any other failure", async () => {
+    for (const fail of [
+      { code: "42703", message: "column places_public.dated_hours does not exist" },
+      { code: "57014", message: "canceling statement due to statement timeout" },
+      { code: "PGRST000", message: "part_closures: could not connect" },
+    ]) {
+      const { db: read, selects } = db(false, parts, fail);
+      await expect(stopWarningPlaces(read, tuesday, "2027-01-05")).rejects.toMatchObject(fail);
+      expect(selects, fail.code).toHaveLength(1);
+    }
+  });
+
+  it("says once on the server, as a warning, that the database has no part_closures yet", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      // A server process of its own: the warning is said once per process.
+      vi.resetModules();
+      const { stopWarningPlaces: read } = await import("../stop-warnings");
+      await read(db(true).db, tuesday, "2027-01-05");
+      await read(db(true).db, tuesday, "2027-01-05");
+      expect(warn.mock.calls.filter((c) => String(c[0]).includes("part_closures"))).toHaveLength(1);
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+      error.mockRestore();
+    }
+  });
+
+  // The place's own shelter level (0059), for the cue on a day planned for
+  // rain: read in the same request, and read again without it, keeping the
+  // part closures, on a database from before 0059.
+  it("reads each place's own shelter with them, and again without it before 0059, keeping the part closures", async () => {
+    const selects: string[] = [];
+    const before0059 = (c: string) => /\bshelter\b/.test(c);
+    const from = vi.fn(() => {
+      let columns = "";
+      const q = {
+        select: (c: string) => { columns = c; selects.push(c); return q; },
+        in: () => q, order: () => q, range: () => q,
+        then: (ok: (v: unknown) => unknown, bad?: (e: unknown) => unknown) => Promise.resolve(before0059(columns)
+          ? { data: null, error: { code: "42703", message: "column places_public.shelter does not exist" }, count: null }
+          : { data: [{ ...castle, part_closures: parts }], error: null, count: 1 }).then(ok, bad),
+      };
+      return q;
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const places = await stopWarningPlaces({ from } as unknown as SupabaseClient, tuesday, "2027-01-05");
+    warn.mockRestore();
+    expect(selects).toHaveLength(2);
+    expect(selects[0]).toMatch(/\bshelter\b/);
+    expect(selects[1]).toContain("part_closures");
+    expect(selects[1]).not.toMatch(/\bshelter\b/);
+    expect(places.get("kyt-nijo-castle")?.partClosures).toEqual(parts);
+    expect(places.get("kyt-nijo-castle")).not.toHaveProperty("shelter");
+    const own = await stopWarningPlaces(db(false, parts).db, tuesday, "2027-01-05");
+    expect(own.get("kyt-nijo-castle")).not.toHaveProperty("shelter");
+  });
+
+  it("puts a place's own shelter on it when it has one", async () => {
+    const from = vi.fn(() => {
+      const q = {
+        select: () => q, in: () => q, order: () => q, range: () => q,
+        then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: [{ ...castle, part_closures: [], shelter: "outdoor" }], error: null, count: 1 }).then(ok),
+      };
+      return q;
+    });
+    const places = await stopWarningPlaces({ from } as unknown as SupabaseClient, tuesday, "2027-01-05");
+    expect(places.get("kyt-nijo-castle")?.shelter).toBe("outdoor");
+  });
+
+  it("leaves them off a place with none", async () => {
+    const { db: read } = db(false, []);
+    const places = await stopWarningPlaces(read, tuesday, "2027-01-05");
+    expect(Object.keys(places.get("kyt-nijo-castle")!)).not.toContain("partClosures");
+  });
+});

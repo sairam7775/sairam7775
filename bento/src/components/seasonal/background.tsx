@@ -16,7 +16,7 @@
  *  interactive, and still under prefers-reduced-motion (globals.css). */
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { MAPLE } from "./motifs";
-import { cssVars } from "./palettes";
+import { cssVars, haloVars } from "./palettes";
 import { Disc, Scene } from "./scenes";
 import { noise, previewOf, seasonOf, type Background, type Season } from "./season";
 
@@ -70,6 +70,14 @@ const tabHidden = () => document.visibilityState === "hidden";
 
 function Backdrop({ season }: { season: Background }) {
   const hidden = useSyncExternalStore(onVisibility, tabHidden, () => false);
+  // The text halo takes the scene's paper (globals.css, "Text halo"): its
+  // colours go on <html>, where every page's text inherits them.
+  useEffect(() => {
+    const root = document.documentElement.style;
+    const vars = Object.entries(haloVars(season));
+    for (const [k, v] of vars) root.setProperty(k, v);
+    return () => { for (const [k] of vars) root.removeProperty(k); };
+  }, [season]);
   return (
     <div aria-hidden className="season-backdrop" style={cssVars(season) as CSSProperties} data-season={season} data-paused={hidden ? "" : undefined}>
       <div className="season-scene pointer-events-none fixed inset-0 -z-10 overflow-hidden">

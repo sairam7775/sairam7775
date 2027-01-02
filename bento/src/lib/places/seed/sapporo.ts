@@ -112,7 +112,7 @@ export const sapporo: PlaceSeed[] = [
   // to 28 April in 2027). ¥1,050 one way, ¥2,100 return (mt-moiwa.jp/
   // guide/, read 18 December 2026). The stored hours are the winter's, the
   // shortest; the 2027 maintenance is closedDates.
-  draft({ id: "spr-mount-moiwa", city: c, name: "Mount Moiwa viewpoint", nameJa: "もいわ山山頂展望台", category: "viewpoint", lat: 43.0219, lon: 141.3222,
+  draft({ id: "spr-mount-moiwa", city: c, name: "Mount Moiwa viewpoint", nameJa: "もいわ山山頂展望台", category: "viewpoint", shelter: "partly", lat: 43.0219, lon: 141.3222,
     station: "moiwa-sancho", walk: 1, tags: ["nature", "nightlife"], energy: 0.2, crowd: 0.6, discovery: 0.2, signature: 0.8, physical: 0.1,
     taste: 30, typical: 60, full: 90, opens: "11:10", closes: "21:45", hoursVary: true, window: ["after 16:00"],
     crowdNote: "Busiest around sunset and on weekend evenings; the last cars down can queue.",

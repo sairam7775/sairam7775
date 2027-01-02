@@ -11,7 +11,7 @@ const c = "hakone";
  *  town (Hakone town's Wikidata position, by the station). Seed values
  *  throughout. */
 export const hakone: PlaceSeed[] = [
-  draft({ id: "hkn-open-air-museum", city: c, name: "Hakone Open-Air Museum", nameJa: "箱根 彫刻の森美術館", category: "museum", lat: 35.2447, lon: 139.0515,
+  draft({ id: "hkn-open-air-museum", city: c, name: "Hakone Open-Air Museum", nameJa: "箱根 彫刻の森美術館", category: "museum", shelter: "partly", lat: 35.2447, lon: 139.0515,
     station: "chokoku-no-mori", walk: 2, tags: ["art", "nature"], energy: 0.4, crowd: 0.6, discovery: 0.2, signature: 0.8, physical: 0.3,
     taste: 45, typical: 120, full: 180, window: ["before 11:00"],
     crowdNote: "Tour groups arrive late morning; at the 09:00 opening the lawns are quiet, and the indoor galleries are the first to fill on a rainy day.",
@@ -28,7 +28,7 @@ export const hakone: PlaceSeed[] = [
   // The operator's timetable, 1 December to 19 March (the shorter one): the
   // first ship leaves Togendai at 10:00, the last at 16:15, in at 16:40.
   // The position is Togendai's pier, where the walk is from.
-  draft({ id: "hkn-lake-ashi-cruise", city: c, name: "Lake Ashi sightseeing cruise", nameJa: "箱根海賊船 (芦ノ湖)", category: "nature", lat: 35.2379, lon: 138.995,
+  draft({ id: "hkn-lake-ashi-cruise", city: c, name: "Lake Ashi sightseeing cruise", nameJa: "箱根海賊船 (芦ノ湖)", category: "nature", shelter: "partly", lat: 35.2379, lon: 138.995,
     station: "togendai", walk: 1, tags: ["nature"], energy: 0.1, crowd: 0.7, discovery: 0.1, signature: 0.8, physical: 0.1,
     taste: 25, typical: 40, full: 60, opens: "10:00", closes: "16:40", hoursVary: true,
     crowdNote: "The ships meeting the ropeway at Togendai fill up from late morning on weekends and holidays; the decks are freer earlier.",
@@ -65,7 +65,7 @@ export const hakone: PlaceSeed[] = [
     tip: "Free. About 500 m of the old Tokaido highway from Moto-Hakone towards Onshi-Hakone Park, lined with around 400 cedars, the oldest about 350 years old and up to 30–40 m tall. It makes a shaded walk between Hakone Shrine and the Hakone Checkpoint.",
     cost: 0, closedWeekdays: [], pairs: ["hkn-hakone-shrine", "hkn-checkpoint"], sources: ["kanagawa-kankou.or.jp/spot/71", "tabi-mag.jp/kn0185/"] }),
 
-  draft({ id: "hkn-checkpoint", city: c, name: "Hakone Checkpoint", nameJa: "箱根関所", category: "museum", lat: 35.1924, lon: 139.0261,
+  draft({ id: "hkn-checkpoint", city: c, name: "Hakone Checkpoint", nameJa: "箱根関所", category: "museum", shelter: "partly", lat: 35.1924, lon: 139.0261,
     station: "hakone-machi-ko", walk: 5, tags: ["history"], energy: 0.3, crowd: 0.5, discovery: 0.3, signature: 0.5, physical: 0.2,
     taste: 20, typical: 40, full: 60, opens: "09:00", closes: "16:30", hoursVary: true,
     crowdNote: "School groups visit on weekday mornings in term time; otherwise it is seldom crowded.",

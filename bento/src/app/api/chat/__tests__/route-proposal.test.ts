@@ -10,6 +10,8 @@ const proposal = {
   }],
 };
 
+// A confirmed adult (the refusal itself: api/__tests__/adults-only.test.ts).
+vi.mock("@/lib/account/adult", async (original) => ({ ...(await original<object>()), adultStatus: async () => "confirmed" }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "user-id" } } }) } }) }));
 vi.mock("@/lib/guards/rate-limit", () => ({ rateLimit: async () => ({ allowed: true }) }));
 vi.mock("@/lib/guards/spend", () => ({ reserveSpend: vi.fn(async () => ({ settle: vi.fn() })), SpendCapExceeded: class extends Error {} }));

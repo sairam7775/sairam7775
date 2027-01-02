@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { copy } from "@/copy";
 import { DEFAULT_PREFS, type TripState } from "@/lib/bento-man/store";
-import { rowToPlace } from "@/lib/engine/load";
+import { rowToPlace, withPartClosures } from "@/lib/engine/load";
 import type { PlaceInput } from "@/lib/engine/types";
 import type { TicketLike } from "@/lib/vault/match";
 import type { DocBooking } from "./plan-document";
@@ -75,6 +75,8 @@ export const SharedPlanSchema = z.object({
     // A place's hours on one-off dates (0046); a function from before sends none.
     dated_hours: z.array(z.object({ date: z.string(), opens: z.string(), closes: z.string() })).nullable().optional(),
     closed_yearly: z.array(z.string()).nullable().optional(),
+    // Parts of the place shut on given dates (0055); a function from before sends none.
+    part_closures: z.array(z.object({ part: z.string(), dates: z.array(z.string()) })).nullable().optional(),
     many_closed_weekdays: z.array(z.number().int()).nullable().optional(),
     conflicts_with: z.array(z.string()).nullable().optional(),
     evening_only: z.boolean().nullable().optional(),
@@ -152,7 +154,7 @@ export function sharedPlanFromJson(v: unknown): SharedPlan | null {
     places: new Map(s.places.map((p) => [p.id, rowToPlace(p, "stub")])),
     stations: new Map(s.stations.map((st) => [st.id, { name: st.name }])),
     // Each day's own coverage is put on by `sharedStopWarnings`.
-    checkable: new Map(s.places.filter((p) => p.verification_status != null).map((p) => [p.id, rowToPlace(p, "outline")])),
+    checkable: new Map(s.places.filter((p) => p.verification_status != null).map((p) => [p.id, withPartClosures(rowToPlace(p, "outline"), p.part_closures)])),
     tickets: s.bookings.map((b) => ({ type: b.type, title: b.title, startsOn: b.starts_at?.slice(0, 10) ?? null, placeId: b.place_id ?? null })),
   };
 }

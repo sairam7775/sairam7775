@@ -3,6 +3,14 @@
 import type { ClosedRide, TimedRide } from "./timed-rides";
 import type { BookingRequirement, BudgetBand, CoverageTier, InterestTag, TravelPace, VerificationStatus } from "@/lib/types";
 import type { Ride } from "@/lib/transit/types";
+import type { Shelter } from "./shelter";
+
+/** A part of a place shut on these dates, "YYYY-MM-DD"; `part` is a short
+ *  name from the place's data ("Ninomaru Palace"). */
+export interface PartClosure {
+  part: string;
+  dates: string[];
+}
 
 /** A place as the engine sees it: the places_public row plus its city's tier. */
 export interface PlaceInput {
@@ -55,6 +63,12 @@ export interface PlaceInput {
   /** Closed on these dates every year: "MM-DD..MM-DD" (wrapping the year,
    *  "12-28..01-01") or "MM-DD". See closures.ts. */
   closedYearly?: string[];
+  /** Named parts of the place shut on given dates while the place is open
+   *  (`places.part_closures`, 0055): a palace inside a castle's grounds, a
+   *  museum's collection while its exhibition runs. Never a reason to leave
+   *  the place out: only the traveller's warnings read it (`partsShutOn`),
+   *  and only their readers set it, so Bento Man's places never carry it. */
+  partClosures?: PartClosure[];
   conflictsWith: string[];
   pairsWith: string[];
   verificationStatus: VerificationStatus;
@@ -68,6 +82,9 @@ export interface PlaceInput {
   lon?: number | null;
   /** "koyo", "sakura" — when a place is at its best. Optional. */
   seasons?: string[];
+  /** The place's own shelter level (`places.shelter`), set only where its
+   *  category's default is wrong. Read through `shelterOf`, never directly. */
+  shelter?: Shelter;
   crowdNote?: string | null;
   localTip?: string | null;
 }
@@ -130,6 +147,9 @@ export interface Weights {
   paceStrain: number;
   /** Score points a half hour of extra travel costs at the growth step. */
   travelPerHalfHour: number;
+  /** Points a stop in the open costs (a stop partly in the open, half):
+   *  0, so no term at all, except on a day planned under cover. */
+  shelter: number;
 }
 
 /** A date's travel around its sightseeing (`travelDayMoves`): a travel

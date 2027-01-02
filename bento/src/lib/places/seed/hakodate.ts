@@ -24,7 +24,7 @@ export const hakodate: PlaceSeed[] = [
   // the ropeway for about three weeks in autumn (20 October to 8 November
   // in 2026, 334.co.jp/news/2026/0406-22668/). Free; the ropeway is ¥1,200
   // one way, ¥1,800 return. The walk from the summit station is ESTIMATED.
-  draft({ id: "hkd-mount-hakodate", city: c, name: "Mount Hakodate viewpoint", nameJa: "函館山展望台", category: "viewpoint", lat: 41.7590, lon: 140.7044,
+  draft({ id: "hkd-mount-hakodate", city: c, name: "Mount Hakodate viewpoint", nameJa: "函館山展望台", category: "viewpoint", shelter: "partly", lat: 41.7590, lon: 140.7044,
     station: "hakodateyama-sancho", walk: 1, tags: ["nature", "nightlife"], energy: 0.2, crowd: 0.9, discovery: 0.05, signature: 0.95, physical: 0.1,
     taste: 30, typical: 60, full: 90, opens: "10:00", closes: "18:00", hoursVary: true, window: ["after 16:30"],
     crowdNote: "Packed for the half hour after sunset, with queues for the ropeway both ways; calmer an hour later.",
@@ -36,7 +36,7 @@ export const hakodate: PlaceSeed[] = [
   // Golden Week (hakobura.jp/news/938): the stored hours are the ordinary
   // ones. ¥1,500 from 1 April 2027 (goryokaku-tower.co.jp/eventtopics/
   // 20261011-12316/): raise `cost` then.
-  draft({ id: "hkd-goryokaku-tower", city: c, name: "Goryokaku Tower", nameJa: "五稜郭タワー", category: "viewpoint", lat: 41.7947, lon: 140.7540,
+  draft({ id: "hkd-goryokaku-tower", city: c, name: "Goryokaku Tower", nameJa: "五稜郭タワー", category: "viewpoint", shelter: "indoor", lat: 41.7947, lon: 140.7540,
     station: "goryokaku-koen-mae", walk: 13, tags: ["history"], energy: 0.2, crowd: 0.6, discovery: 0.1, signature: 0.8, physical: 0.1,
     taste: 30, typical: 45, full: 75, opens: "09:00", closes: "18:00", hoursVary: true,
     crowdNote: "Lifts queue at midday and in cherry-blossom season; quiet first thing.",
@@ -111,7 +111,7 @@ export const hakodate: PlaceSeed[] = [
   // no visits outside the services from 25 December to the end of
   // February. ¥200 offering. Stored hours are Sunday's, the shortest; the
   // closed season runs to 29 February so a leap year's last day is in it.
-  draft({ id: "hkd-orthodox-church", city: c, name: "Hakodate Orthodox Church", nameJa: "函館ハリストス正教会", category: "memorial", lat: 41.7628, lon: 140.7122,
+  draft({ id: "hkd-orthodox-church", city: c, name: "Hakodate Orthodox Church", nameJa: "函館ハリストス正教会", category: "memorial", shelter: "indoor", lat: 41.7628, lon: 140.7122,
     station: "jujigai", walk: 10, tags: ["history", "art"], energy: 0.2, crowd: 0.4, discovery: 0.2, signature: 0.55, physical: 0.3,
     taste: 15, typical: 20, full: 30, opens: "13:00", closes: "16:00", hoursVary: true,
     crowdNote: "Small inside, so a coach group fills it; between groups it is quiet.",
@@ -144,7 +144,7 @@ export const hakodate: PlaceSeed[] = [
   // 1069); the footbath is for visitors to the garden (spots/451). 15
   // minutes' walk from the Yunokawa tram terminus (the city's access page,
   // city.hakodate.hokkaido.jp/docs/2014022500149/).
-  draft({ id: "hkd-tropical-botanical-garden", city: c, name: "Hakodate Tropical Botanical Garden", nameJa: "函館市熱帯植物園", category: "garden", lat: 41.7741, lon: 140.7897,
+  draft({ id: "hkd-tropical-botanical-garden", city: c, name: "Hakodate Tropical Botanical Garden", nameJa: "函館市熱帯植物園", category: "garden", shelter: "indoor", lat: 41.7741, lon: 140.7897,
     station: "yunokawa", walk: 15, tags: ["nature"], energy: 0.2, crowd: 0.4, discovery: 0.4, signature: 0.45, physical: 0.2,
     taste: 20, typical: 45, full: 75, opens: "09:30", closes: "16:30", hoursVary: true,
     crowdNote: "Families at weekends; the monkey pool draws a crowd around feeding.",

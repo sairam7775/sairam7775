@@ -10,7 +10,6 @@ const SRC = join(process.cwd(), "src");
 /** Where the UTC date is right, why, and how many times each file takes it:
  *  the trip page needs both dates, so its name alone would hide a slip. */
 const UTC_ON_PURPOSE = {
-  "app/(auth)/sign-up/page.tsx": 1,        // the latest birth date the field offers
   "app/admin/actions.ts": 2,               // when a place was checked
   "app/admin/background-actions.ts": 1,    // when a background was checked
   "app/trips/[id]/actions.ts": 1,          // a trip review: the database's own rule is UTC

@@ -267,7 +267,75 @@ h1, h2, h3, h4 {
 .pop { animation: pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .ring { animation: ring 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .lift { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s; }
-.lift:hover { transform: translateY(-2px); }
+/* Only where the pointer can hover, as Tailwind's `hover:` does: a touch
+   screen keeps :hover on the last thing tapped, so a tapped tile stayed up. */
+@media (hover: hover) {
+  .lift:hover { transform: translateY(-2px); }
+}
+
+/* ---- Press. Anything pressable answers a press (press-feedback.test.ts),
+   as soon as the browser counts one: a quick tap when the finger lifts
+   (Chrome then holds the pressed look about 150 ms), a held touch after the
+   browser's short press delay, a mouse button at once. Tailwind's `hover:`
+   colours wait for a pointer that can hover, so on a phone they never show:
+   this is the only sign there that a tap landed.
+   - It takes a tint of its own text colour (`--press-tint`), painted over
+     its background: darker on a light fill, lighter on a dark one. Salmon
+     lightens instead, so its dark text keeps its contrast; a text link (one
+     styled `underline` or `hover:underline`) thickens its underline and
+     doesn't move, since it can sit on any sky; a quiet delete button
+     (`hover:bg-ume-soft`) turns the pink of its hover, which a phone never
+     shows, and with a mouse, already pink, changes no further.
+   - Where color-mix() is unknown (Safari before 16.2, Chrome before 111)
+     there is no tint. Written out, not left to the build: its own fallback
+     for a color-mix() with currentColor is currentColor itself, a solid fill
+     that would hide the label.
+   - A button, pill, chip or tab sinks to 97%: 90 ms in, 160 ms out. Tiles,
+     lifted cards, rows and tick rows change tone only (`press-flat` on a
+     wide one); a lifted card comes back down.
+   - Under reduced motion only the tint changes. A disabled control, and one
+     marked `press-none` (the dim layer behind a sheet), shows nothing.
+   - Tailwind's base already turns off the browser's grey tap box on <html>.
+     Safari on iPhone shows :active only with a touch listener on the page:
+     React keeps one on the root.
+   The tint and the underline rule sit outside Tailwind's layers, so a
+   tile's own `background` can't hide them; the resting transition sits in
+   its base layer, so a component's own transition still wins. ---- */
+:root {
+  --press-tint: transparent;
+}
+@supports (color: color-mix(in srgb, red, red)) {
+  :root {
+    --press-tint: color-mix(in srgb, currentColor 8%, transparent);
+  }
+}
+.bg-accent { --press-tint: rgb(255 255 255 / 0.22); }
+.hover\:bg-ume-soft { --press-tint: var(--color-ume-soft); }
+a[href]:is([class~="underline"], [class~="hover:underline"]) { --press-tint: transparent; }
+@layer base {
+  :where(a[href], button, [role="button"], [role="tab"], input:is([type="submit"], [type="button"], [type="reset"]), label > input.peer + *) {
+    transition: scale 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+:is(a[href], button, summary, [role="button"], [role="tab"], input:is([type="submit"], [type="button"], [type="reset"]), label:has(> input:is([type="checkbox"], [type="radio"]):not(.peer))):active:not(:disabled, [aria-disabled="true"], .press-none),
+label:active > input.peer:is([type="checkbox"], [type="radio"]):not(:disabled) + * {
+  background-image: linear-gradient(var(--press-tint), var(--press-tint));
+  transition-duration: 0.09s;
+}
+a[href]:is([class~="underline"], [class~="hover:underline"]):active {
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(a[href], button, [role="button"], [role="tab"], input:is([type="submit"], [type="button"], [type="reset"])):active:not(:disabled, [aria-disabled="true"], .press-none, .press-flat, .tile, .lift, .box, [class~="underline"], [class~="hover:underline"]),
+  label:active > input.peer:is([type="checkbox"], [type="radio"]):not(:disabled) + :not(.press-flat, .tile) {
+    scale: 0.97;
+  }
+  :is(a[href], button).lift:active:not(:disabled, [aria-disabled="true"]) {
+    transform: none;
+    transition-duration: 0.09s;
+  }
+}
 
 /* ---- Loader: the umeboshi hops compartment to compartment, clockwise.
    Holds in each box, then a quick hop with a little squash on landing. ---- */
@@ -295,8 +363,8 @@ h1, h2, h3, h4 {
   animation: bento-squish 1.8s ease-in-out infinite;
 }
 /* ---- Seasonal backdrop (components/seasonal): hills cut from patterned
-   paper under a plain sky. No blur and no veil: the palettes themselves keep
-   text readable (palettes.test.ts). The backdrop carries both themes' colours
+   paper under a plain sky. No blur and no veil: the palettes themselves, and
+   the text halo below, keep text readable (palettes.test.ts). The backdrop carries both themes' colours
    (palettes.ts); these rules pick one. The two dark blocks must match. ---- */
 .season-backdrop {
   --bg-sky0: var(--light-sky0);
@@ -313,6 +381,7 @@ h1, h2, h3, h4 {
   --bg-edge: var(--light-edge);
   --bg-art0: var(--light-art0);
   --bg-art1: var(--light-art1);
+  --bg-pattern: var(--light-pattern);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .season-backdrop {
@@ -330,6 +399,7 @@ h1, h2, h3, h4 {
     --bg-edge: var(--dark-edge);
     --bg-art0: var(--dark-art0);
     --bg-art1: var(--dark-art1);
+    --bg-pattern: var(--dark-pattern);
   }
 }
 :root[data-theme="dark"] .season-backdrop {
@@ -347,6 +417,70 @@ h1, h2, h3, h4 {
   --bg-edge: var(--dark-edge);
   --bg-art0: var(--dark-art0);
   --bg-art1: var(--dark-art1);
+  --bg-pattern: var(--dark-pattern);
+}
+/* Text halo: text that sits straight on the backdrop (no card, button or
+   field behind it) carries a soft edge in the page colour by day and in the
+   scene's deepest paper at night, so the pattern lines, gold edges and
+   shadows never touch a letter. Set once here and inherited; anything with a
+   surface of its own turns it off. --dark-halo comes from the scene
+   (palettes.ts haloVars, set on <html> by background.tsx); before the scene
+   draws, the page colour stands in. Off in forced colours and in print. */
+:root { --halo: var(--color-paper); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --halo: var(--dark-halo, var(--color-paper)); }
+}
+:root[data-theme="dark"] { --halo: var(--dark-halo, var(--color-paper)); }
+body {
+  text-shadow: 0 0 1px var(--halo), 0 0 2px var(--halo), 0 0 2px var(--halo), 0 0 3px var(--halo), 0 0 3px var(--halo), 0 0 6px var(--halo);
+}
+/* Chrome's own stylesheet gives every button `text-shadow: none`; a button
+   with no fill sits on the backdrop like a link, so it inherits the halo.
+   Before the surface rule, so a filled one still drops it. */
+:where(button) { text-shadow: inherit; }
+/* A surface of its own: the compartments, fields, dialogs, and every
+   Tailwind fill the app uses, named as whole class tokens, so a fill behind
+   a variant (hover:, lg:) doesn't count at rest and a plain button or link
+   on the backdrop keeps its halo. Translucent fills (bg-sunk/40) count:
+   the text sits on their tint. bg-transparent is no fill. palettes.test.ts
+   fails when a new bg- token isn't sorted into one or the other. */
+:where(.tile, .box, input, textarea, select, dialog,
+  [class~="bg-[rgba(20,14,16,0.55)]"],
+  [class~="bg-[var(--bg-disc)]"],
+  [class~="bg-accent"],
+  [class~="bg-accent-soft"],
+  [class~="bg-accent/80"],
+  [class~="bg-edamame"],
+  [class~="bg-edamame-soft"],
+  [class~="bg-ink/8"],
+  [class~="bg-lacquer"],
+  [class~="bg-lacquer/50"],
+  [class~="bg-lavender-soft"],
+  [class~="bg-paper"],
+  [class~="bg-rice/20"],
+  [class~="bg-rice/40"],
+  [class~="bg-rule"],
+  [class~="bg-sunk"],
+  [class~="bg-sunk/40"],
+  [class~="bg-surface"],
+  [class~="bg-surface!"],
+  [class~="bg-tamago-bright"],
+  [class~="bg-tamago-soft"],
+  [class~="bg-tamago-soft/40"],
+  [class~="bg-ume"],
+  [class~="bg-ume-soft"],
+  [class~="bg-white"]) { text-shadow: none; }
+/* Fills that come and go: on hover (where hovering exists), once a pill's
+   box is ticked, and a strip that drops its fill on wide screens. */
+@media (hover: hover) {
+  :where([class*="hover:bg-"]:hover) { text-shadow: none; }
+}
+:where(.peer:checked ~ [class*="peer-checked:bg-"]) { text-shadow: none; }
+@media (min-width: 1024px) {
+  :where([class~="lg:bg-transparent"]) { text-shadow: inherit; }
+}
+@media (forced-colors: active), print {
+  body { text-shadow: none; }
 }
 .season-scene {
   background: linear-gradient(to bottom, var(--bg-sky0), var(--bg-sky1) 75%);
@@ -529,6 +663,112 @@ h1, h2, h3, h4 {
   .bento-squish { animation: bento-pulse 1.6s ease-in-out infinite; }
 }
 
+/* A hit area of at least 44x44 px (WCAG 2.5.5) for a control that looks
+   smaller, centred on it; the look and the layout don't change. Put on a
+   positioned element (`relative tap`, or one already `absolute`).
+   tap.test.ts lists where the main paths use it. */
+.tap::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
+/* Safari on iPhone zooms the page when a field under 16px gets focus. On a
+   touch screen every text field, text area and select is 16px, wherever it
+   is styled. Outside @layer on purpose: an unlayered rule beats every
+   Tailwind utility, so a `text-[0.95rem]` can't undercut it. Desktop keeps
+   the design's smaller size. field-size.test.ts checks this rule. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"], [type="submit"], [type="button"], [type="reset"], [type="image"]),
+  textarea,
+  select {
+    font-size: max(1rem, 16px);
+  }
+}
+
+/* Safari on iPhone draws a date or time field as a button and, unless its
+   width is a fixed length, gives it a minimum width of the longest date it
+   could show, switches it to content-box and forces its own padding: a
+   `w-full` field then sticks out past its card. It does that only while the
+   field keeps the browser's own look, so the look goes (the picker still
+   opens on a tap; Chrome keeps its calendar icon). Its value is then left
+   as Safari centres it, and an empty one would have no height, so it starts
+   at the line's height: the field matches a text field either way. In the
+   base layer so a field's own width class still wins. field-size.test.ts
+   checks this rule. DateInput and TimeInput put each field in a
+   `.field-box` (a caller's layout classes, such as the booking form's
+   min-w-[10rem] and w-[7.5rem], go on it), which holds the hint below. */
+@layer base {
+  input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"]) {
+    -webkit-appearance: none;
+    appearance: none;
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  input::-webkit-date-and-time-value {
+    margin: 0;
+    min-height: 1.5em;
+    min-height: 1lh;
+    text-align: start;
+  }
+  .field-box {
+    position: relative;
+    display: grid;
+  }
+}
+
+/* The field's hint. With its own look gone, Safari on iPhone draws an empty
+   date or time field as a blank box, so side-by-side date and time boxes
+   (a booking's check-in) can't be told apart. DateInput and TimeInput put
+   "Date" or "Time" over an empty one, shown only on iPhone and iPad:
+   -webkit-touch-callout is known only to WebKit there, which every browser
+   on them uses. Elsewhere the browser fills an empty field itself (Chrome
+   on a computer "yyyy/mm/dd" and "--:--", Safari on a Mac today's date in
+   grey, Chrome on Android "mm/dd/yyyy" in a date field, seen on one phone
+   on 2 Jan 2027; its time field wasn't checked), so it gets no hint. It
+   reads as a placeholder (the caption grey, where the field's text starts,
+   the field's size), has no halo since it sits on the field, lets a tap
+   through to the field, and dims with a disabled one. A filled field has
+   no hint, so it looks as before. field-size.test.ts checks these rules. */
+.field-hint { display: none; }
+@supports (-webkit-touch-callout: none) {
+  .field-hint {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    padding-inline: calc(0.75rem + 1px);
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 0.95rem;
+    color: var(--color-ink-3);
+    text-shadow: none;
+    pointer-events: none;
+  }
+  @media (pointer: coarse) {
+    .field-hint { font-size: max(1rem, 16px); }
+  }
+  input:disabled + .field-hint { opacity: 0.5; }
+}
+/* Defensive only: iOS has no forced-colours mode today, so this can't
+   apply where the hint shows. */
+@media (forced-colors: active) {
+  .field-hint { color: GrayText; }
+}
+
+/* Below lg a trip's pages have the Ask Bento Man dock along the foot of the
+   screen (trips/[id]/ask-dock.ts): a field focused by Tab, or a link to a
+   part of the page, is scrolled to rest above it, never under it. */
+@media not all and (min-width: 64rem) {
+  html:has([data-ask-dock]) {
+    scroll-padding-bottom: calc(env(safe-area-inset-bottom) + 5rem);
+  }
+}
+
 /* The downloaded plan (trips/[id]/print) prints dark on white whatever the
    theme. :root:root outranks the dark selectors above by coming later at the
    same specificity. The scene behind the page never prints. */
@@ -544,6 +784,7 @@ h1, h2, h3, h4 {
   }
   body { background: #ffffff; }
   .season-backdrop { display: none; }
+  .field-hint { display: none; }
   .tile { background: transparent; box-shadow: none; border-radius: 0; }
   @page { margin: 14mm 12mm; }
 }

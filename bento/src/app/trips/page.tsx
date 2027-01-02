@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { selectAll } from "@/lib/supabase/select-all";
-import { Tour } from "@/components/tour/tour";
-import { tourSeen } from "@/components/tour/seen";
+import { PageTour } from "@/components/tour/page-tour";
 import { AppHeader } from "@/components/app-header";
 import { ConfirmButton } from "@/components/form-controls";
 import { deleteTrip } from "./actions";
@@ -67,7 +66,7 @@ export default async function Trips({ searchParams }: PageProps<"/trips">) {
     <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:py-14">
       <AppHeader />
       {user && <AnalyticsUser id={user.id} />}
-      <Tour id="trips" seen={await tourSeen("trips")} />
+      <PageTour id="trips" />
 
       <div className="settle mt-8 flex flex-col gap-5">
         <BentoManSays figure="full-hello" size={72}>
@@ -99,7 +98,7 @@ export default async function Trips({ searchParams }: PageProps<"/trips">) {
                   {trip.party_size > 1 && ` · ${t.people(trip.party_size)}`}
                 </p>
                 {!reviewedError && !hasReview.has(trip.id) && reviewOpen({ endDate: trip.end_date }, hasRoute.has(trip.id), today) && (
-                  <Link href={`/trips/${trip.id}#review`} className="mt-2 inline-flex min-h-9 items-center rounded-full bg-accent px-3.5 text-[0.84rem] font-medium text-on-accent hover:bg-accent-deep">
+                  <Link href={`/trips/${trip.id}#review`} className="tap relative mt-2 inline-flex min-h-9 items-center rounded-full bg-accent px-3.5 text-[0.84rem] font-medium text-on-accent hover:bg-accent-deep">
                     {t.reviewAsk}
                   </Link>
                 )}
@@ -109,7 +108,7 @@ export default async function Trips({ searchParams }: PageProps<"/trips">) {
                 <ConfirmButton
                   message={t.deleteConfirm(trip.title ?? t.untitled)}
                   aria-label={t.deleteLabel(trip.title ?? t.untitled)}
-                  className="min-h-9 rounded-full px-3 text-[0.8rem] text-ink-3 hover:bg-ume-soft hover:text-ume"
+                  className="tap relative min-h-9 rounded-full px-3 text-[0.8rem] text-ink-3 hover:bg-ume-soft hover:text-ume"
                 >
                   {t.delete}
                 </ConfirmButton>

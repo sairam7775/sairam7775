@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { callBoundUsd, chainBoundUsd, configuredFallbacks, configuredModel, costOfAll, costUsd, estimateInputTokens, ZERO_USAGE } from "../cost";
-import { configuredProvider, providerKeyVariable } from "../provider";
+import { configuredProvider, namedProvider, providerKeyVariable } from "../provider";
 import { GeminiProvider } from "../provider.gemini";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -16,6 +16,18 @@ describe("provider configuration and pricing", () => {
     expect(configuredProvider()).toBe("anthropic");
     expect(configuredModel()).toBe("claude-opus-5");
     expect(providerKeyVariable(configuredProvider())).toBe("ANTHROPIC_API_KEY");
+  });
+
+  // The chat names its company with this: a bad value names none instead of
+  // taking the trip page down with it (the chat itself still refuses).
+  it("names the configured provider for the page, or none when it is unknown", () => {
+    vi.stubEnv("BENTO_MAN_PROVIDER", "gemini");
+    expect(namedProvider()).toBe("gemini");
+    vi.stubEnv("BENTO_MAN_PROVIDER", "");
+    expect(namedProvider()).toBe("anthropic");
+    vi.stubEnv("BENTO_MAN_PROVIDER", "openai");
+    expect(() => configuredProvider()).toThrow();
+    expect(namedProvider()).toBeNull();
   });
 
   it("selects Gemini's default, key variable and optional model override", () => {

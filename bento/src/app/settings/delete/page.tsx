@@ -4,6 +4,7 @@ import { ConfirmButton } from "@/components/form-controls";
 import { fieldInput, fieldLabel } from "@/components/form-styles";
 import { googleOnly } from "@/lib/account/identity";
 import { copy } from "@/copy";
+import { writesPaused } from "@/lib/maintenance/switches";
 import { SETTINGS } from "../paths";
 import { SettingsPage, signedIn } from "../ui";
 
@@ -22,6 +23,11 @@ export default async function DeleteAccount({ searchParams }: PageProps<"/settin
         <p className="text-[0.95rem] leading-relaxed text-ink-2">{t.body}</p>
         <div className="mt-5">
           <ErrorNote message={typeof sp.error === "string" ? sp.error : null} />
+          {/* Read-only (lib/maintenance): no queue to take the request, so
+              say plainly how to ask, in place of a form that can't work. */}
+          {writesPaused() ? (
+            <p role="status" data-paused="" className="rounded-r-lg border-l-[3px] border-tamago bg-tamago-soft px-4 py-3 text-[0.9rem] text-ink-2">{copy.maintenance.deletePaused}</p>
+          ) : (
           <form action={deleteAccount} className="flex max-w-sm flex-col gap-4">
             {viaGoogle ? (
               <div className="flex flex-col gap-1.5">
@@ -35,6 +41,7 @@ export default async function DeleteAccount({ searchParams }: PageProps<"/settin
               {t.submit}
             </ConfirmButton>
           </form>
+          )}
         </div>
       </section>
     </SettingsPage>

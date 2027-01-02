@@ -74,7 +74,7 @@ export const okayama: PlaceSeed[] = [
     cost: 0, closedWeekdays: [], pairs: ["oky-orient"], sources: ["japan-guide.com/e/e5700.html"] }),
 
   // Walk ESTIMATED from the map.
-  draft({ id: "oky-omotecho", city: c, name: "Omotecho arcades", nameJa: "表町商店街", category: "street", lat: 34.6600, lon: 133.9305,
+  draft({ id: "oky-omotecho", city: c, name: "Omotecho arcades", nameJa: "表町商店街", category: "street", shelter: "indoor", lat: 34.6600, lon: 133.9305,
     station: "kenchodori", walk: 2, tags: ["shopping", "food"], energy: 0.2, crowd: 0.3, discovery: 0.3, signature: 0.2, physical: 0.1,
     taste: 15, typical: 40, full: 75,
     crowdNote: "Busiest at weekends.",

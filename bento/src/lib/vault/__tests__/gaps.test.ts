@@ -33,6 +33,25 @@ describe("nightsOf", () => {
 });
 
 describe("detectGaps — a bed for every night", () => {
+  it("marks a same-day trip, and only that", () => {
+    const day = detectGaps(base({ startDate: "2026-11-20", endDate: "2026-11-20" }));
+    expect(day.totalNights).toBe(0);
+    expect(day.sameDay).toBe(true);
+    expect(detectGaps(base({ startDate: null, endDate: null })).sameDay).toBe(false);
+    expect(detectGaps(base({ startDate: "2026-11-20", endDate: null })).sameDay).toBe(false);
+    expect(detectGaps(base()).sameDay).toBe(false);
+  });
+
+  it("marks a trip with an arrival date and no leaving date yet, and only that", () => {
+    const open = detectGaps(base({ startDate: "2026-11-20", endDate: null }));
+    expect(open.totalNights).toBe(0);
+    expect(open.arrivalOnly).toBe(true);
+    expect(open.sameDay).toBe(false);
+    expect(detectGaps(base({ startDate: null, endDate: null })).arrivalOnly).toBe(false);
+    expect(detectGaps(base({ startDate: "2026-11-20", endDate: "2026-11-20" })).arrivalOnly).toBe(false);
+    expect(detectGaps(base()).arrivalOnly).toBe(false);
+  });
+
   it("names the night, where it is, and what it sits between", () => {
     const r = detectGaps(base({
       bookings: [

@@ -1,18 +1,19 @@
 "use server";
 
+import { refuseWhilePaused } from "@/lib/maintenance/guard";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { safeNext } from "@/lib/safe-next";
+import { safeNext, withNext } from "@/lib/safe-next";
 import { siteOrigin } from "@/lib/site-origin";
 import { authErrorMessage } from "@/lib/friendly-errors";
 import { cleanName } from "@/lib/account/name";
 import { newsletterAnswer } from "@/lib/account/newsletter";
 import { sendWelcome } from "@/lib/email/welcome";
 import { googleSignInEnabled, inPasswordReset, PASSWORD_RESET_COOKIE } from "@/lib/auth-config";
-import { AGE_BLOCKED_COOKIE, AGE_OK_COOKIE, AGE_OK_VALUE, MIN_AGE, ageOn, ageStatus, secondsUntilEligible } from "@/lib/age-gate";
+import { ADULT_COOKIE, ADULT_GATE_PATH, adultCookieOptions, landingFor } from "@/lib/account/adult";
 import { copy } from "@/copy";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { deleteAccountData, postHogDeleter, type AnalyticsPending } from "@/lib/account/delete";
@@ -22,6 +23,9 @@ import { authGate, clientIp } from "@/lib/guards/auth-limit";
 import { linkFailedPath, markLanding } from "@/lib/auth-landing";
 import { authenticatorId, sixDigits } from "@/lib/two-factor";
 import { openPendingSignIn, PENDING_SIGN_IN_COOKIE, PENDING_SIGN_IN_PATH } from "@/lib/pending-sign-in";
+
+/** The sign-up form's "I'm 18 or older" box: only its own value is a yes. */
+const adultTick = z.literal("yes");
 
 const credentials = z.object({
   email: z.email(copy.auth.errors.badEmail),
@@ -45,6 +49,7 @@ function gateMessage(gate: "limited" | "error") {
 }
 
 export async function signInWithPassword(formData: FormData) {
+  await refuseWhilePaused({ strength: "down" });
   const next = safeNext(formData.get("next"));
   const parsed = credentials.safeParse({
     email: formData.get("email"),
@@ -63,7 +68,7 @@ export async function signInWithPassword(formData: FormData) {
   // A new sign-in is never a password reset, whatever was left in this browser.
   (await cookies()).delete(PASSWORD_RESET_COOKIE);
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { data: signedIn, error } = await supabase.auth.signInWithPassword(parsed.data);
 
   if (error) {
     // Only reachable with the right password, so it gives nothing away.
@@ -74,37 +79,15 @@ export async function signInWithPassword(formData: FormData) {
     redirect(backTo("/sign-in", copy.auth.errors.wrongPassword, next));
   }
 
-  redirect(next);
-}
-
-/** The neutral age screen (16 and over, lib/age-gate.ts). The birth date
- *  is checked here and not kept; only the outcome is remembered, in a
- *  cookie. */
-export async function confirmAge(formData: FormData) {
-  const next = safeNext(formData.get("next"));
-  const back = `/sign-up?${new URLSearchParams({ next })}`;
-  const jar = await cookies();
-  if (ageStatus(jar) === "blocked") redirect(back);
-
-  const now = new Date();
-  const dob = String(formData.get("birthdate") ?? "");
-  const age = ageOn(dob, now);
-  if (age == null) redirect(backTo("/sign-up", copy.auth.errors.noBirthdate, next));
-
-  const cookie = { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" } as const;
-  if (age < MIN_AGE) {
-    // Remembered, so going back and typing another year doesn't get past it —
-    // but only until the birthday that makes them eligible.
-    jar.set(AGE_BLOCKED_COOKIE, "1", { ...cookie, maxAge: secondsUntilEligible(dob, now) });
-  } else {
-    jar.set(AGE_OK_COOKIE, AGE_OK_VALUE, { ...cookie, maxAge: 60 * 60 * 24 * 365 });
-  }
-  redirect(back);
+  // The age question first, if it's unanswered (lib/account/adult.ts).
+  redirect(signedIn.user ? await landingFor(supabase, signedIn.user.id, next) : next);
 }
 
 export async function signUpWithPassword(formData: FormData) {
-  // A form posted straight at this action skips the page, so check here too.
-  if (ageStatus(await cookies()) !== "ok") redirect("/sign-up");
+  await refuseWhilePaused({ back: "/sign-up", message: copy.maintenance.signUpPaused });
+  // Bento is for adults (lib/account/adult.ts): the box is required, and
+  // checked here too, for a form posted straight at this action.
+  if (!adultTick.safeParse(formData.get("adult")).success) redirect(backTo("/sign-up", copy.auth.errors.adultFirst));
 
   const parsed = credentials.safeParse({
     email: formData.get("email"),
@@ -123,7 +106,9 @@ export async function signUpWithPassword(formData: FormData) {
   const name = cleanName(formData.get("name"));
   // Only a ticked box is an answer; an empty one records nothing.
   const newsletter = formData.get("newsletter") === "yes" ? newsletterAnswer(true, "sign-up", new Date()) : null;
-  const data = { ...(name ? { display_name: name } : {}), ...(newsletter ? { newsletter } : {}) };
+  // adult_confirmed: the database sets the account's confirmation time as
+  // it makes the account (handle_new_user, 0057). No date of birth.
+  const data = { adult_confirmed: true, ...(name ? { display_name: name } : {}), ...(newsletter ? { newsletter } : {}) };
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
     ...parsed.data,
@@ -131,7 +116,7 @@ export async function signUpWithPassword(formData: FormData) {
       // A custom email template appends &token_hash=… to this (README), so it
       // always carries a query string.
       emailRedirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent("/trips")}`,
-      ...(name || newsletter ? { data } : {}),
+      data,
     },
   });
 
@@ -143,15 +128,12 @@ export async function signUpWithPassword(formData: FormData) {
 }
 
 export async function signInWithGoogle(formData: FormData) {
+  await refuseWhilePaused({ strength: "down" });
   const next = safeNext(formData.get("next"));
   if (!googleSignInEnabled()) redirect(backTo("/sign-in", copy.auth.errors.googleOff, next));
-  // Google sign-in creates an account for a new address, so it passes the
-  // same age screen as email sign-up.
-  const age = ageStatus(await cookies());
-  if (age === "blocked") redirect(backTo("/sign-in", copy.auth.errors.googleBlocked, next));
-  if (age === "unknown") {
-    redirect(backTo("/sign-up", copy.auth.errors.googleAgeFirst, next));
-  }
+  // Google sign-in can create an account for a new address. It is asked
+  // whether it is 18 or older right after signing in, before any signed-in
+  // page (/auth/age, proxy.ts), so it is asked once and never twice.
   const supabase = await createClient();
 
   const { data, error } = await supabase.auth.signInWithOAuth({
@@ -171,6 +153,7 @@ export async function signInWithGoogle(formData: FormData) {
 /** "Forgot password?": always the same answer, whether or not the address
  *  has an account, so the form can't be used to find out who's signed up. */
 export async function requestPasswordReset(formData: FormData) {
+  await refuseWhilePaused({ back: "/forgot-password", message: copy.maintenance.resetPaused });
   const parsed = z.email(copy.auth.errors.badEmail).safeParse(formData.get("email"));
   if (!parsed.success) redirect(backTo("/forgot-password", parsed.error.issues[0].message));
 
@@ -204,6 +187,7 @@ const newPassword = z
 /** Sets a new password for the signed-in user: from Settings, or at the end
  *  of a reset link (which signs them in first, via /auth/callback). */
 export async function updatePassword(formData: FormData) {
+  await refuseWhilePaused();
   const jar = await cookies();
   const back = (message: string) => redirect(`/settings/password?${new URLSearchParams({ error: message })}`);
 
@@ -254,6 +238,7 @@ export async function updatePassword(formData: FormData) {
  *  replaces what's held, and must not ride on a Continue meant for the
  *  first; the page is shown again, with the account now waiting. */
 export async function confirmSignIn(formData: FormData) {
+  await refuseWhilePaused({ strength: "down" });
   const jar = await cookies();
   const pending = openPendingSignIn(jar.get(PENDING_SIGN_IN_COOKIE)?.value);
   if (pending && formData.get("account") !== pending.userId) redirect("/auth/confirm");
@@ -269,16 +254,49 @@ export async function confirmSignIn(formData: FormData) {
   // only, after the page is sent.
   const { user } = data;
   after(() => sendWelcome(user));
-  redirect(next);
+  // The age question first, if it's unanswered (lib/account/adult.ts).
+  redirect(await landingFor(supabase, user.id, next));
 }
 
 /** "That's not me": the held sign-in is dropped, and nothing was signed in. */
 export async function cancelSignIn() {
+  await refuseWhilePaused({ strength: "down" });
   (await cookies()).delete({ name: PENDING_SIGN_IN_COOKIE, path: PENDING_SIGN_IN_PATH });
   redirect("/sign-in");
 }
 
+/** "I'm 18 or older" on /auth/age: recorded once, by the database, at its
+ *  own time (confirm_adult, 0057). This browser then remembers it for this
+ *  account, so the proxy stops asking. */
+export async function confirmAdult(formData: FormData) {
+  await refuseWhilePaused({ strength: "down" });
+  const next = safeNext(formData.get("next"));
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(withNext("/sign-in", `${ADULT_GATE_PATH}?${new URLSearchParams({ next })}`));
+  const { error } = await supabase.rpc("confirm_adult");
+  if (error) {
+    console.error("Saving the age confirmation failed:", error.code ?? error.message);
+    redirect(`${ADULT_GATE_PATH}?${new URLSearchParams({ next, error: copy.auth.adult.saveFailed })}`);
+  }
+  (await cookies()).set(ADULT_COOKIE, user.id, adultCookieOptions());
+  redirect(next);
+}
+
+/** "I'm under 18": signed out, nothing deleted. The home page says how to
+ *  delete the account (Settings → Delete account stays open to it). */
+export async function leaveUnderAge() {
+  await refuseWhilePaused({ strength: "down" });
+  const jar = await cookies();
+  jar.delete(PASSWORD_RESET_COOKIE);
+  jar.delete(ADULT_COOKIE);
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect("/?under18=1");
+}
+
 export async function signOut() {
+  await refuseWhilePaused({ strength: "down" });
   (await cookies()).delete(PASSWORD_RESET_COOKIE);
   const supabase = await createClient();
   await supabase.auth.signOut();
@@ -290,6 +308,7 @@ export async function signOut() {
  *  session left open on someone else's computer can't erase an account.
  *  Admins are refused, so curation is never left without one by accident. */
 export async function deleteAccount(formData: FormData) {
+  await refuseWhilePaused({ message: copy.maintenance.deletePaused });
   const t = copy.settings.deleteAccount;
   const back = (message: string) => redirect(`${SETTINGS.deleteAccount}?${new URLSearchParams({ error: message })}`);
 

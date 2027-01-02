@@ -3,8 +3,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { siteOrigin } from "@/lib/site-origin";
-import { Tour } from "@/components/tour/tour";
-import { tourSeen } from "@/components/tour/seen";
+import { PageTour } from "@/components/tour/page-tour";
 import { AppHeader } from "@/components/app-header";
 import { ConfirmButton, DateRangeInputs, SubmitButton } from "@/components/form-controls";
 import { fieldInput, fieldLabel } from "@/components/form-styles";
@@ -17,8 +16,10 @@ import { bookingRowOf, gapSourceOf, gapsFrom, ticketOfRow } from "@/lib/vault/st
 import { movedBookingNotes } from "@/lib/vault/gaps";
 import { loadBackgrounds, withBackgrounds } from "@/lib/places/backgrounds";
 import { savedStopWarnings, stopWarningPlaces } from "@/lib/trips/stop-warnings";
+import { shelterOf } from "@/lib/engine/shelter";
 import { ErrorNote } from "@/app/(auth)/ui";
 import { updateTrip } from "../actions";
+import { writesPaused } from "@/lib/maintenance/switches";
 import { renewShareLink, setDatePermission, shareTrip, stopSharing } from "./actions";
 import { ShareLink } from "./share-link";
 import { ShareExpiryField } from "./share-expiry-field";
@@ -29,15 +30,21 @@ import { SwapDays, SwapWithButton } from "./swap-days";
 import { SwapWarning } from "./swap-warning";
 import { noUndoUnderstood } from "./no-undo";
 import { TripChat } from "./trip-chat";
+import { ROOM_FOR_ASK_DOCK } from "./ask-dock";
 import { UseSeason } from "@/components/seasonal/background";
 import { seasonOf } from "@/components/seasonal/season";
 import { Chat } from "./chat";
+import { namedProvider } from "@/lib/bento-man/provider";
 import { readTrip } from "./load-trip";
 import { DayBox } from "./day-box";
 import { daySeen } from "@/lib/trips/day-seen";
 import type { PlanBooking } from "./bookings-column";
 import { withNext } from "@/lib/safe-next";
-import { bookingsBarLine } from "@/lib/vault/bookings-bar";
+import { bookingsCalm, plannedDays } from "@/lib/vault/calm";
+import { nextStep, PLAN_DAYS_ASK } from "@/lib/trips/next-step";
+import { afterRoute, BOOKINGS_ASKED_KEY } from "@/lib/trips/after-route";
+import { BookingsBar } from "./bookings-bar";
+import { NextStepCard } from "./next-step-card";
 import { copy } from "@/copy";
 import { AnalyticsUser, TrackOnce } from "@/components/analytics/analytics";
 import { datesBetween, reviewFromRow, reviewOpen, snapshotCities, snapshotFromRow } from "@/lib/trips/review";
@@ -49,6 +56,8 @@ import { moneyRows, passesView } from "@/lib/trips/passes-view";
 import { busyNotes } from "@/lib/trips/busy-seasons";
 import { arrivalList } from "@/lib/trips/arrival";
 import { ArrivalCard } from "./arrival-card";
+import { ReminderOffer } from "./reminder-offer";
+import { readTripReminders, reminderOffer } from "@/lib/account/trip-reminders";
 import { BusyCards } from "./busy-cards";
 import { PassesCard } from "./passes-card";
 import { FocusNote } from "./focus-note";
@@ -99,7 +108,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   // failure leaves the card off). The travel reads share the store's city and
   // graph reads.
   const travelRead = tripTravelDays(store, state).catch(() => null);
-  const [moves, travel, backgrounds, gaps, warnPlaces, rides, dayTrip, bookedArrival] = await Promise.all([
+  const [moves, travel, backgrounds, gaps, warnPlaces, rides, dayTrip, bookedArrival, reminders] = await Promise.all([
     tripMoves(store, state).catch(() => null),
     travelRead,
     loadBackgrounds(db, selectedItems.map((i) => i.placeId)),
@@ -109,6 +118,8 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
     dayTripRides(store, state, firstView.selected).catch(() => null),
     // The first day's booked arrival, for what's off about its stops.
     firstView.selected === state.trip.startDate ? tripArrival(store, state, (bookingRows ?? []).map(ticketOfRow)).catch(() => null) : null,
+    // Whether to offer trip reminders (0062); unreadable, no offer.
+    readTripReminders(db, user.id).catch(() => null),
   ]);
 
   const { dayList, statsByDate, selected, selectedDay, dayItems, selectedMeta, stats } = buildTripView(state, requested, moves);
@@ -236,17 +247,48 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   // A gap card's "Ask Bento Man" sends the gap's key, never text: the
   // question is looked up here, so nothing a traveller reads ends up in an
   // address (or in analytics, which records addresses).
+  // The next-step card's "Plan my days" sends its own key the same way.
   const askKey = typeof sp.ask === "string" ? sp.ask : null;
-  const ask = askKey
-    ? [...(gaps?.gaps ?? []), ...(gaps?.dismissed ?? [])].find((g) => g.key === askKey)?.actions.find((a) => a.kind === "ask_bento_man")?.hint
-    : undefined;
+  const ask = askKey === PLAN_DAYS_ASK
+    ? copy.chat.examples.days
+    : askKey
+      ? [...(gaps?.gaps ?? []), ...(gaps?.dismissed ?? [])].find((g) => g.key === askKey)?.actions.find((a) => a.kind === "ask_bento_man")?.hint
+      : undefined;
+  // A route and no planned day: one prompt on what to do next, and Bookings
+  // quiet until then (lib/trips/next-step.ts, lib/vault/calm.ts).
+  const hasDates = Boolean(state.trip.startDate && state.trip.endDate);
+  const planned = plannedDays(state.days.map((d) => d.items.length));
+  const allUncovered = state.cities.length > 0 && state.cities.every((c) => c.tier === "stub");
+  // What the chat says by itself after the first route: dates, one bookings
+  // question, then the places (lib/trips/after-route.ts). The card defers to
+  // it while it carries the step, so there is one prompt at a time; neither
+  // is ever sent to the model.
+  const after = afterRoute({
+    messages,
+    hasDates,
+    plannedDays: planned,
+    bookings: (bookingRows ?? []).length,
+    asked: (dismissals ?? []).some((d) => d.gap_key === BOOKINGS_ASKED_KEY),
+    allUncovered,
+    cities: state.cities,
+  });
+  const step = nextStep({
+    hasRoute: state.cities.length > 0,
+    hasDates,
+    plannedDays: planned,
+    daysWaiting: messages.some((m) => m.status === "proposed" && (m.proposal?.days.length ?? 0) > 0),
+    allUncovered,
+    flow: after?.step ?? null,
+  });
+  const stepCard = step ? <NextStepCard tripId={id} step={step} cities={state.cities.map((c) => c.name)} /> : null;
+  const calm = bookingsCalm({ startDate: state.trip.startDate, endDate: state.trip.endDate, today, plannedDays: planned, bookings: (bookingRows ?? []).length, incomplete: gaps?.incomplete });
 
-  // Room at the bottom on a phone, so the floating Ask Bento Man button
-  // never covers the end of the plan.
+  // Room at the bottom on a phone, so the plan's last lines end above the
+  // Ask Bento Man dock.
   return (
-    <main className="mx-auto w-full max-w-[1680px] px-4 pt-6 pb-24 sm:px-6 lg:px-10 lg:pb-6">
+    <main className={`mx-auto w-full max-w-[1680px] px-4 pt-6 sm:px-6 lg:px-10 ${ROOM_FOR_ASK_DOCK}`}>
       {state.trip.startDate && <UseSeason season={seasonOf(state.trip.startDate)} />}
-      <Tour id="trip" seen={await tourSeen("trip")} />
+      <PageTour id="trip" />
       <AnalyticsUser id={user.id} />
       <AppHeader back={{ href: "/trips", label: copy.common.yourTrips }}>
         {state.trip.startDate && state.trip.endDate && (
@@ -276,6 +318,8 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
               {state.prefs.set && ` ${t.pace[state.prefs.pace]}`}
             </p>
             <TripActions
+              // No dates: the card goes above the dates panel, open there.
+              lead={step === "add-dates" ? stepCard : null}
               editLabel={state.trip.startDate && state.trip.endDate ? t.edit.open : t.edit.addDates}
               initial={!state.trip.startDate || !state.trip.endDate ? "edit" : sp.share === "1" ? "share" : null}
               downloadHref={state.cities.length > 0 ? `/trips/${id}/print` : null}
@@ -301,7 +345,10 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
                     {state.cities.length > 0 && (
                       <p className="text-[0.84rem] text-ink-3">{t.edit.moveNote}</p>
                     )}
-                    <SubmitButton pending={copy.common.saving} className="self-start rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-on-accent hover:bg-accent-deep">{t.edit.save}</SubmitButton>
+                    {/* Read-only (lib/maintenance): a refusal would come back
+                        without what was typed, so the button is off and says why. */}
+                    {writesPaused() && <p id="edit-trip-paused" className="text-[0.84rem] text-ink-2">{copy.maintenance.formPaused}</p>}
+                    <SubmitButton pending={copy.common.saving} off={writesPaused()} describedBy={writesPaused() ? "edit-trip-paused" : undefined} className="self-start rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-on-accent hover:bg-accent-deep">{t.edit.save}</SubmitButton>
                   </form>
                   <form action={setDatePermission} className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[0.86rem] text-ink-2">
                     <input type="hidden" name="tripId" value={id} />
@@ -321,6 +368,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
           </header>
 
           <div className="mt-4"><ErrorNote message={error} /></div>
+          {step !== "add-dates" && stepCard}
 
           {reviewing && (
             <TripReviewCard
@@ -333,31 +381,12 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
             <TrackOnce event="trip_reviewed" props={{ challenges: Number(sp.rc) || 0, hard_days: Number(sp.rd) || 0, has_note: sp.rn === "1" }} consume={["reviewed", "rc", "rd", "rn"]} />
           )}
 
-          {gaps && (
-            <Link
-              href={`/trips/${id}/vault`}
-              data-tour="vault"
-              className={`up lift mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-tile px-4 py-3 shadow-tile ${gaps.blocking ? "bg-ume-soft" : "bg-surface"}`}
-              style={{ animationDelay: ".08s" }}
-            >
-              <span className={`mono text-[0.62rem] uppercase tracking-[0.1em] ${gaps.blocking ? "text-ume" : "text-ink-3"}`}>
-                {gaps.blocking ? t.bookingsBar.blocking(gaps.blocking) : t.bookingsBar.label}
-              </span>
-              <span className="order-last min-w-0 basis-full text-[0.9rem] leading-snug sm:order-none sm:basis-auto sm:flex-1">
-                {bookingsBarLine(gaps)}
-              </span>
-              {gaps.totalNights > 0 && (
-                <span aria-hidden className="flex shrink-0 gap-[3px]">
-                  {gaps.nights.map((n) => (
-                    <span key={n.date} className={`h-4 w-1.5 rounded-full ${n.covered ? "bg-edamame" : "bg-ume"}`} />
-                  ))}
-                </span>
-              )}
-              <span className="ml-auto text-[0.85rem] font-medium text-accent-ink sm:ml-0">{t.bookingsBar.open}</span>
-            </Link>
-          )}
           <BusyCards tripId={id} day={selected} notes={busy.live} />
           {arrival && <ArrivalCard tripId={id} day={selected} list={arrival} />}
+          {(() => {
+            const offer = reminderOffer({ reminders, start: state.trip.startDate, today, dismissed: new Set((dismissals ?? []).map((d) => d.gap_key)), justTurnedOn: sp.note === "reminders-on" });
+            return offer && <ReminderOffer tripId={id} day={selected} done={offer.show === "done" ? offer.coming : null} />;
+          })()}
 
           {dayList.length > 0 && (
             <DayStrip label={t.daysLabel} selected={selected}>
@@ -390,6 +419,8 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
               </ol>
             </DayStrip>
           )}
+          {/* Under the days, still near the top: Bookings is a side page. */}
+          {gaps && <BookingsBar tripId={id} gaps={gaps} calm={calm} booked={(bookingRows ?? []).length} />}
 
           {selected && selectedMeta ? (
             <div className="mt-4">
@@ -444,7 +475,12 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
                 cityName={selectedMeta.cityName}
                 tier={cover!.words}
                 seen={daySeen(selectedDay)}
-                items={withBackgrounds(dayItems ?? [], backgrounds).map((it) => ({ ...it, problems: stopWarnings?.get(it.placeId) ?? [] }))}
+                items={withBackgrounds(dayItems ?? [], backgrounds).map((it) => ({
+                  ...it,
+                  problems: stopWarnings?.get(it.placeId) ?? [],
+                  // On a day planned for rain, each Bento place's shelter for its cue.
+                  ...(selectedDay?.underCover && warnPlaces?.has(it.placeId) ? { shelter: shelterOf(warnPlaces.get(it.placeId)!) } : {}),
+                }))}
                 budgetMin={stats?.budgetMin ?? 480}
                 fillPct={stats ? fillPercent(stats.activeMin, stats.budgetMin) : 0}
                 activeMin={stats?.activeMin ?? 0}
@@ -455,6 +491,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
                 editable={cover!.editable}
                 uncovered={cover!.uncovered}
                 mainSights={cover!.mainSights}
+                underCover={selectedDay?.underCover === true}
                 bookings={bookings}
                 tripDays={dayList.map(([d]) => d)}
               />
@@ -486,7 +523,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
         </section>
 
         <TripChat>
-          <Chat tripId={id} cityNames={cityNames} cityTiers={cityTiers} initial={messages} ask={ask} />
+          <Chat tripId={id} cityNames={cityNames} cityTiers={cityTiers} initial={messages} ask={ask} provider={namedProvider()} afterRoute={after} />
         </TripChat>
       </div>
     </main>
