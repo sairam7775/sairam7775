@@ -132,7 +132,7 @@ describe("Bookings before any day is planned (a route just accepted)", () => {
     const els = await page();
     expect(els.some((e) => e.type === VaultCalm)).toBe(false);
     expect(els.find((e) => e.type === CoverageRibbon)!.props).toMatchObject({ nights: [], arrivalOnly: true });
-    expect(els.find((e) => e.type === BentoManCard)!.props.tip.tip).not.toBe(copy.vault.bentoMan.calmArrivalOnly);
+    expect((els.find((e) => e.type === BentoManCard)!.props.tip as { tip: string }).tip).not.toBe(copy.vault.bentoMan.calmArrivalOnly);
     // With the flight in booked, nothing is missing but the leaving date.
     db.bookings = [{ ...booking, type: "flight", title: "Flight", startsAt: "2027-01-02T01:00:00Z", endsAt: "2027-01-02T03:00:00Z", cityId: null }];
     const booked = await page();
