@@ -195,6 +195,55 @@ Explained in `../docs/bento/40-non-functional/` (security, privacy, costs) and `
   that round and never start another, so a later `settle(null)` can't wipe
   a real cost or push the chat route past its maxDuration.
 
+## Emergency switches
+
+Explained in `../docs/bento/50-operations/emergencies.md` (when to use them)
+and `../docs/bento/50-operations/deploying.md` ("Emergency switches", "Undoing
+a migration").
+
+- `BENTO_MAINTENANCE` (unset, `readonly`, `down`; `off`/`false`/`0`/`no`/`none`
+  are off; any other value is `down`),
+  `BENTO_MAINTENANCE_NOTE`, `BENTO_MAINTENANCE_UNTIL`, `BENTO_BANNER`,
+  `BENTO_BANNER_LEVEL`: read from the environment only (`lib/maintenance/switches.ts`),
+  never the database, which may be what is down. `proxy.ts` reads the level
+  first: while `down` it asks Supabase nothing, serves only the pages in
+  `servedWhileDown` (`lib/maintenance/respond.ts`: home, guides, policy
+  pages, sign-in pages, the reminder stop page) and answers the rest with
+  the self-contained maintenance page or 503 JSON (`error: "maintenance"`);
+  while `readonly` it refuses writing `/api` calls. A page added to
+  `servedWhileDown` must need neither the database nor the model (the home
+  page skips `getUser()` while down). Only a POST with `Next-Action` counts
+  as a server action (`isServerAction`): a header alone must never let a
+  GET past. The proxy loads only `copy/maintenance.ts` (re-exported as
+  `copy.maintenance`), never the whole copy; those words promise nothing
+  about saved data (`maintenance-copy.test.ts`).
+- **Every server action and every route handler that writes meets the guard
+  before anything is awaited** (`lib/maintenance/guard.ts`: `refuseWhilePaused`,
+  `pausedMessage`, `pausedRoute`). `guard-coverage.test.ts` fails on a new
+  one without it, or exported any other way than `export async function`;
+  `actions-paused.test.ts` and `routes-paused.test.ts` run them all. A
+  cookie-only action, a sign-in step or the reminder stop link goes in
+  `guard-lists.ts` with its reason. A form whose refusal would lose typed
+  text and can't hand it back gets `SubmitButton off` while paused. A refusal hands back what was typed
+  where the action already does for its other refusals. An API client shows
+  `apiErrorMessage` (`lib/maintenance/api-error.ts`), never the word
+  "maintenance".
+- `GET /api/health` (`lib/health.ts`) is the uptime check: 200 `{ok:true}`
+  only when PostgREST answers `shared_trip` with a 32-zero token, as the
+  anonymous role within 2 s, with status 200, a JSON content type and a body
+  of exactly `null`; else 503 `{ok:false}` (it reads, so a database
+  Supabase made read-only still shows 200); `{ok:false, maintenance:true}` while
+  down, without the database (it is in `servedWhileDown`). No sign-in,
+  nothing about why, `no-store`, one database read per 5 s per instance.
+- **Every new migration ships with its undo** in `supabase/undo/` under the
+  migration's own file name; `supabase/race-tests/undo.test.ts` runs
+  migration → undo → migration on the bench and compares the schema
+  (`undoRoundTrip`), and fails on a migration since the convention without
+  one. Don't write undos for old migrations.
+- The maintenance page is made in the proxy without React's renderer
+  (`svgMarkup` draws Bento Man's still); its colours are `TOKENS`, which a
+  test keeps equal to `globals.css`.
+
 ## Engine (P4)
 
 Explained in `../docs/bento/30-software/engine.md`.
@@ -249,6 +298,9 @@ Explained in `../docs/bento/30-software/engine.md`.
   "Walk · about 14 min". Never straight to or from a hike; to or from a
   castle with 1.8 for its moat (`CASTLE_DETOUR`); never in place of a
   train to or from a steep place with a station (`physicalDemand` ≥ 0.5);
+  never between a place at a station in `NO_STRAIGHT_WALK_STATIONS` (the
+  Alpine Route above its valley ends, by station id: only rides join them)
+  and one at another station or none, whatever its effort;
   a hard mobility need gets 5 minutes at most, so `travelFromGraph` takes
   the traveller's mobility.
   Ordering also charges a whole day for a stop finished after closing.
@@ -318,6 +370,19 @@ Explained in `../docs/bento/50-operations/curation.md` and `../docs/bento/30-sof
   the exporter fails otherwise.
 - Hours are same-day: `closes` must be after `opens`. An overnight venue
   gets `closes: "23:59"` and the real time in the tip.
+- Shelter (0059, `shelter`: indoor, partly, outdoor) comes from the
+  category (`CATEGORY_SHELTER`, `engine/shelter.ts`, the one table of
+  defaults); a seed sets its own only where that is wrong, never equal to
+  the default (the exporter refuses it). Always read it through
+  `shelterOf`. The column holds only those values (null: the default), set
+  by id in 0059 too (`db/place-shelter.test.ts`). Not in `PLACE_COLUMNS`:
+  the catalogue's read for Bento Man and the trip page's stop-warnings read
+  (the day box's cue) name it beside the list, and each reads again
+  without it on a database from before 0059 (42703 naming shelter). The
+  rain mark is cleared by the day box's Clear (`clear_under_cover`, trip
+  lock first) or by accepting an `under_cover_off` proposal
+  (`apply_proposal`, under the same lock); nothing else writes it.
+  It describes the place, never the weather.
 - Evening-only (0033, `eveningOnly`) only where the place's own notes say
   it is dead or closed by day; set by id in a migration for verified rows.
 - Seasonal hours are never promised (0026): a place whose hours change
@@ -430,6 +495,18 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
 - Every tool validates its input with Zod and returns a JSON string. A
   bad input is an `is_error` result the model can recover from, never a
   throw. Tools that change the plan write to `ctx.proposal`, nothing else.
+- Within one turn, a tool plans from what the turn has already proposed,
+  and only then from the saved trip: the proposed dates
+  (`withProposedDates`), route (`withProposedRoute`) and days
+  (`ctx.proposal.days`). The model often splits one request into two
+  calls; a later call that starts from the saved trip silently drops the
+  earlier call's change. Checks that the trip hasn't changed underneath
+  still compare with the saved trip. Test each pair of plan-changing tools
+  in both orders within one turn. One order is refused on purpose when
+  the date move is proposed for the traveller's OK: `set_trip_dates` after
+  `plan_days` or `replan_day` in the same turn (the days would sit on the
+  old dates, and the stale-day check on accept reads each day's base on its
+  date minus the shift). Keep that refusal.
 - An error result says what was not done and names the working call: every
   `plan_days` / `replan_day` error ends "Nothing was proposed.", and
   `replan_day` given another city's place (or a city, by id or name) says
@@ -573,7 +650,8 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   dropped, and a `replace` event swaps it on screen before the reply is
   saved. Gemini sends
   `SAFETY_SETTINGS` at `BLOCK_ONLY_HIGH`: stricter blocks Hiroshima history.
-  Replies are plain text (no HTML or links rendered), and tools only touch
+  Replies are drawn from text nodes only (a small markdown subset read by
+  `format-reply.ts`, display only; no HTML, no links), and tools only touch
   the signed-in traveller's own trip, so a talked-round model can embarrass
   Bento but not reach other people's data.
 - The model never sees tier names. The trip state and tool results say how
@@ -599,6 +677,32 @@ Explained in `../docs/bento/30-software/bento-man.md`, `../docs/bento/10-product
   said as general, and the tool counts the ask (`noteBackgroundAsk`). Never
   hours, prices or anything a traveller acts on. Guarded by `tools.test.ts`
   and the `fact-background-*` eval scenarios.
+- Rain the traveller mentions is `replan_day`'s `under_cover`
+  (`planDayUnderCover`, `engine/under-cover.ts`): open-air places leave
+  unless pinned or booked; a day left under half full is filled around what
+  it holds, partly covered places first, then at most two open-air ones,
+  with the `littleUnderCover` warning naming each level. The result
+  gives each stop's `shelter`, `partly_open` and `still_outdoors` (never
+  "all under cover"); the proposal card shows a small cue
+  (`copy.proposal.shelter`). Accepting it marks the day
+  (`itinerary_days.under_cover`, 0059, set only by `apply_proposal` from a
+  day that says `under_cover`, refused as stale when `under_cover_was`
+  no longer matches): later `replan_day` and `plan_days` calls stay under
+  cover until `under_cover_off` or the day box's Clear (`clearRainDay`);
+  hand edits aren't blocked, and the box cues stops in the open. Bento has no
+  forecast: no copy, prompt or tool text may claim weather to come
+  (`no-forecast.test.ts`). Every other day's plan and result are
+  byte-identical (the `shelter` weight is 0 there). Evals:
+  `change-rain-under-cover`, `change-rain-pinned-outdoors`,
+  `change-rain-little-cover`, `rain-no-forecast`.
+- A change to how a typed name finds a place record (the stores'
+  `searchPlaces` in `store.memory.ts` and `store.supabase.ts`, and
+  `place_background`'s choice among the matches) is checked over the whole
+  places catalogue, not only its tests: run the same queries (names, their
+  words and prefixes, in English and Japanese, short ones first) before and
+  after, diff which record each query picks, and read every pick that
+  changed. A wrong pick between two similar names shows only with every
+  place loaded, and a silent wrong pick is worse than asking which one.
 - An overpacked route is a conversation before it is a proposal:
   `propose_route` refuses it unless `traveller_insists`, and after a refusal
   it stays refused for the rest of that turn, so the traveller hears the
@@ -708,6 +812,11 @@ Explained in `../docs/bento/10-product/day-view.md` and `../docs/bento/20-design
   The first screen's text (header, heading, first tile) uses `.settle`, which
   moves without fading: text at opacity 0 isn't painted, so `.up` there
   delays the page's LCP (`first-paint.test.ts`).
+- Every press shows from one set of rules in `globals.css` ("Press",
+  `press-feedback.test.ts`): a tint of the control's own text colour and a 3%
+  sink, tone only on tiles and rows (`press-flat`), nothing with `press-none`.
+  Phones never show `hover:` colours, so don't give a control its own press
+  effect; a button that waits on the server is a `SubmitButton`.
 - Fonts are fontsource packages, read into one generated stylesheet,
   `src/app/fonts.css` (`npm run fonts`, `lib/fonts/font-css.ts`), imported
   in `layout.tsx` — no build-time fetch. Never import fontsource's own CSS:
@@ -724,8 +833,12 @@ Explained in `../docs/bento/10-product/day-view.md` and `../docs/bento/20-design
   exception to "tokens, not hex": they are illustration with their own
   palette, like the logo. There is no veil: text
   reads straight on them, so a new colour goes in `palettes.ts`, where
-  `palettes.test.ts` checks it in both themes. Keep them `aria-hidden` and
-  out of anything a traveller reads.
+  `palettes.test.ts` checks it in both themes. Text straight on the
+  backdrop carries a halo in the page colour (the scene's at night; globals.css "Text halo",
+  set on `body`, off on anything with a surface: a new `bg-` class must be
+  sorted into its fill list, or `palettes.test.ts` fails); a new colour in a
+  scene goes into that test's "behind" list too. Keep them
+  `aria-hidden` and out of anything a traveller reads.
 - Which season shows: `?season=` preview, then Settings → Appearance → Background (the
   `bento_season` cookie, passed from the root layout as `chosen`), then a
   trip page's `<UseSeason>`, then today's date in the browser. The five
@@ -736,6 +849,16 @@ Explained in `../docs/bento/10-product/day-view.md` and `../docs/bento/20-design
   inline `bottom` (a `<dialog>`: `margin-bottom`) and `max-height`: phones
   shrink only the visual viewport for the keyboard, so a fixed sheet sits
   under it. A new one does the same; the journey plays the keyboard.
+- On a phone "Ask Bento Man" rests in a dock (`trip-chat.tsx`, `ask-dock.ts`):
+  opaque, edge to edge, at the foot of the screen, so the page ends above
+  it and nothing rests half under it. Pages with it keep `ROOM_FOR_ASK_DOCK`
+  under their content; `globals.css` scrolls focused fields clear of it.
+  Keep nothing floating over the page there; the journey checks by touch
+  point that no link, button or field rests under it. It steps below the
+  page while the keyboard is up (`dock-aside.ts`: `keyboardUp`, by the visible
+  part's height, not the sheets' hidden-foot measure, which reads nothing
+  at the page's end; or a text field just focused on a touch screen until the keyboard
+  is seen; back when it closes, even with the field still focused).
 - No `backdrop-filter` or `filter` on anything that animates or sits over
   animation — it re-rasterises every frame. Blur only static layers.
 - `DESIGN.md` is the design system in prose and tokens: read it before UI
@@ -790,6 +913,21 @@ Explained in `../docs/bento/10-product/accounts-and-admins.md`.
   out too. A saved empty name is an answer, so Google's first name doesn't
   come back. It greets on the trips and home pages and goes nowhere else:
   never to Bento Man, analytics or admin pages.
+- Trip reminder emails (0062, `lib/email/`, `lib/account/trip-reminders.ts`)
+  send, show and read nothing unless `BENTO_TRIP_REMINDERS` is `on` (the
+  switch, the offer and the privacy paragraph appear with it), and go only
+  to owners who turned them on, through `set_trip_reminders()`, which
+  records when, where and the words a key stands for (never client text;
+  its table is the one without write-allowance triggers, so an off is never
+  refused). Each is claimed once per trip and kind and marked `posting`
+  with the claim's token before it goes (`claim_trip_reminder`,
+  `mark_trip_reminder`): at most once, a lost one rather than a second.
+  The cron reads with the service role, the train network included
+  (`readGraphWith`; never `loadGraph`, which reads with the session and
+  would get an empty network; `loadGraph` never caches an empty one).
+  They say only what was read, promote nothing, and every one carries the
+  signed stop link (`reminder-link.ts`), which turns off reminders only.
+  Explained in `../docs/bento/50-operations/email-smtp.md`.
 - Settings → Admin (`settings/admin`) is for admins only (`isAdmin` in
   `lib/admin.ts`; anyone else is sent back to the list): links to the
   curation tools, this month's AI spend
@@ -818,8 +956,9 @@ Explained in `../docs/bento/40-non-functional/privacy.md`.
   and share `components/legal/legal-page.tsx`; their words are in
   `copy.privacy`, `copy.terms`, `copy.cookies` and `copy.about`. They are
   linked from the home footer, Settings and each other (`LEGAL_LINKS`).
-- The operator's name and contact are the constants at the top of
-  `copy/en.ts` (`OPERATOR`, `CONTACT`). Until the business is registered
+- The operator's name and contact are constants: `OPERATOR` at the top of
+  `copy/en.ts`, `CONTACT` in `copy/contact.ts` (shared with the maintenance
+  words). Until the business is registered
   the name is "Bento Man" and the full name and address are given on request.
 - Keep them true to the code. A new cookie gets a row in `copy.cookies`; a
   new company that handles data goes in `privacy.who` and `privacy.where`;
@@ -881,10 +1020,43 @@ Explained in `../docs/bento/10-product/booking-vault.md`.
 
 - `src/lib/vault/`. `gaps.ts` is pure and testable: trip dates, route,
   planned places and bookings in, sentences out. No network, no model.
-- Accepting a trip's first route (no `trip_cities` before) lands on the
-  vault with `?welcome=1`; later proposals stay on the plan. Bento Man's
-  card at the top (`bento-man-tip.ts`, pure) and his chat (`load-chat.ts`,
-  shared with the plan page) live there too; a question only fills the box.
+- Bookings is a side page. Accepting any proposal, the first route too,
+  stays on the page it was accepted on (no redirect, so the card cheers
+  and counts the answer); the plan's next-step card
+  (`lib/trips/next-step.ts`) offers "Plan my days" or, with no dates,
+  "Add dates" (or points to days waiting, or says a stub-only route
+  can't be planned). Until a day has a stop, and while the trip starts
+  more than `SOON_DAYS` (14) away, the vault and the plan's bookings bar
+  are calm (`lib/vault/calm.ts`) whatever is already booked: no blocking
+  count, no red nights, no gap cards, never "nothing needs booking", and
+  never "nothing recorded" when something is (`booked`); on a route whose
+  every city is "stub", calm words never promise anything that waits on
+  planned days (`plannable: false`).
+  That's display only: never change the gap logic or what Bento Man is
+  told to get it. Bento Man's card at the top (`bento-man-tip.ts`, pure,
+  page words only) and his chat (`load-chat.ts`, shared with the plan
+  page) live there too; a question only fills the box.
+- After a first route, the chat's next steps (`lib/trips/after-route.ts`):
+  dates, then ONE bookings question, then starters for the places (or, on
+  a route Bento can't plan anywhere, one closing line). Scripted
+  page words, no model call, never stored in `chat_messages` (so never in a
+  turn's history; `after-route-model.test.ts` keeps model-facing files
+  from reading them). The answer is a `gap_dismissals` row under
+  `bookings:asked` (`answerBookingsAsk`, the key fixed on the server; "Add a booking" opens the form already open, `?add=flight#add-booking`), like
+  the arrival ticks: never a gap. Shown only while the accepted first route
+  (`before` empty, no days) is the chat's last message, no day has a stop
+  and Bento Man isn't answering (`showsAfterRoute`). The plan's card defers
+  to it (`nextStep`'s `flow`: "Continue with Bento Man", quiet, filling
+  nothing), so there is one primary call to action in every state
+  (`one-prompt.test.ts`). Saved dates bring the chat back (the phone's
+  sheet reopens, focused on the step, never the box, while the step has
+  buttons: `sheetFocusTarget`); a new step is said in a live region that
+  is always on the page, and takes focus only when the pressed button took
+  it away. Starters come only from copy words and city names. Bookings
+  opened from the question (`?add=`) or back from a save holds its
+  first-visit tour, brings the form's block to the top (`ScrollToForm`,
+  `#add-booking`; never once the traveller has moved) and puts the way back at its top, well above the Ask Bento
+  Man dock (the journey checks it by touch point).
 - A gap's `key` is stable across runs, because a dismissal is stored
   against it. Changing how a key is built un-dismisses things.
 - The detector must distinguish *never needed a booking* from *not booked
@@ -1093,10 +1265,25 @@ Explained in `../docs/bento/30-software/transit.md`.
   walk edge). The seasonal express bus to the snow monkeys is in notes only:
   an edge has no season. Every daily train, with its arrival, is in
   `DEPARTURES`. Tests that build a graph without Nagano leave it out too.
-- `seed/toyama.ts` is Toyama city only. The Alpine Route waits for its 2027
-  timetable and for a season on edges: don't add its links without one, or a
-  January trip gets sent up a closed mountain. The glass museum's closing
-  dates after March 2027 are worked out from its rule: recheck in April.
+- `seed/toyama.ts` is Toyama city only; the Alpine Route is `seed/tateyama.ts`.
+  The glass museum's closing dates after March 2027 are worked out from its
+  rule: recheck in April.
+- `seed/tateyama.ts` is the Alpine Route: area `tateyama`, hub Murodo (above
+  every seasonal ride), the Chitetsu train from Dentetsu-Toyama (a walk from
+  `toyama`) to Tateyama Station, the operator's six rides and the dam walk
+  to Ogizawa, and Alpico's bus to Nagano. Every ride from Tateyama Station
+  to Nagano is in `NOT_RUNNING` (`alpineRoute()`, 1 December to 14 April,
+  keyed by these station ids: don't rename them). Fares and Alpico's times
+  are 2026's. No straight walk joins places at two of its stations above
+  the valley ends (`NO_STRAIGHT_WALK_STATIONS` in `engine/travel.ts`, keyed
+  by these station ids too), so `physical` is each place's own effort:
+  never raise it to block a walk. Known blockers, to fix before it is
+  loaded live (transit.md): no mountain ride's departure times (2027's
+  unpublished, 2026's only in PDFs the operator's robots.txt excludes), so a
+  day trip from Toyama has no last ride down; the hub in the middle of a
+  through route counts rides twice; no luggage note on a crossing.
+  `tateyama.test.ts` fails from 1 March 2027 (with Kusatsu's) until the times
+  are added. Tests that build a graph without Toyama or Nagano leave it out too.
 - `seed/kamikochi.ts` is Alpico's train and bus up from Matsumoto. The bus is
   shut from 16 November to 16 April: that is `NOT_RUNNING` in
   `engine/timed-rides.ts`, keyed by these two station ids, so don't rename
@@ -1123,6 +1310,31 @@ Explained in `../docs/bento/30-software/transit.md`.
   Before Narai is loaded live, add JR's March 2027 timetable and move the
   end of `KISO_TRAINS` in `PUBLISHED_FOR` when JR publishes it. Tests that
   build a graph without Matsumoto or the Kiso Valley leave Narai out too.
+- `seed/kawagoe.ts` is Kawagoe's three stations, hub Kawagoe (JR and Tobu),
+  on frequent lines with no `DEPARTURES`: Tobu from Ikebukuro, JR's through
+  rapids on Tokyo's "JR Saikyo Line" name (band-priced, so no fare on the
+  edge), Seibu from Takadanobaba to Hon-Kawagoe, and the walk between
+  Kawagoeshi and Hon-Kawagoe. Every place is at Hon-Kawagoe. Honmaru Goten's
+  and the city museum's days after March 2027 are worked out from their rule,
+  and several facts carry dates: `kawagoe.test.ts` fails from 1 March 2027
+  (Seibu's Tokiiro Express), 13 March (Tobu's timetable), 1 April (the
+  museum calendars, the Kurazukuri Museum), 1 October (Kita-in's gate) and
+  1 November 2027 (2028's closing days) until the pages it names are read
+  again. Kawagoe isn't in the Tokyo Wide Pass list (area unconfirmed).
+- `seed/kusatsu.ts` is Kusatsu Onsen: Takasaki (no city), Naganohara-Kusatsuguchi
+  (no city) and the hub, Kusatsu Onsen Bus Terminal. The Shinkansen Tokyo –
+  Takasaki and the Asama/Hakutaka Takasaki – Nagano are frequent (untimed;
+  each pair its own line, Tokyo – Nagano stays the Kagayaki's, and tests
+  without Nagano leave Kusatsu out); the Agatsuma Line's through locals, the
+  limited express Kusatsu-Shima from Ueno and JR Bus Kanto's bus are each
+  timed in `DEPARTURES`, only what runs every day, to 12 March 2027 (the
+  bus's end ASSUMED to follow the trains). A day trip leaves by the 19:50
+  bus. Tokyo – Naganohara-Kusatsuguchi through Takasaki is a
+  `TWO_TRAIN_FARES` row. Every place is on foot from the terminal; Mount
+  Shirane is left out (alert level 2, route 292 shut). `kusatsu.test.ts`
+  fails from 1 March 2027 (the timetables), 1 April (Shirane) and 1 November
+  2027 (the open-air bath's short Wednesdays of 2028). Not in the Tokyo Wide
+  Pass list.
 - `seed/hakodate.ts` holds the first real flight (Haneda – Hakodate, a
   typical fare) beside the Hayabusa, whose Tokyo, Sendai and Shin-Aomori
   rides are each one exact through edge, so the Japan Rail Pass (which now
@@ -1174,7 +1386,10 @@ Explained in `../docs/bento/30-software/transit.md`.
   plans nothing that day and says why (`lateMove`). Re-time a saved day from
   `savedDayStart`, never `arrivalMin`: a day can't hold 24:00. A new flight or island boat needs a row there.
 - A ride shut for part of every year goes in `NOT_RUNNING` (same file), dead
-  ends only: the router takes no date. The day carries it as `closed` or
+  ends only, or a crossing no other journey takes (the Alpine Route, tested
+  against every other pair of cities): the router takes no date. Inside a
+  city only while every place there is shut on those dates too
+  (`closed-season.test.ts`). The day carries it as `closed` or
   `closedAfter`, never as a timed ride with no departures.
 - `seed/yaeyama.ts` is Ishigaki, Taketomi and Iriomote:
   the airport bus, Azuma Bus line 9 as pair edges, the ferries to
@@ -1210,8 +1425,9 @@ Explained in `../docs/bento/30-software/transit.md`.
   verified rows are overwritten. `seed_destinations.sql` ends
   `on conflict (id) do nothing`, so a changed city row loaded this way
   changes nothing: an existing city changes only by an explicit `update`.
-  Both need the owner's OK; a whole seed file never goes onto live without
-  it (`../docs/bento/50-operations/deploying.md`).
+  Loading the listed rows onto live and any such `update` each need the
+  owner's OK; a whole seed file never goes onto live without it
+  (`../docs/bento/50-operations/deploying.md`).
 
 ## Walkthrough
 
@@ -1221,7 +1437,10 @@ Explained in `../docs/bento/10-product/walkthrough.md`.
   visit. Settings → "Show the tour again" (`replayTours`) clears the cookie
   so each tour starts again; there is no Tour button in the header. A step points at
   `data-tour="<name>"` on the page, or is a centred card if that element
-  isn't there. If you rename or remove one of those anchors, update the step.
+  isn't there. If you rename or remove one of those anchors, update the step
+  (`steps.test.ts` checks each is marked on its page). The plan's tour ends
+  on planning the days, never on Bookings. The Bookings tour follows its
+  page's order and its words hold whether the page is calm or not.
 - Seen state is a cookie (`bento_tour`, read on the server so nothing flashes
   in); the tour only points and never changes data. A page puts in
   `<PageTour id="…" />` (`page-tour.tsx`), never `<Tour>`: it holds the tour

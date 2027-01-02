@@ -13,8 +13,9 @@
  * trip's plan, that the tour there waits until the analytics question is
  * answered (on a phone, where the two met), that Bento Man is labelled as
  * AI before the first message, that
- * its Bookings page lists the booking and that "Read it" says what it
- * sends; the plan and the Bookings page are also loaded whole, so their
+ * its Bookings page lists the booking, that "Read it" says what it
+ * sends and that the page leads back to planning the days; the plan and
+ * the Bookings page are also loaded whole, so their
  * hydration is checked. On the way it checks what only a browser shows:
  * the tour's buttons stay on screen when a phone turns, a mouse drop can
  * move a stop to last place, "Add a place" offers nothing old while it
@@ -22,12 +23,44 @@
  * choosing your own stop in "Add a place" keeps keyboard focus, a long
  * message leaves the chat room on a phone held sideways, the chat box and
  * Add a place's search stay above a phone's keyboard (played by shrinking
- * visualViewport, as phones report one), and a booking's dates aren't cut
- * short in a narrow window.
+ * visualViewport, as phones report one), a booking's dates aren't cut
+ * short in a narrow window, and a button held down tints and sinks. On a
+ * second trip it accepts a first route: the chat asks for dates (saved in
+ * the dates panel), then once about bookings ("Add a booking", saved, and
+ * back to planning beside the confirmation, Bookings still calm), then the
+ * places' starters, the first filling the box (nothing is sent), the plan's
+ * card deferring to the chat throughout, asked once across a reload; focus
+ * moves to a new step only when the pressed button took it away. On a third
+ * trip, phone-sized: saved dates bring the sheet back, focused on the step
+ * (not the box), and Bookings' way back is on screen and uncovered on
+ * arrival and after saving. Accept moves a lost focus to the chat's next
+ * step (not said twice), and Reject, on a fourth trip, to the card's
+ * answer. The first route arrives as a made-up reply, whose status says a
+ * proposal waits until Accept and nothing after it or after a reload; the
+ * line under a rejected card isn't said again when a send after it is cut
+ * off before a word and the card comes back (watched for a while). At
+ * phone sizes nothing to press rests under the Ask Bento Man dock, on
+ * arrival or scrolled to the end; and on a touch-only phone the chat box
+ * lets go of the focus after Send, so the keyboard goes down.
+ * On a 382 px touch screen every field (Edit trip, the chat, Add a
+ * booking) is 16 px and the date and time fields keep no browser look and
+ * stay inside their form; Add a booking's empty date and time fields each
+ * have a name and a hint that Chrome hides and the iPhone's rules show over
+ * the field (copied out of the built stylesheet), gone once it is filled.
  *
  * It then loads Settings, the legal pages, the guides, the print page, a
  * shared trip and the dark theme, and, in a second browser that says Allow,
  * starts analytics (its requests to /ingest stopped in the browser).
+ *
+ * Last, it serves the same build again three times with the emergency
+ * switches set at start (lib/maintenance): the banner alone (shown on every
+ * page, closed for the rest of the visit), BENTO_MAINTENANCE=readonly (the
+ * home page, a guide and the trip load with the strip; a chat turn and a
+ * blank trip are refused with the message and keep what was typed; Delete
+ * account says how to ask) and =down (the home page and guides load; the
+ * trip answers 503 with the maintenance page, its note and time back, and
+ * /api/chat with 503 JSON; sign-in shows the notice).
+ * JOURNEY_MAINTENANCE_SHOTS=<folder> keeps screenshots of the three.
  *
  * JOURNEY_CSP=report-only or enforce builds and serves with the stricter
  * script policy (BENTO_CSP_STRICT, lib/security/csp.ts) in that mode; unset,
@@ -61,8 +94,9 @@ import { chromium, type Browser, type BrowserContext, type Locator, type Page } 
 import { copy } from "../src/copy";
 import { THEME_COOKIE } from "../src/lib/theme";
 import { parseCspMode } from "../src/lib/security/csp";
-import { startFakeSupabase, type FakeSupabase } from "./fake-supabase";
-import { SHARE_TOKEN, TRAVELLER, TRIP_ID, TRIP_TITLE, journeyData } from "./fixture";
+import { startFakeSupabase, type FakeData, type FakeSupabase } from "./fake-supabase";
+import { parseProposal, proposalForClient } from "../src/lib/bento-man/diff";
+import { FIRST_ROUTE_TITLE, FIRST_ROUTE_TRIP_ID, PHONE_ROUTE_TRIP_ID, REJECT_ROUTE_TITLE, REJECT_ROUTE_TRIP_ID, SHARE_TOKEN, firstRouteDates, TRAVELLER, TRIP_ID, TRIP_TITLE, journeyData } from "./fixture";
 
 const ROOT = path.resolve(__dirname, "..");
 const OUT = path.join(ROOT, ".journey");
@@ -82,7 +116,7 @@ const CSP_MODE = parseCspMode(process.env.JOURNEY_CSP);
  *  `__NEXT_PROCESSED_ENV` tells Next.js the environment is already loaded,
  *  so it skips .env.local and the other .env files (envFilesIgnored checks
  *  that it still does). */
-function appEnv(): NodeJS.ProcessEnv {
+function appEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
   return {
     PATH: process.env.PATH,
     HOME: process.env.HOME,
@@ -104,6 +138,9 @@ function appEnv(): NodeJS.ProcessEnv {
     // even a served build tapped "Allow" on a real phone sends nothing out.
     BENTO_ANALYTICS_PROXY: "off",
     BENTO_CSP_STRICT: CSP_MODE,
+    // The emergency switches are given to `next start` only, never the
+    // build: the maintenance runs check they are read at request time.
+    ...extra,
   };
 }
 
@@ -156,10 +193,10 @@ async function waitForApp(server: ChildProcess, ms = 60_000) {
 
 type App = { server: ChildProcess; log: string[]; errors: string[] };
 
-function startApp(): App {
+function startApp(extra: Record<string, string> = {}): App {
   const log: string[] = [];
   const errors: string[] = [];
-  const server = spawn(NEXT, ["start", "-p", String(APP_PORT), "-H", "127.0.0.1"], { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], env: appEnv() });
+  const server = spawn(NEXT, ["start", "-p", String(APP_PORT), "-H", "127.0.0.1"], { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], env: appEnv(extra) });
   server.stdout?.on("data", (b: Buffer) => log.push(b.toString("utf8")));
   // Anything the server writes to stderr but a warning ("⚠") is an error a
   // page may have caught and drawn around, or a blocked connection.
@@ -198,19 +235,96 @@ async function onScreen(page: Page, target: Locator) {
   }, el);
 }
 
+/** What the Ask Bento Man button covers on a phone, where it rests: every
+ *  link, button or field whose centre is on screen must be what a finger
+ *  there touches, not the button or the layer it rests in. A layer that is
+ *  the screen's own edge (fixed to the bottom, as wide as the screen and
+ *  opaque) counts as the end of the screen: what is under it is off screen,
+ *  never half seen beside the button. `bottom`: scrolled to the end, the
+ *  page's last lines end above that layer too. */
+async function askCovers(page: Page, bottom = false): Promise<string[]> {
+  return page.evaluate((atEnd) => {
+    const vw = document.documentElement.clientWidth;
+    const vh = window.innerHeight;
+    const ask = [...document.querySelectorAll<HTMLElement>('button[aria-controls="bento-man"]')].find((b) => b.getClientRects().length);
+    if (!ask) return ["no Ask Bento Man button on screen"];
+    let layer: HTMLElement = ask;
+    while (layer.parentElement && getComputedStyle(layer).position !== "fixed") layer = layer.parentElement;
+    const r = layer.getBoundingClientRect();
+    const edge = r.left <= 0 && r.right >= vw && Math.round(r.bottom) >= vh && /^rgb\(/.test(getComputedStyle(layer).backgroundColor);
+    const floor = edge ? r.top : vh;
+    const covered: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>('a[href], button, input:not([type="hidden"]), select, textarea, summary')) {
+      if (layer.contains(el)) continue;
+      const b = el.getBoundingClientRect();
+      if (!b.width || !b.height || !el.checkVisibility({ visibilityProperty: true })) continue;
+      const x = b.left + b.width / 2;
+      const y = b.top + b.height / 2;
+      if (x < 0 || x > vw || y < 0 || y >= floor) continue;
+      const hit = document.elementFromPoint(x, y);
+      if (hit && layer.contains(hit)) covered.push(`"${(el.getAttribute("aria-label") || el.textContent || el.id || el.tagName).trim().slice(0, 40)}" at ${Math.round(y)} px`);
+    }
+    if (atEnd) {
+      const shown = [...document.querySelectorAll<HTMLElement>("main *")]
+        // Drawn, so not inside a closed <details> (its rows still have boxes).
+        .filter((e) => !layer.contains(e) && e.checkVisibility({ visibilityProperty: true }) && getComputedStyle(e).position !== "fixed");
+      const last = shown.reduce<HTMLElement | null>((a, e) => (!a || e.getBoundingClientRect().bottom > a.getBoundingClientRect().bottom ? e : a), null);
+      const lastBottom = last?.getBoundingClientRect().bottom ?? 0;
+      if (lastBottom > r.top + 0.5) covered.push(`the page's last lines (${last!.tagName.toLowerCase()}.${String(last!.className).slice(0, 60)}) end at ${Math.round(lastBottom)} px, under the button's top at ${Math.round(r.top)} px`);
+    }
+    return covered;
+  }, bottom);
+}
+
+/** The chat's refresh after a turn (`router.refresh()`): the page's React
+ *  Server Components request, answered. Start waiting before the send. */
+function chatRefreshed(page: Page, pathname: string) {
+  return page.waitForResponse((r) => new URL(r.url()).pathname === pathname && r.request().method() === "GET" && r.request().headers()["rsc"] === "1");
+}
+
+/** The first words a live region takes within `ms`, read every animation
+ *  frame ("" if it stays empty): a line put in a frame or two after a render
+ *  is caught, where one read straight away would miss it. */
+async function heardWithin(page: Page, selector: string, ms = 1500): Promise<string> {
+  try {
+    const said = await page.waitForFunction((sel) => document.querySelector(sel)?.textContent || null, selector, { polling: "raf", timeout: ms });
+    return String(await said.jsonValue());
+  } catch (e) {
+    if (e instanceof Error && e.name === "TimeoutError") return "";
+    throw e;
+  }
+}
+
+/** The accessible name of what has the focus, as the browser gives it to a
+ *  screen reader (Chrome's accessibility tree, through DevTools). */
+async function focusedName(page: Page): Promise<string> {
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const { result } = await cdp.send("Runtime.evaluate", { expression: "document.activeElement" });
+    if (!result.objectId) return "";
+    const { nodes } = await cdp.send("Accessibility.getPartialAXTree", { objectId: result.objectId, fetchRelatives: false });
+    return String(nodes[0]?.name?.value ?? "");
+  } finally {
+    await cdp.detach();
+  }
+}
+
 /** Plays an on-screen keyboard leaving `height` px of the window visible
  *  (null: closed), the way phones report one: only visualViewport shrinks,
  *  the layout viewport stays. */
-async function keyboard(page: Page, height: number | null) {
-  await page.evaluate((h) => {
+async function keyboard(page: Page, height: number | null, top = 0) {
+  await page.evaluate(([h, t]) => {
     const vv = window.visualViewport!;
     if (h == null) {
       delete (vv as unknown as Record<string, unknown>).height;
+      delete (vv as unknown as Record<string, unknown>).offsetTop;
     } else {
       Object.defineProperty(vv, "height", { configurable: true, value: h });
+      // `top`: the visible part slid down, as it does at the page's end.
+      if (t) Object.defineProperty(vv, "offsetTop", { configurable: true, value: t });
     }
     vv.dispatchEvent(new Event("resize"));
-  }, height);
+  }, [height, top] as const);
   // Let React draw the moved sheet.
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
@@ -263,7 +377,9 @@ async function load(page: Page, pathname: string) {
   if (res?.status() !== 200) throw new Error(`status ${res?.status()}`);
 }
 
-async function journey(page: Page) {
+/** `data`: the fake's rows, held in memory, for a step that plays the server
+ *  storing a turn. */
+async function journey(page: Page, problems: Problems, data: FakeData) {
   const plan = `/trips/${TRIP_ID}`;
   const vault = `${plan}/vault`;
   const planShows = async () => {
@@ -282,6 +398,24 @@ async function journey(page: Page) {
     await page.getByRole("heading", { level: 1, name: copy.home.hero.title }).waitFor();
     await page.getByRole("link", { name: copy.home.startPlanning }).first().waitFor();
     await page.getByRole("link", { name: copy.common.signIn }).first().waitFor();
+  });
+
+  await step("text straight on the background has a halo in the page colour; a button's text has none", page, async () => {
+    await load(page, "/?season=winter");
+    await page.waitForSelector(".season-art");
+    // The night halo comes from the scene, set on <html> once it draws.
+    const night = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--dark-halo").trim());
+    if (!/^#[0-9a-f]{6}$/.test(night)) throw new Error(`the scene set no night halo (${JSON.stringify(night)})`);
+    const paper = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const body = await page.getByText(copy.home.hero.body).evaluate((e) => getComputedStyle(e).textShadow);
+    if (!body.includes(paper)) throw new Error(`the intro's text-shadow is ${body}, not a halo in ${paper}`);
+    const button = await page.getByRole("link", { name: copy.home.startPlanning }).first().evaluate((e) => getComputedStyle(e).textShadow);
+    if (button !== "none") throw new Error(`a button's text has a halo: ${button}`);
+    // A footer link has no fill of its own (only on hover): it keeps the
+    // halo. (The hover itself is checked on the plan's pill, once the
+    // analytics question no longer covers the foot of the page.)
+    const footer = await page.locator("footer nav a").first().evaluate((e) => getComputedStyle(e).textShadow);
+    if (!footer.includes(paper)) throw new Error(`a footer link's text-shadow is ${footer}, not the halo`);
   });
 
   await step("sign-up asks for 18 or older, empty and required, and no date of birth", page, async () => {
@@ -360,6 +494,7 @@ async function journey(page: Page) {
     await page.setViewportSize({ width: 568, height: 320 });
     await next.click();
     await next.click();
+    await next.click();
     for (const size of [{ width: 320, height: 568 }, { width: 568, height: 320 }, { width: 568, height: 260 }, { width: 568, height: 300 }]) {
       await page.setViewportSize(size);
       await buttons(copy.tour.next);
@@ -383,6 +518,40 @@ async function journey(page: Page) {
   await step("the plan draws on a full load", page, async () => {
     await load(page, plan);
     await planShows();
+  });
+
+  await step("an outline pill on the plan keeps the halo, and drops it on its hover fill", page, async () => {
+    const pill = page.getByRole("link", { name: copy.print.download });
+    const shadow = await pill.evaluate((e) => getComputedStyle(e).textShadow);
+    if (!shadow.startsWith("rgb")) throw new Error(`the Download plan pill has no halo: ${shadow}`);
+    await pill.hover();
+    const hovered = await pill.evaluate((e) => getComputedStyle(e).textShadow);
+    if (hovered !== "none") throw new Error(`the pill keeps its halo on its hover fill: ${hovered}`);
+  });
+
+  await step("a pressed button answers at once, and lets go", page, async () => {
+    // Held down with the mouse, then let go off the button, so nothing is
+    // clicked: it tints and sinks while held (globals.css "Press").
+    const edit = page.getByRole("button", { name: copy.trip.edit.open }).first();
+    const box = await edit.boundingBox();
+    if (!box) throw new Error("no Edit trip button");
+    const look = () => edit.evaluate((el) => ({ tint: getComputedStyle(el).backgroundImage, scale: getComputedStyle(el).scale }));
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(250);
+    const held = await look();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height + 200);
+    await page.mouse.up();
+    if (!held.tint.includes("gradient") || held.scale !== "0.97") throw new Error(`held: ${JSON.stringify(held)}`);
+    await page.waitForTimeout(300);
+    const after = await look();
+    if (after.tint !== "none" || after.scale === "0.97") throw new Error(`let go: ${JSON.stringify(after)}`);
+    // The built stylesheet: where color-mix() is unknown, no tint, never the
+    // build's own fallback of currentColor (a solid fill hiding the label).
+    const sheets = await page.evaluate(() => Promise.all([...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].map((l) => fetch(l.href).then((r) => r.text()))));
+    const built = sheets.join("\n");
+    if (!/--press-tint:\s*transparent/.test(built)) throw new Error("the built CSS has no plain fallback for the press tint");
+    if (/--press-tint:\s*currentcolor\b(?!\s*\d)/i.test(built)) throw new Error("the built CSS falls back to a solid press tint");
   });
 
   await step("Bento Man is labelled as AI before the first message", page, async () => {
@@ -477,6 +646,8 @@ async function journey(page: Page) {
       await page.waitForLoadState("networkidle");
     }
     await page.unroute(`${APP}/api/chat`);
+    // With a real keyboard the box keeps the focus for the next question.
+    if (!(await box.evaluate((el) => el === document.activeElement))) throw new Error("the chat box lost the focus after a reply on a desktop");
     const heard = (await page.evaluate(() => (window as unknown as { __heard: string[] }).__heard)).filter(Boolean);
     if (heard.join("|") !== [copy.chat.replied, copy.chat.replied].join("|")) throw new Error(`the reply status said: ${heard.join(" | ") || "nothing"}`);
     await load(page, plan);
@@ -586,6 +757,487 @@ async function journey(page: Page) {
     await page.setViewportSize(DESKTOP);
   });
 
+  await step("Bookings leads back to planning the days", page, async () => {
+    await page.getByRole("link", { name: copy.vault.backToPlan, exact: true }).click();
+    await page.waitForURL((u) => u.pathname === plan);
+    await planShows();
+  });
+
+  await step("after a first route the chat carries on: dates, one bookings question, then the places", page, async () => {
+    const first = `/trips/${FIRST_ROUTE_TRIP_ID}`;
+    const w = copy.chat.afterRoute;
+    const next = copy.trip.nextStep;
+    const flow = page.getByRole("group", { name: w.label });
+    // The message itself, not the live region that repeats it for a screen reader.
+    const said = (text: string) => page.locator('[tabindex="-1"]').getByText(text, { exact: true });
+    const focusOnStep = () => page.evaluate(() => document.activeElement?.hasAttribute("data-after-route") ?? false);
+    const replied = page.locator("#bento-man-replied");
+    // The first route arrives as a reply in this visit: made up in the
+    // browser (no model is called) and stored in the fake as /api/chat
+    // stores a turn, so the reply status says a proposal waits.
+    const turn = (data.tables.chat_messages ?? []).filter((m) => m.trip_id === FIRST_ROUTE_TRIP_ID);
+    data.tables.chat_messages = (data.tables.chat_messages ?? []).filter((m) => m.trip_id !== FIRST_ROUTE_TRIP_ID);
+    const [asked, answer] = turn;
+    await page.route(`${APP}/api/chat`, async (route) => {
+      data.tables.chat_messages!.push(...turn);
+      const ev = (o: unknown) => `data: ${JSON.stringify(o)}\n\n`;
+      await route.fulfill({
+        status: 200,
+        headers: { "content-type": "text/event-stream" },
+        body: ev({ type: "start", messageId: asked.id, replyId: answer.id })
+          + ev({ type: "text", delta: answer.content })
+          + ev({ type: "done", messageId: answer.id, text: answer.content, proposal: proposalForClient(parseProposal(answer.proposed_diff)!) }),
+      });
+    });
+    await load(page, first);
+    await page.getByRole("heading", { level: 1, name: FIRST_ROUTE_TITLE }).waitFor();
+    const box = page.getByLabel(copy.chat.inputLabel, { exact: true });
+    await box.fill(String(asked.content));
+    // Accept waits for the chat's refresh after the turn, so the card it
+    // presses is the stored one.
+    const afterTurn = chatRefreshed(page, first);
+    await box.press("Enter");
+    await replied.filter({ hasText: copy.chat.repliedWithProposal }).waitFor({ state: "attached" });
+    await afterTurn;
+    await page.unroute(`${APP}/api/chat`);
+    // Nothing from here on may reach Bento Man: every choice only fills the box.
+    let sent = 0;
+    await page.route(`${APP}/api/chat`, (route) => {
+      sent++;
+      return route.abort();
+    });
+    await page.getByRole("button", { name: copy.proposal.accept, exact: true }).click();
+    // 1. No dates: the chat asks, and Add dates opens the dates. Accept went
+    // with the focus, so the focus moves to the chat's step, which it reads:
+    // not said again in the live region.
+    await said(w.dates.text).waitFor();
+    await page.waitForFunction(() => document.activeElement?.getAttribute("data-after-route") === "dates");
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    if (await page.locator("#after-route-said").textContent()) throw new Error("the dates step was said aloud as well as focused");
+    // Accepted: the reply status no longer says a proposal waits.
+    const afterAccept = await heardWithin(page, "#bento-man-replied");
+    if (afterAccept) throw new Error(`after Accept the reply status still says ${JSON.stringify(afterAccept)}`);
+    // ...so the focus itself must say it: named by the question, not "Next steps".
+    if (await focusedName(page) !== w.dates.text) throw new Error(`the focused step is named ${JSON.stringify(await focusedName(page))}`);
+    await flow.getByRole("button", { name: w.dates.action, exact: true }).click();
+    const dates = firstRouteDates();
+    await page.locator("#startDate").fill(dates.start);
+    await page.locator("#endDate").fill(dates.end);
+    // Saved, and while the save is on its way the traveller moves on to the
+    // header's link (held back a moment so that happens first): focus is
+    // somewhere that stays, so the chat's next step must not take it.
+    await page.route(`${APP}${first}`, async (route) => {
+      if (route.request().method() === "POST") await new Promise((r) => setTimeout(r, 800));
+      await route.continue();
+    });
+    await page.locator("#endDate").press("Enter");
+    const elsewhere = page.getByRole("link", { name: copy.common.yourTrips }).first();
+    // A moment after the key, once the date field has finished with it.
+    await page.waitForTimeout(250);
+    await elsewhere.focus();
+    // 2. Dates saved: the chat carries on with its one question, said to a
+    // screen reader, and the card defers to it (no second prompt). Focus
+    // stays where the traveller left it: it wasn't lost.
+    await said(w.bookings.text).waitFor();
+    await page.locator("#after-route-said").filter({ hasText: w.bookings.text }).waitFor();
+    await page.unroute(`${APP}${first}`);
+    if (await focusOnStep()) throw new Error("focus moved to the chat's step although it wasn't lost");
+    if (!(await elsewhere.evaluate((el) => el === document.activeElement))) throw new Error("focus left the link the traveller moved to");
+    await page.getByRole("heading", { name: next.chatBookings.title }).waitFor();
+    if (await page.getByRole("link", { name: copy.chat.examples.days, exact: true }).count()) throw new Error("the card still offers Plan my days while the chat asks about bookings");
+    // Not yet: the pressed button goes, so focus moves to the new step.
+    await flow.getByRole("button", { name: w.bookings.skip, exact: true }).click();
+    await said(w.places.text).waitFor();
+    await page.waitForFunction(() => document.activeElement?.getAttribute("data-after-route") === "places");
+    if (await focusedName(page) !== w.places.text) throw new Error(`the focused step is named ${JSON.stringify(await focusedName(page))}`);
+    // The focus reads the places step, and the live region no longer holds
+    // the bookings question just answered.
+    const stillSaid = await heardWithin(page, "#after-route-said");
+    if (stillSaid) throw new Error(`the live region still says ${JSON.stringify(stillSaid)}`);
+    await page.getByRole("heading", { name: next.chatPlaces.title }).waitFor();
+    const names = await flow.getByRole("button").allTextContents();
+    const want = [copy.chat.examples.days, w.chips.mustSees("Kyoto")];
+    if (names.join("|") !== want.join("|")) throw new Error(`the starters are ${JSON.stringify(names)}`);
+    await flow.getByRole("button").first().click();
+    if ((await box.inputValue()) !== copy.chat.examples.days) throw new Error(`the box holds ${JSON.stringify(await box.inputValue())}`);
+    // Asked once: a reload goes straight to the places.
+    await load(page, first);
+    await said(w.places.text).waitFor();
+    if (await replied.textContent()) throw new Error("the reply status said something on a fresh load");
+    await page.unroute(`${APP}/api/chat`);
+    if (sent) throw new Error(`${sent} message(s) were sent to Bento Man`);
+  });
+
+  await step("on a phone the chat comes back after the dates, keeps the keyboard down, and Bookings leads back", page, async () => {
+    const trip = `/trips/${PHONE_ROUTE_TRIP_ID}`;
+    const w = copy.chat.afterRoute;
+    const sheet = page.locator("#bento-man");
+    const flow = sheet.getByRole("group", { name: w.label });
+    const said = (text: string) => sheet.locator('[tabindex="-1"]').getByText(text, { exact: true });
+    const focus = () => page.evaluate(() => ({ step: document.activeElement?.getAttribute("data-after-route") ?? null, box: document.activeElement?.id === "chat-input" }));
+    // Visible, and what is under its centre is the link itself: not the
+    // floating Ask Bento Man button or anything else.
+    const tappable = async (link: Locator) => {
+      await onScreen(page, link);
+      const clear = await link.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return hit === el || el.contains(hit);
+      });
+      if (!clear) throw new Error("something covers the way back at its centre");
+    };
+    await page.setViewportSize({ width: 390, height: 844 });
+    try {
+      await load(page, trip);
+      await page.getByRole("button", { name: copy.trip.askBentoMan, exact: true }).click();
+      await sheet.getByRole("button", { name: copy.proposal.accept, exact: true }).click();
+      await said(w.dates.text).waitFor();
+      // Add dates closes the sheet to show the dates.
+      await flow.getByRole("button", { name: w.dates.action, exact: true }).click();
+      await sheet.waitFor({ state: "hidden" });
+      const dates = firstRouteDates();
+      await page.locator("#startDate").fill(dates.start);
+      await page.locator("#endDate").fill(dates.end);
+      await page.getByRole("button", { name: copy.trip.edit.save, exact: true }).click();
+      // Saved: the sheet comes back at the question, its message focused, not
+      // the box (which would raise a phone's keyboard over the buttons).
+      await said(w.bookings.text).waitFor({ state: "visible" });
+      await page.waitForFunction(() => document.activeElement?.getAttribute("data-after-route") === "bookings");
+      // Closed and reopened from the card: the same, the box left empty.
+      await sheet.getByRole("button", { name: copy.trip.closeBentoMan, exact: true }).click();
+      await page.getByRole("link", { name: copy.trip.nextStep.continueInChat, exact: true }).click();
+      await said(w.bookings.text).waitFor({ state: "visible" });
+      await page.waitForFunction(() => document.activeElement?.getAttribute("data-after-route") === "bookings");
+      const now = await focus();
+      if (now.box) throw new Error("the chat box took focus over the chat's question");
+      if (await sheet.getByLabel(copy.chat.inputLabel, { exact: true }).inputValue()) throw new Error("Continue with Bento Man filled the box");
+      // Add a booking: the way back is on screen and clear on arrival...
+      await flow.getByRole("button", { name: w.bookings.add, exact: true }).click();
+      await page.waitForURL((u) => u.pathname === `${trip}/vault`);
+      const back = page.locator("#add-booking").getByRole("status").getByRole("link", { name: copy.vault.backToPlan, exact: true });
+      await tappable(back);
+      const form = page.locator("#add-booking");
+      await form.getByRole("textbox", { name: copy.vault.form.name }).fill("Flight to Kansai");
+      await form.getByRole("button", { name: copy.vault.form.save, exact: true }).click();
+      await page.getByText(copy.vault.saved, { exact: true }).waitFor();
+      // ...and after saving, with Bookings still calm.
+      if (await page.getByText(/\d+ blocking/).count()) throw new Error("Bookings turned alarming after the first booking");
+      await page.getByText(copy.vault.calm.bookedTitle, { exact: true }).waitFor();
+      await tappable(back);
+      await back.click();
+      await page.waitForURL((u) => u.pathname === trip);
+      await page.getByRole("heading", { name: copy.trip.nextStep.chatPlaces.title }).waitFor();
+    } finally {
+      await page.setViewportSize(DESKTOP);
+    }
+  });
+
+  await step("Reject moves the focus to the card's answer, clears a stale alert and says what to do instead", page, async () => {
+    await load(page, `/trips/${REJECT_ROUTE_TRIP_ID}`);
+    await page.getByRole("heading", { level: 1, name: REJECT_ROUTE_TITLE }).waitFor();
+    // First a send whose reply never comes (cut off before a word; a
+    // refusal's status would be a console error here): its alert shows.
+    await page.route(`${APP}/api/chat`, (route) => route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: "" }));
+    const box = page.getByLabel(copy.chat.inputLabel, { exact: true });
+    await box.fill("Two nights in Kyoto in March, please.");
+    await box.press("Enter");
+    await page.getByRole("alert").filter({ hasText: copy.chat.cutOff }).waitFor();
+    await page.waitForLoadState("networkidle");
+    await page.unroute(`${APP}/api/chat`);
+    let sent = 0;
+    await page.route(`${APP}/api/chat`, (route) => {
+      sent++;
+      return route.abort();
+    });
+    await page.getByRole("button", { name: copy.proposal.reject, exact: true }).click();
+    await page.waitForFunction(() => document.activeElement?.hasAttribute("data-answered") ?? false);
+    // Heard as what was rejected, in words, not the upper-case tag.
+    const name = await focusedName(page);
+    if (name !== copy.proposal.answered.rejected("Kyoto, two nights")) throw new Error(`the card's answer is named ${JSON.stringify(name)}`);
+    if (await page.getByRole("button", { name: copy.proposal.accept, exact: true }).count()) throw new Error("the card still offers Accept");
+    // The later success took the earlier alert away.
+    await page.getByRole("alert").filter({ hasText: copy.chat.cutOff }).waitFor({ state: "detached" });
+    // One line under the card on what to say instead, told once by the live
+    // region (the focus stays on the card), with a starter that only fills the box.
+    const a = copy.chat.afterReject;
+    await page.locator("[data-after-reject]").getByText(a.route, { exact: true }).waitFor();
+    await page.locator("#after-route-said").filter({ hasText: a.route }).waitFor({ state: "attached" });
+    if (!(await page.evaluate(() => document.activeElement?.hasAttribute("data-answered") ?? false))) throw new Error("the line took the focus off the card's answer");
+    await page.locator("[data-after-reject]").getByRole("button", { name: a.chip, exact: true }).click();
+    if ((await box.inputValue()) !== a.chip) throw new Error(`the box holds ${JSON.stringify(await box.inputValue())}`);
+    await page.unroute(`${APP}/api/chat`);
+    if (sent) throw new Error(`${sent} message(s) were sent to Bento Man`);
+    // Sent, and cut off before a word: the unsent message goes, the line
+    // shows again under the card, and the live region, emptied by the send,
+    // doesn't say it again (watched for a while after the refresh lands).
+    await page.route(`${APP}/api/chat`, (route) => route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: "" }));
+    const afterCut = chatRefreshed(page, `/trips/${REJECT_ROUTE_TRIP_ID}`);
+    await box.press("Enter");
+    await page.getByRole("alert").filter({ hasText: copy.chat.cutOff }).waitFor();
+    await afterCut;
+    await page.unroute(`${APP}/api/chat`);
+    await page.locator("[data-after-reject]").getByText(a.route, { exact: true }).waitFor();
+    const again = await heardWithin(page, "#after-route-said");
+    if (again) throw new Error(`the line under the rejected card was said again after a failed send: ${JSON.stringify(again)}`);
+    // On a fresh load the line is there, but nothing is said: it isn't news.
+    await load(page, `/trips/${REJECT_ROUTE_TRIP_ID}`);
+    await page.locator("[data-after-reject]").getByText(a.route, { exact: true }).waitFor();
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    if (await page.locator("#after-route-said").textContent()) throw new Error("the line was said aloud on a fresh load");
+  });
+
+  await step("on a phone nothing to press rests under the Ask Bento Man button, and the page ends above it", page, async () => {
+    const pages = [`/trips/${TRIP_ID}`, `/trips/${PHONE_ROUTE_TRIP_ID}`, vault, `${vault}?add=flight#add-booking`];
+    try {
+      // Upright, and held sideways, where the day strip and the dock share a short screen.
+      for (const size of [{ width: 360, height: 740 }, { width: 412, height: 915 }, { width: 740, height: 360 }, { width: 844, height: 390 }]) {
+        await page.setViewportSize(size);
+        for (const pathname of pages) {
+          await load(page, pathname);
+          await page.waitForLoadState("networkidle");
+          // A field reached by Tab, or a link's target, is scrolled to rest above the dock.
+          const padding = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0);
+          const dock = await page.evaluate(() => document.querySelector("[data-ask-dock]")?.getBoundingClientRect().height ?? 0);
+          if (padding < dock) throw new Error(`${pathname} at ${size.width}x${size.height}: scroll padding ${padding} px under a ${dock} px dock`);
+          const first = await askCovers(page);
+          if (first.length) throw new Error(`${pathname} at ${size.width}x${size.height}, on arrival: covered ${first.join(", ")}`);
+          // With an on-screen keyboard up (played by shrinking visualViewport)
+          // the dock steps below the foot of the page, never half above the
+          // keyboard, and comes back when it closes; nothing on the page moves.
+          const dockTop = () => page.evaluate(() => Math.round(document.querySelector("[data-ask-dock]")!.getBoundingClientRect().top));
+          const spot = () => page.evaluate(() => [window.scrollY, document.documentElement.scrollHeight].join(","));
+          const [restTop, restSpot] = [await dockTop(), await spot()];
+          await keyboard(page, Math.round(size.height * 0.55));
+          await page.waitForFunction(() => document.querySelector("[data-ask-dock]")!.getBoundingClientRect().top >= window.innerHeight - 1);
+          if ((await spot()) !== restSpot) throw new Error(`${pathname} at ${size.width}x${size.height}: the page moved as the dock stepped aside`);
+          await keyboard(page, null);
+          await page.waitForFunction((top) => Math.round(document.querySelector("[data-ask-dock]")!.getBoundingClientRect().top) === top, restTop);
+          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+          await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+          const end = await askCovers(page, true);
+          if (end.length) throw new Error(`${pathname} at ${size.width}x${size.height}, scrolled to the end: ${end.join(", ")}`);
+        }
+      }
+    } finally {
+      await page.setViewportSize(DESKTOP);
+    }
+  });
+
+  await step("on a touch screen the keyboard goes down after Send and stays down for the reply", page, async () => {
+    // A phone of its own: touch only, no mouse, signed in as this page is.
+    const phone = await page.context().browser()!.newContext({ storageState: await page.context().storageState(), viewport: PIXEL, isMobile: true, hasTouch: true });
+    phone.setDefaultTimeout(STEP_MS);
+    await watch(phone, problems);
+    const tab = await phone.newPage();
+    tab.on("console", (m) => { if (m.type() === "error") problems.console.push(`${m.text()} (${tab.url()})`); });
+    tab.on("pageerror", (e) => problems.console.push(`uncaught: ${e.message} (${tab.url()})`));
+    try {
+      await tab.route(`${APP}/api/chat`, (route) => {
+        const ev = (o: unknown) => `data: ${JSON.stringify(o)}\n\n`;
+        return route.fulfill({
+          status: 200,
+          headers: { "content-type": "text/event-stream" },
+          body: ev({ type: "start", messageId: "00000000-0000-4000-8000-0000000ab101", replyId: "00000000-0000-4000-8000-0000000ab102" })
+            + ev({ type: "text", delta: "Gion is best after dark." })
+            + ev({ type: "done", messageId: "00000000-0000-4000-8000-0000000ab102", text: "Gion is best after dark.", proposal: null }),
+        });
+      });
+      const res = await tab.goto(`${APP}${plan}`);
+      if (res?.status() !== 200) throw new Error(`status ${res?.status()}`);
+      await tab.getByRole("button", { name: copy.trip.askBentoMan, exact: true }).tap();
+      const sheet = tab.locator("#bento-man");
+      const box = sheet.getByLabel(copy.chat.inputLabel, { exact: true });
+      await box.tap();
+      await tab.keyboard.type("Is Gion nice at night?");
+      const focused = () => box.evaluate((el) => el === document.activeElement);
+      if (!(await focused())) throw new Error("tapping the box didn't focus it");
+      // Sent by tapping Send. In Chrome the tap itself moves the focus to the
+      // button, so this path passes without the box letting go; it guards
+      // against the reply taking the focus back. Safari on iPhone doesn't
+      // focus a tapped button, so there the box letting go is what lowers
+      // the keyboard: that path is NOT covered here (only on a real phone).
+      await sheet.getByRole("button", { name: copy.chat.send, exact: true }).tap();
+      if (await focused()) throw new Error("the box kept the focus after Send: the keyboard stays up over the reply");
+      await tab.locator("#bento-man-replied").filter({ hasText: copy.chat.replied }).waitFor({ state: "attached" });
+      await tab.waitForLoadState("networkidle");
+      if (await focused()) throw new Error("the reply put the focus back in the box: the keyboard comes up over it");
+      // Sent with the keyboard's own Enter key, where nothing else takes the
+      // focus: this path fails if the box doesn't let go after sending.
+      await box.tap();
+      await tab.keyboard.type("And Pontocho?");
+      const replied = tab.waitForResponse(`${APP}/api/chat`);
+      // A failure below closes the page: that must not end the run unhandled.
+      replied.catch(() => {});
+      await tab.keyboard.press("Enter");
+      if (await focused()) throw new Error("the box kept the focus after Enter: the keyboard stays up over the reply");
+      await replied;
+      await tab.waitForLoadState("networkidle");
+      if (await focused()) throw new Error("the second reply put the focus back in the box");
+      // Editing a field on the page (no keyboard played here: the focus alone,
+      // on a touch screen) moves the dock aside; leaving it brings it back.
+      await tab.goto(`${APP}${plan}/vault?add=flight#add-booking`);
+      const dockShown = () => tab.evaluate(() => document.querySelector("[data-ask-dock]")!.getBoundingClientRect().top < window.innerHeight - 1);
+      await tab.waitForFunction(() => document.querySelector("[data-ask-dock]") !== null);
+      if (!(await dockShown())) throw new Error("the dock is aside with nothing being edited");
+      const nameField = tab.locator("#add-booking").getByRole("textbox", { name: copy.vault.form.name });
+      await nameField.tap();
+      const aside = () => tab.waitForFunction(() => document.querySelector("[data-ask-dock]")!.getBoundingClientRect().top >= window.innerHeight - 1);
+      const back = () => tab.waitForFunction(() => document.querySelector("[data-ask-dock]")!.getBoundingClientRect().top < window.innerHeight - 1);
+      await aside();
+      // The keyboard rises (played), then Android's Back closes it while the
+      // field keeps the focus: the dock comes back. Typing again reopens it.
+      await keyboard(tab, 461);
+      await aside();
+      await keyboard(tab, null);
+      await back();
+      if (!(await nameField.evaluate((el) => el === document.activeElement))) throw new Error("the field lost the focus when the keyboard closed");
+      await keyboard(tab, 461);
+      await aside();
+      // At the page's end the visible part slides down over the foot: the
+      // keyboard is still up, so the dock stays aside.
+      await keyboard(tab, 440, 801 - 440);
+      await aside();
+      await keyboard(tab, null);
+      await tab.locator("#add-booking").getByRole("textbox", { name: copy.vault.form.provider }).tap();
+      if (await dockShown()) throw new Error("the dock came back between two fields");
+      await tab.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await tab.waitForFunction(() => document.querySelector("[data-ask-dock]")!.getBoundingClientRect().top < window.innerHeight - 1);
+      // A starter still fills and focuses the box on purpose.
+      await tab.goto(`${APP}${plan}`);
+      await tab.getByRole("button", { name: copy.trip.askBentoMan, exact: true }).tap();
+      await tab.getByRole("button", { name: copy.chat.examples.days, exact: true }).tap();
+      if (!(await focused())) throw new Error("a starter no longer focuses the box");
+    } finally {
+      await phone.close();
+    }
+  });
+
+  await step("on a 382 px touch screen every field is 16 px and the date fields stay inside their form", page, async () => {
+    // Safari on iPhone zooms into a field under 16 px, and pushes a date or
+    // time field that keeps its own look past the card's edge (globals.css,
+    // field-size.test.ts). Chrome does neither, so this checks what it can:
+    // the rules reach the fields (size, plain look, box) and nothing sticks
+    // out. The iPhone's own resizing is NOT played here.
+    const phone = await page.context().browser()!.newContext({ storageState: await page.context().storageState(), viewport: { width: 382, height: 800 }, isMobile: true, hasTouch: true });
+    phone.setDefaultTimeout(STEP_MS);
+    await watch(phone, problems);
+    const tab = await phone.newPage();
+    tab.on("console", (m) => { if (m.type() === "error") problems.console.push(`${m.text()} (${tab.url()})`); });
+    tab.on("pageerror", (e) => problems.console.push(`uncaught: ${e.message} (${tab.url()})`));
+    const DATE_TYPES = ["date", "time", "datetime-local", "month", "week"];
+    const fieldsIn = (box: Locator) => box.evaluate((el) => {
+      const edge = el.getBoundingClientRect().right;
+      const noText = ["checkbox", "radio", "hidden", "submit", "button", "reset", "image", "range", "color", "file"];
+      return [...el.querySelectorAll<HTMLInputElement>("input, select, textarea")]
+        .filter((f) => !noText.includes(f.type) && f.getBoundingClientRect().width > 0)
+        .map((f) => {
+          const s = getComputedStyle(f);
+          const r = f.getBoundingClientRect();
+          return { name: f.id || f.name || f.tagName, type: f.type, font: parseFloat(s.fontSize), look: s.appearance, box: s.boxSizing, right: r.right, height: r.height, edge };
+        });
+    });
+    type Field = Awaited<ReturnType<typeof fieldsIn>>[number];
+    const check = (where: string, fields: Field[]) => {
+      if (!fields.length) throw new Error(`${where}: no fields found`);
+      for (const f of fields) {
+        if (f.font < 16) throw new Error(`${where}: ${f.name} is ${f.font} px, so an iPhone zooms in`);
+        if (!DATE_TYPES.includes(f.type)) continue;
+        if (f.look !== "none" || f.box !== "border-box") throw new Error(`${where}: ${f.name} keeps the browser's look (${f.look}, ${f.box}), so an iPhone widens it`);
+        if (f.right > f.edge + 0.5) throw new Error(`${where}: ${f.name} ends at ${f.right}, past its form's edge at ${f.edge}`);
+      }
+    };
+    try {
+      await tab.goto(`${APP}${plan}`);
+      await tab.getByRole("button", { name: copy.trip.edit.open }).first().tap();
+      const form = tab.locator("#startDate").locator("xpath=ancestor::form");
+      await form.waitFor();
+      const edit = await fieldsIn(form);
+      check("Edit trip", edit);
+      const dates = edit.filter((f) => f.type === "date");
+      const title = edit.find((f) => f.name === "title");
+      if (dates.length !== 2 || !title) throw new Error(`Edit trip: found ${JSON.stringify(edit.map((f) => f.name))}`);
+      for (const d of dates) if (Math.abs(d.height - title.height) > 1) throw new Error(`Edit trip: ${d.name} is ${d.height} px tall, the name ${title.height} px`);
+      // The chat box, in the sheet.
+      await tab.getByRole("button", { name: copy.trip.askBentoMan, exact: true }).tap();
+      check("the chat", await fieldsIn(tab.locator("#bento-man")));
+      // A booking's date and time, side by side in a narrow form.
+      await tab.goto(`${APP}${plan}/vault?add=flight#add-booking`);
+      const booking = tab.locator("#add-booking");
+      await booking.waitFor();
+      const added = await fieldsIn(booking);
+      check("Add a booking", added);
+      if (!added.some((f) => f.type === "time")) throw new Error(`Add a booking: no time field in ${JSON.stringify(added.map((f) => f.name))}`);
+      // An empty date or time field is a blank box on an iPhone, so each
+      // carries a hint ("Date", "Time") that only WebKit on iPhone and iPad
+      // shows (globals.css, DateInput/TimeInput). Each field keeps its own
+      // name; the hint is hidden from screen readers.
+      const hints = () => booking.evaluate((el) => [...el.querySelectorAll<HTMLInputElement>("input[type=date], input[type=time]")].map((f) => {
+        f.scrollIntoView({ block: "center" });
+        const hint = f.nextElementSibling?.classList.contains("field-hint") ? f.nextElementSibling as HTMLElement : null;
+        const r = f.getBoundingClientRect();
+        const h = hint?.getBoundingClientRect();
+        const s = hint ? getComputedStyle(hint) : null;
+        const x = h ? h.left + 20 : 0;
+        const y = h ? h.top + h.height / 2 : 0;
+        return {
+          id: f.id, type: f.type, value: f.value,
+          named: f.labels!.length > 0 || Boolean(f.getAttribute("aria-label")),
+          hint: hint?.textContent ?? null, hidden: hint?.getAttribute("aria-hidden") ?? null, display: s?.display ?? null,
+          color: s?.color ?? null, shadow: s?.textShadow ?? null,
+          covers: h ? Math.abs(h.left - r.left) < 0.5 && Math.abs(h.top - r.top) < 0.5 && Math.abs(h.width - r.width) < 0.5 && Math.abs(h.height - r.height) < 0.5 : false,
+          tapsThrough: h ? document.elementFromPoint(x, y) === f : false,
+        };
+      }));
+      const wantHint = (type: string) => (type === "time" ? copy.form.timeHint : copy.form.dateHint);
+      const empty = await hints();
+      if (empty.length < 4) throw new Error(`Add a booking: expected two dates and two times, found ${JSON.stringify(empty.map((f) => f.id))}`);
+      for (const f of empty) {
+        if (!f.named) throw new Error(`Add a booking: ${f.id} has no label or aria-label`);
+        if (f.value) throw new Error(`Add a booking: ${f.id} starts filled (${f.value})`);
+        if (f.hint !== wantHint(f.type) || f.hidden !== "true") throw new Error(`Add a booking: ${f.id} carries ${JSON.stringify(f.hint)} (aria-hidden ${f.hidden})`);
+        // Chrome on a computer draws its own "yyyy/mm/dd" and "--:--": never a second hint.
+        if (f.display !== "none") throw new Error(`Add a booking: ${f.id}'s hint shows in Chrome (${f.display}), beside Chrome's own`);
+      }
+      // Play the iPhone's branch: Chrome doesn't know -webkit-touch-callout,
+      // so copy that @supports block's rules out of the built stylesheet.
+      // This checks the rules, not Safari's drawing of them.
+      const ios = await tab.evaluate(() => {
+        if (CSS.supports("-webkit-touch-callout", "none")) return "this browser already takes the iPhone branch";
+        const found = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules])
+          .filter((r): r is CSSSupportsRule => r instanceof CSSSupportsRule && r.conditionText.includes("-webkit-touch-callout"));
+        if (!found.length) return "no @supports (-webkit-touch-callout) block in the stylesheet";
+        // The copy goes last in the page, so it would beat the print and
+        // forced-colours rules that come before it: kept to the screen, and
+        // this run uses no forced colours.
+        const style = document.createElement("style");
+        style.textContent = `@media screen {\n${found.flatMap((r) => [...r.cssRules].map((c) => c.cssText)).join("\n")}\n}`;
+        document.head.append(style);
+        return "";
+      });
+      if (ios) throw new Error(`Add a booking: ${ios}`);
+      const ink3 = await tab.evaluate(() => { const p = document.createElement("span"); p.style.color = "var(--color-ink-3)"; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });
+      for (const f of await hints()) {
+        if (f.display === "none") throw new Error(`Add a booking: on an iPhone ${f.id} would be a blank box, its hint doesn't show`);
+        if (!f.covers) throw new Error(`Add a booking: ${f.id}'s hint doesn't sit over the field`);
+        if (!f.tapsThrough) throw new Error(`Add a booking: a tap on ${f.id}'s hint doesn't reach the field`);
+        if (f.color !== ink3 || f.shadow !== "none") throw new Error(`Add a booking: ${f.id}'s hint is ${f.color} with shadow ${f.shadow}, not the caption grey without a halo`);
+      }
+      // Filled, a field shows its value alone, as before.
+      await tab.locator("#startsAt-date").fill("2027-03-10");
+      await tab.locator("#startsAt-time").fill("15:00");
+      const filled = await hints();
+      for (const id of ["startsAt-date", "startsAt-time"]) {
+        const f = filled.find((x) => x.id === id);
+        if (!f?.value || f.hint !== null) throw new Error(`Add a booking: ${id} filled (${f?.value}) still carries ${JSON.stringify(f?.hint)}`);
+      }
+      if (filled.find((x) => x.id === "endsAt-date")?.hint !== copy.form.dateHint) throw new Error("Add a booking: the empty departure date lost its hint");
+      check("Add a booking, filled", await fieldsIn(booking));
+    } finally {
+      await phone.close();
+    }
+  });
+
   await step("Settings and its pages draw", page, async () => {
     for (const pathname of ["/settings", "/settings/personal", "/settings/appearance", "/settings/privacy"]) {
       await load(page, pathname);
@@ -671,6 +1323,146 @@ async function analyticsPath(browser: Browser, problems: Problems) {
   }
 }
 
+/** The same build served again with the emergency switches set at start,
+ *  not at build (they are read on every request): the banner alone, then
+ *  read-only, then down. The journey's signed-in page carries on through
+ *  each. JOURNEY_MAINTENANCE_SHOTS=<folder> saves screenshots of each at
+ *  390 px and desktop, light and dark. */
+let expecting503 = false;
+let actionId: string | null = null;
+
+async function maintenanceRuns(page: Page, restart: (extra: Record<string, string>) => Promise<void>) {
+  const m = copy.maintenance;
+  const plan = `/trips/${TRIP_ID}`;
+  const shots = process.env.JOURNEY_MAINTENANCE_SHOTS;
+  const shoot = async (name: string, pathname: string, status = 200) => {
+    if (!shots) return;
+    mkdirSync(shots, { recursive: true });
+    for (const [size, viewport] of [["390", { width: 390, height: 844 }], ["desktop", DESKTOP]] as const) {
+      for (const scheme of ["light", "dark"] as const) {
+        await page.setViewportSize(viewport);
+        await page.emulateMedia({ colorScheme: scheme });
+        const res = await page.goto(`${APP}${pathname}`);
+        if (res?.status() !== status) throw new Error(`${pathname}: status ${res?.status()} for a screenshot`);
+        await page.waitForLoadState("networkidle");
+        await page.screenshot({ path: path.join(shots, `${name}-${size}-${scheme}.png`) });
+      }
+    }
+    await page.setViewportSize(DESKTOP);
+    await page.emulateMedia({ colorScheme: null });
+  };
+  const banner = "Bento Man is resting for a bit. Trips still open as usual.";
+
+  await restart({ BENTO_BANNER: banner });
+  await step("the banner shows on every page, and stays closed once closed", page, async () => {
+    for (const p of ["/", plan]) {
+      await load(page, p);
+      await page.getByRole("status").filter({ hasText: banner }).waitFor();
+    }
+    await shoot("banner", plan);
+    await load(page, plan);
+    await page.getByRole("button", { name: m.dismiss }).click();
+    await page.getByText(banner).waitFor({ state: "detached" });
+    await load(page, "/guides");
+    if (await page.getByText(banner).count()) throw new Error("the closed banner came back on the next page");
+  });
+
+  await restart({ BENTO_MAINTENANCE: "readonly", BENTO_BANNER: "Bento is read-only while we fix something." });
+  expecting503 = true;
+  await step("read-only: pages open with the strip, writes are refused with the message and keep what was typed", page, async () => {
+    // The health check answers as usual while read-only.
+    const health = await fetch(`${APP}/api/health`);
+    if (health.status !== 200 || JSON.stringify(await health.json()) !== '{"ok":true}' || !health.headers.get("cache-control")?.includes("no-store")) throw new Error(`/api/health answered ${health.status} while read-only`);
+    await load(page, "/");
+    await page.getByRole("heading", { level: 1, name: copy.home.hero.title }).waitFor();
+    await load(page, "/guides");
+    await page.getByText(m.readonlyStrip).waitFor();
+    await load(page, plan);
+    await page.getByRole("heading", { level: 1, name: TRIP_TITLE }).waitFor();
+    await page.getByText(m.readonlyStrip).waitFor();
+    // A real server action's id from the page, for the down run below.
+    actionId = (await page.content()).match(/\$ACTION_ID_([0-9a-f]+)/)?.[1] ?? null;
+    if (!actionId) throw new Error("no server action id on the trip page");
+    await shoot("readonly-trip", plan);
+    // At 390 px the strip and the banner at the top and the Ask Bento Man
+    // dock at the foot leave the page usable: nothing to press under the
+    // dock, and the dock still steps aside for a keyboard and comes back.
+    await page.setViewportSize({ width: 390, height: 844 });
+    try {
+      await load(page, plan);
+      await page.waitForLoadState("networkidle");
+      const covered = await askCovers(page);
+      if (covered.length) throw new Error(`with the strip and banner, covered ${covered.join(", ")}`);
+      const dockTop = () => page.evaluate(() => Math.round(document.querySelector("[data-ask-dock]")!.getBoundingClientRect().top));
+      const rest = await dockTop();
+      await keyboard(page, 460);
+      if ((await dockTop()) < 844 - 1) throw new Error("the dock stayed over the keyboard on a read-only page");
+      await keyboard(page, null);
+      if ((await dockTop()) !== rest) throw new Error("the dock didn't come back on a read-only page");
+    } finally {
+      await page.setViewportSize(DESKTOP);
+    }
+    await load(page, plan);
+    // A chat turn: refused with its own line, the words back in the box.
+    const box = page.getByLabel(copy.chat.inputLabel, { exact: true });
+    await box.fill("Can we add Nara?");
+    await box.press("Enter");
+    await page.getByText(m.chatPausedReadonly).first().waitFor();
+    if ((await box.inputValue()) !== "Can we add Nara?") throw new Error("the chat lost the words that were refused");
+    // A server action that hands its answers back: the blank trip.
+    await load(page, "/trips/plan?tab=blank");
+    await page.locator("#blank-title").fill("Autumn leaves");
+    await page.getByRole("button", { name: copy.trips.new.submit }).click();
+    await page.getByRole("alert").filter({ hasText: m.paused }).waitFor();
+    if ((await page.locator("#blank-title").inputValue()) !== "Autumn leaves") throw new Error("the refused trip lost its name");
+    // Delete account can't work: it says how to ask instead of a form.
+    await load(page, "/settings/delete");
+    await page.getByText(m.deletePaused).waitFor();
+    if (await page.locator('form input[type="password"]').count()) throw new Error("Delete account still shows its form");
+  });
+
+  await restart({ BENTO_MAINTENANCE: "down", BENTO_MAINTENANCE_NOTE: "We're fixing a problem with saving trips.", BENTO_MAINTENANCE_UNTIL: "about 15:00 Japan time" });
+  await step("down: the home page and guides load; a trip and the API answer 503 with the maintenance page or JSON", page, async () => {
+    await load(page, "/");
+    await page.getByRole("heading", { level: 1, name: copy.home.hero.title }).waitFor();
+    await page.getByText(m.downStrip).waitFor();
+    await load(page, "/guides");
+    const res = await page.goto(`${APP}${plan}`);
+    if (res?.status() !== 503) throw new Error(`the trip answered ${res?.status()}`);
+    const headers = res.headers();
+    if (!headers["cache-control"]?.includes("no-store") || !headers["retry-after"] || headers["x-bento-maintenance"] !== "down") throw new Error(`the maintenance page's headers: ${JSON.stringify(headers)}`);
+    await page.getByRole("heading", { level: 1, name: m.downTitle }).waitFor();
+    await page.getByText("We're fixing a problem with saving trips.").waitFor();
+    await page.getByText(m.backBy("about 15:00 Japan time")).waitFor();
+    await shoot("maintenance", plan, 503);
+    await load(page, "/sign-in");
+    await page.getByText(m.signInPaused).waitFor();
+    if (await page.locator('input[type="password"]').count()) throw new Error("sign-in still shows its form while down");
+    // Signed in, with the server-action header: a GET or HEAD is still the
+    // maintenance page, never the trip.
+    for (const p of [plan, `${plan}/vault`, "/settings", "/admin", `/shared/${SHARE_TOKEN}`]) {
+      for (const method of ["GET", "HEAD"] as const) {
+        const r = await page.request.fetch(`${APP}${p}`, { method, headers: { "next-action": "x" } });
+        if (r.status() !== 503) throw new Error(`${method} ${p} with Next-Action answered ${r.status()}`);
+      }
+    }
+    // A real action's POST reaches its guard, which sends it home: no trip in the answer.
+    // The body as the browser sends a form action's: its fields under "1_",
+    // and "0" saying the one argument is that form.
+    const posted = await page.request.post(`${APP}${plan}`, { headers: { "next-action": actionId! }, multipart: { "1_tripId": TRIP_ID, "1_id": TRIP_ID, "1_title": "x", "0": '["$K1"]' } });
+    if (posted.status() >= 500) throw new Error(`a server action's POST while down answered ${posted.status()}`);
+    const text = await posted.text();
+    // (The guard sends a form home, and the home page's sample day names
+    // Fushimi Inari too: look for what only this trip has.)
+    if (text.includes(TRIP_TITLE) || text.includes("Guesthouse near Gion")) throw new Error(`a server action's answer while down held the trip (${posted.status()})`);
+    const health = await fetch(`${APP}/api/health`);
+    if (health.status !== 503 || JSON.stringify(await health.json()) !== '{"ok":false,"maintenance":true}') throw new Error(`/api/health answered ${health.status} while down`);
+    const api = await fetch(`${APP}/api/chat`, { method: "POST", body: "{}" });
+    const body = await api.json();
+    if (api.status !== 503 || body.error !== "maintenance") throw new Error(`/api/chat answered ${api.status} ${JSON.stringify(body)}`);
+  });
+}
+
 async function main() {
   let fake: FakeSupabase | null = null;
   let app: App | null = null;
@@ -688,7 +1480,8 @@ async function main() {
   try {
     envFilesIgnored();
     build();
-    fake = await startFakeSupabase(journeyData(), SUPABASE_PORT);
+    const data = journeyData();
+    fake = await startFakeSupabase(data, SUPABASE_PORT);
     app = startApp();
     await waitForApp(app.server);
     console.log(`app ready in ${Date.now() - started} ms`);
@@ -718,12 +1511,25 @@ async function main() {
     const page = await context.newPage();
     // Hydration errors (React #418, #423, #425…) arrive here too.
     page.on("console", (m) => {
-      if (m.type() === "error") problems.console.push(`${m.text()} (${page.url()})`);
+      // The maintenance runs ask for 503s on purpose; Chrome logs each one.
+      if (m.type() === "error" && !(expecting503 && /status of 503/.test(m.text()))) problems.console.push(`${m.text()} (${page.url()})`);
     });
     page.on("pageerror", (e) => problems.console.push(`uncaught: ${e.message} (${page.url()})`));
 
-    await journey(page);
+    await journey(page, problems, data);
     await analyticsPath(browser, problems);
+    await maintenanceRuns(page, async (extra) => {
+      const old = app!;
+      // Leave the page first: its background requests to a server being
+      // stopped would fail, and the journey counts failed requests.
+      await page.goto("about:blank");
+      // What the last server said stays counted.
+      for (const e of old.errors) problems.console.push(`server (before a restart): ${e}`);
+      old.server.kill("SIGTERM");
+      await new Promise<void>((resolve) => (old.server.exitCode != null ? resolve() : old.server.once("exit", () => resolve())));
+      app = startApp(extra);
+      await waitForApp(app.server);
+    });
 
     // Let the last page settle and any content-policy report reach the
     // server before judging.
@@ -747,7 +1553,7 @@ async function main() {
     if (fake) {
       // Not a failure: a page asked for something the fixture doesn't hold.
       if (fake.unanswered.size) console.log(`the fake had no answer for:\n  ${[...fake.unanswered].join("\n  ")}`);
-      if (fake.writes.length) console.log(`writes asked for (none kept):\n  ${fake.writes.join("\n  ")}`);
+      if (fake.writes.length) console.log(`writes asked for (only gap_dismissals rows are kept):\n  ${fake.writes.join("\n  ")}`);
       await fake.close();
     }
   }

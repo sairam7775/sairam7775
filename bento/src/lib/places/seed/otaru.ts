@@ -126,7 +126,7 @@ export const otaru: PlaceSeed[] = [
   // 5-minute rides and the wait (every 12 minutes; ropeway page below), so
   // a day counts the ticket once wherever the visit falls. Position: the
   // summit, APPROXIMATE.
-  draft({ id: "otr-tenguyama", city: c, name: "Tenguyama (ropeway and viewpoint)", nameJa: "天狗山ロープウエイ", category: "viewpoint", lat: 43.1684, lon: 140.9698,
+  draft({ id: "otr-tenguyama", city: c, name: "Tenguyama (ropeway and viewpoint)", nameJa: "天狗山ロープウエイ", category: "viewpoint", shelter: "partly", lat: 43.1684, lon: 140.9698,
     station: "tenguyama-sanroku", walk: 1, tags: ["nature"], energy: 0.2, crowd: 0.4, discovery: 0.3, signature: 0.7, physical: 0.1,
     taste: 45, typical: 75, full: 105, opens: "09:00", closes: "20:00", hoursVary: true, window: ["after 16:00"],
     datedHours: [

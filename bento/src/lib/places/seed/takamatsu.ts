@@ -30,7 +30,7 @@ export const takamatsu: PlaceSeed[] = [
   // opens later. Closed 29 to 31 December. ¥300; free under 18. A dated
   // ticket gives a discount at Ritsurin and the Kagawa Museum (city.
   // takamatsu.kagawa.jp, the park's page, updated 1 April 2026).
-  draft({ id: "tak-tamamo", city: c, name: "Tamamo Park (Takamatsu Castle)", nameJa: "玉藻公園（高松城跡）", category: "castle", lat: 34.3501, lon: 134.0510,
+  draft({ id: "tak-tamamo", city: c, name: "Tamamo Park (Takamatsu Castle)", nameJa: "玉藻公園（高松城跡）", category: "castle", shelter: "outdoor", lat: 34.3501, lon: 134.0510,
     station: "takamatsu", walk: 3, tags: ["history"], energy: 0.3, crowd: 0.3, discovery: 0.3, signature: 0.6, physical: 0.3,
     taste: 30, typical: 50, full: 90, opens: "07:00", closes: "17:00", hoursVary: true,
     crowdNote: "Quiet most of the day.",
@@ -65,7 +65,7 @@ export const takamatsu: PlaceSeed[] = [
   // to 17:00 on several December days its schedule lists without a year
   // (symboltower.com, its schedule page), so 17:00 is stored, with
   // hoursVary; free (maripla.jp/space/).
-  draft({ id: "tak-symbol-tower", city: c, name: "Symbol Tower observation floor", nameJa: "高松シンボルタワー展望スペース", category: "viewpoint", lat: 34.3525, lon: 134.0466,
+  draft({ id: "tak-symbol-tower", city: c, name: "Symbol Tower observation floor", nameJa: "高松シンボルタワー展望スペース", category: "viewpoint", shelter: "indoor", lat: 34.3525, lon: 134.0466,
     station: "takamatsu", walk: 3, tags: ["offbeat"], energy: 0.1, crowd: 0.1, discovery: 0.5, signature: 0.2, physical: 0.1,
     taste: 10, typical: 20, full: 30, opens: "10:00", closes: "17:00", hoursVary: true,
     crowdNote: "Usually near empty.",
@@ -88,7 +88,7 @@ export const takamatsu: PlaceSeed[] = [
   // (88shikokuhenro.jp/84yashimaji/). Grounds free; treasure hall 9:30 to
   // 16:30, ¥500 (my-kagawa.jp, the prefecture's tourism site); those hours
   // are stored, as the summit bus stops in the late afternoon on weekdays.
-  draft({ id: "tak-yashima", city: c, name: "Yashima and Yashima-ji", nameJa: "屋島・屋島寺", category: "temple", lat: 34.3574, lon: 134.1012,
+  draft({ id: "tak-yashima", city: c, name: "Yashima and Yashima-ji", nameJa: "屋島・屋島寺", category: "temple", shelter: "outdoor", lat: 34.3574, lon: 134.1012,
     station: "yashima-sanjo", walk: 3, tags: ["history", "nature"], energy: 0.4, crowd: 0.3, discovery: 0.3, signature: 0.6, physical: 0.3,
     taste: 45, typical: 90, full: 150, opens: "09:30", closes: "16:30",
     crowdNote: "Quiet on weekdays; pilgrims and families at weekends.",
@@ -103,7 +103,7 @@ export const takamatsu: PlaceSeed[] = [
   // calendar_202604_202703_jp.pdf). Stairs on its paths; path works in
   // early 2026 made some buildings viewable from a wheelchair (its notice on
   // the barrier-free path works).
-  draft({ id: "tak-shikoku-mura", city: c, name: "Shikoku Mura Museum", nameJa: "四国村ミウゼアム", category: "museum", lat: 34.3451, lon: 134.1096,
+  draft({ id: "tak-shikoku-mura", city: c, name: "Shikoku Mura Museum", nameJa: "四国村ミウゼアム", category: "museum", shelter: "partly", lat: 34.3451, lon: 134.1096,
     station: "yashima", walk: 10, tags: ["history"], energy: 0.4, crowd: 0.2, discovery: 0.5, signature: 0.45, physical: 0.5,
     taste: 45, typical: 90, full: 120, opens: "09:30", closes: "17:00",
     crowdNote: "Quiet.",

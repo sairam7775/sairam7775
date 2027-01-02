@@ -1,5 +1,6 @@
 "use server";
 
+import { pausedMessage } from "@/lib/maintenance/guard";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { THEME_COOKIE, THEMES } from "@/lib/theme";
@@ -10,6 +11,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { cleanName } from "@/lib/account/name";
 import { newsletterAnswer, wantsNewsletter } from "@/lib/account/newsletter";
+import { REMINDER_CONSENT_KEY, remindersOn } from "@/lib/account/trip-reminders";
 import { SETTINGS } from "./paths";
 
 const KEEP = { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 } as const;
@@ -54,6 +56,7 @@ export type NameState = "saved" | "failed" | null;
  *  metadata. An empty name is saved too, so a Google first name doesn't come
  *  back once cleared (lib/account/name.ts). */
 export async function setDisplayName(_prev: NameState, formData: FormData): Promise<NameState> {
+  if (pausedMessage()) return "failed";
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/sign-in?next=${SETTINGS.personal}`);
@@ -71,6 +74,7 @@ export type NewsletterState = "saved" | "failed" | null;
 /** Settings → Privacy & data → Newsletter. An answer that changes nothing
  *  isn't written again, so the record keeps when a yes was first given. */
 export async function setNewsletter(_prev: NewsletterState, formData: FormData): Promise<NewsletterState> {
+  if (pausedMessage()) return "failed";
   const parsed = z.enum(["yes", "no"]).safeParse(formData.get("newsletter"));
   if (!parsed.success) return "failed";
   const supabase = await createClient();
@@ -85,6 +89,30 @@ export async function setNewsletter(_prev: NewsletterState, formData: FormData):
   const { error } = await supabase.auth.updateUser({ data: { newsletter: newsletterAnswer(on, "settings", new Date(), user) } });
   if (error) {
     console.error("Saving the newsletter answer failed:", error.message);
+    return "failed";
+  }
+  revalidatePath(SETTINGS.privacy);
+  return "saved";
+}
+
+/** How saving the trip reminders answer went; null before the first try. */
+export type TripRemindersState = "saved" | "failed" | null;
+
+/** Settings → Privacy & data → Trip reminders. The database records the
+ *  answer with its own time and the words shown, and an answer equal to the
+ *  saved one changes nothing there (set_trip_reminders, 0062). */
+export async function setTripReminders(_prev: TripRemindersState, formData: FormData): Promise<TripRemindersState> {
+  if (pausedMessage()) return "failed";
+  // Only while sending is on: nobody can say yes to emails that never come.
+  if (!remindersOn()) return "failed";
+  const parsed = z.enum(["yes", "no"]).safeParse(formData.get("reminders"));
+  if (!parsed.success) return "failed";
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(`/sign-in?next=${SETTINGS.privacy}`);
+  const { error } = await supabase.rpc("set_trip_reminders", { p_on: parsed.data === "yes", p_from: "settings", p_wording_key: REMINDER_CONSENT_KEY });
+  if (error) {
+    console.error("Saving the trip reminders answer failed:", error.message);
     return "failed";
   }
   revalidatePath(SETTINGS.privacy);

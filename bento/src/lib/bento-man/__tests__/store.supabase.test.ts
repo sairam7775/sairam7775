@@ -23,9 +23,21 @@ function fixture() {
   const selectCalls: [string, string][] = [];
   const updates: [string, Record<string, unknown>][] = [];
   const inserts: Record<string, unknown>[] = [];
+  /** A select naming a column matching `match` on `table` fails with `error`
+   *  (a database without that column). */
+  const columnErrors: Record<string, { match: RegExp; error: unknown }> = {};
+  const failing = (error: unknown) => {
+    const q = Promise.resolve({ data: null, error }) as Promise<{ data: null; error: unknown }> & Record<string, unknown>;
+    for (const k of ["eq", "in", "order", "limit", "range", "maybeSingle", "single"]) q[k] = () => q;
+    return q;
+  };
   const from = vi.fn((table: string) => {
     const query = Object.assign(Promise.resolve({ data: structuredClone(rows[table]), error: errors[table] ?? null }), {
-      select: (columns: string) => { selectCalls.push([table, columns]); return query; },
+      select: (columns: string) => {
+        selectCalls.push([table, columns]);
+        const bad = columnErrors[table];
+        return bad && bad.match.test(columns) ? failing(bad.error) : query;
+      },
       eq: () => query, in: () => query, order: () => query, limit: () => query, range: () => query,
       maybeSingle: () => query, single: () => query,
       update: (row: Record<string, unknown>) => { updates.push([table, row]); return query; },
@@ -55,7 +67,7 @@ function fixture() {
   const db = { from, rpc } as unknown as SupabaseClient;
   const store = new SupabaseStore(db, "trip", "user");
   const count = (table: string) => from.mock.calls.filter(([t]) => t === table).length;
-  return { store, db, rows, errors, count, selectCalls, updates, inserts, rpc, rpcErrors };
+  return { store, db, rows, errors, count, selectCalls, updates, inserts, rpc, rpcErrors, columnErrors };
 }
 
 describe("request-local SupabaseStore reads", () => {
@@ -954,5 +966,52 @@ describe("writes checked against what the request read (0054)", () => {
       expect(err.message).toBe(copy.plan.dates.planChangedMeanwhile);
       expect(rpc).toHaveBeenCalledTimes(2);
     });
+  });
+});
+
+// A day planned for rain (0059): the mark is read with the days, sent with a
+// proposal only when it says so, and a database without the column is read
+// without it.
+describe("the rain mark on a day", () => {
+  const day = (date: string, under_cover?: boolean) => ({ id: date, date, city_id: "kyoto-city", cities: null, itinerary_items: [], ...(under_cover === undefined ? {} : { under_cover }) });
+
+  it("reads it with the days, and only a marked day carries it", async () => {
+    const { store, rows, selectCalls } = fixture();
+    rows.itinerary_days = [day("2026-11-21", true), day("2026-11-22", false)];
+    const state = await store.state();
+    expect(selectCalls.find(([t]) => t === "itinerary_days")![1]).toMatch(/\bunder_cover\b/);
+    expect(state.days[0].underCover).toBe(true);
+    expect(state.days[1]).not.toHaveProperty("underCover");
+  });
+
+  it("reads the days without it on a database from before 0059", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { store, rows, columnErrors } = fixture();
+    rows.itinerary_days = [day("2026-11-21")];
+    columnErrors.itinerary_days = { match: /under_cover/, error: { code: "42703", message: "column itinerary_days.under_cover does not exist" } };
+    const state = await store.state();
+    expect(state.days.map((d) => d.date)).toEqual(["2026-11-21"]);
+    expect(state.days[0]).not.toHaveProperty("underCover");
+    warn.mockRestore();
+  });
+
+  it("throws any other failure of the days' read", async () => {
+    const { store, columnErrors } = fixture();
+    columnErrors.itinerary_days = { match: /under_cover/, error: { code: "42703", message: "column itinerary_days.city_id does not exist" } };
+    await expect(store.state()).rejects.toMatchObject({ code: "42703" });
+  });
+
+  it("sends under_cover with a proposal's day only when the proposal says", async () => {
+    const { store, rpc } = fixture();
+    const diff = computeDayDiff([], {
+      date: "2026-11-21", cityId: "kyoto-city", items: [], meals: [], dayStartMin: 540, dayEndMin: 1140, startMin: 540, endMin: 1020,
+      budgetMin: 480, activeMin: 0, slackMin: 480, placesJpy: 0, faresJpy: 0, costJpy: 0, fareKind: "exact", considered: [], warnings: [],
+    });
+    await store.applyProposal({ summary: "Plan", days: [diff] }, "message");
+    expect((rpc.mock.calls.at(-1)![1].p_days as object[])[0]).not.toHaveProperty("under_cover");
+    for (const underCover of [true, false]) {
+      await store.applyProposal({ summary: "Rain", days: [{ ...diff, underCover, underCoverWas: !underCover }] }, "message");
+      expect((rpc.mock.calls.at(-1)![1].p_days as object[])[0]).toMatchObject({ under_cover: underCover, under_cover_was: !underCover });
+    }
   });
 });

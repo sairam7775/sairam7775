@@ -31,7 +31,7 @@ export const takayama: PlaceSeed[] = [
     tip: "Adults ¥500. The shogun's government house for this region, the only one of its kind left, with tatami offices, an interrogation room and a huge rice store. Last entry 30 minutes before closing; open half an hour longer from April to October. You take off your shoes.",
     cost: 500, closedWeekdays: [], pairs: ["tkm-old-town"], sources: ["jinya.gifu.jp/guide/info/", "japan-guide.com/e/e5902.html"] }),
 
-  draft({ id: "tkm-miyagawa-market", city: c, name: "Miyagawa Morning Market", nameJa: "宮川朝市", category: "market", lat: 36.1438, lon: 137.2579,
+  draft({ id: "tkm-miyagawa-market", city: c, name: "Miyagawa Morning Market", nameJa: "宮川朝市", category: "market", shelter: "outdoor", lat: 36.1438, lon: 137.2579,
     station: "takayama", walk: 10, tags: ["food", "shopping"], energy: 0.2, crowd: 0.6, discovery: 0.1, signature: 0.75, physical: 0.1,
     taste: 20, typical: 40, full: 60, window: ["before 09:00"], opens: "08:00", closes: "12:00", hoursVary: true,
     crowdNote: "At its best soon after opening; crowded by mid-morning.",
@@ -41,7 +41,7 @@ export const takayama: PlaceSeed[] = [
   // Its own stop; the position is the museum's. Open only to a festival's
   // ticket holders on 22 and 23 May 2027 (its own page), kept for every
   // year until the next notice.
-  draft({ id: "tkm-hida-no-sato", city: c, name: "Hida Folk Village", nameJa: "飛騨の里", category: "museum", lat: 36.1315, lon: 137.2357,
+  draft({ id: "tkm-hida-no-sato", city: c, name: "Hida Folk Village", nameJa: "飛騨の里", category: "museum", shelter: "partly", lat: 36.1315, lon: 137.2357,
     station: "hida-no-sato", walk: 2, tags: ["history", "nature"], energy: 0.4, crowd: 0.4, discovery: 0.1, signature: 0.85, physical: 0.4,
     taste: 50, typical: 90, full: 130, opens: "08:30", closes: "17:00", closedYearly: ["05-22..05-23"],
     crowdNote: "Spread over a hillside, so it rarely feels busy.",

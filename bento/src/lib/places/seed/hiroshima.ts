@@ -63,7 +63,7 @@ export const hiroshima: PlaceSeed[] = [
     tip: "Free, underground, and a different register from the museum: a single circular room and the names. If the museum was too much, this is where to sit.",
     cost: 0, pairs: ["hir-peace-museum"], closedYearly: ["12-30..12-31"], sources: ["hiro-tsuitokinenkan.go.jp"] }),
 
-  draft({ id: "hir-orizuru-tower", city: c, name: "Orizuru Tower", nameJa: "おりづるタワー", category: "viewpoint", lat: 34.3948, lon: 132.4548,
+  draft({ id: "hir-orizuru-tower", city: c, name: "Orizuru Tower", nameJa: "おりづるタワー", category: "viewpoint", shelter: "partly", lat: 34.3948, lon: 132.4548,
     station: "genbaku-domu-mae", walk: 2, tags: ["popculture"], energy: 0.1, crowd: 0.4, discovery: 0.3, signature: 0.5,
     taste: 30, typical: 45, full: 75, opens: "10:00", closes: "18:00",
     crowdNote: "Rarely a wait.",
@@ -143,7 +143,7 @@ export const hiroshima: PlaceSeed[] = [
     tip: "Weekday guided tours only, booked ahead online; you see the assembly line, which is the point. Twenty minutes from the station on the JR Kure line to Mukainada. For people who like factories.",
     cost: 0, sources: ["mazda.com"] }),
 
-  draft({ id: "hir-mitaki-dera", city: c, name: "Mitaki-dera", nameJa: "三瀧寺", category: "temple", lat: 34.4140, lon: 132.4390,
+  draft({ id: "hir-mitaki-dera", city: c, name: "Mitaki-dera", nameJa: "三瀧寺", category: "temple", shelter: "outdoor", lat: 34.4140, lon: 132.4390,
     station: null, walk: null, tags: ["shrines", "nature"], energy: 0.5, crowd: 0.15, discovery: 0.85, signature: 0.6, physical: 0.5,
     taste: 30, typical: 60, full: 90, opens: "08:00", closes: "17:00", hoursVary: true,
     crowdNote: "A handful of locals. On November weekends, a few more.",
@@ -167,7 +167,7 @@ export const hiroshima: PlaceSeed[] = [
 
   // Two minutes' walk from Fudoin-mae on the Astram Line: dive-hiroshima.com/en/explore/3237
   // and ja.wikipedia (不動院 (広島市), which gives the position), read 23 Nov 2026.
-  draft({ id: "hir-fudoin", city: c, name: "Fudoin", nameJa: "不動院", category: "temple", lat: 34.427028, lon: 132.471111,
+  draft({ id: "hir-fudoin", city: c, name: "Fudoin", nameJa: "不動院", category: "temple", shelter: "outdoor", lat: 34.427028, lon: 132.471111,
     station: "fudoin-mae", walk: 2, tags: ["shrines", "history"], energy: 0.15, crowd: 0.1, discovery: 0.9, signature: 0.5,
     taste: 15, typical: 30, full: 45, opens: "09:00", closes: "17:00",
     crowdNote: "Empty.",
@@ -214,7 +214,7 @@ export const hiroshima: PlaceSeed[] = [
     tip: "A 220-metre hill south-east of the centre with the city's night view: the whole delta, the port, and the Inland Sea islands. A steep forty-minute walk up from the bottom, or a taxi to the top. Bring the walk down for the lights.",
     cost: 0, skipIf: ["limited_mobility"], sources: ["wikivoyage"] }),
 
-  draft({ id: "hir-botanical-garden", city: c, name: "Hiroshima Botanical Garden", nameJa: "広島市植物公園", category: "garden", lat: 34.3720, lon: 132.3970,
+  draft({ id: "hir-botanical-garden", city: c, name: "Hiroshima Botanical Garden", nameJa: "広島市植物公園", category: "garden", shelter: "partly", lat: 34.3720, lon: 132.3970,
     station: null, walk: null, tags: ["nature"], energy: 0.3, crowd: 0.2, discovery: 0.7, signature: 0.3,
     taste: 45, typical: 90, full: 150, opens: "09:00", closes: "16:30", closedWeekdays: [5],
     crowdNote: "Families at weekends; near-empty on weekdays.",

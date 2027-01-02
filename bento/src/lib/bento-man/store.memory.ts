@@ -389,7 +389,11 @@ export class MemoryStore implements TripStore {
       : p.dates
         ? JSON.stringify(was) !== JSON.stringify(now)
         : was.route !== now.route || (JSON.stringify(was) !== JSON.stringify(now) && (noBase || orphans()));
-    if (stale || !ridePicksMatch(p, this.trip.ridePicks) || p.days.some((d) => d.base !== undefined &&
+    // As apply_proposal (0059): a day made against a rain mark the traveller
+    // has changed since is stale.
+    const markMoved = p.days.some((d) => d.underCoverWas !== undefined &&
+      (this.days.find((x) => x.date === shiftDate(d.date, -shift))?.underCover === true) !== d.underCoverWas);
+    if (stale || markMoved || !ridePicksMatch(p, this.trip.ridePicks) || p.days.some((d) => d.base !== undefined &&
       !baseMatches(d.base, this.days.find((x) => x.date === shiftDate(d.date, -shift))?.items ?? []))) {
       if (message) message.status = "rejected";
       throw new Error(copy.trip.proposals.staleDay);
@@ -418,10 +422,14 @@ export class MemoryStore implements TripStore {
         arriveDetail: it.arriveDetail,
       }));
       const existing = this.days.find((x) => x.date === d.date);
+      // As apply_proposal (0059): a proposal that says whether the day is
+      // planned for rain sets the day's mark; one that says nothing leaves it.
+      const mark = d.underCover !== undefined ? { underCover: d.underCover } : {};
       if (existing) {
         existing.cityId = d.cityId;
         existing.items = items;
-      } else this.days.push({ date: d.date, cityId: d.cityId, items });
+        Object.assign(existing, mark);
+      } else this.days.push({ date: d.date, cityId: d.cityId, items, ...mark });
     }
     // As apply_proposal (0036): this proposal is accepted, and every other
     // open one described a trip that no longer exists, so it is closed.

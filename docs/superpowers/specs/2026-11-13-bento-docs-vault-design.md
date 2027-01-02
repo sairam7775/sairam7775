@@ -180,7 +180,7 @@ PR C may be split if it gets too big to review. A file that moves leaves a short
 
 - Japanese versions (later, if partners need them).
 - Generating docs from code, and the deferred code-path comment.
-- Docs for `firebase-campaign-tool`, which can follow the same pattern later.
+- Docs for `firebase-campaign-tool` (since removed from the repo).
 - A public docs website. Reading on GitHub and in Obsidian is enough for now.
 
 ## Risks

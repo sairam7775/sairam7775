@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useEffectEvent, useOptimistic, useRef, useState, useTransition, type DragEvent, type PointerEvent } from "react";
-import { moveItem, removeItem, reorderDay, replanDayAction, togglePin } from "./day-actions";
+import { clearRainDay, moveItem, removeItem, reorderDay, replanDayAction, togglePin } from "./day-actions";
 import { planBooking, unplanBooking } from "./booking-actions";
 import { BOOKING_DRAG, BookingsColumn, KIND_LABEL, shortDate, whenText, type PlanBooking } from "./bookings-column";
-import { ConfirmButton } from "@/components/form-controls";
+import { ConfirmButton, SubmitButton } from "@/components/form-controls";
 import { bookingSlot, canPlanOn, clashingBookings } from "@/lib/vault/plan-day";
 import { copy } from "@/copy";
 import { track } from "@/lib/analytics/client";
 import { placeMapUrl } from "@/lib/maps/links";
 import { showsMainSights } from "@/lib/trips/route-card";
+import type { Shelter } from "@/lib/engine/shelter";
 import { arriveMinutesSuffix } from "@/lib/trips/arrive-line";
 import { HOLD_MS, IDLE, dropOnto, edgeScrollSpeed, layoutMoved, lift, nativeScroll, owns, pointerMove, press, release, stillValid, type HoldState } from "./hold-to-drag";
 import { AddPlace } from "./add-place";
@@ -46,6 +47,9 @@ export interface DayBoxItem {
   unchecked?: boolean;
   /** What's off about it as saved (`savedDayProblems`), worked out on render. */
   problems?: string[];
+  /** How much of it is under cover, given only on a day planned for rain
+   *  (0059): a stop partly or wholly in the open gets a small cue. */
+  shelter?: Shelter;
 }
 
 export interface DayBoxProps {
@@ -76,6 +80,9 @@ export interface DayBoxProps {
   /** A city Bento knows by its main sights only: a planned day says what
    *  it rests on (`copy.mainSightsDay`). */
   mainSights?: boolean;
+  /** Planned for rain the traveller mentioned (0059): a small mark, with
+   *  Clear. */
+  underCover?: boolean;
   /** Every booking in the trip, for the Bookings column; the ones planned
    *  on this date also sit in the box. */
   bookings: PlanBooking[];
@@ -547,6 +554,7 @@ export function DayBox(p: DayBoxProps) {
                           {t.pinned}
                         </span>
                       )}
+                      {p.underCover && (it.shelter === "outdoor" || it.shelter === "partly") && <span className="mono text-[0.6rem] uppercase tracking-[0.1em] text-ink-3">{copy.proposal.shelter[it.shelter]}</span>}
                       {isOver && <span className="mono rounded-full bg-ume-soft px-2 py-0.5 text-[0.6rem] uppercase tracking-[0.1em] text-ume">{t.over}</span>}
                       {clash.length > 0 && <span className="mono rounded-full bg-ume-soft px-2 py-0.5 text-[0.6rem] uppercase tracking-[0.1em] text-ume">{t.clashesWith(clash.join(", "))}</span>}
                       {it.durationMin != null && <span className="mono ml-auto text-[0.7rem] text-ink-3">{dur(it.durationMin)}</span>}
@@ -658,6 +666,13 @@ export function DayBox(p: DayBoxProps) {
           <div className="tile up px-4 py-4" style={{ animationDelay: ".28s" }}>
             <span className="mono text-[0.62rem] uppercase tracking-[0.1em] text-ink-3">{p.cityName} · {p.tier}</span>
             {showsMainSights(p.mainSights ? "outline" : null, items.length) && <p className="mt-2 text-[0.85rem] leading-snug text-ink-2">{copy.mainSightsDay}</p>}
+            {p.underCover && (
+              <form action={clearRainDay} className="mt-2 flex items-baseline gap-2">
+                {hidden}
+                <p className="text-[0.82rem] leading-snug text-ink-2">{t.rain.mark}</p>
+                {p.editable && <button aria-label={t.rain.clearLabel} className="mono shrink-0 text-[0.74rem] uppercase tracking-[0.1em] text-accent-ink hover:underline">{t.rain.clear}</button>}
+              </form>
+            )}
             <p className="mt-2 text-[0.85rem] leading-snug text-ink-2">
               {items.filter((i) => i.locked).length ? t.pinnedCount(items.filter((i) => i.locked).length) : ""}
               {p.uncovered ? t.uncoveredHowTo : t.howTo}
@@ -665,7 +680,7 @@ export function DayBox(p: DayBoxProps) {
             {p.editable && (
               <form action={replanDayAction} className="mt-3">
                 {hidden}
-                <button className="w-full rounded-full bg-lacquer px-4 py-2 text-[0.85rem] font-medium text-rice hover:bg-ink-2">{t.replan}</button>
+                <SubmitButton pending={t.replanning} className="w-full rounded-full bg-lacquer px-4 py-2 text-[0.85rem] font-medium text-rice hover:bg-ink-2">{t.replan}</SubmitButton>
                 <p className="mono mt-2 text-[0.64rem] leading-snug text-ink-3">{t.replanNote}</p>
               </form>
             )}

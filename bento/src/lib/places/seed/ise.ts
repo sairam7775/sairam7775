@@ -86,7 +86,7 @@ export const ise: PlaceSeed[] = [
   // before, so the shortest visit is an hour, to start by 15:30; closed three days from the
   // second Tuesday of December; 5 minutes from Toba
   // (mikimoto-pearl-island.jp).
-  draft({ id: "ise-pearl-island", city: c, name: "Mikimoto Pearl Island", nameJa: "ミキモト真珠島", category: "museum", lat: 34.4834, lon: 136.8469,
+  draft({ id: "ise-pearl-island", city: c, name: "Mikimoto Pearl Island", nameJa: "ミキモト真珠島", category: "museum", shelter: "partly", lat: 34.4834, lon: 136.8469,
     station: "toba", walk: 5, tags: ["history", "shopping", "offbeat"], energy: 0.3, crowd: 0.4, discovery: 0.4, signature: 0.5, physical: 0.2,
     taste: 60, typical: 75, full: 110, opens: "09:00", closes: "16:30", hoursVary: true,
     crowdNote: "Our guess: calm on weekdays.",

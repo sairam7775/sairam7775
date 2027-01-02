@@ -1,3 +1,4 @@
+import { pausedRoute } from "@/lib/maintenance/guard";
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
@@ -33,6 +34,9 @@ const MAX_BODY_BYTES = 16 * 1024;
 export const maxDuration = 120;
 
 export async function POST(req: NextRequest) {
+  // Paused by the emergency switch: refused before anything is read or spent.
+  const paused = pausedRoute("/api/chat");
+  if (paused) return paused;
   // The turn's model calls end by TURN_DEADLINE_MS from here, so the
   // platform never stops a turn before its reply is saved.
   const deadline = Date.now() + TURN_DEADLINE_MS;

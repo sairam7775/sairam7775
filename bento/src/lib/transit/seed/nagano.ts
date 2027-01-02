@@ -59,7 +59,7 @@ export const ZENKOJI_BUS = "Zenkoji bus (Nagano station – Zenkoji Daimon)";
 const c = "nagano-city";
 
 export const stations: Station[] = [
-  { id: "nagano", name: "Nagano", nameJa: "長野", cityId: c, lat: 36.6431, lon: 138.1889, lines: [KAGAYAKI, HOKURIKU_WEST, SHINANO, SHINANO_NORTH, ZENKOJI_BUS] },
+  { id: "nagano", name: "Nagano", nameJa: "長野", cityId: c, lat: 36.6431, lon: 138.1889, lines: [KAGAYAKI, HOKURIKU_WEST, SHINANO, SHINANO_NORTH, ZENKOJI_BUS, "Hokuriku Shinkansen · Asama / Hakutaka (Takasaki–Nagano)"] },
   { id: "zenkoji-daimon", name: "Zenkoji Daimon (bus)", nameJa: "善光寺大門", cityId: c, lat: 36.6561, lon: 138.1868, lines: [ZENKOJI_BUS] },
 ];
 

@@ -38,4 +38,21 @@ describe("the bookings bar on the plan", () => {
     expect(bookingsBarLine({ ...report, gaps: [gap], incomplete: true })).toBe(gap.title);
     expect(bookingsBarLine({ ...report, coveredNights: 0, totalNights: 0 })).toBe(bar.noDates);
   });
+  it("on a same-day trip says no bed is needed, never that the trip has no dates", () => {
+    const day = { ...report, coveredNights: 0, totalNights: 0, sameDay: true };
+    expect(bookingsBarLine(day)).toBe(bar.sameDay);
+    expect(bar.sameDay).not.toMatch(/dates/i);
+    expect(bookingsBarLine({ ...day, sameDay: false })).toBe(bar.noDates);
+    expect(bookingsBarLine({ ...day, incomplete: true })).toBe(bar.notChecked);
+    expect(bookingsBarLine({ ...day, gaps: [gap] })).toBe(gap.title);
+  });
+  it("with an arrival date and no leaving date, asks for the leaving date, never says the trip has no dates", () => {
+    const open = { ...report, coveredNights: 0, totalNights: 0, arrivalOnly: true };
+    expect(bookingsBarLine(open)).toBe(bar.arrivalOnly);
+    expect(bar.arrivalOnly).not.toBe(bar.noDates);
+    expect(bar.arrivalOnly).toMatch(/leaving date/);
+    expect(bookingsBarLine({ ...open, arrivalOnly: false })).toBe(bar.noDates);
+    expect(bookingsBarLine({ ...open, incomplete: true })).toBe(bar.notChecked);
+    expect(bookingsBarLine({ ...open, gaps: [gap] })).toBe(gap.title);
+  });
 });

@@ -17,6 +17,25 @@ export const TRAVELLER = {
 
 export const TRIP_ID = "00000000-0000-4000-8000-00000000071a";
 export const TRIP_TITLE = "Kyoto, two nights";
+/** A second trip, right after Bento Man suggested its first route: no dates
+ *  yet, the route waiting for Accept and nothing planned or booked, for the
+ *  chat's own next steps (lib/trips/after-route.ts): dates, the bookings
+ *  question, the places. */
+export const FIRST_ROUTE_TRIP_ID = "00000000-0000-4000-8000-00000000072b";
+export const FIRST_ROUTE_TITLE = "Kyoto, first route";
+export const FIRST_ROUTE_MESSAGE = "00000000-0000-4000-8000-0000000c4a02";
+/** The same trip again, walked through on a phone-sized screen. */
+export const PHONE_ROUTE_TRIP_ID = "00000000-0000-4000-8000-00000000073c";
+export const PHONE_ROUTE_TITLE = "Kyoto, on a phone";
+/** A fourth trip with the same first route waiting, which the journey
+ *  rejects. */
+export const REJECT_ROUTE_TRIP_ID = "00000000-0000-4000-8000-00000000074d";
+export const REJECT_ROUTE_TITLE = "Kyoto, second thoughts";
+/** The dates the journey gives it: as the first trip's, six weeks out. */
+export function firstRouteDates(today = tokyoToday()): { start: string; end: string } {
+  const start = addDays(today, 42);
+  return { start, end: addDays(start, 2) };
+}
 /** The trip's companions' link (0020): the fake's shared_trip answers it. */
 export const SHARE_TOKEN = "0123456789abcdef0123456789abcdef";
 const CITY = "kyoto-city";
@@ -58,6 +77,9 @@ function placeRow(seed: (typeof kyoto)[number]): Row {
     evening_only: p.eveningOnly, many_closed_weekdays: p.manyClosedWeekdays, dated_hours: p.datedHours,
     // Read only by the stop warnings (0055), from the seed as a database with it holds it.
     part_closures: seed.partClosures ?? [],
+    // Named only by the catalogue's place read for Bento Man (0059); null:
+    // the category's default, as a database with it holds it.
+    shelter: seed.shelter ?? null,
   };
 }
 
@@ -77,6 +99,8 @@ export function journeyData(today = tokyoToday()): FakeData {
     trip_id: TRIP_ID,
     date: addDays(start, i),
     city_id: CITY,
+    // A day planned for rain (0059): none here.
+    under_cover: false,
     cities: city,
     itinerary_items: day.places.map(([placeId, at, minutes], j) => ({
       id: `00000000-0000-4000-8000-0000000d0${i}0${j + 1}`,
@@ -85,6 +109,14 @@ export function journeyData(today = tokyoToday()): FakeData {
       locked: false, reason: null, reason_terms: [], arrive_mode: null, arrive_minutes: null, arrive_detail: null,
     })),
   }));
+
+  // The second trip: two nights, no dates yet, its first route proposed.
+  const routeCity = { cityId: CITY, name: "Kyoto", nights: 2, reason: null, budgetBand: null, arriveDate: null, departDate: null, tier: "deep" };
+  const firstRoute = { summary: "Kyoto, two nights", route: { kind: "route", before: [], after: [routeCity], summary: "Kyoto, two nights", verdict: "fine", arithmetic: "2 nights, no city changes.", legs: [] }, days: [] };
+  const message = (id: string, role: string, content: string, proposal: unknown, at: string, trip = FIRST_ROUTE_TRIP_ID) => ({
+    id, trip_id: trip, role, content, proposed_diff: proposal, diff_status: proposal ? "proposed" : null,
+    created_at: at, resolved_at: null, proposal_seen: null,
+  });
 
   return {
     user: TRAVELLER,
@@ -96,6 +128,18 @@ export function journeyData(today = tokyoToday()): FakeData {
         // returns it with the row; the live database has it before the app
         // reads it.
         trip_seen: { start, end, route: "journey-route", days: "journey-days" },
+      }, {
+        id: FIRST_ROUTE_TRIP_ID, user_id: TRAVELLER.id, title: FIRST_ROUTE_TITLE, start_date: null, end_date: null,
+        party_size: 2, status: "planning", ride_picks: [], created_at: `${today}T00:00:00Z`, updated_at: `${today}T00:00:00Z`,
+        trip_seen: { start: null, end: null, route: "journey-first-route", days: "journey-first-days" },
+      }, {
+        id: PHONE_ROUTE_TRIP_ID, user_id: TRAVELLER.id, title: PHONE_ROUTE_TITLE, start_date: null, end_date: null,
+        party_size: 2, status: "planning", ride_picks: [], created_at: `${today}T00:00:00Z`, updated_at: `${today}T00:00:00Z`,
+        trip_seen: { start: null, end: null, route: "journey-phone-route", days: "journey-phone-days" },
+      }, {
+        id: REJECT_ROUTE_TRIP_ID, user_id: TRAVELLER.id, title: REJECT_ROUTE_TITLE, start_date: null, end_date: null,
+        party_size: 2, status: "planning", ride_picks: [], created_at: `${today}T00:00:00Z`, updated_at: `${today}T00:00:00Z`,
+        trip_seen: { start: null, end: null, route: "journey-reject-route", days: "journey-reject-days" },
       }],
       trip_cities: [{
         id: "00000000-0000-4000-8000-0000000c1700", trip_id: TRIP_ID, city_id: CITY, nights: PLAN.length - 1,
@@ -125,7 +169,14 @@ export function journeyData(today = tokyoToday()): FakeData {
         from_station: e.from, to_station: e.to, line: e.line, mode: e.mode, operator: e.operator ?? null,
         km: e.km ?? null, minutes: e.minutes, fare_jpy: e.fareJpy ?? null, stops: e.stops ?? 1, note: e.note ?? null,
       })),
-      chat_messages: [],
+      chat_messages: [
+        message("00000000-0000-4000-8000-0000000c4a01", "user", "Two nights in Kyoto, please.", null, `${today}T01:00:00Z`),
+        message(FIRST_ROUTE_MESSAGE, "assistant", "Kyoto for both nights: no packing in between.", firstRoute, `${today}T01:00:05Z`),
+        message("00000000-0000-4000-8000-0000000c4b01", "user", "Two nights in Kyoto, please.", null, `${today}T01:00:00Z`, PHONE_ROUTE_TRIP_ID),
+        message("00000000-0000-4000-8000-0000000c4b02", "assistant", "Kyoto for both nights: no packing in between.", firstRoute, `${today}T01:00:05Z`, PHONE_ROUTE_TRIP_ID),
+        message("00000000-0000-4000-8000-0000000c4c01", "user", "Two nights in Kyoto, please.", null, `${today}T01:00:00Z`, REJECT_ROUTE_TRIP_ID),
+        message("00000000-0000-4000-8000-0000000c4c02", "assistant", "Kyoto for both nights: no packing in between.", firstRoute, `${today}T01:00:05Z`, REJECT_ROUTE_TRIP_ID),
+      ],
       trip_shares: [],
       trip_reviews: [],
       gap_dismissals: [],

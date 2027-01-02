@@ -1,5 +1,6 @@
 "use server";
 
+import { refuseWhilePaused } from "@/lib/maintenance/guard";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -20,6 +21,7 @@ const tierChange = z.object({
 const MIN_VERIFIED_FOR = { deep: 25, outline: 8, stub: 0 } as const;
 
 export async function setCoverageTier(formData: FormData) {
+  await refuseWhilePaused();
   const { db } = await requireAdmin();
 
   const parsed = tierChange.safeParse({
@@ -66,6 +68,7 @@ const newPlace = z.object({
 });
 
 export async function createPlace(formData: FormData) {
+  await refuseWhilePaused();
   const { db } = await requireAdmin();
 
   const parsed = newPlace.safeParse({
@@ -143,6 +146,7 @@ const placeEdit = z.object({
 });
 
 export async function savePlace(formData: FormData) {
+  await refuseWhilePaused();
   const { db } = await requireAdmin();
   const rawId = placeEdit.shape.id.safeParse(formData.get("id"));
   if (!rawId.success) return;
@@ -204,6 +208,7 @@ export async function savePlace(formData: FormData) {
  *  moment this succeeds, so it is the one action in the app that needs a
  *  named human behind it. */
 export async function verifyPlace(formData: FormData) {
+  await refuseWhilePaused();
   const { user, db } = await requireAdmin();
   const id = String(formData.get("id") ?? "");
   if (!id) return;
@@ -258,6 +263,7 @@ const bulk = z.object({
  *  checkboxes are only a convenience): every ticked record still in draft
  *  that passes is signed by this admin; drafts that don't are named back. */
 export async function verifyPlaces(formData: FormData) {
+  await refuseWhilePaused();
   const { user, db } = await requireAdmin();
   const rawBack = String(formData.get("back") ?? "");
   const back = rawBack.startsWith("/admin/") ? rawBack : "/admin/review/bulk";
@@ -303,6 +309,7 @@ const settle = z.object({
  *  call. Only an open note is settled, so a second click can't overwrite
  *  who decided or what they said. */
 export async function settleReviewNote(formData: FormData) {
+  await refuseWhilePaused();
   const { user, db } = await requireAdmin();
   const rawBack = String(formData.get("back") ?? "");
   const back = rawBack.startsWith("/admin/") ? rawBack : "/admin/review";

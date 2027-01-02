@@ -16,6 +16,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { savedDayProblems } from "@/lib/engine/fit";
 import { PLACE_COLUMNS, rowToPlace, withPartClosures } from "@/lib/engine/load";
+import { withShelter } from "@/lib/engine/shelter";
 import { selectAll } from "@/lib/supabase/select-all";
 import type { PlaceInput } from "@/lib/engine/types";
 import { bookedPlaceIds, type TicketLike } from "@/lib/vault/match";
@@ -39,6 +40,16 @@ function dayTier(state: TripState, day: DayRow) {
  *  warnings read: never in PLACE_COLUMNS, so Bento Man's places never
  *  carry them. */
 export const STOP_PLACE_COLUMNS = `${PLACE_COLUMNS}, part_closures`;
+
+/** The same and each place's own shelter level (0059), for the cue on a day
+ *  planned for rain. */
+export const STOP_PLACE_COLUMNS_SHELTER = `${STOP_PLACE_COLUMNS}, shelter`;
+
+/** The same undefined column, for shelter: the database is from before
+ *  0059. Read again with the part closures, without it. */
+const lacksShelter = (e: unknown) => e != null && typeof e === "object" &&
+  (e as { code?: unknown }).code === "42703" && /\bshelter\b/.test(String((e as { message?: unknown }).message ?? ""));
+let saidNoShelter = false;
 
 /** Postgres's undefined column (42703), as PostgREST passes it on, for
  *  part_closures: the database is from before 0055. Any other failure is
@@ -64,7 +75,13 @@ async function readStopPlaces(db: SupabaseClient, state: TripState, days: DayRow
   const batches = Array.from({ length: Math.ceil(ids.length / STOP_PLACE_BATCH) }, (_, n) => ids.slice(n * STOP_PLACE_BATCH, (n + 1) * STOP_PLACE_BATCH));
   const read = (columns: string) => Promise.all(batches.map((batch) => selectAll((from, to) =>
     db.from("places_public").select(columns, { count: "exact" }).in("id", batch).order("id").range(from, to))));
-  const rows = (await read(STOP_PLACE_COLUMNS).catch((e: unknown) => {
+  const rows = (await read(STOP_PLACE_COLUMNS_SHELTER).catch((e: unknown) => {
+    // A database from before 0059 has no shelter: the part closures still.
+    if (!lacksShelter(e)) throw e;
+    if (!saidNoShelter) console.warn("places_public has no shelter yet (migration 0059): a day planned for rain cues each stop by its category.");
+    saidNoShelter = true;
+    return read(STOP_PLACE_COLUMNS);
+  }).catch((e: unknown) => {
     // A database from before 0055 has no part_closures: read the places
     // without it, so the warnings work either way round.
     if (lacksPartClosures(e)) {
@@ -73,12 +90,12 @@ async function readStopPlaces(db: SupabaseClient, state: TripState, days: DayRow
       return read(PLACE_COLUMNS);
     }
     throw e;
-  })).flat() as unknown as ({ id: string; part_closures?: unknown } & Record<string, unknown>)[];
+  })).flat() as unknown as ({ id: string; part_closures?: unknown; shelter?: unknown } & Record<string, unknown>)[];
   return new Map(days.map((day) => {
     const tier = dayTier(state, day);
     const mine = new Set(day.items.map((i) => i.placeId));
     return [day.date, new Map(rows.filter((r) => mine.has(r.id)).map((r) => {
-      const p = withPartClosures(rowToPlace(r, tier), r.part_closures);
+      const p = withShelter(withPartClosures(rowToPlace(r, tier), r.part_closures), r.shelter);
       return [p.id, p] as const;
     }))] as const;
   }));

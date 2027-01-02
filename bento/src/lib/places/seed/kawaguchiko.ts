@@ -29,7 +29,7 @@ export const kawaguchiko: PlaceSeed[] = [
 
   // Closed 7 to 17 December 2026 for checks (its own page), kept for every
   // year until the next dates.
-  draft({ id: "kwg-panoramic-ropeway", city: c, name: "Mt. Fuji Panoramic Ropeway", nameJa: "富士山パノラマロープウェイ", category: "viewpoint", lat: 35.5038, lon: 138.7744,
+  draft({ id: "kwg-panoramic-ropeway", city: c, name: "Mt. Fuji Panoramic Ropeway", nameJa: "富士山パノラマロープウェイ", category: "viewpoint", shelter: "partly", lat: 35.5038, lon: 138.7744,
     station: "kawaguchiko-ropeway", walk: 3, tags: ["nature"], energy: 0.3, crowd: 0.7, discovery: 0.15, signature: 0.7, physical: 0.3,
     taste: 40, typical: 60, full: 90, opens: "09:30", closes: "16:40", hoursVary: true, closedYearly: ["12-07..12-17"],
     crowdNote: "Queues build from late morning on clear days; the first hour is the shortest wait.",
@@ -39,7 +39,7 @@ export const kawaguchiko: PlaceSeed[] = [
   // Winter sailings every 30 minutes, 9:30 to 15:30; closes = the last one
   // back, about 20 minutes later. The pier is by the ropeway's stop: the
   // walk is ESTIMATED, the position that of the Funatsuhama bus stop.
-  draft({ id: "kwg-lake-cruise", city: c, name: "Lake Kawaguchi sightseeing boat (Appare)", nameJa: "河口湖遊覧船 天晴", category: "nature", lat: 35.5037, lon: 138.7683,
+  draft({ id: "kwg-lake-cruise", city: c, name: "Lake Kawaguchi sightseeing boat (Appare)", nameJa: "河口湖遊覧船 天晴", category: "nature", shelter: "partly", lat: 35.5037, lon: 138.7683,
     station: "kawaguchiko-ropeway", walk: 5, tags: ["nature"], energy: 0.1, crowd: 0.5, discovery: 0.2, signature: 0.5, physical: 0.1,
     taste: 25, typical: 35, full: 45, opens: "09:30", closes: "15:50", hoursVary: true,
     crowdNote: "Boats leave every half hour, so waits are short outside holidays.",
@@ -61,7 +61,7 @@ export const kawaguchiko: PlaceSeed[] = [
   // Tuesdays and Wednesdays from its own March 2027 calendar, and jalan.net
   // ("as a rule"). The same calendar closes 1–10 March: kept as yearly, since
   // it is the only year read and turning up to a shut gate is the worse miss.
-  draft({ id: "kwg-music-forest", city: c, name: "Kawaguchiko Music Forest Museum", nameJa: "河口湖音楽と森の美術館", category: "museum", lat: 35.5222, lon: 138.7686,
+  draft({ id: "kwg-music-forest", city: c, name: "Kawaguchiko Music Forest Museum", nameJa: "河口湖音楽と森の美術館", category: "museum", shelter: "partly", lat: 35.5222, lon: 138.7686,
     station: "kawaguchiko-music-forest", walk: 2, tags: ["art"], energy: 0.2, crowd: 0.4, discovery: 0.3, signature: 0.4, physical: 0.2,
     taste: 45, typical: 90, full: 150, opens: "10:00", closes: "17:30", hoursVary: true,
     crowdNote: "Comfortable on weekdays; tour groups come around the middle of the day.",
@@ -75,7 +75,7 @@ export const kawaguchiko: PlaceSeed[] = [
     tip: "Free. An avenue of tall cedars and stone lanterns leads to the shrine where pilgrims began the climb up Mount Fuji. About 25 minutes' gentle uphill walk from Fujisan Station.",
     cost: 0, closedWeekdays: [], pairs: ["kwg-chureito"], sources: ["sengenjinja.jp"] }),
 
-  draft({ id: "kwg-iyashi-no-sato", city: c, name: "Saiko Iyashi no Sato Nenba", nameJa: "西湖いやしの里根場", category: "museum", lat: 35.5050, lon: 138.6615,
+  draft({ id: "kwg-iyashi-no-sato", city: c, name: "Saiko Iyashi no Sato Nenba", nameJa: "西湖いやしの里根場", category: "museum", shelter: "partly", lat: 35.5050, lon: 138.6615,
     station: "iyashi-no-sato", walk: 2, tags: ["history", "nature"], energy: 0.3, crowd: 0.4, discovery: 0.4, signature: 0.6, physical: 0.3,
     taste: 40, typical: 75, full: 120, opens: "09:30", closes: "16:30", hoursVary: true,
     crowdNote: "Tour coaches around midday; quiet first thing and in the last hour.",
@@ -83,7 +83,7 @@ export const kawaguchiko: PlaceSeed[] = [
     cost: 500, closedWeekdays: [], seasons: ["koyo"], pairs: ["kwg-wind-cave"], sources: ["saikoiyashinosatonenba.jp/price/"] }),
 
   // Shortest hours: 16–28 February, 9:00 to 16:00. The walk is ESTIMATED.
-  draft({ id: "kwg-wind-cave", city: c, name: "Fugaku Wind Cave", nameJa: "富岳風穴", category: "nature", lat: 35.4778, lon: 138.6578,
+  draft({ id: "kwg-wind-cave", city: c, name: "Fugaku Wind Cave", nameJa: "富岳風穴", category: "nature", shelter: "partly", lat: 35.4778, lon: 138.6578,
     station: "fugaku-wind-cave", walk: 4, tags: ["nature"], energy: 0.3, crowd: 0.4, discovery: 0.4, signature: 0.45, physical: 0.4,
     taste: 20, typical: 35, full: 60, opens: "09:00", closes: "16:00", hoursVary: true,
     crowdNote: "Short queues on summer afternoons, when everyone wants the cold; otherwise easy.",

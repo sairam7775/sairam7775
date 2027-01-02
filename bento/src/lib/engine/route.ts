@@ -145,6 +145,12 @@ export const CITY_HUBS: Record<string, string> = {
   nikko: "tobu-nikko",
   // By the lake, as with Hakone: the station is a bus ride short of it.
   kawaguchiko: "kawaguchiko-ropeway",
+  // The JR and Tobu station; the old town is a bus ride or about half an
+  // hour on foot north, nearer Kawagoeshi and Seibu's Hon-Kawagoe.
+  kawagoe: "kawagoe",
+  // The bus terminal in the onsen town, where a stay is: no train goes up
+  // there, and Naganohara-Kusatsuguchi, the station below, is a bus ride off.
+  "kusatsu-onsen": "kusatsu-onsen-bt",
   kanazawa: "kanazawa",
   "shirakawa-go": "shirakawa-go",
   // The middle of the temple town: the station is a cable car's top, a bus
@@ -223,6 +229,9 @@ export const CITY_HUBS: Record<string, string> = {
   // The JR station; Zenkoji is a 15-minute bus ride up the hill.
   "nagano-city": "nagano",
   "toyama-city": "toyama",
+  // Murodo, the middle of the Alpine Route, where its hotels and most sights
+  // are: above every seasonal ride, so each way in is shut in winter.
+  tateyama: "murodo",
   yudanaka: "yudanaka",
   // The bus terminal, where every visit starts; the bridge is 6 minutes on.
   kamikochi: "kamikochi-terminal",

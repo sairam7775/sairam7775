@@ -10,8 +10,12 @@
  *  registered this is the trade name alone: the owner's name and postal
  *  address are given to anyone who asks, which Japan's privacy law allows.
  *  Change it here once registered, and the pages follow. */
+import { CONTACT } from "./contact";
+import { maintenance } from "./maintenance";
+
 const OPERATOR = "Bento Man";
-const CONTACT = "hello@bentoman.app";
+// The public contact address lives in ./contact.ts, so the small
+// maintenance module shares it.
 /** Bento is for adults (lib/account/adult.ts ADULT_AGE; a test keeps them equal). */
 const MIN_AGE = 18;
 const nightCount = (n: number) => `${n} night${n === 1 ? "" : "s"}`;
@@ -48,6 +52,7 @@ export const en = {
     guides: "Guides",
     signIn: "Sign in",
     signOut: "Sign out",
+    signingOut: "Signing out…",
     saving: "Saving…",
     tryAgain: "Try again",
     or: "or",
@@ -59,6 +64,10 @@ export const en = {
     hidePassword: "Hide password",
     show: "Show",
     hide: "Hide",
+    // Over an empty date or time field on an iPhone, where Safari draws a blank box.
+    dateHint: "Date",
+    timeHint: "Time",
+    dateTimeHint: "Date and time",
   },
 
   loading: {
@@ -91,6 +100,7 @@ export const en = {
     password: "Password",
     passwordHint: "At least 8 characters.",
     google: "Continue with Google",
+    googlePending: "Opening Google…",
     orEmail: "or with your email",
 
     signIn: {
@@ -573,7 +583,56 @@ export const en = {
       allBeds: (covered: number, total: number) => `Every night has a bed. ${covered} of ${total} covered.`,
       notChecked: "Bento couldn't check everything just now. Open Bookings to try again.",
       noDates: "Flights, hotels and tickets — keep them here, and see what’s still missing once the trip has dates.",
+      // An arrival date but no leaving date yet: the nights can't be counted.
+      arrivalOnly: "Flights, hotels and tickets — keep them here, and see what’s still missing once the trip has a leaving date.",
+      // Arriving and leaving the same day: no night, so no bed to book.
+      sameDay: "Flights and tickets — keep them here. You arrive and leave on the same day, so there’s no bed to book.",
+      // Until a day is planned (lib/vault/calm.ts): a way in, not a to-do list.
+      calm: "Nothing recorded yet. Add bookings here as you make them.",
+      // The same, with something booked before the days are planned.
+      calmBooked: (n: number) => `${n} booking${n === 1 ? "" : "s"} kept here. Add more as you make them.`,
       open: "Bookings →",
+    },
+    // The one prompt at the top of a plan with a route and no planned day
+    // (lib/trips/next-step.ts). Its buttons are "Plan my days" (chat.examples.days)
+    // and "Add dates" (edit.addDates).
+    nextStep: {
+      label: "Next",
+      planDays: {
+        title: "Your route is set. Next, your days.",
+        body: "Ask Bento Man to plan them: what to see each day, in an order that works. Nothing changes until you press Accept.",
+      },
+      // No button of its own: it sits between the "Add dates" pill and the dates panel.
+      addDates: {
+        title: "Your route is set. Next, your dates.",
+        body: "Days are planned on real dates, so the plan needs to know when you’re going. Add them here and each day of the route appears below.",
+      },
+      // A proposal with days is already waiting in the chat.
+      waiting: {
+        title: "Your route is set. Your days are waiting.",
+        body: "Bento Man has suggested your days in the chat. Have a look, then press Accept or Reject.",
+        action: "See the suggestion",
+      },
+      // The chat is asking its one bookings question (lib/trips/after-route.ts):
+      // the card sends the traveller there, with no prompt of its own.
+      chatBookings: {
+        title: "Your route is set. One quick question first.",
+        body: "Bento Man is asking in the chat whether you've booked anything yet. Skip it if you haven't: your days come next.",
+      },
+      // The chat is offering ways to start planning the days.
+      chatPlaces: {
+        title: "Your route is set. Next, your days.",
+        body: "Bento Man has a few ways to start in the chat, or say what you'd like to see. Nothing changes until you press Accept.",
+      },
+      continueInChat: "Continue with Bento Man",
+      // Every city on the route is one Bento can't plan days in yet; the
+      // planner's own words (plan.route.notCovered), with no button.
+      notCovered: {
+        title: "Your route is set.",
+        /** `notCovered`: plan.route.notCovered(cities(names)); `count`: how many cities. */
+        body: (notCovered: string, count: number) => `${notCovered}. Keep your bookings here, and ask Bento Man ${count > 1 ? "about the trains between them" : "anything about the trip"}.`,
+        cities: (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0] ?? ""),
+      },
     },
     dayTab: (n: number, weekday: string) => `Day ${n} · ${weekday}`,
     dayStats: (stops: number, active: string) => `${stops} stop${stops === 1 ? "" : "s"} · ${active} active`,
@@ -709,6 +768,8 @@ export const en = {
         notCovered: (city: string) => `Bento doesn't know ${city} well enough yet to re-plan a day there. Your day is as it was.`,
         placeGone: (name: string | null) => `${name ? `${name}, which you pinned on this day,` : "A stop you pinned on this day"} can't be planned with any more. Unpin it, then re-plan the day. Your day is as it was.`,
         failed: "That day couldn't be re-planned just now. Your day is as it was; try again in a moment.",
+        // A stop held for its ticket on a day planned for rain that the new plan would miss.
+        bookingClash: (place: string, time: string) => `You have a booking at ${place} at ${time}, and this re-plan would miss it. Your day is as it was: change the booking or the day's start first.`,
       },
     },
   },
@@ -721,6 +782,13 @@ export const en = {
     freeTimeNote: (name: string, at: string) => `Nothing planned until ${name} at ${at}.`,
     map: "Map",
     openMap: (name: string) => `Open ${name} in Google Maps`,
+    // A day planned for rain the traveller mentioned (0059). Bento has no
+    // forecast: the mark says what the plan is, never the weather.
+    rain: {
+      mark: "Planned for rain. Re-plans keep it under cover; places you add yourself aren't checked.",
+      clear: "Clear",
+      clearLabel: "Clear planned for rain",
+    },
     about: "About this place",
     budgetEndsLabel: "Day budget ends here",
     budgetEnds: (budget: string) => `${budget} day ends here`,
@@ -760,6 +828,7 @@ export const en = {
     // True on a phone too: there a stop moves after a press and hold.
     howTo: "Hold and drag a stop to move it, pin what must stay, remove what you don’t want. Times follow.",
     replan: "Re-plan this day",
+    replanning: "Re-planning…",
     replanNote: "Bento chooses again around your pins. It comes back as a proposal you can reject.",
     // "Add a place": the traveller picks one of Bento's places in the day's
     // city; the engine checks it against the day (engine/fit.ts). The praise
@@ -999,6 +1068,11 @@ export const en = {
       accepted: "Accepted",
       rejected: "Rejected",
     },
+    // Read out when the focus lands on an answered card (its buttons gone).
+    answered: {
+      accepted: (summary: string) => `It's in your plan: ${summary}`,
+      rejected: (summary: string) => `Rejected: ${summary}`,
+    },
     dates: "Dates",
     changesTo: " changes to ",
     travelling: (n: number) => `${n} travelling`,
@@ -1037,6 +1111,9 @@ export const en = {
       removed: "out",
     },
     pinned: "pinned",
+    // How much of a stop is under cover, on a day planned under cover for
+    // rain the traveller mentioned. Words about the place, never the weather.
+    shelter: { indoor: "under cover", partly: "partly outdoors", outdoor: "outdoors" },
     out: (names: string) => `Out: ${names}`,
     leftOut: "Left out, and why",
     overpacked: "Bento thinks this is too much moving for the nights you have.",
@@ -1045,6 +1122,8 @@ export const en = {
     accepting: "Applying…",
     /** Under a proposal the traveller has just accepted, beside Bento Man cheering. */
     inPlan: "It's in your plan.",
+    /** After it on Bookings, where the plan isn't on screen. */
+    seeOnPlan: "See it on your plan →",
     remember: "Change dates without asking next time",
     reject: "Reject",
     rejecting: "Rejecting…",
@@ -1108,6 +1187,41 @@ export const en = {
       route: "Suggest a route",
       days: "Plan my days",
     },
+    // What the chat says by itself after a first route is accepted
+    // (lib/trips/after-route.ts): scripted, never a model's words, and never
+    // sent back to him. Dates, one bookings question, then the places.
+    afterRoute: {
+      label: "Next steps",
+      dates: {
+        text: "Next, your dates. When do you arrive, and how many days? Days are planned on real dates, so I need them before I can plan yours.",
+        action: "Add dates",
+      },
+      bookings: {
+        text: "Have you booked anything yet, like flights or a hotel? You can add it now, or any time later in Bookings.",
+        add: "Add a booking",
+        skip: "Not yet",
+      },
+      // Finishes copy.db's "couldn't …" when the answer wasn't kept.
+      doingSave: "save your answer",
+      places: {
+        text: "Now your days. Tell me what you want to see, or start from one of these: it goes in the box for you to send or change. Nothing changes until you press Accept.",
+      },
+      chips: {
+        mustSees: (city: string) => `What are the must-sees in ${city}?`,
+      },
+      /** On a route Bento can't plan anywhere, in place of the starters:
+       *  one sentence, in his voice. `cities`: the route's names, joined. */
+      uncovered: (cities: string) => `I don't know ${cities} well enough yet to plan days there, but ask me anything else about the trip.`,
+    },
+    // Under a proposal just rejected, while it is the last thing in the
+    // chat: what to say instead. Scripted, never stored, never sent to him.
+    afterReject: {
+      route: "Fair enough. Tell me what to change: other cities, more or fewer nights, or a different order.",
+      days: "Fair enough. Tell me what to add, drop or swap, and I'll suggest another.",
+      dates: "Fair enough. Tell me which dates work instead.",
+      // A first route only: goes in the box for the traveller to send or change.
+      chip: "Suggest a different route",
+    },
     inputLabel: "Message Bento Man",
     placeholder: "Ask Bento Man…",
     answering: "Bento Man is answering…",
@@ -1163,6 +1277,10 @@ export const en = {
 
   vault: {
     back: "Plan",
+    // The page's main way out: planning is the main page, Bookings a side one.
+    backToPlan: "Back to planning your days",
+    // Under a booking while the page is calm: its dates are all before or after the trip's.
+    outsideTrip: "These dates are outside your trip.",
     blocking: (n: number) => `${n} blocking`,
     title: "What’s still missing",
     intro: "Every night needs a bed, every move between cities needs a way to get there, and anything with a timed ticket needs the ticket. Nothing is fetched from airlines or hotels. This only knows what you put here, which is also why it can hold your reference numbers safely.",
@@ -1171,14 +1289,49 @@ export const en = {
     // Bento Man's card at the top: one tip from what's missing, and his chat.
     bentoMan: {
       label: "Bento Man",
-      welcome: "Your route is set. Next: where you’ll sleep and how you’ll get between cities. This page keeps track of both.",
       offer: "Want some ideas?",
+      // Before any day is planned and with nothing booked (lib/vault/calm.ts):
+      // no gap is named, and nothing claims no booking is needed; what comes
+      // first is dates, then the route, then the days.
+      calm: "Nothing recorded here yet, and there's no rush: planning your days with me first is fine. Whenever you're ready, this page lists what's still missing, like a bed for each night.",
+      calmNoRoute: "Nothing recorded here yet, and there's no rush. Let's settle your route first; this page then lists what's still missing, like a bed for each night.",
+      calmNoDates: "Nothing recorded here yet, and there's no rush. Dates come first; once the trip has them, this page lists which nights still need a bed.",
+      // The same, with an arrival date but no leaving date yet.
+      calmArrivalOnly: "Nothing recorded here yet, and there's no rush. The leaving date comes next; once the trip has it, this page lists which nights still need a bed.",
+      // Calm on a route where Bento can't plan any city's days yet: nothing here waits on planned days.
+      calmNotCovered: "Nothing recorded here yet, and there's no rush. I can't plan days in these cities yet, so add bookings here as you make them. Two weeks before you go, this page lists what's still missing, like a bed for each night.",
+      // Calm with something already booked (a booking made before the days are planned).
+      calmBooked: "Your bookings are kept here, and there's no rush for the rest. As your trip takes shape, this page lists what's still missing, like a bed for each night.",
       allSet: "Every night has a bed and every move has a way. Ask me anything about the trip.",
       notChecked: "I couldn't check everything on your plan just now, so there may be something missing. Try again in a moment.",
       // Nothing open, but only because the traveller set gaps aside: never "all covered".
       setAside: "Nothing left on the list. The things you set aside are further down if you want another look.",
       noDates: "Once the trip has dates, I can work out which nights still need a bed.",
+      // An arrival date but no leaving date yet, with nothing else to say first.
+      arrivalOnly: "You've set when you arrive. Once the trip has a leaving date too, I can work out which nights still need a bed.",
+      // Arriving and leaving the same day, with nothing missing: no night, so no bed to find.
+      sameDay: "You arrive and leave on the same day, so no night needs a bed. Ask me anything about the trip.",
+      // Calm on a same-day trip: the words above without nights or beds,
+      // which the ribbon says it has none of. One for whatever the route is.
+      calmSameDay: "Nothing recorded here yet, and there's no rush. Add bookings here as you make them; as your trip takes shape, this page lists anything still missing.",
+      calmBookedSameDay: "Your bookings are kept here, and there's no rush for the rest. As your trip takes shape, this page lists anything still missing.",
       asksLabel: "Ask Bento Man about",
+    },
+    // In place of the ribbon and the gap cards before any day is planned.
+    calm: {
+      heading: "Bookings",
+      // The intro while calm: shorter, and no list of what every trip needs yet.
+      intro: "Keep your flights, hotels and tickets here as you book them. Nothing is fetched from airlines or hotels, which is also why this page can hold your reference numbers safely.",
+      title: "Nothing recorded yet.",
+      body: "No rush: add bookings here as you make them. Once your days are planned, this page also lists which nights still need a bed and which tickets to book.",
+      // The same, on a route where Bento can't plan any city's days yet.
+      bodyNotCovered: "No rush: add bookings here as you make them. Two weeks before you go, this page also lists which nights still need a bed.",
+      // Calm with something already booked: it is listed below.
+      bookedTitle: "Your bookings so far are below.",
+      bookedBody: "Keep adding them as you book. As your trip takes shape, this page also lists what's still missing, like a bed for each night.",
+      // Both, on a same-day trip: no nights, so no beds mentioned.
+      bodySameDay: "No rush: add bookings here as you make them. As your trip takes shape, this page also lists anything still missing.",
+      bookedBodySameDay: "Keep adding them as you book. As your trip takes shape, this page also lists anything still missing.",
     },
     coverageLabel: "Coverage",
     gapsLabel: "Gaps",
@@ -1223,6 +1376,11 @@ export const en = {
     },
     ribbon: {
       noDates: "No dates on this trip yet, so there are no nights to cover. Tell Bento Man when you are going.",
+      addDates: "Add dates",
+      // An arrival date but no leaving date yet: the same way to add it.
+      arrivalOnly: "This trip has an arrival date but no leaving date yet, so its nights can't be counted. Tell Bento Man when you leave.",
+      // Dates set, but arriving and leaving the same day: nothing to add.
+      sameDay: "You arrive and leave on the same day, so there are no nights to cover.",
       heading: (from: string, to: string) => `Where you sleep · ${from}–${to}`,
       covered: (covered: number, total: number) => `${covered} of ${total} nights covered`,
       night: (date: string, booking: string) => `${date}: ${booking}`,
@@ -1626,6 +1784,10 @@ export const en = {
       effort: "more effort than you said you wanted",
       mightSkip: (why: string) => `you might skip it: ${why}`,
       pricey: (band: string) => `pricey for your budget here (${band})`,
+      // Only on a day planned under cover for rain the traveller mentioned:
+      // about the place, never the weather.
+      partlyOpen: "partly in the open air",
+      inTheOpen: "in the open air",
       // Added by the scheduler.
       opensAt: (time: string) => `opens at ${time}`,
       opensAtWait: (time: string) => `opens at ${time}, so a short wait`,
@@ -1651,6 +1813,12 @@ export const en = {
       noDuration: "no verified duration on record",
       alreadyPlanned: "already in the trip on another day",
       excluded: (what: string) => `you said never: ${what}`,
+      // A day planned under cover for rain the traveller mentioned (Bento has
+      // no forecast).
+      outdoors: "in the open air, and this day is planned under cover",
+      // All of them in one line, first, on a day planned for rain.
+      outdoorsAll: "Places in the open air",
+      outdoorsMany: (names: string, more: number) => `left out of a day planned for rain: ${names}${more ? `, and ${more} more` : ""}`,
       notSuitable: (need: string) => `marked as one to skip for ${need}`,
       closed: (weekday: string) => `closed on ${weekday}s`,
       closedDate: "closed on this date",
@@ -1691,6 +1859,11 @@ export const en = {
       // A pinned evening stop the day waits over two hours for.
       freeTime: (until: string, name: string) => `Free time until ${until}, when ${name} is at its best`,
       liftedStart: (at: string, from: string) => `This day now starts about ${at}, after you could arrive from ${from}. Say a start time to change it`,
+      // A day planned for rain the traveller mentioned, in a city with too
+      // little under cover to fill it. About the places, never the weather.
+      // Each level by name, so nothing partly in the open is said to be under a roof.
+      littleUnderCover: (city: string, indoor: string, partly: string, open: string) =>
+        `${city} has little under cover. Under a roof: ${indoor || "nothing that fits this day"}${partly ? `. Partly in the open: ${partly}` : ""}. In the open: ${open}`,
       beforeArrival: (start: string, arrive: string) => `This day starts at ${start}, before you could arrive from your last stay (about ${arrive}, after checking out and the train)`,
       /** A local bus on a hop inside the day, after its last of the day. */
       lastBusGone: (from: string, to: string, at: string) => `The last bus from ${from} to ${to} Bento plans on leaves at ${at}, before you get there: take a taxi`,
@@ -1932,7 +2105,7 @@ export const en = {
       today: "today",
       daysAway: (n: number) => `${n} day${n === 1 ? "" : "s"} away`,
       noFlights: "No flights recorded.",
-      noFlightsDetail: "Bento does not book flights or fetch them from anywhere. Adding them here means the arrival day is planned around the time you actually land, rather than from midnight.",
+      noFlightsDetail: "Bento does not book flights or fetch them from anywhere. Add yours here, then put it in its day: it sits there at its booked time, and a stop that clashes with it is flagged.",
       // A booking for a stop that is now planned on another date (two days
       // swapped, say). The booking itself never changes.
       bookingMoved: (title: string, booked: string, name: string, now: string) => `${title} is booked for ${booked}, but ${name} is now on ${now}.`,
@@ -2232,6 +2405,91 @@ export const en = {
       newsletter: { text: "This account asked for Bento's newsletter when it signed up. If you don't want it,", link: "turn it off in Settings" },
       why: "You're getting this once, because you just opened a Bento account.",
     },
+    // Trip reminders (lib/email/trip-reminder.ts): a service message about
+    // the traveller's own trip, which they switched on. Nothing promotional:
+    // no offers, no partner links, no invitation to anything else.
+    reminders: {
+      untitled: "Your Japan trip",
+      week: {
+        subject: (trip: string, days: number) => `${trip} starts in ${days} days`,
+        preview: "What your plan still needs, and your first day.",
+        title: (days: number) => `${days} days to go`,
+        body: (trip: string, date: string) => `${trip} starts on ${date}.`,
+        // Only when there is something listed to sort out.
+        todo: "Here's what your plan says to sort out before you go.",
+      },
+      eve: {
+        subject: (trip: string) => `${trip} starts tomorrow`,
+        preview: "Your first day, as it's planned.",
+        title: "Day one is tomorrow",
+        body: (trip: string, date: string) => `${trip} starts tomorrow, ${date}.`,
+        // Only when day one has a plan.
+        dayIntro: "Here's your first day as it's planned.",
+      },
+      sections: {
+        toBook: "Still to book",
+        passes: "Rail passes that pay for themselves on your plan",
+        closed: "Closed on the day you planned",
+        moved: "Bookings that no longer match the plan",
+        beforeYouFly: "Before you fly",
+        whenYouLand: "When you land",
+        day: (date: string, city: string) => `Day 1 · ${date} · ${city}`,
+      },
+      // What the email can say about bookings, by how much Bento could check:
+      // everything, part of the plan, or nothing when the check couldn't run.
+      bookingsCovered: "Your bookings cover every night, the flights between cities and the tickets Bento knows your stops need.",
+      bookingsPartly: "Bento couldn't check every stop when this email was made, so your trip page may list more.",
+      bookingsUnchecked: "Your trip page shows what's left to book: Bento couldn't check your bookings when this email was made.",
+      // Everything read, nothing to book, but the traveller set something
+      // aside ("Not a problem"): true of their list, not "covered".
+      bookingsNothingLeft: "Nothing is left on your list of things to book.",
+      noDayPlan: (date: string) => `Day 1, ${date}, has no plan yet. You can plan it on your trip page.`,
+      // A list cut short: the rest is on the trip page.
+      more: (n: number) => `And ${n} more on your trip page.`,
+      closedOn: (name: string, date: string) => `${name} is closed on ${date}.`,
+      partsShut: (parts: string[], name: string, date: string) =>
+        `${name} is open on ${date}, but its ${parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0]} ${parts.length > 1 ? "are" : "is"} shut that day.`,
+      bookingNote: (kind: string, part: string | null) => (part ? `${kind} · ${part}` : kind),
+      button: "Open your trip",
+      // Said once, under the button: the plan as saved is what the email
+      // holds; the trip page is the one that stays up to date.
+      asSaved: "This is your plan as it was saved when this email was sent. Your trip page always has the latest.",
+      offline: { text: "Going somewhere without signal?", link: "Save the whole plan as a PDF" },
+      why: "You're getting this because you turned on trip reminders for your Bento account.",
+      stop: "Turn off trip reminders",
+    },
+  },
+  // Trip reminder emails: the switch (Settings → Privacy & data), the offer
+  // on a trip with dates, and the page the stop link in each email opens.
+  tripReminders: {
+    heading: "Trip reminders",
+    // Shown beside the switch and in the offer, and recorded with each
+    // answer (set_trip_reminders, 0062): change it knowingly.
+    consent: "Email me about a week before each of my trips starts, and again the day before, with what the plan still needs and the first day's plan.",
+    on: "On",
+    off: "Off",
+    failed: "That couldn't be saved just now, so nothing changed. Try again in a moment.",
+    offer: {
+      title: "Get a reminder before this trip?",
+      turnOn: "Turn on trip reminders",
+      noThanks: "No thanks",
+      settingsNote: "They're for all your trips. Turn them off any time in Settings or from any reminder.",
+      // What will really come for this trip: the week reminder only while 4 or more days are left (the next daily run may be tomorrow).
+      done: (coming: "both" | "eve") =>
+        coming === "both" ? "Trip reminders are on. For this trip you'll get one about a week before and one the day before." : "Trip reminders are on. For this trip you'll get one the day before.",
+    },
+    stop: {
+      title: "Turn off trip reminders",
+      pageTitle: "Trip reminders",
+      body: "Bento will stop sending you trip reminders. Nothing else about your account changes.",
+      button: "Turn them off",
+      done: "Trip reminders are off. You can turn them on again in Settings.",
+      bad: "This link doesn't work. You can turn trip reminders off in Settings, or reply to any reminder and we'll do it for you.",
+      failed: "That couldn't be saved just now. Try again in a moment, or reply to any reminder and we'll do it for you.",
+      // Recorded as the wording of the "off" it gives (stop_trip_reminders).
+      recorded: "Turned off with the link in a trip reminder email.",
+      home: "Go to Bento",
+    },
   },
   legal: {
     navLabel: "About Bento and your data",
@@ -2245,7 +2503,10 @@ export const en = {
 
   privacy: {
     title: "How Bento uses data",
-    updated: "Last updated 31 December 2026",
+    // The date its words last changed. The trip reminders paragraph shows only
+    // once they can be turned on (BENTO_TRIP_REMINDERS): set its date to the
+    // day they are switched on (docs/bento/50-operations/deploying.md).
+    updated: (reminders: boolean) => (reminders ? "Last updated 1 January 2027" : "Last updated 2 January 2027"),
     intro: "Bento is a trip planner. This page says what it keeps about you, who else handles it, and what you can do about it. In short: your plan stays yours, booking references are encrypted, and usage analytics only run if you say yes.",
     // Links shown under a section, by the section's key.
     links: {
@@ -2284,11 +2545,19 @@ export const en = {
       },
       purposes: {
         heading: "Why Bento uses it",
-        body: "Your account and your plans: to give you the service you signed up for.\n\nKeeping Bento secure, within its spending limit, and fixing what breaks: Bento's legitimate interest in keeping it working for everyone.\n\nUsage analytics: only with your consent, which you can withdraw at any time.\n\nThe newsletter: only with your consent, which you can withdraw at any time.\n\nBento doesn't sell your data, doesn't use it for advertising, and doesn't use it to make decisions about you that have legal or similarly serious effects.",
+        body: (_chat: "gemini" | "anthropic" | null, _googleSignIn: boolean, _analyticsDeletion: boolean, reminders: boolean) =>
+          "Your account and your plans: to give you the service you signed up for.\n\nKeeping Bento secure, within its spending limit, and fixing what breaks: Bento's legitimate interest in keeping it working for everyone.\n\nUsage analytics: only with your consent, which you can withdraw at any time.\n\nThe newsletter: only with your consent, which you can withdraw at any time." +
+          (reminders ? "\n\nTrip reminders: only with your consent, which you can withdraw at any time." : "") +
+          "\n\nBento doesn't sell your data, doesn't use it for advertising, and doesn't use it to make decisions about you that have legal or similarly serious effects.",
       },
       emails: {
         heading: "Emails",
-        body: "Bento only emails you about your account: a link to confirm your address when you sign up, a welcome once your account is ready, and a link to reset your password when you ask for one. They come with having an account, so they have no unsubscribe link.\n\nBento sends its newsletter only if you say yes, at sign-up or in Settings. It has Japan travel tips and what's new in Bento, about once a month. Bento keeps your answer with your account, with when and where you gave it. You can stop it at any time in Settings. The record of your yes stays with your account after that, to show it was given, until you delete the account. Every newsletter will have a link that stops it in one click.",
+        // `reminders`: whether trip reminders can be turned on here (BENTO_TRIP_REMINDERS);
+        // while they can't, the page doesn't describe them.
+        body: (_chat: "gemini" | "anthropic" | null, _googleSignIn: boolean, _analyticsDeletion: boolean, reminders: boolean) =>
+          reminders
+            ? "Bento emails you about your account: a link to confirm your address when you sign up, a welcome once your account is ready, and a link to reset your password when you ask for one. These come with having an account, so they have no unsubscribe link.\n\nBento sends trip reminders only if you turn them on, in Settings or on a trip. They come about a week before a trip starts and the day before, to your account's confirmed address, only for trips of your own with dates: what the plan still needs and the first day's plan, as Bento's trip page shows them. Bento keeps your answer with your account, with when and where you turned them on, and the words you agreed to, and which reminders it has sent for each trip, so none is sent twice. Every reminder has a link that turns trip reminders off without signing in, and you can turn them off in Settings. The record of your last yes stays with your account until you delete the account.\n\nBento sends its newsletter only if you say yes, at sign-up or in Settings. It has Japan travel tips and what's new in Bento, about once a month. Bento keeps your answer with your account, with when and where you gave it. You can stop it at any time in Settings. The record of your yes stays with your account after that, to show it was given, until you delete the account. Every newsletter will have a link that stops it in one click."
+            : "Bento only emails you about your account: a link to confirm your address when you sign up, a welcome once your account is ready, and a link to reset your password when you ask for one. They come with having an account, so they have no unsubscribe link.\n\nBento sends its newsletter only if you say yes, at sign-up or in Settings. It has Japan travel tips and what's new in Bento, about once a month. Bento keeps your answer with your account, with when and where you gave it. You can stop it at any time in Settings. The record of your yes stays with your account after that, to show it was given, until you delete the account. Every newsletter will have a link that stops it in one click.",
       },
       security: {
         heading: "Keeping accounts safe",
@@ -2348,12 +2617,12 @@ export const en = {
       rights: {
         heading: "Your rights",
         // `analyticsDeletion`: whether deleting an account also deletes its analytics in PostHog here.
-        body: (chat: "gemini" | "anthropic" | null, googleSignIn: boolean, analyticsDeletion: boolean) =>
+        body: (chat: "gemini" | "anthropic" | null, googleSignIn: boolean, analyticsDeletion: boolean, reminders: boolean) =>
           "You can delete a trip from your trips list, or your whole account in Settings, at any time. Deleting your account removes your trips, day plans, bookings, shared links, conversations with Bento Man, trip reviews and preferences straight away. " +
           (analyticsDeletion
             ? "Analytics linked to your account are deleted from PostHog at the same time. If PostHog can't be reached, you're told so when your account is deleted, and Bento tries again once a day for up to ten days, keeping only your account's internal number until it works. If it still can't, they are deleted by hand. "
             : "To have analytics linked to your account deleted too, write to the address below. ") +
-          "Records of what Bento's AI calls cost (Bento Man and the confirmation reader) are kept without any link to you, because they enforce the spending limit.\n\nIf you can't sign in, write to us from the email address on the account and we will delete it within 30 days.\n\nYou can also ask for a copy of your data, ask us to correct it or stop using it, or withdraw consent for analytics or the newsletter at any time. Write to the address below and we will answer within 30 days.\n\nIf you're unhappy with how Bento handles your data, please tell us first. You can also complain to Japan's Personal Information Protection Commission, or to the data protection authority where you live.",
+          "Records of what Bento's AI calls cost (Bento Man and the confirmation reader) are kept without any link to you, because they enforce the spending limit.\n\nIf you can't sign in, write to us from the email address on the account and we will delete it within 30 days.\n\nYou can also ask for a copy of your data, ask us to correct it or stop using it, or withdraw consent for analytics" + (reminders ? ", the newsletter or trip reminders" : " or the newsletter") + " at any time. Write to the address below and we will answer within 30 days.\n\nIf you're unhappy with how Bento handles your data, please tell us first. You can also complain to Japan's Personal Information Protection Commission, or to the data protection authority where you live.",
       },
     },
   },
@@ -2408,7 +2677,7 @@ export const en = {
 
   cookies: {
     title: "Cookies",
-    updated: "Last updated 31 December 2026",
+    updated: "Last updated 2 January 2027",
     intro: "Cookies are small files a site keeps in your browser. Bento uses a few, to keep you signed in and to remember your choices. They stay on this device and are never used for advertising.",
     purpose: "What it's for",
     lasts: "How long",
@@ -2427,6 +2696,7 @@ export const en = {
         season: { name: "bento_season", purpose: "The background you chose in Settings.", lasts: "1 year" },
         tour: { name: "bento_tour", purpose: "Which parts of the tour you've seen, so it doesn't start again.", lasts: "1 year" },
         noUndo: { name: "bento_no_undo", purpose: "Remembers that you understood there's no undo for swapping days or moving stops, so the warning isn't shown again.", lasts: "1 year" },
+        banner: { name: "bento_banner", purpose: "Remembers that you closed a notice at the top of the page, so it stays closed while you're here.", lasts: "Until you close your browser" },
       },
     },
     analytics: {
@@ -2825,25 +3095,30 @@ export const en = {
         body: "Stops are sized to the time they take. Drag to reorder (on a phone, hold a stop first), pin a stop to keep it, or re-plan the day around your pins. Drag a booking in from the Bookings column — only to its own date.",
       },
       vault: {
-        title: "The vault",
-        body: "Add flights, hotels and tickets. Bento tells you what is missing — a night with no bed, a ticket you still need. Booking references are encrypted.",
+        title: "Bookings, when you’re ready",
+        body: "Add flights, hotels and tickets as you book them. As your trip takes shape, Bento tells you what is missing — a night with no bed, a ticket you still need. Booking references are encrypted.",
       },
       end: {
         title: "That’s the tour",
-        body: "Replay it any time from Settings, at the top of the page.",
+        body: "Ask Bento Man anything about the trip, whenever you like. Replay the tour any time from Settings, at the top of the page.",
       },
     },
     vault: {
-      missing: {
-        title: "What’s missing, in plain words",
-        body: "The cards at the top say what your trip still needs: a bed for a night, a ticket for a place that requires one. Each has a button to fix it.",
+      // True whether the page is calm or not: a trip starting within two weeks never is.
+      intro: {
+        title: "Your bookings, in one place",
+        body: "Add flights, hotels and tickets in the form below as you book them, or paste a confirmation and Bento fills it in for you to check. As your trip takes shape, this page also says what it still needs, like a bed for each night.",
       },
-      add: {
-        title: "Add a booking",
-        body: "Type it in, or paste a confirmation and Bento fills the form for you. You check every field before it is saved.",
+      back: {
+        title: "Your days are on the plan",
+        body: "Planning your days happens there, with Bento Man. This button takes you back whenever you like.",
       },
     },
   },
+  /** The emergency switches (lib/maintenance): in their own small module,
+   *  so the proxy, which draws the maintenance page, doesn't load every
+   *  word of the app. */
+  maintenance,
 };
 
 /** The shape every language follows. A new language is a file that

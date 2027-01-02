@@ -2,16 +2,21 @@
 
 import type { DayDiff, Proposal } from "@/lib/bento-man/diff";
 import { clock, describeDates } from "@/lib/bento-man/diff-text";
+import { ReplyInline } from "./reply-text";
 import { SubmitButton } from "@/components/form-controls";
 import { acceptProposal, rejectProposal } from "./actions";
 import { copy } from "@/copy";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { recordProposalAnswered } from "@/lib/analytics/proposal-answered";
+import { answerEvents, recordProposalAnswered, type ProposalAnswered } from "@/lib/analytics/proposal-answered";
+import { track } from "@/lib/analytics/client";
+import { planLinkAfterAccept } from "@/lib/trips/plan-link";
 import { BentoManFigure } from "@/components/mascot/figure";
 import { cheers } from "@/components/mascot/playback";
 import type { CoverageTier } from "@/lib/types";
 import { coverageShown, hasKnownTrains, routeWideCoverage, showsMainSights, trainRows, uncoveredStays } from "@/lib/trips/route-card";
 import { placeMapUrl } from "@/lib/maps/links";
+import { focusLost } from "./focus-lost";
 
 const t = copy.proposal;
 
@@ -34,19 +39,24 @@ const fmtDate = (d: string) =>
  *  catalogue, not just today's route), for days a proposal knows by id;
  *  `cityTiers` says how well Bento knows each of them, read when the page
  *  loads, so a day in a main-sights city carries its line. */
-export function ProposalCard({ tripId, messageId, proposal, status, cityNames, cityTiers = {} }: { tripId: string; messageId: string; proposal: Proposal; status: ProposalStatus; cityNames: Record<string, string>; cityTiers?: Record<string, string> }) {
+export function ProposalCard({ tripId, messageId, proposal, status, cityNames, cityTiers = {}, onBookings = false }: { tripId: string; messageId: string; proposal: Proposal; status: ProposalStatus; cityNames: Record<string, string>; cityTiers?: Record<string, string>; onBookings?: boolean }) {
   // Counted when the card itself turns accepted or rejected (the server
   // applied the answer), not when a button is pressed: a refused accept
   // leaves the card proposed and records nothing.
   const was = useRef(status);
+  const card = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (was.current === "proposed" && status !== "proposed") {
-      // Once per answer on this page (Bookings may report it too). The
-      // message id lets a dashboard count each answer once across tabs.
-      recordProposalAnswered({ answer: status, proposal_id: messageId, route: Boolean(proposal.route), dates: Boolean(proposal.dates), days: proposal.days.length, verdict: proposal.route?.verdict ?? null });
+    // The answer once per answer on this page, however often the card is
+    // drawn (the message id lets a dashboard count it once across tabs), and
+    // for a first route where it left the traveller.
+    for (const [event, props] of answerEvents(messageId, was.current, status, proposal, onBookings)) {
+      if (event === "proposal_answered") recordProposalAnswered(props as unknown as ProposalAnswered);
+      else track(event, props);
     }
+    const before = was.current;
     was.current = status;
-  }, [status, proposal, messageId]);
+    if (card.current) focusAfterAnswer(before, status, document, card.current);
+  }, [status, proposal, messageId, onBookings]);
   // Accepted while the card was open: Bento Man cheers where the buttons
   // were, which is where the traveller is looking. A reload doesn't replay
   // it. (Compared during render, React's way to respond to a changed prop.)
@@ -65,8 +75,13 @@ export function ProposalCard({ tripId, messageId, proposal, status, cityNames, c
   const coverage = proposal.route ? coverageShown(proposal.route.after) : null;
   const routeWide = proposal.route ? routeWideCoverage(proposal.route.after) : null;
   return (
-    <div className="mt-3 overflow-hidden rounded-tile border border-rule bg-paper pop">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-sunk px-4 py-2.5">
+    <div ref={card} className="mt-3 overflow-hidden rounded-tile border border-rule bg-paper pop">
+      <div
+        // Rejected, the buttons are gone: this is where the focus goes, named
+        // in words (the tag is upper case) with what was rejected.
+        {...(status === "rejected" ? { "data-answered": "", tabIndex: -1, role: "group", "aria-label": t.answered.rejected(proposal.summary) } : {})}
+        className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-sunk px-4 py-2.5 outline-none"
+      >
         <span className="text-[0.88rem] leading-snug text-ink-2"><span className="font-semibold text-ink">{t.heading}</span> · {proposal.summary}</span>
         {status !== "proposed" && (
           <span className={`mono rounded-full px-2 py-0.5 text-[0.76rem] uppercase tracking-[0.1em] ${status === "accepted" ? "bg-edamame-soft text-edamame" : "bg-ume-soft text-ume"}`}>
@@ -106,7 +121,7 @@ export function ProposalCard({ tripId, messageId, proposal, status, cityNames, c
                 {coverage?.perCity && (
                   <span className={`basis-full text-[0.82rem] ${c.tier === "stub" ? "text-ink-3" : "text-ink-2"}`}>{t.canPlan[c.tier as CoverageTier]}</span>
                 )}
-                {c.reason && <span className="basis-full text-[0.85rem] text-ink-2">{c.reason}</span>}
+                {c.reason && <span className="basis-full text-[0.85rem] text-ink-2"><ReplyInline text={c.reason} /></span>}
               </li>
             ))}
           </ol>
@@ -184,6 +199,7 @@ export function ProposalCard({ tripId, messageId, proposal, status, cityNames, c
                     {copy.day.map}
                   </a>
                   {it.locked && <span className="mono ml-2 text-[0.74rem] uppercase tracking-[0.1em] text-accent-ink">{t.pinned}</span>}
+                  {it.shelter && <span className="mono ml-2 text-[0.74rem] uppercase tracking-[0.1em] text-ink-3">{t.shelter[it.shelter]}</span>}
                   <span className={`mono ml-2 rounded-full px-1.5 py-0.5 text-[0.74rem] uppercase tracking-[0.1em] ${CHANGE[it.change].cls}`}>{CHANGE[it.change].label}</span>
                   <p className="text-[0.82rem] leading-snug text-ink-2">{it.reason}</p>
                   {it.arriveDetail && <p className="mono mt-0.5 text-[0.78rem] text-ink-3">↳ {it.arriveDetail}</p>}
@@ -237,10 +253,44 @@ export function ProposalCard({ tripId, messageId, proposal, status, cityNames, c
         </div>
       )}
       {cheer && status === "accepted" && (
-        <div className="flex items-center gap-3 bg-sunk px-4 py-2.5">
-          <BentoManFigure figure="head-happy" size={32} />
-          <p className="text-[0.9rem] text-ink-2">{t.inPlan}</p>
-        </div>
+        <AcceptedNote planHref={onBookings ? planLinkAfterAccept(tripId, proposal) : null} label={t.answered.accepted(proposal.summary)} />
+      )}
+    </div>
+  );
+}
+
+/** Where the focus goes once a proposal is answered and its pressed button
+ *  has gone: the chat's next step when a first route brings one, else the
+ *  card's own answer (the accepted note, or "Rejected"). */
+export function answeredFocusTarget(card: ParentNode, chat: ParentNode | null): HTMLElement | null {
+  return chat?.querySelector<HTMLElement>("[data-after-route]") ?? card.querySelector<HTMLElement>("[data-answered]");
+}
+
+/** Once Accept or Reject has gone with its answer (the card was proposed
+ *  and isn't now), a focus it had, now lost to the page, goes on to what
+ *  comes next, read once as it lands. Focus the traveller put elsewhere
+ *  stays. */
+export function focusAfterAnswer(was: ProposalStatus, now: ProposalStatus, doc: Pick<Document, "activeElement" | "body">, card: HTMLElement): void {
+  if (was !== "proposed" || now === "proposed" || !focusLost(doc)) return;
+  answeredFocusTarget(card, card.closest("[data-conversation]"))?.focus({ preventScroll: true });
+}
+
+/** Bento Man cheering where the buttons were. `planHref`: on Bookings, where
+ *  the plan isn't on screen, a link to the change (`planLinkAfterAccept`).
+ *  What comes after a first route is the chat's own next message
+ *  (`after-route-message.tsx`), right under this card, so the note offers no
+ *  second button for the same step. */
+export function AcceptedNote({ planHref, label }: { planHref: string | null; label?: string }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-sunk px-4 py-2.5">
+      <BentoManFigure figure="head-happy" size={32} />
+      {/* Where the focus goes once Accept has gone, named with what was
+          accepted; not a live region, so it is read once, as it lands. */}
+      <p data-answered="" tabIndex={-1} role="group" aria-label={label} className="text-[0.9rem] text-ink-2 outline-none">{t.inPlan}</p>
+      {planHref && (
+        <Link href={planHref} className="inline-flex min-h-10 items-center text-[0.9rem] font-medium text-accent-ink hover:underline">
+          {t.seeOnPlan}
+        </Link>
       )}
     </div>
   );

@@ -256,6 +256,48 @@ describe("parts of a place shut that day", () => {
     }
   });
 
+  // The place's own shelter level (0059), for the cue on a day planned for
+  // rain: read in the same request, and read again without it, keeping the
+  // part closures, on a database from before 0059.
+  it("reads each place's own shelter with them, and again without it before 0059, keeping the part closures", async () => {
+    const selects: string[] = [];
+    const before0059 = (c: string) => /\bshelter\b/.test(c);
+    const from = vi.fn(() => {
+      let columns = "";
+      const q = {
+        select: (c: string) => { columns = c; selects.push(c); return q; },
+        in: () => q, order: () => q, range: () => q,
+        then: (ok: (v: unknown) => unknown, bad?: (e: unknown) => unknown) => Promise.resolve(before0059(columns)
+          ? { data: null, error: { code: "42703", message: "column places_public.shelter does not exist" }, count: null }
+          : { data: [{ ...castle, part_closures: parts }], error: null, count: 1 }).then(ok, bad),
+      };
+      return q;
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const places = await stopWarningPlaces({ from } as unknown as SupabaseClient, tuesday, "2027-01-05");
+    warn.mockRestore();
+    expect(selects).toHaveLength(2);
+    expect(selects[0]).toMatch(/\bshelter\b/);
+    expect(selects[1]).toContain("part_closures");
+    expect(selects[1]).not.toMatch(/\bshelter\b/);
+    expect(places.get("kyt-nijo-castle")?.partClosures).toEqual(parts);
+    expect(places.get("kyt-nijo-castle")).not.toHaveProperty("shelter");
+    const own = await stopWarningPlaces(db(false, parts).db, tuesday, "2027-01-05");
+    expect(own.get("kyt-nijo-castle")).not.toHaveProperty("shelter");
+  });
+
+  it("puts a place's own shelter on it when it has one", async () => {
+    const from = vi.fn(() => {
+      const q = {
+        select: () => q, in: () => q, order: () => q, range: () => q,
+        then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: [{ ...castle, part_closures: [], shelter: "outdoor" }], error: null, count: 1 }).then(ok),
+      };
+      return q;
+    });
+    const places = await stopWarningPlaces({ from } as unknown as SupabaseClient, tuesday, "2027-01-05");
+    expect(places.get("kyt-nijo-castle")?.shelter).toBe("outdoor");
+  });
+
   it("leaves them off a place with none", async () => {
     const { db: read } = db(false, []);
     const places = await stopWarningPlaces(read, tuesday, "2027-01-05");
