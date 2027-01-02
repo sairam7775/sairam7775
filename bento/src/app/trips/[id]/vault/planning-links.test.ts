@@ -105,6 +105,17 @@ describe("CoverageRibbon with no dates", () => {
   });
 });
 
+describe("CoverageRibbon with an arrival date and no leaving date", () => {
+  it("says the nights can't be counted without a leaving date, never that the trip has no dates, and keeps the way to add it", () => {
+    const out = renderToStaticMarkup(createElement(CoverageRibbon, { tripId: TRIP, nights: [], covered: 0, sameDay: false, arrivalOnly: true }));
+    expect(out).toContain(t.ribbon.arrivalOnly.replace(/'/g, "&#x27;"));
+    expect(out).not.toContain(t.ribbon.noDates);
+    expect(t.ribbon.arrivalOnly).toMatch(/leaving date/);
+    expect(out).toContain(`href="/trips/${TRIP}#trip-edit"`);
+    expect(out).toContain(t.ribbon.addDates);
+  });
+});
+
 describe("CoverageRibbon on a same-day trip (arrive and leave the same day)", () => {
   it("says there are no nights to cover, never that dates are missing, and offers no way to add them", () => {
     const out = renderToStaticMarkup(createElement(CoverageRibbon, { tripId: TRIP, nights: [], covered: 0, sameDay: true }));

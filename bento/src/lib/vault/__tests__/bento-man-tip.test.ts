@@ -92,6 +92,22 @@ describe("bentoManTip", () => {
     expect(bentoManTip({ gaps: [], dismissed: [], coveredNights: 0, totalNights: 0, sameDay: false }, { calm: true, hasRoute: true }).tip).toBe(t.calmNoDates);
   });
 
+  it("with an arrival date and no leaving date, asks for the leaving date, never says the trip has no dates", () => {
+    const open = { gaps: [], dismissed: [], coveredNights: 0, totalNights: 0, arrivalOnly: true };
+    expect(bentoManTip(open, { calm: false, hasRoute: true }).tip).toBe(t.arrivalOnly);
+    for (const opts of [{ hasRoute: true }, { hasRoute: false }, { hasRoute: true, plannable: false }]) {
+      expect(bentoManTip(open, { calm: true, ...opts }).tip).toBe(t.calmArrivalOnly);
+    }
+    for (const words of [t.arrivalOnly, t.calmArrivalOnly]) {
+      expect(words).toMatch(/leaving date/);
+      expect(words).not.toMatch(/once the trip has dates|dates come first/i);
+    }
+    // Something booked, couldn't be checked, or a gap first: said as before.
+    expect(bentoManTip(open, { calm: true, hasRoute: true, booked: true }).tip).toBe(t.calmBooked);
+    expect(bentoManTip({ ...open, incomplete: true }, { calm: false, hasRoute: true }).tip).toBe(t.arrivalOnly);
+    expect(bentoManTip({ ...open, arrivalOnly: false }, { calm: false, hasRoute: true }).tip).toBe(t.noDates);
+  });
+
   it("on a same-day trip never asks for dates: no night needs a bed", () => {
     const day = { gaps: [], dismissed: [], coveredNights: 0, totalNights: 0, sameDay: true };
     expect(bentoManTip(day, { calm: false, hasRoute: true }).tip).toBe(t.sameDay);

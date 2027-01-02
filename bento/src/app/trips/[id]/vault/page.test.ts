@@ -120,6 +120,13 @@ describe("Bookings before any day is planned (a route just accepted)", () => {
     expect(els.find((e) => e.type === BentoManCard)!.props.tip).toEqual({ tip: copy.vault.bentoMan.calmNoDates, asks: [] });
   });
 
+  it("with an arrival date and no leaving date, says so on the ribbon and in the tip, with the way to add it", async () => {
+    db.trip = { id: TRIP, start_date: "2027-04-10", end_date: null };
+    const els = await page();
+    expect(els.find((e) => e.type === CoverageRibbon)!.props).toMatchObject({ tripId: TRIP, nights: [], sameDay: false, arrivalOnly: true });
+    expect(els.find((e) => e.type === BentoManCard)!.props.tip).toEqual({ tip: copy.vault.bentoMan.calmArrivalOnly, asks: [] });
+  });
+
   it("on a same-day trip, calm words with no nights or beds, and never a request for dates", async () => {
     sameDay("2027-04-10");
     const els = await page();
