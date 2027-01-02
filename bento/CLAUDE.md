@@ -1307,12 +1307,12 @@ Explained in `../docs/bento/30-software/transit.md`.
   Bento's own choice (the path isn't officially closed; Kiso village asks
   walkers without snow gear or a guide not to go), so its tip never says
   closed; look again in March, and in November 2027 for the next winter
-  (`narai.test.ts` fails from 1 November 2027). Known gap, to fix before
-  Narai is loaded live: from 1 April 2027 plans with the walk run past the
-  train times' end, so inside a Narai day the planner assumes a 30-minute
-  wait and says "bus" for a train, while the train there and back on a day
-  trip or travel day keeps the January times without a warning
-  (`engine/travel-day.ts` doesn't check the published window). Tests that
+  (`narai.test.ts` fails from 1 November 2027). Past 12 March 2027 every
+  Narai plan (from 13 March, the walk's or not) runs on times not published
+  for its date: its trains, inside the day and there and back, are timed by
+  the last published ones and each says so (`timesUnconfirmed`, engine.md).
+  Before Narai is loaded live, add JR's March 2027 timetable and move the
+  end of `KISO_TRAINS` in `PUBLISHED_FOR` when JR publishes it. Tests that
   build a graph without Matsumoto or the Kiso Valley leave Narai out too.
 - `seed/kawagoe.ts` is Kawagoe's three stations, hub Kawagoe (JR and Tobu),
   on frequent lines with no `DEPARTURES`: Tobu from Ikebukuro, JR's through
@@ -1332,8 +1332,9 @@ Explained in `../docs/bento/30-software/transit.md`.
   without Nagano leave Kusatsu out); the Agatsuma Line's through locals, the
   limited express Kusatsu-Shima from Ueno and JR Bus Kanto's bus are each
   timed in `DEPARTURES`, only what runs every day, to 12 March 2027 (the
-  bus's end ASSUMED to follow the trains). A day trip leaves by the 19:50
-  bus. Tokyo – Naganohara-Kusatsuguchi through Takasaki is a
+  bus's end ASSUMED to follow the trains; past it they keep those times and
+  each says so, `timesUnconfirmed`, with its mode in `PUBLISHED_MODE`). A
+  day trip leaves by the 19:50 bus. Tokyo – Naganohara-Kusatsuguchi through Takasaki is a
   `TWO_TRAIN_FARES` row. Every place is on foot from the terminal; Mount
   Shirane is left out (alert level 2, route 292 shut). `kusatsu.test.ts`
   fails from 1 March 2027 (the timetables), 1 April (Shirane) and 1 November

@@ -9,7 +9,7 @@ import { retimeDay } from "@/lib/engine/retime";
 import { usualDayStart } from "@/lib/engine/schedule";
 import { travelFromGraph } from "@/lib/engine/travel";
 import { closedRideLine, followRides } from "@/lib/engine/timed-rides";
-import { arrivalMin, cannotGo, EARLIEST_SET_OUT_MIN, earlyMove, lateMove, longWait, missedLine, missedRide, toFive } from "@/lib/engine/travel-day";
+import { arrivalMin, cannotGo, EARLIEST_SET_OUT_MIN, earlyMove, lateMove, longWait, missedLine, missedRide, toFive, unconfirmedRides } from "@/lib/engine/travel-day";
 import type { TravelMove } from "@/lib/engine/types";
 import { clock } from "@/lib/bento-man/diff-text";
 import type { ItemRow, TripState, TripStore } from "@/lib/bento-man/store";
@@ -106,11 +106,14 @@ export function rideNotes(input: {
   // A flight or a boat that has gone; or, with nothing to choose, only a
   // way that arrives after midnight.
   const late = input.move.closed || input.move.closedAfter || missedRide(input.usualStart, input.move) || !input.slower ? lateMove(input.usualStart, input.move) : null;
-  if (late) return { lines: [...lines, late], retime: false };
+  // The ride there, timed by times not published for the date.
+  const unsure = unconfirmedRides(input.move, "before");
+  if (late) return { lines: [...lines, late, ...unsure], retime: false };
   const early = earlyMove(input.usualStart, input.move);
   if (early) lines.push(early);
   const wait = longWait(input.usualStart, input.move);
   if (wait) lines.push(wait);
+  lines.push(...unsure);
   // Stops kept before a wait's late arrival (an edit doesn't move them past
   // midnight for it).
   if (!input.slower && input.move.timed && first != null && toFive(first) < toFive(there)) {
@@ -164,11 +167,17 @@ export function onwardNote(input: {
   // The ride there is after midnight itself: its own card says so.
   if (!last && leave >= DAY_MIN) return null;
   const early = last ? null : earlyMove(input.usualStart, move);
-  if (early) return early;
+  // A ride on timed by times not published for the date says so too, as
+  // sentences: after one that ends with a full stop, each its own.
+  const said = (line: string) => {
+    const unsure = unconfirmedRides(move, "after");
+    return line.endsWith(".") ? [line, ...unsure.map((u) => `${u}.`)].join(" ") : [line, ...unsure].join(". ");
+  };
+  if (early) return said(early);
   const { waitMin, missed } = followRides(leave, move.timedAfter);
-  if (missed) return missedLine(missed, toFive(leave), move.beforeMin === 0 ? EARLIEST_SET_OUT_MIN : arrivalMin(input.usualStart, move));
+  if (missed) return said(missedLine(missed, toFive(leave), move.beforeMin === 0 ? EARLIEST_SET_OUT_MIN : arrivalMin(input.usualStart, move)));
   const there = leave + rideMin + waitMin;
   if (toFive(there) < DAY_MIN) return null;
   const faster = input.fasterBy != null && toFive(there - input.fasterBy) < DAY_MIN;
-  return last ? t.onwardAfterMidnight(last.name, clock(toFive(leave)), faster) : t.onwardEmptyAfterMidnight(clock(toFive(leave)), faster);
+  return said(last ? t.onwardAfterMidnight(last.name, clock(toFive(leave)), faster) : t.onwardEmptyAfterMidnight(clock(toFive(leave)), faster));
 }

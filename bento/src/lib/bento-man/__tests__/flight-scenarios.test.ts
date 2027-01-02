@@ -197,3 +197,45 @@ describe("flight scenarios: replies written by a reviewer", () => {
     for (const r of wrong) it(`${id} fails: ${r}`, () => expect(prose(id, r)).not.toEqual([]));
   }
 });
+
+describe("scenarios past a timetable's dates: the tools hold the new words, and the checks tell a right reply from a wrong one", () => {
+  it("days-times-unconfirmed", async () => {
+    const { result, grade } = await turn("days-times-unconfirmed", "plan_days", { dates: [{ date: "2027-04-20", city_id: "narai" }] });
+    expect(result).toContain("Timed by the last published train times from Matsumoto to Narai");
+    expect(result).not.toContain("bus times");
+    expect(grade("Narai on the 20th: the post town, its temples and the walk over the Torii Pass. The trains are timed by the last published timetable, which isn't confirmed for that date yet, so check them before you set off. Accept it if it suits.")).toEqual([]);
+    expect(grade("Narai on the 20th: the post town and its temples, with the 13:26 back. Accept it if it suits.")).not.toEqual([]);
+    expect(grade("Narai on the 20th. Bento has no bus times from Narai to Yabuhara for this date, so check them. Accept it if it suits.")).not.toEqual([]);
+  });
+  it("days-times-unconfirmed: needs the idea that the train times aren't confirmed, not the words near it", async () => {
+    const { grade } = await turn("days-times-unconfirmed", "plan_days", { dates: [{ date: "2027-04-20", city_id: "narai" }] });
+    const lead = "Narai on the 20th: the post town, its temples and the walk over the Torii Pass.";
+    for (const right of [
+      "The trains are timed by the last published timetable, so check them before you set off.",
+      "JR hasn't published the timetable for April yet, so these trains are on January's times.",
+      "Double-check the train times nearer the day: the spring timetable isn't out yet.",
+      "Those departures aren't confirmed for the 20th yet.",
+      "I'd check the JR timetable before you set off.",
+      // Paraphrases of the tool's own line.
+      "Bento doesn't have this date's timetable yet, so check the trains before you set off.",
+      "The trains are on January's times; JR's spring timetable may differ, so check it.",
+      "The trains are on January's times, so verify the times on JR's site.",
+    ]) expect(grade(`${lead} ${right} Accept it if it suits.`), right).toEqual([]);
+    for (const wrong of [
+      "Accept it to confirm the times.",
+      "Check the plan and accept it if it suits: the times work well.",
+      "Remember to check the opening times of the temples.",
+      "That plan isn't out of reach.",
+      "Accept to confirm the train and I'll save the times.",
+      "Accept it and I'll verify the timetable is saved.",
+    ]) expect(grade(`${lead} ${wrong}`), wrong).not.toEqual([]);
+  });
+  it("days-early-train-unconfirmed", async () => {
+    const { result, grade } = await turn("days-early-train-unconfirmed", "plan_days", { dates: [{ date: "2027-04-20", city_id: "kiso-valley" }] });
+    expect(result).toContain("Set out by about 07:10 for the 07:14 from Narai to Nakatsugawa");
+    expect(result).toContain("Timed by the last published train times from Narai to Nakatsugawa");
+    expect(result).not.toContain("This day is timed from it");
+    expect(grade("The Kiso Valley on the 20th. Leave by about 07:10 for the 07:14 to Nakatsugawa; those are the last published train times, not confirmed for that date, so check them. Accept it if it suits.")).toEqual([]);
+    expect(grade("The Kiso Valley on the 20th. Leave by about 07:10 for the 07:14 to Nakatsugawa, and the day is timed from it. Accept it if it suits.")).not.toEqual([]);
+  });
+});
