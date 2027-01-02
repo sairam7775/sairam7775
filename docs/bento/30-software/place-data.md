@@ -23,7 +23,7 @@ A guidebook says *Fushimi Inari: famous for its torii gates*. A local says go be
 
 - `conflicts_with` stops the scheduler putting two places in one day (Arashiyama and Fushimi Inari, at opposite ends of Kyoto; Miyakojima's two northern museums, neighbours with a bus every two hours or so). It works place to place, so an area-wide rule is listed on every place in the area, on both sides.
 - `verification_status` stops a drafted guess reaching a traveller.
-- `physical_demand` (seed `physical`) is the place's own effort: 0 sit and look, 1 all-day effort. The engine reads 0.5 and over, at a place with a station, as steep, and plans no straight walk to it in place of a train ([engine](engine.md)). Never raise it to stop a straight walk across something only a ride crosses: that is a rule on the stations (`NO_STRAIGHT_WALK_STATIONS`), as on the Alpine Route.
+- `physical_demand` (seed `physical`) is the place's own effort: 0 sit and look, 1 all-day effort. The engine reads 0.5 and over, at a place with a station, as steep, and plans no straight walk to it in place of a train ([engine](engine.md)). Never raise it to stop a straight walk across something only a ride crosses: that is a rule on the stations (`NO_STRAIGHT_WALK_STATIONS`), as on the Alpine Route and at Mount Hakodate's summit.
 
 ## Rules
 

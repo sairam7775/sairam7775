@@ -1,5 +1,5 @@
 import { ridesOf, route, type Graph } from "@/lib/transit/graph";
-import type { Route } from "@/lib/transit/types";
+import type { Route, Station } from "@/lib/transit/types";
 import { describeLeg, twoTrainFareLines } from "@/lib/transit/describe";
 import { HARD_MOBILITY } from "./score";
 import { timedRidesOf } from "./timed-rides";
@@ -47,22 +47,31 @@ export const STEEP_DEMAND = 0.5;
  *  beyond add the usual 1.3: 1.4 × 1.3 ≈ 1.8. Not measured on any castle. */
 export const CASTLE_DETOUR = 1.8;
 const NO_STRAIGHT_LINE = new Set(["hike"]);
-/** Stations no walk reaches in a straight line from any other station:
- *  the Tateyama Kurobe Alpine Route above its two valley ends (Tateyama
- *  Station and Ogizawa, which a road reaches), where cable cars climb
- *  cliffs, a ropeway crosses a valley and buses and a cable car run in
- *  tunnels. Kurobedaira and Kurobe Dam are 1.2 km apart in a straight line,
- *  a 20-minute walk by position, but only the Kurobe Cable Car, underground,
- *  joins them. A place at one of these is never walked to straight from a
- *  place at another station (or none); the graph's own edges still join
- *  them, the walk over the dam from Kurobeko among them, and two places by
- *  one station still walk. By station id, in code and not a column, like
- *  the timed rides: renaming one of these stations drops it from here. */
-export const NO_STRAIGHT_WALK_STATIONS: ReadonlySet<string> = new Set(["bijodaira", "murodo", "daikanbo", "kurobedaira", "kurobeko", "kurobe-dam"]);
+/** Stations a straight walk by position gets wrong: cliffs, a mountain or
+ *  tunnels lie between them and the stations nearby, and the only ways are
+ *  the graph's own edges (rides, and any walk the graph has, such as the
+ *  one over Kurobe Dam from Kurobeko). A place at one of these never gets a
+ *  straight walk to or from a place at another station; nor to or from a
+ *  place with no station, which has no route, so the planner's flat
+ *  estimate and its warning stand instead of an invented walk. Two places
+ *  by one such station still walk. By station id, in code and not a
+ *  column, like the timed rides: renaming one of these stations drops it
+ *  from here.
+ *  - The Tateyama Kurobe Alpine Route above its two valley ends (Tateyama
+ *    Station and Ogizawa, which a road reaches): cable cars climb cliffs, a
+ *    ropeway crosses a valley, buses and a cable car run in tunnels.
+ *    Kurobedaira and Kurobe Dam are 1.2 km apart in a straight line, a
+ *    20-minute walk by position, but only the Kurobe Cable Car,
+ *    underground, joins them.
+ *  - Mount Hakodate's summit station, 334 m up: by position the Motomachi
+ *    slopes are 13 to 17 minutes' walk from the viewpoint; the way up on
+ *    foot is a mountain trail (not in the graph), the way Bento knows the
+ *    ropeway. */
+export const NO_STRAIGHT_WALK_STATIONS: ReadonlySet<string> = new Set(["bijodaira", "murodo", "daikanbo", "kurobedaira", "kurobeko", "kurobe-dam", "hakodateyama-sancho"]);
 
 const blocksStraightWalk = (p: PlaceInput) => NO_STRAIGHT_LINE.has(p.category);
 const rideOnly = (s: string | null | undefined) => s != null && NO_STRAIGHT_WALK_STATIONS.has(s);
-/** Only a ride joins their stations: different ones, either reached by no walk. */
+/** Different stations (or none), either of them one no straight walk reaches. */
 const onlyRidesBetween = (a: PlaceInput, b: PlaceInput) => a.nearestStation !== b.nearestStation && (rideOnly(a.nearestStation) || rideOnly(b.nearestStation));
 const detourFor = (a: PlaceInput, b: PlaceInput) => (a.category === "castle" || b.category === "castle" ? CASTLE_DETOUR : WALK_DETOUR);
 // A steep place with a station never walks straight in place of a train.
@@ -95,7 +104,8 @@ export function metresOf(a: PlaceInput, b: PlaceInput): number | null {
 
 /** Estimated minutes on foot straight from one place to the other, when
  *  both have a position, neither end is in the way of a straight line and
- *  more than a ride joins their stations; otherwise null. */
+ *  neither is at a station no straight walk reaches (another's); otherwise
+ *  null. */
 export function directWalkMin(a: PlaceInput, b: PlaceInput): number | null {
   if (blocksStraightWalk(a) || blocksStraightWalk(b) || onlyRidesBetween(a, b)) return null;
   const m = metresBetween(a, b);
@@ -120,6 +130,16 @@ function frozen(r: Route | null): Route | null {
   if (r.twoTrainFares) for (const f of r.twoTrainFares) Object.freeze(f);
   Object.freeze(r.twoTrainFares);
   return Object.freeze(r);
+}
+
+/** A listed station's feet: the stations one ride (not a walk) joins to
+ *  it that aren't listed themselves, in the direction of travel: rides from
+ *  each to `listed` going up (`up`), from `listed` to each coming down. The
+ *  ropeway's foot below Mount Hakodate; Tateyama Station and Ogizawa below
+ *  the Alpine Route. A place near one may walk straight to it. */
+export function feetOf(graph: Graph, listed: string, up: boolean): Station[] {
+  if (up) return [...graph.stations.values()].filter((s) => !rideOnly(s.id) && (graph.out.get(s.id) ?? []).some((e) => e.to === listed && e.mode !== "walk"));
+  return (graph.out.get(listed) ?? []).filter((e) => e.mode !== "walk" && !rideOnly(e.to)).map((e) => graph.stations.get(e.to)!);
 }
 
 /** Door to door over the P3 graph, or on foot when walking straight there
@@ -149,10 +169,10 @@ export function travelFromGraph(graph: Graph, opts: { mobility?: readonly string
     mode: "walk", minutes, fareJpy: 0, fareKind: "exact", lines: [], rides: [],
     detail: straight ? copy.plan.transit.walkStraight(minutes) : copy.plan.transit.walkOnly(minutes),
   });
-  return (from: PlaceInput, b: PlaceInput) => {
-    const a = leavesFrom(from);
-    const k = `${a.id}>${b.id}`;
-    if (memo.has(k)) return memo.get(k)!;
+  /** One hop by the usual rule; `straight` names the end whose walk to its
+   *  station is a straight line from positions (a foot station's), so the
+   *  words say it is an estimate. */
+  const hopOf = (a: PlaceInput, b: PlaceInput, straight?: "to" | "from"): TravelLeg | null => {
     let leg: TravelLeg | null = null;
     let direct = directWalkMin(a, b);
     if (direct != null && hardNeed && direct > MOBILITY_WALK_MAX_MIN) direct = null;
@@ -184,7 +204,7 @@ export function travelFromGraph(graph: Graph, opts: { mobility?: readonly string
             unpricedRides: r.unpricedRides,
             rides: ridesOf(r),
             ...(timed.length ? { timed } : {}),
-            detail: copy.plan.transit.door(wa, r.from.name, lines.join(copy.plan.transit.legJoin), wb),
+            detail: (straight === "to" ? copy.plan.transit.doorStraightTo : straight === "from" ? copy.plan.transit.doorStraightFrom : copy.plan.transit.door)(wa, r.from.name, lines.join(copy.plan.transit.legJoin), wb),
             lines,
           };
         }
@@ -195,6 +215,43 @@ export function travelFromGraph(graph: Graph, opts: { mobility?: readonly string
     // route at all, only a short walk, and never to or from a steep place
     // that has a station.
     if (direct != null && direct <= DIRECT_WALK_MAX_MIN && !steepByTrain(a) && !steepByTrain(b) && (!leg || direct < leg.minutes)) leg = onFoot(direct, true);
+    return leg;
+  };
+  const feet = new Map<string, Station[]>();
+  const feetOfHere = (listed: string, up: boolean): Station[] => {
+    const k = `${listed}>${up}`;
+    if (!feet.has(k)) feet.set(k, feetOf(graph, listed, up));
+    return feet.get(k)!;
+  };
+  /** The place `p` taken to walk straight to each foot of `listed` instead
+   *  of to its own station, within the usual caps. A place at a listed
+   *  station never does: `directWalkMin` gives it no straight walk to a
+   *  station elsewhere. */
+  const viaFeet = (p: PlaceInput, listed: string, up: boolean): PlaceInput[] => {
+    if (p.nearestStation == null || steepByTrain(p)) return [];
+    const out: PlaceInput[] = [];
+    for (const f of feetOfHere(listed, up)) {
+      if (f.id === p.nearestStation || f.lat == null || f.lon == null) continue;
+      const min = directWalkMin(p, { ...p, id: `station:${f.id}`, category: "station", nearestStation: f.id, lat: f.lat, lon: f.lon });
+      if (min == null || min > DIRECT_WALK_MAX_MIN || (hardNeed && min > MOBILITY_WALK_MAX_MIN)) continue;
+      out.push({ ...p, nearestStation: f.id, stationWalkMin: min });
+    }
+    return out;
+  };
+  return (from: PlaceInput, b: PlaceInput) => {
+    const a = leavesFrom(from);
+    const k = `${a.id}>${b.id}`;
+    if (memo.has(k)) return memo.get(k)!;
+    let leg = hopOf(a, b);
+    // No straight walk reaches a listed station, but a place near its foot
+    // may walk straight to the foot, not round by its own station: the
+    // Motomachi slopes to the ropeway, not by tram to Jujigai and back.
+    if (a.nearestStation !== b.nearestStation) {
+      const tries: TravelLeg[] = [];
+      if (rideOnly(a.nearestStation)) for (const q of viaFeet(b, a.nearestStation!, false)) { const l = hopOf(a, q, "from"); if (l) tries.push(l); }
+      if (rideOnly(b.nearestStation)) for (const q of viaFeet(a, b.nearestStation!, true)) { const l = hopOf(q, b, "to"); if (l) tries.push(l); }
+      for (const l of tries) if (!leg || l.minutes < leg.minutes) leg = l;
+    }
     memo.set(k, leg);
     return leg;
   };
