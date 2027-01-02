@@ -5,7 +5,7 @@ code:
   - bento/DESIGN.md
   - bento/src/app/globals.css
   - design/
-last_reviewed: 2027-01-01
+last_reviewed: 2027-01-02
 ---
 
 # Design
@@ -51,6 +51,7 @@ The mock-ups are in `design/`, at the repo root.
 - The first screen's text never fades in: it settles by movement only (`.settle`), so the browser paints it at once ([performance](../40-non-functional/performance.md), F7). Later tiles may rise and fade (`.up`).
 - All motion stops under reduced motion ([accessibility](../40-non-functional/accessibility.md)).
 - Every press shows, from the shared "Press" rules in `globals.css` (DESIGN.md → Components → Pressing): a tint of the control's own text colour, and a 3% sink for buttons, pills, chips and tabs. Don't add a ripple or a press effect of a component's own; use `press-flat` (tone only) or `press-none` (nothing). A button that waits on the server uses `SubmitButton`, which says it is working until the answer comes. When checking presses by hand in Chrome's phone emulation, don't mix mouse clicks and touch taps: after one mouse click on the page, later touch taps stop showing `:active` until the page is reloaded.
+- Form fields are styled once for phones in `globals.css` (DESIGN.md → Inputs): on a touch screen every text field, text area and select is 16px, so Safari on iPhone doesn't zoom in, and date and time fields drop the browser's own look so Safari can't widen them past their card. Don't give a field a smaller size that beats those rules (`!text-…`, an inline size) or give a date field its look back (`appearance-auto`); `field-size.test.ts` fails on either. Never stop zooming with the viewport meta tag.
 
 ## Open questions
 

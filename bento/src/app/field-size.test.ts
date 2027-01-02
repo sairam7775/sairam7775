@@ -108,3 +108,59 @@ describe("form fields don't make an iPhone zoom", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+// Safari on iPhone draws a date or time field as a button. When the field's
+// width isn't a fixed length (ours are w-full), it gives the field a minimum
+// width of the longest date it could show and switches it to content-box, so
+// `w-full` plus the padding and border sticks out past the card's edge (and
+// it forces its own padding). It does this only while the field keeps the
+// browser's own look: `appearance: none` leaves our box as styled. The rule
+// sits in Tailwind's base layer so a field's own width class (the booking
+// form's min-w-[10rem], the time's w-[7.5rem]) still wins over min-width: 0.
+const DATE_TYPES = ["date", "time", "datetime-local", "month", "week"];
+
+/** Every top-level rule inside `@layer base { ... }` blocks, comments gone. */
+function baseLayerRules(text: string): string[] {
+  const rules: string[] = [];
+  const clean = text.replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const m of clean.matchAll(/@layer base\s*\{/g)) rules.push(...(blockAt(clean, m.index).match(/[^{}]+\{[^{}]*\}/g) ?? []));
+  return rules;
+}
+
+const dateRule = baseLayerRules(css).find((r) => /input:is\(/.test(r) && /\[type="date"\]/.test(r)) ?? "";
+const dateValueRule = baseLayerRules(css).find((r) => /::-webkit-date-and-time-value/.test(r)) ?? "";
+const decl = (rule: string, prop: string) => rule.match(new RegExp(`(?:^|[;{\\s])${prop}:\\s*([^;}]+)`))?.[1]?.trim();
+
+describe("date and time fields stay inside their box on an iPhone", () => {
+  it("one base-layer rule covers every date and time type", () => {
+    expect(dateRule).not.toBe("");
+    const selector = dateRule.slice(0, dateRule.indexOf("{"));
+    for (const type of DATE_TYPES) expect(selector).toContain(`[type="${type}"]`);
+  });
+
+  it("drops the browser's own look, so Safari doesn't resize it", () => {
+    expect(decl(dateRule, "appearance")).toBe("none");
+    expect(decl(dateRule, "-webkit-appearance")).toBe("none");
+  });
+
+  it("is border-box and may shrink to its container", () => {
+    expect(decl(dateRule, "box-sizing")).toBe("border-box");
+    expect(decl(dateRule, "min-width")).toBe("0");
+  });
+
+  it("keeps the value left-aligned and the field as tall as a text field when empty", () => {
+    // Safari centres the value; an empty one would have no height at all.
+    expect(decl(dateValueRule, "text-align")).toBe("start");
+    expect(decl(dateValueRule, "min-height")).toBeTruthy();
+  });
+
+  it("isn't given the browser's look back on any field", () => {
+    const offenders: string[] = [];
+    for (const file of sourceFiles(path.join(here, ".."))) {
+      for (const tag of fieldTags(readFileSync(file, "utf8"))) {
+        if (/\bappearance-auto\b|appearance:/.test(tag)) offenders.push(`${path.relative(here, file)}: ${tag.slice(0, 80)}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+});
