@@ -1,6 +1,7 @@
 /** Rides whose times are published for set dates (`PUBLISHED_FOR`), planned
  *  on a date outside them: the Kiso Valley's and Narai's trains after 12
- *  March 2027, their buses after the 31st. */
+ *  March 2027, their buses after the 31st, Kusatsu Onsen's train and bus
+ *  after 12 March. */
 import { describe, expect, it } from "vitest";
 import { copy } from "@/copy";
 import { buildGraph } from "@/lib/transit/graph";
@@ -103,6 +104,17 @@ describe("the ride there and back on a day trip or a travel day, on a date its t
     const { plan } = day(OUTSIDE, "narai", "matsumoto");
     expect(plan.warnings.filter((w) => w.includes("train times from Matsumoto to Narai"))).toHaveLength(1);
     expect(plan.warnings.filter((w) => w.includes("train times from Narai to Matsumoto"))).toHaveLength(1);
+  });
+
+  it("says it of Kusatsu Onsen's train and bus, each by its own kind, there and back", () => {
+    // From Tokyo: the Shinkansen to Takasaki (frequent, untimed), the local
+    // up the Agatsuma Line and the bus up to the terminal, to 12 March 2027.
+    const said = (date: string) => day(date, "kusatsu-onsen", "tokyo-city").plan.warnings.filter((w) => w.startsWith("Timed by the last published"));
+    expect(said(OUTSIDE)).toEqual([
+      ["train", "Takasaki", "Naganohara-Kusatsuguchi"], ["bus", "Naganohara-Kusatsuguchi", "Kusatsu Onsen Bus Terminal"],
+      ["bus", "Kusatsu Onsen Bus Terminal", "Naganohara-Kusatsuguchi"], ["train", "Naganohara-Kusatsuguchi", "Takasaki"],
+    ].map(([mode, from, to]) => copy.plan.warnings.timesUnconfirmed(mode === "bus" ? "bus" : "rail", from, to)));
+    expect(said(INSIDE)).toEqual([]);
   });
 
   it("names a boat with published dates a boat, and adds nothing to a train or a bus", () => {

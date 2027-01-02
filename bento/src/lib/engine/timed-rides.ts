@@ -93,9 +93,11 @@ export const PUBLISHED_FOR: Record<string, [string, string]> = {
  *  `lastBusGone`); any other ride keeps its last published times. */
 export const PUBLISHED_MODE: Record<string, Mode> = Object.fromEntries([
   ...["yudanaka>snow-monkey-park", "yudanaka>shibu-onsen", "shibu-onsen>snow-monkey-park", "snow-monkey-park>shibu-onsen", "snow-monkey-park>yudanaka", "shibu-onsen>yudanaka",
-    "nakatsugawa>magome-bus", "magome-bus>nakatsugawa", "nagiso>tsumago-bus", "tsumago-bus>nagiso", "tsumago-bus>magome-bus", "magome-bus>tsumago-bus", "nagiso>magome-bus", "magome-bus>nagiso"].map((k) => [k, "bus"]),
+    "nakatsugawa>magome-bus", "magome-bus>nakatsugawa", "nagiso>tsumago-bus", "tsumago-bus>nagiso", "tsumago-bus>magome-bus", "magome-bus>tsumago-bus", "nagiso>magome-bus", "magome-bus>nagiso",
+    "naganohara-kusatsuguchi>kusatsu-onsen-bt", "kusatsu-onsen-bt>naganohara-kusatsuguchi"].map((k) => [k, "bus"]),
   ...["nakatsugawa>nagiso", "nagiso>nakatsugawa", "matsumoto>narai", "narai>matsumoto", "nakatsugawa>narai", "narai>nakatsugawa",
-    "narai>yabuhara", "yabuhara>narai", "narai>kiso-hirasawa", "kiso-hirasawa>narai"].map((k) => [k, "rail"]),
+    "narai>yabuhara", "yabuhara>narai", "narai>kiso-hirasawa", "kiso-hirasawa>narai",
+    "takasaki>naganohara-kusatsuguchi", "naganohara-kusatsuguchi>takasaki", "ueno>naganohara-kusatsuguchi", "naganohara-kusatsuguchi>ueno"].map((k) => [k, "rail"]),
 ]);
 /** A stop's times past its dates are unknown only for a bus. */
 const busOnly = (key: string) => PUBLISHED_MODE[key] === "bus";

@@ -1328,8 +1328,9 @@ Explained in `../docs/bento/30-software/transit.md`.
   without Nagano leave Kusatsu out); the Agatsuma Line's through locals, the
   limited express Kusatsu-Shima from Ueno and JR Bus Kanto's bus are each
   timed in `DEPARTURES`, only what runs every day, to 12 March 2027 (the
-  bus's end ASSUMED to follow the trains). A day trip leaves by the 19:50
-  bus. Tokyo – Naganohara-Kusatsuguchi through Takasaki is a
+  bus's end ASSUMED to follow the trains; past it they keep those times and
+  each says so, `timesUnconfirmed`, with its mode in `PUBLISHED_MODE`). A
+  day trip leaves by the 19:50 bus. Tokyo – Naganohara-Kusatsuguchi through Takasaki is a
   `TWO_TRAIN_FARES` row. Every place is on foot from the terminal; Mount
   Shirane is left out (alert level 2, route 292 shut). `kusatsu.test.ts`
   fails from 1 March 2027 (the timetables), 1 April (Shirane) and 1 November
