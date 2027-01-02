@@ -7,12 +7,15 @@ import { CITY_HUBS } from "@/lib/engine/route";
  *  past Vitest's 5-second default. With 45 cities (23 Dec 2026, after
  *  Noboribetsu and Lake Toya) one takes about 14 seconds locally, and on CI,
  *  with the files running side by side, three passed 60 seconds (main at
- *  e17ca79). Raised to 180 seconds; the lasting fix is a cheaper comparison
+ *  e17ca79). Raised to 180 seconds, then to 300 on 3 January 2027: on a slow
+ *  runner two different ones took just over 180 (Kobe's, then Inuyama's, in
+ *  two runs of #353; the same tests took 60 to 116 on main that day) with
+ *  nothing wrong in the routes. The lasting fix is a cheaper comparison
  *  (only the pairs whose route could touch the seed's stations). They
  *  compare the fastest ways: with the cheaper way looked for as well (#207)
  *  each took about three times as long and four ran out of time. That way is
  *  checked once for the whole country, in nearly-as-fast.test.ts. */
-export const WHOLE_NETWORK_MS = 180_000;
+export const WHOLE_NETWORK_MS = 300_000;
 
 /** Every city but Okinawa's, which only flights join to the rest: leaving
  *  out a seed one of those flights lands in leaves out the flights too, so

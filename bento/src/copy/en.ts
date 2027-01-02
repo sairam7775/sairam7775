@@ -122,7 +122,7 @@ export const en = {
 
     signUp: {
       title: "Start planning",
-      subtitle: "An account keeps your plan — and the confirmation numbers you add to it — here tomorrow, and on your phone in Japan.",
+      subtitle: "Free to join. We don’t ask for a card. An account keeps your plan — and the confirmation numbers you add to it — here tomorrow, and on your phone in Japan.",
       greeting: "はじめまして",
       greetingMeaning: "“Nice to meet you” — said once, at the start.",
       points: {
@@ -283,6 +283,10 @@ export const en = {
       kickerJa: "弁当",
       title: "Plan Japan like you’ve been before.",
       body: "Bento is a trip planner that tells you the honest version — how long each place takes, which trains get you there, and what’s still missing from your plan — the way a friend who lives there would.",
+      // Shown signed out. The same is said in auth.signUp.subtitle, the
+      // terms' refunds section and about's price row: change them together
+      // (free-wording.test.ts).
+      free: "Planning a trip and making an account are free. No card or subscription needed.",
       note: "Bento suggests; you decide. Nothing changes in your plan until you say yes.",
     },
     how: {
@@ -325,18 +329,20 @@ export const en = {
     },
     footer: "Bento — Japan, planned properly",
     footerJa: "いってらっしゃい",
-    // The sample day beside the headline: an illustration, not real data.
+    // The sample day beside the headline: an illustration, not real data. No
+    // date, so it can't pass; the order, the directions and the opening hours
+    // are true for a Monday in May (checked 2 January 2027).
     preview: {
-      caption: "An example of a day in Bento: Kyoto, four stops from 7:30, with the reason for each.",
-      date: "Sunday 22 November",
-      summary: "Kyoto · 6h 40m",
+      caption: "An example of a day in Bento: Kyoto, three stops and lunch from 7:30, with the reason for each stop.",
+      date: "A Monday in May",
+      summary: "Kyoto · 7:30 to about 15:00",
       stops: {
         inari: { time: "07:30", name: "Fushimi Inari Taisha", why: "Before the tour groups — the lower gates are quiet until about 8." },
-        tofukuji: { time: "10:20", name: "Tofuku-ji", why: "Two stops south. The bridge view is the point." },
+        tofukuji: { time: "10:20", name: "Tofuku-ji", why: "One stop north, back towards Kyoto Station. The bridge view is the point." },
         lunch: { time: "12:30", name: "Lunch near Kyoto Station", why: null as string | null },
         sanjusangendo: { time: "14:00", name: "Sanjusangen-do", why: "1,001 statues in one hall. Shoes off; allow an hour." },
       },
-      bentoMan: "Arashiyama is the other side of the city — fifty minutes each way. I’ve left it for Tuesday, when you’re already west.",
+      bentoMan: "Arashiyama is the other side of the city — about fifty minutes each way. I’ve left it for Tuesday, when you’re already west.",
     },
   },
 
@@ -637,7 +643,7 @@ export const en = {
     // A moving day's trains, above its box: from Bento's own train data.
     travelDay: {
       label: "Travel day",
-      estimate: "A ~ before a fare means it's an estimate.",
+      estimate: "A “~” before a fare means it's an estimate.",
       tickets: "Keep the tickets in Bookings →",
       directions: "Directions",
       openDirections: (from: string, to: string) => `Open directions from ${from} to ${to} in Google Maps`,
@@ -729,7 +735,7 @@ export const en = {
       source: "Pass page",
       sourceLabel: (name: string) => `${name}: official page (opens in a new tab)`,
       yen: (amount: string, estimate: boolean) => `${estimate ? "~" : ""}¥${amount}`,
-      estimate: "A ~ before a figure means it's an estimate.",
+      estimate: "A “~” before a figure means it's an estimate.",
     },
     money: {
       label: "Money on the day · what Bento planned",
@@ -2503,7 +2509,7 @@ export const en = {
     // The date its words last changed. The trip reminders paragraph shows only
     // once they can be turned on (BENTO_TRIP_REMINDERS): set its date to the
     // day they are switched on (docs/bento/50-operations/deploying.md).
-    updated: (reminders: boolean) => (reminders ? "Last updated 1 January 2027" : "Last updated 2 January 2027"),
+    updated: (reminders: boolean) => (reminders ? "Last updated 1 January 2027" : "Last updated 3 January 2027"),
     intro: "Bento is a trip planner. This page says what it keeps about you, who else handles it, and what you can do about it. In short: your plan stays yours, booking references are encrypted, and usage analytics only run if you say yes.",
     // Links shown under a section, by the section's key.
     links: {
@@ -2529,10 +2535,12 @@ export const en = {
         heading: "Bento Man and the confirmation reader",
         // `chat` is the provider this deployment uses for Bento Man (BENTO_MAN_PROVIDER);
         // null when the setting is one Bento doesn't know, which names none.
+        // The Gemini words are true only while its project is on Google's paid
+        // service: change them before it goes back to the free one (privacy.md).
         body: (chat: "gemini" | "anthropic" | null) => (chat === null
           ? "What you write to Bento Man is sent to an AI model provider to produce the reply, together with your trip's dates, route and plan."
           : chat === "gemini"
-          ? "What you write to Bento Man is sent to an AI model provider to produce the reply, together with your trip's dates, route and plan. Today that provider is Google (Gemini). On the plan Bento currently uses, Google may use this text to improve its products, so don't write anything to Bento Man you wouldn't want stored by Google."
+          ? "What you write to Bento Man is sent to an AI model provider to produce the reply, together with your trip's dates, route and plan. Today that provider is Google (Gemini), on its paid service. Google doesn't use this text or Bento Man's replies to improve its products. It keeps them for a limited time to detect misuse and to meet legal duties, and may store them briefly in any country where it or its agents have facilities. Please still leave out anything Bento Man doesn't need, such as passport or card numbers."
           : "What you write to Bento Man is sent to an AI model provider to produce the reply, together with your trip's dates, route and plan. Today that provider is Anthropic (Claude), which does not use it to train its models.") +
           "\n\nWhen you paste a confirmation email into the booking form, Bento first takes out the booking references, email addresses, phone numbers and long card or ticket numbers it recognises, and fills the reference in for you itself. The rest of the text, including names, goes to Anthropic (Claude) only to fill in the form. Bento saves nothing until you press Save. Booking references are never sent to Bento Man.",
       },
@@ -2575,9 +2583,7 @@ export const en = {
             : "Supabase (database and sign-in), Vercel (hosting), Resend (sending Bento's emails), Cloudflare (forwarding what you write to us), Anthropic (Bento Man and reading pasted confirmations) and, only with your consent, PostHog (analytics, EU).") +
           (googleSignIn ? " If you continue with Google, Google also confirms who you are and shares your email address and name with Bento." : "") +
           " What you write to us by email arrives in the operator's Gmail inbox, which Google runs under its own terms and privacy policy." +
-          (chat === "gemini"
-            ? " Apart from that inbox and Google's use of Bento Man messages described above, each handles data only to provide its service to Bento."
-            : " Apart from that inbox, each handles data only to provide its service to Bento."),
+          " Apart from that inbox, each handles data only to provide its service to Bento.",
       },
       maps: {
         heading: "Map and directions links",
@@ -3026,7 +3032,7 @@ export const en = {
         },
         seat: {
           heading: "Book a seat with luggage space",
-          body: "It costs no more than an ordinary reserved seat.",
+          body: "It costs no more than an ordinary reserved seat. A stroller doesn't count as a big case: book this seat for one only if you want the space behind it.",
           alt: "Bento Man in the last row of seats on a train, with his suitcase in the space behind him",
           steps: [
             { text: "Book online from one month before you travel, or at a reserved-seat ticket machine or JR ticket office. With a JR Pass, ask at the ticket office." },
