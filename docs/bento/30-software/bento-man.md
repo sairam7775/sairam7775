@@ -4,7 +4,7 @@ status: accepted
 code:
   - bento/src/lib/bento-man/
   - bento/scripts/eval-bento-man.ts
-last_reviewed: 2026-12-31
+last_reviewed: 2027-01-02
 ---
 
 # Bento Man: how it's built

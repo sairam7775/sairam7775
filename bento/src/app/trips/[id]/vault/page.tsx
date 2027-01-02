@@ -225,7 +225,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/tr
           {/* Calm, the hatched nights stay off; the no-dates line stays, with its link (a same-day trip's line, without one). */}
           {(!calm || report.nights.length === 0) && (
             <section aria-label={t.coverageLabel} className="mt-5">
-              <CoverageRibbon tripId={id} nights={report.nights} covered={report.coveredNights} sameDay={report.sameDay} />
+              <CoverageRibbon tripId={id} nights={report.nights} covered={report.coveredNights} sameDay={report.sameDay} arrivalOnly={report.arrivalOnly} />
             </section>
           )}
 

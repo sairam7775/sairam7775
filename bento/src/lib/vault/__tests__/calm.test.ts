@@ -47,4 +47,15 @@ describe("bookingsCalm: Bookings stays a quiet side page until the days are plan
     expect(bookingsCalm({ ...dated(TODAY), plannedDays: 0, bookings: 0 })).toBe(false);
     expect(bookingsCalm({ ...dated("2026-12-28"), plannedDays: 0, bookings: 0 })).toBe(false); // already started
   });
+
+  it(`with an arrival date and no leaving date, is calm only while the arrival is more than ${SOON_DAYS} days away`, () => {
+    const arrival = (start: string) => ({ startDate: start, endDate: null, today: TODAY });
+    expect(bookingsCalm({ ...arrival("2027-01-02"), plannedDays: 0, bookings: 0 })).toBe(false); // tomorrow
+    expect(bookingsCalm({ ...arrival("2027-01-15"), plannedDays: 0, bookings: 0 })).toBe(false); // 14 days
+    expect(bookingsCalm({ ...arrival(TODAY), plannedDays: 0, bookings: 1 })).toBe(false);
+    expect(bookingsCalm({ ...arrival("2027-01-16"), plannedDays: 0, bookings: 0 })).toBe(true); // 15 days
+    expect(bookingsCalm({ ...arrival("2027-04-10"), plannedDays: null, bookings: 2 })).toBe(true);
+    // No dates at all stays calm, as before.
+    expect(bookingsCalm({ ...undated, plannedDays: 0, bookings: 0 })).toBe(true);
+  });
 });
