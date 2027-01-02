@@ -166,8 +166,8 @@ describe("date and time fields stay inside their box on an iPhone", () => {
 });
 
 // With its own look gone, Safari on iPhone draws an empty date or time field
-// as a blank box: no "yyyy/mm/dd" or "--:--" as Chrome, Firefox and Safari
-// on a Mac draw. DateInput and TimeInput (components/form-controls.tsx) put a
+// as a blank box, where Chrome on a computer draws "yyyy/mm/dd" and "--:--"
+// and Safari on a Mac today's date in grey. DateInput and TimeInput (components/form-controls.tsx) put a
 // hint over an empty one; this rule shows it only where the browser draws
 // nothing itself (-webkit-touch-callout is known only to WebKit on iPhone
 // and iPad), so nobody sees two hints.
@@ -219,7 +219,7 @@ describe("an empty date or time field on an iPhone says what it is", () => {
     expect(smallestPx(decl(touchHint, "font-size") ?? "")).toBeGreaterThanOrEqual(16);
   });
 
-  it("dims with a disabled field, turns system grey in forced colours and never prints", () => {
+  it("dims with a disabled field, never prints, and (defensively) turns system grey in forced colours", () => {
     expect(css).toMatch(/input:disabled\s*\+\s*\.field-hint\s*\{[^}]*opacity:\s*0\.5/);
     expect(atBlock(/@media \(forced-colors: active\)/)).toMatch(/\.field-hint\s*\{[^}]*color:\s*GrayText/);
     expect(atBlock(/@media print/)).toMatch(/\.field-hint\s*\{[^}]*display:\s*none/);

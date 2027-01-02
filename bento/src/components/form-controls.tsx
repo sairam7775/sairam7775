@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { copy } from "@/copy";
 import { busySeasons } from "@/lib/trips/busy-seasons";
@@ -28,11 +28,18 @@ type PickerProps = Omit<ComponentProps<"input">, "type"> & {
 /** A date or time field in a box that can hold its hint. With the browser's
  *  own look gone (globals.css), Safari on iPhone draws an empty one as a
  *  blank box, so an empty field carries a hint ("Date", "Time") over it.
- *  globals.css shows the hint only there: everywhere else the browser draws
- *  its own "yyyy/mm/dd" or "--:--". The hint is hidden from screen readers;
+ *  globals.css shows the hint only on iPhone and iPad; elsewhere the browser
+ *  fills an empty field itself (see there). The hint is hidden from screen readers;
  *  the field's label (or aria-label) stays its name. */
-function PickerField({ type, hint, boxClassName, onChange, ...props }: PickerProps & { type: "date" | "datetime-local" | "time"; hint: string }) {
+function PickerField({ type, hint, boxClassName, onChange, ref: callerRef, ...props }: PickerProps & { type: "date" | "datetime-local" | "time"; hint: string }) {
   const ref = useRef<HTMLInputElement>(null);
+  // A caller's own ref gets the field too, without replacing ours, which
+  // the reset and restore reading below needs.
+  const setRef = useCallback((node: HTMLInputElement | null) => {
+    ref.current = node;
+    if (typeof callerRef === "function") callerRef(node);
+    else if (callerRef) callerRef.current = node;
+  }, [callerRef]);
   const [typed, setTyped] = useState(() => String(props.defaultValue ?? ""));
   const value = props.value !== undefined ? String(props.value ?? "") : typed;
   useEffect(() => {
@@ -51,7 +58,7 @@ function PickerField({ type, hint, boxClassName, onChange, ...props }: PickerPro
   }, []);
   return (
     <span className={boxClassName ? `field-box ${boxClassName}` : "field-box"}>
-      <input ref={ref} type={type} {...props} onChange={(e) => { setTyped(e.currentTarget.value); onChange?.(e); }} />
+      <input type={type} {...props} ref={setRef} onChange={(e) => { setTyped(e.currentTarget.value); onChange?.(e); }} />
       {!value && <span aria-hidden="true" className="field-hint">{hint}</span>}
     </span>
   );

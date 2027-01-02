@@ -722,12 +722,14 @@ body {
 }
 
 /* The field's hint. With its own look gone, Safari on iPhone draws an empty
-   date or time field as a blank box: no "yyyy/mm/dd" or "--:--" as Chrome,
-   Firefox and Safari on a Mac draw, so side-by-side date and time boxes
+   date or time field as a blank box, so side-by-side date and time boxes
    (a booking's check-in) can't be told apart. DateInput and TimeInput put
-   "Date" or "Time" over an empty one; it shows only where the browser draws
-   nothing itself. -webkit-touch-callout is known only to WebKit on iPhone
-   and iPad, which every browser there uses, so nobody sees two hints. It
+   "Date" or "Time" over an empty one, shown only on iPhone and iPad:
+   -webkit-touch-callout is known only to WebKit there, which every browser
+   on them uses. Elsewhere the browser fills an empty field itself (Chrome
+   on a computer "yyyy/mm/dd" and "--:--", Safari on a Mac today's date in
+   grey, Chrome on Android "mm/dd/yyyy" in a date field, seen on one phone
+   on 2 Jan 2027; its time field wasn't checked), so it gets no hint. It
    reads as a placeholder (the caption grey, where the field's text starts,
    the field's size), has no halo since it sits on the field, lets a tap
    through to the field, and dims with a disabled one. A filled field has
@@ -752,6 +754,8 @@ body {
   }
   input:disabled + .field-hint { opacity: 0.5; }
 }
+/* Defensive only: iOS has no forced-colours mode today, so this can't
+   apply where the hint shows. */
 @media (forced-colors: active) {
   .field-hint { color: GrayText; }
 }

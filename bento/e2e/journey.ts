@@ -1124,7 +1124,7 @@ async function journey(page: Page, problems: Problems) {
         if (!f.named) throw new Error(`Add a booking: ${f.id} has no label or aria-label`);
         if (f.value) throw new Error(`Add a booking: ${f.id} starts filled (${f.value})`);
         if (f.hint !== wantHint(f.type) || f.hidden !== "true") throw new Error(`Add a booking: ${f.id} carries ${JSON.stringify(f.hint)} (aria-hidden ${f.hidden})`);
-        // Chrome draws its own "yyyy/mm/dd" and "--:--": never a second hint.
+        // Chrome on a computer draws its own "yyyy/mm/dd" and "--:--": never a second hint.
         if (f.display !== "none") throw new Error(`Add a booking: ${f.id}'s hint shows in Chrome (${f.display}), beside Chrome's own`);
       }
       // Play the iPhone's branch: Chrome doesn't know -webkit-touch-callout,
@@ -1135,8 +1135,11 @@ async function journey(page: Page, problems: Problems) {
         const found = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules])
           .filter((r): r is CSSSupportsRule => r instanceof CSSSupportsRule && r.conditionText.includes("-webkit-touch-callout"));
         if (!found.length) return "no @supports (-webkit-touch-callout) block in the stylesheet";
+        // The copy goes last in the page, so it would beat the print and
+        // forced-colours rules that come before it: kept to the screen, and
+        // this run uses no forced colours.
         const style = document.createElement("style");
-        style.textContent = found.flatMap((r) => [...r.cssRules].map((c) => c.cssText)).join("\n");
+        style.textContent = `@media screen {\n${found.flatMap((r) => [...r.cssRules].map((c) => c.cssText)).join("\n")}\n}`;
         document.head.append(style);
         return "";
       });
