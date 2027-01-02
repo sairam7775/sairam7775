@@ -690,6 +690,31 @@ body {
   }
 }
 
+/* Safari on iPhone draws a date or time field as a button and, unless its
+   width is a fixed length, gives it a minimum width of the longest date it
+   could show, switches it to content-box and forces its own padding: a
+   `w-full` field then sticks out past its card. It does that only while the
+   field keeps the browser's own look, so the look goes (the picker still
+   opens on a tap; Chrome keeps its calendar icon). Its value is then left
+   as Safari centres it, and an empty one would have no height, so it starts
+   at the line's height: the field matches a text field either way. In the
+   base layer so a field's own width class (min-w-[10rem], w-[7.5rem])
+   still wins. field-size.test.ts checks this rule. */
+@layer base {
+  input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"]) {
+    -webkit-appearance: none;
+    appearance: none;
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  input::-webkit-date-and-time-value {
+    margin: 0;
+    min-height: 1.5em;
+    min-height: 1lh;
+    text-align: start;
+  }
+}
+
 /* Below lg a trip's pages have the Ask Bento Man dock along the foot of the
    screen (trips/[id]/ask-dock.ts): a field focused by Tab, or a link to a
    part of the page, is scrolled to rest above it, never under it. */

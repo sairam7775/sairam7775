@@ -38,6 +38,9 @@
  * answer. At phone sizes nothing to press rests under the Ask Bento Man
  * dock, on arrival or scrolled to the end; and on a touch-only phone the
  * chat box lets go of the focus after Send, so the keyboard goes down.
+ * On a 382 px touch screen every field (Edit trip, the chat, Add a
+ * booking) is 16 px and the date and time fields keep no browser look and
+ * stay inside their form.
  *
  * It then loads Settings, the legal pages, the guides, the print page, a
  * shared trip and the dark theme, and, in a second browser that says Allow,
@@ -1031,6 +1034,66 @@ async function journey(page: Page, problems: Problems) {
       await tab.getByRole("button", { name: copy.trip.askBentoMan, exact: true }).tap();
       await tab.getByRole("button", { name: copy.chat.examples.days, exact: true }).tap();
       if (!(await focused())) throw new Error("a starter no longer focuses the box");
+    } finally {
+      await phone.close();
+    }
+  });
+
+  await step("on a 382 px touch screen every field is 16 px and the date fields stay inside their form", page, async () => {
+    // Safari on iPhone zooms into a field under 16 px, and pushes a date or
+    // time field that keeps its own look past the card's edge (globals.css,
+    // field-size.test.ts). Chrome does neither, so this checks what it can:
+    // the rules reach the fields (size, plain look, box) and nothing sticks
+    // out. The iPhone's own resizing is NOT played here.
+    const phone = await page.context().browser()!.newContext({ storageState: await page.context().storageState(), viewport: { width: 382, height: 800 }, isMobile: true, hasTouch: true });
+    phone.setDefaultTimeout(STEP_MS);
+    await watch(phone, problems);
+    const tab = await phone.newPage();
+    tab.on("console", (m) => { if (m.type() === "error") problems.console.push(`${m.text()} (${tab.url()})`); });
+    tab.on("pageerror", (e) => problems.console.push(`uncaught: ${e.message} (${tab.url()})`));
+    const DATE_TYPES = ["date", "time", "datetime-local", "month", "week"];
+    const fieldsIn = (box: Locator) => box.evaluate((el) => {
+      const edge = el.getBoundingClientRect().right;
+      const noText = ["checkbox", "radio", "hidden", "submit", "button", "reset", "image", "range", "color", "file"];
+      return [...el.querySelectorAll<HTMLInputElement>("input, select, textarea")]
+        .filter((f) => !noText.includes(f.type) && f.getBoundingClientRect().width > 0)
+        .map((f) => {
+          const s = getComputedStyle(f);
+          const r = f.getBoundingClientRect();
+          return { name: f.id || f.name || f.tagName, type: f.type, font: parseFloat(s.fontSize), look: s.appearance, box: s.boxSizing, right: r.right, height: r.height, edge };
+        });
+    });
+    type Field = Awaited<ReturnType<typeof fieldsIn>>[number];
+    const check = (where: string, fields: Field[]) => {
+      if (!fields.length) throw new Error(`${where}: no fields found`);
+      for (const f of fields) {
+        if (f.font < 16) throw new Error(`${where}: ${f.name} is ${f.font} px, so an iPhone zooms in`);
+        if (!DATE_TYPES.includes(f.type)) continue;
+        if (f.look !== "none" || f.box !== "border-box") throw new Error(`${where}: ${f.name} keeps the browser's look (${f.look}, ${f.box}), so an iPhone widens it`);
+        if (f.right > f.edge + 0.5) throw new Error(`${where}: ${f.name} ends at ${f.right}, past its form's edge at ${f.edge}`);
+      }
+    };
+    try {
+      await tab.goto(`${APP}${plan}`);
+      await tab.getByRole("button", { name: copy.trip.edit.open }).first().tap();
+      const form = tab.locator("#startDate").locator("xpath=ancestor::form");
+      await form.waitFor();
+      const edit = await fieldsIn(form);
+      check("Edit trip", edit);
+      const dates = edit.filter((f) => f.type === "date");
+      const title = edit.find((f) => f.name === "title");
+      if (dates.length !== 2 || !title) throw new Error(`Edit trip: found ${JSON.stringify(edit.map((f) => f.name))}`);
+      for (const d of dates) if (Math.abs(d.height - title.height) > 1) throw new Error(`Edit trip: ${d.name} is ${d.height} px tall, the name ${title.height} px`);
+      // The chat box, in the sheet.
+      await tab.getByRole("button", { name: copy.trip.askBentoMan, exact: true }).tap();
+      check("the chat", await fieldsIn(tab.locator("#bento-man")));
+      // A booking's date and time, side by side in a narrow form.
+      await tab.goto(`${APP}${plan}/vault?add=flight#add-booking`);
+      const booking = tab.locator("#add-booking");
+      await booking.waitFor();
+      const added = await fieldsIn(booking);
+      check("Add a booking", added);
+      if (!added.some((f) => f.type === "time")) throw new Error(`Add a booking: no time field in ${JSON.stringify(added.map((f) => f.name))}`);
     } finally {
       await phone.close();
     }
