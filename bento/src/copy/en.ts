@@ -577,6 +577,8 @@ export const en = {
       allBeds: (covered: number, total: number) => `Every night has a bed. ${covered} of ${total} covered.`,
       notChecked: "Bento couldn't check everything just now. Open Bookings to try again.",
       noDates: "Flights, hotels and tickets — keep them here, and see what’s still missing once the trip has dates.",
+      // A day trip: arrive and leave the same day, so no night needs a bed.
+      dayTrip: "You arrive and leave on the same day, so there’s no bed to book. Keep tickets and tables here.",
       // Until a day is planned (lib/vault/calm.ts): a way in, not a to-do list.
       calm: "Nothing recorded yet. Add bookings here as you make them.",
       // The same, with something booked before the days are planned.
@@ -1283,6 +1285,8 @@ export const en = {
       // Nothing open, but only because the traveller set gaps aside: never "all covered".
       setAside: "Nothing left on the list. The things you set aside are further down if you want another look.",
       noDates: "Once the trip has dates, I can work out which nights still need a bed.",
+      // A day trip with nothing missing: no night, so no bed to find.
+      dayTrip: "You arrive and leave on the same day, so no night needs a bed. Ask me anything about the trip.",
       asksLabel: "Ask Bento Man about",
     },
     // In place of the ribbon and the gap cards before any day is planned.
@@ -1342,6 +1346,8 @@ export const en = {
     ribbon: {
       noDates: "No dates on this trip yet, so there are no nights to cover. Tell Bento Man when you are going.",
       addDates: "Add dates",
+      // Dates set, but arriving and leaving the same day: nothing to add.
+      dayTrip: "You arrive and leave on the same day, so there are no nights to cover.",
       heading: (from: string, to: string) => `Where you sleep · ${from}–${to}`,
       covered: (covered: number, total: number) => `${covered} of ${total} nights covered`,
       night: (date: string, booking: string) => `${date}: ${booking}`,

@@ -88,5 +88,20 @@ describe("bentoManTip", () => {
 
   it("asks for dates when there are no nights yet", () => {
     expect(bentoManTip({ gaps: [], dismissed: [], coveredNights: 0, totalNights: 0 }, { calm: false, hasRoute: true }).tip).toBe(t.noDates);
+    expect(bentoManTip({ gaps: [], dismissed: [], coveredNights: 0, totalNights: 0, dayTrip: false }, { calm: false, hasRoute: true }).tip).toBe(t.noDates);
+    expect(bentoManTip({ gaps: [], dismissed: [], coveredNights: 0, totalNights: 0, dayTrip: false }, { calm: true, hasRoute: true }).tip).toBe(t.calmNoDates);
+  });
+
+  it("on a day trip never asks for dates: no night needs a bed", () => {
+    const day = { gaps: [], dismissed: [], coveredNights: 0, totalNights: 0, dayTrip: true };
+    expect(bentoManTip(day, { calm: false, hasRoute: true }).tip).toBe(t.dayTrip);
+    expect(t.dayTrip).not.toMatch(/dates/i);
+    // Something couldn't be checked, or was set aside: said as before.
+    expect(bentoManTip({ ...day, incomplete: true }, { calm: false, hasRoute: true }).tip).toBe(t.notChecked);
+    expect(bentoManTip({ ...day, dismissed: [{ key: "x" } as never] }, { calm: false, hasRoute: true }).tip).toBe(t.setAside);
+    // Calm (no day planned yet): what comes first is the route or the days, not dates.
+    expect(bentoManTip(day, { calm: true, hasRoute: true }).tip).toBe(t.calm);
+    expect(bentoManTip(day, { calm: true, hasRoute: false }).tip).toBe(t.calmNoRoute);
+    expect(bentoManTip(day, { calm: true, hasRoute: true, plannable: false }).tip).toBe(t.calmNotCovered);
   });
 });

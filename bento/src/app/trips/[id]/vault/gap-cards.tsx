@@ -43,8 +43,17 @@ export function GapList({ tripId, gaps, incomplete }: { tripId: string; gaps: Ga
 
 /** One bar per night, solid where covered and hatched where not, so the
  *  gap is visible before a word is read (§11). With no dates, a way to add
- *  them: the plan's edit panel, open there while a trip has none. */
-export function CoverageRibbon({ tripId, nights, covered }: { tripId: string; nights: NightCoverage[]; covered: number }) {
+ *  them: the plan's edit panel, open there while a trip has none. A day
+ *  trip (`dayTrip`: dates set, same day) has dates and no nights: it says
+ *  so, with nothing to add. */
+export function CoverageRibbon({ tripId, nights, covered, dayTrip }: { tripId: string; nights: NightCoverage[]; covered: number; dayTrip: boolean }) {
+  if (!nights.length && dayTrip) {
+    return (
+      <div className="box up px-5 py-6">
+        <p className="text-[0.92rem] text-rice/80">{t.ribbon.dayTrip}</p>
+      </div>
+    );
+  }
   if (!nights.length) {
     return (
       <div className="box up px-5 py-6">

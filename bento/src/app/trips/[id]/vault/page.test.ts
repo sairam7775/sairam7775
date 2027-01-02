@@ -108,8 +108,25 @@ describe("Bookings before any day is planned (a route just accepted)", () => {
     const els = await page();
     expect(els.some((e) => e.type === VaultCalm)).toBe(true);
     const ribbon = els.find((e) => e.type === CoverageRibbon)!;
-    expect(ribbon.props).toMatchObject({ tripId: TRIP, nights: [] });
+    expect(ribbon.props).toMatchObject({ tripId: TRIP, nights: [], dayTrip: false });
     expect(els.find((e) => e.type === BentoManCard)!.props.tip).toEqual({ tip: copy.vault.bentoMan.calmNoDates, asks: [] });
+  });
+
+  it("on a day trip (arrive and leave the same day), never asks for dates", async () => {
+    db.trip = { id: TRIP, start_date: "2027-04-10", end_date: "2027-04-10" };
+    const els = await page();
+    const ribbon = els.find((e) => e.type === CoverageRibbon)!;
+    expect(ribbon.props).toMatchObject({ tripId: TRIP, nights: [], dayTrip: true });
+    expect(els.find((e) => e.type === BentoManCard)!.props.tip).toEqual({ tip: copy.vault.bentoMan.calm, asks: [] });
+  });
+
+  it("on a day trip about to start, shows its gaps and never asks for dates", async () => {
+    db.trip = { id: TRIP, start_date: "2027-01-10", end_date: "2027-01-10" };
+    const els = await page();
+    expect(els.some((e) => e.type === VaultCalm)).toBe(false);
+    expect(els.find((e) => e.type === CoverageRibbon)!.props).toMatchObject({ nights: [], dayTrip: true });
+    const tip = els.find((e) => e.type === BentoManCard)!.props.tip as { tip: string };
+    expect([copy.vault.bentoMan.noDates, copy.vault.bentoMan.calmNoDates]).not.toContain(tip.tip);
   });
 });
 

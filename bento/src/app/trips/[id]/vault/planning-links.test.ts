@@ -70,15 +70,36 @@ describe("VaultCalm on a route Bento can't plan days in", () => {
 
 describe("CoverageRibbon with no dates", () => {
   it("links to adding the dates on the plan", () => {
-    const out = renderToStaticMarkup(createElement(CoverageRibbon, { tripId: TRIP, nights: [], covered: 0 }));
+    const out = renderToStaticMarkup(createElement(CoverageRibbon, { tripId: TRIP, nights: [], covered: 0, dayTrip: false }));
     expect(out).toContain(t.ribbon.noDates);
+    expect(out).not.toContain(t.ribbon.dayTrip);
     expect(out).toContain(`href="/trips/${TRIP}#trip-edit"`);
     expect(out).toContain(t.ribbon.addDates);
   });
 
   it("has no such link once there are nights", () => {
-    const out = renderToStaticMarkup(createElement(CoverageRibbon, { tripId: TRIP, nights: [{ date: "2027-04-10", cityId: "kyoto", cityName: "Kyoto", covered: false, bookingTitle: null }], covered: 0 }));
+    const out = renderToStaticMarkup(createElement(CoverageRibbon, { tripId: TRIP, nights: [{ date: "2027-04-10", cityId: "kyoto", cityName: "Kyoto", covered: false, bookingTitle: null }], covered: 0, dayTrip: false }));
     expect(out).not.toContain("#trip-edit");
+    expect(out).not.toContain(t.ribbon.noDates);
+    expect(out).not.toContain(t.ribbon.dayTrip);
+    expect(out).toContain(t.ribbon.covered(0, 1));
+  });
+});
+
+describe("CoverageRibbon on a day trip (arrive and leave the same day)", () => {
+  it("says there are no nights to cover, never that dates are missing, and offers no way to add them", () => {
+    const out = renderToStaticMarkup(createElement(CoverageRibbon, { tripId: TRIP, nights: [], covered: 0, dayTrip: true }));
+    expect(out).toContain(t.ribbon.dayTrip);
+    expect(out).not.toContain(t.ribbon.noDates);
+    expect(out).not.toContain("#trip-edit");
+    expect(out).not.toContain(t.ribbon.addDates);
+    expect(t.ribbon.dayTrip).not.toMatch(/dates/i);
+  });
+
+  it("still draws the nights if any are given", () => {
+    const out = renderToStaticMarkup(createElement(CoverageRibbon, { tripId: TRIP, nights: [{ date: "2027-04-10", cityId: "kyoto", cityName: "Kyoto", covered: false, bookingTitle: null }], covered: 0, dayTrip: true }));
+    expect(out).not.toContain(t.ribbon.dayTrip);
+    expect(out).toContain(t.ribbon.covered(0, 1));
   });
 });
 

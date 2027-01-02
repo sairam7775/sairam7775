@@ -19,9 +19,11 @@ export interface BentoManTip {
  *  `booked`, never "nothing recorded"). Never that nothing
  *  needs booking. UI words only: none of
  *  this reaches the model. Pure: gaps in, words out. */
-export function bentoManTip(report: Pick<GapReport, "gaps" | "dismissed" | "coveredNights" | "totalNights"> & { incomplete?: boolean }, opts: { calm: boolean; hasRoute: boolean; plannable?: boolean; booked?: boolean }): BentoManTip {
+export function bentoManTip(report: Pick<GapReport, "gaps" | "dismissed" | "coveredNights" | "totalNights"> & { incomplete?: boolean; dayTrip?: boolean }, opts: { calm: boolean; hasRoute: boolean; plannable?: boolean; booked?: boolean }): BentoManTip {
   if (opts.calm && opts.booked) return { tip: t.calmBooked, asks: [] };
-  if (opts.calm) return { tip: report.totalNights === 0 ? t.calmNoDates : !opts.hasRoute ? t.calmNoRoute : opts.plannable === false ? t.calmNotCovered : t.calm, asks: [] };
+  // No nights means no dates only when it isn't a day trip (dates, same day).
+  const noDates = report.totalNights === 0 && !report.dayTrip;
+  if (opts.calm) return { tip: noDates ? t.calmNoDates : !opts.hasRoute ? t.calmNoRoute : opts.plannable === false ? t.calmNotCovered : t.calm, asks: [] };
   const asks = report.gaps.flatMap((g) => {
     const q = g.actions.find((a) => a.kind === "ask_bento_man")?.hint;
     return q ? [{ key: g.key, question: q }] : [];
@@ -32,8 +34,9 @@ export function bentoManTip(report: Pick<GapReport, "gaps" | "dismissed" | "cove
     const canHelp = first.actions.some((a) => a.kind === "ask_bento_man");
     return { tip: canHelp ? `${first.title} ${t.offer}` : first.title, asks };
   }
-  if (report.totalNights === 0) return { tip: t.noDates, asks };
+  if (noDates) return { tip: t.noDates, asks };
   if (report.incomplete) return { tip: t.notChecked, asks };
+  if (report.totalNights === 0 && report.dismissed.length === 0) return { tip: t.dayTrip, asks };
   // "All covered" only when it is: a dismissed gap is still unbooked.
   const covered = report.dismissed.length === 0 && report.coveredNights >= report.totalNights;
   return { tip: covered ? t.allSet : t.setAside, asks };

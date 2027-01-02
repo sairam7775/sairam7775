@@ -115,6 +115,9 @@ export interface GapReport {
   blocking: number;
   coveredNights: number;
   totalNights: number;
+  /** Dates set, arriving and leaving the same day: no nights, but not for
+   *  want of dates. Pages say so instead of asking for dates. */
+  dayTrip: boolean;
   /** Something couldn't be read, so there may be more gaps than these: never
    *  say "nothing is missing" while it is true. */
   incomplete: boolean;
@@ -380,6 +383,7 @@ export function detectGaps(input: GapInput): GapReport {
     blocking: live.filter((g) => g.severity === "blocking").length,
     coveredNights: nights.filter((n) => n.covered).length,
     totalNights: nights.length,
+    dayTrip: Boolean(input.startDate && input.startDate === input.endDate),
     incomplete: false,
   };
 }
