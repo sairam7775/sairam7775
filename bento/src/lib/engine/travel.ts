@@ -47,8 +47,23 @@ export const STEEP_DEMAND = 0.5;
  *  beyond add the usual 1.3: 1.4 × 1.3 ≈ 1.8. Not measured on any castle. */
 export const CASTLE_DETOUR = 1.8;
 const NO_STRAIGHT_LINE = new Set(["hike"]);
+/** Stations no walk reaches in a straight line from any other station:
+ *  the Tateyama Kurobe Alpine Route above its two valley ends (Tateyama
+ *  Station and Ogizawa, which a road reaches), where cable cars climb
+ *  cliffs, a ropeway crosses a valley and buses and a cable car run in
+ *  tunnels. Kurobedaira and Kurobe Dam are 1.2 km apart in a straight line,
+ *  a 20-minute walk by position, but only the Kurobe Cable Car, underground,
+ *  joins them. A place at one of these is never walked to straight from a
+ *  place at another station (or none); the graph's own edges still join
+ *  them, the walk over the dam from Kurobeko among them, and two places by
+ *  one station still walk. By station id, in code and not a column, like
+ *  the timed rides: renaming one of these stations drops it from here. */
+export const NO_STRAIGHT_WALK_STATIONS: ReadonlySet<string> = new Set(["bijodaira", "murodo", "daikanbo", "kurobedaira", "kurobeko", "kurobe-dam"]);
 
 const blocksStraightWalk = (p: PlaceInput) => NO_STRAIGHT_LINE.has(p.category);
+const rideOnly = (s: string | null | undefined) => s != null && NO_STRAIGHT_WALK_STATIONS.has(s);
+/** Only a ride joins their stations: different ones, either reached by no walk. */
+const onlyRidesBetween = (a: PlaceInput, b: PlaceInput) => a.nearestStation !== b.nearestStation && (rideOnly(a.nearestStation) || rideOnly(b.nearestStation));
 const detourFor = (a: PlaceInput, b: PlaceInput) => (a.category === "castle" || b.category === "castle" ? CASTLE_DETOUR : WALK_DETOUR);
 // A steep place with a station never walks straight in place of a train.
 // With no station it has only the flat 45-minute guess otherwise, and the
@@ -79,10 +94,10 @@ export function metresOf(a: PlaceInput, b: PlaceInput): number | null {
 }
 
 /** Estimated minutes on foot straight from one place to the other, when
- *  both have a position and neither end is in the way of a straight line;
- *  otherwise null. */
+ *  both have a position, neither end is in the way of a straight line and
+ *  more than a ride joins their stations; otherwise null. */
 export function directWalkMin(a: PlaceInput, b: PlaceInput): number | null {
-  if (blocksStraightWalk(a) || blocksStraightWalk(b)) return null;
+  if (blocksStraightWalk(a) || blocksStraightWalk(b) || onlyRidesBetween(a, b)) return null;
   const m = metresBetween(a, b);
   return m == null ? null : Math.max(3, Math.ceil((m * detourFor(a, b)) / WALK_M_PER_MIN));
 }
