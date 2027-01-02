@@ -20,3 +20,12 @@ export const flown: WiderWorld = {
   graph: buildGraph(stations, edges),
   places: Object.fromEntries(cities.map((c) => [c.id, allPlaces.filter((p) => p.city === c.id)])),
 };
+
+/** The same with Tokashiki, an island whose last boat no start from
+ *  Sapporo reaches. Its own world, so no other scenario's state changes. */
+const withTokashiki: WiderWorld["cities"] = [...cities, { id: "tokashiki", name: "Tokashiki", tier: "outline" }];
+export const flownKerama: WiderWorld = {
+  ...flown,
+  cities: withTokashiki,
+  places: Object.fromEntries(withTokashiki.map((c) => [c.id, allPlaces.filter((p) => p.city === c.id)])),
+};

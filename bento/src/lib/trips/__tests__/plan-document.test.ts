@@ -51,6 +51,14 @@ describe("bookingWhen", () => {
 describe("planDocument", () => {
   const doc = planDocument(state, dayList, bookings, places, stations);
 
+  it("carries a day's journey that no start can make, on an empty day too, and nothing on other days", () => {
+    const d = planDocument(state, dayList, [], places, stations, undefined, new Map([["2026-11-20", "No start that day"], ["2026-11-21", "Nor here"]])).days;
+    expect(d[0]).toMatchObject({ entries: [], journey: "No start that day" });
+    expect(d[1].journey).toBe("Nor here");
+    expect(d[2]).not.toHaveProperty("journey");
+    expect(doc.days[0]).not.toHaveProperty("journey");
+  });
+
   it("has every day of the trip in order, planned or not", () => {
     expect(doc.days.map((d) => [d.number, d.date, d.city, d.entries.length])).toEqual([[1, "2026-11-20", "Osaka", 0], [2, "2026-11-21", "Kyoto", 4], [3, "2026-11-22", "Kyoto", 1]]);
     expect(doc.route).toEqual([{ city: "Osaka", nights: 1 }, { city: "Kyoto", nights: 2 }]);

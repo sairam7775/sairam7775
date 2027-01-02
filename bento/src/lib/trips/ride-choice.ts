@@ -155,7 +155,8 @@ export function onwardNote(input: {
   if (move.closedAfter) return closedRideLine(move.closedAfter);
   if (move.guessed) return null;
   const rideMin = move.minutes - (move.beforeMin ?? move.minutes);
-  if (rideMin <= 0) return null;
+  // A move on that no start makes takes no time, but is still said.
+  if (rideMin <= 0 && !move.timedAfter?.length) return null;
   const t = copy.trip.travelDay.choice;
   const ends = input.items.flatMap((i) => (i.startMin == null ? [] : [{ name: i.name, end: i.startMin + (i.durationMin ?? 0) }]));
   const last = ends.length ? ends.reduce((a, b) => (b.end > a.end ? b : a)) : null;

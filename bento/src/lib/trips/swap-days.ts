@@ -31,7 +31,7 @@ import { savedDayProblems } from "@/lib/engine/fit";
 import { retimeDay, type RetimedItem, type RetimeItem } from "@/lib/engine/retime";
 import { allocateDates, beforeHubMin, FIRST_ARRIVAL_MIN, type RouteCityInput } from "@/lib/engine/route";
 import { eveningFrom } from "@/lib/engine/schedule";
-import { closedRideLine, type ClosedRide, type TimedRide } from "@/lib/engine/timed-rides";
+import { type ClosedRide, type TimedRide } from "@/lib/engine/timed-rides";
 import { dayTravel, lateMove, leaveByMin, toFive, savedDayStart, type TrainMinutes } from "@/lib/engine/travel-day";
 import type { PlaceInput, TravelFn, TravellerInput } from "@/lib/engine/types";
 import { leavesFrom } from "@/lib/engine/walk-ends";
@@ -230,9 +230,12 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
 
     const why: string[] = [];
     const after: string[] = [];
+    // A flight or a boat the plan's new date can't catch from there.
+    const late = lateMove(input.usualStartMin, { fromCityId: dst.bed, trainMin: null, minutes: dst.outMin, beforeMin: dst.pushMin, timed: dst.timed, timedAfter: dst.timedAfter, ...(dst.closed ? { closed: dst.closed } : {}), ...(dst.closedAfter ? { closedAfter: dst.closedAfter } : {}), ...(dst.guessed ? { guessed: true as const } : {}), ...(dst.dayTrip ? { dayTrip: true as const } : {}) });
     if (!plan.items.length) {
       const ride = dst.closed ?? dst.closedAfter;
-      if (ride) after.push(closedRideLine(ride));
+      // The date's own journey, even with nothing planned on it.
+      if (late) after.push(late);
       return { from: plan.date, to, fromCityId: plan.cityId ?? beds.get(plan.date)!, cityId, items, why, after, dayTrip: null, tooFar: false, budgetMin: timed.budgetMin, overBy: 0, ...(ride ? { shut: true as const } : {}) };
     }
 
@@ -277,8 +280,6 @@ export function planSwap(input: SwapInput): SwapPlan | SwapRefusal {
       else if (dst.via) after.push(s.ontoTravelDayVia(from, bed, input.cityName(cityId), dur(toFive(dst.outMin))));
       else after.push(s.ontoTravelDay(from, bed, dur(toFive(dst.outMin))));
     }
-    // A flight or a boat the plan's new date can't catch from there.
-    const late = lateMove(input.usualStartMin, { fromCityId: dst.bed, trainMin: null, minutes: dst.outMin, beforeMin: dst.pushMin, timed: dst.timed, timedAfter: dst.timedAfter, ...(dst.closed ? { closed: dst.closed } : {}), ...(dst.closedAfter ? { closedAfter: dst.closedAfter } : {}), ...(dst.guessed ? { guessed: true as const } : {}), ...(dst.dayTrip ? { dayTrip: true as const } : {}) });
     if (late) after.push(late);
     else if (heldBack) after.push((dst.dayTrip ? copy.plan.warnings.beforeDayTripArrival : copy.plan.warnings.beforeArrival)(clock(own), clock(toFive(dayStartMin))));
     // Its hours on a date nobody gets there mean nothing more.

@@ -89,7 +89,7 @@ export function travelDayMoves(
 /** A date's travel (`travelAround`) for a day in `cityId`, as the planner's
  *  move. Undefined when nothing is counted. */
 export function travelAsMove(d: DayTravel, cityId: string, trainMinutes: TrainMinutes): TravelMove | undefined {
-  if (d.beforeMin + d.afterMin === 0 && !d.closed && !d.closedAfter) return undefined;
+  if (d.beforeMin + d.afterMin === 0 && !d.closed && !d.closedAfter && !d.timedAfter.length) return undefined;
   // The arrival: the move as it always was, all of it before the day.
   const firstIn = cityId === d.origin ? undefined : FIRST_ARRIVAL_MIN[cityId];
   const leaveBy = leaveByMin(d, cityId);
@@ -164,8 +164,10 @@ export function travelAround(bed: string, origin: string | null, cityId: string,
   const shut = (a: string, b: string) => (a === b ? null : t.closed?.(a, b, d.dayTrip, date) ?? null);
   const closed = shut(from ?? bed, cityId);
   const closedAfter = shut(cityId, bed);
-  // A move on that nobody can make takes no time from the day it follows.
-  const stays = closedAfter && !d.dayTrip ? { afterMin: 0, timedAfter: [] } : {};
+  // A move on that nobody can make takes no time from the day it follows:
+  // shut, or no start that day catches its rides (whose warning stays).
+  const never = !d.dayTrip && d.timedAfter.length > 0 && setOutBy(d.timedAfter) === null;
+  const stays = closedAfter && !d.dayTrip ? { afterMin: 0, timedAfter: [] } : never ? { afterMin: 0 } : {};
   return { ...d, ...stays, ...(closed ? { closed } : {}), ...(closedAfter ? { closedAfter } : {}) };
 }
 
@@ -219,7 +221,11 @@ export function toFive(min: number): number {
 export function leaveByMin(d: DayTravel, cityId: string): number | undefined {
   // Nor for a way out that is shut: a train further on still has its times.
   if (d.afterMin === 0 || cityId === d.bed || d.closedAfter) return undefined;
-  const by = Math.min(LAST_DEPARTURE_MIN[cityId] ?? Infinity, setOutBy(d.timedAfter) ?? Infinity);
+  // Nor when no start makes the rides on (`setOutBy` null): no time works,
+  // not even the city's own last ride out.
+  const rides = setOutBy(d.timedAfter);
+  if (rides === null) return undefined;
+  const by = Math.min(LAST_DEPARTURE_MIN[cityId] ?? Infinity, rides ?? Infinity);
   return by === Infinity ? undefined : by;
 }
 
@@ -289,8 +295,12 @@ export function missedRide(usualStart: number, move: TravelMove | undefined | nu
 }
 
 /** A missed ride in words, setting out at `leave`; when to have left, if
- *  that is no sooner than `from`. */
+ *  that is no sooner than `from`. No time when no start catches them all. */
 export function missedLine(r: MissedRide, leave: number, from: number, dayTrip = false): string {
+  if (r.setOutBy == null) {
+    const u = r.unreached ?? r;
+    return copy.plan.warnings.missedRideAllDay(u.fromName, u.toName, clock(u.leavesMin), dayTrip);
+  }
   const by = Math.floor(r.setOutBy / 5) * 5;
   return copy.plan.warnings.missedRide(r.fromName, r.toName, clock(r.leavesMin), clock(toFive(leave)), by >= from && by < leave ? clock(by) : null, dayTrip);
 }
@@ -312,6 +322,14 @@ export function lateMove(usualStart: number, move: TravelMove | undefined | null
     return missedLine(missed, there, there, move.dayTrip);
   }
   return !move.guessed && toFive(arrivalMin(usualStart, move)) >= DAY_MIN ? w.arrivesAfterMidnight(clock(usualStart)) : null;
+}
+
+/** `lateMove`'s line when no start that day makes the journey at all
+ *  (`setOutBy` null): it rests on the timetable, not on when they wake, so
+ *  the download carries it. Null for every other journey. */
+export function noStartLine(usualStart: number, move: TravelMove | undefined | null): string | null {
+  if (!move || move.closed || move.closedAfter) return null;
+  return missedRide(usualStart, move)?.setOutBy === null ? lateMove(usualStart, move) : null;
 }
 
 /** What to say when they set out early for a ride. Null when they don't. */

@@ -374,8 +374,12 @@ export interface MissedRide {
   toName: string;
   /** When the last of the day leaves. */
   leavesMin: number;
-  /** The latest they could set out and still catch it. */
-  setOutBy: number;
+  /** The latest they could set out and still catch it; null when no start
+   *  catches every ride of the journey. */
+  setOutBy: number | null;
+  /** With `setOutBy` null: the ride no start that day reaches (the first
+   *  missed even setting out at midnight), which may be a later one. */
+  unreached?: Pick<MissedRide, "fromName" | "toName" | "leavesMin">;
 }
 
 /** What a departure adds to the route's minutes for being a slower one. */
@@ -385,16 +389,25 @@ export const slowerBy = (r: TimedRide, leaves: number) => r.slowerMin?.[r.leaves
  *  add to the route's (waiting, and riding a slower one), or the first one
  *  missed. */
 export function followRides(setOut: number, rides: TimedRide[] | undefined): { waitMin: number; missed: MissedRide | null } {
+  const { waitMin, at } = walkRides(setOut, rides ?? []);
+  if (at < 0) return { waitMin, missed: null };
+  const by = setOutBy(rides) ?? null;
+  const gone = (r: TimedRide) => ({ fromName: r.fromName, toName: r.toName, leavesMin: r.leaves[r.leaves.length - 1] });
+  const never = by === null ? rides![walkRides(0, rides!).at] ?? rides![at] : null;
+  return { waitMin, missed: { ...gone(rides![at]), setOutBy: by, ...(never ? { unreached: gone(never) } : {}) } };
+}
+
+/** `followRides`'s sum: the minutes added, and the first ride missed (-1 for none). */
+function walkRides(setOut: number, rides: TimedRide[]): { waitMin: number; at: number } {
   let waitMin = 0;
-  for (const r of rides ?? []) {
+  for (const [i, r] of rides.entries()) {
     const ready = setOut + waitMin + r.readyMin;
-    const end = r.leaves[r.leaves.length - 1];
-    if (ready > end) return { waitMin, missed: { fromName: r.fromName, toName: r.toName, leavesMin: end, setOutBy: setOutBy(rides)! } };
+    if (ready > r.leaves[r.leaves.length - 1]) return { waitMin, at: i };
     if (!r.everyRide) continue;
     const leaves = r.leaves.find((t) => t >= ready)!;
     waitMin += leaves - ready + (r.boardMin ?? 0) + slowerBy(r, leaves);
   }
-  return { waitMin, missed: null };
+  return { waitMin, at: -1 };
 }
 
 /** A hop inside a day on `date`, setting out then: when it gets there, the
@@ -467,14 +480,18 @@ export function ridesTaken(setOut: number, rides: TimedRide[]): (number | null)[
 }
 
 /** The latest a journey can set out and still make every one of its timed
- *  rides; undefined when it has none. */
-export function setOutBy(rides: TimedRide[] | undefined): number | undefined {
+ *  rides; undefined when it has none, null when no start that day makes
+ *  them all (one never gets there in time for the next, however early, or
+ *  it would mean setting out before midnight). */
+export function setOutBy(rides: TimedRide[] | undefined): number | null | undefined {
   if (!rides?.length) return undefined;
   // Backwards: what the later rides need of the earlier ones.
   let by = Infinity;
   for (const r of [...rides].reverse()) {
     const ends = r.leaves.filter((t) => t - r.readyMin + (r.boardMin ?? 0) + slowerBy(r, t) <= by);
+    // A frequent one is taken as it comes, before its last: that still works.
+    if (!ends.length && r.everyRide) return null;
     by = Math.min(by, (ends.length ? ends[ends.length - 1] : r.leaves[0]) - r.readyMin);
   }
-  return by;
+  return by < 0 ? null : by;
 }
