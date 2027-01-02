@@ -37,6 +37,14 @@ export function rejectedNoteSaid(prev: string | null | undefined, next: string |
   return prev !== undefined && next !== null && prev !== next;
 }
 
+/** What `rejectedNoteSaid` compares with next time: the last rejected card
+ *  seen, kept while none is (a send cut off before a word drops the unsent
+ *  message, and the same card comes back: not news, so not said again); on
+ *  the page's arrival, whatever was there. */
+export function rejectedNoteKept(prev: string | null | undefined, next: string | null): string | null {
+  return next ?? (prev === undefined ? null : prev);
+}
+
 /** His line, in his bubble, under the rejected card, and at most one
  *  starter that fills the box (`onChip`), never sent. Not stored as a
  *  message, so he never reads it as something he said. */
