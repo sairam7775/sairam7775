@@ -1,4 +1,4 @@
-import { bandFare, connectingDiscount, throughFare, twoTrainFare } from "./fares";
+import { bandFare, connectingDiscount, threeTrainFare, throughFare, twoTrainFare } from "./fares";
 import type { Edge, Ride, Route, RouteLeg, RouteOptions, Station } from "./types";
 
 export interface Graph {
@@ -602,7 +602,33 @@ function assemble(g: Graph, from: Station, to: Station, searched: Edge[], minute
   // one line with two change stations (`twoTrainFaresChainFree`, tested),
   // and should a ride still be shared, it joins neither pair.
   const alone = (r: Ride | undefined): r is Ride =>
-    r != null && r.fareRun == null && r.fareExact && !r.unpriced && r.fareJpy > 0 && !used.has(r);
+    r != null && r.fareRun == null && r.fareExact && !r.unpriced && r.fareJpy > 0 && !used.has(r) && !chained.has(r);
+  // Through fares over three trains first (fares.ts `threeTrainFare`): the
+  // last ride of one leg, a leg of one ride, and the first ride of the next,
+  // each priced alone as a pair's are. Their rides carry one id, as a
+  // pair's do, so the pass check weighs them as one ticket; none of them
+  // joins a pair. An estimated total makes the route an estimate while each
+  // ride keeps its own exact fare.
+  const chained = new Set<Ride>();
+  const triples: { rides: [Ride, Ride, Ride]; total: number; saving: number; estimate: boolean; legs: number[] }[] = [];
+  for (let i = 0; i + 2 < legs.length; i++) {
+    const [la, lb, lc] = [legs[i], legs[i + 1], legs[i + 2]];
+    if (la.mode === "walk" || lb.mode === "walk" || lc.mode === "walk" || lb.rides.length !== 1) continue;
+    const [a, b, c] = [la.rides[la.rides.length - 1], lb.rides[0], lc.rides[0]];
+    if (!alone(a) || !alone(b) || !alone(c) || a.toStationId !== b.fromStationId || b.toStationId !== c.fromStationId) continue;
+    const hit = threeTrainFare(a.line, a.fromStationId, a.toStationId, b.line, b.toStationId, c.line, c.toStationId);
+    const sum = a.fareJpy + b.fareJpy + c.fareJpy;
+    if (hit && sum - hit.totalJpy > 0) triples.push({ rides: [a, b, c], total: hit.totalJpy, saving: sum - hit.totalJpy, estimate: hit.kind === "estimate", legs: [i, i + 1, i + 2] });
+  }
+  const tripleTaken = triples.filter((p) => !triples.some((q) => q !== p && q.rides.some((r) => p.rides.includes(r))));
+  tripleTaken.forEach((p, n) => {
+    for (const r of p.rides) { r.twoTrainFare = { id: n + 1, savingJpy: p.saving }; chained.add(r); }
+    fareJpy -= p.saving;
+    if (p.estimate) {
+      for (const i of p.legs) legs[i].fareExact = false;
+      allExact = false;
+    }
+  });
   const pairs: { a: Ride; b: Ride; total: number; saving: number }[] = [];
   for (let i = 0; i + 1 < legs.length; i++) {
     const [la, lb] = [legs[i], legs[i + 1]];
@@ -615,9 +641,13 @@ function assemble(g: Graph, from: Station, to: Station, searched: Edge[], minute
   const shared = (p: (typeof pairs)[number]) => pairs.some((q) => q !== p && (q.a === p.b || q.b === p.a));
   const taken = pairs.filter((p) => !shared(p));
   taken.forEach((p, n) => {
-    p.a.twoTrainFare = p.b.twoTrainFare = { id: n + 1, savingJpy: p.saving };
+    p.a.twoTrainFare = p.b.twoTrainFare = { id: tripleTaken.length + n + 1, savingJpy: p.saving };
     fareJpy -= p.saving;
   });
+  const through = [
+    ...tripleTaken.map((p) => ({ fromName: p.rides[0].fromName, toName: p.rides[2].toName, totalJpy: p.total, savingJpy: p.saving })),
+    ...taken.map((p) => ({ fromName: p.a.fromName, toName: p.b.toName, totalJpy: p.total, savingJpy: p.saving })),
+  ];
 
   const ridden = legs.filter((l) => l.mode !== "walk").length;
 
@@ -630,9 +660,7 @@ function assemble(g: Graph, from: Station, to: Station, searched: Edge[], minute
     fareKind: allExact ? "exact" : "estimate",
     unpricedRides,
     transfers: Math.max(0, ridden - 1),
-    ...(taken.length
-      ? { twoTrainFares: taken.map((p) => ({ fromName: p.a.fromName, toName: p.b.toName, totalJpy: p.total, savingJpy: p.saving })) }
-      : {}),
+    ...(through.length ? { twoTrainFares: through } : {}),
   };
 }
 

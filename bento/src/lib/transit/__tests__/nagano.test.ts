@@ -134,7 +134,9 @@ describe("nagano.ts", () => {
     // Kanazawa and Shirakawa-go went through Tokyo or Nagoya: four more.
     expect(changed.filter((x) => kanazawaSide.some((c) => x.split(">").includes(c))).sort()).toEqual(["kanazawa>matsumoto", "matsumoto>kanazawa", "matsumoto>shirakawa-go", "shirakawa-go>matsumoto"]);
     expect(changed.filter((x) => x.split(">").includes("kawagoe")).sort()).toEqual(["kawagoe>matsumoto", "matsumoto>kawagoe"]);
-    expect(changed).toHaveLength(42);
+    // Izu (seed/izu.ts) reaches Matsumoto through Tokyo, like Tokyo itself: two more.
+    expect(changed.filter((x) => x.split(">").includes("izu")).sort()).toEqual(["izu>matsumoto", "matsumoto>izu"]);
+    expect(changed).toHaveLength(44);
   }, WHOLE_NETWORK_MS);
 });
 

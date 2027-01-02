@@ -1182,6 +1182,10 @@ Explained in `../docs/bento/30-software/transit.md`.
   A through fare over two trains (`twoTrainFare`, transit.md) is a saving
   on the pair, never a fare run: the rides keep their own fares so a pass
   covering one of them is weighed right (`engine/passes.ts`).
+  One JR ticket over three trains in a row is `threeTrainFare` (the Hikari
+  to Mishima, the local back to Atami and the Ito Line on): taken before
+  the pairs, its rides never in a pair, one id on all three; an estimated
+  total makes the route `~¥` while each ride stays exact.
 - `seed/kansai-sanyo.ts` is the one source of truth for the corridor; the
   tests, the CLI and `supabase/seed_transit.sql` all derive from it. Never
   edit the SQL by hand.
@@ -1339,6 +1343,35 @@ Explained in `../docs/bento/30-software/transit.md`.
   fails from 1 March 2027 (the timetables), 1 April (Shirane) and 1 November
   2027 (the open-air bath's short Wednesdays of 2028). Not in the Tokyo Wide
   Pass list.
+- `seed/izu.ts` is the Izu Peninsula: one area, `izu`, hub Ito (Mishima has
+  no city). The Kodama from Tokyo to Atami and Mishima, from the west the
+  Kodama to Atami and the Hikari to Mishima (each pair its own line name),
+  JR's locals to Atami from Yokohama, Ofuna and Odawara and Atami – Mishima,
+  the locals from Atami through onto the Izukyu Line (one line name, JR's
+  fare on Atami – Ito, Izukyu's beyond, `THROUGH_FARES.izukyu`), the Odoriko
+  from Tokyo to three Izukyu stations (operator `izukyu`; its four daily
+  trains each way in `DEPARTURES` to an assumed 12 March 2027), the Sunzu
+  Line and the bus to Shuzenji Onsen. A Shinkansen or local on to Ito on
+  one JR ticket is a `TWO_TRAIN_FARES` row, the Hikari to Mishima and the
+  locals back through Atami on to Ito a `threeTrainFare` row (Shin-Osaka's
+  an estimate); from Tokyo the two tickets already equal JR's one. The Mishima
+  Hikari are untimed (known for one holiday date only). The Tokyo Wide
+  Pass counts only Izukyu's local trains between its stations (the Odoriko
+  is in its `excludeLines`). Tokai Bus's times are only on NAVITIME's
+  service, so Mount Omuro and the seven falls have no station. The ropeway's
+  `partly` is in `place-shelter.test.ts`'s later-draft list, not 0059.
+  Known blockers before loading live (transit.md): no ride to or from a
+  place with no station, the hub's rides on a stay and day-trip ride fares
+  not counted, no last train or bus, few rain-day places, Odawara's lines,
+  the untimed Mishima Hikari, Mount Omuro's full visit for a wheelchair
+  user, the Osaka and Narai journeys that differ by direction, and an
+  estimated three-train fare that the pass check still counts as exact.
+  `izu.test.ts` fails from 1 March 2027 (timetables, with three other
+  files), 13 March (the Sunzu fare) and 1 November 2027 (2028's festival and
+  Tokai-kan dates).
+  Its edges start at Tokyo, Odawara, Yokohama, Ofuna, Nagoya, Kyoto and
+  Shin-Osaka, so a test that builds a graph without Takayama (Nagoya's
+  station) leaves Izu out too.
 - `seed/hakodate.ts` holds the first real flight (Haneda – Hakodate, a
   typical fare) beside the Hayabusa, whose Tokyo, Sendai and Shin-Aomori
   rides are each one exact through edge, so the Japan Rail Pass (which now

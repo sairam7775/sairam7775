@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { allPlaces } from "@/lib/places/seed";
 import { SHELTER_LEVELS } from "@/lib/engine/shelter";
+import { placesSeedSql } from "@/lib/places/export-sql";
 
 const dir = join(process.cwd(), "supabase/migrations");
 const read = (f: string) => readFileSync(join(dir, f), "utf8").replace(/\r\n/g, "\n");
@@ -65,13 +66,39 @@ it("leaves the shared plan alone: no page reads shelter", () => {
   expect(flat).not.toMatch(/shared_trip/);
 });
 
-it("sets each level by id on exactly the seed places that carry their own", () => {
+// Drafted after 0059 ran on live (2 January 2027): the draft-only seed
+// upsert brings their level, so 0059 doesn't name them.
+const LATER = new Set(["izu-shimoda-ropeway"]);
+
+it("sets each level by id on exactly the seed places that carry their own, drafts added after it aside", () => {
   for (const level of SHELTER_LEVELS) {
     const set = code.match(new RegExp(`update places set shelter = '${level}' where id in \\(([^)]*)\\);`));
     const ids = set ? [...set[1].matchAll(/'([^']+)'/g)].map(([, id]) => id).sort() : [];
-    expect(ids, level).toEqual(allPlaces.filter((p) => p.shelter === level).map((p) => p.id).sort());
+    expect(ids, level).toEqual(allPlaces.filter((p) => p.shelter === level && !LATER.has(p.id)).map((p) => p.id).sort());
   }
   expect(code).not.toMatch(/update places set shelter[^;]*verification_status/);
+  // Each later draft has a level of its own, and 0059 never named it.
+  for (const id of LATER) {
+    expect(allPlaces.find((p) => p.id === id)?.shelter, id).toBeDefined();
+    expect(code, id).not.toContain(`'${id}'`);
+  }
+});
+
+// The draft-only upsert can't reach a verified row, so a later draft's level
+// lands only while it is still a draft: its seed row must be a draft with its
+// level, and no migration may have verified it or set its level by id. (The
+// live table isn't read here: verifying one of these before its seed row is
+// loaded would need its level set by id in a migration.)
+it("keeps every later draft a draft that carries its level, verified by no migration", () => {
+  const sql = placesSeedSql(allPlaces);
+  for (const id of LATER) {
+    const start = sql.indexOf(`  ('${id}', `);
+    expect(start, id).toBeGreaterThan(-1);
+    const row = sql.slice(start, sql.indexOf("\n", start));
+    expect(row, id).toContain("'draft'");
+    expect(row, id).toContain(`'${allPlaces.find((p) => p.id === id)!.shelter}'`);
+    for (const f of readdirSync(dir).filter((x) => x.endsWith(".sql"))) expect(read(f), `${f} ${id}`).not.toContain(`'${id}'`);
+  }
 });
 
 it("apply_proposal_with_dates is 0041's, plus the mark's stale check on the day's old date, before the dates move", () => {

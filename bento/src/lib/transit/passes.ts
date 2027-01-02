@@ -172,7 +172,13 @@ export const RAIL_PASSES: RailPass[] = [
   // pass and the JR EAST Pass, and that the JR EAST Pass, not this one,
   // covers JR Bus Kanto's bus up. Unconfirmed from JR, whose pass pages
   // refuse automated reads, so no saving is shown for Takasaki,
-  // Naganohara-Kusatsuguchi or the bus.
+  // Naganohara-Kusatsuguchi or the bus. The Izukyu Line (seed/izu.ts): the
+  // page read on 5 December 2026 names Izu Kyuko, so its local trains
+  // between its own stations (Ito to Izukyu-Shimoda) count. Nothing read
+  // says how far the JR approach is covered, so Atami and JR's Ito Line
+  // aren't claimed, and the Odoriko, one fare from Tokyo, is left out
+  // (`excludeLines`): counting it would claim the JR part. (Izukyu's own
+  // site only advertises the pass.)
   {
     id: "tokyo-wide-3",
     family: "tokyo-wide",
@@ -181,7 +187,7 @@ export const RAIL_PASSES: RailPass[] = [
     days: 3,
     priceJpy: 16_000,
     coverage: {
-      operators: ["jr-east", "tokyo-monorail", "rinkai", "fujikyu"],
+      operators: ["jr-east", "tokyo-monorail", "rinkai", "fujikyu", "izukyu"],
       stations: [
         "akihabara", "asagaya", "asakusabashi", "ebisu", "fuji-q-highland", "fujisan", "fujisawa", "gotanda", "hamamatsucho", "haneda-t1-t2", "haneda-t3",
         "harajuku", "higashi-nakano", "ichigaya", "iidabashi", "ikebukuro", "ishikawacho", "jr-nikko", "kamakura", "kanda",
@@ -191,8 +197,9 @@ export const RAIL_PASSES: RailPass[] = [
         "shibuya", "shimbashi", "shimoyoshida", "shin-kiba", "shin-okubo", "shinagawa", "shinagawa-seaside", "shinanomachi", "shinjuku",
         "shinonome", "sugamo", "suidobashi", "tabata", "takadanobaba", "takanawa-gateway", "tamachi", "tennozu-isle",
         "tokyo", "tokyo-teleport", "ueno", "uguisudani", "utsunomiya", "yokohama", "yotsuya", "yoyogi", "yurakucho",
+        "ito", "jogasaki-kaigan", "izu-kogen", "kawazu", "izukyu-shimoda",
       ],
-      excludeLines: ["Tokaido Shinkansen"],
+      excludeLines: ["Tokaido Shinkansen", "Odoriko"],
     },
     checkedOn: "2026-12-05",
     source: "https://www.jreast.co.jp/en/multi/pass/tokyowidepass.html",
