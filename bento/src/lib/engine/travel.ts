@@ -132,6 +132,16 @@ function frozen(r: Route | null): Route | null {
   return Object.freeze(r);
 }
 
+/** A listed station's feet: the stations one ride (not a walk) joins to
+ *  it that aren't listed themselves, in the direction of travel: rides from
+ *  each to `listed` going up (`up`), from `listed` to each coming down. The
+ *  ropeway's foot below Mount Hakodate; Tateyama Station and Ogizawa below
+ *  the Alpine Route. A place near one may walk straight to it. */
+export function feetOf(graph: Graph, listed: string, up: boolean): Station[] {
+  if (up) return [...graph.stations.values()].filter((s) => !rideOnly(s.id) && (graph.out.get(s.id) ?? []).some((e) => e.to === listed && e.mode !== "walk"));
+  return (graph.out.get(listed) ?? []).filter((e) => e.mode !== "walk" && !rideOnly(e.to)).map((e) => graph.stations.get(e.to)!);
+}
+
 /** Door to door over the P3 graph, or on foot when walking straight there
  *  is quicker: the graph alone goes through stations, so the museum across
  *  the road from the castle park looked half an hour away and a day went
@@ -207,23 +217,20 @@ export function travelFromGraph(graph: Graph, opts: { mobility?: readonly string
     if (direct != null && direct <= DIRECT_WALK_MAX_MIN && !steepByTrain(a) && !steepByTrain(b) && (!leg || direct < leg.minutes)) leg = onFoot(direct, true);
     return leg;
   };
-  // A listed station's foot: an unlisted station one ride from it (the
-  // ropeway's foot below Mount Hakodate; Tateyama Station and Ogizawa below
-  // the Alpine Route), in the direction of travel.
   const feet = new Map<string, Station[]>();
-  const feetOf = (listed: string, up: boolean): Station[] => {
+  const feetOfHere = (listed: string, up: boolean): Station[] => {
     const k = `${listed}>${up}`;
-    if (!feet.has(k)) feet.set(k, up
-      ? [...graph.stations.values()].filter((s) => !rideOnly(s.id) && (graph.out.get(s.id) ?? []).some((e) => e.to === listed && e.mode !== "walk"))
-      : (graph.out.get(listed) ?? []).filter((e) => e.mode !== "walk" && !rideOnly(e.to)).map((e) => graph.stations.get(e.to)!));
+    if (!feet.has(k)) feet.set(k, feetOf(graph, listed, up));
     return feet.get(k)!;
   };
-  /** The place `p`, not at a listed station, taken to walk straight to each
-   *  foot of `listed` instead of to its own station, within the usual caps. */
+  /** The place `p` taken to walk straight to each foot of `listed` instead
+   *  of to its own station, within the usual caps. A place at a listed
+   *  station never does: `directWalkMin` gives it no straight walk to a
+   *  station elsewhere. */
   const viaFeet = (p: PlaceInput, listed: string, up: boolean): PlaceInput[] => {
-    if (p.nearestStation == null || rideOnly(p.nearestStation) || steepByTrain(p)) return [];
+    if (p.nearestStation == null || steepByTrain(p)) return [];
     const out: PlaceInput[] = [];
-    for (const f of feetOf(listed, up)) {
+    for (const f of feetOfHere(listed, up)) {
       if (f.id === p.nearestStation || f.lat == null || f.lon == null) continue;
       const min = directWalkMin(p, { ...p, id: `station:${f.id}`, category: "station", nearestStation: f.id, lat: f.lat, lon: f.lon });
       if (min == null || min > DIRECT_WALK_MAX_MIN || (hardNeed && min > MOBILITY_WALK_MAX_MIN)) continue;

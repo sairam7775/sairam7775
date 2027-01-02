@@ -218,6 +218,10 @@ describe("Hakodate's places", () => {
     const wheel = travelFromGraph(g, { mobility: ["wheelchair"] });
     expect(wheel(get("hkd-orthodox-church"), summit)).toMatchObject({ minutes: 31 });
     expect(wheel(get("hkd-orthodox-church"), summit)!.detail).not.toContain("about");
+    // Cape Tachimachi, beyond the mountain, is 32 minutes' straight walk from
+    // the foot, past the 20-minute cap: tram, walk and ropeway, as before.
+    for (const [a, b] of [[get("hkd-tachimachi-cape"), summit], [summit, get("hkd-tachimachi-cape")]])
+      expect(hop(a, b), `${a.id} → ${b.id}`).toMatchObject({ minutes: 50, fareJpy: 1450 });
     // Nor does a steep place, which never walks straight in place of a ride.
     const steep = { ...get("hkd-orthodox-church"), id: "steep-church", physicalDemand: 0.6 };
     expect(hop(steep, summit)).toMatchObject({ minutes: 31 });

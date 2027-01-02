@@ -6,7 +6,7 @@ import { copy } from "@/copy";
 import { stations as seedStations, edges as seedEdges } from "@/lib/transit/seed";
 import { placeSeeds } from "@/lib/places/seed";
 import { seedToPlaceInput } from "@/lib/places/seed/to-input";
-import { CASTLE_DETOUR, DIRECT_WALK_MAX_MIN, MOBILITY_WALK_MAX_MIN, metresBetween, NO_STRAIGHT_WALK_STATIONS, travelFromGraph } from "../travel";
+import { CASTLE_DETOUR, DIRECT_WALK_MAX_MIN, feetOf, MOBILITY_WALK_MAX_MIN, metresBetween, NO_STRAIGHT_WALK_STATIONS, travelFromGraph } from "../travel";
 
 // Stations with no city: route() would open the fewer-changes window here.
 const stations: Station[] = ["a", "b", "c", "d", "h"].map((id) => ({ id, name: id, lines: [], cityId: null }));
@@ -114,12 +114,13 @@ describe("travelFromGraph", () => {
 
   it("walks straight only to a listed station's foot in the valley, never up to another listed station", () => {
     const graph = buildGraph(seedStations, seedEdges);
-    const listed = (id: string) => NO_STRAIGHT_WALK_STATIONS.has(id);
     // The stations one ride from a listed station that aren't listed
-    // themselves: each is a station a walk on the flat reaches. A new
-    // station here needs that check before it's added.
-    const feet = Object.fromEntries([...NO_STRAIGHT_WALK_STATIONS].map((s) => [s, (graph.out.get(s) ?? []).filter((e) => e.mode !== "walk" && !listed(e.to)).map((e) => e.to).sort()]).filter(([, f]) => f.length));
-    expect(feet).toEqual({ bijodaira: ["tateyama-station"], "kurobe-dam": ["ogizawa"], "hakodateyama-sancho": ["hakodateyama-sanroku"] });
+    // themselves, both ways: each is a station a walk on the flat reaches.
+    // A new one here needs that check before it's added.
+    for (const up of [true, false]) {
+      const feet = Object.fromEntries([...NO_STRAIGHT_WALK_STATIONS].map((s) => [s, feetOf(graph, s, up).map((f) => f.id).sort()]).filter(([, f]) => f.length));
+      expect(feet, up ? "up" : "down").toEqual({ bijodaira: ["tateyama-station"], "kurobe-dam": ["ogizawa"], "hakodateyama-sancho": ["hakodateyama-sanroku"] });
+    }
     // A place 400 m from Tateyama Station, filed at another station, walks
     // there (an estimate) and takes the cable car up to Bijodaira: never a
     // straight walk up, never a shortcut to a station above.
@@ -138,6 +139,30 @@ describe("travelFromGraph", () => {
     const dam = { ...base, id: "dam", nearestStation: "kurobe-dam", lat: 36.5667, lon: 137.6636 } as unknown as PlaceInput;
     expect(travel(terrace, dam)!.detail).not.toContain("about");
     expect(travel(terrace, dam)!.lines.join(" ")).toContain("Kurobe Cable Car");
+  });
+
+  it("never takes a listed station for a foot, nor lets a place at a listed station walk to one", () => {
+    // A made-up mountain on real listed ids: Murodo and Daikanbo (listed)
+    // joined by a slow ride, and a foot station below Daikanbo, 400 m from a
+    // place at Murodo by position.
+    const st: Station[] = [
+      { id: "murodo", name: "Murodo", lines: [], cityId: null, lat: 35, lon: 135 },
+      { id: "daikanbo", name: "Daikanbo", lines: [], cityId: null, lat: 35.01, lon: 135 },
+      { id: "foot", name: "Foot", lines: [], cityId: null, lat: north(400), lon: 135 },
+    ];
+    const ed = [...ride("murodo", "daikanbo", "Slow", 60), ...ride("foot", "daikanbo", "Lift", 5)];
+    const graph = buildGraph(st, ed);
+    // Daikanbo's feet, both ways: the foot, never Murodo, which is listed.
+    for (const up of [true, false]) expect(feetOf(graph, "daikanbo", up).map((s) => s.id), String(up)).toEqual(["foot"]);
+    // A place at Murodo keeps the graph's way (60 minutes and the walks),
+    // never a straight walk down to the foot and the lift (about 17).
+    const p = { id: "p", nearestStation: "murodo", stationWalkMin: 1, lat: 35, lon: 135 } as unknown as PlaceInput;
+    const q = { id: "q", nearestStation: "daikanbo", stationWalkMin: 1, lat: 35.01, lon: 135 } as unknown as PlaceInput;
+    const travel = travelFromGraph(graph);
+    for (const [a, b] of [[p, q], [q, p]]) {
+      expect(travel(a, b)!.lines.join(" "), `${a.id} → ${b.id}`).toContain("Slow");
+      expect(travel(a, b)!.detail, `${a.id} → ${b.id}`).not.toContain("about");
+    }
   });
 
   it("names only real stations as reached by rides alone, so a renamed one can't drop out quietly", () => {
