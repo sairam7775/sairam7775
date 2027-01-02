@@ -3029,7 +3029,7 @@ export const en = {
         },
         seat: {
           heading: "Book a seat with luggage space",
-          body: "It costs no more than an ordinary reserved seat. Strollers don't count as big cases: for one, book this seat only if you want the space behind it.",
+          body: "It costs no more than an ordinary reserved seat. A stroller doesn't count as a big case: book this seat for one only if you want the space behind it.",
           alt: "Bento Man in the last row of seats on a train, with his suitcase in the space behind him",
           steps: [
             { text: "Book online from one month before you travel, or at a reserved-seat ticket machine or JR ticket office. With a JR Pass, ask at the ticket office." },
