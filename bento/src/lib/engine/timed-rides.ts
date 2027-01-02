@@ -202,16 +202,37 @@ export const DEPARTURES: Record<string, Departures> = {
   // later arrival; where two daily buses do, the non-stop one.
   "naganohara-kusatsuguchi>kusatsu-onsen-bt": trains("7:54>8:19", "8:54>9:22", "10:26>10:54", "11:31>11:59", "12:12>12:37", "12:31>12:53", "13:26>13:51", "14:25>14:53", "14:45>15:07", "15:32>15:57", "16:54>17:19", "17:40>18:08", "18:40>19:05", "19:37>20:02", "20:48>21:13"),
   "kusatsu-onsen-bt>naganohara-kusatsuguchi": trains("6:20>6:45", "6:50>7:15", "8:10>8:38", "9:20>9:48", "10:25>10:53", "11:00>11:28", "12:00>12:22", "13:20>13:45", "14:40>15:02", "15:50>16:15", "17:00>17:25", "18:35>19:00", "19:50>20:15"),
+  // Alpico's express bus between Nagano Station's East Exit and Ogizawa, for
+  // the Alpine Route (seed/tateyama.ts): every bus of its 2026 season
+  // timetable, 15 April to 30 November 2026, all daily
+  // (alpico.co.jp/traffic/express/nagano_omachi/, read 2 January 2027).
+  // 2027's aren't out: the rides' notes say so. Recheck in March.
+  "nagano>ogizawa": trains("7:50>9:25", "8:15>10:00", "8:50>10:35", "10:30>12:15", "13:00>14:45", "14:30>16:15"),
+  "ogizawa>nagano": trains("10:30>12:20", "12:00>13:50", "13:40>15:30", "14:40>16:30", "15:40>17:30", "17:00>18:50"),
 };
 
+/** The Tateyama Kurobe Alpine Route's rides, each way, from Tateyama
+ *  Station to Ogizawa and on to Nagano by Alpico's bus (seed/tateyama.ts):
+ *  shut from 1 December to 14 April. Its operator plans the 2027 season
+ *  from 15 April to 30 November, the same dates as 2026's
+ *  (alpen-route.com/_wp/information/154483, read 2 January 2027). The
+ *  Chitetsu train to Tateyama Station runs all year and isn't here. */
+function alpineRoute(): Record<string, string> {
+  const stops = ["tateyama-station", "bijodaira", "murodo", "daikanbo", "kurobedaira", "kurobeko"];
+  const pairs: [string, string][] = [...stops.slice(1).map((s, i) => [stops[i], s] as [string, string]).filter(([a]) => a !== "kurobeko"), ["kurobe-dam", "ogizawa"], ["ogizawa", "nagano"]];
+  return Object.fromEntries(pairs.flatMap(([a, b]) => [[`${a}>${b}`, "12-01..04-14"], [`${b}>${a}`, "12-01..04-14"]]));
+}
+
 /** Rides shut for part of every year, as `closedYearly` writes it. Only a
- *  dead end's: the router takes no date, so a ride that other cities'
- *  journeys go by would still be routed over. The bus to Kamikochi runs from
- *  17 April to 15 November "every year" (visit-nagano.alpico.co.jp, read 27
- *  December 2026); no car or taxi may go up instead. */
+ *  dead end's, or a crossing no other journey takes (the Alpine Route,
+ *  whose test keeps it so): the router takes no date, so a ride that other
+ *  cities' journeys go by would still be routed over. The bus to Kamikochi
+ *  runs from 17 April to 15 November "every year" (visit-nagano.alpico.co.jp,
+ *  read 27 December 2026); no car or taxi may go up instead. */
 export const NOT_RUNNING: Record<string, string> = {
   "shin-shimashima>kamikochi-terminal": "11-16..04-16",
   "kamikochi-terminal>shin-shimashima": "11-16..04-16",
+  ...alpineRoute(),
 };
 
 /** A ride of a journey that is shut on its date. It has no departures, so it
