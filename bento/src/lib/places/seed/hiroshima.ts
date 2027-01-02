@@ -1,7 +1,28 @@
 import { draft, type PlaceSeed } from "./types";
 import { afterHoliday } from "./holiday-shift";
+import { datesFrom } from "./dates-from";
 
 const c = "hiroshima-city";
+
+/** The Carp's 2027 home games at Mazda Stadium, league and interleague (the
+ *  dark and grey days of the club's 2027 schedule, as of 4 November 2026,
+ *  linked from carp.co.jp/news/20261104_02, read 31 December 2026). Start
+ *  times aren't announced yet. Away games, off days and reserve days
+ *  (21–24 June, and the home reserves of 10 and 22 September) are not here. */
+export const CARP_HOME_2027 = [
+  "2027-03-30", "2027-03-31",
+  "2027-04-01", "2027-04-06", "2027-04-07", "2027-04-13", "2027-04-14", "2027-04-15", "2027-04-16", "2027-04-17", "2027-04-18",
+  "2027-04-23", "2027-04-24", "2027-04-25", "2027-04-30",
+  "2027-05-01", "2027-05-02", "2027-05-07", "2027-05-08", "2027-05-09", "2027-05-11", "2027-05-12", "2027-05-13",
+  "2027-05-18", "2027-05-19", "2027-05-28", "2027-05-29", "2027-05-30",
+  "2027-06-04", "2027-06-05", "2027-06-06", "2027-06-15", "2027-06-16", "2027-06-17", "2027-06-18", "2027-06-19", "2027-06-20",
+  "2027-06-29", "2027-06-30",
+  "2027-07-01", "2027-07-02", "2027-07-03", "2027-07-04", "2027-07-09", "2027-07-10", "2027-07-11",
+  "2027-07-24", "2027-07-25", "2027-07-27", "2027-07-28",
+  "2027-08-06", "2027-08-07", "2027-08-08", "2027-08-13", "2027-08-14", "2027-08-15", "2027-08-17", "2027-08-18", "2027-08-19",
+  "2027-08-24", "2027-08-25", "2027-08-26", "2027-08-27", "2027-08-28", "2027-08-29",
+  "2027-09-11", "2027-09-12", "2027-09-17", "2027-09-18", "2027-09-19", "2027-09-20", "2027-09-23",
+];
 
 /** Hiroshima — 20 drafts. Seed values throughout; verify hours and prices. */
 export const hiroshima: PlaceSeed[] = [
@@ -42,7 +63,7 @@ export const hiroshima: PlaceSeed[] = [
     tip: "Free, underground, and a different register from the museum: a single circular room and the names. If the museum was too much, this is where to sit.",
     cost: 0, pairs: ["hir-peace-museum"], closedYearly: ["12-30..12-31"], sources: ["hiro-tsuitokinenkan.go.jp"] }),
 
-  draft({ id: "hir-orizuru-tower", city: c, name: "Orizuru Tower", nameJa: "おりづるタワー", category: "viewpoint", lat: 34.3948, lon: 132.4548,
+  draft({ id: "hir-orizuru-tower", city: c, name: "Orizuru Tower", nameJa: "おりづるタワー", category: "viewpoint", shelter: "partly", lat: 34.3948, lon: 132.4548,
     station: "genbaku-domu-mae", walk: 2, tags: ["popculture"], energy: 0.1, crowd: 0.4, discovery: 0.3, signature: 0.5,
     taste: 30, typical: 45, full: 75, opens: "10:00", closes: "18:00",
     crowdNote: "Rarely a wait.",
@@ -122,7 +143,7 @@ export const hiroshima: PlaceSeed[] = [
     tip: "Weekday guided tours only, booked ahead online; you see the assembly line, which is the point. Twenty minutes from the station on the JR Kure line to Mukainada. For people who like factories.",
     cost: 0, sources: ["mazda.com"] }),
 
-  draft({ id: "hir-mitaki-dera", city: c, name: "Mitaki-dera", nameJa: "三瀧寺", category: "temple", lat: 34.4140, lon: 132.4390,
+  draft({ id: "hir-mitaki-dera", city: c, name: "Mitaki-dera", nameJa: "三瀧寺", category: "temple", shelter: "outdoor", lat: 34.4140, lon: 132.4390,
     station: null, walk: null, tags: ["shrines", "nature"], energy: 0.5, crowd: 0.15, discovery: 0.85, signature: 0.6, physical: 0.5,
     taste: 30, typical: 60, full: 90, opens: "08:00", closes: "17:00", hoursVary: true,
     crowdNote: "A handful of locals. On November weekends, a few more.",
@@ -146,16 +167,18 @@ export const hiroshima: PlaceSeed[] = [
 
   // Two minutes' walk from Fudoin-mae on the Astram Line: dive-hiroshima.com/en/explore/3237
   // and ja.wikipedia (不動院 (広島市), which gives the position), read 23 Nov 2026.
-  draft({ id: "hir-fudoin", city: c, name: "Fudoin", nameJa: "不動院", category: "temple", lat: 34.427028, lon: 132.471111,
+  draft({ id: "hir-fudoin", city: c, name: "Fudoin", nameJa: "不動院", category: "temple", shelter: "outdoor", lat: 34.427028, lon: 132.471111,
     station: "fudoin-mae", walk: 2, tags: ["shrines", "history"], energy: 0.15, crowd: 0.1, discovery: 0.9, signature: 0.5,
     taste: 15, typical: 30, full: 45, opens: "09:00", closes: "17:00",
     crowdNote: "Empty.",
     tip: "The only National Treasure building in Hiroshima that survived the bomb — a 1540 hall four kilometres from the hypocentre. Nobody comes. Astram line to Fudoin-mae, two minutes.",
     cost: 0, sources: ["wikivoyage", "dive-hiroshima.com"] }),
 
+  // Gate open 6:10 to 19:00 (開門 6:10 閉門 19:00), the amulet office 9:00 to
+  // 16:00: hiroshima-toshogu.or.jp/info/gokigan.html, read 31 Dec 2026.
   draft({ id: "hir-toshogu", city: c, name: "Hiroshima Toshogu", nameJa: "広島東照宮", category: "shrine", lat: 34.4045, lon: 132.4770,
     station: "hiroshima", walk: 10, tags: ["shrines"], energy: 0.3, crowd: 0.15, discovery: 0.7, signature: 0.4, physical: 0.3,
-    taste: 15, typical: 30, full: 45,
+    taste: 15, typical: 30, full: 45, opens: "06:10", closes: "19:00",
     crowdNote: "Empty apart from local walkers.",
     tip: "Up a long staircase behind the station, with a view back over the city and a shrine that survived 1945 with its gate intact. Ten minutes from the Shinkansen — a good use of a spare half hour.",
     cost: 0, sources: ["wikivoyage"] }),
@@ -174,12 +197,15 @@ export const hiroshima: PlaceSeed[] = [
     tip: "The bar district: several hundred small places across a few blocks, most of them a counter and ten stools. Grilled oysters and local sake are the order. Pick a door with a handwritten menu and go in.",
     cost: 0, pairs: ["hir-okonomimura"], sources: ["wikivoyage"] }),
 
+  // A game is a dated event, not a place with daily hours: closed on every
+  // day of 2027 without a home game (CARP_HOME_2027 above); no hours until
+  // the start times are published.
   draft({ id: "hir-carp-game", city: c, name: "Carp game at Mazda Stadium", nameJa: "マツダスタジアム", category: "sport", lat: 34.3925, lon: 132.4845,
     station: "hiroshima", walk: 10, tags: ["popculture"], energy: 0.15, crowd: 0.8, discovery: 0.4, signature: 0.6,
     taste: 90, typical: 180, full: 240,
     crowdNote: "Sells out most weekends; weeknight games are easier and the atmosphere is the same.",
-    tip: "Hiroshima's baseball team has the loudest, most coordinated fans in Japan, and a home game is the best evening the city has from late March to early October. Buy online ahead — the cheap outfield seats are the fun ones. Ten minutes' walk from the station along a road painted red.",
-    cost: 2500, booking: "required", lead: 30, sources: ["carp.co.jp"] }),
+    tip: "Hiroshima's baseball team has the loudest, most coordinated fans in Japan, and a home game is the best evening the city has from late March to early October. Buy online ahead — the cheap outfield seats are the fun ones. Ten minutes' walk from the station along a road painted red. Home game dates for 2027 are out, but start times for 2027 aren't announced yet: check the club's schedule before you plan the day.",
+    cost: 2500, booking: "required", lead: 30, closedDates: datesFrom("2027-01-01", "2027-12-31").filter((d) => !CARP_HOME_2027.includes(d)), sources: ["carp.co.jp/news/20261104_02", "carp.co.jp"] }),
 
   draft({ id: "hir-ogonzan", city: c, name: "Mount Ogonzan", nameJa: "黄金山", category: "viewpoint", lat: 34.3745, lon: 132.4885,
     station: null, walk: null, tags: ["nature"], energy: 0.5, crowd: 0.1, discovery: 0.9, signature: 0.4, physical: 0.5,
@@ -188,7 +214,7 @@ export const hiroshima: PlaceSeed[] = [
     tip: "A 220-metre hill south-east of the centre with the city's night view: the whole delta, the port, and the Inland Sea islands. A steep forty-minute walk up from the bottom, or a taxi to the top. Bring the walk down for the lights.",
     cost: 0, skipIf: ["limited_mobility"], sources: ["wikivoyage"] }),
 
-  draft({ id: "hir-botanical-garden", city: c, name: "Hiroshima Botanical Garden", nameJa: "広島市植物公園", category: "garden", lat: 34.3720, lon: 132.3970,
+  draft({ id: "hir-botanical-garden", city: c, name: "Hiroshima Botanical Garden", nameJa: "広島市植物公園", category: "garden", shelter: "partly", lat: 34.3720, lon: 132.3970,
     station: null, walk: null, tags: ["nature"], energy: 0.3, crowd: 0.2, discovery: 0.7, signature: 0.3,
     taste: 45, typical: 90, full: 150, opens: "09:00", closes: "16:30", closedWeekdays: [5],
     crowdNote: "Families at weekends; near-empty on weekdays.",

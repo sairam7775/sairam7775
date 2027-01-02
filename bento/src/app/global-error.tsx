@@ -5,7 +5,9 @@ import { copy } from "@/copy";
 import { trackError } from "@/lib/analytics/client";
 
 /** Last resort, when the root layout itself fails: it replaces the whole
- *  document, so it can't rely on the app's stylesheet. */
+ *  document, so it can't rely on the app's stylesheet. Next draws it only
+ *  with scripts: without them a root-layout failure is an empty page (the
+ *  prerendered `_global-error.html` is Next's own, not this one). */
 export default function GlobalError({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   useEffect(() => {
     trackError(error, { digest: error.digest ?? null, boundary: "root" });
@@ -19,10 +21,12 @@ export default function GlobalError({ error, retry }: { error: Error & { digest?
             {copy.status.globalError.body}
           </p>
           {error.digest && <p style={{ fontFamily: "monospace", fontSize: 12, color: "#8a7f82" }}>{copy.common.reference(error.digest)}</p>}
+          {/* Reads again in place: nothing navigates, so the address
+              (path, query and hash) stays as it was. */}
           <button
             type="button"
             onClick={() => retry()}
-            style={{ minHeight: 44, padding: "0 20px", border: 0, borderRadius: 999, background: "#e8673a", color: "#fff", fontSize: 16 }}
+            style={{ minHeight: 44, padding: "0 20px", border: 0, borderRadius: 999, background: "#e8673a", color: "#fff", fontSize: 16, cursor: "pointer" }}
           >
             {copy.common.tryAgain}
           </button>

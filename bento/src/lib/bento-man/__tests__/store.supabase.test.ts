@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { copy } from "@/copy";
 import { buildGraph } from "@/lib/transit/graph";
 import { SupabaseStore } from "../store.supabase";
-import { OutcomeUnknownError, StaleDayError, TripNotFoundError } from "../store";
+import { OutcomeUnknownError, PlanChangedError, StaleDayError, TripNotFoundError } from "../store";
 import { buildTripView, dayCoverage } from "../trip-view";
 import { planDocument } from "@/lib/trips/plan-document";
 import { baseMatches, computeDayDiff, dayBase, type Proposal } from "../diff";
@@ -23,9 +23,21 @@ function fixture() {
   const selectCalls: [string, string][] = [];
   const updates: [string, Record<string, unknown>][] = [];
   const inserts: Record<string, unknown>[] = [];
+  /** A select naming a column matching `match` on `table` fails with `error`
+   *  (a database without that column). */
+  const columnErrors: Record<string, { match: RegExp; error: unknown }> = {};
+  const failing = (error: unknown) => {
+    const q = Promise.resolve({ data: null, error }) as Promise<{ data: null; error: unknown }> & Record<string, unknown>;
+    for (const k of ["eq", "in", "order", "limit", "range", "maybeSingle", "single"]) q[k] = () => q;
+    return q;
+  };
   const from = vi.fn((table: string) => {
     const query = Object.assign(Promise.resolve({ data: structuredClone(rows[table]), error: errors[table] ?? null }), {
-      select: (columns: string) => { selectCalls.push([table, columns]); return query; },
+      select: (columns: string) => {
+        selectCalls.push([table, columns]);
+        const bad = columnErrors[table];
+        return bad && bad.match.test(columns) ? failing(bad.error) : query;
+      },
       eq: () => query, in: () => query, order: () => query, limit: () => query, range: () => query,
       maybeSingle: () => query, single: () => query,
       update: (row: Record<string, unknown>) => { updates.push([table, row]); return query; },
@@ -47,7 +59,7 @@ function fixture() {
     if (rpcErrors[name]) return { error: rpcErrors[name] };
     if (name === "update_trip_dates") Object.assign(trip, args.p_patch);
     if (name === "replace_day_items") rows.itinerary_days = [{ date: args.p_date, city_id: args.p_city, itinerary_items: [] }];
-    if (name === "apply_proposal") {
+    if (name === "apply_proposal" || name === "accept_proposal") {
       rows.chat_messages = null;
       return { data: "applied", error: null };
     }
@@ -56,7 +68,7 @@ function fixture() {
   const db = { from, rpc } as unknown as SupabaseClient;
   const store = new SupabaseStore(db, "trip", "user");
   const count = (table: string) => from.mock.calls.filter(([t]) => t === table).length;
-  return { store, db, rows, errors, count, selectCalls, updates, inserts, rpc, rpcErrors };
+  return { store, db, rows, errors, count, selectCalls, updates, inserts, rpc, rpcErrors, columnErrors };
 }
 
 describe("request-local SupabaseStore reads", () => {
@@ -69,7 +81,7 @@ describe("request-local SupabaseStore reads", () => {
     });
     await store.applyProposal({ summary: "Plan", days: [diff] }, "message");
     expect(diff.base).toHaveLength(1);
-    expect(rpc).toHaveBeenLastCalledWith("apply_proposal", expect.objectContaining({
+    expect(rpc).toHaveBeenLastCalledWith("accept_proposal", expect.objectContaining({
       p_days: [expect.objectContaining({ base: diff.base })],
     }));
     delete diff.base;
@@ -94,7 +106,7 @@ describe("request-local SupabaseStore reads", () => {
   });
   it("does not turn an RPC failure into a stale refusal", async () => {
     const { store, rpcErrors } = fixture();
-    rpcErrors.apply_proposal = new Error("write failed");
+    rpcErrors.accept_proposal = new Error("write failed");
     await expect(store.applyProposal({ summary: "Plan", days: [] }, "message")).rejects.toThrow("write failed");
   });
   it("takes the outcome from the RPC itself: 'applied' resolves, with no second query", async () => {
@@ -112,7 +124,7 @@ describe("request-local SupabaseStore reads", () => {
     });
     rpc.mockResolvedValueOnce({ data: "stale_day", error: null });
     await expect(store.applyProposal({ summary: "Plan", days: [diff] }, "message")).rejects.toThrow(copy.trip.proposals.staleDay);
-    expect(rpc).toHaveBeenCalledWith("apply_proposal", expect.objectContaining({
+    expect(rpc).toHaveBeenCalledWith("accept_proposal", expect.objectContaining({
       p_days: [expect.objectContaining({ base: [] })],
     }));
   });
@@ -135,8 +147,10 @@ describe("request-local SupabaseStore reads", () => {
   it("shares concurrent and sequential state/city reads and keeps stores isolated", async () => {
     const { store, db, count } = fixture();
     const [first, second] = await Promise.all([store.state(), store.state()]);
-    expect(first).toBe(second);
-    expect(await store.state()).toBe(first);
+    // One read, but each caller its own copy (trial-state.test.ts).
+    expect(first).toEqual(second);
+    expect(first).not.toBe(second);
+    expect(await store.state()).toEqual(first);
     const [cities, sameCities] = await Promise.all([store.cities(), store.cities()]);
     expect(cities).toBe(sameCities);
     expect(await store.cities()).toBe(cities);
@@ -214,7 +228,9 @@ describe("request-local SupabaseStore reads", () => {
     expect(count("trips")).toBe(2);
     expect((await store.setTripDates({ title: "After" })).title).toBe("After");
     expect((await store.state()).trip.title).toBe("After");
-    expect(count("trips")).toBe(3);
+    // A date change reads the trip fresh before it works anything out
+    // (0054), then once more after the write.
+    expect(count("trips")).toBe(4);
   });
 
   it("saves a message under the id it is given, else leaves that to the database", async () => {
@@ -276,11 +292,11 @@ describe("date proposals (#6)", () => {
     expect(db.rpc).not.toHaveBeenCalled();
   });
 
-  it("accepts dates in one call to apply_proposal_with_dates, never closing the proposal being accepted", async () => {
+  it("accepts dates in one call to accept_proposal_with_dates, never closing the proposal being accepted", async () => {
     const { store, db } = fixture();
     await store.applyProposal({ summary: "Dates", dates: dates({ startDate: "2026-11-21", endDate: "2026-11-24" }), days: [] }, "message");
     expect(db.rpc).toHaveBeenCalledTimes(1);
-    expect(db.rpc).toHaveBeenCalledWith("apply_proposal_with_dates", expect.objectContaining({
+    expect(db.rpc).toHaveBeenCalledWith("accept_proposal_with_dates", expect.objectContaining({
       p_trip: "trip",
       p_message: "message",
       p_expect_start: "2026-11-20",
@@ -329,7 +345,7 @@ describe("date proposals (#6)", () => {
 
     it("accepting a proposal claims neither success nor failure", async () => {
       const { store, rpcErrors } = fixture();
-      rpcErrors.apply_proposal = timedOut();
+      rpcErrors.accept_proposal = timedOut();
       const err = await store.applyProposal({ summary: "Plan", days: [] }, "message").catch((e) => e);
       expect(err).toBeInstanceOf(OutcomeUnknownError);
       expect(err.message).toBe(copy.trip.proposals.outcomeUnknown);
@@ -337,7 +353,7 @@ describe("date proposals (#6)", () => {
 
     it("accepting a date proposal claims neither", async () => {
       const { store, rpcErrors } = fixture();
-      rpcErrors.apply_proposal_with_dates = timedOut();
+      rpcErrors.accept_proposal_with_dates = timedOut();
       const err = await store.applyProposal({ summary: "Dates", dates: dates({ startDate: "2026-11-21", endDate: "2026-11-24" }), days: [] }, "message").catch((e) => e);
       expect(err).toBeInstanceOf(OutcomeUnknownError);
       expect(err.message).toBe(copy.trip.proposals.outcomeUnknown);
@@ -354,7 +370,7 @@ describe("date proposals (#6)", () => {
 
     it("leaves other write errors as they were", async () => {
       const { store, rpcErrors } = fixture();
-      rpcErrors.apply_proposal = new Error("write failed");
+      rpcErrors.accept_proposal = new Error("write failed");
       const err = await store.applyProposal({ summary: "Plan", days: [] }, "message").catch((e) => e);
       expect(err).not.toBeInstanceOf(OutcomeUnknownError);
       expect(err.message).toBe("write failed");
@@ -580,6 +596,9 @@ describe("free-text stops (0036)", () => {
   });
 });
 
+/** A route as swapRouteOf shapes it, for checked writes. */
+const ROUTE = { start: "2026-11-20", end: "2026-11-23", cities: [{ city_id: "kyoto-city", nights: 3, sort_order: 0, arrive_date: "2026-11-20", depart_date: "2026-11-23" }] };
+
 describe("day writes (review)", () => {
   const day = { date: "2026-11-21", cityId: "kyoto-city", items: [{ placeId: "kyt-gion", name: "Gion", sortOrder: 0, startMin: 600, durationMin: 60, locked: false, reason: null, reasonTerms: [], arriveMode: null, arriveMinutes: null, arriveDetail: null }] };
   const timedOut = () => Object.assign(new Error("AbortError: Supabase request timed out after 15000 ms"), { code: "" });
@@ -595,28 +614,28 @@ describe("day writes (review)", () => {
   it("F10: so does a checked write that timed out", async () => {
     const { store, rpcErrors } = fixture();
     rpcErrors.replace_day_items_checked = timedOut();
-    await expect(store.saveDay(day, { base: [], wasCity: "kyoto-city" })).rejects.toBeInstanceOf(OutcomeUnknownError);
+    await expect(store.saveDay(day, { base: [], wasCity: "kyoto-city", route: ROUTE })).rejects.toBeInstanceOf(OutcomeUnknownError);
   });
 
   it("F1: with the day as read, writes through the checked function and refuses a stale day", async () => {
     const { store, rpc } = fixture();
     rpc.mockImplementationOnce(async () => ({ data: "stale_day", error: null }));
-    await expect(store.saveDay(day, { base: [], wasCity: "kyoto-city" })).rejects.toBeInstanceOf(StaleDayError);
+    await expect(store.saveDay(day, { base: [], wasCity: "kyoto-city", route: ROUTE })).rejects.toBeInstanceOf(StaleDayError);
     const [name, args] = rpc.mock.calls.at(-1)!;
     expect(name).toBe("replace_day_items_checked");
     expect(args.p_base).toEqual([]);
     // The saved city too (0038), "" for none, as swap_day_plans takes it.
     expect(args.p_was_city).toBe("kyoto-city");
     rpc.mockImplementationOnce(async () => ({ data: "applied", error: null }));
-    await expect(store.saveDay(day, { base: [], wasCity: "kyoto-city" })).resolves.toBeUndefined();
+    await expect(store.saveDay(day, { base: [], wasCity: "kyoto-city", route: ROUTE })).resolves.toBeUndefined();
     rpc.mockImplementationOnce(async () => ({ data: "maybe", error: null }));
-    await expect(store.saveDay(day, { base: [], wasCity: "kyoto-city" })).rejects.toBeInstanceOf(OutcomeUnknownError);
+    await expect(store.saveDay(day, { base: [], wasCity: "kyoto-city", route: ROUTE })).rejects.toBeInstanceOf(OutcomeUnknownError);
   });
 
   it("0038: a day not saved yet is checked as no city", async () => {
     const { store, rpc } = fixture();
     rpc.mockImplementationOnce(async () => ({ data: "applied", error: null }));
-    await store.saveDay(day, { base: [], wasCity: null });
+    await store.saveDay(day, { base: [], wasCity: null, route: ROUTE });
     expect(rpc.mock.calls.at(-1)![1].p_was_city).toBe("");
   });
 
@@ -676,5 +695,348 @@ describe("the proposal base tells free-text stops apart (F2)", () => {
     const stored = JSON.parse(JSON.stringify(dayBase([stop({})])));
     expect(stored[0]).not.toHaveProperty("customName");
     expect(baseMatches(stored, [stop({})])).toBe(true);
+  });
+});
+
+// --------------------------------------------------------------- 0054
+
+describe("writes checked against what the request read (0054)", () => {
+  const SEEN = { start: "2026-11-20", end: "2026-11-23", route: "r1", days: "d1" };
+  const day = { date: "2026-11-21", cityId: "kyoto-city", items: [] };
+  const missing = () => Object.assign(new Error("Could not find the function"), { code: "PGRST202" });
+
+  /** The fixture, reading `seen` as the trip's fingerprint. */
+  function withSeen(seen: Record<string, unknown> | null = SEEN) {
+    const f = fixture();
+    (f.rows.trips as Record<string, unknown>).trip_seen = seen;
+    return f;
+  }
+
+  describe("every call sends every key the new function needs, null at worst, never left out", () => {
+    // A key left out (undefined) is dropped from the request, and the API
+    // then picks the function from before, unchecked.
+    it("a checked day write: seven keys, the route included", async () => {
+      const { store, rpc } = withSeen();
+      rpc.mockImplementationOnce(async () => ({ data: "applied", error: null }));
+      await store.saveDay(day, { base: [], wasCity: "kyoto-city", route: ROUTE });
+      const [name, args] = rpc.mock.calls.at(-1)!;
+      expect(name).toBe("replace_day_items_checked");
+      expect(Object.keys(args).sort()).toEqual(["p_base", "p_city", "p_date", "p_items", "p_route", "p_trip", "p_was_city"]);
+      expect(args.p_route).toEqual(ROUTE);
+      // A route missing at run time is sent as null, which the database refuses.
+      rpc.mockImplementationOnce(async () => ({ data: "stale_day", error: null }));
+      await expect(store.saveDay(day, { base: [], wasCity: null } as never)).rejects.toBeInstanceOf(StaleDayError);
+      expect(JSON.parse(JSON.stringify(rpc.mock.calls.at(-1)![1]))).toHaveProperty("p_route", null);
+    });
+    it("a date change: seven keys, p_seen the fingerprint when a date moves, null when none does", async () => {
+      const { store, rpc } = withSeen();
+      await store.setTripDates({ startDate: "2026-11-21", endDate: "2026-11-24" });
+      let [name, args] = rpc.mock.calls.at(-1)!;
+      expect(name).toBe("update_trip_dates");
+      expect(Object.keys(args).sort()).toEqual(["p_cities", "p_expect", "p_patch", "p_reject", "p_seen", "p_shift", "p_trip"]);
+      expect(args.p_seen).toEqual(SEEN);
+      await store.setTripDates({ title: "Renamed" });
+      [name, args] = rpc.mock.calls.at(-1)!;
+      expect(JSON.parse(JSON.stringify(args))).toHaveProperty("p_seen", null);
+    });
+    it("an Accept: accept_proposal, with the same six keys apply_proposal took", async () => {
+      const { store, rpc } = withSeen();
+      await store.applyProposal({ summary: "Plan", days: [] }, "message");
+      const [name, args] = rpc.mock.calls.at(-1)!;
+      expect(name).toBe("accept_proposal");
+      expect(Object.keys(args).sort()).toEqual(["p_days", "p_expect_end", "p_expect_start", "p_message", "p_route", "p_trip"]);
+    });
+    it("a date Accept: accept_proposal_with_dates, with the same ten keys", async () => {
+      const { store, rpc } = withSeen();
+      rpc.mockResolvedValueOnce({ data: "applied", error: null });
+      await store.applyProposal({
+        summary: "Dates", days: [],
+        dates: { kind: "dates", before: { startDate: "2026-11-20", endDate: "2026-11-23", partySize: 1, title: "Before" }, after: { startDate: "2026-11-21", endDate: "2026-11-24", partySize: 1, title: "Before" }, summary: "Dates" },
+      } as Proposal, "message");
+      const [name, args] = rpc.mock.calls.at(-1)!;
+      expect(name).toBe("accept_proposal_with_dates");
+      expect(Object.keys(args).sort()).toEqual(["p_cities", "p_days", "p_expect_end", "p_expect_start", "p_message", "p_patch", "p_reject", "p_route", "p_shift", "p_trip"]);
+    });
+  });
+
+  describe("a database without 0054 (until the migration is live)", () => {
+    it("tells by the state read: trip_seen is an undefined column (42703), so the trip is read again without it", async () => {
+      const { store, db, errors, selectCalls } = fixture();
+      const from = db.from as unknown as ReturnType<typeof vi.fn<(t: string) => Promise<unknown>>>;
+      const real = from.getMockImplementation()!;
+      let first = true;
+      from.mockImplementation((t: string) => {
+        if (t !== "trips" || !first) return real(t);
+        first = false;
+        errors.trips = Object.assign(new Error("column trips.trip_seen does not exist"), { code: "42703" });
+        const q = real(t);
+        errors.trips = null;
+        return q;
+      });
+      const state = await store.state();
+      expect(selectCalls.filter(([t]) => t === "trips").map(([, c]) => c.includes("trip_seen"))).toEqual([true, false]);
+      expect(state.seen).toBeNull();
+      expect(state.trip.title).toBe("Before");
+    });
+    it("an undefined column that isn't trip_seen is a failure, never a reason to fall back", async () => {
+      const { store, errors, count } = fixture();
+      errors.trips = Object.assign(new Error("column trips.ride_picks does not exist"), { code: "42703" });
+      await expect(store.state()).rejects.toThrow("ride_picks");
+      expect(count("trips")).toBe(1);
+    });
+    it("says in the log, by name only, every time it falls back", async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        const { store, db, errors, rpc } = fixture();
+        const from = db.from as unknown as ReturnType<typeof vi.fn<(t: string) => Promise<unknown>>>;
+        const real = from.getMockImplementation()!;
+        let first = true;
+        from.mockImplementation((t: string) => {
+          if (t !== "trips" || !first) return real(t);
+          first = false;
+          errors.trips = Object.assign(new Error("column trips.trip_seen does not exist"), { code: "42703" });
+          const q = real(t);
+          errors.trips = null;
+          return q;
+        });
+        rpc.mockImplementation(async (name: string, args: Record<string, unknown>) =>
+          name.startsWith("accept_") || "p_route" in args && name === "replace_day_items_checked" || "p_seen" in args ? { error: missing() } : { data: "applied", error: null });
+        await store.state();
+        await store.saveDay(day, { base: [], wasCity: null, route: ROUTE });
+        await store.applyProposal({ summary: "Plan", days: [] }, "message");
+        await store.setTripDates({ startDate: "2026-11-21", endDate: "2026-11-24" });
+        await store.applyProposal({
+          summary: "Dates", days: [],
+          dates: { kind: "dates", before: { startDate: "2026-11-20", endDate: "2026-11-23", partySize: 1, title: "Before" }, after: { startDate: "2026-11-21", endDate: "2026-11-24", partySize: 1, title: "Before" }, summary: "Dates" },
+        } as Proposal, "message");
+        const said = warn.mock.calls.map((c) => String(c[0]));
+        for (const name of ["trips.trip_seen", "replace_day_items_checked(p_route)", "accept_proposal", "update_trip_dates(p_seen)", "accept_proposal_with_dates"]) {
+          expect(said.some((l) => l.includes(`: ${name},`)), name).toBe(true);
+        }
+        // Names only: nothing of the trip, the day or the traveller.
+        for (const line of said) expect(line).toMatch(/^0054 missing on the database: [a-z_.()]+, used the version from before$/);
+      } finally {
+        warn.mockRestore();
+      }
+    });
+    it("any other failure of the trip read is thrown, never read again", async () => {
+      const { store, errors, count } = fixture();
+      errors.trips = Object.assign(new Error("timeout"), { code: "57014" });
+      await expect(store.state()).rejects.toThrow("timeout");
+      expect(count("trips")).toBe(1);
+    });
+    it("tells by each write: PGRST202 (no such function) makes the call from before, with the keys from before", async () => {
+      const { store, rpc } = fixture();
+      const calls: [string, string[]][] = [];
+      rpc.mockImplementation(async (name: string, args: Record<string, unknown>) => {
+        calls.push([name, Object.keys(args).sort()]);
+        const isNew = name === "accept_proposal" || name === "accept_proposal_with_dates"
+          || (name === "replace_day_items_checked" && "p_route" in args) || (name === "update_trip_dates" && "p_seen" in args);
+        return isNew ? { error: missing() } : { data: "applied", error: null };
+      });
+      await store.saveDay(day, { base: [], wasCity: "kyoto-city", route: ROUTE });
+      await store.applyProposal({ summary: "Plan", days: [] }, "message");
+      await store.setTripDates({ startDate: "2026-11-21", endDate: "2026-11-24" });
+      expect(calls).toEqual([
+        ["replace_day_items_checked", ["p_base", "p_city", "p_date", "p_items", "p_route", "p_trip", "p_was_city"]],
+        ["replace_day_items_checked", ["p_base", "p_city", "p_date", "p_items", "p_trip", "p_was_city"]],
+        ["accept_proposal", ["p_days", "p_expect_end", "p_expect_start", "p_message", "p_route", "p_trip"]],
+        ["apply_proposal", ["p_days", "p_expect_end", "p_expect_start", "p_message", "p_route", "p_trip"]],
+        ["update_trip_dates", ["p_cities", "p_expect", "p_patch", "p_reject", "p_seen", "p_shift", "p_trip"]],
+        ["update_trip_dates", ["p_cities", "p_expect", "p_patch", "p_reject", "p_shift", "p_trip"]],
+      ]);
+    });
+    it("and the date Accept the same way", async () => {
+      const { store, rpc } = fixture();
+      const names: string[] = [];
+      rpc.mockImplementation(async (name: string) => {
+        names.push(name);
+        return name === "accept_proposal_with_dates" ? { error: missing() } : { data: "applied", error: null };
+      });
+      await store.applyProposal({
+        summary: "Dates", days: [],
+        dates: { kind: "dates", before: { startDate: "2026-11-20", endDate: "2026-11-23", partySize: 1, title: "Before" }, after: { startDate: "2026-11-21", endDate: "2026-11-24", partySize: 1, title: "Before" }, summary: "Dates" },
+      } as Proposal, "message");
+      expect(names).toEqual(["accept_proposal_with_dates", "apply_proposal_with_dates"]);
+    });
+    it("any other error is never retried with the function from before", async () => {
+      const { store, rpc } = fixture();
+      rpc.mockImplementation(async () => ({ error: Object.assign(new Error("write failed"), { code: "P0001" }) }));
+      await expect(store.applyProposal({ summary: "Plan", days: [] }, "message")).rejects.toThrow("write failed");
+      expect(rpc.mock.calls.map(([n]) => n)).toEqual(["accept_proposal"]);
+    });
+  });
+
+  it("reads the trip and its fingerprint before anything else", async () => {
+    const { store, db } = withSeen();
+    const order: string[] = [];
+    let tripDone = false;
+    const from = db.from as unknown as ReturnType<typeof vi.fn<(t: string) => Promise<unknown>>>;
+    const real = from.getMockImplementation()!;
+    from.mockImplementation((t: string) => {
+      order.push(`${t}${t !== "trips" && !tripDone ? " (before the trip was read)" : ""}`);
+      const q = real(t);
+      if (t === "trips") q.then(() => { tripDone = true; });
+      return q;
+    });
+    await store.state();
+    expect(order[0]).toBe("trips");
+    expect(order.filter((o) => o.includes("before the trip was read"))).toEqual([]);
+  });
+
+  it("stamps a proposal with the FIRST fingerprint the request read, never a later one", async () => {
+    const { store, rows, inserts } = withSeen();
+    await store.state();
+    (rows.trips as Record<string, unknown>).trip_seen = { ...SEEN, days: "d2" };
+    await store.setTripDates({ title: "Renamed" });
+    expect((await store.state()).seen).toEqual({ ...SEEN, days: "d2" });
+    await store.append("assistant", "How about", { summary: "Plan", days: [] });
+    expect(inserts.at(-1)).toMatchObject({ proposal_seen: SEEN });
+    await store.append("user", "Thanks");
+    expect(inserts.at(-1)).not.toHaveProperty("proposal_seen");
+  });
+
+  it("restamp takes the fingerprint the date change returned under its lock, never a later read", async () => {
+    const { store, rows, rpc, inserts } = withSeen();
+    await store.state();
+    const left = { ...SEEN, start: "2026-11-21" };
+    rpc.mockImplementation(async (name: string, args: Record<string, unknown>) => {
+      if (name !== "update_trip_dates") return { data: "applied", error: null };
+      // Committed; then another tab saves before anything reads again.
+      Object.assign(rows.trips as Record<string, unknown>, args.p_patch, { trip_seen: { ...left, days: "other tab's stop" } });
+      return { data: left, error: null } as never;
+    });
+    await store.setTripDates({ startDate: "2026-11-21", endDate: "2026-11-24" });
+    expect((await store.state()).seen).toEqual({ ...left, days: "other tab's stop" });
+    await store.restamp();
+    await store.append("assistant", "How about", { summary: "Plan", days: [] });
+    expect(inserts.at(-1)).toMatchObject({ proposal_seen: left });
+  });
+
+  it("restamp keeps the first stamp when the trip changed elsewhere after the first read, or when no date moved", async () => {
+    const left = { ...SEEN, start: "2026-11-21" };
+    // Another tab's stop before the write: the write is checked against a
+    // fresh read that isn't the first, so its fingerprint isn't adopted.
+    {
+      const { store, rows, rpc, inserts } = withSeen();
+      await store.state();
+      (rows.trips as Record<string, unknown>).trip_seen = { ...SEEN, days: "other tab's stop" };
+      rpc.mockImplementation(async () => ({ data: left, error: null }) as never);
+      await store.setTripDates({ startDate: "2026-11-21", endDate: "2026-11-24" });
+      expect(rpc.mock.calls.at(-1)![1].p_seen).toEqual({ ...SEEN, days: "other tab's stop" });
+      await store.restamp();
+      await store.append("assistant", "How about", { summary: "Plan", days: [] });
+      expect(inserts.at(-1)).toMatchObject({ proposal_seen: SEEN });
+    }
+    // A rename moves no date: never re-stamps, whatever it returns.
+    {
+      const { store, rpc, inserts } = withSeen();
+      await store.state();
+      rpc.mockImplementation(async () => ({ data: left, error: null }) as never);
+      await store.setTripDates({ title: "Renamed" });
+      await store.restamp();
+      await store.append("assistant", "How about", { summary: "Plan", days: [] });
+      expect(inserts.at(-1)).toMatchObject({ proposal_seen: SEEN });
+    }
+  });
+
+  it("restamp keeps the first stamp when the date change returned nothing (the function from before)", async () => {
+    for (const data of [null, ""]) {
+      const { store, rpc, inserts } = withSeen();
+      await store.state();
+      rpc.mockImplementation(async () => ({ data, error: null }) as never);
+      await store.setTripDates({ startDate: "2026-11-21", endDate: "2026-11-24" });
+      await store.restamp();
+      await store.append("assistant", "How about", { summary: "Plan", days: [] });
+      expect(inserts.at(-1), String(data)).toMatchObject({ proposal_seen: SEEN });
+    }
+  });
+
+  it("stamps nothing from a database without 0054, so the insert names no column it lacks", async () => {
+    const { store, inserts } = withSeen(null);
+    await store.state();
+    await store.append("assistant", "How about", { summary: "Plan", days: [] });
+    expect(inserts.at(-1)).not.toHaveProperty("proposal_seen");
+  });
+
+  it("keeps the fingerprint out of the trip Bento Man is told about", async () => {
+    const { store } = withSeen();
+    const state = await store.state();
+    expect(state.seen).toEqual(SEEN);
+    expect(state.trip).not.toHaveProperty("trip_seen");
+    expect(state.trip).not.toHaveProperty("seen");
+    expect(await store.setTripDates({ title: "Renamed" })).not.toHaveProperty("seen");
+  });
+
+  describe("a date change reads the trip fresh, and tries once more if the plan moved meanwhile", () => {
+    const planChanged = () => Object.assign(new Error("the plan changed meanwhile - check it and try again"), { code: "P0001" });
+    it("never works from a state read earlier in the request", async () => {
+      const { store, count } = withSeen();
+      await store.state();
+      const before = count("trips");
+      await store.setTripDates({ startDate: "2026-11-21", endDate: "2026-11-24" });
+      expect(count("trips")).toBeGreaterThan(before + 1);
+    });
+    it("saves on the second try when the first meets a change", async () => {
+      const { store, rpc } = withSeen();
+      rpc.mockResolvedValueOnce({ error: planChanged() });
+      await expect(store.setTripDates({ startDate: "2026-11-21", endDate: "2026-11-24" })).resolves.toMatchObject({ startDate: "2026-11-21" });
+      expect(rpc.mock.calls.map(([n]) => n)).toEqual(["update_trip_dates", "update_trip_dates"]);
+    });
+    it("refuses with PlanChangedError when the second meets one too, in the Edit trip form's words", async () => {
+      const { store, rpc } = withSeen();
+      rpc.mockResolvedValue({ error: planChanged() });
+      const err = await store.setTripDates({ startDate: "2026-11-21", endDate: "2026-11-24" }).catch((e) => e);
+      expect(err).toBeInstanceOf(PlanChangedError);
+      expect(err.message).toBe(copy.plan.dates.planChangedMeanwhile);
+      expect(rpc).toHaveBeenCalledTimes(2);
+    });
+  });
+});
+
+// A day planned for rain (0059): the mark is read with the days, sent with a
+// proposal only when it says so, and a database without the column is read
+// without it.
+describe("the rain mark on a day", () => {
+  const day = (date: string, under_cover?: boolean) => ({ id: date, date, city_id: "kyoto-city", cities: null, itinerary_items: [], ...(under_cover === undefined ? {} : { under_cover }) });
+
+  it("reads it with the days, and only a marked day carries it", async () => {
+    const { store, rows, selectCalls } = fixture();
+    rows.itinerary_days = [day("2026-11-21", true), day("2026-11-22", false)];
+    const state = await store.state();
+    expect(selectCalls.find(([t]) => t === "itinerary_days")![1]).toMatch(/\bunder_cover\b/);
+    expect(state.days[0].underCover).toBe(true);
+    expect(state.days[1]).not.toHaveProperty("underCover");
+  });
+
+  it("reads the days without it on a database from before 0059", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { store, rows, columnErrors } = fixture();
+    rows.itinerary_days = [day("2026-11-21")];
+    columnErrors.itinerary_days = { match: /under_cover/, error: { code: "42703", message: "column itinerary_days.under_cover does not exist" } };
+    const state = await store.state();
+    expect(state.days.map((d) => d.date)).toEqual(["2026-11-21"]);
+    expect(state.days[0]).not.toHaveProperty("underCover");
+    warn.mockRestore();
+  });
+
+  it("throws any other failure of the days' read", async () => {
+    const { store, columnErrors } = fixture();
+    columnErrors.itinerary_days = { match: /under_cover/, error: { code: "42703", message: "column itinerary_days.city_id does not exist" } };
+    await expect(store.state()).rejects.toMatchObject({ code: "42703" });
+  });
+
+  it("sends under_cover with a proposal's day only when the proposal says", async () => {
+    const { store, rpc } = fixture();
+    const diff = computeDayDiff([], {
+      date: "2026-11-21", cityId: "kyoto-city", items: [], meals: [], dayStartMin: 540, dayEndMin: 1140, startMin: 540, endMin: 1020,
+      budgetMin: 480, activeMin: 0, slackMin: 480, placesJpy: 0, faresJpy: 0, costJpy: 0, fareKind: "exact", considered: [], warnings: [],
+    });
+    await store.applyProposal({ summary: "Plan", days: [diff] }, "message");
+    expect((rpc.mock.calls.at(-1)![1].p_days as object[])[0]).not.toHaveProperty("under_cover");
+    for (const underCover of [true, false]) {
+      await store.applyProposal({ summary: "Rain", days: [{ ...diff, underCover, underCoverWas: !underCover }] }, "message");
+      expect((rpc.mock.calls.at(-1)![1].p_days as object[])[0]).toMatchObject({ under_cover: underCover, under_cover_was: !underCover });
+    }
   });
 });

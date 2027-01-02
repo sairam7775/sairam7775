@@ -162,7 +162,17 @@ export const RAIL_PASSES: RailPass[] = [
   // from /en/multi/pass/purchase.html (no Temporary Visitor requirement for
   // this pass). Stations: every JR East, Tokyo Monorail, Rinkai and Fujikyu station in
   // the seed, all inside the area (Tokyo, Kanagawa, Narita, Utsunomiya, Nikko,
-  // Kawaguchiko).
+  // Kawaguchiko), except Kawagoe (seed/kawagoe.ts): JR East's pass page refused
+  // an automated read on 1 January 2027 and no other official page confirmed
+  // the area, so it is left out and no saving is shown for it. Add it once the
+  // pass's area map is read. Kusatsu Onsen (seed/kusatsu.ts) is left out the
+  // same way: Gunma prefecture's access guide (visit-gunma.jp/en/
+  // plan-your-trip/access-guide/how-to-get-to-kusatsu/, updated 28 March
+  // 2024, read 1 January 2027) says the Kusatsu-Shima is covered by this
+  // pass and the JR EAST Pass, and that the JR EAST Pass, not this one,
+  // covers JR Bus Kanto's bus up. Unconfirmed from JR, whose pass pages
+  // refuse automated reads, so no saving is shown for Takasaki,
+  // Naganohara-Kusatsuguchi or the bus.
   {
     id: "tokyo-wide-3",
     family: "tokyo-wide",

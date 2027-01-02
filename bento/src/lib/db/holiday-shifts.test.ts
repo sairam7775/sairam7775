@@ -29,8 +29,10 @@ it("adds the seeds' dates, to each place once, 0049's, 0050's and 0053's aside",
 });
 
 it("covers every place with a 2027 holiday date but those not on live when it was written", () => {
-  const later = new Set(["hmj-city-art-museum", "ash-city-museum", "nah-fukushuen", "nah-museum", "nah-shikinaen", "mtb-dream-center", "mtb-oceanic-culture-museum", "ngn-art-museum", "ish-yaeyama-museum", "otr-nitori-museum", "toy-volcano-museum", "tym-art-museum", "ise-chokokan", "ngy-tokugawa-museum", "ngy-tokugawaen", "ngy-toyota-museum", "ngy-aquarium", "ngy-zoo", "ngy-ghibli-park"]);
-  const missing = allPlaces.filter((p) => p.closedWeekdays?.length && p.closedDates?.some((d) => d > "2027-01-04") && !set.has(p.id) && !later.has(p.id)).map((p) => p.id);
+  const later = new Set(["hmj-city-art-museum", "ash-city-museum", "nah-fukushuen", "nah-museum", "nah-shikinaen", "mtb-dream-center", "mtb-oceanic-culture-museum", "ngn-art-museum", "ish-yaeyama-museum", "otr-nitori-museum", "toy-volcano-museum", "tym-art-museum", "ise-chokokan", "ngy-tokugawa-museum", "ngy-tokugawaen", "ngy-toyota-museum", "ngy-aquarium", "ngy-zoo", "ngy-ghibli-park", "nri-kiso-shikkikan", "kwe-honmaru-goten", "kwe-city-museum"]);
+  // Set by id in a migration of its own instead: 0056 (sagano-train-hours.test.ts).
+  const own = new Set(["kyt-sagano-train"]);
+  const missing = allPlaces.filter((p) => p.closedWeekdays?.length && p.closedDates?.some((d) => d > "2027-01-04") && !set.has(p.id) && !later.has(p.id) && !own.has(p.id)).map((p) => p.id);
   expect(missing).toEqual([]);
 });
 

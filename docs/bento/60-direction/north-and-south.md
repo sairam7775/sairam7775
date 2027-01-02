@@ -66,8 +66,8 @@ After their cities merge: Hokkaido in five to seven days (Hakodate, Sapporo, Ota
 
 The destinations in Bento's catalogue of 99 that have no places yet, roughly in order of how many first-time visitors go there. Each follows the same steps.
 
-1. The Tateyama Kurobe Alpine Route (from Toyama, which is drafted; it waits for the 2027 timetable and a way to close a route in winter), and Narai, up the line from the Kiso Valley's post towns (Magome and Tsumago are drafted)
-2. Kawagoe, Kusatsu Onsen, Izu
+1. The Tateyama Kurobe Alpine Route was drafted on 2 January 2027: the crossing from Tateyama Station to Ogizawa, shut in Bento from 1 December to 14 April, the Chitetsu train up from Toyama, Alpico's bus down to Nagano, and five places at Murodo, Daikanbo, Kurobedaira and Kurobe Dam; its destination row already existed. It can't be loaded live until the mountain rides' last departures are in (the 2027 timetable isn't out). Narai, up the line from the Kiso Valley's post towns, was drafted on 31 December 2026: a destination row of its own, its station with Yabuhara and Kiso-Hirasawa, and nine places, among them the walk over the Torii Pass from Yabuhara, shut in Bento until April 2027 for snow and trail works
+2. Izu. Kawagoe was drafted on 1 January 2027: its three stations (Kawagoe, Kawagoeshi and Hon-Kawagoe) on the Tobu, JR and Seibu lines from Ikebukuro and Takadanobaba, and nine places, from the warehouse street to Kita-in; its destination row already existed. Kusatsu Onsen was drafted the same day: Takasaki, Naganohara-Kusatsuguchi and the town's bus terminal, JR's timed locals and limited express and the bus up, and eight places round the Yubatake; Mount Shirane is left out while its alert level is raised and the road over it is shut; its destination row already existed
 3. Matsue and Izumo, Kumano Kodo and Nachi, Amanohashidate
 4. Hirosaki, Aizu-Wakamatsu, Ginzan Onsen, Yamadera, Zao Onsen
 5. Aso, Takachiho, Kurokawa Onsen, Yakushima, Ibusuki

@@ -17,6 +17,11 @@ export const WALK_ENDS = new Map<string, WalkEnd>([
   // Into Tsumago from the south, through the street to the bus stop. The
   // position and the minutes are ESTIMATED from the map.
   ["ksv-magome-tsumago-walk", { station: "tsumago-bus", walkMin: 7, lat: 35.5755, lon: 137.5962 }],
+  // Over the Torii Pass into Narai: the walk's length ends at Shizume Shrine,
+  // at the south end of the street, 25 minutes on foot from the station
+  // (Shiojiri's map of the course, tokimeguri.jp; the shrine's position from
+  // tokimeguri.jp/guide/shizumejinja).
+  ["nri-torii-walk", { station: "narai", walkMin: 25, lat: 35.9619, lon: 137.8077 }],
 ]);
 
 /** A place as it is left: itself, or with its walk's end for its station and

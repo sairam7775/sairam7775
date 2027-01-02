@@ -4,7 +4,7 @@ const c = "miyajima";
 
 /** Miyajima — 8 drafts. Ships with Hiroshima (D15). Seed values throughout. */
 export const miyajima: PlaceSeed[] = [
-  draft({ id: "miy-itsukushima", city: c, name: "Itsukushima Shrine", nameJa: "厳島神社", category: "shrine", lat: 34.2960, lon: 132.3198,
+  draft({ id: "miy-itsukushima", city: c, name: "Itsukushima Shrine", nameJa: "厳島神社", category: "shrine", shelter: "partly", lat: 34.2960, lon: 132.3198,
     station: "miyajima-pier", walk: 12, tags: ["shrines", "nature"], energy: 0.2, crowd: 0.85, discovery: 0.05, signature: 0.95,
     taste: 30, typical: 60, full: 90, window: ["before 09:00", "after 16:30"], opens: "06:30", closes: "17:00", hoursVary: true,
     crowdNote: "A one-way boardwalk that moves at the pace of the slowest group. First thing and last thing it is yours.",
@@ -32,7 +32,7 @@ export const miyajima: PlaceSeed[] = [
     tip: "A vast, unfinished wooden hall from 1587 — Hideyoshi died before it was done — open on all sides, with the best breeze on the island and a view down onto the shrine roofs. A hundred yen.",
     cost: 100, pairs: ["miy-itsukushima"], sources: ["wikivoyage"] }),
 
-  draft({ id: "miy-omotesando", city: c, name: "Omotesando shopping street", nameJa: "表参道商店街", category: "street", lat: 34.3005, lon: 132.3210,
+  draft({ id: "miy-omotesando", city: c, name: "Omotesando shopping street", nameJa: "表参道商店街", category: "street", shelter: "indoor", lat: 34.3005, lon: 132.3210,
     station: "miyajima-pier", walk: 5, tags: ["food", "shopping"], energy: 0.15, crowd: 0.8, discovery: 0.1, signature: 0.5,
     taste: 20, typical: 40, full: 75, opens: "10:00", closes: "17:00",
     crowdNote: "Full from late morning until the last day-trippers leave. Early evening it empties out entirely.",

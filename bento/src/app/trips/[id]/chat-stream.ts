@@ -1,4 +1,5 @@
 import type { Proposal } from "@/lib/bento-man/diff";
+import { copy } from "@/copy";
 
 /** What /api/chat streams for one turn (route.ts). */
 export type ChatStreamEvent =
@@ -19,6 +20,14 @@ export function nextContent(content: string, ev: ChatStreamEvent): string {
   if (ev.type === "replace") return ev.text;
   if (ev.type === "tool" && ev.phase === "end" && content) return `${content}\n\n`;
   return content;
+}
+
+/** What a screen reader is told about one event: only that the reply has
+ *  finished (and whether it brought a proposal), once, never a word of it
+ *  while it streams in. */
+export function doneNotice(ev: ChatStreamEvent): string | null {
+  if (ev.type !== "done") return null;
+  return ev.proposal ? copy.chat.repliedWithProposal : copy.chat.replied;
 }
 
 /** The reply stopped before its end: the network went, or the server did.

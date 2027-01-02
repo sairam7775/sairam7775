@@ -8,6 +8,7 @@ import { authenticatorId } from "@/lib/two-factor";
 import { updatePassword } from "@/app/(auth)/actions";
 import { ErrorNote, Field, Submit } from "@/app/(auth)/ui";
 import { copy } from "@/copy";
+import { writesPaused } from "@/lib/maintenance/switches";
 import { SETTINGS } from "../paths";
 
 export default async function ChangePassword({ searchParams }: PageProps<"/settings/password">) {
@@ -26,6 +27,11 @@ export default async function ChangePassword({ searchParams }: PageProps<"/setti
         <p className="mt-2 text-[0.95rem] leading-relaxed text-ink-2">{reset ? t.resetSubtitle : t.changeSubtitle}</p>
         <div className="mt-6">
           <ErrorNote message={typeof sp.error === "string" ? sp.error : null} />
+          {/* Read-only (lib/maintenance): a reset link still signs in, but
+              the new password can't be saved; say so before it's typed. */}
+          {writesPaused() ? (
+            <p role="status" data-paused="" className="rounded-r-lg border-l-[3px] border-tamago bg-tamago-soft px-4 py-3 text-[0.9rem] text-ink-2">{copy.maintenance.passwordPaused}</p>
+          ) : (
           <form action={updatePassword} className="flex flex-col gap-4">
             {!reset && <Field id="current" name="current" type="password" label={t.current} autoComplete="current-password" />}
             <Field id="password" name="password" type="password" label={t.new} autoComplete="new-password" hint={copy.auth.passwordHint} />
@@ -35,6 +41,7 @@ export default async function ChangePassword({ searchParams }: PageProps<"/setti
             )}
             <Submit label={t.submit} pending={copy.common.saving} />
           </form>
+          )}
           {!reset && (
             <p className="mt-6 text-[0.9rem] text-ink-2">
               {t.forgotCurrent}{" "}

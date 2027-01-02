@@ -1,7 +1,12 @@
+import { blockedOf, logCspViolation, policyOf } from "@/lib/security/csp-report-log";
+
 /** POST /api/csp-report — where browsers send Content Security Policy
- *  violations (lib/security/csp.ts). Open to anyone, as browsers send them
- *  without a session; a report is at most 64 KB and only its directive and
- *  the blocked origin are logged, never a full address. */
+ *  violations (lib/security/csp.ts), from today's policy and, marked
+ *  `?policy=strict`, from the stricter one behind BENTO_CSP_STRICT. Open to
+ *  anyone, as browsers send them without a session; a report is at most
+ *  64 KB, and only the policy, the directive, the blocked origin (or what
+ *  kind of thing was blocked) and a count are logged, never a full address
+ *  or a sample, at most 30 lines a minute (lib/security/csp-report-log.ts). */
 const MAX_REPORT_BYTES = 64 * 1024;
 // A browser sends one or a handful at a time. Anything past this in one
 // request is dropped, so an open endpoint can't turn one small request into
@@ -64,20 +69,6 @@ function directiveOf(report: Report): string {
   return /^[a-z][a-z0-9-]{0,63}$/.test(directive) ? directive : "unknown";
 }
 
-function originOfBlockedUri(report: Report): string | null {
-  const value = report.blockedURL ?? report["blocked-uri"];
-  if (typeof value !== "string") return null;
-
-  try {
-    const url = new URL(value);
-    if (["http:", "https:", "ws:", "wss:"].includes(url.protocol)) return url.origin;
-  } catch {
-    return null;
-  }
-
-  return null;
-}
-
 export async function POST(request: Request): Promise<Response> {
   // Route Handlers bypass the root layout, so this endpoint never starts the
   // analytics client while receiving reports.
@@ -92,13 +83,11 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const payload: unknown = JSON.parse(body);
+    const policy = policyOf(request.url);
     for (const report of reportsIn(payload).slice(0, MAX_LOGGED_PER_REQUEST)) {
       // Report URLs can contain share keys and booking ids, so keep only the
       // directive and origin that help identify a policy gap.
-      console.warn("CSP violation", {
-        directive: directiveOf(report),
-        blockedOrigin: originOfBlockedUri(report),
-      });
+      logCspViolation({ policy, directive: directiveOf(report), ...blockedOf(report.blockedURL ?? report["blocked-uri"]) });
     }
   } catch {
     // Browsers and extensions can send malformed reports; they need no retry.

@@ -2,7 +2,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/copy";
-import { AGE_OK_COOKIE, AGE_OK_VALUE } from "@/lib/age-gate";
 import { sealPendingSignIn } from "@/lib/pending-sign-in";
 
 const mocks = vi.hoisted(() => ({ cookies: {} as Record<string, string> }));
@@ -21,15 +20,37 @@ import { NewsletterForm } from "../settings/privacy/newsletter-form";
 
 beforeEach(() => { mocks.cookies = {}; vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "test-service-role"); });
 
-describe("the newsletter box on the sign-up page", () => {
-  it("starts empty, isn't required, and carries the name and value the action reads", async () => {
-    mocks.cookies[AGE_OK_COOKIE] = AGE_OK_VALUE;
+describe("the boxes on the sign-up page", () => {
+  const boxes = async () => {
     const page = renderToStaticMarkup(await SignUp({ params: Promise.resolve({}), searchParams: Promise.resolve({}) }));
-    const boxes = page.match(/<input[^>]*type="checkbox"[^>]*>/g) ?? [];
-    expect(boxes).toHaveLength(1);
-    expect(boxes[0]).toContain('name="newsletter"');
-    expect(boxes[0]).toContain('value="yes"');
-    expect(boxes[0]).not.toMatch(/checked|required/);
+    return { page, boxes: page.match(/<input[^>]*type="checkbox"[^>]*>/g) ?? [] };
+  };
+
+  it("asks for no date of birth, only the tick", async () => {
+    const { page } = await boxes();
+    expect(page).not.toMatch(/type="date"|bday|name="birthdate"/i);
+  });
+
+  it("the newsletter box starts empty, isn't required, and carries the name and value the action reads", async () => {
+    const news = (await boxes()).boxes.filter((b) => b.includes('name="newsletter"'));
+    expect(news).toHaveLength(1);
+    expect(news[0]).toContain('value="yes"');
+    expect(news[0]).not.toMatch(/checked|required/);
+  });
+
+  it("the age box starts empty, is required, is labelled, and has its hint read with it", async () => {
+    const { page, boxes: all } = await boxes();
+    const adult = all.filter((b) => b.includes('name="adult"'));
+    expect(adult).toHaveLength(1);
+    expect(adult[0]).toContain('value="yes"');
+    expect(adult[0]).toContain("required");
+    expect(adult[0]).not.toMatch(/checked/);
+    expect(adult[0]).toMatch(/aria-describedby="adult-hint"/);
+    const label = copy.auth.signUp.adult.label.replace("'", "&#x27;");
+    // The box sits inside its own label, with its hint.
+    expect(page).toMatch(new RegExp(`<label[^>]*><input[^>]*name="adult"[^>]*/?><span><span[^>]*>${label}</span><span id="adult-hint"`));
+    // Two boxes, the required one first.
+    expect(all.map((b) => b.match(/name="(\w+)"/)?.[1])).toEqual(["adult", "newsletter"]);
   });
 });
 

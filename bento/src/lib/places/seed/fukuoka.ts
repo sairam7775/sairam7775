@@ -27,7 +27,7 @@ export const fukuoka: PlaceSeed[] = [
     tip: "Around ¥200 for the collection; special exhibitions cost more. Japanese and Asian art, and modern works from Dalí to Warhol, at the south end of Ohori Park. Last entry 30 minutes before closing.",
     cost: 200, closedWeekdays: [1], closedDates: afterHoliday([1]), pairs: ["fuk-ohori-park"], sources: ["fukuoka-art-museum.jp", "japan-guide.com/e/e4805.html"] }),
 
-  draft({ id: "fuk-castle-ruins", city: c, name: "Fukuoka Castle Ruins", nameJa: "福岡城跡", category: "castle", lat: 33.5847, lon: 130.3833,
+  draft({ id: "fuk-castle-ruins", city: c, name: "Fukuoka Castle Ruins", nameJa: "福岡城跡", category: "castle", shelter: "outdoor", lat: 33.5847, lon: 130.3833,
     station: "akasaka-fukuoka", walk: 10, tags: ["history", "nature"], energy: 0.4, crowd: 0.3, discovery: 0.4, signature: 0.45, physical: 0.5,
     taste: 25, typical: 50, full: 80,
     crowdNote: "Busy only in cherry blossom season, with an evening festival.",
@@ -51,7 +51,7 @@ export const fukuoka: PlaceSeed[] = [
     tip: "Free to enter; ¥100 to see the Great Buddha, a 10.8-metre seated wooden Buddha, said to be Japan's largest of its kind. A red five-storey pagoda stands in the grounds. No photos of the Buddha. The grounds stay open 15 minutes after the Buddha hall closes. There are numerous stairs.",
     cost: 0, closedWeekdays: [], pairs: ["fuk-shofukuji"], sources: ["crossroadfukuoka.jp/spot/12556", "gltjp.com/en/directory/item/13374/"] }),
 
-  draft({ id: "fuk-shofukuji", city: c, name: "Shofukuji Temple", nameJa: "聖福寺", category: "temple", lat: 33.5967, lon: 130.4128,
+  draft({ id: "fuk-shofukuji", city: c, name: "Shofukuji Temple", nameJa: "聖福寺", category: "temple", shelter: "outdoor", lat: 33.5967, lon: 130.4128,
     station: "gion-fukuoka", walk: 6, tags: ["shrines", "history"], energy: 0.1, crowd: 0.1, discovery: 0.6, signature: 0.3, physical: 0.1,
     taste: 15, typical: 20, full: 30,
     crowdNote: "Almost always quiet.",
@@ -68,7 +68,7 @@ export const fukuoka: PlaceSeed[] = [
     tip: "¥200. A restored merchant house and exhibits on old Hakata life, with craftspeople at work on Hakata dolls and weaving on some days. Last entry 30 minutes before closing. Closed on the fourth Monday of each month.",
     cost: 200, closedWeekdays: [], pairs: ["fuk-kushida"], sources: ["hakatamachiya.com", "gltjp.com/en/directory/item/13250/"] }),
 
-  draft({ id: "fuk-canal-city", city: c, name: "Canal City Hakata", nameJa: "キャナルシティ博多", category: "shopping", lat: 33.5897, lon: 130.4110,
+  draft({ id: "fuk-canal-city", city: c, name: "Canal City Hakata", nameJa: "キャナルシティ博多", category: "shopping", shelter: "partly", lat: 33.5897, lon: 130.4110,
     station: "gion-fukuoka", walk: 9, tags: ["shopping", "food"], energy: 0.3, crowd: 0.6, discovery: 0.1, signature: 0.4, physical: 0.2,
     taste: 30, typical: 75, full: 150, opens: "10:00", closes: "21:00",
     crowdNote: "Busy on weekends and rainy days.",
@@ -79,7 +79,7 @@ export const fukuoka: PlaceSeed[] = [
   // walk: the riverside cluster at Nakasu 1-8 (by Seiryu Park, NAVITIME), 10 minutes from exit 1
   // (yokanavi.com/spots/122474). Opening at
   // 18:00 makes it an evening place by its hours (types.ts eveningOnly).
-  draft({ id: "fuk-yatai", city: c, name: "Nakasu food stalls (yatai)", nameJa: "中洲屋台", category: "food", lat: 33.5900, lon: 130.4086,
+  draft({ id: "fuk-yatai", city: c, name: "Nakasu food stalls (yatai)", nameJa: "中洲屋台", category: "food", shelter: "partly", lat: 33.5900, lon: 130.4086,
     station: "nakasu-kawabata", walk: 10, tags: ["food", "nightlife"], energy: 0.2, crowd: 0.7, discovery: 0.1, signature: 0.75, physical: 0.1,
     taste: 30, typical: 60, full: 90, window: ["after 18:00"], opens: "18:00", closes: "23:59",
     crowdNote: "Seats are few: queues form at the popular stalls from about 19:00.",
@@ -88,7 +88,7 @@ export const fukuoka: PlaceSeed[] = [
 
   // Closed the last Monday and Tuesday of June (not modelled: the tip says
   // it). ¥1,000 adults (its own price page).
-  draft({ id: "fuk-tower", city: c, name: "Fukuoka Tower", nameJa: "福岡タワー", category: "viewpoint", lat: 33.5933, lon: 130.3515,
+  draft({ id: "fuk-tower", city: c, name: "Fukuoka Tower", nameJa: "福岡タワー", category: "viewpoint", shelter: "indoor", lat: 33.5933, lon: 130.3515,
     station: "nishijin", walk: 20, tags: ["nature"], energy: 0.3, crowd: 0.4, discovery: 0.2, signature: 0.45, physical: 0.3,
     taste: 30, typical: 50, full: 80, opens: "09:30", closes: "22:00",
     crowdNote: "Busiest at sunset and on weekend evenings.",

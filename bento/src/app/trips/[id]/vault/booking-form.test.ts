@@ -8,6 +8,7 @@ import type { Gap } from "@/lib/vault/gaps";
 vi.mock("./actions", () => ({ saveBooking: vi.fn(), dismissGap: vi.fn(), restoreGap: vi.fn() }));
 const { BookingForm } = await import("./booking-form");
 const { GapCard } = await import("./gap-cards");
+const { copy } = await import("@/copy");
 
 const cities = [{ id: "tokyo-city", name: "Tokyo" }, { id: "sapporo", name: "Sapporo" }];
 const chosen = (html: string, id: string) => {
@@ -26,5 +27,16 @@ describe("the booking form from a move's card", () => {
     const html = form({ defaultFromCityId: "tokyo-city", defaultToCityId: "sapporo" });
     expect([chosen(html, "cityId"), chosen(html, "toCityId")]).toEqual(["tokyo-city", "sapporo"]);
     for (const over of [{}, { defaultFromCityId: "nowhere", defaultToCityId: "nowhere" }]) expect([chosen(form(over), "cityId"), chosen(form(over), "toCityId")]).toEqual(["", ""]);
+  });
+});
+
+describe("the booking form's first choice", () => {
+  it("asks what it is before anything else, so a kind chosen for you (the chat's flight) is the first thing seen", () => {
+    const html = form({});
+    const kind = html.indexOf(`>${copy.vault.form.kind}</label>`);
+    const paste = html.indexOf(`>${copy.vault.form.paste}</label>`);
+    expect(kind).toBeGreaterThan(-1);
+    expect(paste).toBeGreaterThan(kind);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Flight</);
   });
 });

@@ -1,5 +1,6 @@
 "use server";
 
+import { refuseWhilePaused } from "@/lib/maintenance/guard";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin";
@@ -17,6 +18,7 @@ function back(outcome: { admin: "added" | "removed" } | { adminError: AdminError
  *  (0021), under the roster lock: an admin removed while this request was
  *  on its way can't still give access. Logged with ids only. */
 export async function addAdmin(formData: FormData) {
+  await refuseWhilePaused();
   const { user, db } = await requireAdmin();
   const email = z.email().safeParse(String(formData.get("email") ?? "").trim());
   if (!email.success) back({ adminError: "badEmail" });
@@ -48,6 +50,7 @@ export async function addAdmin(formData: FormData) {
  *  checked here in separate calls, two admins removing each other at once
  *  could both pass and leave none. */
 export async function removeAdmin(formData: FormData) {
+  await refuseWhilePaused();
   const { user, db } = await requireAdmin();
   const id = z.uuid().safeParse(formData.get("userId"));
   if (!id.success) back({ adminError: "failed" });

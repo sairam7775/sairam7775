@@ -53,7 +53,8 @@ export function buildContext(state: TripState, cities: CityFacts[], today: strin
   if (state.days.length) {
     lines.push("itinerary (accepted):");
     for (const d of state.days) {
-      lines.push(`  ${d.date} · ${d.cityId ?? "no city"}:`);
+      // A day planned for rain says so, so a later change keeps it (0059).
+      lines.push(`  ${d.date} · ${d.cityId ?? "no city"}${d.underCover ? " · planned under cover for rain the traveller mentioned" : ""}:`);
       if (!d.items.length) lines.push("    (empty)");
       for (const it of d.items) {
         // A free-text stop's key holds the traveller's words, so it is cleaned

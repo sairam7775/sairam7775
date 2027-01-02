@@ -86,7 +86,7 @@ export const yokohama: PlaceSeed[] = [
     tip: "Entry is by dated ticket bought in advance from e+ or a FamilyMart multi-copy machine: adults ¥1,500, junior-high and high-school students ¥1,000, children 4 and over ¥750. Ticket sales end at 16:00 and last entry is 16:30. Closed on Tuesdays and Wednesdays (open on a holiday, then closed the next open day), at New Year, and for a few days of maintenance in winter. The centrepiece is Ichiban Tetsumo Park, one of the world's largest indoor Gauge 1 layouts. Also 5 minutes from Yokohama Station's East Exit.",
     cost: 1500, booking: "required", lead: 0, closedWeekdays: [2, 3], closedDates: ["2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-02-07", "2027-02-08", "2027-02-09", "2027-02-10", "2027-02-11", "2027-02-25", "2027-05-06", "2027-05-07", "2027-08-12", "2027-11-04", "2027-11-25"], sources: ["hara-mrm.com"] }),
 
-  draft({ id: "ykh-marine-tower", city: c, name: "Yokohama Marine Tower", nameJa: "横浜マリンタワー", category: "viewpoint", lat: 35.4440, lon: 139.6508,
+  draft({ id: "ykh-marine-tower", city: c, name: "Yokohama Marine Tower", nameJa: "横浜マリンタワー", category: "viewpoint", shelter: "indoor", lat: 35.4440, lon: 139.6508,
     station: "motomachi-chukagai", walk: 1, tags: ["art", "nightlife"], energy: 0.2, crowd: 0.5, discovery: 0.3, signature: 0.5, physical: 0.1,
     taste: 30, typical: 60, full: 90, opens: "10:00", closes: "22:00",
     crowdNote: "Most people come around sunset and in the early evening for the night view; weekday daytimes are quiet.",

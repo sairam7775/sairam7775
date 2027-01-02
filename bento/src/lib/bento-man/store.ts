@@ -13,6 +13,23 @@ import type { TicketLike } from "@/lib/vault/match";
 import type { PlaceBackground } from "@/lib/places/backgrounds";
 import { copy } from "@/copy";
 
+/** A date change the database refused twice because the plan (its stops
+ *  or route) changed while it was worked out (0054's update_trip_dates).
+ *  Nothing moved. Its message is the Edit trip form's; Bento Man's tool
+ *  gets its own existing words instead (tools.ts). */
+export class PlanChangedError extends Error {
+  constructor() {
+    super(copy.plan.dates.planChangedMeanwhile);
+    this.name = "PlanChangedError";
+  }
+}
+
+/** What a trip's dates, route and days with stops are now, as the
+ *  database works it out (0054's itinerary_seen, read as trip_seen). Only
+ *  ever compared whole, by the database; never shown, never sent to the
+ *  browser or to Bento Man. */
+export type TripSeen = Record<string, unknown>;
+
 /** A write whose outcome isn't known: the call to the database didn't
  *  answer in time, and it may have committed. Its message is the
  *  traveller's ("check the plan"); claim neither success nor failure. */
@@ -129,6 +146,11 @@ export interface DayRow {
    *  must not depend on that. Absent when the store didn't read it. */
   city?: { name: string; tier: CoverageTier } | null;
   items: ItemRow[];
+  /** Planned under cover for rain the traveller mentioned
+   *  (`itinerary_days.under_cover`, 0059): later re-plans of the day stay
+   *  under cover until the rain is said to be off. Absent from a store or
+   *  database without it. */
+  underCover?: boolean;
 }
 
 export interface TripState {
@@ -138,6 +160,10 @@ export interface TripState {
   days: DayRow[];
   /** A proposal the traveller has not answered yet. */
   pendingProposal: { id: string; summary: string } | null;
+  /** The trip's fingerprint, read before everything else here (0054);
+   *  null from a database without it. Never part of `trip`: TripMeta goes
+   *  back to Bento Man in tool results. */
+  seen?: TripSeen | null;
 }
 
 export interface TripPatch {
@@ -201,12 +227,19 @@ export interface TripStore {
    *  from (`was`), else `StaleDayError` and nothing written. Moves no saved
    *  time. */
   chooseRide(picks: string[], was: string[]): Promise<void>;
+  /** From now on, stamp proposals with the trip as this request last read
+   *  it, not as it first read it (0054). Only for a turn whose own write
+   *  moved the trip (an applied date change) before it proposed anything:
+   *  what it proposes next is worked out on that read. */
+  restamp(): Promise<void>;
 }
 
-/** The day a checked hand edit was worked out from (0038). */
+/** The day a checked hand edit was worked out from (0038), and the route
+ *  and dates the same read gave it (0054: `swapRouteOf` of that read). */
 export interface DayCheck {
   base: DayBaseItem[];
   wasCity: string | null;
+  route: SwapRoute;
 }
 
 /** The route a swap was worked out from, as swap_day_plans (0037)

@@ -22,7 +22,7 @@ export const kanazawa: PlaceSeed[] = [
     cost: 320, closedWeekdays: [], seasons: ["sakura", "koyo"], pairs: ["kzw-castle"], sources: ["kenrokuen.or.jp/information/", "shiro-niwa.pref.ishikawa.lg.jp/kenrokuen-garden/info.html"] }),
 
   // Walk ESTIMATED: to the Ishikawa-mon gate.
-  draft({ id: "kzw-castle", city: c, name: "Kanazawa Castle Park", nameJa: "金沢城公園", category: "castle", lat: 36.5657, lon: 136.6595,
+  draft({ id: "kzw-castle", city: c, name: "Kanazawa Castle Park", nameJa: "金沢城公園", category: "castle", shelter: "outdoor", lat: 36.5657, lon: 136.6595,
     station: "kenrokuen-shita", walk: 5, tags: ["history"], energy: 0.4, crowd: 0.4, discovery: 0.2, signature: 0.65, physical: 0.3,
     taste: 30, typical: 60, full: 105, opens: "08:00", closes: "17:00", hoursVary: true,
     crowdNote: "The grounds are wide and rarely feel busy, even when Kenrokuen across the road does.",
@@ -43,7 +43,7 @@ export const kanazawa: PlaceSeed[] = [
     tip: "Adults ¥500. A geisha house kept as it was, with the rooms where guests were entertained. Open half an hour longer from March to November.",
     cost: 500, closedWeekdays: [], pairs: ["kzw-higashi-chaya"], sources: ["hot-ishikawa.jp/spot/detail_5253.html", "japan-guide.com/e/e4206.html"] }),
 
-  draft({ id: "kzw-omicho", city: c, name: "Omicho Market", nameJa: "近江町市場", category: "market", lat: 36.5719, lon: 136.6558,
+  draft({ id: "kzw-omicho", city: c, name: "Omicho Market", nameJa: "近江町市場", category: "market", shelter: "indoor", lat: 36.5719, lon: 136.6558,
     station: "musashigatsuji", walk: 1, tags: ["food", "shopping"], energy: 0.3, crowd: 0.8, discovery: 0.1, signature: 0.75, physical: 0.2,
     taste: 30, typical: 60, full: 90, opens: "09:00", closes: "17:30", manyClosedWeekdays: [0, 3],
     crowdNote: "Packed around lunch, with long queues for seafood bowls; go before 10:30 or after 14:00.",
@@ -81,7 +81,7 @@ export const kanazawa: PlaceSeed[] = [
     tip: "Free and always open. Its gate has stained glass in the top floor, a Dutch-influenced oddity from 1875, lit up after dark.",
     cost: 0, closedWeekdays: [], pairs: ["kzw-castle"], sources: ["japan-guide.com/e/e4203.html"] }),
 
-  draft({ id: "kzw-myoryuji", city: c, name: "Myoryuji (Ninja Temple)", nameJa: "妙立寺", category: "temple", lat: 36.5554, lon: 136.6490,
+  draft({ id: "kzw-myoryuji", city: c, name: "Myoryuji (Ninja Temple)", nameJa: "妙立寺", category: "temple", shelter: "indoor", lat: 36.5554, lon: 136.6490,
     station: "hirokoji", walk: 5, tags: ["history", "offbeat"], energy: 0.3, crowd: 0.5, discovery: 0.3, signature: 0.6, physical: 0.4,
     taste: 45, typical: 60, full: 75, booking: "required", lead: 14, opens: "09:00", closes: "16:00", closedYearly: ["01-01..01-02"],
     crowdNote: "Tours are timed and limited, so it is never a crush.",
