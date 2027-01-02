@@ -698,8 +698,10 @@ body {
    opens on a tap; Chrome keeps its calendar icon). Its value is then left
    as Safari centres it, and an empty one would have no height, so it starts
    at the line's height: the field matches a text field either way. In the
-   base layer so a field's own width class (min-w-[10rem], w-[7.5rem])
-   still wins. field-size.test.ts checks this rule. */
+   base layer so a field's own width class still wins. field-size.test.ts
+   checks this rule. DateInput and TimeInput put each field in a
+   `.field-box` (a caller's layout classes, such as the booking form's
+   min-w-[10rem] and w-[7.5rem], go on it), which holds the hint below. */
 @layer base {
   input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"]) {
     -webkit-appearance: none;
@@ -713,6 +715,49 @@ body {
     min-height: 1lh;
     text-align: start;
   }
+  .field-box {
+    position: relative;
+    display: grid;
+  }
+}
+
+/* The field's hint. With its own look gone, Safari on iPhone draws an empty
+   date or time field as a blank box, so side-by-side date and time boxes
+   (a booking's check-in) can't be told apart. DateInput and TimeInput put
+   "Date" or "Time" over an empty one, shown only on iPhone and iPad:
+   -webkit-touch-callout is known only to WebKit there, which every browser
+   on them uses. Elsewhere the browser fills an empty field itself (Chrome
+   on a computer "yyyy/mm/dd" and "--:--", Safari on a Mac today's date in
+   grey, Chrome on Android "mm/dd/yyyy" in a date field, seen on one phone
+   on 2 Jan 2027; its time field wasn't checked), so it gets no hint. It
+   reads as a placeholder (the caption grey, where the field's text starts,
+   the field's size), has no halo since it sits on the field, lets a tap
+   through to the field, and dims with a disabled one. A filled field has
+   no hint, so it looks as before. field-size.test.ts checks these rules. */
+.field-hint { display: none; }
+@supports (-webkit-touch-callout: none) {
+  .field-hint {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    padding-inline: calc(0.75rem + 1px);
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 0.95rem;
+    color: var(--color-ink-3);
+    text-shadow: none;
+    pointer-events: none;
+  }
+  @media (pointer: coarse) {
+    .field-hint { font-size: max(1rem, 16px); }
+  }
+  input:disabled + .field-hint { opacity: 0.5; }
+}
+/* Defensive only: iOS has no forced-colours mode today, so this can't
+   apply where the hint shows. */
+@media (forced-colors: active) {
+  .field-hint { color: GrayText; }
 }
 
 /* Below lg a trip's pages have the Ask Bento Man dock along the foot of the
@@ -739,6 +784,7 @@ body {
   }
   body { background: #ffffff; }
   .season-backdrop { display: none; }
+  .field-hint { display: none; }
   .tile { background: transparent; box-shadow: none; border-radius: 0; }
   @page { margin: 14mm 12mm; }
 }
