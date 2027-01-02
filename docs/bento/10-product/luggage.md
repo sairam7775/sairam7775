@@ -8,7 +8,7 @@ code:
   - bento/src/components/guide/scene.tsx
   - bento/src/lib/vault/luggage.ts
   - bento/src/app/trips/[id]/vault/luggage-cards.tsx
-last_reviewed: 2026-12-10
+last_reviewed: 2027-01-03
 ---
 
 # Luggage guide and cards
@@ -22,7 +22,7 @@ First-time visitors find out late that a big case needs a special seat on some S
 1. On a trip's Bookings page, under the gaps, a "Worth knowing" card names the move and its date: book a seat with luggage space, or check whether the train is a Shinkansen when Bento couldn't work it out, and the last day to send a bag ahead. **Not a problem** puts it in the list of things set aside, where it can be brought back.
 2. **Show me how** opens `/guides/luggage` in the same tab. Anyone can open that page; no account is needed.
 3. **Is your case big?** (`#size`): add up the case's length, width and height, and see which of three sizes it is.
-4. **Book a seat with luggage space** (`#seat`): where to book, the Japanese to show the staff, where the case goes, and the cost of not booking.
+4. **Book a seat with luggage space** (`#seat`): where to book, the Japanese to show the staff, where the case goes, and the cost of not booking. A stroller isn't a big case, so it needs a seat here only if the traveller wants the space behind it.
 5. **Or send it ahead** (`#send`): ask both hotels, when to send it, what to keep, and an example price.
 6. The official pages it comes from, and the date they were read.
 

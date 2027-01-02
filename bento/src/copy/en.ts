@@ -122,7 +122,7 @@ export const en = {
 
     signUp: {
       title: "Start planning",
-      subtitle: "An account keeps your plan — and the confirmation numbers you add to it — here tomorrow, and on your phone in Japan.",
+      subtitle: "Free to join. We don’t ask for a card. An account keeps your plan — and the confirmation numbers you add to it — here tomorrow, and on your phone in Japan.",
       greeting: "はじめまして",
       greetingMeaning: "“Nice to meet you” — said once, at the start.",
       points: {
@@ -283,6 +283,10 @@ export const en = {
       kickerJa: "弁当",
       title: "Plan Japan like you’ve been before.",
       body: "Bento is a trip planner that tells you the honest version — how long each place takes, which trains get you there, and what’s still missing from your plan — the way a friend who lives there would.",
+      // Shown signed out. The same is said in auth.signUp.subtitle, the
+      // terms' refunds section and about's price row: change them together
+      // (free-wording.test.ts).
+      free: "Planning a trip and making an account are free. No card or subscription needed.",
       note: "Bento suggests; you decide. Nothing changes in your plan until you say yes.",
     },
     how: {
@@ -325,18 +329,20 @@ export const en = {
     },
     footer: "Bento — Japan, planned properly",
     footerJa: "いってらっしゃい",
-    // The sample day beside the headline: an illustration, not real data.
+    // The sample day beside the headline: an illustration, not real data. No
+    // date, so it can't pass; the order, the directions and the opening hours
+    // are true for a Monday in May (checked 2 January 2027).
     preview: {
-      caption: "An example of a day in Bento: Kyoto, four stops from 7:30, with the reason for each.",
-      date: "Sunday 22 November",
-      summary: "Kyoto · 6h 40m",
+      caption: "An example of a day in Bento: Kyoto, three stops and lunch from 7:30, with the reason for each stop.",
+      date: "A Monday in May",
+      summary: "Kyoto · 7:30 to about 15:00",
       stops: {
         inari: { time: "07:30", name: "Fushimi Inari Taisha", why: "Before the tour groups — the lower gates are quiet until about 8." },
-        tofukuji: { time: "10:20", name: "Tofuku-ji", why: "Two stops south. The bridge view is the point." },
+        tofukuji: { time: "10:20", name: "Tofuku-ji", why: "One stop north, back towards Kyoto Station. The bridge view is the point." },
         lunch: { time: "12:30", name: "Lunch near Kyoto Station", why: null as string | null },
         sanjusangendo: { time: "14:00", name: "Sanjusangen-do", why: "1,001 statues in one hall. Shoes off; allow an hour." },
       },
-      bentoMan: "Arashiyama is the other side of the city — fifty minutes each way. I’ve left it for Tuesday, when you’re already west.",
+      bentoMan: "Arashiyama is the other side of the city — about fifty minutes each way. I’ve left it for Tuesday, when you’re already west.",
     },
   },
 
@@ -637,7 +643,7 @@ export const en = {
     // A moving day's trains, above its box: from Bento's own train data.
     travelDay: {
       label: "Travel day",
-      estimate: "A ~ before a fare means it's an estimate.",
+      estimate: "A “~” before a fare means it's an estimate.",
       tickets: "Keep the tickets in Bookings →",
       directions: "Directions",
       openDirections: (from: string, to: string) => `Open directions from ${from} to ${to} in Google Maps`,
@@ -729,7 +735,7 @@ export const en = {
       source: "Pass page",
       sourceLabel: (name: string) => `${name}: official page (opens in a new tab)`,
       yen: (amount: string, estimate: boolean) => `${estimate ? "~" : ""}¥${amount}`,
-      estimate: "A ~ before a figure means it's an estimate.",
+      estimate: "A “~” before a figure means it's an estimate.",
     },
     money: {
       label: "Money on the day · what Bento planned",
@@ -3023,7 +3029,7 @@ export const en = {
         },
         seat: {
           heading: "Book a seat with luggage space",
-          body: "It costs no more than an ordinary reserved seat.",
+          body: "It costs no more than an ordinary reserved seat. Strollers don't count as big cases: for one, book this seat only if you want the space behind it.",
           alt: "Bento Man in the last row of seats on a train, with his suitcase in the space behind him",
           steps: [
             { text: "Book online from one month before you travel, or at a reserved-seat ticket machine or JR ticket office. With a JR Pass, ask at the ticket office." },

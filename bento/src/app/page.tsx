@@ -146,6 +146,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               )}
             </ForUser>
           </div>
+          <ForUser user={user} fallback={null}>
+            {(u) => u ? null : <p className="mt-4 text-[0.95rem] text-ink-2">{t.hero.free}</p>}
+          </ForUser>
           <p className="mt-4 text-[0.85rem] text-ink-3">{t.hero.note}</p>
         </div>
         <DayPreview />
