@@ -364,8 +364,7 @@ a[href]:is([class~="underline"], [class~="hover:underline"]):active {
 }
 /* ---- Seasonal backdrop (components/seasonal): hills cut from patterned
    paper under a plain sky. No blur and no veil: the palettes themselves, and
-   the faint strength their patterns and edges print at, keep text readable
-   (palettes.test.ts). The backdrop carries both themes' colours and strengths
+   the text halo below, keep text readable (palettes.test.ts). The backdrop carries both themes' colours
    (palettes.ts); these rules pick one. The two dark blocks must match. ---- */
 .season-backdrop {
   --bg-sky0: var(--light-sky0);
@@ -383,8 +382,6 @@ a[href]:is([class~="underline"], [class~="hover:underline"]):active {
   --bg-art0: var(--light-art0);
   --bg-art1: var(--light-art1);
   --bg-pattern: var(--light-pattern);
-  --bg-cut: var(--light-cut);
-  --bg-seam: var(--light-seam);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .season-backdrop {
@@ -403,8 +400,6 @@ a[href]:is([class~="underline"], [class~="hover:underline"]):active {
     --bg-art0: var(--dark-art0);
     --bg-art1: var(--dark-art1);
     --bg-pattern: var(--dark-pattern);
-    --bg-cut: var(--dark-cut);
-    --bg-seam: var(--dark-seam);
   }
 }
 :root[data-theme="dark"] .season-backdrop {
@@ -423,8 +418,25 @@ a[href]:is([class~="underline"], [class~="hover:underline"]):active {
   --bg-art0: var(--dark-art0);
   --bg-art1: var(--dark-art1);
   --bg-pattern: var(--dark-pattern);
-  --bg-cut: var(--dark-cut);
-  --bg-seam: var(--dark-seam);
+}
+/* Text halo: text that sits straight on the backdrop (no card, button or
+   field behind it) carries a soft edge in the page colour by day and in the
+   scene's deepest paper at night, so the pattern lines, gold edges and
+   shadows never touch a letter. Set once here and inherited; anything with a
+   surface of its own turns it off. --dark-halo comes from the scene
+   (palettes.ts haloVars, set on <html> by background.tsx); before the scene
+   draws, the page colour stands in. Off in forced colours and in print. */
+:root { --halo: var(--color-paper); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --halo: var(--dark-halo, var(--color-paper)); }
+}
+:root[data-theme="dark"] { --halo: var(--dark-halo, var(--color-paper)); }
+body {
+  text-shadow: 0 0 1px var(--halo), 0 0 2px var(--halo), 0 0 2px var(--halo), 0 0 3px var(--halo), 0 0 3px var(--halo), 0 0 6px var(--halo);
+}
+:where([class*="bg-"], button, input, textarea, select, dialog, .tile, .box) { text-shadow: none; }
+@media (forced-colors: active), print {
+  body { text-shadow: none; }
 }
 .season-scene {
   background: linear-gradient(to bottom, var(--bg-sky0), var(--bg-sky1) 75%);

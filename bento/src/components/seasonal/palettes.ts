@@ -57,25 +57,30 @@ export const PALETTES: Record<Background, { light: Palette; dark: Palette }> = {
   },
 };
 
-/** How each theme prints the patterns and the sheets' cut edges. The paper
- *  stays still while the page scrolls, so any of its lines can pass under a
- *  paragraph with no card behind it; printed faintly they leave headings and
- *  body text at 4.5:1 or better (palettes.test.ts).
- *  - `pattern`, `cut`: opacity of the pattern lines and of the edges.
- *  - `gilt`: how bright the gold of an edge is, as a share of the palette's
- *    gold. Faded over a night-blue paper, gold turns grey; darkened toward
- *    black it stays gold, a bronze line that light text still reads over. */
-export type Strokes = { pattern: number; cut: number; gilt: number };
-export const STROKES: Record<"light" | "dark", Strokes> = {
-  light: { pattern: 0.5, cut: 0.3, gilt: 1 },
-  dark: { pattern: 0.35, cut: 0.75, gilt: 0.5 },
+/** How strongly each theme prints the patterns: an opacity over the paper,
+ *  gently softened so the paper stays quiet beside text. The gold edges,
+ *  shadows and subjects print at full strength. */
+export const PATTERN: Record<"light" | "dark", number> = { light: 0.75, dark: 0.6 };
+
+const lum = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 
-/** `hex` with every channel scaled by `k`: darker, same hue. */
-const shade = (hex: string, k: number) =>
-  "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
+/** The dark theme's halo behind text that sits straight on the backdrop
+ *  (globals.css, "Text halo"): the deepest of the scene's sky and papers, so
+ *  it reads as the night paper wiping the lines from around each letter. The
+ *  light theme's halo is the page colour itself: a pale scene colour tints
+ *  grey text where it meets a paper of another hue (Fuji's blue on its peach
+ *  sky), while the warm page white passes for the paper everywhere. */
+export function nightHalo(p: Palette): string {
+  return [...p.sky, ...p.paper].sort((x, y) => lum(x) - lum(y))[0];
+}
 
-const flat = (p: Palette, strokes: Strokes): Record<string, string> => ({
+const flat = (p: Palette, pattern: number): Record<string, string> => ({
   sky0: p.sky[0],
   sky1: p.sky[1],
   disc: p.disc ?? "transparent",
@@ -84,18 +89,22 @@ const flat = (p: Palette, strokes: Strokes): Record<string, string> => ({
   edge: p.edge,
   art0: p.art?.[0] ?? "transparent",
   art1: p.art?.[1] ?? "transparent",
-  pattern: String(strokes.pattern),
-  cut: String(strokes.cut),
-  seam: shade(p.edge, strokes.gilt),
+  pattern: String(pattern),
 });
 
-/** Both themes' colours and stroke strengths as CSS variables, for the backdrop's style.
+/** Both themes' colours as CSS variables, for the backdrop's style.
  *  globals.css points --bg-* at --light-* or --dark-*, so changing the theme
  *  recolours the scene without any script. */
 export function cssVars(scene: Background): Record<string, string> {
   const { light, dark } = PALETTES[scene];
   return Object.fromEntries([
-    ...Object.entries(flat(light, STROKES.light)).map(([k, v]) => [`--light-${k}`, v]),
-    ...Object.entries(flat(dark, STROKES.dark)).map(([k, v]) => [`--dark-${k}`, v]),
+    ...Object.entries(flat(light, PATTERN.light)).map(([k, v]) => [`--light-${k}`, v]),
+    ...Object.entries(flat(dark, PATTERN.dark)).map(([k, v]) => [`--dark-${k}`, v]),
   ]);
+}
+
+/** The scene's night halo as a CSS variable for the page root
+ *  (background.tsx sets it while the scene shows). */
+export function haloVars(scene: Background): Record<string, string> {
+  return { "--dark-halo": nightHalo(PALETTES[scene].dark) };
 }

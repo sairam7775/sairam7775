@@ -307,6 +307,19 @@ async function journey(page: Page) {
     await page.getByRole("link", { name: copy.common.signIn }).first().waitFor();
   });
 
+  await step("text straight on the background has a halo in the page colour; a button's text has none", page, async () => {
+    await load(page, "/?season=winter");
+    await page.waitForSelector(".season-art");
+    // The night halo comes from the scene, set on <html> once it draws.
+    const night = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--dark-halo").trim());
+    if (!/^#[0-9a-f]{6}$/.test(night)) throw new Error(`the scene set no night halo (${JSON.stringify(night)})`);
+    const paper = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const body = await page.getByText(copy.home.hero.body).evaluate((e) => getComputedStyle(e).textShadow);
+    if (!body.includes(paper)) throw new Error(`the intro's text-shadow is ${body}, not a halo in ${paper}`);
+    const button = await page.getByRole("link", { name: copy.home.startPlanning }).first().evaluate((e) => getComputedStyle(e).textShadow);
+    if (button !== "none") throw new Error(`a button's text has a halo: ${button}`);
+  });
+
   await step("sign-up asks for 18 or older, empty and required, and no date of birth", page, async () => {
     await load(page, "/sign-up");
     const box = page.getByRole("checkbox", { name: copy.auth.signUp.adult.label });
