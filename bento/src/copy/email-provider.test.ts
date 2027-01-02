@@ -60,7 +60,7 @@ describe("Bento's email", () => {
     expect(copy.privacy.sections.emails.body("gemini", true, true, false)).not.toMatch(/[Tt]rip reminders/);
     expect(copy.privacy.sections.purposes.body("gemini", true, true, false)).not.toMatch(/[Tt]rip reminders/);
     expect(copy.privacy.sections.rights.body("gemini", true, true, false)).not.toMatch(/trip reminders/);
-    expect(copy.privacy.updated(false)).toBe("Last updated 2 January 2027");
+    expect(copy.privacy.updated(false)).toBe("Last updated 3 January 2027");
     expect(copy.privacy.updated(true)).not.toBe(copy.privacy.updated(false));
     // The switch's own words say the same.
     expect(copy.tripReminders.consent).toMatch(/a week before/);
