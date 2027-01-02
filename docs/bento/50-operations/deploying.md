@@ -156,7 +156,7 @@ alter table public.user_preferences drop column if exists adult_confirmed_at;
 
 ## Applying 0059 (places under cover, the day's rain mark)
 
-**Applied on live on 2 January 2027** (after 0060, which went on 31 December): 660 places, of which 40 were set indoor, 72 partly and 31 outdoor, and 517 keep their category's default; no day is marked. Follow the steps below for any other project.
+**Applied on live on 2 January 2027** (after 0060, which went on 31 December): 660 places, of which 40 were set indoor, 72 partly and 31 outdoor, and 517 kept their category's default; no day was marked then. Follow the steps below for any other project.
 
 `bento/supabase/migrations/0059_place_shelter.sql` adds `places.shelter` (set by id for the 144 seed places whose category's level is wrong; null is the category's default), `itinerary_days.under_cover` (a day planned for rain the traveller mentioned), `clear_under_cover`, and a stale check in `apply_proposal` and `apply_proposal_with_dates` ([place data](../30-software/place-data.md), [data model](../30-software/data-model.md)). **Order: either way round**; the app reads again without either column on a database that has none. Apply it before loading a seed export that writes `places.shelter`.
 
