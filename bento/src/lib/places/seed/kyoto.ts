@@ -13,7 +13,7 @@ export const kyoto: PlaceSeed[] = [
     taste: 45, typical: 90, full: 180, window: ["before 08:00", "after 17:30"],
     crowdNote: "10:00–16:00 the first 300 gates are a shuffling queue. Past the Yotsutsuji viewpoint it empties out almost entirely.",
     worthIf: ["early_riser", "photography"], skipIf: ["limited_mobility", "packed_schedule"],
-    tip: "Open 24 hours and unstaffed at night — the 6am visit is the one people remember. Take the Local from Kyoto Station; the Rapid does not stop at Inari.",
+    tip: "Open 24 hours and unstaffed at night — the 6am visit is the one people remember. Every JR Nara Line train from Kyoto Station stops at Inari.",
     cost: 0, conflicts: ["kyt-arashiyama-bamboo", "kyt-tenryuji", "kyt-togetsukyo", "kyt-okochi-sanso", "kyt-monkey-park", "kyt-sagano-train"], pairs: ["kyt-tofukuji"], sources: ["inari.jp"] }),
 
   draft({ id: "kyt-kiyomizu", city: c, name: "Kiyomizu-dera", nameJa: "清水寺", category: "temple", lat: 34.9949, lon: 135.7850,
